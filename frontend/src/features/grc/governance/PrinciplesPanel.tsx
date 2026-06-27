@@ -7,10 +7,23 @@ import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import { hasPermission } from "@/components/RequirePermission";
+import PrinciplesAdmin from "@/features/admin/PrinciplesAdmin";
+import { useAuthContext } from "@/hooks/AuthContext";
 import { surface } from "@/theme/tokens";
 import type { EAPrinciple } from "@/types";
 
 export default function PrinciplesPanel() {
+  const { user } = useAuthContext();
+  // Admins get the full create/edit/delete UI (same component as
+  // Admin › Metamodel › Principles); everyone else gets a read-only view.
+  if (hasPermission(user?.permissions, "admin.metamodel")) {
+    return <PrinciplesAdmin />;
+  }
+  return <ReadOnlyPrinciples />;
+}
+
+function ReadOnlyPrinciples() {
   const { t } = useTranslation("grc");
   const [loading, setLoading] = useState(true);
   const [principles, setPrinciples] = useState<EAPrinciple[]>([]);
