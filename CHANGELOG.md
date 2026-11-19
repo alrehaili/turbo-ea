@@ -5,6 +5,15 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.53.2] - 2026-11-19
+
+### Security
+- Merged upstream Turbo EA v2.205.0 → v2.205.3: the frontend and edge nginx images now run **nginx 1.30.7**, fixing the "nginx2root" vulnerabilities, including the critical HTTP/2 remote code execution that affects installs using the built-in TLS. Run `docker compose pull && docker compose up -d` (or redeploy) to pick it up; reloading nginx is not enough.
+
+### Fixed
+- Dragging a row in the project Gantt's task list now saves it (from upstream).
+- A relation type's key is now shown in its edit dialog, and Excel imports name the right sheet or key when a relation column or value is misplaced (from upstream).
+
 ## [2.53.1] - 2026-11-16
 
 ### Changed

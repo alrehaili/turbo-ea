@@ -123,7 +123,7 @@ FROM alpine/git:v2.54.0 AS drawio
 RUN git clone --depth 1 --branch v32.6.9 https://github.com/jgraph/drawio.git /drawio
 
 
-FROM nginx:1.30.6-alpine AS frontend
+FROM nginx:1.30.7-alpine AS frontend
 
 ARG APP_UID
 ARG APP_GID
@@ -174,7 +174,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 CMD ["nginx", "-g", "daemon off;"]
 
 
-FROM nginx:1.30.6-alpine AS nginx
+FROM nginx:1.30.7-alpine AS nginx
 
 ARG APP_UID
 ARG APP_GID
