@@ -78,7 +78,7 @@ import {
   APPROVAL_STATUS_COLORS,
   CATEGORICAL_COLORS,
   LIFECYCLE_PHASE_COLORS,
-  brand,
+  brand, FORK_PALETTE,
 } from "@/theme/tokens";
 import {
   EOL_STATUSES,
@@ -289,17 +289,17 @@ export const LIFECYCLE_PHASES = [
 ];
 
 const ARCHITECTURE_STATES = [
-  { key: "current", tKey: "common:architectureState.current" as const, color: "#2196f3", icon: "check_circle" },
-  { key: "transition", tKey: "common:architectureState.transition" as const, color: "#ffc107", icon: "sync_alt" },
-  { key: "target", tKey: "common:architectureState.target" as const, color: "#4caf50", icon: "flag" },
+  { key: "current", tKey: "common:architectureState.current" as const, color: FORK_PALETTE.blue500, icon: "check_circle" },
+  { key: "transition", tKey: "common:architectureState.transition" as const, color: FORK_PALETTE.amber500, icon: "sync_alt" },
+  { key: "target", tKey: "common:architectureState.target" as const, color: FORK_PALETTE.green500, icon: "flag" },
 ];
 
 const CHANGE_TYPES = [
-  { key: "create", tKey: "common:changeType.create" as const, color: "#4caf50", icon: "add" },
-  { key: "modify", tKey: "common:changeType.modify" as const, color: "#2196f3", icon: "edit" },
-  { key: "replace", tKey: "common:changeType.replace" as const, color: "#ff9800", icon: "autorenew" },
-  { key: "retire", tKey: "common:changeType.retire" as const, color: "#f44336", icon: "remove" },
-  { key: "consolidate", tKey: "common:changeType.consolidate" as const, color: "#9c27b0", icon: "merge_type" },
+  { key: "create", tKey: "common:changeType.create" as const, color: FORK_PALETTE.green500, icon: "add" },
+  { key: "modify", tKey: "common:changeType.modify" as const, color: FORK_PALETTE.blue500, icon: "edit" },
+  { key: "replace", tKey: "common:changeType.replace" as const, color: FORK_PALETTE.orange500, icon: "autorenew" },
+  { key: "retire", tKey: "common:changeType.retire" as const, color: FORK_PALETTE.red500, icon: "remove" },
+  { key: "consolidate", tKey: "common:changeType.consolidate" as const, color: FORK_PALETTE.purple500, icon: "merge_type" },
 ];
 
 const MIN_WIDTH = 220;
@@ -1475,7 +1475,7 @@ export default function InventoryFilterSidebar({
                       variant={filters.architectureStates.includes(s.key) ? "filled" : "outlined"}
                       sx={
                         filters.architectureStates.includes(s.key)
-                          ? { bgcolor: s.color, color: "#fff", borderColor: s.color }
+                          ? { bgcolor: s.color, color: FORK_PALETTE.white, borderColor: s.color }
                           : { borderColor: s.color, color: s.color }
                       }
                     />
@@ -1503,7 +1503,7 @@ export default function InventoryFilterSidebar({
                       variant={filters.changeTypes.includes(c.key) ? "filled" : "outlined"}
                       sx={
                         filters.changeTypes.includes(c.key)
-                          ? { bgcolor: c.color, color: "#fff", borderColor: c.color }
+                          ? { bgcolor: c.color, color: FORK_PALETTE.white, borderColor: c.color }
                           : { borderColor: c.color, color: c.color }
                       }
                     />
@@ -2150,13 +2150,13 @@ export default function InventoryFilterSidebar({
                             sx={
                               filters.segmentIds.includes(segment.id)
                                 ? {
-                                    bgcolor: segment.color || "#1976d2",
-                                    color: "#fff",
-                                    borderColor: segment.color || "#1976d2",
+                                    bgcolor: segment.color || FORK_PALETTE.blue700,
+                                    color: FORK_PALETTE.white,
+                                    borderColor: segment.color || FORK_PALETTE.blue700,
                                   }
                                 : {
-                                    borderColor: segment.color || "#1976d2",
-                                    color: segment.color || "#1976d2",
+                                    borderColor: segment.color || FORK_PALETTE.blue700,
+                                    color: segment.color || FORK_PALETTE.blue700,
                                   }
                             }
                           />

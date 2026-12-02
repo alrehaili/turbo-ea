@@ -16,6 +16,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useAbortableEffect } from "@/hooks/useLatestRequest";
 import { usePermissions } from "@/hooks/usePermissions";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 /** ISO weekday numbers, listed Sunday first (the Saudi week). */
 const WEEKDAYS = [7, 1, 2, 3, 4, 5, 6] as const;
@@ -119,7 +120,7 @@ export default function BusinessCalendarSection() {
   return (
     <Paper sx={{ p: 3, mb: 3 }} data-testid="business-calendar">
       <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
-        <MaterialSymbol icon="event_available" size={22} color="#555" />
+        <MaterialSymbol icon="event_available" size={22} color={FORK_PALETTE.grey700} />
         <Typography variant="h6" fontWeight={600}>
           {t(k("title"))}
         </Typography>

@@ -25,7 +25,7 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
-import { STATUS_COLORS } from "@/theme/tokens";
+import { STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import type { Card } from "@/types";
 
 const MATURITY_COLOR: Record<string, string> = {
@@ -183,7 +183,7 @@ export default function ServiceCatalogueReport() {
                             label={maturityLabel(maturity)}
                             sx={{
                               bgcolor: MATURITY_COLOR[maturity] ?? STATUS_COLORS.neutral,
-                              color: "#fff",
+                              color: FORK_PALETTE.white,
                             }}
                           />
                         ) : (

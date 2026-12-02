@@ -21,6 +21,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface InitiativeGapLink {
   initiativeId: string;
@@ -175,7 +176,7 @@ export default function InitiativeGapTraceability() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("initiativeGapTraceability.col.initiative", "Initiative")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("initiativeGapTraceability.col.status", "Status")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("initiativeGapTraceability.col.priority", "Priority")}</TableCell>

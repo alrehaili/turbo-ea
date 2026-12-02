@@ -25,6 +25,7 @@ import { PHASE_STATUS_COLORS } from "./admConstants";
 import AdmPhaseTimeline from "./AdmPhaseTimeline";
 import CreateWorkspaceDialog from "./CreateWorkspaceDialog";
 import type { AdmWorkspace } from "./types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Props {
   soawId: string;
@@ -143,7 +144,7 @@ export default function AdmSoAWSection({ soawId, soawName }: Props) {
     <Box sx={{ p: 2 }}>
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, borderLeft: `4px solid ${accent}`, mb: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1, flexWrap: "wrap" }}>
-          <MaterialSymbol icon="account_tree" size={22} color="#0f7eb5" />
+          <MaterialSymbol icon="account_tree" size={22} color={FORK_PALETTE.oceanBlue} />
           <Typography variant="h6" sx={{ fontWeight: 800, flex: 1, minWidth: 0 }}>
             {ws.name}
           </Typography>

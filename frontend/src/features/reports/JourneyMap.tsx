@@ -16,6 +16,7 @@ import Typography from "@mui/material/Typography";
 import LinearProgress from "@mui/material/LinearProgress";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface JourneyStage {
   id: string;
@@ -100,7 +101,7 @@ export default function JourneyMap() {
       {!loading && journeys.length > 0 && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
           {journeys.map((journey) => (
-            <Paper key={journey.id} sx={{ p: 3, backgroundColor: "#fafafa" }}>
+            <Paper key={journey.id} sx={{ p: 3, backgroundColor: FORK_PALETTE.grey50 }}>
               <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
                 {journey.name}
               </Typography>
@@ -133,7 +134,7 @@ export default function JourneyMap() {
                           value={stage.painLevel}
                           sx={{
                             my: 0.5,
-                            "& .MuiLinearProgress-bar": { backgroundColor: "#f44336" },
+                            "& .MuiLinearProgress-bar": { backgroundColor: FORK_PALETTE.red500 },
                           }}
                         />
                         <Typography variant="caption" sx={{ fontWeight: 600 }}>

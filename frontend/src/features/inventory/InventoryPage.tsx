@@ -230,7 +230,7 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { api, ApiError, isAbortError } from "@/api/client";
 import { sideKey } from "@/lib/relationSort";
 import { buildRelationIndex } from "./relationIndex";
-import { APPROVAL_STATUS_COLORS, STATUS_CHIP_COLORS, STATUS_COLORS } from "@/theme/tokens";
+import { APPROVAL_STATUS_COLORS, STATUS_CHIP_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import TagPicker from "@/components/TagPicker";
 import { useColumnFreeze } from "@/components/grid/useColumnFreeze";
 import { useColumnOrder } from "@/components/grid/useColumnOrder";
@@ -4538,22 +4538,22 @@ export default function InventoryPage() {
         cellRenderer: (p: { value: string }) => {
           if (!p.value) return "";
           const stateColors: Record<string, string> = {
-            current: "#2196f3",
-            transition: "#ffc107",
-            target: "#4caf50",
+            current: FORK_PALETTE.blue500,
+            transition: FORK_PALETTE.amber500,
+            target: FORK_PALETTE.green500,
           };
           const stateLabels: Record<string, string> = {
             current: t("common:architectureState.current"),
             transition: t("common:architectureState.transition"),
             target: t("common:architectureState.target"),
           };
-          const color = stateColors[p.value] || "#9e9e9e";
+          const color = stateColors[p.value] || FORK_PALETTE.grey500;
           const label = stateLabels[p.value] || p.value;
           return (
             <Chip
               size="small"
               label={label}
-              sx={{ bgcolor: color, color: "#fff", fontWeight: 500 }}
+              sx={{ bgcolor: color, color: FORK_PALETTE.white, fontWeight: 500 }}
             />
           );
         },
@@ -4567,11 +4567,11 @@ export default function InventoryPage() {
         cellRenderer: (p: { value: string }) => {
           if (!p.value) return "";
           const changeTypeConfig: Record<string, { icon: string; color: string; label: string }> = {
-            create: { icon: "add", color: "#4caf50", label: t("common:changeType.create") },
-            modify: { icon: "edit", color: "#2196f3", label: t("common:changeType.modify") },
-            replace: { icon: "autorenew", color: "#ff9800", label: t("common:changeType.replace") },
-            retire: { icon: "remove", color: "#f44336", label: t("common:changeType.retire") },
-            consolidate: { icon: "merge_type", color: "#9c27b0", label: t("common:changeType.consolidate") },
+            create: { icon: "add", color: FORK_PALETTE.green500, label: t("common:changeType.create") },
+            modify: { icon: "edit", color: FORK_PALETTE.blue500, label: t("common:changeType.modify") },
+            replace: { icon: "autorenew", color: FORK_PALETTE.orange500, label: t("common:changeType.replace") },
+            retire: { icon: "remove", color: FORK_PALETTE.red500, label: t("common:changeType.retire") },
+            consolidate: { icon: "merge_type", color: FORK_PALETTE.purple500, label: t("common:changeType.consolidate") },
           };
           const config = changeTypeConfig[p.value];
           if (!config) return p.value;
@@ -5762,7 +5762,7 @@ export default function InventoryPage() {
               variant="contained"
               color="inherit"
               sx={{
-                color: "#1565c0",
+                color: FORK_PALETTE.blue800,
                 bgcolor: "background.paper",
                 textTransform: "none",
                 whiteSpace: "nowrap",
@@ -6249,9 +6249,9 @@ export default function InventoryPage() {
                 sx={{
                   p: 1,
                   mb: 1,
-                  bgcolor: result.status === "success" ? "#e8f5e9" : "#ffebee",
+                  bgcolor: result.status === "success" ? FORK_PALETTE.green50 : FORK_PALETTE.red50,
                   borderRadius: 1,
-                  borderLeft: `3px solid ${result.status === "success" ? "#4caf50" : "#f44336"}`,
+                  borderLeft: `3px solid ${result.status === "success" ? FORK_PALETTE.green500 : FORK_PALETTE.red500}`,
                 }}
               >
                 <Typography variant="body2" fontWeight={600}>

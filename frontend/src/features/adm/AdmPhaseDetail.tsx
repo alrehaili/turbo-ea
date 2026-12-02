@@ -23,6 +23,7 @@ import { PHASE_ICONS, PHASE_STATUS_COLORS, PHASE_STATUS_ICONS } from "./admConst
 import AdmArtefactLinkDialog from "./AdmArtefactLinkDialog";
 import AdmGateDialog, { type AdmGateAction } from "./AdmGateDialog";
 import type { AdmPhase } from "./types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Props {
   phase: AdmPhase;
@@ -95,12 +96,12 @@ export default function AdmPhaseDetail({ phase, canManage, canApprove, onRefresh
         <Chip
           size="small"
           icon={
-            <Box sx={{ display: "flex", color: "#fff" }}>
+            <Box sx={{ display: "flex", color: FORK_PALETTE.white }}>
               <MaterialSymbol icon={PHASE_STATUS_ICONS[phase.status]} size={14} color="inherit" />
             </Box>
           }
           label={t(`status.${phase.status}`)}
-          sx={{ bgcolor: color, color: "#fff", fontWeight: 700 }}
+          sx={{ bgcolor: color, color: FORK_PALETTE.white, fontWeight: 700 }}
         />
       </Box>
 

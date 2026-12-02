@@ -30,6 +30,7 @@ import { useAuthContext } from "@/hooks/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import ExceptionLifecycleActions from "./ExceptionLifecycleActions";
 import TechRadarPolar from "./TechRadarPolar";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 const CATEGORIES = ["technology", "cloud", "integration", "data", "security", "other"] as const;
 const STATUSES = ["preferred", "allowed", "tolerated", "sunset", "prohibited"] as const;
@@ -38,11 +39,11 @@ type Status = (typeof STATUSES)[number];
 
 // Radar ring colours: green (preferred) → red (prohibited).
 const STATUS_COLOR: Record<Status, string> = {
-  preferred: "#2e7d32",
-  allowed: "#0288d1",
-  tolerated: "#ed6c02",
-  sunset: "#d84315",
-  prohibited: "#b71c1c",
+  preferred: FORK_PALETTE.green800,
+  allowed: FORK_PALETTE.lightBlue700,
+  tolerated: FORK_PALETTE.warningOrange,
+  sunset: FORK_PALETTE.deepOrange800,
+  prohibited: FORK_PALETTE.red900,
 };
 
 type Mandate = "mandatory" | "recommended" | "optional";
@@ -254,7 +255,7 @@ export default function TechnologyStandardsRadar() {
   return (
     <Box sx={{ maxWidth: 1300, mx: "auto", p: 2 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-        <MaterialSymbol icon="radar" size={26} color="#003399" />
+        <MaterialSymbol icon="radar" size={26} color={FORK_PALETTE.royalBlue} />
         <Typography variant="h5" sx={{ fontWeight: 700, flex: 1 }}>
           {t("techStandards.title")}
         </Typography>
@@ -297,7 +298,7 @@ export default function TechnologyStandardsRadar() {
                 key={s}
                 size="small"
                 label={`${t(`techStandards.status.${s}`)}: ${radar.summary.by_status[s] || 0}`}
-                sx={{ bgcolor: STATUS_COLOR[s], color: "#fff" }}
+                sx={{ bgcolor: STATUS_COLOR[s], color: FORK_PALETTE.white }}
               />
             ))}
             <Box sx={{ flex: 1 }} />
@@ -530,7 +531,7 @@ export default function TechnologyStandardsRadar() {
                           label={v.standard_name}
                           sx={{
                             bgcolor: STATUS_COLOR[v.standard_status as keyof typeof STATUS_COLOR],
-                            color: "#fff",
+                            color: FORK_PALETTE.white,
                           }}
                         />
                       </TableCell>

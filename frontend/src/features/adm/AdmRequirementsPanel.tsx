@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import type { AdmArtefact } from "./types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 type WorkspaceRequirement = AdmArtefact & { phase_key: string; phase_title: string };
 
@@ -48,7 +49,7 @@ export default function AdmRequirementsPanel({ workspaceId, onNavigateToPhase }:
   return (
     <Paper variant="outlined" sx={{ p: 2, borderRadius: 1 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-        <MaterialSymbol icon="assignment" size={20} color="#0f7eb5" />
+        <MaterialSymbol icon="assignment" size={20} color={FORK_PALETTE.oceanBlue} />
         <Typography variant="subtitle1" sx={{ fontWeight: 800, flex: 1 }}>
           {t("requirements.title")}
         </Typography>

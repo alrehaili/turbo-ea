@@ -32,6 +32,7 @@ import { api } from "@/api/client";
 import { PHASE_STATUS_COLORS } from "./admConstants";
 import CreateWorkspaceDialog from "./CreateWorkspaceDialog";
 import type { AdmWorkspace } from "./types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 const STATUS_OPTIONS = ["all", "active", "draft", "on_hold", "completed", "archived"] as const;
 
@@ -97,7 +98,7 @@ export default function AdmWorkspaceListPage() {
       </Breadcrumbs>
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2, flexWrap: "wrap" }}>
-        <MaterialSymbol icon="account_tree" size={28} color="#0f7eb5" />
+        <MaterialSymbol icon="account_tree" size={28} color={FORK_PALETTE.oceanBlue} />
         <Typography variant="h4" sx={{ fontWeight: 800, flex: 1 }}>
           {t("list.title")}
         </Typography>
@@ -208,7 +209,7 @@ function WorkspaceCard({ workspace }: { workspace: AdmWorkspace }) {
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <MaterialSymbol icon="account_tree" size={20} color="#0f7eb5" />
+        <MaterialSymbol icon="account_tree" size={20} color={FORK_PALETTE.oceanBlue} />
         <Typography variant="subtitle1" sx={{ fontWeight: 800, flex: 1, minWidth: 0 }} noWrap>
           {workspace.name}
         </Typography>

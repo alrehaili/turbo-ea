@@ -21,6 +21,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface TargetElement {
   id: string;
@@ -156,7 +157,7 @@ export default function TargetArchitectureLandscape() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("targetLandscape.col.element", "Element")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("targetLandscape.col.type", "Type")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 120 }}>{t("targetLandscape.col.deployment", "Deployment")}</TableCell>

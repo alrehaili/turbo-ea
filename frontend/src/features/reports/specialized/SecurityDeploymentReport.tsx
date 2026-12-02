@@ -24,6 +24,7 @@ import {
 } from '@mui/material';
 import { api } from '@/api/client';
 import ReportShell from '../ReportShell';
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface SecurityFunction {
   id: string;
@@ -96,10 +97,10 @@ export default function SecurityDeploymentReport() {
   }
 
   const CONTROL_COLORS: Record<string, string> = {
-    preventive: '#4caf50',
-    detective: '#2196f3',
-    corrective: '#ff9800',
-    unknown: '#9e9e9e',
+    preventive: FORK_PALETTE.green500,
+    detective: FORK_PALETTE.blue500,
+    corrective: FORK_PALETTE.orange500,
+    unknown: FORK_PALETTE.grey500,
   };
 
   const CONTROL_ICONS: Record<string, string> = {
@@ -184,7 +185,7 @@ export default function SecurityDeploymentReport() {
                   <Box
                     sx={{
                       height: 6,
-                      backgroundColor: '#e0e0e0',
+                      backgroundColor: FORK_PALETTE.grey300,
                       borderRadius: 1,
                       overflow: 'hidden',
                     }}
@@ -209,17 +210,17 @@ export default function SecurityDeploymentReport() {
         Defense Strategy — Three Layers
       </Typography>
 
-      <Paper sx={{ p: 3, mb: 3, backgroundColor: '#f5f5f5', borderRadius: 1 }}>
+      <Paper sx={{ p: 3, mb: 3, backgroundColor: FORK_PALETTE.grey100, borderRadius: 1 }}>
         <Grid container spacing={2}>
           <Grid item xs={12} md={4}>
-            <Paper sx={{ p: 2, backgroundColor: '#c8e6c9', borderRadius: 1 }}>
+            <Paper sx={{ p: 2, backgroundColor: FORK_PALETTE.green100, borderRadius: 1 }}>
               <Typography sx={{ fontWeight: 600, mb: 1 }}>
                 🛡️ Layer 1: Preventive
               </Typography>
               <Typography variant="caption" sx={{ display: 'block', mb: 1, color: 'text.secondary' }}>
                 Stop threats before they occur
               </Typography>
-              <Typography variant="h6" sx={{ color: '#2e7d32' }}>
+              <Typography variant="h6" sx={{ color: FORK_PALETTE.green800 }}>
                 {metrics.byType['preventive'] || 0}
               </Typography>
               <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
@@ -229,14 +230,14 @@ export default function SecurityDeploymentReport() {
           </Grid>
 
           <Grid item xs={12} md={4}>
-            <Paper sx={{ p: 2, backgroundColor: '#bbdefb', borderRadius: 1 }}>
+            <Paper sx={{ p: 2, backgroundColor: FORK_PALETTE.blue100, borderRadius: 1 }}>
               <Typography sx={{ fontWeight: 600, mb: 1 }}>
                 🔍 Layer 2: Detective
               </Typography>
               <Typography variant="caption" sx={{ display: 'block', mb: 1, color: 'text.secondary' }}>
                 Identify threats in action
               </Typography>
-              <Typography variant="h6" sx={{ color: '#1565c0' }}>
+              <Typography variant="h6" sx={{ color: FORK_PALETTE.blue800 }}>
                 {metrics.byType['detective'] || 0}
               </Typography>
               <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
@@ -246,14 +247,14 @@ export default function SecurityDeploymentReport() {
           </Grid>
 
           <Grid item xs={12} md={4}>
-            <Paper sx={{ p: 2, backgroundColor: '#ffe0b2', borderRadius: 1 }}>
+            <Paper sx={{ p: 2, backgroundColor: FORK_PALETTE.orange100, borderRadius: 1 }}>
               <Typography sx={{ fontWeight: 600, mb: 1 }}>
                 🔧 Layer 3: Corrective
               </Typography>
               <Typography variant="caption" sx={{ display: 'block', mb: 1, color: 'text.secondary' }}>
                 Respond to confirmed threats
               </Typography>
-              <Typography variant="h6" sx={{ color: '#e65100' }}>
+              <Typography variant="h6" sx={{ color: FORK_PALETTE.orange900 }}>
                 {metrics.byType['corrective'] || 0}
               </Typography>
               <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
@@ -272,7 +273,7 @@ export default function SecurityDeploymentReport() {
       <TableContainer component={Paper} sx={{ maxHeight: 500 }}>
         <Table stickyHeader size="small">
           <TableHead>
-            <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
+            <TableRow sx={{ backgroundColor: FORK_PALETTE.grey100 }}>
               <TableCell sx={{ fontWeight: 600 }}>Function Name</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Control Type</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>

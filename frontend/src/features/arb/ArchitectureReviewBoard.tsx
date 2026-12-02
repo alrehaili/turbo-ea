@@ -19,6 +19,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import DecisionImplementationPanel from "@/features/decision-implementation/DecisionImplementationPanel";
 import LinkedRisksList from "@/features/grc/risk/LinkedRisksList";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface CardBrief {
   id: string;
@@ -139,7 +140,7 @@ export default function ArchitectureReviewBoard() {
   return (
     <Box sx={{ maxWidth: 1200, mx: "auto", p: 2 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 3 }}>
-        <MaterialSymbol icon="gavel" size={26} color="#003399" />
+        <MaterialSymbol icon="gavel" size={26} color={FORK_PALETTE.royalBlue} />
         <Typography variant="h5" sx={{ fontWeight: 700, flex: 1 }}>
           {t("arb.title")}
         </Typography>

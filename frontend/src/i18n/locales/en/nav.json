@@ -336,5 +336,16 @@
   "reports.groupStrategy": "Strategy & Transformation",
   "reports.groupBusiness": "Business & Services",
   "reports.groupData": "Data & Integration",
-  "reports.groupOps": "Operations & Cost"
+  "reports.groupOps": "Operations & Cost",
+  "reports.personaCatalog": "Persona Catalog",
+  "reports.journeyMap": "Journey Map",
+  "reports.touchpointMatrix": "Touchpoint Matrix",
+  "reports.experienceHeatmap": "Experience Heatmap",
+  "reports.beneficiaryLandscape": "Beneficiary Landscape",
+  "reports.serviceTouchpoints": "Service Touchpoint Traceability",
+  "reports.personaBeneficiaryMapping": "Persona to Beneficiary Mapping",
+  "reports.targetLandscape": "Target Architecture Landscape",
+  "reports.datacenterDistribution": "Datacenter Distribution",
+  "reports.networkTopology": "Network Topology",
+  "reports.securityDeployment": "Security Deployment"
 }

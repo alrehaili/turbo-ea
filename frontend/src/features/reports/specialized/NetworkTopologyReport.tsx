@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import { api } from '@/api/client';
 import ReportShell from '../ReportShell';
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface NetworkCircuit {
   id: string;
@@ -87,10 +88,10 @@ export default function NetworkTopologyReport() {
   }
 
   const CIRCUIT_COLORS: Record<string, string> = {
-    leased: '#ff9800',
-    internet: '#2196f3',
-    mpls: '#4caf50',
-    unknown: '#9e9e9e',
+    leased: FORK_PALETTE.orange500,
+    internet: FORK_PALETTE.blue500,
+    mpls: FORK_PALETTE.green500,
+    unknown: FORK_PALETTE.grey500,
   };
 
   return (
@@ -159,7 +160,7 @@ export default function NetworkTopologyReport() {
                 <Box
                   sx={{
                     height: 8,
-                    backgroundColor: '#e0e0e0',
+                    backgroundColor: FORK_PALETTE.grey300,
                     borderRadius: 1,
                     overflow: 'hidden',
                   }}
@@ -188,11 +189,11 @@ export default function NetworkTopologyReport() {
         Network Segments
       </Typography>
 
-      <Paper sx={{ p: 3, mb: 3, backgroundColor: '#f5f5f5', borderRadius: 1 }}>
+      <Paper sx={{ p: 3, mb: 3, backgroundColor: FORK_PALETTE.grey100, borderRadius: 1 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-around', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
           {/* Head Office */}
           <Box sx={{ textAlign: 'center' }}>
-            <Paper sx={{ p: 2, backgroundColor: '#fff3e0', mb: 1, minWidth: 120 }}>
+            <Paper sx={{ p: 2, backgroundColor: FORK_PALETTE.orange50, mb: 1, minWidth: 120 }}>
               <Typography sx={{ fontWeight: 600, fontSize: '0.9rem' }}>🏢 HQ</Typography>
             </Paper>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -201,11 +202,11 @@ export default function NetworkTopologyReport() {
           </Box>
 
           {/* Connections */}
-          <Box sx={{ color: '#ccc', fontSize: '1.5rem' }}>↔️</Box>
+          <Box sx={{ color: FORK_PALETTE.grey350, fontSize: '1.5rem' }}>↔️</Box>
 
           {/* Branch Offices */}
           <Box sx={{ textAlign: 'center' }}>
-            <Paper sx={{ p: 2, backgroundColor: '#e3f2fd', mb: 1, minWidth: 120 }}>
+            <Paper sx={{ p: 2, backgroundColor: FORK_PALETTE.blue50, mb: 1, minWidth: 120 }}>
               <Typography sx={{ fontWeight: 600, fontSize: '0.9rem' }}>🏢 Branches</Typography>
               <Typography variant="caption">×{Math.max(1, Math.ceil(topology.totalCircuits / 2))}</Typography>
             </Paper>
@@ -214,11 +215,11 @@ export default function NetworkTopologyReport() {
             </Typography>
           </Box>
 
-          <Box sx={{ color: '#ccc', fontSize: '1.5rem' }}>↔️</Box>
+          <Box sx={{ color: FORK_PALETTE.grey350, fontSize: '1.5rem' }}>↔️</Box>
 
           {/* Cloud */}
           <Box sx={{ textAlign: 'center' }}>
-            <Paper sx={{ p: 2, backgroundColor: '#e8f5e9', mb: 1, minWidth: 120 }}>
+            <Paper sx={{ p: 2, backgroundColor: FORK_PALETTE.green50, mb: 1, minWidth: 120 }}>
               <Typography sx={{ fontWeight: 600, fontSize: '0.9rem' }}>☁️ Cloud</Typography>
             </Paper>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -236,7 +237,7 @@ export default function NetworkTopologyReport() {
       <TableContainer component={Paper} sx={{ maxHeight: 500 }}>
         <Table stickyHeader size="small">
           <TableHead>
-            <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
+            <TableRow sx={{ backgroundColor: FORK_PALETTE.grey100 }}>
               <TableCell sx={{ fontWeight: 600 }}>Circuit Name</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Bandwidth</TableCell>

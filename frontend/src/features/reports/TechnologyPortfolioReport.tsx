@@ -21,6 +21,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface TechAsset {
   id: string;
@@ -144,7 +145,7 @@ export default function TechnologyPortfolioReport() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#f44336" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.red500 }}>
                 {stats.critical}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -173,7 +174,7 @@ export default function TechnologyPortfolioReport() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("techPortfolio.col.asset", "Asset")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 120 }}>{t("techPortfolio.col.category", "Category")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 120 }}>{t("techPortfolio.col.vendor", "Vendor")}</TableCell>

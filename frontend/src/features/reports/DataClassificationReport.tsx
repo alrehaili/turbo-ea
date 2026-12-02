@@ -20,7 +20,7 @@ import Typography from "@mui/material/Typography";
 import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
-import { SEVERITY_COLORS } from "@/theme/tokens";
+import { SEVERITY_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import ReportShell from "./ReportShell";
 
 interface ClassificationRow {
@@ -175,7 +175,7 @@ export default function DataClassificationReport() {
           <Paper variant="outlined">
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("dataClassification.col.classification", "Classification")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 80, textAlign: "center" }}>{t("dataClassification.col.count", "Count")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>{t("dataClassification.col.sensitive", "Sensitive")}</TableCell>
@@ -195,11 +195,11 @@ export default function DataClassificationReport() {
                             backgroundColor:
                               row.classification.toLowerCase().includes("public") ||
                               row.classification.toLowerCase().includes("unrestricted")
-                                ? "#4caf50"
+                                ? FORK_PALETTE.green500
                                 : row.classification.toLowerCase().includes("confidential") ||
                                     row.classification.toLowerCase().includes("sensitive")
-                                  ? "#f44336"
-                                  : "#ff9800",
+                                  ? FORK_PALETTE.red500
+                                  : FORK_PALETTE.orange500,
                           }}
                         />
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>

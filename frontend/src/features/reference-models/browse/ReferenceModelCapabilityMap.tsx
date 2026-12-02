@@ -19,13 +19,15 @@ import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import type { ReferenceModelDomain, ReferenceModelItemWithCounts } from "@/types";
 import { RM_DOMAIN_META, RM_DOMAIN_ORDER } from "./domainMeta";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 // Fixed dark-teal band chrome — the committed poster look, theme-independent.
-const BAND_BG = "#15514a";
-const BAND_BG_2 = "#1a5c53";
+const BAND_BG = FORK_PALETTE.pine;
+const BAND_BG_2 = FORK_PALETTE.deepTeal;
 
 type Coverage = "covered" | "partial" | "notMapped";
 function coverageOf(item: ReferenceModelItemWithCounts): Coverage {
@@ -34,9 +36,9 @@ function coverageOf(item: ReferenceModelItemWithCounts): Coverage {
   return "notMapped";
 }
 const DOT_COLOR: Record<Coverage, string> = {
-  covered: "#2e7d32",
-  partial: "#ed6c02",
-  notMapped: "#c2ccc9",
+  covered: FORK_PALETTE.green800,
+  partial: FORK_PALETTE.warningOrange,
+  notMapped: FORK_PALETTE.sage,
 };
 
 interface Props {
@@ -116,7 +118,7 @@ export default function ReferenceModelCapabilityMap({
               onClick={() => onSelect(band.id)}
               sx={{
                 background: `linear-gradient(0deg, ${BAND_BG}, ${BAND_BG_2})`,
-                color: "#fff",
+                color: FORK_PALETTE.white,
                 px: 1.5,
                 py: 1,
                 display: "flex",
@@ -136,8 +138,8 @@ export default function ReferenceModelCapabilityMap({
                 sx={{
                   position: "absolute",
                   insetInlineEnd: 12,
-                  bgcolor: "rgba(255,255,255,0.22)",
-                  color: "#fff",
+                  bgcolor: alpha(FORK_PALETTE.white, 0.22),
+                  color: FORK_PALETTE.white,
                   fontWeight: 700,
                 }}
               />

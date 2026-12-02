@@ -14,6 +14,7 @@ import TableRow from "@mui/material/TableRow";
 import ReportShell from "./ReportShell";
 import MetricCard from "./MetricCard";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface CriticalService {
   id: string;
@@ -90,7 +91,7 @@ export default function ResilienceView() {
     <ReportShell
       title={t("resilience.title")}
       icon="health_and_safety"
-      iconColor="#b71c1c"
+      iconColor={FORK_PALETTE.red900}
       hasTableToggle={false}
       chartRef={chartRef}
     >
@@ -110,19 +111,19 @@ export default function ResilienceView() {
               label={t("resilience.spofs")}
               value={data.summary.spof_count}
               icon="warning"
-              color="#d32f2f"
+              color={FORK_PALETTE.red700}
             />
             <MetricCard
               label={t("resilience.supplierSpofs")}
               value={data.summary.supplier_spofs}
               icon="store"
-              color="#ed6c02"
+              color={FORK_PALETTE.warningOrange}
             />
             <MetricCard
               label={t("resilience.rtoRpoGaps")}
               value={data.summary.rto_rpo_gaps}
               icon="timer_off"
-              color={data.summary.rto_rpo_gaps > 0 ? "#d32f2f" : undefined}
+              color={data.summary.rto_rpo_gaps > 0 ? FORK_PALETTE.red700 : undefined}
             />
           </Box>
 

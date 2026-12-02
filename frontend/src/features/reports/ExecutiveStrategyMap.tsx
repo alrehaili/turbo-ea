@@ -10,6 +10,7 @@ import MetricCard from "./MetricCard";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useCurrency } from "@/hooks/useCurrency";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface CardBrief {
   id: string;
@@ -98,7 +99,7 @@ export default function ExecutiveStrategyMap() {
     <ReportShell
       title={t("strategyMap.title")}
       icon="flag"
-      iconColor="#c7527d"
+      iconColor={FORK_PALETTE.rose}
       hasTableToggle={false}
       chartRef={chartRef}
     >
@@ -177,7 +178,7 @@ export default function ExecutiveStrategyMap() {
           {data.objectives.map((obj) => (
             <Paper key={obj.id} variant="outlined" sx={{ mb: 2, p: 2 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                <MaterialSymbol icon="flag" size={20} color="#c7527d" />
+                <MaterialSymbol icon="flag" size={20} color={FORK_PALETTE.rose} />
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>
                   <CardLink card={obj} />
                 </Typography>
@@ -229,7 +230,7 @@ export default function ExecutiveStrategyMap() {
                         gap: 1,
                       }}
                     >
-                      <MaterialSymbol icon="rocket_launch" size={18} color="#33cc58" />
+                      <MaterialSymbol icon="rocket_launch" size={18} color={FORK_PALETTE.mint} />
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         <CardLink card={init} />
                       </Typography>

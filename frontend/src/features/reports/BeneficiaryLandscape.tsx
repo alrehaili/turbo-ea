@@ -18,6 +18,7 @@ import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface PersonaMapping {
   name: string;
@@ -105,7 +106,7 @@ export default function BeneficiaryLandscape() {
         <Paper variant="outlined" sx={{ overflow: "auto" }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ backgroundColor: "#fafafa" }}>
+              <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                 <TableCell sx={{ fontWeight: 700, minWidth: 150 }}>{t("beneficiaryLandscape.col.org", "Organization")}</TableCell>
                 <TableCell sx={{ fontWeight: 700, width: 120 }}>{t("beneficiaryLandscape.col.total", "Total")}</TableCell>
                 {mockData.beneficiaries.map((seg) => (

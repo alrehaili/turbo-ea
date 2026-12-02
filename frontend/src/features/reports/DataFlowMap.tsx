@@ -9,6 +9,7 @@ import ReportShell from "./ReportShell";
 import MetricCard from "./MetricCard";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface CardBrief {
   id: string;
@@ -80,7 +81,7 @@ export default function DataFlowMap() {
     <ReportShell
       title={t("dataFlow.title")}
       icon="schema"
-      iconColor="#774fcc"
+      iconColor={FORK_PALETTE.violet}
       hasTableToggle={false}
       chartRef={chartRef}
     >
@@ -98,7 +99,7 @@ export default function DataFlowMap() {
               label={t("dataFlow.orphans")}
               value={data.summary.orphans}
               icon="link_off"
-              color={data.summary.orphans > 0 ? "#ed6c02" : undefined}
+              color={data.summary.orphans > 0 ? FORK_PALETTE.warningOrange : undefined}
             />
           </Box>
 
@@ -112,7 +113,7 @@ export default function DataFlowMap() {
           {Object.entries(grouped).map(([domain, rows]) => (
             <Paper key={domain} variant="outlined" sx={{ mb: 2 }}>
               <Box sx={{ px: 2, py: 1, bgcolor: "action.hover", display: "flex", gap: 1, alignItems: "center" }}>
-                <MaterialSymbol icon="category" size={18} color="#774fcc" />
+                <MaterialSymbol icon="category" size={18} color={FORK_PALETTE.violet} />
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
                   {domain}
                 </Typography>
@@ -122,7 +123,7 @@ export default function DataFlowMap() {
                 {rows.map((d) => (
                   <Box key={d.id}>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
-                      <MaterialSymbol icon="database" size={16} color="#774fcc" />
+                      <MaterialSymbol icon="database" size={16} color={FORK_PALETTE.violet} />
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         <Box component="a" href={`/cards/${d.id}`} sx={{ color: "primary.main", textDecoration: "none" }}>
                           {d.name}

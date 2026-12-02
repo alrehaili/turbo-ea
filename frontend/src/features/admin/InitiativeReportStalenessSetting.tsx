@@ -7,6 +7,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 const MAX_DAYS = 3650;
 
@@ -62,7 +63,7 @@ export default function InitiativeReportStalenessSetting({
   return (
     <Paper sx={{ p: 3, mb: 3 }}>
       <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
-        <MaterialSymbol icon="event_busy" size={22} color="#555" />
+        <MaterialSymbol icon="event_busy" size={22} color={FORK_PALETTE.grey700} />
         <Typography variant="h6" fontWeight={600}>
           {t("settings.reportStaleness.title")}
         </Typography>

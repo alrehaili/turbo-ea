@@ -18,6 +18,7 @@ import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface ComplianceRecord {
   appId: string;
@@ -142,7 +143,7 @@ export default function StandardsComplianceMatrix() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#4caf50" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.green500 }}>
                 {stats.fullyCompliant}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -162,7 +163,7 @@ export default function StandardsComplianceMatrix() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700, minWidth: 200 }}>{t("standardsMatrix.col.application", "Application")}</TableCell>
                   {standards.map((std) => (
                     <TableCell key={std} sx={{ fontWeight: 700, width: 80, textAlign: "center" }}>
@@ -182,7 +183,7 @@ export default function StandardsComplianceMatrix() {
                     </TableCell>
                     {standards.map((std) => (
                       <TableCell key={std} sx={{ textAlign: "center" }}>
-                        <Box sx={{ color: record.standards.get(std) ? "#4caf50" : "#f44336", fontSize: "1.2rem" }}>
+                        <Box sx={{ color: record.standards.get(std) ? FORK_PALETTE.green500 : FORK_PALETTE.red500, fontSize: "1.2rem" }}>
                           {record.standards.get(std) ? "✓" : "✕"}
                         </Box>
                       </TableCell>
@@ -192,7 +193,7 @@ export default function StandardsComplianceMatrix() {
                         size="small"
                         label={`${record.complianceRate}%`}
                         sx={{
-                          backgroundColor: record.complianceRate === 100 ? "#4caf50" : record.complianceRate >= 50 ? "#ff9800" : "#f44336",
+                          backgroundColor: record.complianceRate === 100 ? FORK_PALETTE.green500 : record.complianceRate >= 50 ? FORK_PALETTE.orange500 : FORK_PALETTE.red500,
                           color: "white",
                         }}
                       />

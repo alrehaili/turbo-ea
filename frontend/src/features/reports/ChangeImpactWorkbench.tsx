@@ -21,6 +21,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import MetricCard from "./MetricCard";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 /* ------------------------------------------------------------------ */
 /*  Response types (mirrors app.services.impact_service.gather_impact) */
@@ -269,7 +270,7 @@ export default function ChangeImpactWorkbench() {
     <ReportShell
       title={t("impact.title")}
       icon="electric_bolt"
-      iconColor="#c7527d"
+      iconColor={FORK_PALETTE.rose}
       toolbar={toolbar}
       hasTableToggle={false}
       chartRef={chartRef}
@@ -310,7 +311,7 @@ export default function ChangeImpactWorkbench() {
               label={t("impact.criticalAffected")}
               value={result.summary.critical_count}
               icon="priority_high"
-              color={result.summary.critical_count > 0 ? "#d32f2f" : undefined}
+              color={result.summary.critical_count > 0 ? FORK_PALETTE.red700 : undefined}
             />
             <MetricCard
               label={t("impact.linkedRisks")}
