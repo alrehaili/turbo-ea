@@ -115,6 +115,8 @@ _CARD_LISTS = (
     "OBJECTIVES",
     "INITIATIVES",
     "PLATFORMS",
+    "PERSONAS",
+    "JOURNEYS",
 )
 
 _ALL_DEMO_CARDS: list[dict] = [

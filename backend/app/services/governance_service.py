@@ -133,19 +133,24 @@ async def notify_role_members(
     card_id: uuid.UUID,
     card_name: str,
     actor_display_name: str,
+    actor_id: uuid.UUID | None = None,
 ) -> None:
     """In-app + email notifications to every active user holding the chain role.
 
     Respects notification_preferences.email.approval_step_pending per user.
+    The user who asked for the review (``actor_id``) is not told about it.
     """
     from app.services.notification_service import create_notification
 
     result = await db.execute(select(User).where(User.role == role_key, User.is_active.is_(True)))
     for member in result.scalars().all():
+        if actor_id is not None and member.id == actor_id:
+            continue
         # In-app notification (always sent)
         await create_notification(
             db,
             user_id=member.id,
+            actor_id=actor_id,
             notif_type="approval_step_pending",
             title="Review requested",
             message=f'{actor_display_name} requests your review of "{card_name}"',

@@ -234,12 +234,12 @@ RELATIONS: list[tuple[str, str, str]] = [
     ("relGovServiceToJourney", "Verify Commercial Certificate", "Verify a Certificate"),
     ("relGovServiceToJourney", "Book Inspection Appointment", "Book & Complete Inspection"),
     # Persona ↔ Journey
-    ("relPersonaToJourney", "Sara — New Entrepreneur", "Register a New Business"),
-    ("relPersonaToJourney", "Abu Salem — SME Owner", "Renew Commercial Registration"),
-    ("relPersonaToJourney", "Abu Salem — SME Owner", "Pay Government Fees"),
-    ("relPersonaToJourney", "Khalid — Compliance Officer", "Verify a Certificate"),
-    ("relPersonaToJourney", "Um Faisal — Retired Citizen", "Verify a Certificate"),
-    ("relPersonaToJourney", "Norah — Field Inspector", "Book & Complete Inspection"),
+    ("relNora2BeneficiaryJourneyPersona", "Register a New Business", "Sara — New Entrepreneur"),
+    ("relNora2BeneficiaryJourneyPersona", "Renew Commercial Registration", "Abu Salem — SME Owner"),
+    ("relNora2BeneficiaryJourneyPersona", "Pay Government Fees", "Abu Salem — SME Owner"),
+    ("relNora2BeneficiaryJourneyPersona", "Verify a Certificate", "Khalid — Compliance Officer"),
+    ("relNora2BeneficiaryJourneyPersona", "Verify a Certificate", "Um Faisal — Retired Citizen"),
+    ("relNora2BeneficiaryJourneyPersona", "Book & Complete Inspection", "Norah — Field Inspector"),
     # Journey ↔ Improvement
     ("relJourneyToImprovement", "Register a New Business", "Unified Login Across Services"),
     ("relJourneyToImprovement", "Register a New Business", "Reduce Required Documents to Zero"),

@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Relations added through a scenario merge or the NORA demo and seed data are stored in their relation type's direction, so they show on both cards.
+- Asking for a review no longer sends you a "Review requested" notification or email when you also hold the approving role.
+- The card detail's successor field no longer crashes when a card moves into or out of the target state.
+- The NORA demo data links beneficiary personas to their journeys through the NORA persona–journey relation.
 
 ## [2.53.2] - 2026-11-19
 
