@@ -122,6 +122,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes y nube
             Managed Container Services: Servicios de contenedores gestionados
             Terraform: Terraform
+            Linux Server (without Docker): Servidor Linux (sin Docker)
             Supply Chain: Cadena de suministro
             Reference: Referencia
             Glossary: Glosario
@@ -192,6 +193,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes & Cloud
             Managed Container Services: Verwaltete Container-Dienste
             Terraform: Terraform
+            Linux Server (without Docker): Linux-Server (ohne Docker)
             Supply Chain: Lieferkette
             Reference: Referenz
             Glossary: Glossar
@@ -262,6 +264,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes et cloud
             Managed Container Services: Services de conteneurs managés
             Terraform: Terraform
+            Linux Server (without Docker): Serveur Linux (sans Docker)
             Supply Chain: Chaîne d'approvisionnement
             Reference: Référence
             Glossary: Glossaire
@@ -332,6 +335,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes e cloud
             Managed Container Services: Servizi di container gestiti
             Terraform: Terraform
+            Linux Server (without Docker): Server Linux (senza Docker)
             Supply Chain: Catena di approvvigionamento
             Reference: Riferimenti
             Glossary: Glossario
@@ -402,6 +406,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes e nuvem
             Managed Container Services: Serviços de contêineres gerenciados
             Terraform: Terraform
+            Linux Server (without Docker): Servidor Linux (sem Docker)
             Supply Chain: Cadeia de suprimentos
             Reference: Referência
             Glossary: Glossário
@@ -472,6 +477,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes 与云
             Managed Container Services: 托管容器服务
             Terraform: Terraform
+            Linux Server (without Docker): Linux 服务器（不使用 Docker）
             Supply Chain: 供应链
             Reference: 参考
             Glossary: 术语表
@@ -542,6 +548,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes и облако
             Managed Container Services: Управляемые контейнерные сервисы
             Terraform: Terraform
+            Linux Server (without Docker): Сервер Linux (без Docker)
             Supply Chain: Цепочка поставок
             Reference: Справочник
             Glossary: Глоссарий
@@ -612,6 +619,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes og cloud
             Managed Container Services: Administrerede containertjenester
             Terraform: Terraform
+            Linux Server (without Docker): Linux-server (uden Docker)
             Supply Chain: Forsyningskæde
             Reference: Reference
             Glossary: Ordliste
@@ -683,6 +691,7 @@ plugins:
             Kubernetes & Cloud: Kubernetes والسحابة
             Managed Container Services: خدمات الحاويات المُدارة
             Terraform: Terraform
+            Linux Server (without Docker): خادم Linux (بدون Docker)
             Supply Chain: سلسلة التوريد
             Reference: المرجع
             Glossary: المسرد
@@ -782,6 +791,7 @@ nav:
       - Kubernetes & Cloud: admin/kubernetes.md
       - Managed Container Services: admin/managed-containers.md
       - Terraform: admin/terraform.md
+      - Linux Server (without Docker): admin/bare-metal.md
       - Supply Chain: admin/supply-chain.md
   - Extensions:
       - Overview: extensions/index.md

@@ -9,6 +9,8 @@ Ce guide vous accompagne dans l'installation de Turbo EA avec Docker, la configu
 
 Environ 2 Go d'espace disque libre, quelques minutes de bande passante pour le premier pull d'images, et les ports `8920` (HTTP) et optionnellement `9443` (HTTPS) libres sur l'hôte.
 
+Pour installer sans Docker, directement sur un serveur Linux, voir [Serveur Linux (sans Docker)](../admin/bare-metal.md).
+
 ## Étape 1 : Obtenir la configuration
 
 Vous avez besoin de `docker-compose.yml` et d'un fichier `.env` configuré dans un répertoire de travail. Le plus simple est de cloner le dépôt :
