@@ -226,7 +226,7 @@ sudo ufw enable
 ## 8. Primer inicio de sesión
 
 1. Abra `https://ea.your-company.org` e inicie sesión con el administrador de arranque.
-2. Cambie la contraseña desde el menú de usuario.
+2. Cambie su contraseña: abra **Administración → Usuarios y roles**, haga clic en el icono de edición de su propia fila e introduzca una nueva contraseña en el campo **Contraseña**.
 3. Elimine la línea `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` de `/etc/turbo-ea/turbo-ea.env` y ejecute `sudo systemctl restart turbo-ea-backend`. El arranque solo actúa mientras no exista ningún administrador, pero la contraseña no debe quedarse en el disco.
 4. Cree las demás cuentas en **Administración → Usuarios y roles** (consulte [Usuarios y roles](users.md)) o conecte el inicio de sesión único (consulte [Autenticación y SSO](sso.md)).
 5. Para enviar correos de notificación y enlaces de restablecimiento de contraseña, configure el correo en **Administración → Configuración** (consulte [Configuración general](settings.md#email)).

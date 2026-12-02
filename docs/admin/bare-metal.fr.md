@@ -226,7 +226,7 @@ sudo ufw enable
 ## 8. Première connexion
 
 1. Ouvrez `https://ea.your-company.org` et connectez-vous avec l'administrateur d'amorçage.
-2. Changez le mot de passe depuis le menu utilisateur.
+2. Changez votre mot de passe : ouvrez **Administration → Utilisateurs et rôles**, cliquez sur l'icône de modification de votre propre ligne et saisissez un nouveau mot de passe dans le champ **Mot de passe**.
 3. Supprimez la ligne `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` de `/etc/turbo-ea/turbo-ea.env`, puis exécutez `sudo systemctl restart turbo-ea-backend`. L'amorçage n'agit que tant qu'aucun administrateur n'existe, mais le mot de passe ne doit pas rester sur le disque.
 4. Créez les autres comptes sous **Administration → Utilisateurs et rôles** (voir [Utilisateurs et rôles](users.md)), ou connectez l'authentification unique (voir [Authentification et SSO](sso.md)).
 5. Pour envoyer des e-mails de notification et des liens de réinitialisation de mot de passe, configurez l'e-mail sous **Administration → Paramètres** (voir [Paramètres généraux](settings.md#email)).
