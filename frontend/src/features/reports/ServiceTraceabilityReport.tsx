@@ -21,6 +21,7 @@ import { api } from "@/api/client";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { LAYER_COLORS } from "@/theme";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface TraceCard {
   id: string;
@@ -100,7 +101,7 @@ export default function ServiceTraceabilityReport() {
       {data && !loading && (
         <>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-            <MaterialSymbol icon="assured_workload" size={22} color="#00838f" />
+            <MaterialSymbol icon="assured_workload" size={22} color={FORK_PALETTE.cyan800} />
             <Typography variant="h6">
               <Link component={RouterLink} to={`/cards/${data.root.id}`} underline="hover">
                 {data.root.name}
@@ -125,8 +126,8 @@ export default function ServiceTraceabilityReport() {
                       px: 1.5,
                       py: 1,
                       bgcolor:
-                        (LAYER_COLORS as Record<string, string>)[layer.category] ?? "#607d8b",
-                      color: "#fff",
+                        (LAYER_COLORS as Record<string, string>)[layer.category] ?? FORK_PALETTE.blueGrey500,
+                      color: FORK_PALETTE.white,
                     }}
                   >
                     <Typography variant="subtitle2">{layer.category}</Typography>
@@ -151,7 +152,7 @@ export default function ServiceTraceabilityReport() {
                               justifyContent: "flex-start",
                               ...(c.architecture_state === "target" && {
                                 borderStyle: "dashed",
-                                borderColor: "#2e7d32",
+                                borderColor: FORK_PALETTE.green800,
                               }),
                             }}
                             label={`${c.name} · ${typeDef ? typeLabel(typeDef) : c.type}${

@@ -20,7 +20,7 @@ import Typography from "@mui/material/Typography";
 import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
-import { SEVERITY_COLORS, STATUS_COLORS } from "@/theme/tokens";
+import { SEVERITY_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import ReportShell from "./ReportShell";
 
 interface ArchItem {
@@ -206,7 +206,7 @@ export default function CurrentVsTargetComparison() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("currentVsTarget.col.element", "Element")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 120 }}>{t("currentVsTarget.col.type", "Type")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 120 }}>{t("currentVsTarget.col.current", "Current")}</TableCell>

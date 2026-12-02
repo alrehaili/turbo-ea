@@ -31,6 +31,7 @@ import { useNavigate } from "react-router";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import { api, ApiError } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface CardBrief {
   id: string;
@@ -182,7 +183,7 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
   return (
     <Paper sx={{ p: 3, mt: 3 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-        <MaterialSymbol icon="fact_check" size={22} color="#5e35b1" />
+        <MaterialSymbol icon="fact_check" size={22} color={FORK_PALETTE.deepPurple600} />
         <Typography variant="h6" fontWeight={700}>
           {t("noraProgram.requirements.title")}
         </Typography>

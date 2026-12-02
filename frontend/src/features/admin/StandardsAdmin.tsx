@@ -21,6 +21,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import type { EAPrinciple, Standard } from "@/types";
 import CatalogMeta from "@/features/grc/governance/CatalogMeta";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface StandardForm {
   title: string;
@@ -181,7 +182,7 @@ export default function StandardsAdmin() {
             borderRadius: 2,
           }}
         >
-          <MaterialSymbol icon="rule" size={40} color="#bbb" />
+          <MaterialSymbol icon="rule" size={40} color={FORK_PALETTE.grey400} />
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
             {t("metamodel.standards.empty")}
           </Typography>
@@ -199,7 +200,7 @@ export default function StandardsAdmin() {
           >
             <CardContent sx={{ py: 2, "&:last-child": { pb: 2 } }}>
               <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
-                <MaterialSymbol icon="rule" size={22} color={s.is_active ? "#1976d2" : "#bbb"} />
+                <MaterialSymbol icon="rule" size={22} color={s.is_active ? FORK_PALETTE.blue700 : FORK_PALETTE.grey400} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
                     <Typography variant="subtitle2" fontWeight={600}>

@@ -59,7 +59,7 @@ import {
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useRelationLabel, useSubtypeLabel, useTypeLabel } from "@/hooks/useResolveLabel";
-import { LAYER_COLORS, STATUS_COLORS } from "@/theme/tokens";
+import { LAYER_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import type { Card, CardType, RelationType } from "@/types";
 
 const LIFECYCLE_LANES = ["plan", "phaseIn", "active", "phaseOut", "endOfLife", "notSet"] as const;
@@ -769,7 +769,7 @@ export default function LayerSwimlaneOverview({ layer }: { layer: string }) {
                         <Chip
                           size="small"
                           label={t("layerSwimlane.thisLayer")}
-                          sx={{ bgcolor: lColor, color: "#fff", height: 20, fontSize: "0.68rem" }}
+                          sx={{ bgcolor: lColor, color: FORK_PALETTE.white, height: 20, fontSize: "0.68rem" }}
                         />
                       )}
                       {!current && (relInsights.linkCounts.get(l) ?? 0) > 0 && (

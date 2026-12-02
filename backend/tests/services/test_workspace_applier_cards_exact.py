@@ -447,6 +447,8 @@ async def test_a_full_run_walks_every_section_in_dependency_order(db, env, final
         *(ent.sheet for ent in ENTITY_SECTIONS),
         SHEET_DIAGRAM_CARDS,
         SHEET_DIAGRAM_GROUP_MEMBERS,
+        # [FORK] A standard's principle links, once both ends exist.
+        schema.SHEET_STANDARD_PRINCIPLES,
         SHEET_BOOKMARK_SHARES,
     ]
     assert result.dry_run is True

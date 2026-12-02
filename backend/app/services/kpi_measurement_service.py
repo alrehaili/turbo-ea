@@ -33,7 +33,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import func, select, text
+from sqlalchemy import func, literal, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -512,7 +512,7 @@ async def _store_daily(db: AsyncSession, key: str, day: date, obs: Observation) 
         )
         .on_conflict_do_update(
             index_elements=["metric_key", "period_key"],
-            index_where=text("kind = 'daily'"),
+            index_where=KpiMeasurement.kind == literal(KIND_DAILY, literal_execute=True),
             set_={**values, "recorded_at": func.now()},
         )
     )

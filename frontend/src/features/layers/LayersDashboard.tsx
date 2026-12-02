@@ -41,7 +41,7 @@ import {
   statusChipSx,
   useLayerName,
 } from "@/features/layers/shared";
-import { EXPLORER_COLORS } from "@/theme/tokens";
+import { EXPLORER_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
@@ -168,7 +168,7 @@ export default function LayersDashboard() {
           flexWrap: "wrap",
           borderRadius: 3.5,
           ...(theme.palette.mode === "light" && {
-            background: "linear-gradient(135deg, #ffffff 0%, #eef5ff 100%)",
+            background: `linear-gradient(135deg, ${FORK_PALETTE.white} 0%, ${FORK_PALETTE.iceBlue} 100%)`,
             borderColor: EXPLORER_COLORS.line,
             boxShadow: EXPLORER_COLORS.shadow,
           }),
@@ -530,7 +530,7 @@ export default function LayersDashboard() {
                         <Chip
                           size="small"
                           label={layerName(l)}
-                          sx={{ bgcolor: lColor, color: "#fff", height: 22 }}
+                          sx={{ bgcolor: lColor, color: FORK_PALETTE.white, height: 22 }}
                         />
                       )}
                     </TableCell>

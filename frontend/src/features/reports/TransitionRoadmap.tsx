@@ -21,6 +21,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface TransitionItem {
   id: string;
@@ -118,13 +119,13 @@ export default function TransitionRoadmap() {
   const transitionColor = (type: TransitionItem["transitionType"]) => {
     switch (type) {
       case "create":
-        return "#4caf50";
+        return FORK_PALETTE.green500;
       case "retire":
-        return "#f44336";
+        return FORK_PALETTE.red500;
       case "migrate":
-        return "#2196f3";
+        return FORK_PALETTE.blue500;
       default:
-        return "#ff9800";
+        return FORK_PALETTE.orange500;
     }
   };
 
@@ -157,7 +158,7 @@ export default function TransitionRoadmap() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#4caf50" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.green500 }}>
                 {stats.create}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -165,7 +166,7 @@ export default function TransitionRoadmap() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#f44336" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.red500 }}>
                 {stats.retire}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -195,7 +196,7 @@ export default function TransitionRoadmap() {
           {/* Waves Timeline */}
           {waveGroups.map(([wave, waveItems]) => (
             <Paper key={wave} sx={{ mb: 2 }}>
-              <Box sx={{ p: 2, bgcolor: "#fafafa", borderBottom: "1px solid", borderColor: "divider" }}>
+              <Box sx={{ p: 2, bgcolor: FORK_PALETTE.grey50, borderBottom: "1px solid", borderColor: "divider" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, justifyContent: "space-between" }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                     {wave}

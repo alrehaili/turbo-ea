@@ -26,7 +26,7 @@ vi.mock("@/hooks/useSponsorButtonEnabled", () => ({
   useSponsorButtonEnabled: () => ({ sponsorButtonEnabled: true, loaded: true }),
 }));
 vi.mock("@/hooks/useEnabledLocales", () => ({
-  useEnabledLocales: () => ({ enabledLocales: ["en", "de"] }),
+  useEnabledLocales: () => ({ enabledLocales: ["en", "ar"] }),
 }));
 vi.mock("@/hooks/useAppTitle", () => ({ useAppTitle: () => "Turbo EA" }));
 vi.mock("@/hooks/useNavbarStyle", () => ({
@@ -50,6 +50,7 @@ vi.mock("@/components/CreateCardDialog", () => stubDialog("create"));
 
 import i18n from "@/i18n";
 import AppLayout from "./AppLayout";
+import { NAV_ITEM_DEFS } from "./navItems";
 import { AuthProvider } from "@/hooks/AuthContext";
 import { mockApi } from "@/test/apiMock";
 import { hookState } from "@/test/hooks";
@@ -248,7 +249,7 @@ describe("AppLayout — Todos badge", () => {
 });
 
 describe("AppLayout — Reports dropdown", () => {
-  it("sets Saved Reports and TurboLens apart with dividers and highlights the open report", async () => {
+  it("divides the report sections under their headings and highlights the open report", async () => {
     hookState.turboLens = { ...hookState.turboLens, turboLensReady: true };
     const user = userEvent.setup();
     renderLayout(adminUser, "/reports/cost");
@@ -256,10 +257,21 @@ describe("AppLayout — Reports dropdown", () => {
     await user.click(screen.getByRole("button", { name: /reports/i }));
     const menu = await screen.findByRole("menu");
 
+    // [FORK] Saved Reports is pinned above every section, so each section
+    // heading — the first included — follows a divider; TurboLens joins the
+    // last section without one of its own.
+    const reportDefs = NAV_ITEM_DEFS.find((d) => d.labelKey === "reports")?.children ?? [];
+    const headings = reportDefs
+      .filter((c) => c.dividerLabel)
+      .map((c) => i18n.t(c.dividerLabel as string, { ns: "nav" }));
+    expect(headings.length).toBeGreaterThan(1);
     const dividedFrom = within(menu)
       .getAllByRole("separator")
-      .map((hr) => hr.nextElementSibling?.querySelector(".MuiListItemText-root")?.textContent);
-    expect(dividedFrom).toEqual(["Saved Reports", "TurboLens"]);
+      .map((hr) => hr.nextElementSibling?.textContent);
+    expect(dividedFrom).toEqual(headings);
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items[0]).toHaveTextContent(/Saved Reports$/);
+    expect(items[items.length - 1]).toHaveTextContent(/TurboLens$/);
 
     const selected = Array.from(menu.querySelectorAll(".Mui-selected")).map((el) => el.textContent);
     expect(selected).toEqual(["paymentsCost"]);
@@ -377,7 +389,17 @@ describe("AppLayout — mobile drawer", () => {
 
 describe("AppLayout — user menu structure", () => {
   const head = ["Admin User", "admin@turboea.local", "—", "Notification Settings", "Dark Mode", "Language", "User Manual"];
-  const adminSection = ["—", "Admin", "Metamodel", "Users & Roles", "Surveys", "Extensions", "Settings"];
+  const adminSection = [
+    "—",
+    "Admin",
+    "Metamodel",
+    "Users & Roles",
+    "Surveys",
+    "Extensions",
+    "Settings",
+    // [FORK] The NORA framework-profile switch closes the admin section.
+    "NORA profile",
+  ];
 
   it("gives an admin the catalogues, the admin section and 'View as role'", async () => {
     const user = userEvent.setup();
@@ -560,15 +582,15 @@ describe("AppLayout — theme and language entries", () => {
 
     await user.click(language);
     expect(await screen.findByRole("menuitem", { name: "English" })).toHaveClass("Mui-selected");
-    expect(screen.getByRole("menuitem", { name: "Deutsch" })).not.toHaveClass("Mui-selected");
+    expect(screen.getByRole("menuitem", { name: "العربية" })).not.toHaveClass("Mui-selected");
   });
 
   it("captions the language entry in the language's own name", async () => {
-    await i18n.changeLanguage("de");
+    await i18n.changeLanguage("ar");
     const user = userEvent.setup();
     renderLayout();
     const menu = await openUserMenu(user);
-    expect(within(menu).getByRole("menuitem", { name: /Sprache/ })).toHaveTextContent(/Deutsch$/);
+    expect(within(menu).getByRole("menuitem", { name: /اللغة/ })).toHaveTextContent(/العربية$/);
   });
 
   it("falls back to English for a regional variant it has no label for", async () => {

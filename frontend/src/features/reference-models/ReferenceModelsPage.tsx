@@ -45,6 +45,7 @@ import type {
   ReferenceModelDomain,
   ReferenceModelItem,
 } from "@/types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 const DOMAINS: ReferenceModelDomain[] = [
   "business",
@@ -402,7 +403,7 @@ export default function ReferenceModelsPage() {
   return (
     <Box sx={{ p: 3, maxWidth: 1200, mx: "auto" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 0.5 }}>
-        <MaterialSymbol icon="schema" size={28} color="#00695c" />
+        <MaterialSymbol icon="schema" size={28} color={FORK_PALETTE.teal800} />
         <Typography variant="h5" fontWeight={700}>
           {t("rmLibrary.title")}
         </Typography>
@@ -640,7 +641,7 @@ export default function ReferenceModelsPage() {
       {selected && (
         <Paper sx={{ p: 2 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-            <MaterialSymbol icon="account_tree" size={20} color="#00695c" />
+            <MaterialSymbol icon="account_tree" size={20} color={FORK_PALETTE.teal800} />
             <Typography variant="subtitle1" fontWeight={700}>
               {t("rmLibrary.itemsTitle", { name: displayName(selected) })}
             </Typography>

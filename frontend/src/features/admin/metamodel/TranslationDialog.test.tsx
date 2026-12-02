@@ -138,7 +138,7 @@ describe("TranslationDialog hierarchy link types", () => {
     vi.mocked(api.patch).mockResolvedValue({});
     renderDialog({ cardType: withLinkTypes });
 
-    await user.click(await screen.findByRole("tab", { name: /Deutsch/ }));
+    await user.click(await screen.findByRole("tab", { name: /العربية/ }));
     const inputs = await screen.findAllByRole("textbox");
     // The link-type rows sit after the type label (and description, if shown).
     const row = inputs[inputs.length - 2];
@@ -166,7 +166,7 @@ describe("TranslationDialog — full card type", () => {
     ...CARD_TYPE,
     description: "Software that runs the business",
     subtypes: [
-      { key: "businessApp", label: "Business Application", translations: { de: "Fachanwendung" } },
+      { key: "businessApp", label: "Business Application", translations: { ar: "Fachanwendung" } },
       { key: "microservice", label: "Microservice" },
     ],
     fields_schema: [
@@ -201,7 +201,7 @@ describe("TranslationDialog — full card type", () => {
   } as unknown as CardType;
 
   const ROLES = [
-    { key: "owner", label: "Owner", translations: { label: { de: "Eigentümer" } } },
+    { key: "owner", label: "Owner", translations: { label: { ar: "Eigentümer" } } },
     { key: "steward", label: "Steward" },
     { key: "retired", label: "Retired", is_archived: true },
   ];
@@ -233,14 +233,14 @@ describe("TranslationDialog — full card type", () => {
     // Details name + 3 field-or-option rows + owner, the Empty name, 2 roles.
     // English has the label; German the label, one subtype and one role.
     expect(screen.getByRole("tab", { name: /English/ })).toHaveTextContent("1/14");
-    expect(screen.getByRole("tab", { name: /Deutsch/ })).toHaveTextContent("3/14");
+    expect(screen.getByRole("tab", { name: /العربية/ })).toHaveTextContent("3/14");
   });
 
   it("writes German edits into every level of the PATCH and the role PATCHes", async () => {
     const user = userEvent.setup();
     const { onSave, onClose } = renderDialog({ cardType: RICH_TYPE });
     await screen.findByText("Stakeholder Roles");
-    await user.click(screen.getByRole("tab", { name: /Deutsch/ }));
+    await user.click(screen.getByRole("tab", { name: /العربية/ }));
 
     const edits: [string, string][] = [
       ["Application.description", "Software des Geschäfts"],
@@ -276,15 +276,15 @@ describe("TranslationDialog — full card type", () => {
     // German edits never touch the English-shadowed columns.
     expect(body.label).toBeUndefined();
     expect(body.description).toBeUndefined();
-    expect(body.translations.description).toEqual({ de: "Software des Geschäfts" });
-    expect(body.subtypes[1].translations).toEqual({ de: "Mikrodienst" });
-    expect(body.subtypes[0].translations).toEqual({ de: "Fachanwendung" });
+    expect(body.translations.description).toEqual({ ar: "Software des Geschäfts" });
+    expect(body.subtypes[1].translations).toEqual({ ar: "Mikrodienst" });
+    expect(body.subtypes[0].translations).toEqual({ ar: "Fachanwendung" });
     const [desc, details] = body.fields_schema;
-    expect(desc.fields[0].translations).toEqual({ de: "Alias-DE" });
-    expect(desc.fields[0].options?.[0].translations).toEqual({ de: "Kurz" });
-    expect(details.translations).toEqual({ de: "Einzelheiten" });
-    expect(details.fields[0].translations).toEqual({ de: "Kritikalität" });
-    expect(details.fields[0].options?.[0].translations).toEqual({ de: "Hoch" });
+    expect(desc.fields[0].translations).toEqual({ ar: "Alias-DE" });
+    expect(desc.fields[0].options?.[0].translations).toEqual({ ar: "Kurz" });
+    expect(details.translations).toEqual({ ar: "Einzelheiten" });
+    expect(details.fields[0].translations).toEqual({ ar: "Kritikalität" });
+    expect(details.fields[0].options?.[0].translations).toEqual({ ar: "Hoch" });
 
     const rolePatches = vi.mocked(api.patch).mock.calls.filter(([path]) =>
       String(path).includes("/stakeholder-roles/"),
@@ -293,7 +293,7 @@ describe("TranslationDialog — full card type", () => {
       "/metamodel/types/Application/stakeholder-roles/owner",
       "/metamodel/types/Application/stakeholder-roles/steward",
     ]);
-    expect(rolePatches[1][1]).toEqual({ translations: { label: { de: "Verwalter" } } });
+    expect(rolePatches[1][1]).toEqual({ translations: { label: { ar: "Verwalter" } } });
   });
 
   it("carries English role and description edits into their columns", async () => {
@@ -324,7 +324,7 @@ describe("TranslationDialog — full card type", () => {
     vi.mocked(api.get).mockResolvedValue([]);
     renderDialog({ cardType: small });
 
-    const de = await screen.findByRole("tab", { name: /Deutsch/ });
+    const de = await screen.findByRole("tab", { name: /العربية/ });
     // The tab exists before the roles request settles; wait for the final count.
     await waitFor(() => expect(de).toHaveTextContent("1/2"));
     await user.click(de);
@@ -336,7 +336,7 @@ describe("TranslationDialog — full card type", () => {
   it("shows the description row once any locale has one, even without the column", async () => {
     const withDescTranslation = {
       ...CARD_TYPE,
-      translations: { label: { en: "Application" }, description: { de: "Beschreibung" } },
+      translations: { label: { en: "Application" }, description: { ar: "Beschreibung" } },
     } as unknown as CardType;
     renderDialog({ cardType: withDescTranslation });
     expect(await screen.findByPlaceholderText("Application.description")).toBeInTheDocument();
@@ -413,7 +413,7 @@ describe("TranslationDialog — field help text", () => {
             label: "Criticality",
             type: "single_select",
             help: "How bad an outage is.",
-            helpTranslations: { de: "Wie schlimm ein Ausfall ist." },
+            helpTranslations: { ar: "Wie schlimm ein Ausfall ist." },
             options: [{ key: "high", label: "High" }],
           },
           { key: "owner", label: "Owner", type: "text" },
@@ -423,7 +423,7 @@ describe("TranslationDialog — field help text", () => {
             key: "region",
             label: "Region",
             type: "text",
-            helpTranslations: { de: "Wo es läuft." },
+            helpTranslations: { ar: "Wo es läuft." },
           },
         ],
       },
@@ -487,12 +487,12 @@ describe("TranslationDialog — field help text", () => {
   it("writes a German edit into helpTranslations.de and leaves help alone", async () => {
     const user = userEvent.setup();
     renderDialog({ cardType: HELP_TYPE });
-    await user.click(await screen.findByRole("tab", { name: /Deutsch/ }));
+    await user.click(await screen.findByRole("tab", { name: /العربية/ }));
     await user.type(screen.getByPlaceholderText("Short name."), "Kurzname.");
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     const alias = (await patchedFields()).find((f) => f.key === "alias")!;
-    expect(alias.helpTranslations).toEqual({ en: "Short name.", de: "Kurzname." });
+    expect(alias.helpTranslations).toEqual({ en: "Short name.", ar: "Kurzname." });
     expect(alias.help).toBe("Short name.");
   });
 
@@ -525,7 +525,7 @@ describe("TranslationDialog — field help text", () => {
     const fields = await patchedFields();
     const criticality = fields.find((f) => f.key === "criticality")!;
     expect(criticality.help).toBe("How bad an outage is.");
-    expect(criticality.helpTranslations).toEqual({ de: "Wie schlimm ein Ausfall ist." });
+    expect(criticality.helpTranslations).toEqual({ ar: "Wie schlimm ein Ausfall ist." });
     const legacy = fields.find((f) => f.key === "legacy")!;
     expect(legacy.help).toBe("Who answers for it.");
     expect(legacy).not.toHaveProperty("helpTranslations");
@@ -537,7 +537,7 @@ describe("TranslationDialog — field help text", () => {
   it("keeps the row while its last translation is being retyped", async () => {
     const user = userEvent.setup();
     renderDialog({ cardType: HELP_TYPE });
-    await user.click(await screen.findByRole("tab", { name: /Deutsch/ }));
+    await user.click(await screen.findByRole("tab", { name: /العربية/ }));
 
     const regionHelp = screen.getByDisplayValue("Wo es läuft.");
     await user.clear(regionHelp);
@@ -558,7 +558,7 @@ describe("TranslationDialog — field help text", () => {
     // its option; owner; legacy + help; region + help. English has the label
     // and alias's help; German the label and two help texts.
     const en = screen.getByRole("tab", { name: /English/ });
-    const de = screen.getByRole("tab", { name: /Deutsch/ });
+    const de = screen.getByRole("tab", { name: /العربية/ });
     await waitFor(() => expect(en).toHaveTextContent("2/12"));
     expect(de).toHaveTextContent("3/12");
 
@@ -575,14 +575,14 @@ describe("TranslationDialog — stakeholder role descriptions", () => {
       key: "owner",
       label: "Owner",
       description: "Accountable for the card.",
-      translations: { label: { de: "Eigentümer" } },
+      translations: { label: { ar: "Eigentümer" } },
     },
     { key: "steward", label: "Steward" },
     // A description only in a translation still gets its row.
     {
       key: "auditor",
       label: "Auditor",
-      translations: { description: { de: "Prüft die Karte." } },
+      translations: { description: { ar: "Prüft die Karte." } },
     },
   ];
 
@@ -614,7 +614,7 @@ describe("TranslationDialog — stakeholder role descriptions", () => {
     // English has the type label; German the type label, one role label and
     // one description.
     const en = await screen.findByRole("tab", { name: /English/ });
-    const de = screen.getByRole("tab", { name: /Deutsch/ });
+    const de = screen.getByRole("tab", { name: /العربية/ });
     await waitFor(() => expect(en).toHaveTextContent("1/6"));
     expect(de).toHaveTextContent("3/6");
   });
@@ -623,7 +623,7 @@ describe("TranslationDialog — stakeholder role descriptions", () => {
     const user = userEvent.setup();
     const { onSave } = renderDialog({ cardType: PLAIN_TYPE });
     await screen.findByText("Stakeholder Roles");
-    await user.click(screen.getByRole("tab", { name: /Deutsch/ }));
+    await user.click(screen.getByRole("tab", { name: /العربية/ }));
     await user.type(
       await screen.findByPlaceholderText("Accountable for the card."),
       "Verantwortlich für die Karte.",
@@ -633,12 +633,12 @@ describe("TranslationDialog — stakeholder role descriptions", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(rolePatch("owner")).toEqual({
       translations: {
-        label: { de: "Eigentümer" },
-        description: { de: "Verantwortlich für die Karte." },
+        label: { ar: "Eigentümer" },
+        description: { ar: "Verantwortlich für die Karte." },
       },
     });
     expect(rolePatch("auditor")).toEqual({
-      translations: { description: { de: "Prüft die Karte." } },
+      translations: { description: { ar: "Prüft die Karte." } },
     });
   });
 
@@ -656,7 +656,7 @@ describe("TranslationDialog — stakeholder role descriptions", () => {
     const body = rolePatch("owner");
     expect(body.description).toBe("Answers for the card.");
     expect(body.translations).toEqual({
-      label: { de: "Eigentümer" },
+      label: { ar: "Eigentümer" },
       description: { en: "Answers for the card." },
     });
     // Untouched roles send no description.
@@ -689,8 +689,8 @@ describe("TranslationDialog — stakeholder role descriptions", () => {
       path === "/metamodel/types/Application/stakeholder-roles"
         ? [
             { key: "blank", label: "Blank", description: "   " },
-            { key: "spaces", label: "Spaces", translations: { description: { de: "  " } } },
-            { key: "nulled", label: "Nulled", translations: { description: { de: null } } },
+            { key: "spaces", label: "Spaces", translations: { description: { ar: "  " } } },
+            { key: "nulled", label: "Nulled", translations: { description: { ar: null } } },
           ]
         : [],
     );
@@ -701,7 +701,7 @@ describe("TranslationDialog — stakeholder role descriptions", () => {
     }
     expect(screen.queryByText("Description")).not.toBeInTheDocument();
     // 4 strings: the type label and three role labels — no description rows.
-    expect(screen.getByRole("tab", { name: /Deutsch/ })).toHaveTextContent("1/4");
+    expect(screen.getByRole("tab", { name: /العربية/ })).toHaveTextContent("1/4");
   });
 
   it("shows an empty reference for a description that exists only in a translation", async () => {
@@ -722,14 +722,14 @@ describe("TranslationDialog — stakeholder role descriptions", () => {
               key: "owner",
               label: "Owner",
               description: "Accountable.",
-              translations: { description: { de: "   " } },
+              translations: { description: { ar: "   " } },
             },
           ]
         : [],
     );
     renderDialog({ cardType: PLAIN_TYPE });
     // 3 strings: the type label, the role label and its description.
-    const de = await screen.findByRole("tab", { name: /Deutsch/ });
+    const de = await screen.findByRole("tab", { name: /العربية/ });
     await waitFor(() => expect(de).toHaveTextContent("1/3"));
   });
 });

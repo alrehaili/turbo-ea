@@ -1797,5 +1797,20 @@
   "spreadsheetImport.doneFailed_two": "الصفوف التي لم تُستورد بسبب أخطاء: {{count}}",
   "spreadsheetImport.doneFailed_few": "الصفوف التي لم تُستورد بسبب أخطاء: {{count}}",
   "spreadsheetImport.doneFailed_many": "الصفوف التي لم تُستورد بسبب أخطاء: {{count}}",
-  "spreadsheetImport.doneFailed_other": "الصفوف التي لم تُستورد بسبب أخطاء: {{count}}"
+  "spreadsheetImport.doneFailed_other": "الصفوف التي لم تُستورد بسبب أخطاء: {{count}}",
+  "actions.clear": "مسح",
+  "actions.processing": "جارٍ المعالجة…",
+  "all": "الكل",
+  "cancel": "إلغاء",
+  "close": "إغلاق",
+  "current": "الحالي",
+  "filter.title": "عوامل التصفية",
+  "labels.actions": "الإجراءات",
+  "labels.value": "القيمة",
+  "loading": "جارٍ التحميل…",
+  "none": "—",
+  "plateau": "المرحلة الانتقالية",
+  "save": "حفظ",
+  "total": "الإجماليات",
+  "validation.required": "هذا الحقل مطلوب"
 }

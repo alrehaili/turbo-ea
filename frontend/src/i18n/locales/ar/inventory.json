@@ -436,5 +436,16 @@
   "columns.changeType": "نوع التغيير",
   "filter.architectureState": "حالة البنية",
   "filter.changeType": "نوع التغيير",
-  "massEdit.rel.attributesHint": "تُطبَّق على كل رابط يُضاف. تحصل البطاقات المرتبطة مسبقًا بهدف مختار على هذه التفاصيل أيضًا؛ وتبقى التفاصيل المتروكة فارغة كما هي."
+  "massEdit.rel.attributesHint": "تُطبَّق على كل رابط يُضاف. تحصل البطاقات المرتبطة مسبقًا بهدف مختار على هذه التفاصيل أيضًا؛ وتبقى التفاصيل المتروكة فارغة كما هي.",
+  "actions.submitForReview": "إرسال للمراجعة",
+  "bulkApproval.rejectComment": "سبب الرفض",
+  "bulkApproval.commentPlaceholder": "اشرح السبب…",
+  "bulkApproval.confirmCount_zero": "لن يُطبَّق هذا على أي بطاقة ({{count}}).",
+  "bulkApproval.confirmCount_one": "سيُطبَّق هذا على بطاقة واحدة محددة ({{count}}).",
+  "bulkApproval.confirmCount_two": "سيُطبَّق هذا على بطاقتين محددتين ({{count}}).",
+  "bulkApproval.confirmCount_few": "سيُطبَّق هذا على {{count}} بطاقات محددة.",
+  "bulkApproval.confirmCount_many": "سيُطبَّق هذا على {{count}} بطاقة محددة.",
+  "bulkApproval.confirmCount_other": "سيُطبَّق هذا على {{count}} بطاقة محددة.",
+  "bulkApproval.results": "النتائج",
+  "bulkApproval.resultsSummary": "نجح {{succeeded}}، وفشل {{failed}}"
 }

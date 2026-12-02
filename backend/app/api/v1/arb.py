@@ -117,7 +117,10 @@ async def list_reviews(
     for r in reviews:
         if r.subject_card_id and r.subject_card_id not in subjects:
             subjects[r.subject_card_id] = await _card_brief(db, r.subject_card_id)
-    return [_review_dict(r, subjects.get(r.subject_card_id)) for r in reviews]
+    return [
+        _review_dict(r, subjects.get(r.subject_card_id) if r.subject_card_id else None)
+        for r in reviews
+    ]
 
 
 @router.post("", status_code=201)

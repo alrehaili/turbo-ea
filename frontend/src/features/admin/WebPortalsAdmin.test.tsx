@@ -563,6 +563,7 @@ describe("WebPortalsAdmin — creating a cards portal", () => {
       description: "All of them",
       card_type: "Application",
       view: "cards",
+      kind: "catalogue",
       is_published: true,
       access_mode: "public",
       allowed_email_domains: null,

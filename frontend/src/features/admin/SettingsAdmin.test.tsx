@@ -797,12 +797,12 @@ describe("SettingsAdmin — enabled languages", () => {
       locales: [...(body as { locales: string[] }).locales, "xx"],
     }));
     const card = section(t("settings.locales.title"));
-    await user.click(card.getByRole("checkbox", { name: "Deutsch" }));
+    await user.click(card.getByRole("checkbox", { name: "العربية" }));
     expect(card.getByText(`${SUPPORTED_LOCALES.length - 1}/${SUPPORTED_LOCALES.length}`)).toBeInTheDocument();
     await user.click(card.getByRole("button", { name: endsWith(tc("actions.save")) }));
 
     await screen.findByText(t("settings.locales.savedSuccess"));
-    const expected = SUPPORTED_LOCALES.filter((l) => l !== "de");
+    const expected = SUPPORTED_LOCALES.filter((l) => l !== "ar");
     expect(mockApi.callsOf("patch", "/settings/enabled-locales")[0].body).toEqual({ locales: expected });
     // The unknown "xx" the server echoed is dropped before the broadcast.
     expect(h.localesInvalidate).toHaveBeenCalledWith(expected);
@@ -814,7 +814,7 @@ describe("SettingsAdmin — enabled languages", () => {
     const card = section(t("settings.locales.title"));
     expect(card.getByText(`1/${SUPPORTED_LOCALES.length}`)).toBeInTheDocument();
     expect(card.getByRole("checkbox", { name: "English" })).toBeDisabled();
-    expect(card.getByRole("checkbox", { name: "Deutsch" })).toBeEnabled();
+    expect(card.getByRole("checkbox", { name: "العربية" })).toBeEnabled();
   });
 });
 

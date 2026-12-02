@@ -3366,6 +3366,7 @@ async def update_approval_status(
                 card_id=card.id,
                 card_name=card.name,
                 actor_display_name=user.display_name,
+                actor_id=user.id,
             )
         elif action in ("approve", "reject"):
             if card.approval_status != "IN_REVIEW":
@@ -3403,6 +3404,7 @@ async def update_approval_status(
                         card_id=card.id,
                         card_name=card.name,
                         actor_display_name=user.display_name,
+                        actor_id=user.id,
                     )
                 else:
                     card.approval_status = "APPROVED"
@@ -3532,6 +3534,7 @@ async def bulk_approval_action(
                         card_id=card.id,
                         card_name=card.name,
                         actor_display_name=user.display_name,
+                        actor_id=user.id,
                     )
                 elif body.action in ("approve", "reject"):
                     if card.approval_status != "IN_REVIEW":
@@ -3610,6 +3613,7 @@ async def bulk_approval_action(
                                 card_id=card.id,
                                 card_name=card.name,
                                 actor_display_name=user.display_name,
+                                actor_id=user.id,
                             )
                         else:
                             card.approval_status = "APPROVED"
@@ -3743,6 +3747,7 @@ async def promote_target_to_current(
             card_id=card.id,
             card_name=card.name,
             actor_display_name=user.display_name,
+            actor_id=user.id,
         )
         await event_bus.publish(
             "card.promotion_submitted",

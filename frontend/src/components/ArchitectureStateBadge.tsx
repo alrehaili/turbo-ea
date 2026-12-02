@@ -14,6 +14,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "./MaterialSymbol";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 export type ArchitectureState = "current" | "transition" | "target";
 export type ChangeType = "create" | "modify" | "replace" | "retire" | "consolidate";
@@ -22,9 +23,9 @@ const STATES: ArchitectureState[] = ["current", "transition", "target"];
 const CHANGE_TYPES: ChangeType[] = ["create", "modify", "replace", "retire", "consolidate"];
 
 const STATE_CONFIG: Record<ArchitectureState, { icon: string; color: string }> = {
-  current: { icon: "radio_button_checked", color: "#607d8b" },
-  transition: { icon: "sync_alt", color: "#f9a825" },
-  target: { icon: "flag_circle", color: "#2e7d32" },
+  current: { icon: "radio_button_checked", color: FORK_PALETTE.blueGrey500 },
+  transition: { icon: "sync_alt", color: FORK_PALETTE.yellow800 },
+  target: { icon: "flag_circle", color: FORK_PALETTE.green800 },
 };
 
 interface Props {
@@ -59,12 +60,12 @@ export default function ArchitectureStateBadge({ state, changeType, canChange, o
       <Chip
         size="small"
         variant={state === "current" ? "outlined" : "filled"}
-        icon={<MaterialSymbol icon={cfg.icon} size={16} color={state === "current" ? cfg.color : "#fff"} />}
+        icon={<MaterialSymbol icon={cfg.icon} size={16} color={state === "current" ? cfg.color : FORK_PALETTE.white} />}
         label={label}
         onClick={interactive ? (e) => setAnchorEl(e.currentTarget) : undefined}
         sx={{
           cursor: interactive ? "pointer" : undefined,
-          ...(state !== "current" && { bgcolor: cfg.color, color: "#fff" }),
+          ...(state !== "current" && { bgcolor: cfg.color, color: FORK_PALETTE.white }),
           ...(state === "target" && { borderStyle: "dashed" }),
         }}
       />

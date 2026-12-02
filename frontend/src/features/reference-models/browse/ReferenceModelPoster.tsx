@@ -21,6 +21,7 @@ import type {
 } from "@/types";
 import { RM_DOMAIN_META } from "./domainMeta";
 import ReferenceModelCapabilityMap from "./ReferenceModelCapabilityMap";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Props {
   model: ReferenceModel;
@@ -53,7 +54,7 @@ export default function ReferenceModelPoster({
 
   const renderPanel = (p: ReferenceModelNarrativePanel) => (
     <Paper key={p.id} variant="outlined" sx={{ overflow: "hidden", height: "100%" }}>
-      <Box sx={{ bgcolor: color, color: "#fff", px: 1.25, py: 0.75 }}>
+      <Box sx={{ bgcolor: color, color: FORK_PALETTE.white, px: 1.25, py: 0.75 }}>
         <Typography variant="subtitle2" fontWeight={700} sx={{ lineHeight: 1.2 }}>
           {panelTitle(p)}
         </Typography>

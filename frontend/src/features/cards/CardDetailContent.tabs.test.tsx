@@ -76,6 +76,8 @@ vi.mock("@/features/cards/sections", () => {
     RelationsSection: marker("sec-relations"),
     LayeredDependencySection: marker("sec-ldv"),
     TagsSection: marker("sec-tags"),
+    PortfolioDecisionsSection: () => null,
+    KpiPerformanceSection: () => null,
     CommentsTab: marker("panel-comments"),
     TodosTab: marker("panel-todos"),
     StakeholdersTab: marker("panel-stakeholders"),

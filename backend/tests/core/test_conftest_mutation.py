@@ -20,7 +20,9 @@ from tests.conftest import _worker_schema
 pytest_plugins = ["pytester"]
 
 BACKEND = Path(__file__).resolve().parents[2]
-DB_TEST = "tests/api/test_auth.py::TestRegister::test_first_user_gets_admin_role"
+DB_TEST = (
+    "tests/api/test_auth.py::TestRegister::test_first_caller_is_refused_and_no_user_is_created"
+)
 
 
 class TestWorkerSchema:

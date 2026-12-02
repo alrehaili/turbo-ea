@@ -262,7 +262,10 @@ def _require_state(exc: StandardException, allowed: tuple[str, ...], step: str) 
 
 
 #: The existing card evidence a remediation may reference (I-32).
-EVIDENCE_MODELS = {"document": Document, "attachment": FileAttachment}
+EVIDENCE_MODELS: dict[str, type[Document] | type[FileAttachment]] = {
+    "document": Document,
+    "attachment": FileAttachment,
+}
 MAX_EVIDENCE_REFS = 20
 
 
@@ -300,12 +303,14 @@ async def resolve_evidence_refs(
     resolved: list[dict] = []
     seen: set[tuple[str, uuid.UUID]] = set()
     for ref in refs or []:
-        model = EVIDENCE_MODELS.get(ref.get("kind"))
+        model = EVIDENCE_MODELS.get(ref.get("kind") or "")
         try:
             ref_id = uuid.UUID(str(ref.get("id")))
         except ValueError:
             model = None
-        row = await db.get(model, ref_id) if model is not None else None
+        row: Document | FileAttachment | None = (
+            await db.get(model, ref_id) if model is not None else None
+        )
         if row is None or exc.card_id is None or row.card_id != exc.card_id:
             raise LifecycleError(
                 422,
@@ -355,8 +360,10 @@ async def check_evidence(db: AsyncSession, exc: StandardException) -> EvidenceCh
     with and is ``changed`` too — its integrity cannot be established."""
     check = EvidenceCheck()
     for ref in exc.remediation_evidence_refs or []:
-        model = EVIDENCE_MODELS.get(ref.get("kind"))
-        row = await db.get(model, uuid.UUID(ref["id"])) if model is not None else None
+        model = EVIDENCE_MODELS.get(ref.get("kind") or "")
+        row: Document | FileAttachment | None = (
+            await db.get(model, uuid.UUID(ref["id"])) if model is not None else None
+        )
         if row is None or row.card_id != exc.card_id:
             check.missing.append(ref)
             continue

@@ -1211,7 +1211,12 @@ async def security_overview(
     by_regulation: dict[str, list[TurboLensComplianceFinding]] = {}
     for comp_row in compliance_rows:
         by_regulation.setdefault(comp_row.regulation, []).append(comp_row)
-    compliance_scores = {reg: compliance_score(rows) for reg, rows in by_regulation.items()}
+    # A regulation is listed only once it has findings, so it always has a score.
+    compliance_scores = {
+        reg: score
+        for reg, rows in by_regulation.items()
+        if (score := compliance_score(rows)) is not None
+    }
 
     compliance_by_status: dict[str, dict[str, int]] = {}
     for reg, reg_rows in by_regulation.items():

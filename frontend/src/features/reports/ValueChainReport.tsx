@@ -18,8 +18,9 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
 import type { Card } from "@/types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
-const CHAIN_COLOR = "#003399";
+const CHAIN_COLOR = FORK_PALETTE.royalBlue;
 
 function chevron(clipFirst: boolean, clipLast: boolean): string {
   // First chevron has a flat start; last has a flat end; middles have both.
@@ -116,7 +117,7 @@ export default function ValueChainReport() {
                   minWidth: 130,
                   clipPath: chevron(i === 0, i === chain.length - 1),
                   bgcolor: CHAIN_COLOR,
-                  color: "#fff",
+                  color: FORK_PALETTE.white,
                   px: 3,
                   py: 2,
                   textAlign: "center",
@@ -162,8 +163,8 @@ export default function ValueChainReport() {
         </>
       )}
 
-      {band(t("valueChain.strategic"), strategic, "#c7527d")}
-      {band(t("valueChain.supporting"), supporting, "#607d8b")}
+      {band(t("valueChain.strategic"), strategic, FORK_PALETTE.rose)}
+      {band(t("valueChain.supporting"), supporting, FORK_PALETTE.blueGrey500)}
     </Box>
   );
 }

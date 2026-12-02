@@ -32,6 +32,7 @@ import CardPicker, { type CardOption } from "@/components/CardPicker";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface GapInitiative {
   id: string;
@@ -56,10 +57,10 @@ interface GapData {
 }
 
 const BUCKETS: Array<{ key: "create" | "replace" | "modify" | "retire"; icon: string; color: string }> = [
-  { key: "create", icon: "add_circle", color: "#2e7d32" },
-  { key: "replace", icon: "swap_horiz", color: "#1565c0" },
-  { key: "modify", icon: "edit", color: "#f9a825" },
-  { key: "retire", icon: "do_not_disturb_on", color: "#c62828" },
+  { key: "create", icon: "add_circle", color: FORK_PALETTE.green800 },
+  { key: "replace", icon: "swap_horiz", color: FORK_PALETTE.blue800 },
+  { key: "modify", icon: "edit", color: FORK_PALETTE.yellow800 },
+  { key: "retire", icon: "do_not_disturb_on", color: FORK_PALETTE.red800 },
 ];
 
 const TRANSITION_ROLES = ["introduces", "modifies", "retires"] as const;

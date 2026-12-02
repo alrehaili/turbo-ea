@@ -24,6 +24,7 @@ than failing.
 
 from __future__ import annotations
 
+import uuid
 from datetime import date
 
 from sqlalchemy import select
@@ -36,6 +37,7 @@ from app.models.relation_type import RelationType
 from app.models.soaw import SoAW
 from app.models.user import User
 from app.services.adm_templates import get_template
+from app.services.relation_orientation import orient_endpoints
 
 # ════════════════════════════════════════════════════════════════════════════
 # CARD SPECS  (name, subtype, attributes)
@@ -232,12 +234,12 @@ RELATIONS: list[tuple[str, str, str]] = [
     ("relGovServiceToJourney", "Verify Commercial Certificate", "Verify a Certificate"),
     ("relGovServiceToJourney", "Book Inspection Appointment", "Book & Complete Inspection"),
     # Persona ↔ Journey
-    ("relPersonaToJourney", "Sara — New Entrepreneur", "Register a New Business"),
-    ("relPersonaToJourney", "Abu Salem — SME Owner", "Renew Commercial Registration"),
-    ("relPersonaToJourney", "Abu Salem — SME Owner", "Pay Government Fees"),
-    ("relPersonaToJourney", "Khalid — Compliance Officer", "Verify a Certificate"),
-    ("relPersonaToJourney", "Um Faisal — Retired Citizen", "Verify a Certificate"),
-    ("relPersonaToJourney", "Norah — Field Inspector", "Book & Complete Inspection"),
+    ("relNora2BeneficiaryJourneyPersona", "Register a New Business", "Sara — New Entrepreneur"),
+    ("relNora2BeneficiaryJourneyPersona", "Renew Commercial Registration", "Abu Salem — SME Owner"),
+    ("relNora2BeneficiaryJourneyPersona", "Pay Government Fees", "Abu Salem — SME Owner"),
+    ("relNora2BeneficiaryJourneyPersona", "Verify a Certificate", "Khalid — Compliance Officer"),
+    ("relNora2BeneficiaryJourneyPersona", "Verify a Certificate", "Um Faisal — Retired Citizen"),
+    ("relNora2BeneficiaryJourneyPersona", "Book & Complete Inspection", "Norah — Field Inspector"),
     # Journey ↔ Improvement
     ("relJourneyToImprovement", "Register a New Business", "Unified Login Across Services"),
     ("relJourneyToImprovement", "Register a New Business", "Reduce Required Documents to Zero"),
@@ -548,7 +550,8 @@ async def seed_nora_viewpoint_fill(db: AsyncSession) -> dict:
         if rel_key not in valid_rel_keys or src is None or tgt is None:
             skipped_relations += 1
             continue
-        db.add(Relation(type=rel_key, source_id=src, target_id=tgt, attributes={}))
+        src_id, tgt_id = await orient_endpoints(db, rel_key, uuid.UUID(src), uuid.UUID(tgt))
+        db.add(Relation(type=rel_key, source_id=src_id, target_id=tgt_id, attributes={}))
         created_relations += 1
 
     # ── ADM Governance Workspace ────────────────────────────────────────

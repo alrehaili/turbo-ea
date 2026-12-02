@@ -91,7 +91,7 @@ async def all_superseded_ids(db: AsyncSession) -> set[uuid.UUID]:
             Benefit.decision_kind == DECISION_RATIONALIZATION, Benefit.decision_id.is_not(None)
         )
     )
-    return set(rows.scalars().all())
+    return {d for d in rows.scalars().all() if d is not None}
 
 
 def _bucket() -> dict[str, Any]:
@@ -251,7 +251,8 @@ async def outcomes(
                 else None
             )
             if card is None or card.status != "ACTIVE":
-                state, result, value, target = KPI_UNAVAILABLE, {}, None, None
+                state, value, target = KPI_UNAVAILABLE, None, None
+                result: dict[str, Any] = {}
             else:
                 target = kms.target_state(card, await kms.latest_ratification(db, card.id))
                 m = await kms.current_period_value(db, period_key, card_id=card.id)

@@ -270,21 +270,23 @@ export default function CardDetail() {
       .catch(() => {}); // PPM not enabled or no permission — keep defaults
   }, [card?.id, card?.type]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Fetch governance config for rejection comment validation
+  // Fetch governance config for rejection comment validation — once a card is
+  // shown; a page mounted without a card id fetches nothing.
+  const hasCardId = !!id;
   useEffect(() => {
+    if (!hasCardId) return;
     const fetchGovernanceConfig = async () => {
       try {
-        const response = await api.get<{
-          general_settings?: { requireRejectionComment?: boolean };
-        }>("/settings/bootstrap");
-        const config = response.general_settings || {};
-        setRequireRejectionComment(config.requireRejectionComment ?? false);
+        const response = await api.get<{ require_rejection_comment?: boolean }>(
+          "/settings/bootstrap",
+        );
+        setRequireRejectionComment(response.require_rejection_comment ?? false);
       } catch (e) {
         console.error("Failed to load governance config:", e);
       }
     };
     fetchGovernanceConfig();
-  }, []);
+  }, [hasCardId]);
 
   useEffect(() => {
     if (!id) return;

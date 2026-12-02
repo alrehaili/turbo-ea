@@ -560,8 +560,11 @@ describe("matched-cards requests", () => {
   });
 
   it("a write on the page asks again once its reload has landed, not before", async () => {
-    await openView(view({ columns: ["core_name", "via:0:0"] }));
+    const { user } = await openView(view({ columns: ["core_name", "via:0:0"] }));
     await waitFor(() => expect(matchCalls()).toHaveLength(1));
+    // The import dialog mounts on first use.
+    await user.click(screen.getByRole("button", { name: /Import$/ }));
+    await waitFor(() => expect(holder.importComplete).not.toBeNull());
     const page = deferred<unknown>();
     mockApi.on("get", /^\/cards\?/, () => page.promise);
     act(() => {

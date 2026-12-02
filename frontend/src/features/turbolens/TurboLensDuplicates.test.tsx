@@ -847,7 +847,9 @@ describe("TurboLensDuplicates — every counted opportunity is listed", () => {
     });
     expect(await screen.findAllByText("1 Möglichkeit")).toHaveLength(3);
     expect(screen.getByText("2 Möglichkeiten")).toBeInTheDocument();
-    expect(screen.queryByText(/opportunit/)).not.toBeInTheDocument();
+    // No count is left in English. ([FORK] Other strings may fall back to
+    // English: German is a dormant locale here.)
+    expect(screen.queryByText(/^\d+ opportunit/)).not.toBeInTheDocument();
   });
 });
 

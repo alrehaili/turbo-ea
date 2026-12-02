@@ -1071,7 +1071,11 @@ describe("DependencyReport graph fetch", () => {
     serve(SCOPE);
     renderReport();
     await pickerShown();
-    expect(mockApi.api.get).toHaveBeenCalledTimes(1);
+    // [FORK] The segment and plateau filters load their own lists beside it.
+    const graphCalls = vi
+      .mocked(mockApi.api.get)
+      .mock.calls.filter(([path]) => String(path).startsWith("/reports/dependencies"));
+    expect(graphCalls).toHaveLength(1);
     expect(mockApi.api.get).toHaveBeenCalledWith("/reports/dependencies?", {
       signal: expect.any(AbortSignal),
     });
@@ -1087,7 +1091,8 @@ describe("DependencyReport graph fetch", () => {
   it("never lets a superseded response overwrite the current one", async () => {
     const replies: ((v: unknown) => void)[] = [];
     const pending = () => new Promise((resolve) => replies.push(resolve));
-    vi.mocked(mockApi.api.get).mockImplementationOnce(pending).mockImplementationOnce(pending);
+    // Only the graph requests hang: [FORK] the segment and plateau lists load beside them.
+    mockApi.on("get", "/reports/dependencies*", pending);
     // StrictMode mounts twice: the first request is superseded by the second.
     renderReport({ strict: true });
     await waitFor(() => expect(replies).toHaveLength(2));
@@ -1102,7 +1107,8 @@ describe("DependencyReport graph fetch", () => {
   it("keeps spinning while the current request is in flight", async () => {
     const replies: ((v: unknown) => void)[] = [];
     const pending = () => new Promise((resolve) => replies.push(resolve));
-    vi.mocked(mockApi.api.get).mockImplementationOnce(pending).mockImplementationOnce(pending);
+    // Only the graph requests hang: [FORK] the segment and plateau lists load beside them.
+    mockApi.on("get", "/reports/dependencies*", pending);
     renderReport({ strict: true });
     await waitFor(() => expect(replies).toHaveLength(2));
 

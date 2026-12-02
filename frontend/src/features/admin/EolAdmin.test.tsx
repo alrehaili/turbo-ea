@@ -80,6 +80,16 @@ beforeEach(() => {
 });
 
 describe("EolAdmin search", () => {
+  it("names a tracked type it has no metadata for by its key, never as Application", async () => {
+    const user = userEvent.setup();
+    render(<EolAdmin />);
+
+    await user.click(screen.getByRole("combobox"));
+    const listbox = await screen.findByRole("listbox");
+    expect(within(listbox).getAllByRole("option", { name: /Application/ })).toHaveLength(1);
+    expect(within(listbox).getByRole("option", { name: /Server/ })).toBeInTheDocument();
+  });
+
   it("shows the empty state for the picked type until a search runs", async () => {
     const user = userEvent.setup();
     render(<EolAdmin />);

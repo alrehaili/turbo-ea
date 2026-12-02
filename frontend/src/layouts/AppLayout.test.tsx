@@ -139,13 +139,13 @@ describe("AppLayout", () => {
     renderLayout();
 
     // Nav items render as <a> (RouterLink) so Ctrl+Click opens a new tab —
-    // ARIA role is `link`, not `button`. Reports is still a dropdown trigger
-    // so it stays a button.
+    // ARIA role is `link`, not `button`. [FORK] Architecture (BPM, Diagrams),
+    // Reports and Governance (GRC) are dropdown triggers, so they are buttons.
     expect(screen.getByRole("link", { name: /dashboard/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /inventory/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Architecture/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /reports/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /bpm/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /diagrams/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Governance/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /todos/i })).toBeInTheDocument();
   });
 
@@ -325,7 +325,7 @@ describe("AppLayout — extension nav placement", () => {
     expect(screen.getByRole("link", { name: /Legacy Page/i })).toBeInTheDocument();
   });
 
-  it("places a grc-group extension route under the GRC menu, keeping the GRC page itself", async () => {
+  it("places a grc-group extension route in the Governance menu, keeping the GRC page itself", async () => {
     registerExtension("gov-ext", {
       key: "gov-ext",
       sdkVersion: UI_SDK_VERSION,
@@ -345,11 +345,14 @@ describe("AppLayout — extension nav placement", () => {
 
     expect(screen.queryByRole("link", { name: /Gov Register/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /GRC/i }));
+    // [FORK] GRC is a child of Governance; its group's routes follow it there.
+    await user.click(screen.getByRole("button", { name: /Governance/ }));
     const item = await screen.findByRole("menuitem", { name: /Gov Register/i });
     expect(item).toHaveAttribute("href", "/ext/gov-ext/register");
-    // GRC is a page, not just a menu — becoming a dropdown must not lose it.
-    expect(screen.getByRole("menuitem", { name: /GRC/i })).toHaveAttribute("href", "/grc");
+    const grc = screen.getByRole("menuitem", { name: /Risk & Compliance/ });
+    expect(grc).toHaveAttribute("href", "/grc");
+    const items = screen.getAllByRole("menuitem");
+    expect(items.indexOf(item)).toBe(items.indexOf(grc) + 1);
   });
 
   it("opens each group's own children — not the first group's", async () => {
@@ -380,7 +383,7 @@ describe("AppLayout — extension nav placement", () => {
     const user = userEvent.setup();
     renderLayout();
 
-    await user.click(screen.getByRole("button", { name: /GRC/i }));
+    await user.click(screen.getByRole("button", { name: /Governance/ }));
     expect(await screen.findByRole("menuitem", { name: /Grouped Register/i })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /Grouped Report/i })).not.toBeInTheDocument();
   });

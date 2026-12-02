@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,9 +63,10 @@ async def scan_standard_compliance(db: AsyncSession, *, read_scope: CardReadScop
     governing = list(std_res.scalars().all())
     stds_by_cat: dict[uuid.UUID, list[TechStandard]] = {}
     for s in governing:
-        stds_by_cat.setdefault(s.tech_category_id, []).append(s)
+        if s.tech_category_id is not None:
+            stds_by_cat.setdefault(s.tech_category_id, []).append(s)
 
-    empty = {
+    empty: dict[str, Any] = {
         "summary": {
             "violations": 0,
             "waived": 0,
@@ -224,7 +226,7 @@ async def assess_standard_compliance(db: AsyncSession, *, read_scope: CardReadSc
     governed_cats = {s.tech_category_id for s in governing}
     violating_by_cat: dict[uuid.UUID, list[TechStandard]] = {}
     for s in governing:
-        if s.status in VIOLATING_STATUSES:
+        if s.status in VIOLATING_STATUSES and s.tech_category_id is not None:
             violating_by_cat.setdefault(s.tech_category_id, []).append(s)
 
     # ITComponents linked to a governed category, then Applications using them.

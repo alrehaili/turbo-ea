@@ -8,6 +8,7 @@ development cycles, and change-impact-assessed via the linked cards.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -58,17 +59,17 @@ def _validate(domain=None, status=None):
 
 
 async def _card_briefs(
-    db: AsyncSession, ids: set[uuid.UUID | None], read_scope: CardReadScope
+    db: AsyncSession, ids: Iterable[uuid.UUID | None], read_scope: CardReadScope
 ) -> dict[uuid.UUID, dict]:
     """Briefs of the readable cards among ``ids``. A requirement stays meaningful
     without a hidden linked card, so that card is redacted (absent here and in
     ``_req_dict``) rather than the requirement omitted (D-30)."""
-    ids = {i for i in ids if i}
-    if not ids:
+    known = {i for i in ids if i}
+    if not known:
         return {}
     rows = await db.execute(
         select(Card.id, Card.name, Card.type).where(
-            Card.id.in_(ids), *read_scope.where(Card, mode="module")
+            Card.id.in_(known), *read_scope.where(Card, mode="module")
         )
     )
     return {r[0]: {"id": str(r[0]), "name": r[1], "type": r[2]} for r in rows.all()}
@@ -216,11 +217,14 @@ async def update_requirement(
 
     if card_ids is not None:
         existing = (
-            await db.execute(
-                select(EaRequirementCard).where(EaRequirementCard.requirement_id == r.id)
+            (
+                await db.execute(
+                    select(EaRequirementCard).where(EaRequirementCard.requirement_id == r.id)
+                )
             )
-        ).scalars()
-        existing = list(existing)
+            .scalars()
+            .all()
+        )
         # The client only saw the readable links: keep the hidden ones (D-30).
         card_ids = list(card_ids) + sorted(
             await read_scope.hidden_card_ids(

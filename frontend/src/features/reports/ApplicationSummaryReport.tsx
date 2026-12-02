@@ -14,6 +14,7 @@ import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import type { Card, Relation, RelationType } from "@/types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface RelatedEntry {
   card: NonNullable<Relation["source"]>;
@@ -184,7 +185,7 @@ export default function ApplicationSummaryReport() {
 
       {!loading && !app && (
         <Paper variant="outlined" sx={{ p: 4, textAlign: "center", borderRadius: 1 }}>
-          <MaterialSymbol icon="apps" size={42} color="#90a4ae" />
+          <MaterialSymbol icon="apps" size={42} color={FORK_PALETTE.blueGrey300} />
           <Typography color="text.secondary" sx={{ mt: 1 }}>
             {t("applicationSummary.empty")}
           </Typography>
@@ -200,10 +201,10 @@ export default function ApplicationSummaryReport() {
                   width: 54,
                   height: 54,
                   borderRadius: 1,
-                  bgcolor: getType(app.type)?.color ?? "#1565c0",
+                  bgcolor: getType(app.type)?.color ?? FORK_PALETTE.blue800,
                   display: "grid",
                   placeItems: "center",
-                  color: "#fff",
+                  color: FORK_PALETTE.white,
                   flexShrink: 0,
                 }}
               >
@@ -258,7 +259,7 @@ export default function ApplicationSummaryReport() {
             ].map(([key, value, icon]) => (
               <Paper key={key} variant="outlined" sx={{ p: 1.5, borderRadius: 1 }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <MaterialSymbol icon={String(icon)} size={22} color="#1565c0" />
+                  <MaterialSymbol icon={String(icon)} size={22} color={FORK_PALETTE.blue800} />
                   <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
                     {t(`applicationSummary.metric.${key}`)}
                   </Typography>
@@ -471,7 +472,7 @@ export default function ApplicationSummaryReport() {
                                 width: 10,
                                 height: 10,
                                 borderRadius: "50%",
-                                bgcolor: typeDef?.color ?? "#90a4ae",
+                                bgcolor: typeDef?.color ?? FORK_PALETTE.blueGrey300,
                                 flexShrink: 0,
                               }}
                             />
@@ -491,7 +492,7 @@ export default function ApplicationSummaryReport() {
                             <MaterialSymbol
                               icon={entry.direction === "outgoing" ? "arrow_forward" : "arrow_back"}
                               size={18}
-                              color="#78909c"
+                              color={FORK_PALETTE.blueGrey400}
                             />
                           </Box>
                         );

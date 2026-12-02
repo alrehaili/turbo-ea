@@ -45,8 +45,6 @@ RECORDING_ROUTES = frozenset(
 # keyed by (route, status code) → how many such raises the route holds. An exact
 # count, so a new unrecorded raise and a stale entry both fail.
 UNRECORDED_RAISES: dict[tuple[str, int], tuple[int, str]] = {
-    ("register", 403): (3, "registration closed (SSO, proxy auth, admin switch): not an attempt"),
-    ("register", 400): (1, "email already registered: a form error, and recording it enumerates"),
     ("impersonate_role", 400): (4, "malformed View-as-role request by an admin, not a sign-in"),
     ("impersonate_role", 404): (1, "unknown role key: a stale UI, not a sign-in"),
     ("stop_impersonating", 400): (1, "no impersonation to stop: a stale UI"),

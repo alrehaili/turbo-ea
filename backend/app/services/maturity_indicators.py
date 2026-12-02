@@ -494,7 +494,8 @@ def _pick(
         return extra.get(indicator_key)
     for indicator in out.get(dim_key, {}).get("indicators", []):
         if indicator["key"] == indicator_key:
-            return indicator
+            found: dict = indicator
+            return found
     return None
 
 

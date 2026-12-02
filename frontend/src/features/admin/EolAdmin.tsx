@@ -407,7 +407,9 @@ function EolMassLink() {
                           ? typeLabel(type)
                           : key === "ITComponent"
                             ? t("eol.itComponent")
-                            : t("eol.application")}
+                            : key === "Application"
+                              ? t("eol.application")
+                              : key}
                       </Box>
                     </MenuItem>
                   );

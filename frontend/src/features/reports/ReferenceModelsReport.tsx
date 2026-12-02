@@ -37,6 +37,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import i18n from "@/i18n";
 import { optionLabel } from "@/hooks/useResolveLabel";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface OptionDef {
   key: string;
@@ -78,23 +79,23 @@ interface ReferenceModelsPayload {
 
 // Distinct hue per option so the bar chart is a mini legend on its own.
 const BAR_PALETTE = [
-  "#1976d2",
-  "#0288d1",
-  "#00897b",
-  "#7cb342",
-  "#f57c00",
-  "#e65100",
-  "#7b1fa2",
-  "#c2185b",
-  "#455a64",
-  "#5d4037",
+  FORK_PALETTE.blue700,
+  FORK_PALETTE.lightBlue700,
+  FORK_PALETTE.teal600,
+  FORK_PALETTE.lightGreen600,
+  FORK_PALETTE.orange700,
+  FORK_PALETTE.orange900,
+  FORK_PALETTE.purple700,
+  FORK_PALETTE.pink700,
+  FORK_PALETTE.blueGrey700,
+  FORK_PALETTE.brown700,
 ];
 
 const MODEL_ICONS: Record<string, { icon: string; color: string }> = {
-  brm: { icon: "account_tree", color: "#003399" },
-  arm: { icon: "apps", color: "#0f7eb5" },
-  drm: { icon: "database", color: "#774fcc" },
-  trm: { icon: "memory", color: "#d29270" },
+  brm: { icon: "account_tree", color: FORK_PALETTE.royalBlue },
+  arm: { icon: "apps", color: FORK_PALETTE.oceanBlue },
+  drm: { icon: "database", color: FORK_PALETTE.violet },
+  trm: { icon: "memory", color: FORK_PALETTE.tan },
 };
 
 export default function ReferenceModelsReport() {
@@ -129,7 +130,7 @@ export default function ReferenceModelsReport() {
   return (
     <Box sx={{ p: 3 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
-        <MaterialSymbol icon="hub" size={26} color="#1976d2" />
+        <MaterialSymbol icon="hub" size={26} color={FORK_PALETTE.blue700} />
         <Typography variant="h5" fontWeight={700}>
           {t("referenceModels.title")}
         </Typography>
@@ -279,7 +280,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
         <Box
           sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2, flexWrap: "wrap" }}
         >
-          <MaterialSymbol icon="schema" size={16} color="#00695c" />
+          <MaterialSymbol icon="schema" size={16} color={FORK_PALETTE.teal800} />
           <Typography variant="caption" color="text.secondary" fontWeight={600}>
             {t("referenceModels.rmCoverage")}
           </Typography>

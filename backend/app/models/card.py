@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Index, String, Text, text
+from sqlalchemy import DateTime, Float, ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -44,9 +44,7 @@ class Card(Base, UUIDMixin, TimestampMixin, ProvenanceMixin):
     alias: Mapped[str | None] = mapped_column(String(500))
     # Per-locale content: {"ar": {"name", "description", "alias"}}. The plain
     # columns stay the English baseline; see services/card_translations.py.
-    translations: Mapped[dict | None] = mapped_column(
-        JSONB, default=dict, server_default=text("'{}'::jsonb")
-    )
+    translations: Mapped[dict | None] = mapped_column(JSONB, default=dict, server_default="{}")
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
     # Repository-freshness metadata (Wave 2 #4). last_confirmed_at is stamped
     # when a steward confirms the card is still accurate; source_system records
@@ -105,8 +103,8 @@ Index(
     "uq_cards_kpi_metric_key",
     Card.attributes["metricKey"].astext,
     unique=True,
-    postgresql_where=text(
-        "type = 'KPI' AND status = 'ACTIVE' AND (attributes ->> 'metricKey') IS NOT NULL "
-        "AND (attributes ->> 'metricKey') <> ''"
-    ),
+    postgresql_where=(Card.type == "KPI")
+    & (Card.status == "ACTIVE")
+    & Card.attributes["metricKey"].astext.isnot(None)
+    & (Card.attributes["metricKey"].astext != ""),
 )

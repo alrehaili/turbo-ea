@@ -11,6 +11,32 @@ import { installMatchMedia, setViewportWidth } from "./matchMedia";
 // languages synchronously, so every test file starts with both loaded.
 await loadLanguage("ar");
 
+// [FORK] The app ships English and Arabic only, but the upstream locale files
+// stay on disk, and upstream's tests prove "the screen follows the user's
+// language" by switching to one of them (German, French, Spanish …). Register
+// them here, in tests only, so those tests keep exercising the switch; the app
+// itself never imports them (`SUPPORTED_LOCALES` in `@/i18n`). Loaded on the
+// first switch to the language, so a test file that never switches pays nothing.
+const dormantLocales = import.meta.glob<Record<string, unknown>>(
+  "../i18n/locales/{da,de,es,fr,it,pt,ru,zh}/*.json",
+  { import: "default" },
+);
+const dormantLoaded = new Set<string>();
+async function loadDormantLocale(lng: string): Promise<void> {
+  if (dormantLoaded.has(lng)) return;
+  dormantLoaded.add(lng);
+  const files = Object.keys(dormantLocales).filter((f) => f.includes(`/locales/${lng}/`));
+  for (const file of files) {
+    const ns = /\/([A-Za-z]+)\.json$/.exec(file)?.[1];
+    if (ns) i18n.addResourceBundle(lng, ns, await dormantLocales[file](), true, true);
+  }
+}
+const changeLanguage = i18n.changeLanguage.bind(i18n);
+i18n.changeLanguage = (async (lng?: string, callback?: Parameters<typeof changeLanguage>[1]) => {
+  if (lng) await loadDormantLocale(lng.split("-")[0]);
+  return changeLanguage(lng, callback);
+}) as typeof i18n.changeLanguage;
+
 // The scripts/ tests run under `@vitest-environment node` (they exercise the
 // coverage tooling CI runs, not the page), so nothing below may assume a DOM.
 const hasDom = typeof window !== "undefined";

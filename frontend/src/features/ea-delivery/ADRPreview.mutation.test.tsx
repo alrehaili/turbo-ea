@@ -38,6 +38,10 @@ vi.mock("@/hooks/AuthContext", () => ({
   }),
 }));
 vi.mock("@/features/ea-delivery/adrPrint", () => ({ printAdr: vi.fn() }));
+// [FORK] The implementation panel and the linked-risks list load their own
+// records; each has its own tests.
+vi.mock("@/features/decision-implementation/DecisionImplementationPanel", () => ({ default: () => null }));
+vi.mock("@/features/grc/risk/LinkedRisksList", () => ({ default: () => null }));
 
 import { api } from "@/api/client";
 import ADRPreview from "./ADRPreview";

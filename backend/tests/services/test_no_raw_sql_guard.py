@@ -29,7 +29,6 @@ RAW_SQL = re.compile(r"\btext\(")
 
 RAW_SQL_OK: dict[str, str] = {
     "services/startup_lock.py": "pg_advisory_lock / unlock have no ORM form",
-    "api/v1/auth.py": "pg_advisory_xact_lock serialises first-user registration",
     "main.py": "reads alembic_version, which has no model",
     "services/card_lifecycle.py": "recursive descendants CTE, a documented performance choice",
 }

@@ -30,7 +30,7 @@ import type {
   PpmBudgetLine,
   PpmRollupOut,
 } from "@/types";
-import { RAG_COLORS } from "@/theme/tokens";
+import { RAG_COLORS, FORK_PALETTE } from "@/theme/tokens";
 
 const HEALTH_DOT_COLORS: Record<string, string> = {
   onTrack: RAG_COLORS.green,
@@ -317,7 +317,7 @@ export default function PpmOverviewTab({
                           label={k.onTrack ? t("onTrack", "On track") : t("offTrack", "Off track")}
                           sx={{
                             bgcolor: k.onTrack ? HEALTH_DOT_COLORS.onTrack : HEALTH_DOT_COLORS.offTrack,
-                            color: "#fff",
+                            color: FORK_PALETTE.white,
                             height: 20,
                           }}
                         />

@@ -268,6 +268,7 @@ _NOT_THE_MODEL = {
     "models/relation.py": "the model's own class statement",
     "services/migration/sources/leanix/xlsx_parser.py": "the snapshot dataclass",
     "services/migration/export_snapshot.py": "the snapshot dataclass (export side)",
+    "services/migration/sources/nora_xlsx/xlsx_parser.py": "the snapshot dataclass (NORA import)",
 }
 
 

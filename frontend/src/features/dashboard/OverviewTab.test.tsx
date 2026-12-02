@@ -88,7 +88,7 @@ vi.mock("recharts", async () => {
 
 import { mockApi } from "@/test/apiMock";
 import { hookState, withMetamodel } from "@/test/hooks";
-import { CARD_TYPES, makeCardType } from "@/test/fixtures/metamodel";
+import { CARD_TYPES } from "@/test/fixtures/metamodel";
 import { makeUser, renderWithProviders } from "@/test/render";
 import type { User } from "@/types";
 import OverviewTab from "./OverviewTab";
@@ -203,7 +203,8 @@ describe("OverviewTab — loading and KPIs", () => {
     expect(within(kpiTile("Approved")).getByText("10")).toBeInTheDocument();
     expect(within(kpiTile("Broken")).getByText("2")).toBeInTheDocument();
     expect(within(kpiTile("Total Cards")).getByText(/\+5/)).toBeInTheDocument();
-    expect(screen.getByText("Trend indicators are based on the last 30 days")).toBeInTheDocument();
+    // The caption is the tooltip of an info button beside the section title.
+    expect(screen.getByRole("button", { name: "About the trend indicators" })).toBeInTheDocument();
     // Every tile carries its own trend.
     expect(within(kpiTile("Total Cards")).getByText("+29.4%")).toBeInTheDocument();
     expect(within(kpiTile("Data completeness")).getByText("+2.5%")).toBeInTheDocument();
@@ -217,7 +218,7 @@ describe("OverviewTab — loading and KPIs", () => {
     mockApi.on("get", "/reports/dashboard", { ...DATA, trends: undefined });
     renderTab();
     await screen.findByText("Total Cards");
-    expect(screen.queryByText("Trend indicators are based on the last 30 days")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "About the trend indicators" })).not.toBeInTheDocument();
     expect(within(kpiTile("Total Cards")).queryByText(/\+5/)).not.toBeInTheDocument();
   });
 });
@@ -453,59 +454,8 @@ describe("OverviewTab — charts", () => {
   });
 });
 
-describe("OverviewTab — browse by type and activity", () => {
-  it("lists the always-shown types plus any with cards, never a hidden type", async () => {
-    renderTab();
-    await screen.findByText("Browse by Type");
-    const list = section("Browse by Type");
-    expect(within(list).getByText("Business Capability")).toBeInTheDocument();
-    expect(within(list).getByText("Application")).toBeInTheDocument();
-    expect(within(list).getByText("IT Component")).toBeInTheDocument();
-    expect(within(list).getByText("Provider")).toBeInTheDocument();
-    expect(within(list).queryByText("Secret")).not.toBeInTheDocument();
-    // An always-shown type with no cards reads 0.
-    const capability = within(list).getByText("Business Capability").parentElement as HTMLElement;
-    expect(within(capability).getByText("0")).toBeInTheDocument();
-  });
-
-  it("always lists Application, Business Capability, IT Component and Initiative — and nothing else empty", async () => {
-    withMetamodel([
-      ...CARD_TYPES,
-      makeCardType({ key: "Initiative", label: "Initiative", icon: "rocket_launch", color: "#33cc58" }),
-    ]);
-    mockApi.on("get", "/reports/dashboard", { ...DATA, by_type: {} });
-    renderTab();
-    await screen.findByText("Browse by Type");
-    const list = section("Browse by Type");
-    const rows = within(list)
-      .getAllByText(/^(Application|Business Capability|IT Component|Initiative|Provider|Secret)$/)
-      .map((el) => el.textContent);
-    expect(rows.sort()).toEqual(["Application", "Business Capability", "IT Component", "Initiative"]);
-    for (const name of rows) {
-      expect(within(within(list).getByText(name).parentElement as HTMLElement).getByText("0")).toBeInTheDocument();
-    }
-  });
-
-  it("opens the inventory filtered to a type from the list", async () => {
-    const { user } = renderTab();
-    await screen.findByText("Browse by Type");
-    await user.click(within(section("Browse by Type")).getByText("IT Component"));
-    expect(await screen.findByTestId("landed")).toHaveTextContent("/inventory?type=ITComponent");
-  });
-
-  it("omits a type the user's role may not view", async () => {
-    renderTab(
-      makeUser({
-        role: "member",
-        permissions: { "reports.ea_dashboard": true },
-        type_permissions: { Provider: { "inventory.view": false } },
-      }),
-    );
-    await screen.findByText("Browse by Type");
-    expect(within(section("Browse by Type")).queryByText("Provider")).not.toBeInTheDocument();
-    expect(within(section("Browse by Type")).getByText("Application")).toBeInTheDocument();
-  });
-
+// [FORK] The overview charts cards by type; it has no separate type list.
+describe("OverviewTab — activity", () => {
   it("hands the recent events to the activity feed", async () => {
     renderTab();
     expect(await screen.findByText("Recent Activity")).toBeInTheDocument();

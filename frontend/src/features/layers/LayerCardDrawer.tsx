@@ -31,7 +31,7 @@ import {
   useSubtypeLabel,
   useTypeLabel,
 } from "@/hooks/useResolveLabel";
-import { LAYER_COLORS, STATUS_COLORS } from "@/theme/tokens";
+import { LAYER_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import type { Card, FieldDef } from "@/types";
 
 interface StakeholderRef {
@@ -195,7 +195,7 @@ export default function LayerCardDrawer({
                 <Chip
                   size="small"
                   label={layerName(layer)}
-                  sx={{ bgcolor: layerColor, color: "#fff" }}
+                  sx={{ bgcolor: layerColor, color: FORK_PALETTE.white }}
                 />
               )}
               {ty && <Chip size="small" variant="outlined" label={typeLabel(ty)} />}

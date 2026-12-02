@@ -20,8 +20,10 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface AppRef {
   id: string;
@@ -160,7 +162,7 @@ export default function DataExchangeMapReport() {
                 <TableRow
                   key={f.id}
                   hover
-                  sx={f.flagged ? { bgcolor: "rgba(244, 67, 54, 0.06)" } : undefined}
+                  sx={f.flagged ? { bgcolor: alpha(FORK_PALETTE.red500, 0.06) } : undefined}
                 >
                   <TableCell sx={{ verticalAlign: "top" }}>
                     <AppChips apps={f.sources} />

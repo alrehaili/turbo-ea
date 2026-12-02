@@ -14,8 +14,22 @@ import {
 } from "./eol";
 
 describe("DEFAULT_EOL_TYPES", () => {
-  it("is exactly the two types the backend's card_flags.DEFAULT_EOL_TYPES names", () => {
-    expect([...DEFAULT_EOL_TYPES]).toEqual(["Application", "ITComponent"]);
+  // [FORK] Application plus every infrastructure type — the backend's
+  // type_groups.EOL_TYPE_KEYS, which card_flags.DEFAULT_EOL_TYPES reads.
+  it("is exactly the types the backend's card_flags.DEFAULT_EOL_TYPES names", () => {
+    expect([...DEFAULT_EOL_TYPES]).toEqual([
+      "Application",
+      "ITComponent",
+      "Server",
+      "PhysicalHost",
+      "NetworkDevice",
+      "Storage",
+      "ContainerizationEngine",
+      "InfrastructureService",
+      "InfrastructureManagementTool",
+      "PeripheralDevice",
+      "License",
+    ]);
   });
 });
 

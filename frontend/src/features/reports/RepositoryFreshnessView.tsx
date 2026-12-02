@@ -17,6 +17,7 @@ import TableRow from "@mui/material/TableRow";
 import ReportShell from "./ReportShell";
 import MetricCard from "./MetricCard";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface StaleRecord {
   id: string;
@@ -113,7 +114,7 @@ export default function RepositoryFreshnessView() {
     <ReportShell
       title={t("freshness.title")}
       icon="fact_check"
-      iconColor="#027446"
+      iconColor={FORK_PALETTE.emerald}
       toolbar={toolbar}
       hasTableToggle={false}
       chartRef={chartRef}
@@ -130,20 +131,20 @@ export default function RepositoryFreshnessView() {
               label={t("freshness.confirmed")}
               value={data.summary.confirmed}
               icon="check_circle"
-              color="#33cc58"
+              color={FORK_PALETTE.mint}
             />
             <MetricCard
               label={t("freshness.stale")}
               value={data.summary.stale}
               icon="schedule"
-              color="#ed6c02"
+              color={FORK_PALETTE.warningOrange}
               subtitle={`${data.summary.stale_pct}%`}
             />
             <MetricCard
               label={t("freshness.dqIssues")}
               value={data.summary.dq_issues}
               icon="error"
-              color="#d32f2f"
+              color={FORK_PALETTE.red700}
             />
           </Box>
 

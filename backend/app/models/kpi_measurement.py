@@ -32,8 +32,8 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    column,
     func,
-    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -103,7 +103,7 @@ class KpiMeasurement(Base, UUIDMixin, TimestampMixin):
             "metric_key",
             "period_key",
             unique=True,
-            postgresql_where=text("kind = 'daily'"),
+            postgresql_where=column("kind") == KIND_DAILY,
         ),
         # One current period value per KPI card per period …
         Index(
@@ -111,9 +111,9 @@ class KpiMeasurement(Base, UUIDMixin, TimestampMixin):
             "kpi_card_id",
             "period_key",
             unique=True,
-            postgresql_where=text(
-                "kind = 'period' AND status <> 'superseded' AND kpi_card_id IS NOT NULL"
-            ),
+            postgresql_where=(column("kind") == KIND_PERIOD)
+            & (column("status") != "superseded")
+            & column("kpi_card_id").isnot(None),
         ),
         # … and per system metric per period.
         Index(
@@ -121,9 +121,9 @@ class KpiMeasurement(Base, UUIDMixin, TimestampMixin):
             "metric_key",
             "period_key",
             unique=True,
-            postgresql_where=text(
-                "kind = 'period' AND status <> 'superseded' AND kpi_card_id IS NULL"
-            ),
+            postgresql_where=(column("kind") == KIND_PERIOD)
+            & (column("status") != "superseded")
+            & column("kpi_card_id").is_(None),
         ),
         Index("ix_kpi_measurements_card", "kpi_card_id"),
     )

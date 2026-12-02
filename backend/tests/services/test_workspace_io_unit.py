@@ -395,6 +395,7 @@ def test_card_record_carries_every_card_column():
         status="ACTIVE",
         lifecycle={"active": "2024-01-01"},
         attributes={"criticality": "high"},
+        translations={"ar": {"name": "الفوترة"}},
         created_via="mcp",
         source_system="migration",
         confidence="high",
@@ -416,6 +417,7 @@ def test_card_record_carries_every_card_column():
         "status": "ACTIVE",
         "lifecycle": {"active": "2024-01-01"},
         "attributes": {"criticality": "high"},
+        "translations": {"ar": {"name": "الفوترة"}},
         "created_via": "mcp",
         "source_system": "migration",
         "confidence": "high",
@@ -441,6 +443,7 @@ def test_card_record_writes_empty_dicts_for_missing_json():
         status="ACTIVE",
         lifecycle=None,
         attributes=None,
+        translations=None,
         created_via=None,
         source_system=None,
         confidence=None,
@@ -448,7 +451,12 @@ def test_card_record_writes_empty_dicts_for_missing_json():
         change_type=None,
     )
     record = exp._card_record(card, {card.id: card})
-    assert (record["parent_path"], record["lifecycle"], record["attributes"]) == ("", {}, {})
+    assert (
+        record["parent_path"],
+        record["lifecycle"],
+        record["attributes"],
+        record["translations"],
+    ) == ("", {}, {}, {})
 
 
 def test_a_card_matches_its_source_id_only_within_its_own_type():

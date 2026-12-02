@@ -24,6 +24,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useSubtypeLabel } from "@/hooks/useResolveLabel";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface ComponentEntry {
   id: string;
@@ -124,7 +125,7 @@ export default function TechnologyLandscapeReport() {
       <MaterialSymbol
         icon={SUBTYPE_ICON[c.subtype ?? ""] ?? "memory"}
         size={16}
-        color={c.security ? "#c62828" : "#78909c"}
+        color={c.security ? FORK_PALETTE.red800 : FORK_PALETTE.blueGrey400}
       />
       <Link
         component={RouterLink}
@@ -148,25 +149,25 @@ export default function TechnologyLandscapeReport() {
   const tiles: { icon: string; color: string; label: string; value: number }[] = [
     {
       icon: "memory",
-      color: "#d29270",
+      color: FORK_PALETTE.tan,
       label: t("technologyLandscape.tileTotal"),
       value: data.summary.total,
     },
     {
       icon: "apartment",
-      color: "#1976d2",
+      color: FORK_PALETTE.blue700,
       label: t("technologyLandscape.tileDataCenters"),
       value: data.summary.data_centers,
     },
     {
       icon: "lan",
-      color: "#00897b",
+      color: FORK_PALETTE.teal600,
       label: t("technologyLandscape.tileSegments"),
       value: data.summary.segments,
     },
     {
       icon: "shield",
-      color: "#c62828",
+      color: FORK_PALETTE.red800,
       label: t("technologyLandscape.tileSecurity"),
       value: data.summary.security_components,
     },
@@ -236,7 +237,7 @@ export default function TechnologyLandscapeReport() {
                   bgcolor: "action.hover",
                 }}
               >
-                <MaterialSymbol icon="apartment" size={20} color="#1976d2" />
+                <MaterialSymbol icon="apartment" size={20} color={FORK_PALETTE.blue700} />
                 <Link
                   component={RouterLink}
                   to={`/cards/${dc.id}`}
@@ -289,7 +290,7 @@ export default function TechnologyLandscapeReport() {
                       bgcolor: "action.hover",
                     }}
                   >
-                    <MaterialSymbol icon="lan" size={18} color="#00897b" />
+                    <MaterialSymbol icon="lan" size={18} color={FORK_PALETTE.teal600} />
                     <Typography fontWeight={600}>{seg.segment}</Typography>
                     <Chip size="small" variant="outlined" label={comps.length} />
                   </Box>

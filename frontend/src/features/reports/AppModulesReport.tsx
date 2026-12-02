@@ -18,6 +18,7 @@ import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useSubtypeLabel } from "@/hooks/useResolveLabel";
 import type { Card } from "@/types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface TreeNode {
   card: Card;
@@ -80,7 +81,7 @@ export default function AppModulesReport() {
           <MaterialSymbol
             icon={level === 0 ? "apps" : "widgets"}
             size={18}
-            color={level === 0 ? "#0f7eb5" : "#78909c"}
+            color={level === 0 ? FORK_PALETTE.oceanBlue : FORK_PALETTE.blueGrey400}
           />
           <Link
             component={RouterLink}

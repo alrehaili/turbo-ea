@@ -129,7 +129,7 @@ describe("StakeholdersTab", () => {
     authRef.user = {
       id: "me",
       email: "me@test.com",
-      permissions: { "users.invite": true },
+      permissions: { "admin.users": true },
     };
     render(<StakeholdersTab card={card} onRefresh={() => {}} />);
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/users"));
@@ -150,7 +150,7 @@ describe("StakeholdersTab", () => {
     authRef.user = {
       id: "me",
       email: "me@test.com",
-      permissions: { "users.invite": true },
+      permissions: { "admin.users": true },
     };
     render(<StakeholdersTab card={card} onRefresh={() => {}} />);
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/users"));
@@ -162,11 +162,12 @@ describe("StakeholdersTab", () => {
     expect(await screen.findByText(/add a new user/i)).toBeInTheDocument();
   });
 
-  it("hides the Invite sentinel when the user lacks users.invite", async () => {
+  it("hides the Invite sentinel from a users.invite holder without admin.users", async () => {
     authRef.user = {
       id: "me",
       email: "me@test.com",
-      permissions: {},
+      // [FORK] Only an administrator creates accounts.
+      permissions: { "users.invite": true },
     };
     render(<StakeholdersTab card={card} onRefresh={() => {}} />);
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/users"));
@@ -188,7 +189,7 @@ describe("StakeholdersTab", () => {
     authRef.user = {
       id: "me",
       email: "me@test.com",
-      permissions: { "users.invite": true },
+      permissions: { "admin.users": true },
     };
     render(<StakeholdersTab card={card} onRefresh={() => {}} />);
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/users"));
@@ -214,7 +215,7 @@ describe("StakeholdersTab", () => {
     authRef.user = {
       id: "me",
       email: "me@test.com",
-      permissions: { "users.invite": true },
+      permissions: { "admin.users": true },
     };
     (api.post as unknown as ReturnType<typeof vi.fn>).mockImplementation(
       (path: string) => {

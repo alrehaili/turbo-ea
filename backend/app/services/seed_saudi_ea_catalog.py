@@ -33,7 +33,8 @@ _DATA_FILE = Path(__file__).parent / "data" / "saudi_ea_catalog.json"
 
 
 def _load_catalog() -> dict:
-    return json.loads(_DATA_FILE.read_text(encoding="utf-8"))
+    catalog: dict = json.loads(_DATA_FILE.read_text(encoding="utf-8"))
+    return catalog
 
 
 async def seed_saudi_ea_catalog(db: AsyncSession) -> dict:

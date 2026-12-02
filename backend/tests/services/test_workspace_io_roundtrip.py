@@ -2369,12 +2369,13 @@ async def test_a_bundle_cannot_repaint_a_built_in_category(db):
     await db.flush()
     sec = next(s for s in schema.CONFIG_SECTIONS if s.sheet == schema.SHEET_CARD_TYPE_CATEGORIES)
     rows = [
-        # Locked columns only — its sort_order (2) is the target's.
+        # Locked columns only — its sort_order (3, [FORK] the fourth NORA
+        # layer) is the target's.
         {
             "key": "Application",
             "label": "Apps",
             "color": "#000000",
-            "sort_order": 2,
+            "sort_order": 3,
             "built_in": False,
             "translations": {"fr": "Applis"},
         },
@@ -2406,14 +2407,14 @@ async def test_a_bundle_cannot_repaint_a_built_in_category(db):
     by_key = {c.key: c for c in (await db.execute(select(CardTypeCategory))).scalars().all()}
     app_layer = by_key["Application"]
     assert (app_layer.label, app_layer.color, app_layer.sort_order, app_layer.built_in) == (
-        "Application",
+        "Application Architecture",
         "#0f7eb5",
-        2,
+        3,
         True,
     )
-    assert app_layer.translations["fr"] == "Application"
+    assert app_layer.translations["fr"] == "Architecture applicative"
     tech = by_key["Technology"]
-    assert (tech.label, tech.sort_order, tech.built_in) == ("Technology", 9, True)
+    assert (tech.label, tech.sort_order, tech.built_in) == ("Technology Architecture", 9, True)
     assert tech.color != "#222222"
     assert by_key["Smuggled"].built_in is False
     assert by_key["Smuggled"].sort_order == 8

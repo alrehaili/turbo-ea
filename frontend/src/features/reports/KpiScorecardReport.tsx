@@ -19,7 +19,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
-import { STATUS_COLORS } from "@/theme/tokens";
+import { STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import type { Card } from "@/types";
 
 type Rag = "green" | "amber" | "red" | "none";
@@ -115,7 +115,7 @@ export default function KpiScorecardReport() {
                       <Chip
                         size="small"
                         label={progress === null ? "—" : `${progress}%`}
-                        sx={{ bgcolor: RAG_COLOR[rag], color: "#fff", minWidth: 64 }}
+                        sx={{ bgcolor: RAG_COLOR[rag], color: FORK_PALETTE.white, minWidth: 64 }}
                       />
                     </TableCell>
                   </TableRow>

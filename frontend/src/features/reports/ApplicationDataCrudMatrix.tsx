@@ -18,6 +18,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface AppDataCrudEntry {
   appName: string;
@@ -110,7 +111,7 @@ export default function ApplicationDataCrudMatrix() {
           {/* KPI Cards */}
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(4, 1fr)" }, gap: 2, mb: 3 }}>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#4caf50" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.green500 }}>
                 {operations.get("create") ?? 0}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -118,7 +119,7 @@ export default function ApplicationDataCrudMatrix() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#2196f3" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.blue500 }}>
                 {operations.get("read") ?? 0}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -126,7 +127,7 @@ export default function ApplicationDataCrudMatrix() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#ff9800" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.orange500 }}>
                 {operations.get("update") ?? 0}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -134,7 +135,7 @@ export default function ApplicationDataCrudMatrix() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#f44336" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.red500 }}>
                 {operations.get("delete") ?? 0}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -147,7 +148,7 @@ export default function ApplicationDataCrudMatrix() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("appDataCrud.col.application", "Application")}</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>{t("appDataCrud.col.dataObject", "Data Object")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 120, textAlign: "center" }}>C</TableCell>

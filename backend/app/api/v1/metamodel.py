@@ -2348,6 +2348,14 @@ async def create_standard(
     db.add(s)
     await db.flush()
     principle_ids = await _set_standard_principles(db, s.id, body.principle_ids)
+    await audit_log.record(
+        db,
+        action="admin.metamodel.standard.created",
+        category="admin",
+        actor=user,
+        target=("standard", str(s.id), s.title),
+        context={"active": s.is_active, "principles": len(principle_ids)},
+    )
     await db.commit()
     await db.refresh(s)
     return _serialize_standard(s, principle_ids)
@@ -2368,12 +2376,26 @@ async def update_standard(
         raise HTTPException(404, "Standard not found")
     updates = body.model_dump(exclude_unset=True)
     principle_ids = updates.pop("principle_ids", None)
+    old_ids = (await _standard_principle_map(db, [s.id])).get(s.id, [])
+    before = {k: getattr(s, k) for k in updates}
     for k, v in updates.items():
         setattr(s, k, v)
     if principle_ids is not None:
         new_ids = await _set_standard_principles(db, s.id, principle_ids)
     else:
-        new_ids = (await _standard_principle_map(db, [s.id])).get(s.id, [])
+        new_ids = old_ids
+    changes = audit_log.diff(before, {k: getattr(s, k) for k in updates})
+    if sorted(old_ids) != sorted(new_ids):
+        changes["principles"] = {"old": len(old_ids), "new": len(new_ids)}
+    if changes:
+        await audit_log.record(
+            db,
+            action="admin.metamodel.standard.updated",
+            category="admin",
+            actor=user,
+            target=("standard", str(s.id), s.title),
+            changes=changes,
+        )
     await db.commit()
     await db.refresh(s)
     return _serialize_standard(s, new_ids)
@@ -2387,7 +2409,18 @@ async def delete_standard(
 ):
     """Delete an architecture standard (admin only). Links cascade-delete."""
     await PermissionService.require_permission(db, user, "admin.metamodel")
-    await db.execute(delete(Standard).where(Standard.id == uuid.UUID(standard_id)))
+    sid = uuid.UUID(standard_id)
+    title = (await db.execute(select(Standard.title).where(Standard.id == sid))).scalar()
+    if title is None:
+        raise HTTPException(404, "Standard not found")
+    await audit_log.record(
+        db,
+        action="admin.metamodel.standard.deleted",
+        category="admin",
+        actor=user,
+        target=("standard", standard_id, title),
+    )
+    await db.execute(delete(Standard).where(Standard.id == sid))
     await db.commit()
 
 

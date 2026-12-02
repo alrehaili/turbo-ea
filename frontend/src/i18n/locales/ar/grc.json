@@ -179,6 +179,7 @@
   "risks.source.manual": "يدوي",
   "risks.source.compliance": "فحص الامتثال",
   "risks.source.extension": "إضافة",
+  "risks.source.resilience": "فجوة المرونة",
   "risks.section.identification": "التحديد",
   "risks.section.assessment": "التقييم الأولي",
   "risks.section.residual": "التقييم المتبقي",

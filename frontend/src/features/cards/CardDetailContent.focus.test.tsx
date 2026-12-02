@@ -72,6 +72,8 @@ vi.mock("@/features/cards/sections", async () => {
     DescriptionSection: section("description", jump.sectionAnchor("description")),
     LifecycleSection: section("lifecycle", jump.sectionAnchor("lifecycle")),
     TagsSection: section("tags", jump.sectionAnchor("tags")),
+    PortfolioDecisionsSection: () => null,
+    KpiPerformanceSection: () => null,
     RelationsSection: ({ expandOn, editOn }: { expandOn?: number; editOn?: Edit }) => (
       <div
         data-testid="sec-relations"

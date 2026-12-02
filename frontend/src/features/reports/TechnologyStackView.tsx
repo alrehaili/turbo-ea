@@ -21,6 +21,7 @@ import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface StackLayer {
   id: string;
@@ -133,7 +134,7 @@ export default function TechnologyStackView() {
         <Paper variant="outlined" sx={{ overflow: "auto" }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ backgroundColor: "#fafafa" }}>
+              <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                 <TableCell sx={{ fontWeight: 700, width: 40 }} />
                 <TableCell sx={{ fontWeight: 700 }}>{t("techStack.col.layer", "Layer")}</TableCell>
                 <TableCell sx={{ fontWeight: 700, width: 150 }}>{t("techStack.col.category", "Category")}</TableCell>
@@ -144,7 +145,7 @@ export default function TechnologyStackView() {
             <TableBody>
               {layerGroups.map(([layer, components]) => (
                 <Box component="tbody" key={layer}>
-                  <TableRow hover sx={{ backgroundColor: "#f5f5f5" }}>
+                  <TableRow hover sx={{ backgroundColor: FORK_PALETTE.grey100 }}>
                     <TableCell sx={{ textAlign: "center" }}>
                       <IconButton
                         size="small"
@@ -166,7 +167,7 @@ export default function TechnologyStackView() {
                   <TableRow>
                     <TableCell colSpan={5} sx={{ p: 0 }}>
                       <Collapse in={expanded.has(layer)} timeout="auto" unmountOnExit>
-                        <Table size="small" sx={{ backgroundColor: "#fafafa" }}>
+                        <Table size="small" sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                           <TableBody>
                             {components.map((comp) => (
                               <TableRow key={comp.id} hover>

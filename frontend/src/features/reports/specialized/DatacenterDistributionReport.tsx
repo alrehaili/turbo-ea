@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import { api } from '@/api/client';
 import ReportShell from '../ReportShell';
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Location {
   id: string;
@@ -102,9 +103,9 @@ export default function DatacenterDistributionReport() {
   }
 
   const SUBTYPE_COLORS: Record<string, string> = {
-    onPremise: '#ff9800',
-    cloudRegion: '#2196f3',
-    edgeLocation: '#4caf50',
+    onPremise: FORK_PALETTE.orange500,
+    cloudRegion: FORK_PALETTE.blue500,
+    edgeLocation: FORK_PALETTE.green500,
   };
 
   return (
@@ -173,7 +174,7 @@ export default function DatacenterDistributionReport() {
                       label={dc.name}
                       size="small"
                       sx={{
-                        backgroundColor: SUBTYPE_COLORS[dc.subtype || 'onPremise'] || '#9e9e9e',
+                        backgroundColor: SUBTYPE_COLORS[dc.subtype || 'onPremise'] || FORK_PALETTE.grey500,
                         color: 'white',
                       }}
                     />
@@ -182,7 +183,7 @@ export default function DatacenterDistributionReport() {
 
                 <Grid container spacing={1}>
                   <Grid item xs={6}>
-                    <Box sx={{ p: 1, backgroundColor: '#e3f2fd', borderRadius: 1, textAlign: 'center' }}>
+                    <Box sx={{ p: 1, backgroundColor: FORK_PALETTE.blue50, borderRadius: 1, textAlign: 'center' }}>
                       <Typography variant="caption" sx={{ fontWeight: 500 }}>
                         {dist.datacenters.filter((d) => d.subtype === 'cloudRegion').length}
                       </Typography>
@@ -192,7 +193,7 @@ export default function DatacenterDistributionReport() {
                     </Box>
                   </Grid>
                   <Grid item xs={6}>
-                    <Box sx={{ p: 1, backgroundColor: '#fff3e0', borderRadius: 1, textAlign: 'center' }}>
+                    <Box sx={{ p: 1, backgroundColor: FORK_PALETTE.orange50, borderRadius: 1, textAlign: 'center' }}>
                       <Typography variant="caption" sx={{ fontWeight: 500 }}>
                         {dist.datacenters.filter((d) => d.subtype === 'onPremise').length}
                       </Typography>
@@ -216,7 +217,7 @@ export default function DatacenterDistributionReport() {
       <TableContainer component={Paper} sx={{ maxHeight: 400 }}>
         <Table stickyHeader size="small">
           <TableHead>
-            <TableRow sx={{ backgroundColor: '#f5f5f5' }}>
+            <TableRow sx={{ backgroundColor: FORK_PALETTE.grey100 }}>
               <TableCell sx={{ fontWeight: 600 }}>Datacenter</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Location</TableCell>
               <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
@@ -235,7 +236,7 @@ export default function DatacenterDistributionReport() {
                       label={dc.subtype || 'unknown'}
                       size="small"
                       sx={{
-                        backgroundColor: SUBTYPE_COLORS[dc.subtype || 'onPremise'] || '#9e9e9e',
+                        backgroundColor: SUBTYPE_COLORS[dc.subtype || 'onPremise'] || FORK_PALETTE.grey500,
                         color: 'white',
                       }}
                     />

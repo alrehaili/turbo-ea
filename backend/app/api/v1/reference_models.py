@@ -34,6 +34,7 @@ from app.models.reference_model import (
     ReferenceModelVersion,
 )
 from app.models.user import User
+from app.services import audit_log
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
@@ -432,10 +433,10 @@ async def item_mapped_cards(
     for card in all_cards.values():
         code = (card.attributes or {}).get(code_field)
         code = code.strip() if isinstance(code, str) and code.strip() else None
-        m = explicit_by_card.get(card.id)
-        if (code and code in scope_codes) or m is not None:
+        mapping = explicit_by_card.get(card.id)
+        if (code and code in scope_codes) or mapping is not None:
             seen.add(card.id)
-            _emit(card, code, m)
+            _emit(card, code, mapping)
         if len(result) >= 500:
             break
     # Explicit mappings whose card isn't of the domain type still surface.
@@ -816,7 +817,7 @@ async def unmapped_inventory(
             *(await CardReadScope.load(db, user)).where(Card, mode="module"),
         )
     )
-    cards = []
+    cards: list[dict] = []
     for card in rows.scalars().all():
         if card.id in mapped_card_ids:
             continue
@@ -1387,6 +1388,15 @@ async def export_model(
     model = await _get_model(db, model_id)
     items = await items_for(db, model_id)
     data = build_rm_workbook(model, items)
+    await audit_log.record(
+        db,
+        action="access.export.reference_model",
+        category="access",
+        actor=user,
+        target=("reference_model", str(model.id), model.name),
+        context={"items": len(items), "size_bytes": len(data)},
+    )
+    await db.commit()
     return StreamingResponse(
         iter([data]),
         media_type=_XLSX_MEDIA,

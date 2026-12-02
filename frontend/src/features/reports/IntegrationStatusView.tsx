@@ -14,6 +14,7 @@ import ReportShell from "./ReportShell";
 import MetricCard from "./MetricCard";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface ConnRow {
   id: string;
@@ -62,7 +63,7 @@ export default function IntegrationStatusView() {
     <ReportShell
       title={t("integration.title")}
       icon="sync"
-      iconColor="#0288d1"
+      iconColor={FORK_PALETTE.lightBlue700}
       hasTableToggle={false}
       chartRef={chartRef}
     >
@@ -78,7 +79,7 @@ export default function IntegrationStatusView() {
               label={t("integration.stale")}
               value={data.summary.stale_connections}
               icon="sync_problem"
-              color={data.summary.stale_connections > 0 ? "#ed6c02" : undefined}
+              color={data.summary.stale_connections > 0 ? FORK_PALETTE.warningOrange : undefined}
             />
             <MetricCard
               label={t("integration.pending")}

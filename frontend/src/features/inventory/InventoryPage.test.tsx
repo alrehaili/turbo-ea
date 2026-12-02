@@ -36,6 +36,9 @@ const EMPTY_FILTERS: Filters = {
   relations: {},
   tagIds: [],
   mineScope: null,
+  architectureStates: [],
+  changeTypes: [],
+  segmentIds: [],
 };
 
 // ---------------------------------------------------------------------------

@@ -200,6 +200,7 @@ def _card_record(card: Card, by_id: dict[Any, Card]) -> dict[str, Any]:
     record["parent_path"] = schema.encode_path(schema.ancestor_names(card, by_id))
     record["lifecycle"] = card.lifecycle or {}
     record["attributes"] = card.attributes or {}
+    record["translations"] = card.translations or {}
     record["architecture_state"] = card.architecture_state or "current"
     record[schema.SOURCE_ID_COLUMN] = str(card.id)
     return record

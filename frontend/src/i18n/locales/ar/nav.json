@@ -234,7 +234,6 @@
   "reports.technologyLayer": "طبقة التقنية",
   "reports.technologySummary": "ملخص التقنية",
   "reports.securityLayer": "طبقة الأمن",
-  "layers": "الطبقات",
   "reports.beneficiaryLayer": "طبقة تجربة المستفيد",
   "reports.beneficiarySummary": "ملخص تجربة المستفيد",
   "reports.dataLayer": "طبقة البيانات",
@@ -337,5 +336,16 @@
   "reports.groupStrategy": "الاستراتيجية والتحول",
   "reports.groupBusiness": "الأعمال والخدمات",
   "reports.groupData": "البيانات والتكامل",
-  "reports.groupOps": "التشغيل والتكلفة"
+  "reports.groupOps": "التشغيل والتكلفة",
+  "reports.personaCatalog": "دليل الشخصيات",
+  "reports.journeyMap": "خريطة الرحلة",
+  "reports.touchpointMatrix": "مصفوفة نقاط التلامس",
+  "reports.experienceHeatmap": "خريطة الحرارة للتجربة",
+  "reports.beneficiaryLandscape": "مشهد المستفيدين",
+  "reports.serviceTouchpoints": "تتبع نقاط تلامس الخدمة",
+  "reports.personaBeneficiaryMapping": "ربط الشخصيات بالمستفيدين",
+  "reports.targetLandscape": "مشهد الهندسة المعمارية المستهدفة",
+  "reports.datacenterDistribution": "توزيع مراكز البيانات",
+  "reports.networkTopology": "طوبولوجيا الشبكة",
+  "reports.securityDeployment": "نشر الأمن"
 }

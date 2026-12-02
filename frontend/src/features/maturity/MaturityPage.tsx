@@ -53,7 +53,7 @@ import { hasPermission } from "@/components/RequirePermission";
 import { api } from "@/api/client";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useIsRtl } from "@/hooks/useIsRtl";
-import { STATUS_COLORS } from "@/theme/tokens";
+import { STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import { averageLevel, dimensionLabel, isAccreditationReady } from "./maturityLabels";
 import type {
   MaturityAssessment,
@@ -326,7 +326,7 @@ export default function MaturityPage() {
                     <Chip
                       size="small"
                       label={t(`maturity.status.${a.status}`)}
-                      sx={{ bgcolor: statusColor(a.status), color: "#fff" }}
+                      sx={{ bgcolor: statusColor(a.status), color: FORK_PALETTE.white }}
                     />
                   </TableCell>
                   <TableCell align="right" onClick={() => setOpenAssessment(a)}>
@@ -565,7 +565,7 @@ function AssessmentDialog({
             <Chip
               size="small"
               label={t(`maturity.status.${assessment.status}`)}
-              sx={{ bgcolor: statusColor(assessment.status), color: "#fff" }}
+              sx={{ bgcolor: statusColor(assessment.status), color: FORK_PALETTE.white }}
             />
           )}
         </Stack>

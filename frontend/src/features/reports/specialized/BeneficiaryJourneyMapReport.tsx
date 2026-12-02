@@ -27,6 +27,7 @@ import {
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import ReportShell from "../ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface JourneyCard {
   id: string;
@@ -38,9 +39,9 @@ interface JourneyCard {
 }
 
 const PRIORITY_COLORS: Record<string, string> = {
-  high: "#c7527d",
-  medium: "#ed6c02",
-  low: "#0288d1",
+  high: FORK_PALETTE.rose,
+  medium: FORK_PALETTE.warningOrange,
+  low: FORK_PALETTE.lightBlue700,
 };
 
 export default function BeneficiaryJourneyMapReport() {
@@ -147,7 +148,7 @@ export default function BeneficiaryJourneyMapReport() {
       </Box>
 
       {/* Selected journey header */}
-      <Paper sx={{ p: 2.5, mb: 3, borderLeft: `4px solid ${PRIORITY_COLORS[priority] || "#2889ff"}` }}>
+      <Paper sx={{ p: 2.5, mb: 3, borderLeft: `4px solid ${PRIORITY_COLORS[priority] || FORK_PALETTE.azure}` }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 1 }}>
           <Link
             component={RouterLink}
@@ -168,7 +169,7 @@ export default function BeneficiaryJourneyMapReport() {
             <Chip
               size="small"
               label={optionLabel("improvementPriority", a.improvementPriority)}
-              sx={{ bgcolor: PRIORITY_COLORS[priority] || "#9e9e9e", color: "white" }}
+              sx={{ bgcolor: PRIORITY_COLORS[priority] || FORK_PALETTE.grey500, color: "white" }}
             />
           ) : null}
         </Box>

@@ -1,4 +1,5 @@
-/**
+
+import { FORK_PALETTE } from "@/theme/tokens";/**
  * True polar technology radar (RMPlan/plan.md 2.1).
  *
  * Concentric rings = adoption status (preferred innermost → prohibited
@@ -81,7 +82,7 @@ export default function TechRadarPolar({
           key: blip.id,
           cx: x,
           cy: y,
-          color: statusColor[status] ?? "#888",
+          color: statusColor[status] ?? FORK_PALETTE.grey550,
           blip,
           flagged: (blip.open_exceptions ?? 0) > 0,
         });
@@ -175,7 +176,7 @@ export default function TechRadarPolar({
             {b.blip.name}
             {b.flagged ? ` — ${b.blip.open_exceptions} open exception(s)` : ""}
           </title>
-          <circle cx={b.cx} cy={b.cy} r={6.5} fill={b.color} stroke="#fff" strokeWidth={1.5} />
+          <circle cx={b.cx} cy={b.cy} r={6.5} fill={b.color} stroke={FORK_PALETTE.white} strokeWidth={1.5} />
           {b.flagged && (
             <circle
               cx={b.cx}

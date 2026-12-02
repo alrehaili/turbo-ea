@@ -80,6 +80,10 @@ async def test_a_duplicate_does_not_record_its_own_created_row_early(monkeypatch
         alternatives_considered=None,
         attributes=None,
         valid_until=None,
+        # The fork's NORA committee register fields, copied onto the duplicate.
+        committee="Architecture Board",
+        meeting_date=None,
+        stage_no=2,
     )
     with pytest.raises(StopError):
         await adr_service.duplicate_decision(object(), original, created_by=None)
@@ -88,6 +92,8 @@ async def test_a_duplicate_does_not_record_its_own_created_row_early(monkeypatch
     assert kwargs["copy"] is True
     assert kwargs["publish"] is False
     assert kwargs["title"] == "T (copy)"
+    assert kwargs["committee"] == "Architecture Board"
+    assert kwargs["stage_no"] == 2
 
 
 async def test_render_doc_reuses_the_register(monkeypatch):

@@ -155,7 +155,15 @@ class TestInventorySegmentFiltering:
 
     async def test_requires_nora_view_permission(self, client, db, segment_test_env):
         """Test that segment filtering requires nora.view permission."""
-        viewer = await create_user(db, email="viewer@test.com", role="member")
+        # [FORK] Members hold nora.view; a role that browses the inventory
+        # without it is refused the segment filter.
+        await create_role(
+            db,
+            key="no_nora",
+            label="No NORA",
+            permissions={**MEMBER_PERMISSIONS, "nora.view": False},
+        )
+        viewer = await create_user(db, email="viewer@test.com", role="no_nora")
         await db.flush()
 
         seg = (
@@ -166,7 +174,7 @@ class TestInventorySegmentFiltering:
             )
         ).json()
 
-        # Member role doesn't have nora.view
+        # This role doesn't have nora.view
         res = await client.get(
             f"/api/v1/cards?segment_id={seg['id']}", headers=auth_headers(viewer)
         )
@@ -299,6 +307,7 @@ class TestReportSegmentFiltering:
             )
         ).json()
         seg_node_names = {n["name"] for n in res_seg["nodes"]}
-        # Should have: Payments, Card Payments, Payment Gateway, Database
-        expected = {"Payments", "Card Payments", "Payment Gateway", "Database"}
+        # The segment is the hierarchy plus the cards related to it, one hop:
+        # Database hangs off Payment Gateway, two hops out, so it is not in.
+        expected = {"Payments", "Card Payments", "Payment Gateway"}
         assert seg_node_names == expected

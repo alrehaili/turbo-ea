@@ -60,7 +60,10 @@ describe("LoginPage", () => {
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
   });
 
-  it("shows Login/Register tabs when registration allowed", async () => {
+  // [FORK] Accounts are created by an administrator only: the page never
+  // offers a Register tab, even when an older server still reports
+  // registration as allowed.
+  it("never offers a Register tab, whatever the server reports", async () => {
     vi.mocked(auth.ssoConfig).mockResolvedValueOnce({
       enabled: false,
       registration_enabled: true,
@@ -68,10 +71,11 @@ describe("LoginPage", () => {
 
     renderLogin();
 
-    await waitFor(() => {
-      expect(screen.getByRole("tab", { name: /login/i })).toBeInTheDocument();
-      expect(screen.getByRole("tab", { name: /register/i })).toBeInTheDocument();
-    });
+    expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
+    await waitFor(() => expect(auth.ssoConfig).toHaveBeenCalled());
+    expect(screen.queryByRole("tab", { name: /register/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/display name/i)).not.toBeInTheDocument();
+    expect(onRegister).not.toHaveBeenCalled();
   });
 
   it("hides Register tab when SSO is enabled", async () => {
@@ -106,32 +110,6 @@ describe("LoginPage", () => {
 
     await waitFor(() => {
       expect(onLogin).toHaveBeenCalledWith("test@example.com", "secret123");
-    });
-  });
-
-  it("calls onRegister with email, display name and password", async () => {
-    vi.mocked(auth.ssoConfig).mockResolvedValueOnce({
-      enabled: false,
-      registration_enabled: true,
-    });
-    onRegister.mockResolvedValueOnce(undefined);
-    const user = userEvent.setup();
-
-    renderLogin();
-
-    // Switch to register tab
-    await waitFor(() => {
-      expect(screen.getByRole("tab", { name: /register/i })).toBeInTheDocument();
-    });
-    await user.click(screen.getByRole("tab", { name: /register/i }));
-
-    await user.type(screen.getByLabelText(/email/i), "new@example.com");
-    await user.type(screen.getByLabelText(/display name/i), "Alice");
-    await user.type(screen.getByLabelText(/password/i), "pass456");
-    await user.click(screen.getByRole("button", { name: /register/i }));
-
-    await waitFor(() => {
-      expect(onRegister).toHaveBeenCalledWith("new@example.com", "Alice", "pass456");
     });
   });
 

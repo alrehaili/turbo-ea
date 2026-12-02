@@ -126,7 +126,7 @@ import {
 import LinkChangeIcon from "./LinkChangeIcon";
 import { isPresentAtDate } from "./timelineRange";
 import type { TimelineChange } from "./timelineRange";
-import { STATUS_COLORS, TIMELINE_COLORS } from "@/theme/tokens";
+import { STATUS_COLORS, TIMELINE_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import {
   cardBorder,
   cardClickAction,
@@ -560,7 +560,7 @@ export const LdvNode = memo(({ data }: NodeProps<Node<LdvNodeData>>) => {
       {isTarget && !data.proposed && (
         <Box sx={{
           position: "absolute", top: -8, left: 8,
-          bgcolor: "#4caf50", color: "#fff",
+          bgcolor: FORK_PALETTE.green500, color: FORK_PALETTE.white,
           fontSize: 9, fontWeight: 700, lineHeight: 1,
           px: 0.7, py: 0.25, borderRadius: "4px",
           textTransform: "uppercase", letterSpacing: 0.5,

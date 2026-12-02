@@ -30,6 +30,7 @@ import type {
   ReferenceModelVersion,
   ReferenceModelVersionDiff,
 } from "@/types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Props {
   open: boolean;
@@ -204,16 +205,16 @@ function DiffView({
         </Typography>
       )}
       {diff.diff.added.map((r) => (
-        <Row key={`a-${r.code}`} icon="add" color="#2e7d32" code={r.code} label={nm(r)} />
+        <Row key={`a-${r.code}`} icon="add" color={FORK_PALETTE.green800} code={r.code} label={nm(r)} />
       ))}
       {diff.diff.removed.map((r) => (
-        <Row key={`r-${r.code}`} icon="remove" color="#d32f2f" code={r.code} label={nm(r)} />
+        <Row key={`r-${r.code}`} icon="remove" color={FORK_PALETTE.red700} code={r.code} label={nm(r)} />
       ))}
       {diff.diff.changed.map((r) => (
         <Row
           key={`c-${r.code}`}
           icon="edit"
-          color="#ed6c02"
+          color={FORK_PALETTE.warningOrange}
           code={r.code}
           label={nm(r.after)}
           detail={r.fields.join(", ")}

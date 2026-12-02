@@ -193,8 +193,9 @@ def test_decision_without_an_estimate_is_not_a_candidate():
     assert out["total"] == 40.0 and out["conflicts"] == []
 
 
-def test_savings_period_is_marked_blocked_on_d31():
-    assert exe.summarize_planned_savings([])["period"] == {"status": "blocked", "decision": "D-31"}
+def test_savings_period_is_an_annual_run_rate_under_d31():
+    # D-31 was approved (option c): planned savings read as an annual run rate.
+    assert exe.summarize_planned_savings([])["period"] == {"status": "run_rate", "decision": "D-31"}
 
 
 def test_rationalization_keeps_forecast_and_realised_apart():

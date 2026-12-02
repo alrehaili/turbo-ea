@@ -7,16 +7,18 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { describe, it, expect } from "vitest";
+import { itSourceScan } from "@/test/sourceScan";
 import { NEA_VIEWPOINTS, neaViewpointGate } from "./neaViewpoints";
 
 // Every declared route path in App.tsx (single- or multi-line <Route> JSX).
-const appSource = readFileSync(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../../App.tsx"),
-  "utf-8",
-);
-const declaredRoutes = new Set(
-  [...appSource.matchAll(/path="([^"]+)"/g)].map((m) => m[1]),
-);
+// Read only inside a source-scan test: under Stryker, src/ is the instrumented copy.
+function declaredRoutes(): Set<string> {
+  const appSource = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), "../../App.tsx"),
+    "utf-8",
+  );
+  return new Set([...appSource.matchAll(/path="([^"]+)"/g)].map((m) => m[1]));
+}
 
 describe("NEA Viewpoint Registry", () => {
   it("should have unique keys", () => {
@@ -90,12 +92,13 @@ describe("NEA Viewpoint Registry", () => {
   });
 
   // ── Real route integrity: paths must resolve to declared App.tsx routes ──
-  it("every non-descoped viewpoint path resolves to a declared route", () => {
+  itSourceScan("every non-descoped viewpoint path resolves to a declared route", () => {
+    const routes = declaredRoutes();
     const broken: string[] = [];
     for (const v of NEA_VIEWPOINTS) {
       if (v.status === "descoped" || !v.path) continue;
       const base = v.path.split("?")[0];
-      if (!declaredRoutes.has(base)) broken.push(`${v.key} → ${v.path}`);
+      if (!routes.has(base)) broken.push(`${v.key} → ${v.path}`);
     }
     expect(broken).toEqual([]);
   });

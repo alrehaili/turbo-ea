@@ -26,6 +26,7 @@ import { hasPermission } from "@/components/RequirePermission";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { api } from "@/api/client";
 import type { Card } from "@/types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface InitiativeNode {
   id: string;
@@ -66,12 +67,12 @@ interface CascadeData {
   };
 }
 
-const PILLAR_COLOR = "#7b1fa2";
+const PILLAR_COLOR = FORK_PALETTE.purple700;
 const SUBTYPE_STYLE: Record<string, { icon: string; color: string }> = {
-  program: { icon: "flag_circle", color: "#1976d2" },
-  project: { icon: "task_alt", color: "#33cc58" },
-  epic: { icon: "bolt", color: "#7b1fa2" },
-  idea: { icon: "lightbulb", color: "#9e9e9e" },
+  program: { icon: "flag_circle", color: FORK_PALETTE.blue700 },
+  project: { icon: "task_alt", color: FORK_PALETTE.mint },
+  epic: { icon: "bolt", color: FORK_PALETTE.purple700 },
+  idea: { icon: "lightbulb", color: FORK_PALETTE.grey500 },
 };
 
 export default function StrategyCascadeReport() {
@@ -110,7 +111,7 @@ export default function StrategyCascadeReport() {
   const renderInitiative = (node: InitiativeNode, depth: number) => {
     const style = SUBTYPE_STYLE[node.subtype ?? ""] ?? {
       icon: "rocket_launch",
-      color: "#33cc58",
+      color: FORK_PALETTE.mint,
     };
     return (
       <Box key={node.id}>
@@ -176,10 +177,10 @@ export default function StrategyCascadeReport() {
 
   const tiles: { label: string; value: number; icon: string; color: string }[] = [
     { label: t("strategyCascade.tilePillars"), value: data.summary.pillars, icon: "temple_buddhist", color: PILLAR_COLOR },
-    { label: t("strategyCascade.tileObjectives"), value: data.summary.objectives, icon: "flag", color: "#c7527d" },
-    { label: t("strategyCascade.tilePrograms"), value: data.summary.programs, icon: "flag_circle", color: "#1976d2" },
-    { label: t("strategyCascade.tileInitiatives"), value: data.summary.initiatives, icon: "rocket_launch", color: "#33cc58" },
-    { label: t("strategyCascade.tileProjects"), value: data.summary.projects, icon: "task_alt", color: "#2e7d32" },
+    { label: t("strategyCascade.tileObjectives"), value: data.summary.objectives, icon: "flag", color: FORK_PALETTE.rose },
+    { label: t("strategyCascade.tilePrograms"), value: data.summary.programs, icon: "flag_circle", color: FORK_PALETTE.blue700 },
+    { label: t("strategyCascade.tileInitiatives"), value: data.summary.initiatives, icon: "rocket_launch", color: FORK_PALETTE.mint },
+    { label: t("strategyCascade.tileProjects"), value: data.summary.projects, icon: "task_alt", color: FORK_PALETTE.green800 },
   ];
 
   return (
@@ -302,7 +303,7 @@ export default function StrategyCascadeReport() {
               borderColor: "divider",
             }}
           >
-            <MaterialSymbol icon="warning" size={18} color="#f57c00" />
+            <MaterialSymbol icon="warning" size={18} color={FORK_PALETTE.orange700} />
             <Typography fontWeight={700}>{t("strategyCascade.unalignedSection")}</Typography>
           </Box>
           <Box sx={{ p: 2 }}>

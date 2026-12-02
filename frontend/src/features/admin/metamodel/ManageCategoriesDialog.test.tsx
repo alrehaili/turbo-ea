@@ -151,13 +151,13 @@ describe("ManageCategoriesDialog", () => {
     expect(name).toHaveValue("Security Layer");
     await user.clear(name);
     await user.type(name, "Cyber");
-    await user.type(within(dialog).getByRole("textbox", { name: "Français" }), " Cyber FR ");
+    await user.type(within(dialog).getByRole("textbox", { name: "العربية" }), " سيبراني ");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mockApi.callsOf("patch")).toHaveLength(1));
     expect(mockApi.callsOf("patch")[0].body).toEqual({
       label: "Cyber",
       color: "#999999",
-      translations: { fr: "Cyber FR" },
+      translations: { ar: "سيبراني" },
     });
     await waitFor(() => expect(within(row("Security")).getByText("Cyber")).toBeInTheDocument());
   });

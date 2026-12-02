@@ -29,6 +29,7 @@ import { api } from "@/api/client";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { hasPermission } from "@/components/RequirePermission";
 import type { Card } from "@/types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface StrategyHouse {
   vision: string;
@@ -51,7 +52,7 @@ interface CascadeData {
   unpillared_objectives: ObjectiveEntry[];
 }
 
-const PILLAR_COLOR = "#7b1fa2";
+const PILLAR_COLOR = FORK_PALETTE.purple700;
 
 export default function StrategicHouseReport() {
   const { t } = useTranslation(["reports", "common"]);
@@ -172,7 +173,7 @@ export default function StrategicHouseReport() {
           mx: "auto",
           width: "90%",
           bgcolor: PILLAR_COLOR,
-          color: "#fff",
+          color: FORK_PALETTE.white,
           p: 2.5,
           textAlign: "center",
         }}

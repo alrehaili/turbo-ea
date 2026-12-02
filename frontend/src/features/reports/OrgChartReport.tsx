@@ -18,6 +18,7 @@ import { useOptionLabel, useSubtypeLabel } from "@/hooks/useResolveLabel";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import type { Card } from "@/types";
 import { orgNodeIcon, orgNodeKind, pickOrgChartType } from "./orgChart";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface TreeNode {
   card: Card;
@@ -26,10 +27,10 @@ interface TreeNode {
 
 // Color mapping for org hierarchy levels (business layer colors)
 const ORG_LEVEL_COLORS: Record<number, string> = {
-  0: "#2889ff", // Root (Sector) — primary blue
-  1: "#1565c0", // Level 1 — darker blue
-  2: "#0d47a1", // Level 2 — even darker
-  3: "#1a237e", // Level 3+ — navy
+  0: FORK_PALETTE.azure, // Root (Sector) — primary blue
+  1: FORK_PALETTE.blue800, // Level 1 — darker blue
+  2: FORK_PALETTE.blue900, // Level 2 — even darker
+  3: FORK_PALETTE.indigo900, // Level 3+ — navy
 };
 
 function buildTree(cards: Card[]): TreeNode[] {
@@ -78,7 +79,7 @@ export default function OrgChartReport() {
       : unitTypeOptions.find((o) => o.key === node.card.attributes?.unitType);
     const icon = orgNodeIcon(orgNodeKind(node.card));
     // Use hierarchical color or fallback to grey for deep levels
-    const color = ORG_LEVEL_COLORS[level] || "#546e7a";
+    const color = ORG_LEVEL_COLORS[level] || FORK_PALETTE.blueGrey600;
 
     return (
       <Box key={node.card.id}>

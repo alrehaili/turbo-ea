@@ -8,6 +8,11 @@
  * cross-site write. A message is trusted only when it comes from the origin
  * DrawIO is served from **and** from the frame this component rendered: the
  * origin check alone would still admit another same-origin window.
+ *
+ * The one other trusted sender is this window itself. The editor installs its
+ * own popup-menu entries and hooks inside the frame, but those functions are
+ * created here, so the browser stamps what they post with this window as the
+ * source and this origin — no other site can produce that pair.
  */
 export function isFromDrawioFrame(
   event: MessageEvent,
@@ -15,7 +20,9 @@ export function isFromDrawioFrame(
   drawioUrl: string,
 ): boolean {
   const frameWindow = frame?.contentWindow;
-  if (!frameWindow || event.source !== frameWindow) return false;
+  if (!frameWindow) return false;
+  if (event.source === window) return event.origin === window.location.origin;
+  if (event.source !== frameWindow) return false;
   let expectedOrigin: string;
   try {
     expectedOrigin = new URL(drawioUrl, window.location.href).origin;

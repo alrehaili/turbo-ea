@@ -362,7 +362,16 @@ async def register(
     body: RegisterRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    raise HTTPException(403, "Self-registration is disabled. Contact an administrator.")
+    # The fork closes self-registration for good; an attempt at the closed door
+    # is still recorded, so an administrator can see someone trying it.
+    await _fail(
+        db,
+        403,
+        "Self-registration is disabled. Contact an administrator.",
+        action="auth.register.failed",
+        subject_email=body.email,
+        details={"reason": "registration_disabled"},
+    )
 
 
 @router.post("/login", response_model=TokenResponse)

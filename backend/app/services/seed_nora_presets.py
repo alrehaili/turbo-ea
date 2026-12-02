@@ -3,13 +3,15 @@ Phase 5: NORA Preset Seeding
 Pre-configured saved views that flip 38 available viewpoints to "done"
 """
 
+from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.saved_report import SavedReport
 from app.models.user import User
 
-NORA_PRESETS = [
+NORA_PRESETS: list[dict[str, Any]] = [
     # Strategic Alignment (3)
     {
         "code": "SA_STRATEGIC_HOUSE_PRESET",

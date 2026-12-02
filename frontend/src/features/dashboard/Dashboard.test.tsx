@@ -125,8 +125,29 @@ beforeEach(() => {
 describe("Dashboard tabs", () => {
   it("shows one tab per dashboard in API order, opens on the first and writes it to the URL", async () => {
     renderDashboard(member({ "reports.ea_dashboard": true, "admin.users": true }));
-    await waitFor(() => expect(tabNames()).toEqual(["Overview", "Workspace", "Admin"]));
+    // [FORK] The code-rendered Classic overview follows the dashboards.
+    await waitFor(() =>
+      expect(tabNames()).toEqual(["Overview", "Workspace", "Admin", "Classic overview"]),
+    );
     expect(screen.getByText("widget:kpi-total")).toBeInTheDocument();
+    await waitFor(() => expect(location()).toBe("?tab=overview"));
+  });
+
+  it("writes no tab into the URL until the dashboards have loaded", async () => {
+    let release: (value: DashboardModel[]) => void = () => {};
+    mockApi.on("get", "/dashboards", () => new Promise<DashboardModel[]>((r) => (release = r)));
+    renderWithProviders(
+      <>
+        <Dashboard />
+        <LocationProbe />
+      </>,
+      { route: "/", user: member({ "reports.ea_dashboard": true }) },
+    );
+    // Only the fixed tabs are known while loading: none of them may win.
+    await act(async () => {});
+    expect(location()).toBe("");
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    await act(async () => release([OVERVIEW, WORKSPACE]));
     await waitFor(() => expect(location()).toBe("?tab=overview"));
   });
 
@@ -191,9 +212,10 @@ describe("Dashboard tabs", () => {
     mockApi.on("patch", "/users/me/ui-preferences", {});
     const { user, refreshUser } = renderDashboard(member({ "reports.ea_dashboard": true }));
     await screen.findByText("widget:kpi-total");
-    // The first tab is the implicit default; the others offer "Pin".
+    // The first tab is the implicit default; the others offer "Pin":
+    // Workspace and [FORK] the Classic overview.
     const pins = screen.getAllByLabelText(tc("dashboard.pinAsDefault"));
-    expect(pins).toHaveLength(1);
+    expect(pins).toHaveLength(2);
     await user.click(pins[0]);
     await waitFor(() =>
       expect(mockApi.callsOf("patch", "/users/me/ui-preferences")).toEqual([
@@ -254,7 +276,8 @@ describe("Dashboard management", () => {
 
   it("shows a manager every dashboard, hidden and empty ones included, and the menu", async () => {
     renderDashboard(manager(), { dashboards: [OVERVIEW, WORKSPACE, ADMIN, TEAM, EMPTY] });
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
+    // [FORK] Five dashboards plus the Classic overview.
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(6));
     const hiddenTab = screen.getByRole("tab", { name: /Team/ });
     expect(within(hiddenTab).getByText(tc("dashboard.menu.hiddenChip"))).toBeInTheDocument();
     expect(within(screen.getByRole("tab", { name: /Overview/ })).queryByText(tc("dashboard.menu.hiddenChip"))).toBeNull();
@@ -548,7 +571,8 @@ describe("Dashboard management", () => {
     expect(location()).toBe("?tab=empty");
     mockApi.on("get", "/dashboards", [OVERVIEW, WORKSPACE]);
     act(() => menu.props.onChanged({ removed: true }));
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(2));
+    // Two dashboards left, plus the fork's fixed Classic overview tab.
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(3));
     await waitFor(() => expect(location()).toBe("?tab=overview"));
   });
 });

@@ -21,7 +21,7 @@ import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
-import { STATUS_COLORS } from "@/theme/tokens";
+import { STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import ReportShell from "./ReportShell";
 import MetricCard from "./MetricCard";
 
@@ -139,7 +139,7 @@ export default function DataObjectRelationshipModel() {
               label={t("dataRelationship.metric.total", "Data Objects")}
               value={stats.total}
               icon="database"
-              iconColor="#774fcc"
+              iconColor={FORK_PALETTE.violet}
             />
             <MetricCard
               label={t("dataRelationship.metric.linked", "With Relations")}

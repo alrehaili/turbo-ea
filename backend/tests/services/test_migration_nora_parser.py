@@ -1012,6 +1012,6 @@ def test_policy_clauses_and_description_keep_one_item_per_line(tmp_path):
             ["P1", "سياسة الشكاوى", "سطر أول\nسطر ثان", "1- البند الأول\n2- البند الثاني"],
         ],
     )
-    policy = _by_id(parse_xlsx_path(_save(wb, tmp_path)))["nora:Policy:سياسة الشكاوى"]
+    policy = _by_id(parse_xlsx_path(_save(wb, tmp_path)))[_entity_id("Policy", "سياسة الشكاوى")]
     assert policy.description == "سطر أول\nسطر ثان"
     assert policy.custom_fields["policyClauses"] == "1- البند الأول\n2- البند الثاني"

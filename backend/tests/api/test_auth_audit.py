@@ -387,7 +387,10 @@ class TestSso:
         # No provider is known before the exchange succeeds.
         assert row.details == {"reason": "exchange_failed"}
 
-    async def test_sso_success_records_subject(self, client, db, sso_roles, monkeypatch):
+    async def test_sso_refusal_of_an_unknown_identity_records_why(
+        self, client, db, sso_roles, monkeypatch
+    ):
+        """[FORK] SSO never mints an account; the refusal is recorded."""
         _exchange(
             monkeypatch,
             {"sub": "sub-1", "email": "New.Person@Acme.com", "name": "New Person"},
@@ -395,14 +398,12 @@ class TestSso:
         )
 
         resp = await client.post(SSO_CALLBACK, json=SSO_BODY)
-        assert resp.status_code == 200, resp.text
+        assert resp.status_code == 403, resp.text
 
         [row] = await _committed(db)
-        assert (row.action, row.outcome) == ("auth.sso.succeeded", "success")
-        assert row.actor_email == "new.person@acme.com" and row.actor_user_id is not None
-        assert row.details == {
-            "context": {"provider": "google", "subject": "sub-1", "created": True}
-        }
+        assert (row.action, row.outcome) == ("auth.sso.failed", "failure")
+        assert row.subject_email == "new.person@acme.com" and row.actor_user_id is None
+        assert row.details == {"reason": "no_account", "context": {"provider": "google"}}
 
     async def test_sso_success_for_an_existing_account_is_not_created(
         self, client, db, sso_roles, monkeypatch
@@ -440,23 +441,25 @@ class TestSso:
             "context": {"provider": "microsoft", "subject": "renamed-oid", "created": False}
         }
 
-    async def test_sso_success_beside_another_federated_account_is_created(
+    async def test_sso_first_sign_in_beside_another_federated_account_signs_in_its_own(
         self, client, db, sso_roles, monkeypatch
     ):
-        """A stranger's sign-in is ``created: True`` even when another federated
-        account exists: neither its subject nor its email matches."""
+        """[FORK] The account an administrator created is the one signed in —
+        never another federated account — and it was not created by SSO."""
         other = await create_user(db, email="other@acme.com", role="member")
         other.auth_provider, other.sso_subject_id = "sso", "other-oid"
+        fresh = await create_user(db, email="fresh@acme.com", role="member")
+        fresh.auth_provider = "sso"
         await db.flush()
-        other_id = other.id
+        other_id, fresh_id = other.id, fresh.id
         _exchange(monkeypatch, {"oid": "fresh-oid", "email": "fresh@acme.com"})
 
         assert (await client.post(SSO_CALLBACK, json=SSO_BODY)).status_code == 200
 
         [row] = await _committed(db)
-        assert row.actor_user_id not in (None, other_id)
+        assert row.actor_user_id == fresh_id != other_id
         assert row.details == {
-            "context": {"provider": "microsoft", "subject": "fresh-oid", "created": True}
+            "context": {"provider": "microsoft", "subject": "fresh-oid", "created": False}
         }
 
 
@@ -644,29 +647,18 @@ class TestImpersonation:
 
 
 class TestRegisterAndPasswords:
-    async def test_register_records(self, client, db):
+    async def test_a_refused_register_records_the_attempt(self, client, db):
+        """[FORK] Registration is closed; each attempt is a recorded failure."""
         resp = await client.post(
             "/api/v1/auth/register",
             json={"email": "first@test.com", "display_name": "First", "password": STRONG},
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 403
 
         [row] = await _committed(db)
-        assert (row.action, row.outcome) == ("auth.register", "success")
-        assert row.actor_email == "first@test.com" and row.actor_user_id is not None
-        # No role row defines "admin" here, so it is named by its key.
-        assert row.details == {"context": {"role": "admin", "first_user": True}}
-
-    async def test_register_names_the_role_by_its_label(self, client, db):
-        await create_role(db, key="admin", label="Administrator")
-        resp = await client.post(
-            "/api/v1/auth/register",
-            json={"email": "first@test.com", "display_name": "First", "password": STRONG},
-        )
-        assert resp.status_code == 200
-
-        [row] = await _committed(db)
-        assert row.details == {"context": {"role": "Administrator", "first_user": True}}
+        assert (row.action, row.outcome) == ("auth.register.failed", "failure")
+        assert row.subject_email == "first@test.com" and row.actor_user_id is None
+        assert row.details == {"reason": "registration_disabled"}
 
     async def test_reset_requested_for_unknown_email_is_success_shaped(self, client, db):
         await create_user(db, email="known@test.com", role="member")
@@ -835,16 +827,18 @@ class TestRegisterAndPasswords:
         admin = await create_user(db, email="boss@test.com", role="admin")
         uid, other_id = member.id, other.id
 
-        own = await client.patch(
-            f"/api/v1/users/{uid}", headers=auth_headers(member), json={"password": STRONG}
-        )
-        assert own.status_code == 200, own.text
         # Neither a display-name change nor an admin setting someone else's
-        # password is the user changing their own password.
+        # password is the user changing their own password. (The rename goes
+        # first: a password change ends the account's other sessions, so the
+        # header token used here stops working after it.)
         rename = await client.patch(
             f"/api/v1/users/{uid}", headers=auth_headers(member), json={"display_name": "Me"}
         )
         assert rename.status_code == 200
+        own = await client.patch(
+            f"/api/v1/users/{uid}", headers=auth_headers(member), json={"password": STRONG}
+        )
+        assert own.status_code == 200, own.text
         by_admin = await client.patch(
             f"/api/v1/users/{other_id}", headers=auth_headers(admin), json={"password": STRONG}
         )

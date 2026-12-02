@@ -5,11 +5,12 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Checkbox from "@mui/material/Checkbox";
 import Typography from "@mui/material/Typography";
 import Tooltip from "@mui/material/Tooltip";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 const ARCHITECTURE_STATES = [
-  { key: "current", label: "common:architectureState.current", color: "#2196f3" },
-  { key: "transition", label: "common:architectureState.transition", color: "#ffc107" },
-  { key: "target", label: "common:architectureState.target", color: "#4caf50" },
+  { key: "current", label: "common:architectureState.current", color: FORK_PALETTE.blue500 },
+  { key: "transition", label: "common:architectureState.transition", color: FORK_PALETTE.amber500 },
+  { key: "target", label: "common:architectureState.target", color: FORK_PALETTE.green500 },
 ];
 
 interface ArchitectureStateFilterProps {

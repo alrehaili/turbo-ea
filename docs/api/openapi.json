@@ -46243,7 +46243,6 @@
         },
         "summary": "List Plateaus",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       },
@@ -46281,7 +46280,6 @@
         },
         "summary": "Create Plateau",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       }
@@ -46318,7 +46316,6 @@
         },
         "summary": "Delete Plateau",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       },
@@ -46368,7 +46365,6 @@
         },
         "summary": "Update Plateau",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       }
@@ -46411,7 +46407,6 @@
         },
         "summary": "Plateau Landscape View",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       }
@@ -46636,7 +46631,6 @@
         },
         "summary": "List Segments",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       },
@@ -46674,7 +46668,6 @@
         },
         "summary": "Create Segment",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       }
@@ -46711,7 +46704,6 @@
         },
         "summary": "Delete Segment",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       },
@@ -46761,7 +46753,6 @@
         },
         "summary": "Update Segment",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       }
@@ -46804,7 +46795,6 @@
         },
         "summary": "Resolve Segment Cards",
         "tags": [
-          "nora-landscape",
           "nora-landscape"
         ]
       }
@@ -58110,7 +58100,7 @@
     },
     "/api/v1/settings/framework-profile": {
       "get": {
-        "description": "Public endpoint \u2014 returns the active EA framework profile.",
+        "description": "Returns the active EA framework profile to any signed-in user.",
         "operationId": "get_framework_profile_endpoint_api_v1_settings_framework_profile_get",
         "responses": {
           "200": {
@@ -58226,7 +58216,7 @@
     },
     "/api/v1/settings/governance": {
       "get": {
-        "description": "Public endpoint \u2014 multi-step approval configuration (read by the\ncard-detail approval UI to decide which actions to offer).",
+        "description": "Multi-step approval configuration, read by the card-detail approval\nUI to decide which actions to offer (any signed-in user).",
         "operationId": "get_governance_settings_api_v1_settings_governance_get",
         "responses": {
           "200": {
@@ -59123,7 +59113,7 @@
     },
     "/api/v1/settings/strategy-house": {
       "get": {
-        "description": "Public endpoint \u2014 the agency vision/mission read by the Strategic\nHouse viewpoint.",
+        "description": "The agency vision/mission read by the Strategic House viewpoint\n(any signed-in user).",
         "operationId": "get_strategy_house_api_v1_settings_strategy_house_get",
         "responses": {
           "200": {

@@ -56,7 +56,7 @@ import {
   CARD_TYPE_COLORS,
   CATEGORICAL_COLORS,
   STATUS_COLORS,
-  TIMELINE_COLORS,
+  TIMELINE_COLORS, FORK_PALETTE,
 } from "@/theme/tokens";
 import { useThumbnailCapture } from "@/hooks/useThumbnailCapture";
 import { useDateFormat } from "@/hooks/useDateFormat";
@@ -1374,8 +1374,8 @@ export default function DependencyReport() {
                   size="small"
                   sx={
                     selectedSegmentId === s.id
-                      ? { bgcolor: s.color || "#1976d2", color: "#fff" }
-                      : { borderColor: s.color || "#1976d2", color: s.color || "#1976d2" }
+                      ? { bgcolor: s.color || FORK_PALETTE.blue700, color: FORK_PALETTE.white }
+                      : { borderColor: s.color || FORK_PALETTE.blue700, color: s.color || FORK_PALETTE.blue700 }
                   }
                 />
               ))}

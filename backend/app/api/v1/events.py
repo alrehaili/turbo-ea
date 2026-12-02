@@ -161,11 +161,12 @@ async def event_stream(request: Request, token: str = Query("")):
                     # commit that marked it, so it must not decide this send.
                     while True:
                         watch.stale = False
-                        admin_view = await _stream_permission(payload)
-                        if admin_view is None or not watch.stale:
+                        answer = await _stream_permission(payload)
+                        if answer is None or not watch.stale:
                             break
-                    if admin_view is None:
+                    if answer is None:
                         break
+                    admin_view = answer
                     checked_at = time.monotonic()
                 if _event_visible_to(admin_view, message, user_id):
                     yield f"data: {json.dumps(message, default=str)}\n\n"

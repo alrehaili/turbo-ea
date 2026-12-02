@@ -4955,7 +4955,7 @@ TYPES = [
                 "pt": "Persona",
                 "zh": "角色",
                 "ru": "Персона",
-                "da": "Personaoplysninger",
+                "da": "Persona",
                 "ar": "شخصية",
             },
             "description": {
@@ -5235,7 +5235,7 @@ TYPES = [
                 "pt": "Serviço governamental",
                 "zh": "政府服务",
                 "ru": "Государственная услуга",
-                "da": "Offentlig service",
+                "da": "Statslig tjeneste",
                 "ar": "خدمة حكومية",
             },
             "description": {
@@ -6005,7 +6005,7 @@ TYPES = [
                 "it": "Vault dati",
                 "pt": "Cofre de dados",
                 "zh": "数据仓储",
-                "ru": "Хранилище данных",
+                "ru": "Data Vault",
                 "da": "Datalager",
                 "ar": "مخزن البيانات",
             },

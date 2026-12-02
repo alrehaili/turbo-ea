@@ -170,7 +170,7 @@ export default function AdmArtefactLinkDialog({ open, phaseId, onClose, onComple
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={busy}>
-          {t("actions.cancel", { ns: "common" })}
+          {t("common:actions.cancel")}
         </Button>
         <Button variant="contained" onClick={submit} disabled={!canSubmit || busy}>
           {t("artefact.link")}

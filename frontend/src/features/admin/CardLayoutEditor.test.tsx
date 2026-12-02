@@ -49,8 +49,8 @@ const DETAILS_SECTION = makeSection({
   section: "Details",
   columns: 2,
   groups: ["Grp", "Second", "Empty"],
-  groupTranslations: { Grp: { de: "Gruppe" } },
-  translations: { de: "Einzelheiten" },
+  groupTranslations: { Grp: { ar: "Gruppe" } },
+  translations: { ar: "Einzelheiten" },
   fields: [
     makeField({ key: "alpha", label: "Alpha", type: "text", required: true, weight: 2, column: 0 }),
     makeField({ key: "beta", label: "Beta", type: "number", column: 0 }),
@@ -604,7 +604,7 @@ describe("CardLayoutEditor — column toggle", () => {
     expect(byKey(section.fields, "gamma").group).toBe("Grp");
     expect(byKey(section.fields, "delta").group).toBeUndefined();
     expect(section.groups).toEqual(["Grp", "Second", "Empty"]);
-    expect(section.groupTranslations).toEqual({ Grp: { de: "Gruppe" } });
+    expect(section.groupTranslations).toEqual({ Grp: { ar: "Gruppe" } });
     expect(body.fields_schema![0]).toEqual(DESCRIPTION_SECTION);
     expect(body.fields_schema![2]).toEqual(EXTRA_SECTION);
   });
@@ -680,7 +680,7 @@ describe("CardLayoutEditor — groups", () => {
     const section = lastPatch().fields_schema![1];
     expect(section.groups).toEqual(["Core", "Second", "Empty"]);
     expect(byKey(section.fields, "gamma").group).toBe("Core");
-    expect(section.groupTranslations).toEqual({ Core: { de: "Gruppe" } });
+    expect(section.groupTranslations).toEqual({ Core: { ar: "Gruppe" } });
     expect(keysOf(section.fields)).toEqual(["alpha", "beta", "gamma", "sigma", "delta"]);
   });
 
@@ -696,7 +696,7 @@ describe("CardLayoutEditor — groups", () => {
     const section = lastPatch().fields_schema![1];
     expect(section.groups).toEqual(["Grp", "Two", "Empty"]);
     expect(byKey(section.fields, "sigma").group).toBe("Two");
-    expect(section.groupTranslations).toEqual({ Grp: { de: "Gruppe" } });
+    expect(section.groupTranslations).toEqual({ Grp: { ar: "Gruppe" } });
   });
 
   it("Escape abandons a rename, and a rename to an existing or unchanged name writes nothing", async () => {
@@ -741,12 +741,13 @@ describe("CardLayoutEditor — groups", () => {
     await user.click(within(groupRoot("Grp", details)).getByRole("button", { name: "Edit group translations" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Translations for “Grp”")).toBeInTheDocument();
-    expect(within(dialog).getByLabelText("Deutsch")).toHaveValue("Gruppe");
-    await user.type(within(dialog).getByLabelText("Français"), "Groupe");
-    await user.type(within(dialog).getByLabelText("Español"), "   ");
+    const arabic = within(dialog).getByLabelText("العربية");
+    expect(arabic).toHaveValue("Gruppe");
+    await user.clear(arabic);
+    await user.type(arabic, " Groupe ");
     await user.click(within(dialog).getByRole("button", { name: /^Save$/ }));
     await waitFor(() => expect(onRefresh).toHaveBeenCalled());
-    expect(lastPatch().fields_schema![1].groupTranslations).toEqual({ Grp: { de: "Gruppe", fr: "Groupe" } });
+    expect(lastPatch().fields_schema![1].groupTranslations).toEqual({ Grp: { ar: "Groupe" } });
     expect(lastPatch().fields_schema![1].fields).toEqual(DETAILS_SECTION.fields);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
@@ -756,7 +757,7 @@ describe("CardLayoutEditor — groups", () => {
     const details = sectionRoot("Details");
     await user.click(within(groupRoot("Grp", details)).getByRole("button", { name: "Edit group translations" }));
     const dialog = screen.getByRole("dialog");
-    await user.clear(within(dialog).getByLabelText("Deutsch"));
+    await user.clear(within(dialog).getByLabelText("العربية"));
     await user.click(within(dialog).getByRole("button", { name: /^Save$/ }));
     await waitFor(() => expect(onRefresh).toHaveBeenCalled());
     const section = lastPatch().fields_schema![1];
@@ -769,7 +770,7 @@ describe("CardLayoutEditor — groups", () => {
     const details = sectionRoot("Details");
     await user.click(within(groupRoot("Second", details)).getByRole("button", { name: "Edit group translations" }));
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByLabelText("Deutsch")).toHaveValue("");
+    expect(within(dialog).getByLabelText("العربية")).toHaveValue("");
     await user.click(within(dialog).getByRole("button", { name: /^Cancel$/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(mockApi.callsOf("patch")).toHaveLength(0);

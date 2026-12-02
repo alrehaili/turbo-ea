@@ -21,15 +21,16 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 const QUADRANTS = ["strength", "weakness", "opportunity", "threat"] as const;
 type Quadrant = (typeof QUADRANTS)[number];
 
 const QUADRANT_META: Record<Quadrant, { color: string; icon: string }> = {
-  strength: { color: "#2e7d32", icon: "trending_up" },
-  weakness: { color: "#ed6c02", icon: "trending_down" },
-  opportunity: { color: "#0288d1", icon: "lightbulb" },
-  threat: { color: "#d32f2f", icon: "warning" },
+  strength: { color: FORK_PALETTE.green800, icon: "trending_up" },
+  weakness: { color: FORK_PALETTE.warningOrange, icon: "trending_down" },
+  opportunity: { color: FORK_PALETTE.lightBlue700, icon: "lightbulb" },
+  threat: { color: FORK_PALETTE.red700, icon: "warning" },
 };
 
 interface SwotEntry {

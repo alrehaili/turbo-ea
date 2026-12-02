@@ -14,7 +14,7 @@ import Typography from "@mui/material/Typography";
 import type { Theme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import { getCurrentPhase } from "@/components/LifecycleBadge";
-import { CARD_TYPE_COLORS, EXPLORER_COLORS } from "@/theme/tokens";
+import { CARD_TYPE_COLORS, EXPLORER_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import type { Card, CardType } from "@/types";
 
 /** [FORK] The seven EA layers — Strategy above the NORA 2.0 six — top-to-bottom. */
@@ -95,7 +95,7 @@ export function scoreStatus(score: number): CardStatus {
 }
 
 export function typeColor(ty: CardType): string {
-  return ty.color || (CARD_TYPE_COLORS as Record<string, string>)[ty.key] || "#78909c";
+  return ty.color || (CARD_TYPE_COLORS as Record<string, string>)[ty.key] || FORK_PALETTE.blueGrey400;
 }
 
 /** Localized layer name for a card-type category. */

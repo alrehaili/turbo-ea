@@ -39,12 +39,3 @@ export const PHASE_ICONS: Record<string, string> = {
   phase_h: "sync_problem",
   requirements_management: "assignment",
 };
-
-export const ADM_PHASE_STATUSES: AdmPhaseStatus[] = [
-  "not_started",
-  "in_progress",
-  "blocked",
-  "ready_for_gate",
-  "approved",
-  "skipped",
-];

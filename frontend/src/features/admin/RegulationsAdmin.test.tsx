@@ -55,7 +55,7 @@ const INTERNAL = makeRegulation({
   key: "internal",
   label: "Internal controls",
   sort_order: 30,
-  translations: { fr: "Contrôles internes" },
+  translations: { ar: "Contrôles internes" },
 });
 const ITEMS = [GDPR, NIS2, INTERNAL];
 
@@ -172,8 +172,7 @@ describe("RegulationsAdmin dialog", () => {
     await user.type(within(dialog).getByLabelText("Assessment scope"), "US health data");
     // Three regulations exist, so the suggested sort order is 3 * 10 + 100.
     expect(within(dialog).getByLabelText("Sort order")).toHaveValue(130);
-    await user.type(within(dialog).getByLabelText("Deutsch"), " HIPAA (DE) ");
-    await user.type(within(dialog).getByLabelText("Español"), "  ");
+    await user.type(within(dialog).getByLabelText("العربية"), " HIPAA (DE) ");
     await user.click(create);
 
     await waitFor(() => expect(mockApi.callsOf("post", PATH)).toHaveLength(1));
@@ -183,7 +182,7 @@ describe("RegulationsAdmin dialog", () => {
       description: "US health data",
       is_enabled: true,
       sort_order: 130,
-      translations: { de: "HIPAA (DE)" },
+      translations: { ar: "HIPAA (DE)" },
     });
     await expectNoDialog();
     await waitFor(() => expect(mockApi.callsOf("get", PATH)).toHaveLength(2));
@@ -224,7 +223,7 @@ describe("RegulationsAdmin dialog", () => {
 
     await user.click(within(rowOf("Internal controls")).getByRole("button", { name: "Edit" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByLabelText("Français")).toHaveValue("Contrôles internes");
+    expect(within(dialog).getByLabelText("العربية")).toHaveValue("Contrôles internes");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     expect(await screen.findByRole("alert", { hidden: true })).toHaveTextContent(`PATCH ${PATH}/reg-3 failed`);
@@ -367,9 +366,9 @@ describe("RegulationsAdmin dialog details", () => {
       within(dialog).getByText("Display label per locale. Leave empty to fall back to the default label."),
     ).toBeInTheDocument();
     expect(within(dialog).queryByLabelText("English")).not.toBeInTheDocument();
-    for (const name of ["Deutsch", "Français", "Español", "Italiano", "Português", "中文", "Русский", "Dansk", "العربية"]) {
-      expect(within(dialog).getByLabelText(name)).toBeInTheDocument();
-    }
+    // [FORK] English and Arabic only.
+    expect(within(dialog).getByLabelText("العربية")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Français")).not.toBeInTheDocument();
   });
 
   it("enables Create only once both a key and a label carry text", async () => {

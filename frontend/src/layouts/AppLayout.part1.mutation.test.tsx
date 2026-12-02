@@ -33,7 +33,7 @@ vi.mock("@/hooks/useSponsorButtonEnabled", () => ({
   useSponsorButtonEnabled: () => ({ sponsorButtonEnabled: true, loaded: true }),
 }));
 vi.mock("@/hooks/useEnabledLocales", () => ({
-  useEnabledLocales: () => ({ enabledLocales: ["en", "de"] }),
+  useEnabledLocales: () => ({ enabledLocales: ["en", "ar"] }),
 }));
 vi.mock("@/hooks/useAppTitle", () => ({ useAppTitle: () => "Turbo EA" }));
 vi.mock("@/hooks/useNavbarStyle", () => ({
@@ -74,6 +74,7 @@ import {
 } from "@/lib/extensionHost";
 import type { User } from "@/types";
 import { NAVBAR_DEFAULTS, STATUS_COLORS } from "@/theme/tokens";
+import { NAV_ITEM_DEFS } from "./navItems";
 
 type LayoutUser = Parameters<typeof AppLayout>[0]["user"];
 
@@ -162,19 +163,15 @@ function navEntries(): string[] {
   return Array.from(nav.children).map((el) => el.getAttribute("href") ?? `[${el.textContent}]`);
 }
 
+// [FORK] The bar is grouped: Architecture, Reports and Governance are dropdowns.
+const ARCH_BUTTON = "[layersArchitectureexpand_more]";
 const REPORTS_BUTTON = "[analyticsReportsexpand_more]";
-const CORE_BAR = ["/", "/inventory", REPORTS_BUTTON, "/bpm", "/ppm", "/diagrams", "/grc", "/todos"];
-const CORE_REPORTS = [
-  "/reports/portfolio",
-  "/reports/flexible-portfolio",
-  "/reports/capability-map",
-  "/reports/lifecycle",
-  "/reports/dependencies",
-  "/reports/cost",
-  "/reports/matrix",
-  "/reports/data-quality",
-  "/reports/eol",
-];
+const GOV_BUTTON = "[account_balanceGovernanceexpand_more]";
+const CORE_BAR = ["/", "/inventory", ARCH_BUTTON, REPORTS_BUTTON, GOV_BUTTON, "/ppm", "/todos"];
+/** Every core report an admin sees, Saved Reports pinned first (`menuRowsFor`). */
+const REPORT_DEFS = NAV_ITEM_DEFS.find((d) => d.labelKey === "reports")?.children ?? [];
+const SAVED = "/reports/saved";
+const CORE_REPORTS = REPORT_DEFS.map((c) => c.path).filter((p) => p !== SAVED);
 
 /** The hrefs of the open dropdown's entries, in order. */
 function menuHrefs(): (string | null)[] {
@@ -229,8 +226,9 @@ describe("AppLayout — permission helpers fail closed", () => {
     const user = userEvent.setup();
     render(<Layout user={nobody} />);
 
-    // `/` and `/todos` are the two intentionally ungated pages.
-    expect(navEntries()).toEqual(["/", "/todos"]);
+    // `/` and `/todos` are intentionally ungated, and so is the View Library,
+    // which keeps the Architecture group on the bar.
+    expect(navEntries()).toEqual(["/", ARCH_BUTTON, "/todos"]);
     expect(screen.queryByRole("button", { name: /^add\s*Create$/ })).not.toBeInTheDocument();
     // No status request either: the license banner is for extension admins.
     expect(mockApi.callsOf("get", "/extensions/status")).toHaveLength(0);
@@ -318,7 +316,7 @@ describe("AppLayout — extension license banner", () => {
 });
 
 describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS", () => {
-  it("lists every core page for an admin with every module on, GRC as a plain link", async () => {
+  it("lists every core page for an admin with every module on, GRC inside Governance", async () => {
     const user = userEvent.setup();
     render(<Layout />);
     expect(navEntries()).toEqual(CORE_BAR);
@@ -326,35 +324,39 @@ describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS",
     // TurboLens is not configured, so the Reports dropdown holds the core reports only.
     await user.click(screen.getByRole("button", { name: /reports/i }));
     await screen.findAllByRole("menuitem");
-    expect(menuHrefs()).toEqual([...CORE_REPORTS, "/reports/saved"]);
+    expect(menuHrefs()).toEqual([SAVED, ...CORE_REPORTS]);
   });
 
-  it("promotes EA Delivery into PPM's slot, between BPM and Diagrams, when PPM is off", () => {
+  it("promotes EA Delivery into PPM's slot, just before Todos, when PPM is off", () => {
     hookState.ppm = { ppmEnabled: false, ppmLoaded: true };
     render(<Layout />);
     expect(navEntries()).toEqual([
       "/",
       "/inventory",
+      ARCH_BUTTON,
       REPORTS_BUTTON,
-      "/bpm",
+      GOV_BUTTON,
       "/reports/ea-delivery",
-      "/diagrams",
-      "/grc",
       "/todos",
     ]);
     const delivery = screen.getByRole("link", { name: /EA Delivery/ });
     expect(within(delivery).getByText("architecture")).toBeInTheDocument();
   });
 
-  it("drops only GRC when GRC is off", () => {
+  it("drops only GRC when GRC is off", async () => {
     hookState.grc = { grcEnabled: false, grcLoaded: true };
+    const user = userEvent.setup();
     render(<Layout />);
-    expect(navEntries()).toEqual(["/", "/inventory", REPORTS_BUTTON, "/bpm", "/ppm", "/diagrams", "/todos"]);
+    expect(navEntries()).toEqual(CORE_BAR);
+    await user.click(screen.getByRole("button", { name: /Governance/ }));
+    await screen.findAllByRole("menuitem");
+    expect(menuHrefs()).not.toContain("/grc");
+    expect(menuHrefs()).toContain("/arb");
   });
 
   it("hides the Reports group from a role without its permission", () => {
     render(<Layout user={userWithPerms("inventory.view")} />);
-    expect(navEntries()).toEqual(["/", "/inventory", "/todos"]);
+    expect(navEntries()).toEqual(["/", "/inventory", ARCH_BUTTON, "/todos"]);
   });
 
   it("hides a top-level extension page from a role without the permission it declares", () => {
@@ -363,12 +365,23 @@ describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS",
     expect(screen.queryByRole("link", { name: /Gated Page/ })).not.toBeInTheDocument();
   });
 
-  it("rebuilds the bar when a module flag changes", () => {
+  it("rebuilds the bar when a module flag changes", async () => {
+    const user = userEvent.setup();
     const { rerender } = render(<Layout />);
-    expect(navEntries()).toContain("/bpm");
+    expect(navEntries()).toContain("/ppm");
+    await user.click(screen.getByRole("button", { name: /Architecture/ }));
+    await screen.findAllByRole("menuitem");
+    expect(menuHrefs()).toContain("/bpm");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryAllByRole("menuitem")).toHaveLength(0));
+
     hookState.bpm = { bpmEnabled: false, bpmLoaded: true };
+    hookState.ppm = { ppmEnabled: false, ppmLoaded: true };
     rerender(<Layout />);
-    expect(navEntries()).not.toContain("/bpm");
+    expect(navEntries()).not.toContain("/ppm");
+    await user.click(screen.getByRole("button", { name: /Architecture/ }));
+    await screen.findAllByRole("menuitem");
+    expect(menuHrefs()).not.toContain("/bpm");
   });
 
   it("appends TurboLens after Saved Reports, without turning other pages into dropdowns", async () => {
@@ -379,7 +392,7 @@ describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS",
 
     await user.click(screen.getByRole("button", { name: /reports/i }));
     await screen.findAllByRole("menuitem");
-    expect(menuHrefs()).toEqual([...CORE_REPORTS, "/reports/saved", "/turbolens"]);
+    expect(menuHrefs()).toEqual([SAVED, ...CORE_REPORTS, "/turbolens"]);
     const item = screen.getByRole("menuitem", { name: /TurboLens/ });
     expect(within(item).getByText("psychology")).toBeInTheDocument();
   });
@@ -391,21 +404,37 @@ describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS",
 
     await user.click(screen.getByRole("button", { name: /reports/i }));
     await screen.findAllByRole("menuitem");
+    // Only the reports whose route needs nothing beyond reports.ea_dashboard.
     expect(menuHrefs()).toEqual([
+      SAVED,
       "/reports/capability-map",
+      "/reports/technology-landscape",
       "/reports/lifecycle",
       "/reports/dependencies",
-      "/reports/matrix",
+      "/reports/impact",
+      "/reports/strategic-house",
+      "/reports/strategy-cascade",
+      "/reports/strategy-map",
+      "/reports/transformation-roadmap",
+      "/reports/gap-analysis",
+      "/reports/initiative-gap-traceability",
+      "/reports/service-traceability",
       "/reports/data-quality",
+      "/reports/freshness",
+      "/reports/data-flow",
+      "/reports/integration-status",
+      "/reports/interoperability",
+      "/reports/data-exchange-map",
+      "/reports/matrix",
+      "/reports/resilience",
       "/reports/eol",
-      "/reports/saved",
       "/turbolens",
     ]);
   });
 });
 
 describe("AppLayout — extension routes in nav groups", () => {
-  it("slots a reports-group route among the core reports, just before Saved Reports", async () => {
+  it("slots a reports-group route after the core reports, Saved Reports still pinned first", async () => {
     registerRoutes(extRoute("quadrant", "Autonomy Report", { navGroup: "reports" }));
     const user = userEvent.setup();
     render(<Layout />);
@@ -413,30 +442,28 @@ describe("AppLayout — extension routes in nav groups", () => {
 
     await user.click(screen.getByRole("button", { name: /reports/i }));
     await screen.findAllByRole("menuitem");
-    expect(menuHrefs()).toEqual([...CORE_REPORTS, "/ext/test-ext/quadrant", "/reports/saved"]);
+    expect(menuHrefs()).toEqual([SAVED, ...CORE_REPORTS, "/ext/test-ext/quadrant"]);
   });
 
-  it("keeps the GRC page as the first entry once GRC becomes a dropdown", async () => {
+  it("places grc-group routes in Governance, right after the GRC page", async () => {
     registerRoutes(
       extRoute("register", "Gov Register", { navGroup: "grc" }),
       extRoute("controls", "Gov Controls", { navGroup: "grc" }),
     );
     const user = userEvent.setup();
     render(<Layout />);
-    expect(navEntries()).toEqual([
-      "/",
-      "/inventory",
-      REPORTS_BUTTON,
-      "/bpm",
-      "/ppm",
-      "/diagrams",
-      "[policyGRCexpand_more]",
-      "/todos",
-    ]);
+    expect(navEntries()).toEqual(CORE_BAR);
 
-    await user.click(screen.getByRole("button", { name: /GRC/ }));
+    await user.click(screen.getByRole("button", { name: /Governance/ }));
     await screen.findAllByRole("menuitem");
-    expect(menuHrefs()).toEqual(["/grc", "/ext/test-ext/register", "/ext/test-ext/controls"]);
+    const hrefs = menuHrefs();
+    const at = hrefs.indexOf("/grc");
+    expect(at).toBeGreaterThan(0);
+    expect(hrefs.slice(at, at + 3)).toEqual([
+      "/grc",
+      "/ext/test-ext/register",
+      "/ext/test-ext/controls",
+    ]);
   });
 
   it("adds nothing to the bar for an extension that contributes no routes", () => {
@@ -659,14 +686,14 @@ describe("AppLayout — language switch", () => {
       render(<Layout />);
       await openUserMenu(user);
       await user.click(screen.getByRole("menuitem", { name: /Language/ }));
-      await user.click(await screen.findByRole("menuitem", { name: "Deutsch" }));
+      await user.click(await screen.findByRole("menuitem", { name: "العربية" }));
 
-      expect(spy).toHaveBeenCalledWith("de");
+      expect(spy).toHaveBeenCalledWith("ar");
       await waitFor(() =>
-        expect(screen.queryByRole("menuitem", { name: "Deutsch" })).not.toBeInTheDocument(),
+        expect(screen.queryByRole("menuitem", { name: "العربية" })).not.toBeInTheDocument(),
       );
       await waitFor(() => expect(mockApi.callsOf("patch")).toHaveLength(1));
-      expect(mockApi.callsOf("patch")[0]).toMatchObject({ path: "/users/u1", body: { locale: "de" } });
+      expect(mockApi.callsOf("patch")[0]).toMatchObject({ path: "/users/u1", body: { locale: "ar" } });
     } finally {
       spy.mockRestore();
     }
@@ -729,7 +756,7 @@ describe("AppLayout — badge counts", () => {
     expect(pathname()).toBe("/inventory");
     await waitFor(() => expect(badgeCalls()).toBe(before + 1));
 
-    await user.click(screen.getByRole("link", { name: /Diagrams/ }));
+    await user.click(screen.getByRole("link", { name: /Todos/ }));
     await waitFor(() => expect(badgeCalls()).toBe(before + 2));
   });
 });

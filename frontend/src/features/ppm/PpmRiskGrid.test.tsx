@@ -515,16 +515,16 @@ describe("grid", () => {
 
   it("relabels the columns and the freeze pins when the language changes", async () => {
     renderGrid();
-    const de = (key: string, ns: string) => i18n.getFixedT("de", ns)(key);
-    expect(de("probability", "ppm")).not.toBe("Probability");
-    expect(de("grid.freezeColumn", "common")).not.toBe("Freeze column");
+    const ar = (key: string, ns: string) => i18n.getFixedT("ar", ns)(key);
+    expect(ar("probability", "ppm")).not.toBe("Probability");
+    expect(ar("grid.freezeColumn", "common")).not.toBe("Freeze column");
     try {
       await act(async () => {
-        await i18n.changeLanguage("de");
+        await i18n.changeLanguage("ar");
       });
-      expect(gridStub.colDef("probability").headerName).toBe(de("probability", "ppm"));
+      expect(gridStub.colDef("probability").headerName).toBe(ar("probability", "ppm"));
       expect(gridStub.lastProps().defaultColDef.headerComponentParams.template).toContain(
-        de("grid.freezeColumn", "common"),
+        ar("grid.freezeColumn", "common"),
       );
     } finally {
       await act(async () => {

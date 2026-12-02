@@ -25,6 +25,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface DataDomain {
   name: string;
@@ -164,7 +165,7 @@ export default function DataDomainLandscape() {
           {/* Domains List */}
           {domains.map((domain) => (
             <Paper key={domain.name} sx={{ mb: 2, overflow: "auto" }}>
-              <Box sx={{ p: 2, bgcolor: "#fafafa", borderBottom: "1px solid", borderColor: "divider" }}>
+              <Box sx={{ p: 2, bgcolor: FORK_PALETTE.grey50, borderBottom: "1px solid", borderColor: "divider" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, justifyContent: "space-between" }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                     {domain.name}

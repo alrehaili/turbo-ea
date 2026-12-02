@@ -55,13 +55,24 @@ def check(pins: dict[str, list[str]], changelog: str) -> list[str]:
         detail = "; ".join(f"{Path(p).relative_to(ROOT)} → {', '.join(v)}" for p, v in pins.items())
         errors.append(f"deploy/ templates pin different releases: {detail}")
     for version in versions:
-        if f"## [{version}]" not in changelog:
+        if f"## [{version}]" not in changelog and not _merged_upstream(version, changelog):
             errors.append(f"CHANGELOG.md has no '## [{version}]' section for the pinned release")
     return errors
 
 
+def _merged_upstream(version: str, changelog: str) -> bool:
+    """True when a fork changelog entry records merging upstream up to ``version``.
+
+    This fork keeps its own version line, so the upstream release its deploy
+    templates pin has no ``## [x.y.z]`` heading here; the "Merged upstream …
+    → v<version>" entry is the record that the pin names a real release.
+    """
+    pattern = rf"^- Merged upstream Turbo EA \**v[0-9.]+ → v{re.escape(version)}(?!\.?[0-9])"
+    return re.search(pattern, changelog, re.M) is not None
+
+
 def main() -> int:
-    errors = check(collect(), (ROOT / "CHANGELOG.md").read_text())
+    errors = check(collect(), (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
     for error in errors:
         print(error, file=sys.stderr)
     if not errors:

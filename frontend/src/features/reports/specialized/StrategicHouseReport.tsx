@@ -27,6 +27,7 @@ import {
 } from "@mui/material";
 import { api } from "@/api/client";
 import ReportShell from "../ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface ObjectiveNode {
   id: string;
@@ -51,10 +52,10 @@ interface StrategyHouse {
 }
 
 const COLORS = {
-  vision: "#c7527d",
-  mission: "#9c27b0",
-  pillar: "#2889ff",
-  objective: "#0f7eb5",
+  vision: FORK_PALETTE.rose,
+  mission: FORK_PALETTE.purple500,
+  pillar: FORK_PALETTE.azure,
+  objective: FORK_PALETTE.oceanBlue,
 };
 
 function TextBanner({ title, body, color }: { title: string; body: string; color: string }) {

@@ -21,6 +21,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface PrincipleTrace {
   id: string;
@@ -115,7 +116,7 @@ export default function PrinciplesTraceability() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#4caf50" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.green500 }}>
                 {stats.wellAligned}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -152,7 +153,7 @@ export default function PrinciplesTraceability() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700, minWidth: 150 }}>{t("principlesTraceability.col.principle", "Principle")}</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>{t("principlesTraceability.col.statement", "Statement")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("principlesTraceability.col.applicable", "Applicable")}</TableCell>
@@ -176,7 +177,7 @@ export default function PrinciplesTraceability() {
                     </TableCell>
                     <TableCell>
                       {trace.alignedApps >= 0 ? (
-                        <Chip size="small" label={trace.alignedApps} sx={{ backgroundColor: "#4caf50", color: "white" }} />
+                        <Chip size="small" label={trace.alignedApps} sx={{ backgroundColor: FORK_PALETTE.green500, color: "white" }} />
                       ) : (
                         <Typography variant="caption" color="text.secondary">—</Typography>
                       )}
@@ -187,7 +188,7 @@ export default function PrinciplesTraceability() {
                           size="small"
                           label={`${trace.alignmentRate}%`}
                           sx={{
-                            backgroundColor: trace.alignmentRate >= 75 ? "#4caf50" : trace.alignmentRate >= 50 ? "#ff9800" : "#f44336",
+                            backgroundColor: trace.alignmentRate >= 75 ? FORK_PALETTE.green500 : trace.alignmentRate >= 50 ? FORK_PALETTE.orange500 : FORK_PALETTE.red500,
                             color: "white",
                           }}
                         />

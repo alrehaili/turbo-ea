@@ -1,7 +1,10 @@
 /**
- * Authentication settings: the self-registration toggle and the SSO form with
- * its per-provider fields, loaded from and saved to the settings endpoints
- * through the shared api kit.
+ * Authentication settings: the registration notice and the SSO form with its
+ * per-provider fields, loaded from and saved to the settings endpoints through
+ * the shared api kit.
+ *
+ * [FORK] Accounts are created by an administrator only, so the registration
+ * section is a fixed notice: no switch, and the setting is never read or written.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
@@ -54,7 +57,6 @@ async function pickProvider(user: UserEvent, option: string) {
 beforeEach(() => {
   mockApi.reset();
   mockApi.on("get", SSO, SSO_OFF);
-  mockApi.on("get", REGISTRATION, { enabled: true });
 });
 
 describe("AuthAdmin loading", () => {
@@ -63,17 +65,18 @@ describe("AuthAdmin loading", () => {
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
 
     await screen.findByText("Self-Registration");
-    expect(screen.getByLabelText("Users can self-register")).toBeChecked();
+    expect(screen.getByText("Only admins can create users")).toBeInTheDocument();
     expect(screen.getByLabelText("SSO is disabled")).not.toBeChecked();
-    expect(screen.getAllByText("Enabled")).toHaveLength(1);
-    expect(screen.getAllByText("Disabled")).toHaveLength(1);
+    // Registration is always off; SSO is off here too.
+    expect(screen.queryAllByText("Enabled")).toHaveLength(0);
+    expect(screen.getAllByText("Disabled")).toHaveLength(2);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
   it("reports a failed load", async () => {
-    mockApi.fail("get", REGISTRATION);
+    mockApi.fail("get", SSO);
     render(<AuthAdmin />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(`GET ${REGISTRATION} failed`);
+    expect(await screen.findByRole("alert")).toHaveTextContent(`GET ${SSO} failed`);
   });
 
   it("renders a stored provider's own fields with their values", async () => {
@@ -85,34 +88,17 @@ describe("AuthAdmin loading", () => {
     expect(screen.getByLabelText("Client Secret")).toHaveValue("okta-secret");
     expect(screen.getByLabelText("Okta Domain")).toHaveValue("dev-12345.okta.com");
     expect(screen.queryByLabelText("Tenant ID")).not.toBeInTheDocument();
-    // Registration is handed to the IdP while SSO is on.
-    const registration = screen.getByLabelText("Registration is managed by SSO");
-    expect(registration).toBeDisabled();
   });
 });
 
 describe("AuthAdmin registration", () => {
-  it("saves the toggle, relabels the switch and confirms in a snackbar", async () => {
-    mockApi.on("patch", REGISTRATION, {});
-    const user = await renderPage();
+  it("offers no self-registration switch and never reads or writes the setting", async () => {
+    await renderPage();
 
-    await user.click(screen.getByLabelText("Users can self-register"));
-
-    await waitFor(() => expect(mockApi.callsOf("patch", REGISTRATION)).toHaveLength(1));
-    expect(mockApi.callsOf("patch", REGISTRATION)[0].body).toEqual({ enabled: false });
-    expect(await screen.findByText("Self-registration disabled")).toBeInTheDocument();
-    expect(screen.getByLabelText("Only admins can create users")).not.toBeChecked();
-    expect(screen.getAllByText("Disabled")).toHaveLength(2);
-  });
-
-  it("keeps the old value and shows the error when the save fails", async () => {
-    mockApi.fail("patch", REGISTRATION);
-    const user = await renderPage();
-
-    await user.click(screen.getByLabelText("Users can self-register"));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(`PATCH ${REGISTRATION} failed`);
-    expect(screen.getByLabelText("Users can self-register")).toBeChecked();
+    expect(screen.queryByLabelText("Users can self-register")).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /register/i })).not.toBeInTheDocument();
+    expect(mockApi.callsOf("get", REGISTRATION)).toHaveLength(0);
+    expect(mockApi.callsOf("patch", REGISTRATION)).toHaveLength(0);
   });
 });
 
@@ -122,7 +108,6 @@ describe("AuthAdmin SSO", () => {
 
     await user.click(screen.getByLabelText("SSO is disabled"));
     expect(screen.getByLabelText("SSO is enabled")).toBeChecked();
-    expect(screen.getByLabelText("Registration is managed by SSO")).toBeDisabled();
 
     // Microsoft is the default provider.
     expect(screen.getByLabelText("Tenant ID")).toHaveValue("organizations");
@@ -223,7 +208,7 @@ describe("AuthAdmin — what the first pass missed", () => {
     expect(screen.getByText("Single Sign-On (SSO)")).toBeInTheDocument();
     expect(screen.getByText("Single Sign-On")).toBeInTheDocument();
     expect(
-      screen.getByText(/Allow new users to create accounts themselves from the login page/),
+      screen.getByText("Only admins can create users"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Enable Single Sign-On with an external identity provider/),
@@ -238,7 +223,6 @@ describe("AuthAdmin — what the first pass missed", () => {
     render(<AuthAdmin />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(`GET ${SSO} failed`);
-    expect(screen.getByLabelText("Users can self-register")).toBeChecked();
 
     await user.click(screen.getByLabelText("SSO is disabled"));
     expect(screen.getByRole("combobox")).toHaveTextContent("Microsoft Entra ID (Azure AD)");
@@ -274,14 +258,12 @@ describe("AuthAdmin — what the first pass missed", () => {
 
   it("loads a Microsoft tenant, the registration state and only Microsoft's fields", async () => {
     mockApi.on("get", SSO, SSO_MICROSOFT);
-    mockApi.on("get", REGISTRATION, { enabled: false });
     mockApi.on("patch", SSO, {});
     const user = await renderPage();
 
     // SSO chip on, registration chip off.
     expect(screen.getAllByText("Enabled")).toHaveLength(1);
     expect(screen.getAllByText("Disabled")).toHaveLength(1);
-    expect(screen.getByLabelText("Registration is managed by SSO")).not.toBeChecked();
 
     expect(screen.getByRole("combobox", { name: /^Identity Provider/ })).toHaveTextContent(
       "Microsoft Entra ID (Azure AD)",
@@ -396,58 +378,15 @@ describe("AuthAdmin — what the first pass missed", () => {
     });
   });
 
-  it("locks the registration switch while saving and confirms the enable", async () => {
-    mockApi.on("get", REGISTRATION, { enabled: false });
-    const gate = deferred<unknown>();
-    mockApi.on("patch", REGISTRATION, () => gate.promise);
-    const user = await renderPage();
-
-    const toggle = screen.getByLabelText("Only admins can create users");
-    expect(toggle).toBeEnabled();
-    await user.click(toggle);
-    await waitFor(() => expect(mockApi.callsOf("patch", REGISTRATION)).toHaveLength(1));
-    expect(screen.getByLabelText("Only admins can create users")).toBeDisabled();
-
-    gate.resolve({});
-    expect(await screen.findByText("Self-registration enabled")).toBeInTheDocument();
-    expect(mockApi.callsOf("patch", REGISTRATION)[0].body).toEqual({ enabled: true });
-    expect(screen.getByLabelText("Users can self-register")).toBeChecked();
-    expect(screen.getByLabelText("Users can self-register")).toBeEnabled();
-  });
-
-  it("clears a registration error on the next successful save", async () => {
-    mockApi.fail("patch", REGISTRATION);
-    const user = await renderPage();
-
-    await user.click(screen.getByLabelText("Users can self-register"));
-    expect(await screen.findByText(`PATCH ${REGISTRATION} failed`)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText("Users can self-register")).toBeEnabled());
-
-    mockApi.on("patch", REGISTRATION, {});
-    await user.click(screen.getByLabelText("Users can self-register"));
-    expect(await screen.findByText("Self-registration disabled")).toBeInTheDocument();
-    expect(screen.queryByText(`PATCH ${REGISTRATION} failed`)).not.toBeInTheDocument();
-    // Only the snackbar is left.
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
-  });
-
   it("lets the user dismiss an error", async () => {
-    mockApi.fail("patch", REGISTRATION);
+    mockApi.fail("patch", SSO);
     const user = await renderPage();
 
-    await user.click(screen.getByLabelText("Users can self-register"));
+    await user.click(screen.getByRole("button", { name: /Save/ }));
     const alert = await screen.findByRole("alert");
     await user.click(within(alert).getByRole("button", { name: "Close" }));
 
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
-  });
-
-  it("reports a registration failure that is not an Error generically", async () => {
-    mockApi.on("patch", REGISTRATION, () => Promise.reject("nope"));
-    const user = await renderPage();
-
-    await user.click(screen.getByLabelText("Users can self-register"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
   });
 
   it("shows a loading label on the SSO save button while saving", async () => {

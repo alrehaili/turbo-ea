@@ -24,6 +24,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface PersonaJourneyMap {
   personaId: string;
@@ -117,12 +118,12 @@ export default function PersonaBeneficiaryMapping() {
 
   const getSatisfactionColor = (level: string): string => {
     switch (level) {
-      case "veryLow": return "#d32f2f";
-      case "low": return "#f44336";
-      case "medium": return "#ff9800";
-      case "high": return "#8bc34a";
-      case "veryHigh": return "#4caf50";
-      default: return "#9e9e9e";
+      case "veryLow": return FORK_PALETTE.red700;
+      case "low": return FORK_PALETTE.red500;
+      case "medium": return FORK_PALETTE.orange500;
+      case "high": return FORK_PALETTE.lightGreen500;
+      case "veryHigh": return FORK_PALETTE.green500;
+      default: return FORK_PALETTE.grey500;
     }
   };
 
@@ -284,7 +285,7 @@ export default function PersonaBeneficiaryMapping() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("personaBeneficiaryMapping.col.persona", "Persona")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>{t("personaBeneficiaryMapping.col.type", "Type")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>{t("personaBeneficiaryMapping.col.journeys", "Journeys")}</TableCell>

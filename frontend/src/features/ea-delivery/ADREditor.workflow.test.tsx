@@ -235,6 +235,8 @@ describe("ADREditor — requesting signatures saves pending edits first", () => 
           decided_on: null,
           effective_from: null,
           valid_until: null,
+          committee: null,
+          meeting_date: null,
           decision_makers: [],
           participants: [],
           links: [],

@@ -170,7 +170,7 @@ describe("RelationTranslationDialog hierarchy link types", () => {
     has_hierarchy: true,
     hierarchy_labels: [
       { key: "commercial", label: "Commercial", translations: { en: "Commercial" } },
-      { key: "sales", label: "Sales", translations: { en: "Sales", fr: "Ventes" } },
+      { key: "sales", label: "Sales", translations: { en: "Sales", ar: "مبيعات" } },
     ],
   } as unknown as CardType;
 
@@ -190,9 +190,8 @@ describe("RelationTranslationDialog hierarchy link types", () => {
 
     expect(await screen.findByText("Commercial")).toBeInTheDocument();
     expect(screen.getByText("Sales")).toBeInTheDocument();
-    // 3 verbs + 2 link types; French has "propose", "est proposé par", "Ventes".
-    expect(screen.getByRole("tab", { name: /Français.*3\/5/ })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Deutsch.*0\/5/ })).toBeInTheDocument();
+    // 3 verbs + 2 link types; Arabic has "يعرض", "معروض من", "مبيعات".
+    expect(screen.getByRole("tab", { name: /العربية.*3\/5/ })).toBeInTheDocument();
   });
 
   it("patches the card type, leaving the relation types alone", async () => {
@@ -214,10 +213,10 @@ describe("RelationTranslationDialog hierarchy link types", () => {
     expect(path).toBe("/metamodel/types/Organization");
     expect(body.hierarchy_labels[0].translations).toEqual({
       en: "Commercial",
-      de: "Kommerziell",
+      ar: "Kommerziell",
     });
     // The untouched option keeps every locale it already had.
-    expect(body.hierarchy_labels[1].translations).toEqual({ en: "Sales", fr: "Ventes" });
+    expect(body.hierarchy_labels[1].translations).toEqual({ en: "Sales", ar: "مبيعات" });
   });
 
   it("renders no such section when no type has a vocabulary", async () => {

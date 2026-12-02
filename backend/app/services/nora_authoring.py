@@ -188,6 +188,6 @@ async def suggest_opportunities(
 
     signals = await _landscape_signals(db)
     system, prompt = _build_prompt(signals, locale, focus)
-    result = await call_ai(db, prompt, max_tokens=2048, system_prompt=system)
+    result = await call_ai(prompt, max_tokens=2048, system_prompt=system)
     parsed = parse_json(result.get("text", ""))
     return _clean(parsed, locale)

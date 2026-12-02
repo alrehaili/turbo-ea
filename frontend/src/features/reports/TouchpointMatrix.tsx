@@ -17,6 +17,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface PersonaData {
   name: string;
@@ -96,7 +97,7 @@ export default function TouchpointMatrix() {
         <Paper variant="outlined" sx={{ overflow: "auto" }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ backgroundColor: "#fafafa" }}>
+              <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                 <TableCell sx={{ fontWeight: 700, minWidth: 150 }}>{t("touchpointMatrix.col.persona", "Persona")}</TableCell>
                 {mockData.touchpoints.map((tp) => (
                   <TableCell key={tp} sx={{ fontWeight: 700, width: 120, textAlign: "center" }}>
@@ -117,7 +118,7 @@ export default function TouchpointMatrix() {
                           height: 40,
                           mx: "auto",
                           borderRadius: 1,
-                          backgroundColor: tp.usage > 0 ? "#4caf50" : "action.hover",
+                          backgroundColor: tp.usage > 0 ? FORK_PALETTE.green500 : "action.hover",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",

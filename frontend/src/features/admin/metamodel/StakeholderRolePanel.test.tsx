@@ -437,7 +437,7 @@ describe("StakeholderRolePanel — confirmation escapes the role label", () => {
 
 describe("StakeholderRolePanel — description translations", () => {
   it("saves a per-language description beside the translated label", async () => {
-    localesMock.enabled = ["en", "de"];
+    localesMock.enabled = ["en", "ar"];
     mockApi();
     apiMock.patch.mockResolvedValue({});
     const user = userEvent.setup();
@@ -446,9 +446,9 @@ describe("StakeholderRolePanel — description translations", () => {
     await screen.findByText("Responsible");
     await user.click(screen.getAllByRole("button", { name: /edit/i })[0]);
 
-    await user.type(await screen.findByLabelText("Deutsch"), "Verantwortlich");
+    await user.type(await screen.findByLabelText("العربية"), "Verantwortlich");
     await user.type(
-      screen.getByLabelText("Deutsch — description"),
+      screen.getByLabelText("العربية — description"),
       "Pflegt die Karte.",
     );
 
@@ -459,8 +459,8 @@ describe("StakeholderRolePanel — description translations", () => {
     await waitFor(() => expect(apiMock.patch).toHaveBeenCalled());
     const [, body] = apiMock.patch.mock.calls[0];
     expect(body.translations).toEqual({
-      label: { de: "Verantwortlich" },
-      description: { de: "Pflegt die Karte." },
+      label: { ar: "Verantwortlich" },
+      description: { ar: "Pflegt die Karte." },
     });
   });
 

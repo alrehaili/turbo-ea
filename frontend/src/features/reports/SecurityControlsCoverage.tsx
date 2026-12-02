@@ -22,6 +22,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface ControlCoverage {
   id: string;
@@ -113,13 +114,13 @@ export default function SecurityControlsCoverage() {
   const statusColor = (status: ControlCoverage["status"]) => {
     switch (status) {
       case "full":
-        return "#4caf50";
+        return FORK_PALETTE.green500;
       case "partial":
-        return "#ff9800";
+        return FORK_PALETTE.orange500;
       case "minimal":
-        return "#f44336";
+        return FORK_PALETTE.red500;
       default:
-        return "#9e9e9e";
+        return FORK_PALETTE.grey500;
     }
   };
 
@@ -153,7 +154,7 @@ export default function SecurityControlsCoverage() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#4caf50" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.green500 }}>
                 {stats.full}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -190,7 +191,7 @@ export default function SecurityControlsCoverage() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("securityControls.col.control", "Control")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("securityControls.col.category", "Category")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 150 }}>{t("securityControls.col.coverage", "Coverage")}</TableCell>

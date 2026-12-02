@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timezone
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
@@ -196,7 +197,7 @@ def _workspace_dict(
 ) -> dict:
     """``hidden``: card ids the reader may not see — a hidden initiative link is
     redacted while the workspace stays (D-30)."""
-    d = {
+    d: dict[str, Any] = {
         "id": str(w.id),
         "name": w.name,
         "soaw_id": str(w.soaw_id) if w.soaw_id else None,
@@ -303,7 +304,7 @@ async def _load_phases_with_artefacts(db: AsyncSession, workspace_id: uuid.UUID)
         by_phase[a.phase_id].append(a)
     for p in phase_rows:
         p.artefacts = by_phase.get(p.id, [])  # type: ignore[assignment]
-    return phase_rows
+    return list(phase_rows)
 
 
 async def _resolve_ref_for_kind(db: AsyncSession, kind: str, ref_id: uuid.UUID | None) -> None:

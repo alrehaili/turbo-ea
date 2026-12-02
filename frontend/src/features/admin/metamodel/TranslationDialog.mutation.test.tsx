@@ -40,7 +40,7 @@ const CARD_TYPE = {
   fields_schema: [],
   built_in: true,
   is_hidden: false,
-  translations: { label: { en: "Application", de: "Anwendung" } },
+  translations: { label: { en: "Application", ar: "Anwendung" } },
 } as unknown as CardType;
 
 function renderDialog(cardType: CardType = CARD_TYPE, open = true) {
@@ -94,7 +94,7 @@ beforeEach(() => {
 
 describe("TranslationDialog — locale tabs", () => {
   it("renders one tab per enabled locale, in the supported-locale order", async () => {
-    locales.enabled = ["ar", "fr", "en"];
+    locales.enabled = ["ar", "en"];
     renderDialog();
 
     const expected = SUPPORTED_LOCALES.filter((l) => locales.enabled.includes(l)).map(
@@ -131,10 +131,10 @@ describe("TranslationDialog — locale tabs", () => {
   });
 
   it("opens on the first enabled locale when English is not enabled", async () => {
-    locales.enabled = ["de", "fr"];
+    locales.enabled = ["ar"];
     renderDialog();
 
-    expect(await screen.findByRole("tab", { name: /Deutsch/ })).toHaveAttribute(
+    expect(await screen.findByRole("tab", { name: /العربية/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -156,46 +156,47 @@ describe("TranslationDialog — locale tabs", () => {
     const { onSave, rerender } = renderDialog();
     await screen.findByRole("tab", { name: /English/ });
 
-    locales.enabled = ["de", "fr"];
+    locales.enabled = ["ar"];
     rerender({});
 
-    await waitFor(() => expect(tabOf("de")).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(tabOf("ar")).toHaveAttribute("aria-selected", "true"));
     expect(screen.queryByRole("tab", { name: /English/ })).not.toBeInTheDocument();
     // The rows follow the selected tab: German, not the English column.
     const input = screen.getByPlaceholderText("Application");
     expect(input).toHaveValue("Anwendung");
     await user.clear(input);
     await user.type(input, "Applikation");
-    expect(countOf("de")).toBe("1/1");
+    expect(countOf("ar")).toBe("1/1");
 
     await user.click(saveButton());
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     const body = typePatchBody();
-    expect(body.translations).toEqual({ label: { en: "Application", de: "Applikation" } });
+    expect(body.translations).toEqual({ label: { en: "Application", ar: "Applikation" } });
     expect(body).not.toHaveProperty("label");
   });
 
   it("returns to the picked tab when its locale is enabled again", async () => {
     const user = userEvent.setup();
     const { rerender } = renderDialog();
-    await user.click(await screen.findByRole("tab", { name: /Français/ }));
+    await user.click(await screen.findByRole("tab", { name: /العربية/ }));
 
-    locales.enabled = ["de", "it"];
+    // [FORK] English and Arabic only: disabling Arabic leaves English.
+    locales.enabled = ["en"];
     rerender({});
-    await waitFor(() => expect(tabOf("de")).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(screen.queryByRole("tab", { name: /العربية/ })).not.toBeInTheDocument());
 
     locales.enabled = [...SUPPORTED_LOCALES];
     rerender({});
-    await waitFor(() => expect(tabOf("fr")).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(tabOf("ar")).toHaveAttribute("aria-selected", "true"));
   });
 
   it("stays on the tab it opened on when more locales are enabled later", async () => {
     // Opened while only German and French were enabled: German is the tab the
     // dialog shows. Enabling English afterwards adds a tab ahead of it but
     // must not move the selection under the user.
-    locales.enabled = ["de", "fr"];
+    locales.enabled = ["ar"];
     const { rerender } = renderDialog();
-    await waitFor(() => expect(tabOf("de")).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(tabOf("ar")).toHaveAttribute("aria-selected", "true"));
 
     locales.enabled = [...SUPPORTED_LOCALES];
     rerender({});
@@ -203,7 +204,7 @@ describe("TranslationDialog — locale tabs", () => {
       "aria-selected",
       "false",
     );
-    expect(tabOf("de")).toHaveAttribute("aria-selected", "true");
+    expect(tabOf("ar")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByPlaceholderText("Application")).toHaveValue("Anwendung");
   });
 });
@@ -295,7 +296,7 @@ describe("TranslationDialog — description row", () => {
       ...CARD_TYPE,
       translations: {
         label: { en: "Application" },
-        description: { de: "Beschreibung", fr: "   " },
+        description: { ar: "Beschreibung", fr: "   " },
       },
     } as unknown as CardType;
     renderDialog(withDesc);
@@ -303,10 +304,9 @@ describe("TranslationDialog — description row", () => {
     expect(await screen.findByPlaceholderText("Application.description")).toBeInTheDocument();
     await waitFor(() => expect(countOf("en")).toBe("1/2"));
     // German has the description but no label.
-    expect(countOf("de")).toBe("1/2");
+    expect(countOf("ar")).toBe("1/2");
     // A whitespace-only description is not a translation.
-    expect(countOf("fr")).toBe("0/2");
-    for (const locale of SUPPORTED_LOCALES.filter((l) => !["en", "de"].includes(l))) {
+    for (const locale of SUPPORTED_LOCALES.filter((l) => !["en", "ar"].includes(l))) {
       expect(countOf(locale)).toBe("0/2");
     }
   });
@@ -314,7 +314,7 @@ describe("TranslationDialog — description row", () => {
   it("ignores a whitespace-only description translation entirely", async () => {
     const blankDesc = {
       ...CARD_TYPE,
-      translations: { label: { en: "Application" }, description: { de: "   " } },
+      translations: { label: { en: "Application" }, description: { ar: "   " } },
     } as unknown as CardType;
     renderDialog(blankDesc);
 
@@ -326,7 +326,7 @@ describe("TranslationDialog — description row", () => {
   it("tolerates a null description translation", async () => {
     const nullDesc = {
       ...CARD_TYPE,
-      translations: { label: { en: "Application" }, description: { de: null } },
+      translations: { label: { en: "Application" }, description: { ar: null } },
     } as unknown as CardType;
     renderDialog(nullDesc);
 
@@ -340,7 +340,7 @@ describe("TranslationDialog — completion counts", () => {
   it("counts the type label only when it has non-blank text", async () => {
     const blankGerman = {
       ...CARD_TYPE,
-      translations: { label: { en: "Application", de: "   " } },
+      translations: { label: { en: "Application", ar: "   " } },
     } as unknown as CardType;
     renderDialog(blankGerman);
 
@@ -372,59 +372,59 @@ describe("TranslationDialog — completion counts", () => {
     rerender({});
     rerender({});
     // The description row reads it once per render; the per-locale counts,
-    // which read it once per locale, are not recomputed.
+    // which read it once per locale, are not recomputed (that would add
+    // another read per locale on every one of the three renders).
     expect(reads - before).toBeGreaterThan(0);
-    expect(reads - before).toBeLessThan(SUPPORTED_LOCALES.length);
+    expect(reads - before).toBeLessThanOrEqual(3);
   });
 
   it("counts subtypes, link types, sections, fields, options and roles per locale", async () => {
     const counted = {
       ...CARD_TYPE,
       translations: { label: { en: "Application" } },
-      subtypes: [{ key: "svc", label: "Service", translations: { de: "Dienst", fr: "  " } }],
+      subtypes: [{ key: "svc", label: "Service", translations: { ar: "Dienst", fr: "  " } }],
       hierarchy_labels: [
         {
           key: "commercial",
           label: "Commercial",
-          translations: { en: "Commercial", de: "Kommerziell", fr: "  " },
+          translations: { en: "Commercial", ar: "Kommerziell", fr: "  " },
         },
         { key: "sales", label: "Sales" },
       ],
       fields_schema: [
         {
           section: "__description",
-          fields: [{ key: "alias", label: "Alias", type: "text", translations: { de: "Alias-DE", fr: "  " } }],
+          fields: [{ key: "alias", label: "Alias", type: "text", translations: { ar: "Alias-DE", fr: "  " } }],
         },
         {
           section: "Details",
-          translations: { de: "Einzelheiten", fr: "  " },
+          translations: { ar: "Einzelheiten", fr: "  " },
           fields: [
             {
               key: "criticality",
               label: "Criticality",
               type: "single_select",
-              translations: { de: "Kritikalität", fr: "  " },
-              options: [{ key: "high", label: "High", translations: { de: "Hoch", fr: "  " } }],
+              translations: { ar: "Kritikalität", fr: "  " },
+              options: [{ key: "high", label: "High", translations: { ar: "Hoch", fr: "  " } }],
             },
           ],
         },
       ],
     } as unknown as CardType;
     vi.mocked(api.get).mockResolvedValue([
-      { key: "owner", label: "Owner", translations: { label: { de: "Eigentümer", fr: "  " } } },
+      { key: "owner", label: "Owner", translations: { label: { ar: "Eigentümer", fr: "  " } } },
     ]);
     renderDialog(counted);
 
     // 9 strings: label, 1 subtype, 2 link types, the alias field, the Details
     // name, its field and its option, and the role (`__description` has no name).
-    await waitFor(() => expect(countOf("de")).toBe("7/9"));
+    await waitFor(() => expect(countOf("ar")).toBe("7/9"));
     expect(countOf("en")).toBe("2/9");
     // French is whitespace everywhere: nothing counts.
-    expect(countOf("fr")).toBe("0/9");
-    for (const locale of SUPPORTED_LOCALES.filter((l) => !["en", "de"].includes(l))) {
+    for (const locale of SUPPORTED_LOCALES.filter((l) => !["en", "ar"].includes(l))) {
       expect(countOf(locale)).toBe("0/9");
     }
-    expect(isMarkedComplete("de")).toBe(false);
+    expect(isMarkedComplete("ar")).toBe(false);
 
     // Link-type rows show the active locale's text, or nothing.
     expect(screen.getByText("Hierarchy link types")).toBeInTheDocument();
@@ -446,7 +446,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
     } as unknown as CardType;
     const { onSave } = renderDialog(withLinkTypes);
 
-    await user.click(await screen.findByRole("tab", { name: /Deutsch/ }));
+    await user.click(await screen.findByRole("tab", { name: /العربية/ }));
     const row = screen.getByPlaceholderText("Commercial");
     await user.type(row, "Kommerziell");
     expect(row).toHaveValue("Kommerziell");
@@ -455,7 +455,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(typePatchBody().hierarchy_labels).toEqual([
-      { key: "commercial", label: "Commercial", translations: { en: "Commercial", de: "Kommerziell" } },
+      { key: "commercial", label: "Commercial", translations: { en: "Commercial", ar: "Kommerziell" } },
       { key: "sales", label: "Sales" },
     ]);
   });
@@ -494,14 +494,14 @@ describe("TranslationDialog — edits land on exactly one string", () => {
     vi.mocked(api.get).mockImplementation(async (path: string) =>
       path === "/metamodel/types/Application/stakeholder-roles"
         ? [
-            { key: "owner", label: "Owner", translations: { label: { de: "Eigentümer" } } },
+            { key: "owner", label: "Owner", translations: { label: { ar: "Eigentümer" } } },
             { key: "steward", label: "Steward" },
             {
               key: "approver",
               label: "Approver",
-              translations: { label: { en: "Approver", de: "Genehmiger" } },
+              translations: { label: { en: "Approver", ar: "Genehmiger" } },
             },
-            { key: "reviewer", label: "Reviewer", translations: { description: { de: "Prüft Änderungen" } } },
+            { key: "reviewer", label: "Reviewer", translations: { description: { ar: "Prüft Änderungen" } } },
             { key: "observer", label: "Observer" },
             { key: "retired", label: "Retired", is_archived: true },
           ]
@@ -509,7 +509,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
     );
     const { onSave, onClose } = renderDialog(typed);
     await screen.findByText("Stakeholder Roles");
-    await user.click(tabOf("de"));
+    await user.click(tabOf("ar"));
 
     const edits: [string, string][] = [
       ["Details", "Einzelheiten"],
@@ -538,15 +538,15 @@ describe("TranslationDialog — edits land on exactly one string", () => {
       },
       {
         section: "Details",
-        translations: { de: "Einzelheiten" },
+        translations: { ar: "Einzelheiten" },
         fields: [
           {
             key: "criticality",
             label: "Criticality",
             type: "single_select",
-            translations: { de: "Kritikalität" },
+            translations: { ar: "Kritikalität" },
             options: [
-              { key: "high", label: "High", translations: { de: "Hoch" } },
+              { key: "high", label: "High", translations: { ar: "Hoch" } },
               { key: "low", label: "Low", translations: undefined },
             ],
           },
@@ -557,7 +557,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
             translations: undefined,
             options: [
               { key: "gold", label: "Gold", translations: undefined },
-              { key: "silver", label: "Silver", translations: { de: "Silber" } },
+              { key: "silver", label: "Silver", translations: { ar: "Silber" } },
             ],
           },
           { key: "contact", label: "Contact", type: "text", translations: undefined, options: undefined },
@@ -584,14 +584,14 @@ describe("TranslationDialog — edits land on exactly one string", () => {
       rolePatches.map(([path, roleBody]) => [String(path).split("/").pop(), roleBody]),
     );
     // No English text, or English equal to the column → no label column write.
-    expect(bodies.owner).toStrictEqual({ translations: { label: { de: "Eigentümer" } } });
-    expect(bodies.steward).toStrictEqual({ translations: { label: { de: "Verwalter" } } });
+    expect(bodies.owner).toStrictEqual({ translations: { label: { ar: "Eigentümer" } } });
+    expect(bodies.steward).toStrictEqual({ translations: { label: { ar: "Verwalter" } } });
     expect(bodies.approver).toStrictEqual({
-      translations: { label: { en: "Approver", de: "Genehmiger" } },
+      translations: { label: { en: "Approver", ar: "Genehmiger" } },
     });
     // A role with no label translations at all, or none at all, still saves.
     expect(bodies.reviewer).toStrictEqual({
-      translations: { description: { de: "Prüft Änderungen" } },
+      translations: { description: { ar: "Prüft Änderungen" } },
     });
     expect(bodies.observer).toStrictEqual({ translations: {} });
   });
@@ -600,7 +600,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
     const user = userEvent.setup();
     const descriptionOnly = {
       ...CARD_TYPE,
-      translations: { description: { de: "Beschreibung" } },
+      translations: { description: { ar: "Beschreibung" } },
     } as unknown as CardType;
     const { onSave } = renderDialog(descriptionOnly);
 
@@ -608,7 +608,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     const body = typePatchBody();
-    expect(body.translations).toEqual({ description: { de: "Beschreibung" } });
+    expect(body.translations).toEqual({ description: { ar: "Beschreibung" } });
     expect(body).not.toHaveProperty("label");
     expect(body).not.toHaveProperty("description");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -621,7 +621,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
       description: "Runs the business",
       translations: {
         label: { en: "Application" },
-        description: { en: "Runs the business", de: "Betreibt das Geschäft" },
+        description: { en: "Runs the business", ar: "Betreibt das Geschäft" },
       },
     } as unknown as CardType;
     const { onSave } = renderDialog(sameDescription);
@@ -632,7 +632,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
     const body = typePatchBody();
     expect(body.translations).toEqual({
       label: { en: "Application" },
-      description: { en: "Runs the business", de: "Betreibt das Geschäft" },
+      description: { en: "Runs the business", ar: "Betreibt das Geschäft" },
     });
     expect(body).not.toHaveProperty("description");
     expect(body).not.toHaveProperty("label");
@@ -643,7 +643,7 @@ describe("TranslationDialog — edits land on exactly one string", () => {
     const columnOnly = {
       ...CARD_TYPE,
       description: "Runs the business",
-      translations: { label: { en: "Application" }, description: { de: "Betreibt das Geschäft" } },
+      translations: { label: { en: "Application" }, description: { ar: "Betreibt das Geschäft" } },
     } as unknown as CardType;
     const { onSave } = renderDialog(columnOnly);
 

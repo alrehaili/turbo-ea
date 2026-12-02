@@ -174,9 +174,13 @@ export default function Dashboard() {
     () => FIXED_TABS.filter((f) => hasPermission(permissions, f.permission)),
     [permissions],
   );
+  // No tab resolves until the dashboards have answered: while they load the
+  // fixed tabs would be the only keys, so the first one would become the
+  // fallback and be written into the URL ahead of the user's dashboards.
+  const settled = data !== undefined || error !== null;
   const tabKeys = useMemo(
-    () => [...tabs.map((d) => d.key), ...fixedTabs.map((f) => f.key)],
-    [tabs, fixedTabs],
+    () => (settled ? [...tabs.map((d) => d.key), ...fixedTabs.map((f) => f.key)] : []),
+    [settled, tabs, fixedTabs],
   );
 
   const rawTab = searchParams.get("tab");
