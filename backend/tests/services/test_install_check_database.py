@@ -14,6 +14,8 @@ import pytest
 from app.services import install_check as ic
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+# Low-entropy on purpose: a random-looking literal reads as a leaked secret to gitleaks.
+WRONG = "w" * 24
 
 
 def _settings(**overrides) -> SimpleNamespace:
@@ -52,13 +54,11 @@ async def test_a_good_connection_reports_role_and_schema(database):
 
 
 async def test_a_wrong_password_is_an_authentication_failure(database):
-    checks = await ic.check_database(
-        _settings(POSTGRES_PASSWORD="definitely-wrong-42"), BACKEND_DIR
-    )
+    checks = await ic.check_database(_settings(POSTGRES_PASSWORD=WRONG), BACKEND_DIR)
     assert len(checks) == 1
     assert checks[0].level == ic.FAIL
     assert "authentication failed" in checks[0].message
-    assert "definitely-wrong-42" not in checks[0].message
+    assert WRONG not in checks[0].message
 
 
 async def test_a_missing_database_is_named(database):
