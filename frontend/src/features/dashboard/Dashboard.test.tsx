@@ -571,7 +571,8 @@ describe("Dashboard management", () => {
     expect(location()).toBe("?tab=empty");
     mockApi.on("get", "/dashboards", [OVERVIEW, WORKSPACE]);
     act(() => menu.props.onChanged({ removed: true }));
-    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(2));
+    // Two dashboards left, plus the fork's fixed Classic overview tab.
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(3));
     await waitFor(() => expect(location()).toBe("?tab=overview"));
   });
 });

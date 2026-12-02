@@ -243,8 +243,11 @@ class TestReorder:
         assert [c["key"] for c in r.json()] == order
         assert [c["sort_order"] for c in r.json()] == list(range(len(order)))
 
+        # The audit entry names each category by its label, not its key.
+        labels = [c["label"] for c in r.json()]
+        assert labels[0] == "Business Architecture" and labels[1] == "Integration"
         (row,) = await _audit(db, "admin.metamodel.category.reordered")
-        assert row.details == {"context": {"order": order}}
+        assert row.details == {"context": {"order": labels}}
 
     async def test_unchanged_order_records_nothing(self, client, db, env):
         r = await client.get(BASE, headers=auth_headers(env["admin"]))

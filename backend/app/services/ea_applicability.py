@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import select
@@ -93,6 +94,10 @@ async def record_assessment(
         criteria_reference=criteria_reference,
         justification=justification,
         decided_by=actor_id,
+        # The wall clock, not the column's ``now()`` default: that is the
+        # transaction's start time, so two assessments recorded in one
+        # transaction tied and the random id chose which one was current.
+        decided_at=datetime.now(timezone.utc),
     )
     db.add(row)
     await db.flush()

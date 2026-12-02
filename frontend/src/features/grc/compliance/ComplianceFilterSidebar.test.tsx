@@ -7,13 +7,13 @@ import ComplianceFilterSidebar, { type ComplianceFilters } from "./ComplianceFil
 
 vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
 
-/** No filter set: what the compliance page starts from. */
+/** What the compliance page starts from: every card type ticked. */
 function defaultComplianceFilters(): ComplianceFilters {
   return {
     statuses: new Set(),
     severities: new Set(),
     decisions: new Set(),
-    cardTypes: new Set(),
+    cardTypes: new Set(["Application", "ITComponent"]),
     aiOnly: false,
     aiConfirmedOnly: false,
     includeResolved: false,
