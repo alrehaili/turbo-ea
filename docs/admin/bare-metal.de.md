@@ -69,16 +69,23 @@ Unter Debian 12 ist das System-Python 3.11, was unterstützt wird.
 Das Backend läuft unter einem eigenen, unprivilegierten Konto `turboea`, dem der Code gehört und sonst nichts.
 
 ```bash
-sudo useradd --system --create-home --home-dir /opt/turbo-ea \
-    --shell /usr/sbin/nologin turboea
-sudo -u turboea git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+if id turboea >/dev/null 2>&1; then
+    sudo usermod --home /opt/turbo-ea turboea
+else
+    sudo useradd --system --home-dir /opt/turbo-ea --shell /usr/sbin/nologin turboea
+fi
+sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
+
+sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
 ```
+
+Diese Befehle funktionieren auch, wenn bereits ein Konto `turboea` existiert, etwa aus einem früheren Versuch: Sie verlegen dessen Home-Verzeichnis nach `/opt/turbo-ea`, und `install -d` übergibt dieses Verzeichnis an `turboea`, auch wenn root es zuerst angelegt hat. Jeder Befehl auf dieser Seite, der als `turboea` läuft, verwendet `-H`, damit git, pip und npm ihre Caches in diesem Home-Verzeichnis ablegen.
 
 Um ein bestimmtes Release statt des neuesten Codes zu installieren, checken Sie dessen Tag aus:
 
 ```bash
 cd /opt/turbo-ea/src
-sudo -u turboea git checkout vX.Y.Z
+sudo -u turboea -H git checkout vX.Y.Z
 ```
 
 Der Rest dieser Seite geht davon aus, dass sich der Code in `/opt/turbo-ea/src` befindet. Wenn Sie einen anderen Ort wählen, passen Sie die Pfade in `turbo-ea-backend.service` entsprechend an.
@@ -105,10 +112,10 @@ Die Standardkonfiguration von PostgreSQL unter Ubuntu und Debian akzeptiert bere
 
 ```bash
 cd /opt/turbo-ea/src/backend
-sudo -u turboea python3 -m venv .venv
-sudo -u turboea .venv/bin/pip install --upgrade pip
-sudo -u turboea .venv/bin/pip install .
-sudo -u turboea mkdir -p data
+sudo -u turboea -H python3 -m venv .venv
+sudo -u turboea -H .venv/bin/pip install --upgrade pip
+sudo -u turboea -H .venv/bin/pip install .
+sudo -u turboea -H mkdir -p data
 ```
 
 Der Ordner `data` enthält Dateianhänge, installierte Erweiterungen und Workspace-Transferpakete. Es ist der einzige Ordner, in den das Backend schreibt, und er muss zusammen mit der Datenbank gesichert werden.
@@ -165,8 +172,8 @@ Der erste Start erstellt das Schema und dauert etwas. Sobald `/api/health` antwo
 
 ```bash
 cd /opt/turbo-ea/src/frontend
-sudo -u turboea npm ci
-sudo -u turboea NODE_OPTIONS=--max-old-space-size=4096 npm run build
+sudo -u turboea -H npm ci
+sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
 sudo install -d -m 755 /var/www/turbo-ea
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
@@ -176,7 +183,7 @@ Der Diagramm-Editor ist DrawIO, ausgeliefert vom selben Server. `scripts/e2e/ins
 
 ```bash
 cd /opt/turbo-ea/src
-sudo -u turboea bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
+sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 
@@ -293,22 +300,22 @@ sudo tar -czf /var/backups/turbo-ea/data-before-upgrade.tar.gz -C /opt/turbo-ea/
 
 # 2. Fetch the new version
 cd /opt/turbo-ea/src
-sudo -u turboea git fetch --tags
-sudo -u turboea git checkout vX.Y.Z
+sudo -u turboea -H git fetch --tags
+sudo -u turboea -H git checkout vX.Y.Z
 
 # 3. Backend: install, restart, watch the schema upgrade
 cd backend
-sudo -u turboea .venv/bin/pip install .
+sudo -u turboea -H .venv/bin/pip install .
 sudo systemctl restart turbo-ea-backend
 sudo journalctl -u turbo-ea-backend -f
 
 # 4. Frontend and editor: rebuild and copy
 cd ../frontend
-sudo -u turboea npm ci
-sudo -u turboea NODE_OPTIONS=--max-old-space-size=4096 npm run build
+sudo -u turboea -H npm ci
+sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
 cd ..
-sudo -u turboea bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
+sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 
