@@ -9,6 +9,8 @@
 
 约 2 GB 的可用磁盘空间，首次拉取镜像需要几分钟带宽，主机上的端口 `8920`（HTTP）和可选的 `9443`（HTTPS）需空闲。
 
+若要不使用 Docker、直接在 Linux 服务器上安装，请参阅 [Linux 服务器（不使用 Docker）](../admin/bare-metal.md)。
+
 ## 第 1 步：获取配置
 
 您需要在工作目录中拥有 `docker-compose.yml` 和已配置的 `.env` 文件。最简单的方式是克隆仓库：

@@ -192,3 +192,73 @@ class TestOAuthDiscoveryRouting:
         for body in blocks:
             assert f"rewrite ^ /.well-known/{prefix} break;" in body
             assert "proxy_pass \\$mcp_upstream;" in body
+
+
+_BARE_METAL_SITE = _ROOT / "deploy" / "bare-metal" / "nginx-turbo-ea.conf"
+_PLAIN_CSP_RE = re.compile(r'add_header Content-Security-Policy "([^"]*)" always;')
+_BARE_METAL_LOCATION_RE = re.compile(r"^(    location [^\n]*\{)\n(.*?)^    \}", re.M | re.S)
+
+
+class TestBareMetalSiteMatchesTheEdge:
+    """``deploy/bare-metal/nginx-turbo-ea.conf`` is a hand-written copy of the
+    edge for installs without Docker. Nothing builds or scans it, so a header or
+    a policy tightened in the Dockerfile would silently stay loose there. These
+    tests hold it to the edge: same policies, same headers on every location,
+    same upload limits and event-stream settings."""
+
+    def _site(self) -> str:
+        return _BARE_METAL_SITE.read_text(encoding="utf-8")
+
+    def test_every_policy_is_one_the_edge_sends(self):
+        edge = set(_CSP_RE.findall(_entrypoint()))
+        policies = _PLAIN_CSP_RE.findall(self._site())
+        assert len(policies) >= 3, "expected the app, API docs and DrawIO policies"
+        drifted = [p for p in policies if p not in edge]
+        assert not drifted, f"policies that differ from the Docker edge's: {drifted}"
+
+    def test_the_app_keeps_the_strict_policy(self):
+        app = [
+            _directives(p)
+            for p in _PLAIN_CSP_RE.findall(self._site())
+            if _directives(p).get("style-src") == _SPA_STYLE_SRC
+        ]
+        assert len(app) == 1
+        assert app[0]["script-src"] == ["'self'"]
+        assert app[0]["frame-ancestors"] == ["'self'"]
+
+    @pytest.mark.parametrize("header", (*_RESPONSE_HEADERS, "Strict-Transport-Security"))
+    def test_every_header_adding_location_redeclares(self, header: str):
+        locations = _BARE_METAL_LOCATION_RE.findall(self._site())
+        assert len(locations) >= 7, [o for o, _ in locations]
+        offenders = [
+            opener.strip()
+            for opener, body in locations
+            if "add_header" in body and header not in body
+        ]
+        assert not offenders, f"{header} lost by: {offenders}"
+
+    def test_every_server_block_hides_the_version(self):
+        site = self._site()
+        assert site.count("server_tokens off;") == site.count("server_name ") == 2
+
+    def test_upload_limits_match_the_edge(self):
+        site = self._site()
+        assert "client_max_body_size 21m;" in site
+        import_block = [
+            body
+            for opener, body in _BARE_METAL_LOCATION_RE.findall(site)
+            if "/api/v1/admin/workspace/import" in opener
+        ]
+        assert len(import_block) == 1
+        assert "client_max_body_size 2g;" in import_block[0]
+        assert "proxy_request_buffering off;" in import_block[0]
+
+    def test_the_api_keeps_the_event_stream_open(self):
+        api = [
+            body
+            for opener, body in _BARE_METAL_LOCATION_RE.findall(self._site())
+            if opener.strip() == "location /api/ {"
+        ]
+        assert len(api) == 1
+        for line in ("proxy_buffering off;", "proxy_read_timeout 86400s;", "Connection ''"):
+            assert line in api[0], line
