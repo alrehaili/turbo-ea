@@ -284,6 +284,14 @@ async def export_nora_template(
         )
 
     data = await build_template_workbook(db, domain)
+    await audit_log.record(
+        db,
+        action="access.export.nora_template",
+        category="access",
+        actor=user,
+        context={"domain": domain, "size_bytes": len(data)},
+    )
+    await db.commit()
     filename = f"nora-{domain}-template.xlsx"
     return StreamingResponse(
         io.BytesIO(data),

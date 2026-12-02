@@ -34,6 +34,7 @@ from app.models.reference_model import (
     ReferenceModelVersion,
 )
 from app.models.user import User
+from app.services import audit_log
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
@@ -1387,6 +1388,15 @@ async def export_model(
     model = await _get_model(db, model_id)
     items = await items_for(db, model_id)
     data = build_rm_workbook(model, items)
+    await audit_log.record(
+        db,
+        action="access.export.reference_model",
+        category="access",
+        actor=user,
+        target=("reference_model", str(model.id), model.name),
+        context={"items": len(items), "size_bytes": len(data)},
+    )
+    await db.commit()
     return StreamingResponse(
         iter([data]),
         media_type=_XLSX_MEDIA,

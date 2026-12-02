@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
+from app.services.relation_orientation import orient_endpoints
 
 # ════════════════════════════════════════════════════════════════════════════
 # VALIDATION HELPERS
@@ -1689,11 +1690,14 @@ async def seed_nora_validated(db: AsyncSession) -> dict:
     # ─── Create all relations ───
     for rel_key, source_ref, target_ref, attrs in relations_to_create:
         if source_ref in cards and target_ref in cards:
+            src_id, tgt_id = await orient_endpoints(
+                db, rel_key, cards[source_ref].id, cards[target_ref].id
+            )
             db.add(
                 Relation(
                     type=rel_key,
-                    source_id=cards[source_ref].id,
-                    target_id=cards[target_ref].id,
+                    source_id=src_id,
+                    target_id=tgt_id,
                     attributes=attrs,
                 )
             )

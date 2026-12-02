@@ -24,6 +24,7 @@ than failing.
 
 from __future__ import annotations
 
+import uuid
 from datetime import date
 
 from sqlalchemy import select
@@ -36,6 +37,7 @@ from app.models.relation_type import RelationType
 from app.models.soaw import SoAW
 from app.models.user import User
 from app.services.adm_templates import get_template
+from app.services.relation_orientation import orient_endpoints
 
 # ════════════════════════════════════════════════════════════════════════════
 # CARD SPECS  (name, subtype, attributes)
@@ -548,7 +550,8 @@ async def seed_nora_viewpoint_fill(db: AsyncSession) -> dict:
         if rel_key not in valid_rel_keys or src is None or tgt is None:
             skipped_relations += 1
             continue
-        db.add(Relation(type=rel_key, source_id=src, target_id=tgt, attributes={}))
+        src_id, tgt_id = await orient_endpoints(db, rel_key, uuid.UUID(src), uuid.UUID(tgt))
+        db.add(Relation(type=rel_key, source_id=src_id, target_id=tgt_id, attributes={}))
         created_relations += 1
 
     # ── ADM Governance Workspace ────────────────────────────────────────

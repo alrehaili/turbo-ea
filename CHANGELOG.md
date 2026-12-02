@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 - Updated the web app's routing (react-router 8.5.3) and translation (i18next 26.7.2) libraries, and a build dependency (minimatch), to fix known vulnerabilities, four of them rated high.
+- The framework profile, strategy house, governance settings and EA viewpoints can no longer be read without signing in.
+- Changes to the framework profile, strategy house, governance workflow and architecture standards, downloads of NORA templates, evidence packs and reference models, and refused self-registration attempts are now recorded in the Security & admin log.
+
+### Fixed
+- Relations added through a scenario merge or the NORA demo and seed data are stored in their relation type's direction, so they show on both cards.
 
 ## [2.53.2] - 2026-11-19
 

@@ -16,6 +16,8 @@ so a missing source/target simply skips that edge rather than failing.
 
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +26,7 @@ from app.models.process_diagram import ProcessDiagram
 from app.models.process_flow_version import ProcessFlowVersion
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
+from app.services.relation_orientation import orient_endpoints
 
 # ════════════════════════════════════════════════════════════════════════════
 # CARD SPECS  (ref, name, subtype, attributes)
@@ -780,7 +783,8 @@ async def seed_nora_landscape_fill(db: AsyncSession) -> dict:
         if rel_key not in valid_rel_keys or src is None or tgt is None:
             skipped_relations += 1
             continue
-        db.add(Relation(type=rel_key, source_id=src, target_id=tgt, attributes={}))
+        src_id, tgt_id = await orient_endpoints(db, rel_key, uuid.UUID(src), uuid.UUID(tgt))
+        db.add(Relation(type=rel_key, source_id=src_id, target_id=tgt_id, attributes={}))
         created_relations += 1
 
     await db.commit()

@@ -31,6 +31,7 @@ from app.models.improvement_opportunity import (
 from app.models.nora_program import EaProgramDeliverable
 from app.models.relation import Relation
 from app.models.soaw import SoAW
+from app.services.relation_orientation import orient_endpoints
 
 MARKER_SERVICE = "Issue Commercial Registration"
 
@@ -1018,12 +1019,16 @@ async def seed_nora_demo_data(db: AsyncSession) -> dict:
         if spec.get("successor"):
             cards[spec["ref"]].successor_id = cards[spec["successor"]].id
 
+    await db.flush()
     for rel_key, source_ref, target_ref, attrs in DEMO_RELATIONS:
+        src_id, tgt_id = await orient_endpoints(
+            db, rel_key, cards[source_ref].id, cards[target_ref].id
+        )
         db.add(
             Relation(
                 type=rel_key,
-                source_id=cards[source_ref].id,
-                target_id=cards[target_ref].id,
+                source_id=src_id,
+                target_id=tgt_id,
                 attributes=attrs,
             )
         )

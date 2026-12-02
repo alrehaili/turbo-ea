@@ -3,7 +3,7 @@
 GET /viewpoints — list all 67 NORA/DGA viewpoints with metadata.
 GET /viewpoints/:code — get single viewpoint details.
 
-No auth required for public discovery.
+Any signed-in user may read them.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,7 +11,8 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db
+from app.api.deps import get_current_user, get_db
+from app.models.user import User
 from app.models.viewpoint_definition import ViewpointDefinition
 
 router = APIRouter(prefix="/viewpoints", tags=["viewpoints"])
@@ -42,6 +43,7 @@ async def list_viewpoints(
     page: int = 1,
     page_size: int = 50,
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
 ):
     """List all NORA viewpoints, optionally filtered by domain/level/status."""
     query = select(ViewpointDefinition)
@@ -87,7 +89,11 @@ async def list_viewpoints(
 
 
 @router.get("/{code}", response_model=dict)
-async def get_viewpoint(code: str, db: AsyncSession = Depends(get_db)):
+async def get_viewpoint(
+    code: str,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     """Get a single viewpoint by code."""
     result = await db.execute(select(ViewpointDefinition).where(ViewpointDefinition.code == code))
     vp = result.scalars().first()

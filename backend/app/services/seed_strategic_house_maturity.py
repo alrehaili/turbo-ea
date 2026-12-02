@@ -26,6 +26,7 @@ from app.models.card import Card
 from app.models.maturity import MaturityAssessment, MaturityDimension, MaturityDimensionScore
 from app.models.relation import Relation
 from app.services.maturity import compute_overall_score
+from app.services.relation_orientation import orient_endpoints
 
 # ════════════════════════════════════════════════════════════════════════════
 # STRATEGIC HOUSE: VISION + MISSION (settings) → PILLARS → OBJECTIVES → INITIATIVES
@@ -573,11 +574,12 @@ async def seed_strategic_house_and_maturity(db: AsyncSession) -> dict:
             obj = cards.get(obj_spec["ref"])
             if obj is None:
                 continue
+            src_id, tgt_id = await orient_endpoints(db, "relObjectiveToPillar", obj.id, pillar.id)
             db.add(
                 Relation(
                     type="relObjectiveToPillar",
-                    source_id=obj.id,
-                    target_id=pillar.id,
+                    source_id=src_id,
+                    target_id=tgt_id,
                     attributes={},
                 )
             )
