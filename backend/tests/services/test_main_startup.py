@@ -428,3 +428,62 @@ class TestLifespan:
                 pass
         assert "Using default SECRET_KEY" in caplog.text
         assert main._migrate_and_seed.await_count == 1
+
+
+# ── Bootstrap administrator ───────────────────────────────────────────────
+
+
+class TestBootstrapAdministrator:
+    """Start-up names the outcome of the bootstrap, so an operator whose
+    configured credentials are ignored (a database that already has an
+    administrator) is told why and what to run instead."""
+
+    async def _boot(self, boot, outcome, *, email="admin@example.org", password="Secret1234"):
+        from app.services import admin_access
+
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "BOOTSTRAP_ADMIN_EMAIL", email)
+        boot.mp.setattr(main.settings, "BOOTSTRAP_ADMIN_PASSWORD", password)
+        ensure = AsyncMock(return_value=outcome)
+        boot.mp.setattr(admin_access, "ensure_bootstrap_admin", ensure)
+        await main._migrate_and_seed(None)
+        return ensure
+
+    async def test_passes_the_configured_credentials(self, boot):
+        from app.services.admin_access import BootstrapOutcome
+
+        ensure = await self._boot(boot, BootstrapOutcome.CREATED)
+        assert ensure.await_args.args[1:] == ("admin@example.org", "Secret1234")
+
+    async def test_a_created_administrator_is_logged(self, boot, caplog):
+        from app.services.admin_access import BootstrapOutcome
+
+        with caplog.at_level(logging.INFO):
+            await self._boot(boot, BootstrapOutcome.CREATED)
+        assert "Created configured bootstrap administrator" in caplog.text
+        assert "ignored" not in caplog.text
+
+    async def test_an_ignored_password_is_a_warning_naming_the_recovery_command(self, boot, caplog):
+        from app.services.admin_access import BootstrapOutcome
+
+        with caplog.at_level(logging.INFO):
+            await self._boot(boot, BootstrapOutcome.ADMIN_EXISTS)
+        warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+        assert len(warnings) == 1
+        assert "an administrator already exists" in warnings[0].getMessage()
+        assert "reset-admin-password" in warnings[0].getMessage()
+        assert "Secret1234" not in caplog.text
+
+    async def test_an_email_alone_left_in_place_stays_quiet(self, boot, caplog):
+        from app.services.admin_access import BootstrapOutcome
+
+        with caplog.at_level(logging.INFO):
+            await self._boot(boot, BootstrapOutcome.ADMIN_EXISTS, password="")
+        assert "ignored" not in caplog.text
+        assert "Created configured" not in caplog.text
+
+    async def test_nothing_configured_skips_the_bootstrap(self, boot):
+        from app.services.admin_access import BootstrapOutcome
+
+        ensure = await self._boot(boot, BootstrapOutcome.CREATED, email="", password="")
+        assert ensure.await_count == 0
