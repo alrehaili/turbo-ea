@@ -90,7 +90,7 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       // Reference Models browse (RMPlan Phase 1) — NORA-only, filtered in
       // AppLayout. Per-domain entries are injected right after this one from
       // the published-model probe, so only domains with an active model show.
-      { labelKey: "referenceModels.all", icon: "schema", path: "/reference-models", permission: "reference_models.view", dividerLabel: "referenceModels" },
+      { labelKey: "referenceModels.all", icon: "schema", path: "/reference-models", permission: "reference_models.view", dividerLabel: "nav:referenceModels" },
     ],
   },
   {

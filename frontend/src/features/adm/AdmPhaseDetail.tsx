@@ -329,7 +329,7 @@ export default function AdmPhaseDetail({ phase, canManage, canApprove, onRefresh
           />
           <Box sx={{ display: "flex", gap: 1, mt: 1, justifyContent: "flex-end" }}>
             <Button size="small" onClick={() => setWaiveTarget(null)}>
-              {t("actions.cancel", { ns: "common" })}
+              {t("common:actions.cancel")}
             </Button>
             <Button
               size="small"

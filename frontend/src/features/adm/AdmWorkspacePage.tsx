@@ -102,7 +102,7 @@ export default function AdmWorkspacePage() {
           color="inherit"
           variant="body2"
         >
-          {t("reports.eaDelivery", { ns: "nav" })}
+          {t("nav:reports.eaDelivery")}
         </Link>
         <Link
           component={RouterLink}

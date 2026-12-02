@@ -89,7 +89,7 @@ export default function AdmWorkspaceListPage() {
     <Box sx={{ maxWidth: 1320, mx: "auto", p: { xs: 1, sm: 2 } }}>
       <Breadcrumbs aria-label={t("breadcrumbs")} separator="›" sx={{ mb: 1 }}>
         <Link component={RouterLink} to="/reports/ea-delivery" underline="hover" color="inherit" variant="body2">
-          {t("reports.eaDelivery", { ns: "nav" })}
+          {t("nav:reports.eaDelivery")}
         </Link>
         <Typography variant="body2" color="text.primary" sx={{ fontWeight: 600 }}>
           {t("nav.workspaces")}

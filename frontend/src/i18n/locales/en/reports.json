@@ -1877,5 +1877,6 @@
   "cost.sharedSourcesTooltip_one": "{{count}} of its sources is also linked to other {{type}} cards",
   "cost.sharedSourcesTooltip_other": "{{count}} of its sources are also linked to other {{type}} cards",
   "eol.custom": "Custom product",
-  "eol.customTooltip": "Linked to one of your organisation's custom EOL products (Settings → EOL → Custom products), not to endoflife.date"
+  "eol.customTooltip": "Linked to one of your organisation's custom EOL products (Settings → EOL → Custom products), not to endoflife.date",
+  "filter.segments": "Segments"
 }

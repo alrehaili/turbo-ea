@@ -548,7 +548,7 @@ export default function EaViewLibraryPage() {
           color="inherit"
           variant="body2"
         >
-          {t("dashboard", { ns: "nav" })}
+          {t("nav:dashboard")}
         </Link>
         <Typography variant="body2" color="text.primary" sx={{ fontWeight: 600 }}>
           {t("viewLibrary.title")}

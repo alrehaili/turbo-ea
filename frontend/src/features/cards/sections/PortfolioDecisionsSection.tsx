@@ -258,7 +258,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                 {d.annual_cost != null && (
                   <Box>
                     <Typography variant="caption" color="text.secondary">
-                      {t("rationalization.colAnnualCost", { ns: "reports" })}
+                      {t("reports:rationalization.colAnnualCost")}
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
                       {fmtShort(d.annual_cost)}
@@ -268,7 +268,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                 {d.planned_savings != null && d.planned_savings > 0 && (
                   <Box>
                     <Typography variant="caption" color="text.secondary">
-                      {t("rationalization.colSavings", { ns: "reports" })}
+                      {t("reports:rationalization.colSavings")}
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700, color: STATUS_COLORS.success }}>
                       {fmtShort(d.planned_savings)}
@@ -285,7 +285,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                     }}
                   >
                     <Typography variant="caption" color="text.secondary">
-                      {t("rationalization.colProgress", { ns: "reports" })}
+                      {t("reports:rationalization.colProgress")}
                     </Typography>
                     <Typography variant="caption" sx={{ fontWeight: 700 }}>
                       {d.progress}%

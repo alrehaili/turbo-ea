@@ -1997,5 +1997,6 @@
   "cost.sharedSourcesTooltip_many": "{{count}} من مصادرها مرتبطة أيضًا ببطاقات {{type}} أخرى",
   "cost.sharedSourcesTooltip_other": "{{count}} من مصادرها مرتبطة أيضًا ببطاقات {{type}} أخرى",
   "eol.custom": "منتج مخصّص",
-  "eol.customTooltip": "مرتبط بأحد منتجات EOL المخصّصة لمؤسستك (الإعدادات ← EOL ← المنتجات المخصّصة)، وليس بـ endoflife.date"
+  "eol.customTooltip": "مرتبط بأحد منتجات EOL المخصّصة لمؤسستك (الإعدادات ← EOL ← المنتجات المخصّصة)، وليس بـ endoflife.date",
+  "filter.segments": "القطاعات"
 }
