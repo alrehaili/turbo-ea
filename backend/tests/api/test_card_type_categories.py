@@ -50,10 +50,12 @@ class TestList:
         rows = r.json()
         assert [c["key"] for c in rows] == [c["key"] for c in CARD_TYPE_CATEGORIES]
         assert all(c["built_in"] for c in rows)
-        app_layer = rows[2]
+        # [FORK] The NORA layers: Strategy, Business, Beneficiary Experience,
+        # then Application.
+        app_layer = rows[3]
         assert app_layer["key"] == "Application"
         assert app_layer["color"] == "#0f7eb5"
-        assert app_layer["translations"]["fr"] == "Application"
+        assert app_layer["translations"]["fr"] == "Architecture applicative"
 
     async def test_requires_authentication(self, client, env):
         r = await client.get(BASE)
@@ -63,16 +65,17 @@ class TestList:
         r = await client.get("/api/v1/settings/bootstrap", headers=auth_headers(env["viewer"]))
         assert r.status_code == 200
         keys = [c["key"] for c in r.json()["card_type_categories"]]
-        assert keys[0] == "Business"
+        assert keys[0] == "Strategy"  # [FORK] NORA opens with the strategy layer
         assert len(keys) == len(CARD_TYPE_CATEGORIES)
 
 
 class TestCreate:
     async def test_key_is_the_trimmed_label_with_the_default_colour(self, client, db, env):
-        r = await _create(client, env["admin"], "  Security Architecture  ")
+        # [FORK] "Security Architecture" is a built-in NORA layer's label here.
+        r = await _create(client, env["admin"], "  Integration Architecture  ")
         assert r.status_code == 201, r.text
         body = r.json()
-        assert body["key"] == body["label"] == "Security Architecture"
+        assert body["key"] == body["label"] == "Integration Architecture"
         assert body["color"] == "#999999"
         assert body["built_in"] is False
         # Ordered after every existing layer.
@@ -81,8 +84,8 @@ class TestCreate:
         (row,) = await _audit(db, "admin.metamodel.category.created")
         assert (row.target_type, row.target_id, row.target_label) == (
             "card_type_category",
-            "Security Architecture",
-            "Security Architecture",
+            "Integration Architecture",
+            "Integration Architecture",
         )
         assert row.details == {"context": {"color": "#999999"}}
 
@@ -231,15 +234,8 @@ class TestUpdate:
 class TestReorder:
     async def test_permutation_rewrites_every_sort_order(self, client, db, env):
         await _create(client, env["admin"], "Integration")
-        order = [
-            "Business",
-            "Integration",
-            "Beneficiary Experience",
-            "Application",
-            "Data",
-            "Technology",
-            "Security",
-        ]
+        builtin = [c["key"] for c in CARD_TYPE_CATEGORIES]
+        order = [builtin[1], "Integration", builtin[0], *builtin[2:]]
         r = await client.put(
             f"{BASE}/order", json={"keys": order}, headers=auth_headers(env["admin"])
         )
@@ -429,7 +425,11 @@ class TestTypeCategoryAuditLabels:
         assert r.status_code == 200, r.text
         assert r.json()["category"] == "Foo"
         (row,) = await _audit(db, "admin.metamodel.type.updated")
-        assert row.details["changes"]["category"] == {"old": "Application", "new": "Bar"}
+        # [FORK] The built-in layer's label is "Application Architecture".
+        assert row.details["changes"]["category"] == {
+            "old": "Application Architecture",
+            "new": "Bar",
+        }
 
     async def test_a_value_without_a_registry_row_is_logged_as_stored(self, client, db, env):
         await create_card_type(db, key="Application", category="Legacy Layer")

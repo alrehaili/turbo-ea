@@ -812,10 +812,10 @@ class TestFileUploadsEnabledSettings:
 
 class TestRegistrationSettings:
     async def test_get_default_registration(self, client, db, settings_env):
-        """Registration endpoint is public."""
+        """Registration endpoint is public, and [FORK] self-registration is off."""
         resp = await client.get("/api/v1/settings/registration")
         assert resp.status_code == 200
-        assert resp.json()["enabled"] is True
+        assert resp.json()["enabled"] is False
 
     async def test_admin_can_disable_registration(self, client, db, settings_env):
         admin = settings_env["admin"]

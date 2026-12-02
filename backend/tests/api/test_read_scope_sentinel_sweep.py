@@ -248,12 +248,24 @@ async def world(db, client):
         {"card_id": anchor["id"], "time_decision": "migrate", "successor_id": sentinel["id"]},
     ):
         await post(f"/api/v1/rationalization/assessments/{assessment['id']}/decisions", decision)
-    await post(
+    opportunity = await post(
         "/api/v1/improvement-opportunities",
         {
             "title": "Opportunity",
             "card_ids": [anchor["id"], sentinel["id"]],
             "journey_card_id": sentinel["id"],
+        },
+    )
+    # A benefit names the cards it affects: the sentinel is one of them.
+    benefit = await post(
+        "/api/v1/benefits",
+        {
+            "title": "Benefit",
+            "benefit_type": "non_financial",
+            "measurement": "qualitative",
+            "decision_kind": "opportunity",
+            "decision_id": opportunity["id"],
+            "affected": [anchor["id"], sentinel["id"]],
         },
     )
     await post(
@@ -342,6 +354,7 @@ async def world(db, client):
             "scenario_id": scenario["id"],
             "segment_id": segment["id"],
             "plateau_id": plateau["id"],
+            "benefit_id": benefit["id"],
             "model_id": str(rm.id),
             "item_id": str(rm_item.id),
             "kind": "adr",

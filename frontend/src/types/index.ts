@@ -3802,7 +3802,7 @@ export type RiskCategory =
   | "reputational"
   | "strategic";
 
-export type RiskSourceType = "manual" | "compliance" | "extension";
+export type RiskSourceType = "manual" | "compliance" | "resilience" | "extension";
 
 export type RiskLevel = "critical" | "high" | "medium" | "low";
 

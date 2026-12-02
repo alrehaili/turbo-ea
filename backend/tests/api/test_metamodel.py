@@ -2336,7 +2336,7 @@ class TestMetamodelAudit:
             "Audit Type",
         )
         assert created.details == {
-            "context": {"category": "Application", "has_hierarchy": False, "fields": 1}
+            "context": {"category": "Application Architecture", "has_hierarchy": False, "fields": 1}
         }
 
         assert updated.action == "admin.metamodel.type.updated"

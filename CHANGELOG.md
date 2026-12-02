@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - AI suggestions for improvement opportunities work again instead of failing every time.
 - When governance requires a comment to reject a card, the Reject dialogs on the card page and in the inventory now ask for one before sending.
 - The End of Life page names infrastructure types such as Server or Storage correctly in its type picker, instead of calling them all "Application".
+- Risks promoted from a resilience gap are shown with their source, Resilience gap, instead of Manual, and can be filtered by it.
 - The web portal form's catalogue/hub choice is now labelled "Portal layout", so it is no longer confused with the portal type.
 - The diagram editor's own right-click entries, such as Insert Existing Card, work again.
 - Labels that showed as raw text keys or in English only — bulk approval and rejection dialogs, governance chain settings, report segment and plateau filters, migration field mapping, loading messages and the reference-model dialogs — now show in English and Arabic.
