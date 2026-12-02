@@ -1,0 +1,35 @@
+# Turbo EA backend — systemd unit for a bare-metal install.
+# Install: sudo cp turbo-ea-backend.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now turbo-ea-backend
+[Unit]
+Description=Turbo EA backend (FastAPI / uvicorn)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=turboea
+Group=turboea
+WorkingDirectory=/opt/turbo-ea/src/backend
+EnvironmentFile=/etc/turbo-ea/turbo-ea.env
+# ONE worker on purpose: the scheduled jobs (retention, KPI snapshots,
+# recurring tasks…) run inside the app, so a second worker would run them twice.
+ExecStart=/opt/turbo-ea/src/backend/.venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 --port 8000 --log-level info \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=5
+# Start-up runs database migrations; give a large upgrade time to finish.
+TimeoutStartSec=600
+TimeoutStopSec=30
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+# Uploaded migration snapshots and workspace transfers are written here.
+ReadWritePaths=/opt/turbo-ea/src/backend/data
+
+[Install]
+WantedBy=multi-user.target
