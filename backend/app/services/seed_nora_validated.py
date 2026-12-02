@@ -13,6 +13,8 @@ Triggered by ``SEED_NORA=true``. Runs validation on completion.
 
 from __future__ import annotations
 
+from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1516,7 +1518,7 @@ async def seed_nora_validated(db: AsyncSession) -> dict:
     # is owned by seed_strategic_house_maturity, and Principles/ADRs are not
     # cards (they live in ea_principles / architecture_decisions). Card types
     # are hardcoded per group — the spec dicts intentionally omit "type".
-    all_specs = (
+    all_specs: list[tuple[str, dict[str, Any]]] = (
         [("GovService", s) for s in BENEFICIARY_SERVICES]
         + [("Channel", s) for s in BENEFICIARY_CHANNELS]
         + [("Persona", s) for s in BENEFICIARY_PERSONAS]

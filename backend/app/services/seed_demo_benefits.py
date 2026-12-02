@@ -22,6 +22,7 @@ Runs once per install (``seed_markers``), never inferred from the data.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -135,8 +136,8 @@ async def seed_benefits_demo_data(db: AsyncSession) -> dict:
         *,
         description: str,
         status: str = "planned",
-        initiatives_: list[tuple[Card, str]] = (),
-        affected: list[Card] = (),
+        initiatives_: Sequence[tuple[Card, str]] = (),
+        affected: Sequence[Card] = (),
         decision: tuple[str, uuid.UUID] | None = None,
         kpi: Card | None = None,
         basis: dict | None = None,
@@ -228,7 +229,7 @@ async def seed_benefits_demo_data(db: AsyncSession) -> dict:
         *,
         reported_days: int,
         evidence: str,
-        allocations: list[tuple[Card, str, float, str]] = (),
+        allocations: Sequence[tuple[Card, str, float, str]] = (),
         reason: str | None = None,
     ) -> BenefitActual:
         a = BenefitActual(

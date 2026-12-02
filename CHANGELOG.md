@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Asking for a review no longer sends you a "Review requested" notification or email when you also hold the approving role.
 - The card detail's successor field no longer crashes when a card moves into or out of the target state.
 - The NORA demo data links beneficiary personas to their journeys through the NORA persona–journey relation.
+- AI suggestions for improvement opportunities work again instead of failing every time.
 - Labels that showed as raw text keys or in English only — bulk approval and rejection dialogs, governance chain settings, report segment and plateau filters, migration field mapping, loading messages and the reference-model dialogs — now show in English and Arabic.
 
 ## [2.53.2] - 2026-11-19

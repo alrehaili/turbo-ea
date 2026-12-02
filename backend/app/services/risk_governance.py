@@ -102,8 +102,8 @@ async def describe(
                 f"/ea-delivery/adr/{a.id}/preview",
             )
     if by_kind.get(LINK_ARB):
-        rows = await db.execute(select(ArbReview).where(ArbReview.id.in_(by_kind[LINK_ARB])))
-        for r in rows.scalars().all():
+        arb_rows = await db.execute(select(ArbReview).where(ArbReview.id.in_(by_kind[LINK_ARB])))
+        for r in arb_rows.scalars().all():
             out[(LINK_ARB, r.id)] = RecordInfo(
                 LINK_ARB,
                 r.id,

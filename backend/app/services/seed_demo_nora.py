@@ -1155,7 +1155,7 @@ async def reset_nora_demo_data(db: AsyncSession) -> dict:
 
     # 1. Draft SoAW — no FK dependencies from cards.
     result = await db.execute(delete(SoAW).where(SoAW.name == _NORA_SOAW_NAME))
-    counts["documents"] = result.rowcount or 0
+    counts["documents"] = result.rowcount or 0  # type: ignore[attr-defined]
 
     # 2. Improvement opportunity — junction rows (improvement_opportunity_card)
     #    cascade on opportunity delete AND on card delete, so we can delete the
@@ -1166,7 +1166,7 @@ async def reset_nora_demo_data(db: AsyncSession) -> dict:
             ImprovementOpportunity.title == _NORA_OPPORTUNITY_TITLE
         )
     )
-    counts["opportunities"] = result.rowcount or 0
+    counts["opportunities"] = result.rowcount or 0  # type: ignore[attr-defined]
 
     # 3. Cards — relations cascade on card delete (FK ondelete=CASCADE), and
     #    improvement_opportunity_card is already gone. We match on
@@ -1176,7 +1176,7 @@ async def reset_nora_demo_data(db: AsyncSession) -> dict:
     demo_keys = [(spec["name"], spec["type"]) for spec in DEMO_CARDS]
     if demo_keys:
         result = await db.execute(delete(Card).where(tuple_(Card.name, Card.type).in_(demo_keys)))
-        counts["cards"] = result.rowcount or 0
+        counts["cards"] = result.rowcount or 0  # type: ignore[attr-defined]
 
     # 4. Program-tracker deliverables — reset any that seed_nora advanced back
     #    to "notStarted" and clear evidence, but only for the specific keys the
@@ -1197,7 +1197,7 @@ async def reset_nora_demo_data(db: AsyncSession) -> dict:
             )
             .values(status="notStarted", evidence=[])
         )
-        counts["program_updates"] = result.rowcount or 0
+        counts["program_updates"] = result.rowcount or 0  # type: ignore[attr-defined]
 
     # 5. Demo vision/mission — cleared only while still carrying the demo
     #    text (an admin's real strategy statement is never touched).

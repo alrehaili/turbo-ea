@@ -203,7 +203,7 @@ async def seed_nora_governance(db: AsyncSession) -> dict:
             last_actor = None
             action = None
         card.approval_status = status
-        if action is not None:
+        if action is not None and last_actor is not None:
             await event_bus.publish(
                 f"card.approval_status.{action}",
                 {"id": str(card.id), "approval_status": status},

@@ -30,7 +30,7 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal, overload
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -143,6 +143,14 @@ def _amount(value: Any, code: str, *, positive: bool = False) -> float | None:
     if number < 0 or (positive and number <= 0):
         raise LifecycleError(422, code, "Amounts must be positive")
     return number
+
+
+@overload
+def _fiscal_year(value: Any, *, required: Literal[True], code: str = ...) -> int: ...
+
+
+@overload
+def _fiscal_year(value: Any, *, required: bool, code: str = ...) -> int | None: ...
 
 
 def _fiscal_year(value: Any, *, required: bool, code: str = "invalid_fiscal_year") -> int | None:
@@ -332,7 +340,7 @@ async def check_decision(db: AsyncSession, kind: str | None, decision_id: Any) -
         DECISION_RATIONALIZATION: AssessmentDecision,
         DECISION_OPPORTUNITY: ImprovementOpportunity,
     }[kind]
-    row = await db.get(model, did)
+    row: Any = await db.get(model, did)
     approved = row is not None and (
         (kind == DECISION_ADR and row.status == "signed")
         or (kind == DECISION_ARB and row.status == "approved")

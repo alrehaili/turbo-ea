@@ -124,7 +124,7 @@ def _date(value: Any) -> str | None:
     if value is None or value == "":
         return None
     if hasattr(value, "strftime"):
-        return value.strftime("%Y-%m-%d")
+        return str(value.strftime("%Y-%m-%d"))
     s = str(value).strip()
     m = _DATE_YMD.match(s)
     if m:

@@ -233,7 +233,7 @@ class NoraTemplateExporter:
             return "نعم" if v is True else ("لا" if v is False else "")
         if kind == "option":
             rev = _reverse_option(rule[2])
-            return rev.get(attrs.get(rule[1]), "")
+            return rev.get(attrs.get(rule[1]) or "", "")
         if kind == "multi_option":
             rev = _reverse_option(rule[2])
             vals = attrs.get(rule[1]) or []

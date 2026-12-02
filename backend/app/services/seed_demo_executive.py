@@ -336,19 +336,19 @@ async def seed_executive_demo_data(db: AsyncSession) -> dict:
     ):
         card = await kpi_card(name, attrs)
         ratify(card)
-        measure(current, value, card=card, unit=attrs["unit"])
+        measure(current, value, card=card, unit=str(attrs["unit"]))
         measure(
             previous,
             value * 0.95 if attrs["direction"] == "higherIsBetter" else value * 1.1,
             card=card,
-            unit=attrs["unit"],
+            unit=str(attrs["unit"]),
         )
         # The closed previous fiscal year, verified (benefit outcomes, I-72).
         measure(
             last_year,
             value * 0.9 if attrs["direction"] == "higherIsBetter" else value * 1.2,
             card=card,
-            unit=attrs["unit"],
+            unit=str(attrs["unit"]),
         )
         strategic_kpis.append(card)
     # One KPI left with an unratified target, to show the state.

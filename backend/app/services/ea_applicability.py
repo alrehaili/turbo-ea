@@ -150,7 +150,8 @@ async def subject_reviews(
     )
     out: dict[uuid.UUID, list[ArbReview]] = {}
     for r in rows.scalars().all():
-        out.setdefault(r.subject_card_id, []).append(r)
+        if r.subject_card_id is not None:
+            out.setdefault(r.subject_card_id, []).append(r)
     return out
 
 

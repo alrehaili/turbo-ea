@@ -58,7 +58,10 @@ from app.services.permission_service import PermissionService
 
 router = APIRouter(prefix="/benefits", tags=["Benefits"])
 
-EVIDENCE_MODELS = {"document": Document, "attachment": FileAttachment}
+EVIDENCE_MODELS: dict[str, type[Document] | type[FileAttachment]] = {
+    "document": Document,
+    "attachment": FileAttachment,
+}
 
 
 # ── Schemas ─────────────────────────────────────────────────────────────
@@ -226,11 +229,11 @@ async def _evidence(
     """Evidence on a card the reader cannot see is shown as restricted."""
     out = []
     for ref in refs or []:
-        model = EVIDENCE_MODELS.get(ref.get("kind"))
+        model = EVIDENCE_MODELS.get(ref.get("kind") or "")
         if model is None:
             out.append(ref)
             continue
-        row = await db.get(model, uuid.UUID(ref["id"]))
+        row: Document | FileAttachment | None = await db.get(model, uuid.UUID(ref["id"]))
         if row is not None and row.card_id in readable:
             out.append({**ref, "card_id": str(row.card_id)})
         elif row is None:

@@ -358,7 +358,10 @@ async def build_initiative_rollup(
     ppm_map = await build_ppm_map(db, ids, start_month=await get_fiscal_year_start(db))
     return PpmRollupOut(
         descendant_count=len(ids),
-        **figures,
+        capex_planned=figures["capex_planned"],
+        capex_actual=figures["capex_actual"],
+        opex_planned=figures["opex_planned"],
+        opex_actual=figures["opex_actual"],
         total_planned=figures["capex_planned"] + figures["opex_planned"],
         total_actual=figures["capex_actual"] + figures["opex_actual"],
         start_date=start,

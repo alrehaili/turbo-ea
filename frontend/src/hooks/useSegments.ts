@@ -59,9 +59,3 @@ export function useSegments() {
 
   return { segments: segments || [], isLoading, error };
 }
-
-/** Invalidate the segments cache (for when segments are created/updated/deleted). */
-export function invalidateSegments() {
-  _cache = null;
-  _inflight = null;
-}

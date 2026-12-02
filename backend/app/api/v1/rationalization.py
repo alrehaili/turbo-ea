@@ -9,6 +9,7 @@ applications. See ``app.models.rationalization`` for the data model.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -117,15 +118,15 @@ def _decision_dict(
 
 
 async def _card_brief_map(
-    db: AsyncSession, ids: set[uuid.UUID], read_scope: CardReadScope
+    db: AsyncSession, ids: Iterable[uuid.UUID | None], read_scope: CardReadScope
 ) -> dict[uuid.UUID, dict]:
     """Briefs of the readable cards among ``ids``; a hidden card is simply absent."""
-    ids = {i for i in ids if i}
-    if not ids:
+    known = {i for i in ids if i}
+    if not known:
         return {}
     res = await db.execute(
         select(Card.id, Card.name, Card.type).where(
-            Card.id.in_(ids), *read_scope.where(Card, mode="module")
+            Card.id.in_(known), *read_scope.where(Card, mode="module")
         )
     )
     return {row[0]: {"id": str(row[0]), "name": row[1], "type": row[2]} for row in res.all()}
@@ -254,7 +255,7 @@ async def get_assessment(
     show_costs = await PermissionService.has_app_permission(db, user, "costs.view")
     cost_ok = await _cost_ok(db, user, decisions)
 
-    ref_ids: set[uuid.UUID] = set()
+    ref_ids: set[uuid.UUID | None] = set()
     for d in decisions:
         ref_ids.update({d.card_id, d.successor_id, d.initiative_id})
     names = await _card_brief_map(db, ref_ids, read_scope)
@@ -414,7 +415,7 @@ async def list_decisions_for_card(
     # Resolve successor + initiative card briefs in one query so the
     # payload is self-contained and the card-detail page needs no follow-up
     # lookups.
-    ref_ids: set[uuid.UUID] = set()
+    ref_ids: set[uuid.UUID | None] = set()
     for decision, _ in rows:
         if decision.successor_id:
             ref_ids.add(decision.successor_id)

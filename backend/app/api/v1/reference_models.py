@@ -433,10 +433,10 @@ async def item_mapped_cards(
     for card in all_cards.values():
         code = (card.attributes or {}).get(code_field)
         code = code.strip() if isinstance(code, str) and code.strip() else None
-        m = explicit_by_card.get(card.id)
-        if (code and code in scope_codes) or m is not None:
+        mapping = explicit_by_card.get(card.id)
+        if (code and code in scope_codes) or mapping is not None:
             seen.add(card.id)
-            _emit(card, code, m)
+            _emit(card, code, mapping)
         if len(result) >= 500:
             break
     # Explicit mappings whose card isn't of the domain type still surface.
@@ -817,7 +817,7 @@ async def unmapped_inventory(
             *(await CardReadScope.load(db, user)).where(Card, mode="module"),
         )
     )
-    cards = []
+    cards: list[dict] = []
     for card in rows.scalars().all():
         if card.id in mapped_card_ids:
             continue

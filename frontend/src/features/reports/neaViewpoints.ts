@@ -1085,16 +1085,6 @@ export const NEA_VIEWPOINTS: NeaViewpoint[] = [
   },
 ];
 
-export const NEA_DOMAIN_ORDER: NeaDomain[] = [
-  "strategic",
-  "business",
-  "beneficiaryExperience",
-  "data",
-  "applications",
-  "technology",
-  "security",
-];
-
 /**
  * Launch gate (permission + module) for a viewpoint. An explicit
  * ``permission`` / ``module`` on the entry always wins; otherwise the gate is

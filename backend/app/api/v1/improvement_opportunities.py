@@ -9,6 +9,7 @@ permissions (grc.view / grc.manage).
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -84,17 +85,17 @@ def _validate(domain=None, source=None, priority=None, status=None, feasibility=
 
 
 async def _card_briefs(
-    db: AsyncSession, ids: set[uuid.UUID], read_scope: CardReadScope
+    db: AsyncSession, ids: Iterable[uuid.UUID | None], read_scope: CardReadScope
 ) -> dict[uuid.UUID, dict]:
     """Briefs of the readable cards among ``ids``. An opportunity stays meaningful
     without a hidden linked card, so that card is redacted — absent here, and
     absent from ``_opp_dict`` — rather than the opportunity omitted (D-30)."""
-    ids = {i for i in ids if i}
-    if not ids:
+    known = {i for i in ids if i}
+    if not known:
         return {}
     rows = await db.execute(
         select(Card.id, Card.name, Card.type).where(
-            Card.id.in_(ids), *read_scope.where(Card, mode="module")
+            Card.id.in_(known), *read_scope.where(Card, mode="module")
         )
     )
     return {r[0]: {"id": str(r[0]), "name": r[1], "type": r[2]} for r in rows.all()}
@@ -330,13 +331,16 @@ async def update_opportunity(
 
     if card_ids is not None:
         existing = (
-            await db.execute(
-                select(ImprovementOpportunityCard).where(
-                    ImprovementOpportunityCard.opportunity_id == o.id
+            (
+                await db.execute(
+                    select(ImprovementOpportunityCard).where(
+                        ImprovementOpportunityCard.opportunity_id == o.id
+                    )
                 )
             )
-        ).scalars()
-        existing = list(existing)
+            .scalars()
+            .all()
+        )
         # The client only saw the readable links: keep the hidden ones (D-30).
         card_ids = list(card_ids) + sorted(
             await read_scope.hidden_card_ids(

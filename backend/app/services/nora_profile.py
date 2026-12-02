@@ -8672,14 +8672,14 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
             continue
         subtypes = list(ct.subtypes or [])
         existing_sub_keys = {s.get("key") for s in subtypes}
-        added = False
+        subtype_added = False
         for sub in subtype_defs:
             if sub["key"] in existing_sub_keys:
                 continue
             subtypes.append(deepcopy(sub))
             summary.setdefault("subtypes_added", []).append(f"{type_key}.{sub['key']}")
-            added = True
-        if added:
+            subtype_added = True
+        if subtype_added:
             ct.subtypes = subtypes
 
     # ── Pass 4i (profile v18): B1's labels on the built-in Beneficiary and
@@ -8797,10 +8797,10 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
             await db.execute(select(CardType).where(CardType.key == "GovService"))
         ).scalar_one_or_none()
         if gov_ct is not None and gov_ct.built_in:
-            target = plan_gov_service_move(gov_ct.category)
-            if target is not None:
-                gov_ct.category, gov_ct.sort_order = target
-                summary.setdefault("categories_moved", []).append(f"GovService → {target[0]}")
+            move = plan_gov_service_move(gov_ct.category)
+            if move is not None:
+                gov_ct.category, gov_ct.sort_order = move
+                summary.setdefault("categories_moved", []).append(f"GovService → {move[0]}")
         layout_general[GOV_SERVICE_BUSINESS_MARKER] = True
     layout_row.general_settings = layout_general
 

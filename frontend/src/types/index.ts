@@ -1,5 +1,3 @@
-export type DashboardTabKey = "overview" | "executive" | "workspace" | "admin";
-
 /** Section status on `GET /reports/executive`: never render a zero for "unknown". */
 export type ExecutiveSectionStatus = "ok" | "disabled" | "restricted" | "not_available";
 
@@ -4403,15 +4401,6 @@ export interface MaturityOverview {
 }
 
 // --- NORA Plateaus & Segments (WP5.4) ---
-export interface NoraPlateau {
-  id: string;
-  name: string;
-  description?: string;
-  target_date?: string | null;
-  sort_order: number;
-  built_in: boolean;
-}
-
 export interface NoraSegment {
   id: string;
   name: string;
@@ -4654,23 +4643,6 @@ export interface ReferenceModelMappedCard {
   mapping_status: ReferenceModelMappingStatus | null;
   rationale: string | null;
   confidence: number | null;
-}
-
-export interface ReferenceModelMapping {
-  id: string;
-  model_id: string;
-  item_id: string;
-  card_id: string;
-  mapping_type: ReferenceModelMappingType;
-  mapping_status: ReferenceModelMappingStatus;
-  rationale: string | null;
-  confidence: number | null;
-  reviewed_at: string | null;
-  reviewed_by: string | null;
-  reviewed_by_display_name?: string | null;
-  created_by: string | null;
-  created_at: string | null;
-  card?: { id: string; name: string; type: string; subtype: string | null } | null;
 }
 
 /**

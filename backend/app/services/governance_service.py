@@ -64,7 +64,8 @@ async def get_governance_chain(db: AsyncSession, card_type: str) -> list[str]:
         chain = [str(r) for r in chain if r]
         if chain:
             return chain
-    return config["chain"]
+    default_chain: list[str] = config["chain"]
+    return default_chain
 
 
 async def get_steps(db: AsyncSession, card_id: uuid.UUID) -> list[ApprovalStep]:

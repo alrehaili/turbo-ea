@@ -17,6 +17,7 @@ settings. Objectives attach to pillars via the relObjectiveToPillar relation
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,7 +45,7 @@ MISSION_TEXT = (
 )
 
 # LEVEL 1: Strategic Pillars (the "columns" of the house — no parent)
-STRATEGIC_PILLARS_EXTENDED = [
+STRATEGIC_PILLARS_EXTENDED: list[dict[str, Any]] = [
     {
         "ref": "pil_digital_innovation",
         "type": "Pillar",
@@ -120,7 +121,7 @@ STRATEGIC_PILLARS_EXTENDED = [
 ]
 
 # LEVEL 2: Strategic Objectives (3-5 per pillar, linked to pillar parent)
-STRATEGIC_OBJECTIVES_BY_PILLAR = {
+STRATEGIC_OBJECTIVES_BY_PILLAR: dict[str, list[dict[str, Any]]] = {
     "pil_digital_innovation": [
         {
             "ref": "obj_cloud_migration",
@@ -340,7 +341,7 @@ STRATEGIC_OBJECTIVES_BY_PILLAR = {
 }
 
 # LEVEL 3: Strategic Initiatives (Programs) - linked to objectives
-STRATEGIC_INITIATIVES = [
+STRATEGIC_INITIATIVES: list[dict[str, Any]] = [
     {
         "ref": "init_cloud_migration",
         "type": "Initiative",
@@ -448,7 +449,7 @@ MATURITY_TRAJECTORY = {
 }
 
 # Assessment runs over 12 months (showing improvement trajectory)
-MATURITY_ASSESSMENTS = [
+MATURITY_ASSESSMENTS: list[dict[str, Any]] = [
     {
         "ref": "assess_baseline_q1",
         "title": "Q1 2024 Baseline Assessment",

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -1600,7 +1601,7 @@ async def seed_extras_demo_data(db: AsyncSession) -> dict:
             (await db.execute(select(EAPrinciple).order_by(EAPrinciple.sort_order))).scalars().all()
         )
 
-        standards_data = [
+        standards_data: list[dict[str, Any]] = [
             {
                 "title": "Approved Relational Database",
                 "description": "PostgreSQL is the standard relational database for new applications.",

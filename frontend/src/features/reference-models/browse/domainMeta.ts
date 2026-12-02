@@ -46,14 +46,3 @@ export function isRmDomain(value: string | undefined): value is ReferenceModelDo
  * Mirrors the reference-image poster: each top-level column gets its own hue,
  * cycling if a model has more columns than colours.
  */
-export const RM_MAP_PALETTE = [
-  "#4f7a3a", // green
-  "#2f6f6a", // teal
-  "#2f5c8f", // blue
-  "#3f6f7a", // steel
-  "#6a4a8f", // purple
-  "#a8792f", // gold
-  "#8f3f5c", // magenta
-  "#3a5a7a", // slate
-] as const;
-
