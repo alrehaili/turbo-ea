@@ -76,7 +76,7 @@ async def _day(db: AsyncSession, snapshot_date: date) -> DailySnapshot | None:
             KpiMeasurement.period_start == snapshot_date,
         )
     )
-    found = {key[len(PREFIX) :]: value for key, value in rows.all()}
+    found = {key[len(PREFIX) :]: value for key, value in rows.all() if key is not None}
     if not found:
         return None
     values: dict[str, Any] = {

@@ -3140,7 +3140,7 @@
   "metamodel.standards.loadError": "فشل تحميل المعايير",
   "metamodel.standards.saveError": "فشل حفظ المعيار",
   "metamodel.standards.deleteError": "فشل حذف المعيار",
-  "webPortals.kind": "نوع البوابة",
+  "webPortals.kind": "تخطيط البوابة",
   "webPortals.kindHelper": "الكتالوج = مستكشف مُصفّى لنوع بطاقة واحد. المحور = صفحة بطاقات تربط بعروض أخرى.",
   "webPortals.kindCatalogue": "كتالوج (نوع بطاقة واحد)",
   "webPortals.kindHub": "محور (صفحة بطاقات)",

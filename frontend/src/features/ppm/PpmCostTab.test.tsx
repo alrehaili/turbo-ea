@@ -1004,7 +1004,8 @@ describe("costs the caller may not see (S-08)", () => {
     );
     // Rows still list the non-financial facts (fiscal year, description).
     expect(await screen.findByText("FY 2025")).toBeInTheDocument();
-    expect(screen.getByText("Servers")).toBeInTheDocument();
+    // (The undated "Servers" line sits in a collapsed group.)
+    expect(screen.getByText(/^Licences/)).toBeInTheDocument();
     const restricted = screen.getAllByTestId("restricted-amount");
     // 3 summary figures + capex/opex pairs + 2 budget rows + 2 cost rows.
     expect(restricted.length).toBeGreaterThanOrEqual(7);

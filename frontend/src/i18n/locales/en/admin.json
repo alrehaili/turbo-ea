@@ -2963,7 +2963,7 @@
   "metamodel.standards.loadError": "Failed to load standards",
   "metamodel.standards.saveError": "Failed to save standard",
   "metamodel.standards.deleteError": "Failed to delete standard",
-  "webPortals.kind": "Portal type",
+  "webPortals.kind": "Portal layout",
   "webPortals.kindHelper": "Catalogue = a filtered explorer for one card type. Hub = a landing page of tiles linking to other views.",
   "webPortals.kindCatalogue": "Catalogue (single card type)",
   "webPortals.kindHub": "Hub (tile landing page)",

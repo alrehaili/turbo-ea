@@ -591,7 +591,6 @@ export default function TransformationRoadmap() {
             variant="outlined"
             value={msDate}
             onChange={(e) => setMsDate(e.target.value)}
-            InputLabelProps={{ shrink: true }}
           />
         </DialogContent>
         <DialogActions>

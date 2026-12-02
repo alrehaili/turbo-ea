@@ -51,6 +51,8 @@ vi.mock("@/features/cards/sections", () => {
     LifecycleSection: saver("lifecycle"),
     AttributeSection: saver("attributes"),
     TagsSection: caller("tags", "onUpdate"),
+    PortfolioDecisionsSection: () => null,
+    KpiPerformanceSection: () => null,
     HierarchySection: caller("hierarchy", "onUpdate"),
     RelationsSection: caller("relations", "onCardUpdate"),
     StakeholdersTab: caller("stakeholders", "onRefresh"),

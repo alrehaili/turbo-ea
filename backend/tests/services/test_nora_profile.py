@@ -666,10 +666,9 @@ class TestApplyNoraProfile:
         assert "GovService" in summary["card_types_created"]
         # Superset: WP4.1/4.2 create further relation types (DataExchange, KPI)
         # in the same apply when their endpoints exist.
+        # Service -> Process / Application and Organization -> Service are core
+        # seed relation types (seed.py), so the profile does not create them.
         assert set(summary["relation_types_created"]) >= {
-            "relGovServiceToProcess",
-            "relGovServiceToApp",
-            "relOrgToGovService",
             "relGovServiceToBC",
             "relGovServiceToDO",
         }
@@ -714,19 +713,19 @@ class TestApplyNoraProfile:
 
     async def test_relation_pair_conflict_is_skipped(self, db):
         """An admin-modelled (source, target) pair is never given a second relation type."""
-        await create_card_type(db, key="Application", fields_schema=[], built_in=True)
+        await create_card_type(db, key="BusinessCapability", fields_schema=[], built_in=True)
         await create_relation_type(
             db,
             key="myCustomServiceRel",
             label="serves",
             source_type_key="GovService",
-            target_type_key="Application",
+            target_type_key="BusinessCapability",
         )
 
         summary = await apply_nora_profile(db)
 
-        assert "relGovServiceToApp" in summary["relation_types_skipped"]
-        assert "relGovServiceToApp" not in summary["relation_types_created"]
+        assert "relGovServiceToBC" in summary["relation_types_skipped"]
+        assert "relGovServiceToBC" not in summary["relation_types_created"]
 
     async def test_existing_govservice_type_is_preserved(self, db):
         custom = await create_card_type(
@@ -1168,7 +1167,6 @@ class TestProfileV4GfsaMetamodel:
         rel_keys = {r for (r,) in (await db.execute(select(RelationType.key))).all()}
         assert {
             "relPersonaToGovService",
-            "relPersonaToJourney",
             "relJourneyToGovService",
             "relJourneyToChannel",
             "relPolicyToBC",

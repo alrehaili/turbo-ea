@@ -414,6 +414,9 @@ async def get_bootstrap(db: AsyncSession = Depends(get_db)):
         "login_help_link": (general.get("loginHelpLink") or "").strip(),
         "framework_profile": general.get("frameworkProfile", "togaf"),
         "governance_mode": bool(general.get("governanceMode", False)),
+        # Read by the approval badge's Reject dialog on card detail and the
+        # inventory's bulk reject, so a required comment is asked for up front.
+        "require_rejection_comment": bool(general.get("requireRejectionComment", False)),
         # email_configured is method-aware; smtp_configured kept as an alias for
         # frontend backward compatibility.
         "email_configured": email_configured,

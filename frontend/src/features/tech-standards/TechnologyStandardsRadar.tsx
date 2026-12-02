@@ -641,7 +641,6 @@ export default function TechnologyStandardsRadar() {
               label={t("techStandards.reviewDate")}
               value={form.review_date}
               onChange={(e) => setForm({ ...form, review_date: e.target.value })}
-              InputLabelProps={{ shrink: true }}
               sx={{ flex: 1 }}
             />
             <TextField

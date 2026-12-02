@@ -114,12 +114,12 @@ async def describe(
                 f"/arb?review={r.id}",
             )
     if by_kind.get(LINK_EXCEPTION):
-        rows = await db.execute(
+        exc_rows = await db.execute(
             select(StandardException, TechStandard.name)
             .join(TechStandard, TechStandard.id == StandardException.standard_id)
             .where(StandardException.id.in_(by_kind[LINK_EXCEPTION]))
         )
-        for e, name in rows.all():
+        for e, name in exc_rows.all():
             out[(LINK_EXCEPTION, e.id)] = RecordInfo(
                 LINK_EXCEPTION,
                 e.id,

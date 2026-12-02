@@ -1762,11 +1762,10 @@ export default function InventoryPage() {
   useEffect(() => {
     const fetchGovernanceConfig = async () => {
       try {
-        const response = await api.get<{
-          general_settings?: { requireRejectionComment?: boolean };
-        }>("/settings/bootstrap");
-        const config = response.general_settings || {};
-        setRequireRejectionComment(config.requireRejectionComment ?? false);
+        const response = await api.get<{ require_rejection_comment?: boolean }>(
+          "/settings/bootstrap",
+        );
+        setRequireRejectionComment(response.require_rejection_comment ?? false);
       } catch (e) {
         console.error("Failed to load governance config:", e);
       }

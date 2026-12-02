@@ -521,10 +521,16 @@ describe("CardDetail — approval", () => {
   async function pickApproval(user: ReturnType<typeof renderPage>["user"], action: RegExp) {
     await user.click(await screen.findByText("Draft"));
     await user.click(await screen.findByRole("menuitem", { name: action }));
+    // Rejecting asks for an optional comment first.
+    if (action.test("Reject")) await user.click(await screen.findByRole("button", { name: /^confirm$/i }));
   }
 
   it("approves, rejects and resets, reflecting each status", async () => {
-    mockApi.on("post", /^\/cards\/c1\/approval-status/, {});
+    // The server answers with the status the card landed on.
+    const landsOn: Record<string, string> = { approve: "APPROVED", reject: "REJECTED", reset: "DRAFT" };
+    mockApi.on("post", /^\/cards\/c1\/approval-status/, (path: string) => ({
+      approval_status: landsOn[new URLSearchParams(path.split("?")[1]).get("action") ?? ""],
+    }));
     const { user } = renderPage();
 
     await pickApproval(user, /Approve/);
@@ -533,6 +539,7 @@ describe("CardDetail — approval", () => {
 
     await user.click(screen.getByText("Approved"));
     await user.click(await screen.findByRole("menuitem", { name: /Reject/ }));
+    await user.click(await screen.findByRole("button", { name: /^confirm$/i }));
     expect(await screen.findByText("Rejected")).toBeInTheDocument();
 
     await user.click(screen.getByText("Rejected"));
@@ -567,7 +574,7 @@ describe("CardDetail — approval", () => {
     mockApi.on("post", /^\/cards\/c1\/approval-status/, () => {
       calls += 1;
       if (calls === 1) throw new ApiError("You may not approve this card", 403, "forbidden");
-      return {};
+      return { approval_status: "APPROVED" };
     });
     const { user } = renderPage();
 
@@ -579,6 +586,24 @@ describe("CardDetail — approval", () => {
     await pickApproval(user, /Approve/);
     expect(await screen.findByText("Approved")).toBeInTheDocument();
     expect(screen.queryByText("You may not approve this card")).not.toBeInTheDocument();
+  });
+
+  it("asks for a rejection comment when the governance rule requires one", async () => {
+    mockApi.on("get", "/settings/bootstrap", { require_rejection_comment: true });
+    mockApi.on("post", /^\/cards\/c1\/approval-status/, { approval_status: "REJECTED" });
+    const { user } = renderPage();
+
+    await user.click(await screen.findByText("Draft"));
+    await user.click(await screen.findByRole("menuitem", { name: /Reject/ }));
+    const confirm = await screen.findByRole("button", { name: /^confirm$/i });
+    await waitFor(() => expect(confirm).toBeDisabled());
+    await user.type(screen.getByRole("textbox"), "Out of scope");
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    expect(await screen.findByText("Rejected")).toBeInTheDocument();
+    expect(mockApi.callsOf("post")[0].path).toBe(
+      "/cards/c1/approval-status?action=reject&comment=Out+of+scope",
+    );
   });
 
   it("dismisses a failed transition's error", async () => {

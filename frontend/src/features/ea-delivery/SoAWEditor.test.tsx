@@ -963,6 +963,7 @@ describe("SoAWEditor — in review", () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(mockApi.callsOf("patch", "/soaw/s1")).toHaveLength(1));
     expect(Object.keys(lastBody("patch", "/soaw/s1")).sort()).toEqual([
+      "doc_type",
       "document_info",
       "initiative_id",
       "name",

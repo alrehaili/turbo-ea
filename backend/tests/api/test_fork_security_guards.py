@@ -113,6 +113,23 @@ async def test_governance_change_is_audited_with_flat_values(client, db, env):
     assert changes["type_governance_chains"]["new"] == ["Application: admin > viewer"]
 
 
+async def test_bootstrap_carries_the_rejection_comment_rule(client, db, env):
+    """Card detail and the inventory read the rule from bootstrap to ask for a
+    comment before a reject is sent; it was never in the payload, so the
+    dialogs never asked."""
+    before = await client.get(f"{API}/settings/bootstrap")
+    assert before.json()["require_rejection_comment"] is False
+
+    resp = await client.patch(
+        f"{API}/settings/governance",
+        json={"require_rejection_comment": True},
+        headers=env["h"],
+    )
+    assert resp.status_code == 200
+    after = await client.get(f"{API}/settings/bootstrap")
+    assert after.json()["require_rejection_comment"] is True
+
+
 async def test_governance_rejects_an_empty_chain_without_recording(client, db, env):
     resp = await client.patch(f"{API}/settings/governance", json={"chain": [" "]}, headers=env["h"])
     assert resp.status_code == 400
@@ -148,14 +165,16 @@ async def test_standard_lifecycle_is_audited(client, db, env):
     deleted = await client.delete(f"{API}/metamodel/standards/{sid}", headers=env["h"])
     assert deleted.status_code == 204
 
+    # `_rows` rolls back first, which expires what an earlier call returned,
+    # so each set of rows is read before the next query.
     created_rows = await _rows(db, "admin.metamodel.standard.created")
-    updated_rows = await _rows(db, "admin.metamodel.standard.updated")
-    deleted_rows = await _rows(db, "admin.metamodel.standard.deleted")
     assert [r.target_label for r in created_rows] == ["Use TLS 1.3"]
+    updated_rows = await _rows(db, "admin.metamodel.standard.updated")
     assert updated_rows[0].details["changes"]["title"] == {
         "old": "Use TLS 1.3",
         "new": "Use TLS 1.3+",
     }
+    deleted_rows = await _rows(db, "admin.metamodel.standard.deleted")
     assert [r.target_id for r in deleted_rows] == [sid]
     assert (await db.execute(select(Standard))).scalars().all() == []
 

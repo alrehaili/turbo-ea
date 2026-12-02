@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 const apiMock = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
 vi.mock("@/api/client", () => ({ api: apiMock, isAbortError: () => false }));
 
-const enabledLocalesMock = vi.hoisted(() => ({ value: ["en", "de"] as string[] }));
+const enabledLocalesMock = vi.hoisted(() => ({ value: ["en", "ar"] as string[] }));
 vi.mock("@/hooks/useEnabledLocales", () => ({
   useEnabledLocales: () => ({ enabledLocales: enabledLocalesMock.value }),
 }));
@@ -33,7 +33,7 @@ const tabNames = () => screen.queryAllByRole("tab").map((tab) => tab.textContent
 
 beforeEach(() => {
   vi.clearAllMocks();
-  enabledLocalesMock.value = ["en", "de"];
+  enabledLocalesMock.value = ["en", "ar"];
   apiMock.get.mockResolvedValue({ phases: STORED });
 });
 
@@ -53,7 +53,7 @@ describe("LifecyclePhaseHelpPanel", () => {
   it("saves edits in two languages and pushes the stored result to every card", async () => {
     const stored = {
       active: { en: "In production use." },
-      phaseOut: { en: "Being replaced.", de: "Wird abgelöst." },
+      phaseOut: { en: "Being replaced.", ar: "Wird abgelöst." },
     };
     apiMock.patch.mockResolvedValue({ phases: stored });
     const user = userEvent.setup();
@@ -61,7 +61,7 @@ describe("LifecyclePhaseHelpPanel", () => {
     await screen.findByDisplayValue("In production use.");
 
     await user.type(screen.getByLabelText("Help for Phase Out"), "Being replaced.");
-    await user.click(screen.getByRole("tab", { name: "Deutsch" }));
+    await user.click(screen.getByRole("tab", { name: "العربية" }));
     // The German field shows the English text only as a hint.
     const outDe = screen.getByLabelText("Help for Phase Out");
     expect(outDe).toHaveValue("");
@@ -73,7 +73,7 @@ describe("LifecyclePhaseHelpPanel", () => {
     expect(apiMock.patch).toHaveBeenCalledWith("/settings/lifecycle-phase-help", {
       phases: {
         active: { en: "In production use." },
-        phaseOut: { en: "Being replaced.", de: "Wird abgelöst." },
+        phaseOut: { en: "Being replaced.", ar: "Wird abgelöst." },
       },
     });
     expect(invalidateMock).toHaveBeenCalledWith(stored);
@@ -103,27 +103,28 @@ describe("LifecyclePhaseHelpPanel", () => {
   });
 
   it("offers English first, then only the enabled languages", async () => {
-    enabledLocalesMock.value = ["fr", "de"];
+    enabledLocalesMock.value = ["ar"];
     render(<LifecyclePhaseHelpPanel />);
     await screen.findByDisplayValue("In production use.");
     // English is always offered (even when not listed) and listed once.
-    expect(tabNames()).toEqual(["English", "Deutsch", "Français"]);
+    expect(tabNames()).toEqual(["English", "العربية"]);
   });
 
   it("lists English once when it is among the enabled languages", async () => {
-    enabledLocalesMock.value = ["en", "de"];
+    enabledLocalesMock.value = ["en", "ar"];
     render(<LifecyclePhaseHelpPanel />);
     await screen.findByDisplayValue("In production use.");
-    expect(tabNames()).toEqual(["English", "Deutsch"]);
+    expect(tabNames()).toEqual(["English", "العربية"]);
   });
 
   it("follows a change of the enabled languages", async () => {
+    enabledLocalesMock.value = ["en"];
     const { rerender } = render(<LifecyclePhaseHelpPanel />);
     await screen.findByDisplayValue("In production use.");
-    expect(tabNames()).toEqual(["English", "Deutsch"]);
-    enabledLocalesMock.value = ["en", "de", "fr"];
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    enabledLocalesMock.value = ["en", "ar"];
     rerender(<LifecyclePhaseHelpPanel />);
-    expect(tabNames()).toEqual(["English", "Deutsch", "Français"]);
+    expect(tabNames()).toEqual(["English", "العربية"]);
   });
 
   it("shows no language tabs when English is the only language", async () => {
@@ -135,7 +136,7 @@ describe("LifecyclePhaseHelpPanel", () => {
 
   it("edits English by default and writes only the active language", async () => {
     apiMock.get.mockResolvedValue({
-      phases: { active: { en: "In production use.", de: "In Betrieb." } },
+      phases: { active: { en: "In production use.", ar: "In Betrieb." } },
     });
     apiMock.patch.mockImplementation(async (_path: string, body: unknown) => body);
     const user = userEvent.setup();
@@ -149,7 +150,7 @@ describe("LifecyclePhaseHelpPanel", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(1));
     expect(apiMock.patch.mock.calls[0][1]).toEqual({
-      phases: { active: { en: "In production use. Now.", de: "In Betrieb." } },
+      phases: { active: { en: "In production use. Now.", ar: "In Betrieb." } },
     });
   });
 
