@@ -226,7 +226,7 @@ sudo ufw enable
 ## 8. Første logind
 
 1. Åbn `https://ea.your-company.org`, og log ind med bootstrap-administratoren.
-2. Skift adgangskoden fra brugermenuen.
+2. Skift din adgangskode: åbn **Administration → Brugere og roller**, klik på redigeringsikonet i din egen række, og indtast en ny adgangskode i feltet **Adgangskode**.
 3. Fjern linjen `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` fra `/etc/turbo-ea/turbo-ea.env`, og kør derefter `sudo systemctl restart turbo-ea-backend`. Bootstrap virker kun, så længe der ikke findes nogen administrator, men adgangskoden bør ikke blive liggende på disken.
 4. Opret de øvrige konti under **Administration → Brugere og roller** (se [Brugere og roller](users.md)), eller tilslut single sign-on (se [Autentificering og SSO](sso.md)).
 5. For at sende notifikationsmails og links til nulstilling af adgangskode skal du konfigurere e-mail under **Administration → Indstillinger** (se [Generelle indstillinger](settings.md#email)).
