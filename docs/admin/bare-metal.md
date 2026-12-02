@@ -81,11 +81,10 @@ sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turb
 
 These commands also work when a `turboea` account already exists, for example from an earlier attempt: they move its home folder to `/opt/turbo-ea`, and `install -d` makes that folder belong to `turboea` even if root created it first. Every command on this page that runs as `turboea` uses `-H`, so git, pip and npm keep their caches in that home folder.
 
-To install a specific release rather than the latest code, check out its tag:
+This installs the latest code on the `main` branch, which is what each release is cut from. The version is in the `VERSION` file at the top of the clone:
 
 ```bash
-cd /opt/turbo-ea/src
-sudo -u turboea -H git checkout vX.Y.Z
+cat /opt/turbo-ea/src/VERSION
 ```
 
 The rest of this page assumes the code is in `/opt/turbo-ea/src`. If you choose another location, change the paths in `turbo-ea-backend.service` to match.
@@ -231,7 +230,7 @@ sudo ufw enable
 4. Create the other accounts under **Admin → Users & Roles** (see [Users & Roles](users.md)), or connect single sign-on (see [Authentication & SSO](sso.md)).
 5. To send notification emails and password-reset links, configure email under **Admin → Settings** (see [General Settings](settings.md#email)).
 
-## 9. Check the installation
+## 9. Check the installation { #check-the-installation }
 
 | Check | Proves |
 |---|---|
@@ -291,49 +290,113 @@ To restore for real: stop the backend, drop and recreate the `turboea` database 
 
 ## Upgrading
 
-Read the changelog for every version between the installed one and the target first. Then:
+An upgrade moves the clone to the latest code on `main`, rebuilds what depends on it, and restarts the backend, which upgrades the database by itself before it serves requests (see [How upgrades work](operations.md#how-upgrades-work-alembic-migrations)). The app is unavailable for a few minutes, so pick a quiet time.
+
+### Before you start
+
+See which version is installed, which one is available, and what changed in between:
 
 ```bash
-# 1. Back up
-sudo -u postgres pg_dump -Fc turboea > /var/backups/turbo-ea/before-upgrade.dump
-sudo tar -czf /var/backups/turbo-ea/data-before-upgrade.tar.gz -C /opt/turbo-ea/src/backend data
-
-# 2. Fetch the new version
 cd /opt/turbo-ea/src
-sudo -u turboea -H git fetch --tags
-sudo -u turboea -H git checkout vX.Y.Z
+cat VERSION                                         # installed
+sudo -u turboea -H git fetch origin
+sudo -u turboea -H git show origin/main:VERSION     # available
+sudo -u turboea -H git log --oneline HEAD..origin/main
+sudo -u turboea -H git diff HEAD..origin/main -- CHANGELOG.md | less
+```
 
-# 3. Backend: install, restart, watch the schema upgrade
-cd backend
+If `git log` lists nothing, the installation is already up to date. Otherwise read the changelog entries for every version in between before going on.
+
+### 1. Back up
+
+```bash
+D=$(date +%F-%H%M)
+sudo -u postgres sh -c "pg_dump -Fc turboea > /var/backups/turbo-ea/before-upgrade-$D.dump"
+sudo tar -czf /var/backups/turbo-ea/data-before-upgrade-$D.tar.gz -C /opt/turbo-ea/src/backend data
+git -C /opt/turbo-ea/src rev-parse HEAD | sudo tee /var/backups/turbo-ea/commit-before-upgrade-$D
+echo "$D"     # note this value: a rollback needs it
+```
+
+The last file records the exact code that was running, so a rollback can return to it.
+
+### 2. Fetch the new code
+
+```bash
+cd /opt/turbo-ea/src
+sudo -u turboea -H git pull --ff-only
+cat VERSION
+```
+
+`git pull` refuses with `Not possible to fast-forward` when files in `/opt/turbo-ea/src` were edited by hand. Run `sudo -u turboea -H git status` to see which, and move those changes out of the clone before upgrading; configuration belongs in `/etc/turbo-ea/turbo-ea.env` and `/etc/nginx/`, not in the clone.
+
+### 3. Update and restart the backend
+
+```bash
+cd /opt/turbo-ea/src/backend
 sudo -u turboea -H .venv/bin/pip install .
 sudo systemctl restart turbo-ea-backend
-sudo journalctl -u turbo-ea-backend -f
+sudo journalctl -u turbo-ea-backend -f      # wait for "Application startup complete", then Ctrl+C
+curl -s http://127.0.0.1:8000/api/health    # shows the new version
+```
 
-# 4. Frontend and editor: rebuild and copy
-cd ../frontend
+When the new version changes the database, the upgrade steps appear in the log before the app starts. On a large database they can take a few minutes.
+
+### 4. Rebuild the frontend and the diagram editor
+
+```bash
+cd /opt/turbo-ea/src/frontend
 sudo -u turboea -H npm ci
 sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
-cd ..
+
+cd /opt/turbo-ea/src
 sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 
-The backend applies schema upgrades when it starts, before it serves requests; see [How upgrades work](operations.md#how-upgrades-work-alembic-migrations).
+The DrawIO script downloads only when the project moved to a new DrawIO version; otherwise it reuses its cached copy.
 
-!!! warning "Roll back with the backup, not with older code"
-    Older code must never run against a database that newer code has already upgraded. To go back, restore `before-upgrade.dump` and the data archive, then check out the previous tag and repeat steps 3 and 4.
+### 5. Check
+
+Reload the site with Ctrl+F5, confirm the version in the user menu, then repeat the checks from [step 9](#check-the-installation).
+
+### Rolling back { #rolling-back }
+
+!!! warning "Roll back with the backup, never with older code alone"
+    Older code must never run against a database that newer code has already upgraded. Restore the database, the `data` folder and the code together.
+
+With `D` set to the value noted in step 1:
+
+```bash
+D=YYYY-MM-DD-HHMM
+sudo systemctl stop turbo-ea-backend
+
+sudo -u postgres dropdb turboea
+sudo -u postgres createdb -O turboea turboea
+sudo -u postgres pg_restore -d turboea /var/backups/turbo-ea/before-upgrade-$D.dump
+sudo rm -rf /opt/turbo-ea/src/backend/data
+sudo tar -xzf /var/backups/turbo-ea/data-before-upgrade-$D.tar.gz -C /opt/turbo-ea/src/backend
+
+cd /opt/turbo-ea/src
+sudo -u turboea -H git checkout "$(cat /var/backups/turbo-ea/commit-before-upgrade-$D)"
+cd backend && sudo -u turboea -H .venv/bin/pip install .
+sudo systemctl start turbo-ea-backend
+```
+
+Then rebuild the frontend and the editor as in step 4. `git checkout` of a commit leaves the clone on that fixed commit; run `sudo -u turboea -H git checkout main` before the next upgrade so `git pull` works again.
 
 ## Troubleshooting
 
 | Symptom | Where to look |
 |---|---|
 | The backend does not start | `sudo journalctl -u turbo-ea-backend -n 100`. The last lines name the problem: usually the database password, the `SECRET_KEY` placeholder, or the bootstrap password rules. |
+| `/api/health` reports an older version than `/opt/turbo-ea/src/VERSION` | An earlier Turbo EA install still holds port 8000. `sudo ss -tlnp` names the process on `:8000`, and `systemctl list-units --type=service` lists the services; stop and disable the old one, then run `sudo systemctl restart turbo-ea-backend`. |
 | `502 Bad Gateway` | The backend is not running: `systemctl status turbo-ea-backend`. |
 | Signing in returns to the sign-in page | `ALLOWED_ORIGINS` must match the browser's address exactly, including `https://` and any port. |
 | The diagram editor stays blank | `/var/www/turbo-ea/drawio/index.html` is missing: repeat the DrawIO part of step 6. |
 | Other users' changes appear only after a reload | The `/api/` location must keep `proxy_buffering off`. |
 | An upload fails with `413` | The file is above the 20 MB attachment limit. |
+| `EACCES: permission denied, mkdir '/home/turboea'` from npm or pip, followed by `tsc: not found` | The `turboea` account's home folder is not `/opt/turbo-ea`, usually because the account existed before step 2. Run `sudo usermod --home /opt/turbo-ea turboea`, then repeat the command with `sudo -u turboea -H`. |
 | `npm ci` refuses the lock file | npm is older than 11. Install Node.js 24, which ships npm 11. |
 | The frontend build stops with an out-of-memory error | Keep `NODE_OPTIONS=--max-old-space-size=4096` and make sure the machine has 4 GB of free memory. |
 
