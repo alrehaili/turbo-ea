@@ -226,7 +226,7 @@ sudo ufw enable
 ## 8. Primo accesso
 
 1. Aprite `https://ea.your-company.org` e accedete con l'amministratore di bootstrap.
-2. Cambiate la password dal menu utente.
+2. Cambiate la vostra password: aprite **Amministrazione → Utenti e ruoli**, fate clic sull'icona di modifica nella vostra riga e inserite una nuova password nel campo **Password**.
 3. Rimuovete la riga `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` da `/etc/turbo-ea/turbo-ea.env`, quindi eseguite `sudo systemctl restart turbo-ea-backend`. Il bootstrap agisce solo finché non esiste alcun amministratore, ma la password non dovrebbe restare sul disco.
 4. Create gli altri account in **Amministrazione → Utenti e ruoli** (vedere [Utenti e ruoli](users.md)), oppure collegate il single sign-on (vedere [Autenticazione e SSO](sso.md)).
 5. Per inviare email di notifica e link di reimpostazione della password, configurate l'email in **Amministrazione → Impostazioni** (vedere [Impostazioni generali](settings.md#email)).

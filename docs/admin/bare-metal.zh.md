@@ -226,7 +226,7 @@ sudo ufw enable
 ## 8. 首次登录
 
 1. 打开 `https://ea.your-company.org`，使用引导管理员登录。
-2. 在用户菜单中修改密码。
+2. 修改您的密码：打开 **管理 → 用户与角色**，点击您自己那一行的编辑图标，在 **密码** 字段中输入新密码。
 3. 从 `/etc/turbo-ea/turbo-ea.env` 中删除 `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` 这一行，然后运行 `sudo systemctl restart turbo-ea-backend`。引导只在尚不存在管理员时生效，但密码不应继续保留在磁盘上。
 4. 在**管理 → 用户与角色**下创建其他账户（参见[用户与角色](users.md)），或接入单点登录（参见[认证与 SSO](sso.md)）。
 5. 若要发送通知邮件和密码重置链接，请在**管理 → 设置**下配置电子邮件（参见[常规设置](settings.md#email)）。
