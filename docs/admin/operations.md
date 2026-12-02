@@ -126,11 +126,18 @@ Schema migrations are effectively **forward-only in production**: while Alembic 
 
 ## Recovering administrator access { #recovering-administrator-access }
 
-Turbo EA refuses the two changes that most often lock an administrator out: you cannot change your own role away from Administrator, and you cannot deactivate your own account (see [Users & Roles](users.md)). What remains is the ordinary case — a forgotten password, or an instance whose only administrator has left the company. Work down this list; only the last step touches the database.
+Turbo EA refuses the two changes that most often lock an administrator out: you cannot change your own role away from Administrator, and you cannot deactivate your own account (see [Users & Roles](users.md)). What remains is the ordinary case — a forgotten password, or an instance whose only administrator has left the company. Work down this list; only the last two steps touch the database.
 
 1. **Ask another administrator.** **Admin → Users → edit icon → Password** sets a new password on any local account. This is the normal path and needs no server access.
 2. **Use the self-service reset.** The **Forgot password** link on the sign-in page emails a reset link. It works only for local accounts, and only when [SMTP is configured](settings.md) — an instance with no mail server has no self-service reset. SSO accounts have no password to reset; fix those at the identity provider.
-3. **Reset it in the database.** Only when nobody can sign in as an administrator at all.
+3. **Reset it from the server.** Only when nobody can sign in as an administrator at all. The backend ships a command that sets the password, restores the administrator role, reactivates the account, clears a sign-in lock and records the change in the Security & admin log, touching nothing else:
+
+    ```bash
+    docker compose exec -it backend python -m app.cli reset-admin-password --email admin@example.com
+    ```
+
+    It asks for the new password twice and never prints it; `--create` makes a new administrator when no account has that address. On a [Linux install without Docker](bare-metal.md#recovering-administrator-access), run `deploy/bare-metal/reset-admin-password.sh` instead.
+4. **Reset it in the database**, as below, only where the backend's command cannot be run.
 
 ### Resetting a password directly in the database
 

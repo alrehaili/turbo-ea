@@ -1543,6 +1543,52 @@ jobs:
             exit 1
           fi
 
+      # The Linux install without Docker (docs/admin/bare-metal.md) is shell
+      # scripts and two nginx templates; nothing else builds or runs them.
+      - name: Bare-metal scripts (shellcheck)
+        run: shellcheck -x deploy/bare-metal/*.sh
+
+      - name: Bare-metal nginx sites render and pass nginx -t
+        run: |
+          set -euo pipefail
+          out="$(mktemp -d)"
+          tls="$out/tls"
+          mkdir -p "$tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=ea.example.org \
+            -keyout "$tls/privkey.pem" -out "$tls/fullchain.pem" 2>/dev/null
+          site=deploy/bare-metal/install-nginx-site.sh
+          bash "$site" --render-only "$out/http-ip.conf" --mode http --port 8090 \
+            --server-name 192.0.2.10 --backend-port 8010
+          bash "$site" --render-only "$out/http-default.conf" --mode http --default-server --no-ipv6
+          bash "$site" --render-only "$out/https-redirect.conf" --mode https \
+            --server-name "ea.example.org *.example.org" --redirect-port 80
+          bash "$site" --render-only "$out/https-port.conf" --mode https --port 8443 \
+            --server-name ea.example.org --default-server --no-ipv6
+          # Values that could break the configuration are refused, not rendered.
+          for bad in "--server-name a;b" "--port 0" "--port 8000 --backend-port 8000" \
+                     "--redirect-port 80"; do
+            # shellcheck disable=SC2086
+            if bash "$site" --render-only "$out/bad.conf" --mode http $bad 2>/dev/null; then
+              echo "::error::install-nginx-site.sh accepted $bad"
+              exit 1
+            fi
+          done
+          for conf in "$out"/*-*.conf; do
+            if grep -n '@@' "$conf"; then
+              echo "::error::$conf still holds a placeholder"
+              exit 1
+            fi
+            if [[ "$conf" == *http-* ]] && grep -q 'Strict-Transport-Security' "$conf"; then
+              echo "::error::$conf (plain HTTP) sends HSTS"
+              exit 1
+            fi
+            echo "nginx -t: $(basename "$conf")"
+            docker run --rm \
+              -v "$conf:/etc/nginx/conf.d/default.conf:ro" \
+              -v "$tls:/etc/ssl/turbo-ea:ro" \
+              nginx:1.30.7-alpine nginx -t
+          done
+
   # ── Terraform (deploy/terraform) ─────────────────────────────────────
   # No cloud credentials in CI: `terraform test` runs against mock providers
   # (real schemas, invented values), so it checks the wiring the guide depends

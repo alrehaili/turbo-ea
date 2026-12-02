@@ -5,6 +5,19 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.54.0] - 2026-12-03
+
+### Added
+- Administrators can set a password, restore the administrator role and clear a sign-in lock from the server with `python -m app.cli reset-admin-password`; the change is recorded in the Security & admin log.
+- Linux installs without Docker get scripts that check the server before installing, build the backend and frontend as the service account, install the nginx site for HTTP or HTTPS on any port, verify the install end to end and recover administrator access.
+
+### Changed
+- The backend log now says when the bootstrap administrator settings are ignored because an administrator already exists, and how to set a password instead.
+- The Linux guide covers shared servers (other web servers and busy ports), plain HTTP on a custom port, running behind another reverse proxy, resuming an interrupted install and switching from HTTP to HTTPS.
+
+### Fixed
+- The Linux guide no longer blames `ALLOWED_ORIGINS` for a sign-in loop; it only governs cross-site requests.
+
 ## [2.53.3] - 2026-12-02
 
 ### Security

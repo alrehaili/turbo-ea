@@ -194,42 +194,61 @@ class TestOAuthDiscoveryRouting:
             assert "proxy_pass \\$mcp_upstream;" in body
 
 
-_BARE_METAL_SITE = _ROOT / "deploy" / "bare-metal" / "nginx-turbo-ea.conf"
+_BARE_METAL = _ROOT / "deploy" / "bare-metal"
+_BARE_METAL_TEMPLATES = {
+    "http": _BARE_METAL / "nginx-turbo-ea-http.conf.template",
+    "https": _BARE_METAL / "nginx-turbo-ea-https.conf.template",
+}
 _PLAIN_CSP_RE = re.compile(r'add_header Content-Security-Policy "([^"]*)" always;')
 _BARE_METAL_LOCATION_RE = re.compile(r"^(    location [^\n]*\{)\n(.*?)^    \}", re.M | re.S)
+# Every placeholder install-nginx-site.sh knows how to fill in.
+_PLACEHOLDERS = {
+    "LISTEN_PORT",
+    "DEFAULT_SERVER",
+    "SERVER_NAME",
+    "BACKEND_PORT",
+    "WEB_ROOT",
+    "TLS_CERT",
+    "TLS_KEY",
+    "REDIRECT_PORT",
+    "PUBLIC_PORT_SUFFIX",
+}
+
+
+@pytest.fixture(params=sorted(_BARE_METAL_TEMPLATES))
+def bare_metal_site(request) -> str:
+    return _BARE_METAL_TEMPLATES[request.param].read_text(encoding="utf-8")
 
 
 class TestBareMetalSiteMatchesTheEdge:
-    """``deploy/bare-metal/nginx-turbo-ea.conf`` is a hand-written copy of the
-    edge for installs without Docker. Nothing builds or scans it, so a header or
-    a policy tightened in the Dockerfile would silently stay loose there. These
-    tests hold it to the edge: same policies, same headers on every location,
-    same upload limits and event-stream settings."""
+    """``deploy/bare-metal/nginx-turbo-ea-{http,https}.conf.template`` are
+    hand-written copies of the edge for installs without Docker. Nothing builds
+    or scans them, so a header or a policy tightened in the Dockerfile would
+    silently stay loose there. These tests hold both to the edge: same policies,
+    same headers on every location, same upload limits and event-stream
+    settings. CI also renders them and runs ``nginx -t`` (deploy-templates-lint)."""
 
-    def _site(self) -> str:
-        return _BARE_METAL_SITE.read_text(encoding="utf-8")
-
-    def test_every_policy_is_one_the_edge_sends(self):
+    def test_every_policy_is_one_the_edge_sends(self, bare_metal_site: str):
         edge = set(_CSP_RE.findall(_entrypoint()))
-        policies = _PLAIN_CSP_RE.findall(self._site())
+        policies = _PLAIN_CSP_RE.findall(bare_metal_site)
         assert len(policies) >= 3, "expected the app, API docs and DrawIO policies"
         drifted = [p for p in policies if p not in edge]
         assert not drifted, f"policies that differ from the Docker edge's: {drifted}"
 
-    def test_the_app_keeps_the_strict_policy(self):
+    def test_the_app_keeps_the_strict_policy(self, bare_metal_site: str):
         app = [
             _directives(p)
-            for p in _PLAIN_CSP_RE.findall(self._site())
+            for p in _PLAIN_CSP_RE.findall(bare_metal_site)
             if _directives(p).get("style-src") == _SPA_STYLE_SRC
         ]
         assert len(app) == 1
         assert app[0]["script-src"] == ["'self'"]
         assert app[0]["frame-ancestors"] == ["'self'"]
 
-    @pytest.mark.parametrize("header", (*_RESPONSE_HEADERS, "Strict-Transport-Security"))
-    def test_every_header_adding_location_redeclares(self, header: str):
-        locations = _BARE_METAL_LOCATION_RE.findall(self._site())
-        assert len(locations) >= 7, [o for o, _ in locations]
+    @pytest.mark.parametrize("header", _RESPONSE_HEADERS)
+    def test_every_header_adding_location_redeclares(self, bare_metal_site: str, header: str):
+        locations = _BARE_METAL_LOCATION_RE.findall(bare_metal_site)
+        assert len(locations) >= 8, [o for o, _ in locations]
         offenders = [
             opener.strip()
             for opener, body in locations
@@ -237,26 +256,65 @@ class TestBareMetalSiteMatchesTheEdge:
         ]
         assert not offenders, f"{header} lost by: {offenders}"
 
-    def test_every_server_block_hides_the_version(self):
-        site = self._site()
-        assert site.count("server_tokens off;") == site.count("server_name ") == 2
+    def test_https_sends_hsts_on_every_header_adding_location(self):
+        site = _BARE_METAL_TEMPLATES["https"].read_text(encoding="utf-8")
+        locations = _BARE_METAL_LOCATION_RE.findall(site)
+        offenders = [
+            opener.strip()
+            for opener, body in locations
+            if "add_header" in body and "Strict-Transport-Security" not in body
+        ]
+        assert not offenders, f"HSTS lost by: {offenders}"
 
-    def test_upload_limits_match_the_edge(self):
-        site = self._site()
-        assert "client_max_body_size 21m;" in site
+    def test_http_never_sends_hsts(self):
+        # HSTS on a plain-HTTP site is ignored by browsers at best; on a host
+        # that later gains HTTPS on another port it locks users out of this one.
+        site = _BARE_METAL_TEMPLATES["http"].read_text(encoding="utf-8")
+        assert "Strict-Transport-Security" not in site
+        assert "ssl" not in site.lower().replace("unsafe", "")
+        assert "return 301" not in site
+
+    def test_https_terminates_tls(self):
+        site = _BARE_METAL_TEMPLATES["https"].read_text(encoding="utf-8")
+        assert "ssl_certificate     @@TLS_CERT@@;" in site
+        assert "ssl_certificate_key @@TLS_KEY@@;" in site
+        assert "ssl_protocols TLSv1.2 TLSv1.3;" in site
+        # The optional redirect is one block install-nginx-site.sh can drop whole.
+        assert site.count("# BEGIN redirect") == site.count("# END redirect") == 1
+
+    def test_only_known_placeholders(self, bare_metal_site: str):
+        used = set(re.findall(r"@@([A-Z_]+)@@", bare_metal_site))
+        assert used <= _PLACEHOLDERS, used - _PLACEHOLDERS
+        assert {"LISTEN_PORT", "SERVER_NAME", "BACKEND_PORT", "WEB_ROOT"} <= used
+
+    def test_the_session_cookie_learns_the_scheme(self, bare_metal_site: str):
+        # The backend marks the sign-in cookie Secure from X-Forwarded-Proto; a
+        # hard-coded "https" here would make browsers drop it on plain HTTP.
+        proxied = bare_metal_site.count("proxy_pass http://127.0.0.1:@@BACKEND_PORT@@;")
+        assert proxied >= 3
+        assert bare_metal_site.count("proxy_set_header X-Forwarded-Proto $scheme;") == proxied
+
+    def test_source_maps_are_not_served(self, bare_metal_site: str):
+        assert "location ~* \\.map$ {\n        return 404;" in bare_metal_site
+
+    def test_every_server_block_hides_the_version(self, bare_metal_site: str):
+        assert bare_metal_site.count("server_tokens off;") == bare_metal_site.count("server_name ")
+
+    def test_upload_limits_match_the_edge(self, bare_metal_site: str):
+        assert "client_max_body_size 21m;" in bare_metal_site
         import_block = [
             body
-            for opener, body in _BARE_METAL_LOCATION_RE.findall(site)
+            for opener, body in _BARE_METAL_LOCATION_RE.findall(bare_metal_site)
             if "/api/v1/admin/workspace/import" in opener
         ]
         assert len(import_block) == 1
         assert "client_max_body_size 2g;" in import_block[0]
         assert "proxy_request_buffering off;" in import_block[0]
 
-    def test_the_api_keeps_the_event_stream_open(self):
+    def test_the_api_keeps_the_event_stream_open(self, bare_metal_site: str):
         api = [
             body
-            for opener, body in _BARE_METAL_LOCATION_RE.findall(self._site())
+            for opener, body in _BARE_METAL_LOCATION_RE.findall(bare_metal_site)
             if opener.strip() == "location /api/ {"
         ]
         assert len(api) == 1
