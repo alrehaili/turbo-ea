@@ -576,11 +576,13 @@ async def test_verified_id_token_maps_a_list_valued_roles_claim(client, db, monk
         },
     )
     await seed_roles(db)
+    # [FORK] Sign-in never creates an account: an administrator created this one.
+    await create_federated_user(db, email="alice@example.com", subject_id="entra-object-id")
 
     response = await client.post(ENDPOINT, headers={"X-MS-TOKEN-AAD-ID-TOKEN": "signed.id.token"})
 
     assert response.status_code == 200
-    # Created by the verified identity, and mapped in map order, not claim order.
+    # Signed in by the verified identity, and mapped in map order, not claim order.
     assert await role_of(db, "alice@example.com") == "admin"
 
 

@@ -42,10 +42,35 @@ async def _user(db, email) -> User | None:
     return (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
 
 
+async def _admin_created(db, email, role="member", display_name=""):
+    """[FORK] The federated account an administrator created before the first
+    sign-in: SSO links to it and never mints one."""
+    user = await create_user(db, email=email, role=role, display_name=display_name)
+    user.auth_provider = "sso"
+    await db.flush()
+    return user
+
+
 class TestProvisioning:
-    async def test_a_new_identity_becomes_a_member_with_a_session(
+    async def test_an_unknown_identity_is_refused_and_no_account_is_created(
         self, client, db, env, monkeypatch
     ):
+        _exchange(
+            monkeypatch,
+            {"sub": "sub-1", "email": "New.Person@Acme.com", "name": "New Person"},
+            provider="google",
+        )
+
+        resp = await client.post(CALLBACK, json=BODY)
+        assert resp.status_code == 403
+        assert "Ask an administrator to create your account" in resp.json()["detail"]
+        assert "access_token=" not in resp.headers.get("set-cookie", "")
+        assert await _user(db, "new.person@acme.com") is None
+
+    async def test_an_admin_created_account_signs_in_with_a_session(
+        self, client, db, env, monkeypatch
+    ):
+        await _admin_created(db, "new.person@acme.com")
         fake = _exchange(
             monkeypatch,
             {"sub": "sub-1", "email": "New.Person@Acme.com", "name": "New Person"},
@@ -59,17 +84,18 @@ class TestProvisioning:
         assert fake.calls == [("authz-code", "http://test/auth/callback")]
 
         user = await _user(db, "new.person@acme.com")  # lowercased and stripped
-        assert user is not None
         assert user.role == "member" and user.is_active
         assert user.auth_provider == "sso" and user.sso_subject_id == "sub-1"
         assert user.display_name == "New Person"
 
     async def test_microsoft_uses_the_object_id_as_subject(self, client, db, env, monkeypatch):
+        await _admin_created(db, "a@acme.com")
         _exchange(monkeypatch, {"oid": "ms-oid", "sub": "pairwise-sub", "email": "a@acme.com"})
         assert (await client.post(CALLBACK, json=BODY)).status_code == 200
         assert (await _user(db, "a@acme.com")).sso_subject_id == "ms-oid"
 
     async def test_microsoft_falls_back_to_sub_without_oid(self, client, db, env, monkeypatch):
+        await _admin_created(db, "b@acme.com")
         _exchange(monkeypatch, {"sub": "pairwise-sub", "email": "b@acme.com"})
         assert (await client.post(CALLBACK, json=BODY)).status_code == 200
         assert (await _user(db, "b@acme.com")).sso_subject_id == "pairwise-sub"
@@ -77,9 +103,10 @@ class TestProvisioning:
     async def test_preferred_username_stands_in_for_a_missing_email(
         self, client, db, env, monkeypatch
     ):
+        await _admin_created(db, "c@acme.com")
         _exchange(monkeypatch, {"oid": "x", "preferred_username": "c@acme.com"})
         assert (await client.post(CALLBACK, json=BODY)).status_code == 200
-        assert await _user(db, "c@acme.com") is not None
+        assert (await _user(db, "c@acme.com")).sso_subject_id == "x"
 
     async def test_a_known_subject_signs_in_without_touching_the_email(
         self, client, db, env, monkeypatch
@@ -118,9 +145,9 @@ class TestProvisioning:
         assert "local account" in resp.json()["detail"]
         assert (await _user(db, "local@acme.com")).sso_subject_id is None
 
-    async def test_a_pending_invitation_sets_the_role_and_is_consumed(
-        self, client, db, env, monkeypatch
-    ):
+    async def test_an_invitation_alone_mints_no_account(self, client, db, env, monkeypatch):
+        """[FORK] A pending invitation without the account behind it is not a
+        way in — not even for the admin role it names."""
         from app.models.sso_invitation import SsoInvitation
 
         db.add(SsoInvitation(email="invited@acme.com", role="admin"))
@@ -128,21 +155,20 @@ class TestProvisioning:
         _exchange(monkeypatch, {"oid": "inv-oid", "email": "Invited@acme.com"})
 
         resp = await client.post(CALLBACK, json=BODY)
-        assert resp.status_code == 200
-        assert (await _user(db, "invited@acme.com")).role == "admin"
-        assert (
-            await db.execute(select(SsoInvitation).where(SsoInvitation.email == "invited@acme.com"))
-        ).scalar_one_or_none() is None
+        assert resp.status_code == 403
+        assert await _user(db, "invited@acme.com") is None
 
-    async def test_an_invitation_with_a_50_character_role_is_honoured(
+    async def test_an_invited_account_keeps_its_role_and_consumes_the_invitation(
         self, client, db, env, monkeypatch
     ):
-        """An invitation can carry any role key ``POST /roles`` accepts (#1330)."""
+        """The account an admin created and invited signs in with the role it
+        was given — any role key ``POST /roles`` accepts (#1330)."""
         from app.models.sso_invitation import SsoInvitation
 
         await create_role(
             db, key=LONG_ROLE_KEY, label="Regional", permissions=MEMBER_PERMISSIONS, is_system=False
         )
+        await _admin_created(db, "regional@acme.com", role=LONG_ROLE_KEY)
         db.add(SsoInvitation(email="regional@acme.com", role=LONG_ROLE_KEY))
         await db.flush()
         _exchange(monkeypatch, {"oid": "reg-oid", "email": "regional@acme.com"})
@@ -150,6 +176,11 @@ class TestProvisioning:
         resp = await client.post(CALLBACK, json=BODY)
         assert resp.status_code == 200, resp.text
         assert await stored_role(db, User, "regional@acme.com") == LONG_ROLE_KEY
+        assert (
+            await db.execute(
+                select(SsoInvitation).where(SsoInvitation.email == "regional@acme.com")
+            )
+        ).scalar_one_or_none() is None
 
 
 class TestClaimValidation:
@@ -166,6 +197,7 @@ class TestClaimValidation:
         assert await _user(db, "x@other.com") is None
 
     async def test_google_hosted_domain_match_passes(self, client, db, env, monkeypatch):
+        await _admin_created(db, "x@acme.com")
         _exchange(
             monkeypatch,
             {"sub": "s", "email": "x@acme.com", "hd": "acme.com"},
