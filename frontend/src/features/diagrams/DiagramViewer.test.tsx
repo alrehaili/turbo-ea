@@ -138,13 +138,23 @@ describe("DiagramViewer", () => {
       expect(screen.getByTestId("side-panel")).toHaveTextContent("card-1");
     });
 
-    it.each([
-      ["a foreign origin", { origin: "https://attacker.invalid" }],
-      ["another window on the same origin", { source: window }],
-    ])("ignores a click from %s", async (_n, init) => {
+    it("ignores a click from a foreign origin", async () => {
       await open();
-      click(init);
+      click({ origin: "https://attacker.invalid" });
       expect(screen.queryByTestId("side-panel")).toBeNull();
+    });
+
+    it("ignores a click from another window on the same origin", async () => {
+      await open();
+      // Another same-origin window — a second frame, a popup — is not ours.
+      const other = document.createElement("iframe");
+      document.body.appendChild(other);
+      try {
+        click({ source: other.contentWindow });
+        expect(screen.queryByTestId("side-panel")).toBeNull();
+      } finally {
+        other.remove();
+      }
     });
   });
 

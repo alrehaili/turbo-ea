@@ -939,6 +939,8 @@ describe("ADREditor — decision register", () => {
         decided_on: "2026-05-01",
         effective_from: "2026-06-01",
         valid_until: "2027-01-31",
+        committee: null,
+        meeting_date: null,
         decision_makers: [{ user_id: "u1" }, { name: "Board" }],
         participants: [],
         links: [{ decision_id: "adr-9", kind: "amends", note: "§3" }],
