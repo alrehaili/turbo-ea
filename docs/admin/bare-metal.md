@@ -69,16 +69,23 @@ On Debian 12, the system Python is 3.11, which is supported.
 The backend runs as its own unprivileged account, `turboea`, which owns the code and nothing else.
 
 ```bash
-sudo useradd --system --create-home --home-dir /opt/turbo-ea \
-    --shell /usr/sbin/nologin turboea
-sudo -u turboea git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+if id turboea >/dev/null 2>&1; then
+    sudo usermod --home /opt/turbo-ea turboea
+else
+    sudo useradd --system --home-dir /opt/turbo-ea --shell /usr/sbin/nologin turboea
+fi
+sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
+
+sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
 ```
+
+These commands also work when a `turboea` account already exists, for example from an earlier attempt: they move its home folder to `/opt/turbo-ea`, and `install -d` makes that folder belong to `turboea` even if root created it first. Every command on this page that runs as `turboea` uses `-H`, so git, pip and npm keep their caches in that home folder.
 
 To install a specific release rather than the latest code, check out its tag:
 
 ```bash
 cd /opt/turbo-ea/src
-sudo -u turboea git checkout vX.Y.Z
+sudo -u turboea -H git checkout vX.Y.Z
 ```
 
 The rest of this page assumes the code is in `/opt/turbo-ea/src`. If you choose another location, change the paths in `turbo-ea-backend.service` to match.
@@ -105,10 +112,10 @@ PostgreSQL's default configuration on Ubuntu and Debian already accepts password
 
 ```bash
 cd /opt/turbo-ea/src/backend
-sudo -u turboea python3 -m venv .venv
-sudo -u turboea .venv/bin/pip install --upgrade pip
-sudo -u turboea .venv/bin/pip install .
-sudo -u turboea mkdir -p data
+sudo -u turboea -H python3 -m venv .venv
+sudo -u turboea -H .venv/bin/pip install --upgrade pip
+sudo -u turboea -H .venv/bin/pip install .
+sudo -u turboea -H mkdir -p data
 ```
 
 The `data` folder holds file attachments, installed extensions and workspace-transfer bundles. It is the only folder the backend writes to, and it must be backed up with the database.
@@ -165,8 +172,8 @@ The first start creates the schema, which takes a little while. When `/api/healt
 
 ```bash
 cd /opt/turbo-ea/src/frontend
-sudo -u turboea npm ci
-sudo -u turboea NODE_OPTIONS=--max-old-space-size=4096 npm run build
+sudo -u turboea -H npm ci
+sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
 sudo install -d -m 755 /var/www/turbo-ea
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
@@ -176,7 +183,7 @@ The diagram editor is DrawIO, served from the same server. `scripts/e2e/install-
 
 ```bash
 cd /opt/turbo-ea/src
-sudo -u turboea bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
+sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 
@@ -293,22 +300,22 @@ sudo tar -czf /var/backups/turbo-ea/data-before-upgrade.tar.gz -C /opt/turbo-ea/
 
 # 2. Fetch the new version
 cd /opt/turbo-ea/src
-sudo -u turboea git fetch --tags
-sudo -u turboea git checkout vX.Y.Z
+sudo -u turboea -H git fetch --tags
+sudo -u turboea -H git checkout vX.Y.Z
 
 # 3. Backend: install, restart, watch the schema upgrade
 cd backend
-sudo -u turboea .venv/bin/pip install .
+sudo -u turboea -H .venv/bin/pip install .
 sudo systemctl restart turbo-ea-backend
 sudo journalctl -u turbo-ea-backend -f
 
 # 4. Frontend and editor: rebuild and copy
 cd ../frontend
-sudo -u turboea npm ci
-sudo -u turboea NODE_OPTIONS=--max-old-space-size=4096 npm run build
+sudo -u turboea -H npm ci
+sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
 cd ..
-sudo -u turboea bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
+sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 
