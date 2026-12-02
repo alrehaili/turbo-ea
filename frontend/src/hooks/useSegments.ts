@@ -49,11 +49,14 @@ export function useSegments() {
         return data;
       })
       .catch((err) => {
+        // Settle, never reject: nothing awaits this shared promise, so a
+        // rethrow surfaced as an unhandled rejection on every page that lists
+        // segments whenever the endpoint failed. The error is kept in state.
         _inflight = null;
         const msg = err?.message || "Failed to fetch segments";
         setError(msg);
         setIsLoading(false);
-        throw err;
+        return [] as NoraSegment[];
       });
   }, []);
 
