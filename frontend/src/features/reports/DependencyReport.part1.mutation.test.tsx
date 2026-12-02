@@ -1071,7 +1071,11 @@ describe("DependencyReport graph fetch", () => {
     serve(SCOPE);
     renderReport();
     await pickerShown();
-    expect(mockApi.api.get).toHaveBeenCalledTimes(1);
+    // [FORK] The segment and plateau filters load their own lists beside it.
+    const graphCalls = vi
+      .mocked(mockApi.api.get)
+      .mock.calls.filter(([path]) => String(path).startsWith("/reports/dependencies"));
+    expect(graphCalls).toHaveLength(1);
     expect(mockApi.api.get).toHaveBeenCalledWith("/reports/dependencies?", {
       signal: expect.any(AbortSignal),
     });
