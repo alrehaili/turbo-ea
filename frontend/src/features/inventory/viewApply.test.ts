@@ -53,6 +53,10 @@ const EMPTY = {
   relations: {},
   tagIds: [],
   mineScope: null,
+  // [FORK] The NORA facets.
+  architectureStates: [],
+  changeTypes: [],
+  segmentIds: [],
 };
 
 describe("isQueryView", () => {
@@ -90,6 +94,9 @@ describe("bookmarkFilters", () => {
       relations: { relAppToITC: ["PostgreSQL"] },
       tagIds: ["t1"],
       mineScope: "stakeholder",
+      architectureStates: ["target"],
+      changeTypes: ["new"],
+      segmentIds: ["s1"],
     };
     expect(bookmarkFilters(bookmark({ filters: { ...facets, groupBy: "subtype" } }))).toEqual(
       facets,

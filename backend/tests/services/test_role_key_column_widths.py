@@ -42,6 +42,10 @@ ROLE_KEY_LENGTH = 50
 NOT_A_ROLE_KEY: dict[tuple[str, str], str] = {
     ("risk_cards", "role"): "a card's part in a risk (affected, …), not an app role",
     ("stakeholders", "role"): "a stakeholder_role_definitions.key, its own 50-wide registry",
+    (
+        "benefit_links",
+        "role",
+    ): "a card's part in a benefit (initiative / affected), not an app role",
 }
 
 

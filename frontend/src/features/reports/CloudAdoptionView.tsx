@@ -19,6 +19,7 @@ import Typography from "@mui/material/Typography";
 import LinearProgress from "@mui/material/LinearProgress";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface CloudModel {
   model: string;
@@ -62,7 +63,7 @@ export default function CloudAdoptionView() {
             model,
             count,
             percentage: Math.round((count / total) * 100),
-            color: model.toLowerCase().includes("cloud") ? "#2196f3" : model.toLowerCase().includes("hybrid") ? "#ff9800" : "#4caf50",
+            color: model.toLowerCase().includes("cloud") ? FORK_PALETTE.blue500 : model.toLowerCase().includes("hybrid") ? FORK_PALETTE.orange500 : FORK_PALETTE.green500,
           }));
 
           setModels(modelList.sort((a, b) => b.count - a.count));
@@ -128,7 +129,7 @@ export default function CloudAdoptionView() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("cloudAdoption.col.model", "Deployment Model")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("cloudAdoption.col.count", "Count")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 200 }}>{t("cloudAdoption.col.distribution", "Distribution")}</TableCell>
@@ -148,7 +149,7 @@ export default function CloudAdoptionView() {
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <Box sx={{ flex: 1, height: 20, backgroundColor: "#f0f0f0", borderRadius: 1, overflow: "hidden" }}>
+                        <Box sx={{ flex: 1, height: 20, backgroundColor: FORK_PALETTE.grey150, borderRadius: 1, overflow: "hidden" }}>
                           <Box sx={{ height: "100%", backgroundColor: model.color, width: `${model.percentage}%` }} />
                         </Box>
                       </Box>

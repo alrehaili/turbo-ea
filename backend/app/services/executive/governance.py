@@ -83,7 +83,7 @@ def _in_period(moment, period: Period) -> bool:
     if moment is None:
         return False
     day = moment.date() if hasattr(moment, "date") else moment
-    return period.start <= day < period.end
+    return bool(period.start <= day < period.end)
 
 
 async def _activity(db: AsyncSession, read_scope: CardReadScope, period: Period) -> dict[str, Any]:
@@ -830,7 +830,7 @@ async def decision_implementation(
             )
         )
     ).all()
-    actions: dict[tuple[str, uuid.UUID], list[datetime]] = {}
+    actions: dict[tuple[str | None, uuid.UUID | None], list[datetime]] = {}
     for kind, source_id, created_at in action_rows:
         actions.setdefault((kind, source_id), []).append(created_at)
     instrument_kind = {INSTRUMENT_ADR_IMPL: DECISION_ADR, INSTRUMENT_ARB_IMPL: DECISION_ARB}
@@ -856,7 +856,9 @@ async def decision_implementation(
         with_deadline += original is not None
         with_actions += has_actions
         planned += original is not None and has_actions
-        if original is None or not (period.start <= original < period.end and original < cutoff):
+        if impl is None or original is None:
+            continue
+        if not (period.start <= original < period.end and original < cutoff):
             continue
         history = events.get(key, [])
         outcome = impl_service.outcome_at(
@@ -868,8 +870,9 @@ async def decision_implementation(
         in_force = impl_service.due_in_force(original, history, period.end)
         if in_force != original:
             revised += 1
-            verified = impl.verified_at is not None and impl.verified_at.date() < period.end
-            verified_within_revised += verified and impl.verified_at.date() <= in_force
+            verified_at = impl.verified_at
+            if verified_at is not None and verified_at.date() < period.end:
+                verified_within_revised += verified_at.date() <= in_force
 
     eligible = sum(outcomes.values())
     total = len(decisions)

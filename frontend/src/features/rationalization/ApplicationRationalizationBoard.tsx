@@ -25,6 +25,7 @@ import CardPicker from "@/components/CardPicker";
 import MetricCard from "@/features/reports/MetricCard";
 import { useCurrency } from "@/hooks/useCurrency";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 const TIME_DECISIONS = ["undecided", "tolerate", "invest", "migrate", "eliminate"] as const;
 type TimeDecision = (typeof TIME_DECISIONS)[number];
@@ -224,7 +225,7 @@ export default function ApplicationRationalizationBoard() {
     return (
       <Box sx={{ maxWidth: 1200, mx: "auto", p: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 3 }}>
-          <MaterialSymbol icon="recycling" size={26} color="#0f7eb5" />
+          <MaterialSymbol icon="recycling" size={26} color={FORK_PALETTE.oceanBlue} />
           <Typography variant="h5" sx={{ fontWeight: 700, flex: 1 }}>
             {t("rationalization.title")}
           </Typography>
@@ -357,7 +358,7 @@ export default function ApplicationRationalizationBoard() {
           label={t("rationalization.plannedSavings")}
           value={fmtShort(active.summary.planned_savings_total)}
           icon="savings"
-          color="#33cc58"
+          color={FORK_PALETTE.mint}
         />
         {active.summary.target_savings != null && (
           <MetricCard
@@ -371,7 +372,7 @@ export default function ApplicationRationalizationBoard() {
           label={t("rationalization.toEliminate")}
           value={active.summary.by_decision.eliminate || 0}
           icon="delete"
-          color="#d32f2f"
+          color={FORK_PALETTE.red700}
         />
       </Box>
 

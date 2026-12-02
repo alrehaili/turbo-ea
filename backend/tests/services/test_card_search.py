@@ -38,7 +38,9 @@ class TestSearchedColumns:
     def test_wildcards_stay_literal(self):
         """Every arm escapes, so a saved search for `100%` cannot match all rows."""
         sql = _compiled(card_search_filter("100%"))
-        assert sql.count("100\\%") == 3
+        # name, description, alias, plus the fork's Arabic name, description and alias
+        assert sql.count("LIKE") == 6
+        assert sql.count("100\\%") == sql.count("LIKE")
 
 
 class TestNoSeventhCopy:

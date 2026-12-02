@@ -21,6 +21,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface DataOwnershipRow {
   id: string;
@@ -185,7 +186,7 @@ export default function DataOwnershipReport() {
           <Paper variant="outlined">
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>
                     {t("dataOwnership.col.name", "Data Object")}
                   </TableCell>

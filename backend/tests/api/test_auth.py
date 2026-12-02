@@ -5,7 +5,7 @@ These tests require a PostgreSQL test database and an HTTP test client.
 
 from __future__ import annotations
 
-from tests.conftest import LONG_ROLE_KEY, auth_headers, create_role, create_user, stored_role
+from tests.conftest import LONG_ROLE_KEY, auth_headers, create_role, create_user
 
 # ---------------------------------------------------------------------------
 # POST /auth/register
@@ -13,138 +13,15 @@ from tests.conftest import LONG_ROLE_KEY, auth_headers, create_role, create_user
 
 
 class TestRegister:
-    async def test_first_user_gets_admin_role(self, client, db):
-        """The very first user to register gets the admin role."""
-        response = await client.post(
-            "/api/v1/auth/register",
-            json={
-                "email": "first@test.com",
-                "display_name": "First User",
-                "password": "ValidPassword1",
-            },
-        )
-        assert response.status_code == 200
-        data = response.json()
-        assert "access_token" in data
-        assert data["token_type"] == "bearer"
+    """[FORK] Self-registration is closed for good: an administrator creates
+    every account. The door refuses the very first caller too (no one becomes
+    admin by registering), never reveals whether an email is taken, and
+    creates no user."""
 
-    async def test_second_user_gets_member_role(self, client, db):
-        """Subsequent users get the default member role."""
-        # First user already exists
-        await create_user(db, email="admin@test.com", role="admin")
-
-        response = await client.post(
-            "/api/v1/auth/register",
-            json={
-                "email": "second@test.com",
-                "display_name": "Second User",
-                "password": "ValidPassword1",
-            },
-        )
-        assert response.status_code == 200
-
-    async def test_second_user_respects_configured_default_role(self, client, db):
-        """A non-first registration gets the admin-configured default role (#798)."""
-        from sqlalchemy import select
-
-        from app.models.role import Role
-        from app.models.user import User
-
-        await create_user(db, email="admin@test.com", role="admin")
-        # Admin marks "viewer" (not member) as the workspace default.
-        db.add(
-            Role(
-                key="viewer",
-                label="Viewer",
-                permissions={},
-                is_system=False,
-                is_default=True,
-                color="#757575",
-            )
-        )
-        await db.flush()
-
-        response = await client.post(
-            "/api/v1/auth/register",
-            json={
-                "email": "second@test.com",
-                "display_name": "Second User",
-                "password": "ValidPassword1",
-            },
-        )
-        assert response.status_code == 200
-
-        created = (
-            await db.execute(select(User).where(User.email == "second@test.com"))
-        ).scalar_one()
-        assert created.role == "viewer"
-
-    async def test_second_user_gets_a_50_character_default_role(self, client, db):
-        """A default role whose key is the full 50 characters is assignable (#1330)."""
-        from app.models.user import User
-
-        await create_user(db, email="admin@test.com", role="admin")
-        await create_role(
-            db,
-            key=LONG_ROLE_KEY,
-            label="Regional Application Owner",
-            permissions={},
-            is_system=False,
-            is_default=True,
-        )
-
-        response = await client.post(
-            "/api/v1/auth/register",
-            json={
-                "email": "regional@test.com",
-                "display_name": "Regional User",
-                "password": "ValidPassword1",
-            },
-        )
-        assert response.status_code == 200, response.text
-        assert await stored_role(db, User, "regional@test.com") == LONG_ROLE_KEY
-
-    async def test_second_user_falls_back_to_member_without_default(self, client, db):
-        """With no role flagged default, a non-first registration falls back to member."""
-        from sqlalchemy import select
+    async def test_first_caller_is_refused_and_no_user_is_created(self, client, db):
+        from sqlalchemy import func, select
 
         from app.models.user import User
-
-        await create_user(db, email="admin@test.com", role="admin")
-
-        response = await client.post(
-            "/api/v1/auth/register",
-            json={
-                "email": "second@test.com",
-                "display_name": "Second User",
-                "password": "ValidPassword1",
-            },
-        )
-        assert response.status_code == 200
-
-        created = (
-            await db.execute(select(User).where(User.email == "second@test.com"))
-        ).scalar_one()
-        assert created.role == "member"
-
-    async def test_first_user_ignores_default_role(self, client, db):
-        """The very first user is always admin, regardless of the default flag."""
-        from sqlalchemy import select
-
-        from app.models.role import Role
-        from app.models.user import User
-
-        db.add(
-            Role(
-                key="viewer",
-                label="Viewer",
-                permissions={},
-                is_system=False,
-                is_default=True,
-                color="#757575",
-            )
-        )
-        await db.flush()
 
         response = await client.post(
             "/api/v1/auth/register",
@@ -154,14 +31,14 @@ class TestRegister:
                 "password": "ValidPassword1",
             },
         )
-        assert response.status_code == 200
+        assert response.status_code == 403
+        assert response.json()["detail"] == (
+            "Self-registration is disabled. Contact an administrator."
+        )
+        assert "access_token" not in response.cookies
+        assert (await db.execute(select(func.count()).select_from(User))).scalar_one() == 0
 
-        created = (
-            await db.execute(select(User).where(User.email == "first@test.com"))
-        ).scalar_one()
-        assert created.role == "admin"
-
-    async def test_duplicate_email_rejected(self, client, db):
+    async def test_a_taken_email_gets_the_same_refusal(self, client, db):
         await create_user(db, email="existing@test.com")
 
         response = await client.post(
@@ -172,8 +49,22 @@ class TestRegister:
                 "password": "ValidPassword1",
             },
         )
-        assert response.status_code == 400
-        assert "already registered" in response.json()["detail"].lower()
+        assert response.status_code == 403
+        assert "already registered" not in response.json()["detail"].lower()
+
+    async def test_a_configured_default_role_changes_nothing(self, client, db):
+        await create_role(db, key=LONG_ROLE_KEY, label="Long", is_default=True)
+        await create_user(db, email="admin@test.com", role="admin")
+
+        response = await client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "second@test.com",
+                "display_name": "Second",
+                "password": "ValidPassword1",
+            },
+        )
+        assert response.status_code == 403
 
     async def test_weak_password_rejected(self, client, db):
         response = await client.post(

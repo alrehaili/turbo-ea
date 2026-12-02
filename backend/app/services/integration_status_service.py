@@ -77,8 +77,8 @@ async def gather_integration_status(db: AsyncSession, *, read_scope: CardReadSco
     stale = 0
     total_pending = 0
     for c in conns:
-        run = last_run.get(c.id)
-        last_at = run.completed_at or run.started_at if run else None
+        latest = last_run.get(c.id)
+        last_at = latest.completed_at or latest.started_at if latest else None
         days_since = None
         if last_at:
             la = last_at if last_at.tzinfo else last_at.replace(tzinfo=timezone.utc)
@@ -94,7 +94,7 @@ async def gather_integration_status(db: AsyncSession, *, read_scope: CardReadSco
                 "source_type": "servicenow",
                 "is_active": c.is_active,
                 "last_sync_at": last_at.isoformat() if last_at else None,
-                "last_sync_status": run.status if run else None,
+                "last_sync_status": latest.status if latest else None,
                 "days_since_sync": days_since,
                 "is_stale": is_stale,
                 "mapped_cards": coverage.get(c.id, 0),

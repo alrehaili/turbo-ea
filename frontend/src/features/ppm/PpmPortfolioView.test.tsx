@@ -681,7 +681,8 @@ describe("PpmPortfolioView hierarchy", () => {
   });
 });
 
-const NO_COST = { capex_planned: null, capex_actual: null, opex_planned: null, opex_actual: null };
+// [FORK] Zeros, not nulls: a null figure is one the API withheld ("Restricted").
+const NO_COST = { capex_planned: 0, capex_actual: 0, opex_planned: 0, opex_actual: 0 };
 
 describe("PpmPortfolioView subtype sub-groups", () => {
   const ROWS: PpmPortfolioItem[] = [

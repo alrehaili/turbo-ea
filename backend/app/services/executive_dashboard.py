@@ -177,7 +177,7 @@ def report_state(report: PpmStatusReport | None, *, today: date, stale: int | No
     The worst of schedule, cost and scope health. No report, a report outside
     the staleness window, or an unrecognised health value is ``notReported``.
     """
-    if not _report_in_window(report, today=today, stale=stale):
+    if report is None or not _report_in_window(report, today=today, stale=stale):
         return "notReported"
     values = (report.schedule_health, report.cost_health, report.scope_health)
     if any(v not in HEALTH_RANK for v in values):
@@ -231,7 +231,7 @@ def summarize_delivery_health(
         if report is not None and not in_window:
             stale_reports += 1
         states[report_state(report, today=today, stale=stale)] += 1
-        if in_window:
+        if in_window and report is not None:
             report_dates.append(report.report_date)
         for dim in HEALTH_DIMENSIONS:
             value = getattr(report, f"{dim}_health") if in_window else "noReport"
@@ -273,7 +273,7 @@ def delivery_rows(
     """One row per in-flight initiative with its delivery state — the drill-down
     behind ``summarize_delivery_health``, classified by the same functions so the
     rows always add up to the counts."""
-    rows = []
+    rows: list[dict[str, Any]] = []
     for card in initiatives:
         if _initiative_status(card) in EXCLUDED_INITIATIVE_STATUSES:
             continue
@@ -345,7 +345,7 @@ async def load_fiscal_money(
         .distinct()
     )
     years = {y for y in budget_years.scalars().all() if y is not None}
-    years |= {fiscal_year_for(d, start_month) for d in cost_dates.scalars().all()}
+    years |= {fiscal_year_for(d, start_month) for d in cost_dates.scalars().all() if d}
     return FiscalMoney(
         budget=float(budget.scalar() or 0),
         actual=float(actual.scalar() or 0),

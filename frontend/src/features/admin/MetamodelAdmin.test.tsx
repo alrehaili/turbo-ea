@@ -59,9 +59,10 @@ vi.mock("@/hooks/useCardTypeCategories", () => {
       translations: {},
     },
     {
+      // [FORK] The NORA application layer: the create dialog's default.
       id: "c2",
-      key: "Application & Data",
-      label: "Application & Data",
+      key: "Application",
+      label: "Application Architecture",
       color: "#0f7eb5",
       sort_order: 1,
       built_in: true,
@@ -300,7 +301,7 @@ describe("MetamodelAdmin", () => {
     expect(screen.getByText("Uncategorized")).toBeInTheDocument();
   });
 
-  it("starts a new type in Application & Data, not the first layer, and posts it", async () => {
+  it("starts a new type in the application layer, not the first layer, and posts it", async () => {
     const user = userEvent.setup();
     vi.mocked(api.post).mockResolvedValueOnce({});
     renderMetamodel();
@@ -308,7 +309,7 @@ describe("MetamodelAdmin", () => {
     const combo = await screen.findByRole("combobox", { name: "Category" });
     // "Strategy & Transformation" sorts first; the default is still the
     // pre-registry one.
-    expect(combo).toHaveValue("Application & Data");
+    expect(combo).toHaveValue("Application Architecture");
 
     await user.click(combo);
     await user.click(await screen.findByRole("option", { name: "Security Layer" }));
@@ -420,6 +421,7 @@ describe("MetamodelAdmin", () => {
       "Lifecycle phases",
       "Metamodel Graph",
       "EA Principles",
+      "Standards",
       "Regulations",
       "Resources",
     ]);

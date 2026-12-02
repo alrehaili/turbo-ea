@@ -34,6 +34,16 @@ from app.services.migration.sources.leanix.mappings import (
 )
 from tests.migration_helpers import sample_snapshot as _snapshot
 
+# Fork relation types between two LeanIX fact-sheet types that LeanIX's standard
+# meta model has no relation for; they export under their own key.
+FORK_RELATIONS_EXPORTED_BY_KEY: dict[str, str] = {
+    "relDataObjectToCapability": "NORA data ownership by capability; no LeanIX relation",
+    "relNora2ObjectiveInitiative": "NORA strategy cascade; LeanIX links projects to objectives",
+    "relNora2ApplicationBusinessProcess": "NORA content metamodel link; no LeanIX relation",
+    "relNora2DataObjectApplication": "NORA content metamodel link; no LeanIX relation",
+    "relNora2InterfaceApplication": "NORA content metamodel link; no LeanIX relation",
+}
+
 
 def _open(data: bytes) -> tuple[dict, dict, list, str]:
     with zipfile.ZipFile(BytesIO(data)) as zf:
@@ -86,8 +96,21 @@ class TestMappingConsistency:
     def test_every_seeded_relation_type_has_an_export_name(self):
         from app.services.seed import RELATIONS
 
-        seeded = {r["key"] for r in RELATIONS}
-        missing = seeded - set(EXPORT_RELATION_API_MAPPING) - {"relProcessCalls"}
+        # A relation whose end is a card type LeanIX has no fact sheet for (the
+        # fork's NORA types) cannot have a LeanIX name: it exports under its own
+        # key, like an admin-created relation type.
+        seeded = {
+            r["key"]
+            for r in RELATIONS
+            if r["source_type_key"] in EXPORT_TYPE_MAPPING
+            and r["target_type_key"] in EXPORT_TYPE_MAPPING
+        }
+        missing = (
+            seeded
+            - set(EXPORT_RELATION_API_MAPPING)
+            - {"relProcessCalls"}
+            - set(FORK_RELATIONS_EXPORTED_BY_KEY)
+        )
         assert not missing, missing
 
 

@@ -436,7 +436,6 @@ function PlateauDialog({
         <TextField
           type="date"
           label={t("noraProgram.landscape.targetDate")}
-          InputLabelProps={{ shrink: true }}
           value={targetDate}
           onChange={(e) => setTargetDate(e.target.value)}
         />

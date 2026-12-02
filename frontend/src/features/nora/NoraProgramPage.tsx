@@ -51,6 +51,7 @@ import PlateausSegmentsPanel from "@/features/nora/PlateausSegmentsPanel";
 import EvidencePickerDialog, {
   type EvidenceValue,
 } from "@/features/nora/EvidencePickerDialog";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Evidence {
   kind: string;
@@ -221,7 +222,7 @@ function DashboardTile({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        borderLeft: alert ? "3px solid #d32f2f" : "3px solid transparent",
+        borderLeft: alert ? `3px solid ${FORK_PALETTE.red700}` : "3px solid transparent",
       }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
@@ -482,7 +483,7 @@ export default function NoraProgramPage() {
           the /nora-program/dashboard aggregation endpoint responds. */}
       <Paper sx={{ p: 3, mb: 3 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-          <MaterialSymbol icon="dashboard" size={22} color="#1976d2" />
+          <MaterialSymbol icon="dashboard" size={22} color={FORK_PALETTE.blue700} />
           <Typography variant="h6" fontWeight={700}>
             {t("noraProgram.dashboard")}
           </Typography>
@@ -516,7 +517,7 @@ export default function NoraProgramPage() {
             <Grid item xs={12} sm={6} md={3}>
               <DashboardTile
                 icon="checklist"
-                iconColor="#2e7d32"
+                iconColor={FORK_PALETTE.green800}
                 label={t("noraProgram.tileProgram")}
                 value={`${data.summary.progress}%`}
                 detail={`${data.summary.approved}/${data.summary.total} ${t("noraProgram.dashApproved")}`}
@@ -527,7 +528,7 @@ export default function NoraProgramPage() {
             <Grid item xs={12} sm={6} md={3}>
               <DashboardTile
                 icon="verified"
-                iconColor="#1976d2"
+                iconColor={FORK_PALETTE.blue700}
                 label={t("noraProgram.tileApprovals")}
                 value={`${dash.approvals.approved_pct}%`}
                 detail={
@@ -537,7 +538,7 @@ export default function NoraProgramPage() {
                     {dash.approvals.broken > 0 && (
                       <>
                         {" · "}
-                        <Box component="span" sx={{ color: "#d32f2f", fontWeight: 600 }}>
+                        <Box component="span" sx={{ color: FORK_PALETTE.red700, fontWeight: 600 }}>
                           {dash.approvals.broken} {t("noraProgram.dashBroken")}
                         </Box>
                       </>
@@ -554,7 +555,7 @@ export default function NoraProgramPage() {
             <Grid item xs={12} sm={6} md={3}>
               <DashboardTile
                 icon="account_tree"
-                iconColor="#0288d1"
+                iconColor={FORK_PALETTE.lightBlue700}
                 label={t("noraProgram.tileLandscape")}
                 value={dash.landscape.current}
                 detail={
@@ -575,7 +576,7 @@ export default function NoraProgramPage() {
             <Grid item xs={12} sm={6} md={3}>
               <DashboardTile
                 icon="difference"
-                iconColor="#f57c00"
+                iconColor={FORK_PALETTE.orange700}
                 label={t("noraProgram.tileGaps")}
                 value={dash.gaps.total}
                 detail={
@@ -587,7 +588,7 @@ export default function NoraProgramPage() {
                     {dash.gaps.untraceable > 0 && (
                       <>
                         <br />
-                        <Box component="span" sx={{ color: "#d32f2f", fontWeight: 600 }}>
+                        <Box component="span" sx={{ color: FORK_PALETTE.red700, fontWeight: 600 }}>
                           ⚠ {dash.gaps.untraceable}{" "}
                           {t("noraProgram.dashUntraceable")}
                         </Box>
@@ -613,23 +614,23 @@ export default function NoraProgramPage() {
             <Grid item xs={12} sm={6} md={3}>
               <DashboardTile
                 icon="rocket_launch"
-                iconColor="#1976d2"
+                iconColor={FORK_PALETTE.blue700}
                 label={t("noraProgram.tileInitiatives")}
                 value={
                   <Box sx={{ display: "flex", alignItems: "baseline", gap: 1 }}>
-                    <Box component="span" sx={{ color: "#2e7d32" }}>
+                    <Box component="span" sx={{ color: FORK_PALETTE.green800 }}>
                       {dash.initiatives.onTrack}
                     </Box>
                     <Typography variant="body2" color="text.secondary">
                       /
                     </Typography>
-                    <Box component="span" sx={{ color: "#f57c00", fontSize: "0.75em" }}>
+                    <Box component="span" sx={{ color: FORK_PALETTE.orange700, fontSize: "0.75em" }}>
                       {dash.initiatives.atRisk}
                     </Box>
                     <Typography variant="body2" color="text.secondary">
                       /
                     </Typography>
-                    <Box component="span" sx={{ color: "#d32f2f", fontSize: "0.75em" }}>
+                    <Box component="span" sx={{ color: FORK_PALETTE.red700, fontSize: "0.75em" }}>
                       {dash.initiatives.offTrack}
                     </Box>
                   </Box>
@@ -654,7 +655,7 @@ export default function NoraProgramPage() {
             <Grid item xs={12} sm={6} md={3}>
               <DashboardTile
                 icon="gavel"
-                iconColor="#7b1fa2"
+                iconColor={FORK_PALETTE.purple700}
                 label={t("noraProgram.tileWaivers")}
                 value={dash.waivers.active}
                 detail={
@@ -663,7 +664,7 @@ export default function NoraProgramPage() {
                     {dash.waivers.expiringSoon > 0 && (
                       <>
                         {" · "}
-                        <Box component="span" sx={{ color: "#f57c00", fontWeight: 600 }}>
+                        <Box component="span" sx={{ color: FORK_PALETTE.orange700, fontWeight: 600 }}>
                           {dash.waivers.expiringSoon}{" "}
                           {t("noraProgram.dashExpiringSoon")}
                         </Box>
@@ -672,7 +673,7 @@ export default function NoraProgramPage() {
                     {dash.waivers.expired > 0 && (
                       <>
                         {" · "}
-                        <Box component="span" sx={{ color: "#d32f2f", fontWeight: 600 }}>
+                        <Box component="span" sx={{ color: FORK_PALETTE.red700, fontWeight: 600 }}>
                           {dash.waivers.expired} {t("noraProgram.dashExpired")}
                         </Box>
                       </>
@@ -686,7 +687,7 @@ export default function NoraProgramPage() {
             <Grid item xs={12} sm={6} md={3}>
               <DashboardTile
                 icon="trending_up"
-                iconColor="#00897b"
+                iconColor={FORK_PALETTE.teal600}
                 label={t("noraProgram.tileOpportunities")}
                 value={dash.opportunities.inTransition}
                 detail={
@@ -706,10 +707,10 @@ export default function NoraProgramPage() {
                 icon="shield"
                 iconColor={
                   dash.compliance.critical > 0
-                    ? "#d32f2f"
+                    ? FORK_PALETTE.red700
                     : dash.compliance.high > 0
-                      ? "#f57c00"
-                      : "#2e7d32"
+                      ? FORK_PALETTE.orange700
+                      : FORK_PALETTE.green800
                 }
                 label={t("noraProgram.tileCompliance")}
                 value={dash.compliance.open}
@@ -719,7 +720,7 @@ export default function NoraProgramPage() {
                   ) : (
                     <>
                       {dash.compliance.critical > 0 && (
-                        <Box component="span" sx={{ color: "#d32f2f", fontWeight: 600 }}>
+                        <Box component="span" sx={{ color: FORK_PALETTE.red700, fontWeight: 600 }}>
                           {dash.compliance.critical}{" "}
                           {t("noraProgram.dashCritical")}
                         </Box>
@@ -728,7 +729,7 @@ export default function NoraProgramPage() {
                         dash.compliance.high > 0 &&
                         " · "}
                       {dash.compliance.high > 0 && (
-                        <Box component="span" sx={{ color: "#f57c00", fontWeight: 600 }}>
+                        <Box component="span" sx={{ color: FORK_PALETTE.orange700, fontWeight: 600 }}>
                           {dash.compliance.high} {t("noraProgram.dashHigh")}
                         </Box>
                       )}
@@ -743,7 +744,7 @@ export default function NoraProgramPage() {
             <Grid item xs={12} sm={6} md={3}>
               <DashboardTile
                 icon="foundation"
-                iconColor="#7b1fa2"
+                iconColor={FORK_PALETTE.purple700}
                 label={t("noraProgram.tileStrategy")}
                 value={dash.strategy?.pillars ?? 0}
                 detail={
@@ -752,7 +753,7 @@ export default function NoraProgramPage() {
                     {(dash.strategy?.unpillared ?? 0) > 0 && (
                       <>
                         {" · "}
-                        <Box component="span" sx={{ color: "#f57c00", fontWeight: 600 }}>
+                        <Box component="span" sx={{ color: FORK_PALETTE.orange700, fontWeight: 600 }}>
                           {dash.strategy?.unpillared} {t("noraProgram.dashUnpillared")}
                         </Box>
                       </>
@@ -778,7 +779,7 @@ export default function NoraProgramPage() {
                 <MaterialSymbol
                   icon={stage.complete ? "check_circle" : "flag"}
                   size={20}
-                  color={stage.complete ? "#2e7d32" : "#607d8b"}
+                  color={stage.complete ? FORK_PALETTE.green800 : FORK_PALETTE.blueGrey500}
                 />
                 <Typography sx={{ fontWeight: 600, flexShrink: 0 }}>
                   {stageNo === PRACTICE_STAGE_NO

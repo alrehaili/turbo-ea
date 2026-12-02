@@ -34,12 +34,6 @@ export function localizedCardText(
   return card[field] ?? "";
 }
 
-/** Whether `card` carries any text in `locale`. */
-export function hasTranslation(card: TranslatableCard, locale: string): boolean {
-  const entry = card.translations?.[locale];
-  return !!entry && Object.values(entry).some((v) => !!v && v.trim() !== "");
-}
-
 /**
  * `translations` with one field of one locale replaced. A blank value removes
  * the field, and a locale left empty is removed, so the payload matches what

@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { useCurrency } from "@/hooks/useCurrency";
-import { SEVERITY_COLORS, STATUS_COLORS } from "@/theme/tokens";
+import { SEVERITY_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 
 /**
  * Portfolio Decisions section on the card detail page.
@@ -104,7 +104,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
         sx={{ minHeight: 48 }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <MaterialSymbol icon="how_to_vote" size={20} color="#0f7eb5" />
+          <MaterialSymbol icon="how_to_vote" size={20} color={FORK_PALETTE.oceanBlue} />
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
             {t("portfolioDecisions.title", { ns: "cards" })}
           </Typography>
@@ -136,7 +136,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                 <Chip
                   size="small"
                   icon={
-                    <Box sx={{ display: "flex", color: "#fff" }}>
+                    <Box sx={{ display: "flex", color: FORK_PALETTE.white }}>
                       <MaterialSymbol
                         icon={DECISION_ICON[d.time_decision]}
                         size={14}
@@ -147,9 +147,9 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                   label={t(`rationalization.decision.${d.time_decision}`, { ns: "reports" })}
                   sx={{
                     bgcolor: DECISION_ACCENT[d.time_decision],
-                    color: "#fff",
+                    color: FORK_PALETTE.white,
                     fontWeight: 700,
-                    "& .MuiChip-icon": { color: "#fff" },
+                    "& .MuiChip-icon": { color: FORK_PALETTE.white },
                   }}
                 />
                 {d.successor && (
@@ -258,7 +258,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                 {d.annual_cost != null && (
                   <Box>
                     <Typography variant="caption" color="text.secondary">
-                      {t("rationalization.colAnnualCost", { ns: "reports" })}
+                      {t("reports:rationalization.colAnnualCost")}
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
                       {fmtShort(d.annual_cost)}
@@ -268,7 +268,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                 {d.planned_savings != null && d.planned_savings > 0 && (
                   <Box>
                     <Typography variant="caption" color="text.secondary">
-                      {t("rationalization.colSavings", { ns: "reports" })}
+                      {t("reports:rationalization.colSavings")}
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700, color: STATUS_COLORS.success }}>
                       {fmtShort(d.planned_savings)}
@@ -285,7 +285,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                     }}
                   >
                     <Typography variant="caption" color="text.secondary">
-                      {t("rationalization.colProgress", { ns: "reports" })}
+                      {t("reports:rationalization.colProgress")}
                     </Typography>
                     <Typography variant="caption" sx={{ fontWeight: 700 }}>
                       {d.progress}%

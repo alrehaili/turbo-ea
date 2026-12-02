@@ -292,7 +292,3 @@ async def resolve_segment_cards(
         "segment": _segment_dict(s, hidden),
         **(await resolve_segment(db, s, read_scope=read_scope)),
     }
-
-
-router.include_router(plateaus)
-router.include_router(segments)

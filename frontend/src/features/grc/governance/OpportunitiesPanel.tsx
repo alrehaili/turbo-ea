@@ -34,6 +34,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { hasPermission } from "@/components/RequirePermission";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Opportunity {
   id: string;
@@ -276,7 +277,7 @@ export default function OpportunitiesPanel() {
       {realized && realized.total_realized > 0 && (
         <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
           <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, mb: 1.5 }}>
-            <MaterialSymbol icon="trending_up" size={18} color="#2e7d32" />
+            <MaterialSymbol icon="trending_up" size={18} color={FORK_PALETTE.green800} />
             <Typography variant="subtitle2" fontWeight={700}>
               {t("governance.opportunities.realizedValue")}
             </Typography>
@@ -303,7 +304,7 @@ export default function OpportunitiesPanel() {
                       minWidth: 8,
                       height: h,
                       borderRadius: "3px 3px 0 0",
-                      bgcolor: s.count > 0 ? "#2e7d32" : "divider",
+                      bgcolor: s.count > 0 ? FORK_PALETTE.green800 : "divider",
                     }}
                   />
                   <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.62rem", lineHeight: 1 }}>

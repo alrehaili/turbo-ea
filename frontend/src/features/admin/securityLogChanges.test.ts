@@ -81,7 +81,8 @@ describeSourceScan("change item templates", () => {
   });
 
   itSourceScan("has a template for every kind in every shipped locale", () => {
-    expect(SUPPORTED_LOCALES.length).toBe(10);
+    // [FORK] English and Arabic are the shipped locales.
+    expect(SUPPORTED_LOCALES).toEqual(["en", "ar"]);
     const kinds = declaredKinds();
     for (const locale of SUPPORTED_LOCALES) {
       const bundle = i18n.getResourceBundle(locale, "admin") as Record<string, string>;

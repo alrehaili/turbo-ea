@@ -985,7 +985,7 @@ describe("CardDetail — approval", () => {
     mockApi.on("post", /^\/cards\/c1\/approval-status/, () => {
       calls += 1;
       if (calls === 1) throw new ApiError("blocked", 400, blockedDetail([REL], []));
-      return {};
+      return { approval_status: "APPROVED" };
     });
     const { user } = renderPage();
     await user.click(await screen.findByText("approval-approve"));

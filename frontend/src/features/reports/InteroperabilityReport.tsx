@@ -19,8 +19,10 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface InteropEntry {
   id: string;
@@ -115,7 +117,7 @@ export default function InteroperabilityReport() {
                   hover
                   sx={
                     ["secret", "topSecret"].includes(e.classification ?? "") && !e.via_gsb
-                      ? { bgcolor: "rgba(244, 67, 54, 0.06)" }
+                      ? { bgcolor: alpha(FORK_PALETTE.red500, 0.06) }
                       : undefined
                   }
                 >
@@ -131,7 +133,7 @@ export default function InteroperabilityReport() {
                   <TableCell>{e.classification ?? "—"}</TableCell>
                   <TableCell>
                     {e.via_gsb ? (
-                      <MaterialSymbol icon="check_circle" size={18} color="#2e7d32" />
+                      <MaterialSymbol icon="check_circle" size={18} color={FORK_PALETTE.green800} />
                     ) : (
                       "—"
                     )}

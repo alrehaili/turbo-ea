@@ -24,7 +24,7 @@ vi.mock("@/hooks/useTurboLensReady", () =>
 vi.mock("@/hooks/useThemeMode", () => import("@/test/hooks").then((m) => m.useThemeModeModule()));
 vi.mock("@/hooks/useEventStream", () => import("@/test/hooks").then((m) => m.useEventStreamModule()));
 
-const local = vi.hoisted(() => ({ sponsor: true, locales: ["en", "de"] as string[] }));
+const local = vi.hoisted(() => ({ sponsor: true, locales: ["en", "ar"] as string[] }));
 
 vi.mock("@/hooks/useSponsorButtonEnabled", () => ({
   useSponsorButtonEnabled: () => ({ sponsorButtonEnabled: local.sponsor, loaded: true }),
@@ -151,7 +151,7 @@ beforeEach(() => {
   onLogout.mockClear();
   refreshUser.mockClear();
   local.sponsor = true;
-  local.locales = ["en", "de"];
+  local.locales = ["en", "ar"];
   localStorage.removeItem("refCatExpanded");
   document.body.removeAttribute("data-created");
   // Off unless a test turns it on: the Reports dropdown then holds core reports only.
@@ -238,15 +238,18 @@ describe("AppLayout — banners", () => {
 });
 
 describe("AppLayout — module toggles reshape the bar", () => {
-  it("promotes EA Delivery to a top-level item, before Diagrams, when PPM is off", () => {
+  it("promotes EA Delivery to a top-level item, in PPM's slot before Todos, when PPM is off", () => {
     hookState.ppm = { ppmEnabled: false, ppmLoaded: true };
     renderLayout();
 
     const delivery = screen.getByRole("link", { name: /EA Delivery/ });
     expect(delivery).toHaveAttribute("href", "/reports/ea-delivery");
-    expect(screen.queryByRole("link", { name: /^view_timeline\s*PPM$/ })).not.toBeInTheDocument();
-    const diagrams = screen.getByRole("link", { name: /Diagrams/ });
-    expect(delivery.compareDocumentPosition(diagrams) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /^view_timeline\s*Projects$/ })).not.toBeInTheDocument();
+    // [FORK] Diagrams lives in the Architecture group; PPM sat just before Todos.
+    const governance = screen.getByRole("button", { name: /Governance/ });
+    const todos = screen.getByRole("link", { name: /Todos/ });
+    expect(governance.compareDocumentPosition(delivery) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(delivery.compareDocumentPosition(todos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   // Issue #1400: EA Delivery lists SoAWs and decisions, so its entry follows
@@ -322,25 +325,29 @@ describe("AppLayout — top-level extension routes honour navPlacement", () => {
     const hrefs = barHrefs();
     const one = hrefs.indexOf("/ext/place-ext/one");
     const two = hrefs.indexOf("/ext/place-ext/two");
-    const diagrams = hrefs.indexOf("/diagrams");
     expect(one).toBeGreaterThan(-1);
     expect(one).toBeLessThan(two);
-    expect(two).toBeLessThan(diagrams);
+    // [FORK] Diagrams lives in the Architecture group, so "before:diagrams"
+    // lands just before that group's button.
+    const twoLink = screen.getByRole("link", { name: /Ext Two/ });
+    const architecture = screen.getByRole("button", { name: /Architecture/ });
+    expect(twoLink.compareDocumentPosition(architecture) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(twoLink.nextElementSibling).toBe(architecture);
   });
 
   it("puts a 'start' route first and degrades a missing anchor to the end", () => {
-    hookState.bpm = { bpmEnabled: false, bpmLoaded: true };
+    hookState.ppm = { ppmEnabled: false, ppmLoaded: true };
     registerExtension("place-ext", {
       key: "place-ext",
       sdkVersion: UI_SDK_VERSION,
-      routes: [routeAt("first", "Ext First", "start"), routeAt("orphan", "Ext Orphan", "after:bpm")],
+      routes: [routeAt("first", "Ext First", "start"), routeAt("orphan", "Ext Orphan", "after:ppm")],
     });
     renderLayout();
 
     const hrefs = barHrefs();
     // Brand logo, then the extension, then Dashboard (both core links are "/").
     expect(hrefs.slice(0, 3)).toEqual(["/", "/ext/place-ext/first", "/"]);
-    // BPM is off, so "after:bpm" falls back to the default: the end of the bar.
+    // PPM is off, so "after:ppm" falls back to the default: the end of the bar.
     expect(hrefs[hrefs.length - 1]).toBe("/ext/place-ext/orphan");
   });
 });
@@ -397,8 +404,9 @@ describe("AppLayout — user menu", () => {
     await openUserMenu(user);
 
     await user.click(screen.getByRole("menuitem", { name: /Language/ }));
-    expect(await screen.findByRole("menuitem", { name: "Deutsch" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Français" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "العربية" })).toBeInTheDocument();
+    // German ships as a dormant locale file, but is not enabled here.
+    expect(screen.queryByRole("menuitem", { name: "Deutsch" })).not.toBeInTheDocument();
     // Re-picking English keeps the rest of the file in English.
     await user.click(screen.getByRole("menuitem", { name: "English" }));
     await waitFor(() => expect(mockApi.callsOf("patch", "/users/u1")).toHaveLength(1));
@@ -423,9 +431,9 @@ describe("AppLayout — user menu", () => {
     renderLayout();
     await openUserMenu(user);
     await user.click(screen.getByRole("menuitem", { name: /Language/ }));
-    await screen.findByRole("menuitem", { name: "Deutsch" });
+    await screen.findByRole("menuitem", { name: "العربية" });
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Deutsch" })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("menuitem", { name: "العربية" })).not.toBeInTheDocument());
     expect(mockApi.callsOf("patch")).toHaveLength(0);
   });
 
@@ -574,18 +582,22 @@ describe("AppLayout — toolbar actions", () => {
   });
 });
 
-describe("AppLayout — compact bar", () => {
-  it("renders icon buttons with tooltips and opens a group's dropdown from its icon", async () => {
+describe("AppLayout — narrow desktop", () => {
+  // [FORK] The grouped bar fits from 1280px up; below that the drawer takes
+  // over instead of an icon-only bar.
+  it("replaces the bar with the drawer below 1280px and opens a group from it", async () => {
     setViewportWidth(900);
     const user = userEvent.setup();
     renderLayout();
 
-    // Plain items stay links (Ctrl+Click opens a tab), labelled by their tooltip.
-    expect(screen.getByRole("link", { name: "Inventory" })).toHaveAttribute("href", "/inventory");
+    expect(screen.queryByRole("link", { name: /Inventory/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /expand_more/ })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Reports" }));
-    expect(await screen.findByRole("menuitem", { name: /Saved/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^menu$/ }));
+    const drawer = await screen.findByRole("presentation");
+    await user.click(within(drawer).getByText("Reports"));
+    await user.click(within(drawer).getByText("Saved Reports"));
+    expect(pathname()).toBe("/reports/saved");
   });
 });
 

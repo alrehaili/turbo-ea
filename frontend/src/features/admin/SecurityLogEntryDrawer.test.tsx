@@ -518,7 +518,7 @@ describe("SecurityLogEntryDrawer — change items", () => {
             { kind: "layout.reordered", old: ["__description", "Main"], new: ["Main", "__description"] },
             { kind: "type_permission.changed", role: "Viewer", permission: "inventory.view", old: "inherit", new: "deny" },
             { kind: "user.changed", user: "a@example.com", field: "locked_until", old: null, new: "2026-03-05T08:00:00Z" },
-            { kind: "locale.enabled", locale: "de" },
+            { kind: "locale.enabled", locale: "ar" },
             { kind: "image.removed", image: "favicon" },
             { kind: "portal_option.changed", option: "show_logo", old: true, new: false },
             { kind: "section.moved", section: "Main", from: 1, to: 3 },
@@ -536,7 +536,7 @@ describe("SecurityLogEntryDrawer — change items", () => {
       "Sections reordered: Description, Main → Main, Description",
       "Viewer: inventory.view Inherit → Deny",
       `User a@example.com: ${field("locked_until")} changed from ${EMPTY} to DT[2026-03-05T08:00:00Z]`,
-      "Language enabled: Deutsch",
+      "Language enabled: العربية",
       "Favicon removed",
       `Portal option Show logo changed from ${YES} to ${NO}`,
       "Section “Main” moved from position 1 to 3",
@@ -550,7 +550,7 @@ describe("SecurityLogEntryDrawer — change items", () => {
       entry({
         details: {
           items: [
-            { kind: "translation.changed", property: "field_help:Owner", locale: "fr", old: null, new: "Aide" },
+            { kind: "translation.changed", property: "field_help:Owner", locale: "ar", old: null, new: "Aide" },
             { kind: "translation.changed", property: "reverse_label", locale: "de", old: "a", new: "b" },
             { kind: "translation.changed", property: "mystery:X", locale: "xx", old: "a", new: "b" },
           ],
@@ -558,8 +558,9 @@ describe("SecurityLogEntryDrawer — change items", () => {
       }),
     );
     expect(items()).toEqual([
-      `Translation (Français) of field help “Owner” changed: “${EMPTY}” → “Aide”`,
-      `Translation (Deutsch) of ${field("reverse_label")} changed: “a” → “b”`,
+      `Translation (العربية) of field help “Owner” changed: “${EMPTY}” → “Aide”`,
+      // A language this install does not ship is named by its code.
+      `Translation (de) of ${field("reverse_label")} changed: “a” → “b”`,
       "Translation (xx) of Mystery “X” changed: “a” → “b”",
     ]);
   });
@@ -609,7 +610,7 @@ describe("SecurityLogEntryDrawer — formatted cells", () => {
             locked_until: { old: null, new: "2026-03-05T08:00:00Z" },
             cardinality: { old: "1:n", new: "n:m" },
           },
-          context: { size_bytes: 2048, locale: "fr", mime: "image/png", config: '{"a":1}' },
+          context: { size_bytes: 2048, locale: "ar", mime: "image/png", config: '{"a":1}' },
         },
       }),
     );
@@ -623,7 +624,7 @@ describe("SecurityLogEntryDrawer — formatted cells", () => {
     expect(within(table).getByText(field("cardinality"))).toBeInTheDocument();
     const ctx = screen.getByTestId("security-details-context");
     expect(within(ctx).getByText("2 KB")).toBeInTheDocument();
-    expect(within(ctx).getByText("Français")).toBeInTheDocument();
+    expect(within(ctx).getByText("العربية")).toBeInTheDocument();
     expect(within(ctx).getByText("image/png")).toBeInTheDocument();
     expect(within(ctx).getByText('{"a":1}')).toBeInTheDocument();
     expect(mockApi.calls).toHaveLength(0);

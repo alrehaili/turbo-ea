@@ -33,6 +33,7 @@ import {
 import MaterialSymbol from '@/components/MaterialSymbol';
 import { api } from '@/api/client';
 import { STATUS_COLORS } from '@/theme';
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Viewpoint {
   code: string;
@@ -54,43 +55,43 @@ const DOMAIN_LABELS: Record<string, { en: string; ar: string; icon: string; colo
     en: 'Strategic Alignment',
     ar: 'المواءمة الاستراتيجية',
     icon: 'flag',
-    color: '#c7527d',
+    color: FORK_PALETTE.rose,
   },
   business: {
     en: 'Business',
     ar: 'الأعمال',
     icon: 'corporate_fare',
-    color: '#2889ff',
+    color: FORK_PALETTE.azure,
   },
   beneficiary_experience: {
     en: 'Beneficiary Experience',
     ar: 'تجربة المستفيد',
     icon: 'sentiment_satisfied',
-    color: '#fe6690',
+    color: FORK_PALETTE.coralPink,
   },
   data: {
     en: 'Data',
     ar: 'البيانات',
     icon: 'database',
-    color: '#774fcc',
+    color: FORK_PALETTE.violet,
   },
   applications: {
     en: 'Applications',
     ar: 'التطبيقات',
     icon: 'apps',
-    color: '#0f7eb5',
+    color: FORK_PALETTE.oceanBlue,
   },
   technology: {
     en: 'Technology',
     ar: 'التقنية',
     icon: 'memory',
-    color: '#d29270',
+    color: FORK_PALETTE.tan,
   },
   security: {
     en: 'Security',
     ar: 'الأمن السيبراني',
     icon: 'security',
-    color: '#a6566d',
+    color: FORK_PALETTE.mauve,
   },
 };
 
@@ -213,8 +214,8 @@ export default function ViewLibraryPage() {
           borderRadius: 2,
           border: `1px solid ${theme.palette.divider}`,
           background: isDark
-            ? `linear-gradient(135deg, ${alpha('#2889ff', 0.12)}, ${alpha('#774fcc', 0.1)})`
-            : `linear-gradient(135deg, ${alpha('#2889ff', 0.06)}, ${alpha('#774fcc', 0.05)})`,
+            ? `linear-gradient(135deg, ${alpha(FORK_PALETTE.azure, 0.12)}, ${alpha(FORK_PALETTE.violet, 0.1)})`
+            : `linear-gradient(135deg, ${alpha(FORK_PALETTE.azure, 0.06)}, ${alpha(FORK_PALETTE.violet, 0.05)})`,
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
@@ -226,8 +227,8 @@ export default function ViewLibraryPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: alpha('#2889ff', isDark ? 0.25 : 0.12),
-              color: '#2889ff',
+              backgroundColor: alpha(FORK_PALETTE.azure, isDark ? 0.25 : 0.12),
+              color: FORK_PALETTE.azure,
               flexShrink: 0,
             }}
           >

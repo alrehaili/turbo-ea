@@ -62,7 +62,7 @@ const CONTRACT = makeType({
   label: "Contract",
   icon: "gavel",
   sort_order: 20,
-  translations: { de: "Vertrag" },
+  translations: { ar: "Vertrag" },
 });
 /** Disabled and with the lowest sort order, so it must list first. */
 const WIKI = makeType({ id: "rt-3", key: "wiki", label: "Wiki", is_enabled: false, sort_order: 5 });
@@ -194,8 +194,7 @@ describe("ResourceTypesAdmin dialog", () => {
     await user.clear(sortOrder);
     await user.type(sortOrder, "7");
 
-    await user.type(within(dialog).getByLabelText("Deutsch"), "  Laufbuch ");
-    await user.type(within(dialog).getByLabelText("Français"), "   ");
+    await user.type(within(dialog).getByLabelText("العربية"), "  Laufbuch ");
     await user.click(create);
 
     await waitFor(() => expect(mockApi.callsOf("post", PATH)).toHaveLength(1));
@@ -206,7 +205,7 @@ describe("ResourceTypesAdmin dialog", () => {
       icon: "book",
       is_enabled: true,
       sort_order: 7,
-      translations: { de: "Laufbuch" },
+      translations: { ar: "Laufbuch" },
     });
     await expectNoDialog();
     await waitFor(() => expect(mockApi.callsOf("get", PATH)).toHaveLength(2));
@@ -245,7 +244,7 @@ describe("ResourceTypesAdmin dialog", () => {
     expect(within(dialog).getByText("Edit entry")).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Key")).toBeDisabled();
     expect(within(dialog).getByLabelText("Key")).toHaveValue("contract");
-    expect(within(dialog).getByLabelText("Deutsch")).toHaveValue("Vertrag");
+    expect(within(dialog).getByLabelText("العربية")).toHaveValue("Vertrag");
 
     const label = within(dialog).getByLabelText("Display label");
     await user.clear(label);
@@ -258,7 +257,7 @@ describe("ResourceTypesAdmin dialog", () => {
       icon: "gavel",
       is_enabled: true,
       sort_order: 20,
-      translations: { de: "Vertrag" },
+      translations: { ar: "Vertrag" },
     });
     await expectNoDialog();
   });
@@ -440,9 +439,9 @@ describe("ResourceTypesAdmin dialog details", () => {
       within(dialog).getByText("Display label per locale. Leave empty to fall back to the default label."),
     ).toBeInTheDocument();
     expect(within(dialog).queryByLabelText("English")).not.toBeInTheDocument();
-    for (const name of ["Deutsch", "Français", "Español", "Italiano", "Português", "中文", "Русский", "Dansk", "العربية"]) {
-      expect(within(dialog).getByLabelText(name)).toBeInTheDocument();
-    }
+    // [FORK] English and Arabic only.
+    expect(within(dialog).getByLabelText("العربية")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("Français")).not.toBeInTheDocument();
   });
 
   it("enables Create only once both a key and a label carry text", async () => {

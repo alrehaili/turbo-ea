@@ -228,7 +228,12 @@ def test_split_matches_seed_layout():
     from app.services.seed import TYPES
 
     app_type = next(t for t in TYPES if t["key"] == "Application")
-    seed_layout = {s["section"]: [f["key"] for f in s["fields"]] for s in app_type["fields_schema"]}
+    # The fork's migration 1158 adds these to Assessment after 101 ran.
+    added_later = {"rto", "rpo", "recoveryTier"}
+    seed_layout = {
+        s["section"]: [f["key"] for f in s["fields"] if f["key"] not in added_later]
+        for s in app_type["fields_schema"]
+    }
 
     migrated = mig.split_schema(_legacy_app_schema())[0]
     migrated_layout = {s["section"]: [f["key"] for f in s["fields"]] for s in migrated}

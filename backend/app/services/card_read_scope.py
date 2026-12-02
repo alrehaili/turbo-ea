@@ -77,7 +77,10 @@ def visible_type_clause(card) -> ColumnElement[bool]:
     breakdowns and with ``/reports/my-workspace`` / ``/reports/admin-dashboard``,
     which already applied this rule. ``card`` is ``Card`` or an ``aliased(Card)``.
     """
-    return card.type.not_in(select(CardType.key).where(CardType.is_hidden.is_(True)))
+    clause: ColumnElement[bool] = card.type.not_in(
+        select(CardType.key).where(CardType.is_hidden.is_(True))
+    )
+    return clause
 
 
 _EMPTY: frozenset = frozenset()
@@ -256,7 +259,7 @@ class CardReadScope:
         return {cid for cid, ctype in rows.all() if self.readable(cid, ctype, mode=mode)}
 
     async def hidden_card_ids(
-        self, db: AsyncSession, ids: Iterable[uuid.UUID], *, mode: ReadMode
+        self, db: AsyncSession, ids: Iterable[uuid.UUID | None], *, mode: ReadMode
     ) -> set[uuid.UUID]:
         """The subset of ``ids`` that *exist* but this scope may not read.
 

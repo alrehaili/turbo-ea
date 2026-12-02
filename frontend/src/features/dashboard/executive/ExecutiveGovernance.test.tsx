@@ -370,7 +370,9 @@ describe("ExecutiveGovernance (Batch 3.1)", () => {
     renderPage();
     expect(screen.getByText("Business value of governance")).toBeInTheDocument();
     expect(screen.getByText(/Arrives with the benefits register/)).toBeInTheDocument();
-    expect(screen.getAllByText("Not available").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByText("Verified architecture-risk reduction")).toBeInTheDocument();
+    // [FORK] Two indicators are still unbuilt: risk reduction and business value.
+    expect(screen.getAllByText("Not available").length).toBeGreaterThanOrEqual(2);
   });
 
   it("shows RSK-01 as a current-state count with each risk once and the overlap labelled (D-42)", () => {

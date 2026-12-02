@@ -293,6 +293,38 @@ class TestRelationChanges:
         m2 = await client.post(f"/api/v1/scenarios/{sid2}/merge", headers=auth_headers(admin))
         assert m2.json()["conflicts"] == 1
 
+    async def test_add_relation_sent_backwards_is_stored_in_the_type_direction(
+        self, client, db, rel_env
+    ):
+        admin, legacy = rel_env["admin"], rel_env["legacy"]
+        await create_card_type(db, key="ITComponent", label="IT Component")
+        await create_relation_type(
+            db, key="relAppToITC", source_type_key="Application", target_type_key="ITComponent"
+        )
+        itc = await create_card(db, card_type="ITComponent", name="Server", user_id=admin.id)
+        await db.commit()
+        sid = await _new_scenario(client, admin)
+        await client.post(
+            f"/api/v1/scenarios/{sid}/changes",
+            json={
+                "op": "add_relation",
+                "payload": {
+                    "relation_type": "relAppToITC",
+                    "source_id": str(itc.id),
+                    "target_id": str(legacy.id),
+                },
+            },
+            headers=auth_headers(admin),
+        )
+        merged = await client.post(f"/api/v1/scenarios/{sid}/merge", headers=auth_headers(admin))
+        assert merged.json()["applied"] == 1
+        rows = (
+            (await db.execute(select(Relation).where(Relation.type == "relAppToITC")))
+            .scalars()
+            .all()
+        )
+        assert [(r.source_id, r.target_id) for r in rows] == [(legacy.id, itc.id)]
+
     async def test_remove_relation_merges(self, client, db, rel_env):
         admin, legacy, other = rel_env["admin"], rel_env["legacy"], rel_env["other"]
         rel = await create_relation(db, type_key="relAtoB", source_id=legacy.id, target_id=other.id)

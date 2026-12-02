@@ -80,11 +80,23 @@ class FakeSession:
 @pytest.fixture
 def boot(monkeypatch):
     """Patch everything ``_migrate_and_seed`` reaches for; returns the knobs."""
-    for name in ("RESET_DB", "SEED_DEMO", "SEED_BPM", "SEED_PPM", "SEED_SECURITY"):
+    for name in (
+        "RESET_DB",
+        "SEED_DEMO",
+        "SEED_BPM",
+        "SEED_PPM",
+        "SEED_SECURITY",
+        "SEED_NORA",
+        "RESET_NORA_DEMO",
+    ):
         monkeypatch.setattr(main.settings, name, False)
+    monkeypatch.setattr(main.settings, "BOOTSTRAP_ADMIN_EMAIL", "")
+    monkeypatch.setattr(main.settings, "BOOTSTRAP_ADMIN_PASSWORD", "")
     monkeypatch.setattr(main.settings, "APP_TITLE", "Turbo EA")
-    stamp, upgrade = MagicMock(), MagicMock()
-    monkeypatch.setattr(main, "_alembic_stamp_sync", stamp)
+    # The fork stamps head with a direct SQL write on the create_all
+    # connection (``_stamp_head_direct``) instead of ``command.stamp``.
+    stamp, upgrade = AsyncMock(return_value="head123"), MagicMock()
+    monkeypatch.setattr(main, "_stamp_head_direct", stamp)
     monkeypatch.setattr(main, "_alembic_upgrade_sync", upgrade)
     monkeypatch.setattr("alembic.config.Config", lambda _path: SimpleNamespace(attributes={}))
     monkeypatch.setattr(
@@ -101,11 +113,20 @@ def boot(monkeypatch):
     patched = {}
     for target in (
         "app.services.seed.seed_metamodel",
+        # The fork's NORA steps, which run on every boot.
+        "app.services.seed_viewpoints.seed_nora_viewpoints",
+        "app.services.seed_nora_presets.seed_nora_presets",
+        "app.services.nora_profile.ensure_framework_profile",
         "app.services.extensions.instance_id.ensure_instance_id",
         "app.services.email_backends.runtime.apply_email_settings_to_runtime",
     ):
         patched[target] = AsyncMock() if "runtime" not in target else MagicMock()
         monkeypatch.setattr(target, patched[target])
+    # The fork's extended demo seeder runs under SEED_DEMO; its own tests cover it.
+    monkeypatch.setattr(
+        "app.services.seed_demo_extended.seed_demo_extended",
+        AsyncMock(return_value={"skipped": True}),
+    )
     init = AsyncMock(return_value=["job-task"])
     monkeypatch.setattr("app.services.extensions.startup.initialize_extensions", init)
     return SimpleNamespace(

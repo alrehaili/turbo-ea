@@ -30,6 +30,7 @@ import AdmPhaseDetail from "./AdmPhaseDetail";
 import AdmPhaseTimeline from "./AdmPhaseTimeline";
 import AdmRequirementsPanel from "./AdmRequirementsPanel";
 import type { AdmWorkspace } from "./types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 export default function AdmWorkspacePage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
@@ -102,7 +103,7 @@ export default function AdmWorkspacePage() {
           color="inherit"
           variant="body2"
         >
-          {t("reports.eaDelivery", { ns: "nav" })}
+          {t("nav:reports.eaDelivery")}
         </Link>
         <Link
           component={RouterLink}
@@ -121,7 +122,7 @@ export default function AdmWorkspacePage() {
       {/* Header */}
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, mb: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mb: 1 }}>
-          <MaterialSymbol icon="account_tree" size={24} color="#0f7eb5" />
+          <MaterialSymbol icon="account_tree" size={24} color={FORK_PALETTE.oceanBlue} />
           <Typography variant="h5" sx={{ fontWeight: 800, flex: 1, minWidth: 0 }}>
             {ws.name}
           </Typography>

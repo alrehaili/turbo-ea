@@ -23,6 +23,7 @@ from app.api.deps import get_current_user
 from app.database import get_db
 from app.models.nea_evidence import NeaEvidencePack
 from app.models.user import User
+from app.services import audit_log
 from app.services.card_read_scope import CardReadScope
 from app.services.nea_evidence import build_evidence_pack
 from app.services.permission_service import PermissionService
@@ -157,8 +158,18 @@ async def download_pack(
     path = Path(pack.storage_path)
     if not path.exists():
         raise HTTPException(404, "Pack file missing on disk")
+    data = path.read_bytes()
+    await audit_log.record(
+        db,
+        action="access.export.evidence_pack",
+        category="access",
+        actor=user,
+        target=("evidence_pack", str(pack.id), pack.filename),
+        context={"size_bytes": len(data)},
+    )
+    await db.commit()
     return StreamingResponse(
-        iter([path.read_bytes()]),
+        iter([data]),
         media_type=_XLSX_MEDIA,
         headers={"Content-Disposition": f'attachment; filename="{pack.filename}"'},
     )

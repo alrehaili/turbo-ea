@@ -101,7 +101,7 @@ async def save_year(
         raise _error(err) from err
     row = await _year(db, fiscal_year)
     created = row is None
-    if created:
+    if row is None:
         row = BusinessCalendarYear(fiscal_year=fiscal_year, working_weekdays=[], holidays=[])
         db.add(row)
     changes = bc.apply_edit(row, week, holidays)

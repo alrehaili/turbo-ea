@@ -11,7 +11,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { hasPermission } from "@/components/RequirePermission";
 import StandardsAdmin from "@/features/admin/StandardsAdmin";
 import { useAuthContext } from "@/hooks/AuthContext";
-import { surface } from "@/theme/tokens";
+import { surface, FORK_PALETTE } from "@/theme/tokens";
 import type { EAPrinciple, Standard } from "@/types";
 import CatalogMeta from "./CatalogMeta";
 
@@ -75,7 +75,7 @@ function ReadOnlyStandards() {
           borderRadius: 2,
         }}
       >
-        <MaterialSymbol icon="rule" size={40} color="#bbb" />
+        <MaterialSymbol icon="rule" size={40} color={FORK_PALETTE.grey400} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {t("governance.standards.empty")}
         </Typography>

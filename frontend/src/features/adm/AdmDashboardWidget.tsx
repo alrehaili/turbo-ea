@@ -23,6 +23,7 @@ import { useAuthContext } from "@/hooks/AuthContext";
 import { api } from "@/api/client";
 import { PHASE_STATUS_COLORS } from "./admConstants";
 import type { AdmMyActions, AdmPhaseStatus } from "./types";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 export default function AdmDashboardWidget() {
   const { t } = useTranslation("adm");
@@ -87,7 +88,7 @@ export default function AdmDashboardWidget() {
   return (
     <Paper variant="outlined" sx={{ p: 2, borderRadius: 1 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-        <MaterialSymbol icon="account_tree" size={20} color="#0f7eb5" />
+        <MaterialSymbol icon="account_tree" size={20} color={FORK_PALETTE.oceanBlue} />
         <Typography variant="subtitle1" sx={{ fontWeight: 800, flex: 1 }}>
           {t("dashboard.title")}
         </Typography>

@@ -61,6 +61,7 @@ import { SUPPORTED_LOCALES, LOCALE_LABELS, type SupportedLocale } from "@/i18n";
 import InitiativeReportStalenessSetting from "./InitiativeReportStalenessSetting";
 import BusinessCalendarSection from "./BusinessCalendarSection";
 import { useTheme } from "@mui/material/styles";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 const AuthAdmin = lazy(() => import("./AuthAdmin"));
 const EolAdmin = lazy(() => import("./EolAdmin"));
@@ -1649,7 +1650,7 @@ function GeneralTab() {
       {/* Framework Profile (TOGAF / NORA) — [FORK] noraPlan.md WP1.1 */}
       <Paper sx={{ p: 3, mb: 3 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
-          <MaterialSymbol icon="account_balance" size={22} color="#555" />
+          <MaterialSymbol icon="account_balance" size={22} color={FORK_PALETTE.grey700} />
           <Typography variant="h6" fontWeight={600}>
             {t("settings.frameworkProfile.title")}
           </Typography>
@@ -1693,7 +1694,7 @@ function GeneralTab() {
       {/* Governance workflow (multi-step approval) — [FORK] noraPlan.md WP2.2 */}
       <Paper sx={{ p: 3, mb: 3 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
-          <MaterialSymbol icon="approval_delegation" size={22} color="#555" />
+          <MaterialSymbol icon="approval_delegation" size={22} color={FORK_PALETTE.grey700} />
           <Typography variant="h6" fontWeight={600}>
             {t("settings.governance.title")}
           </Typography>
@@ -1755,7 +1756,7 @@ function GeneralTab() {
                 <Chip key={r} size="small" label={r} sx={{ mr: 0.5 }} />
               ))}
             </Typography>
-            <Box sx={{ mt: 2, pt: 2, borderTop: "1px solid #eee" }}>
+            <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${FORK_PALETTE.grey200}` }}>
               <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>
                 {t("settings.governance.perTypeChains")}
               </Typography>

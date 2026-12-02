@@ -84,6 +84,7 @@ type BootstrapResponse = {
   smtp_configured: boolean;
   framework_profile: FrameworkProfile;
   governance_mode: boolean;
+  require_rejection_comment?: boolean;
 };
 
 let _primed = false;

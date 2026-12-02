@@ -29,8 +29,11 @@ const ACTION_RE = /^(auth|admin|access)\.[a-z0-9_.]+$/;
 const LITERAL_RE = /(["'])((?:auth|admin|access)\.[a-z0-9_.]+)\1/g;
 /** A line that names an action: a keyword argument / parameter, or a constant. */
 const ACTION_LINE_RE = /\baction\s*[=:]|^_?[A-Z][A-Z0-9_]*\s*=\s*["']/;
-/** A constant holding a permission key (`MANAGE_PERMISSION = "admin.dashboards"`) is not an action. */
-const PERMISSION_CONSTANT_RE = /^_?[A-Z][A-Z0-9_]*PERMISSION\s*=/;
+/**
+ * A constant holding a permission key (`MANAGE_PERMISSION = "admin.dashboards"`,
+ * or a bare `PERMISSION = "admin.business_calendar"`) is not an action.
+ */
+const PERMISSION_CONSTANT_RE = /^_?(?:[A-Z][A-Z0-9_]*_)?PERMISSION\s*=/;
 
 /**
  * Actions built at run time (an f-string a scan cannot read), with the source
@@ -120,7 +123,8 @@ describeSourceScan("administrative action labels", () => {
 
   itSourceScan("has a label for every action in every shipped locale", () => {
     const actions = backendActions();
-    expect(SUPPORTED_LOCALES.length).toBe(10);
+    // [FORK] English and Arabic are the shipped locales.
+    expect([...SUPPORTED_LOCALES]).toEqual(["en", "ar"]);
     for (const locale of SUPPORTED_LOCALES) {
       const bundle = i18n.getResourceBundle(locale, "admin") as Record<string, string>;
       for (const action of actions) {

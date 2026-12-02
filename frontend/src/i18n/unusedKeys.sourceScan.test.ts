@@ -448,11 +448,21 @@ function scan(): Scan {
   return scanned;
 }
 
+/**
+ * The first test pays for reading every source file; the fork's larger `src/`
+ * takes longer than the suite's default 15 s on a CI runner. Later tests reuse it.
+ */
+const FIRST_SCAN_TIMEOUT_MS = 60_000;
+
 describeSourceScan("unused translation keys", () => {
-  itSourceScan(`reads at least ${MIN_REFERENCED_KEYS} English keys`, () => {
-    const { leaves, unused } = scan();
-    expect(leaves.length - unused.length).toBeGreaterThanOrEqual(MIN_REFERENCED_KEYS);
-  });
+  itSourceScan(
+    `reads at least ${MIN_REFERENCED_KEYS} English keys`,
+    () => {
+      const { leaves, unused } = scan();
+      expect(leaves.length - unused.length).toBeGreaterThanOrEqual(MIN_REFERENCED_KEYS);
+    },
+    FIRST_SCAN_TIMEOUT_MS,
+  );
 
   itSourceScan("every English key is read by some code", () => {
     expect(

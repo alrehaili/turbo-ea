@@ -34,7 +34,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from typing import Any
+from typing import Any, Literal, overload
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,7 +69,10 @@ from app.services.todo_service import TodoActor
 
 #: Evidence a decision action may cite. Documents and files are the existing
 #: card evidence mechanisms; a reference is recorded on the action itself.
-EVIDENCE_CARD_MODELS = {"document": Document, "attachment": FileAttachment}
+EVIDENCE_CARD_MODELS: dict[str, type[Document] | type[FileAttachment]] = {
+    "document": Document,
+    "attachment": FileAttachment,
+}
 EVIDENCE_REFERENCE = "reference"
 MAX_EVIDENCE_REFS = 20
 MAX_REFERENCE_LENGTH = 500
@@ -106,8 +109,8 @@ def _instrument(kind: str) -> str:
 def is_approved(kind: str, decision: Any) -> bool:
     """A decision that can be implemented: a signed ADR, an approved ARB review."""
     if kind == DECISION_ADR:
-        return decision.status == "signed"
-    return decision.status == "approved"
+        return bool(decision.status == "signed")
+    return bool(decision.status == "approved")
 
 
 def decision_link(kind: str, decision_id: uuid.UUID) -> str:
@@ -132,6 +135,18 @@ async def linked_card_ids(db: AsyncSession, kind: str, decision: Any) -> set[uui
         )
     )
     return set(rows.scalars().all())
+
+
+@overload
+async def get_implementation(
+    db: AsyncSession, kind: str, decision_id: uuid.UUID, *, create: Literal[True]
+) -> DecisionImplementation: ...
+
+
+@overload
+async def get_implementation(
+    db: AsyncSession, kind: str, decision_id: uuid.UUID, *, create: bool = False
+) -> DecisionImplementation | None: ...
 
 
 async def get_implementation(
@@ -387,12 +402,14 @@ async def resolve_evidence(
             key = (kind, text)
             item = {"kind": kind, "text": text}
         else:
-            model = EVIDENCE_CARD_MODELS.get(kind)
+            model = EVIDENCE_CARD_MODELS.get(kind or "")
             try:
                 ref_id = uuid.UUID(str(ref.get("id")))
             except ValueError:
                 model = None
-            row = await db.get(model, ref_id) if model is not None else None
+            row: Document | FileAttachment | None = (
+                await db.get(model, ref_id) if model is not None else None
+            )
             if row is None or row.card_id not in linked_ids or row.card_id not in readable_ids:
                 raise LifecycleError(
                     422,
@@ -423,7 +440,7 @@ async def evidence_card_ids(db: AsyncSession, actions: list[Todo]) -> dict[str, 
             model = EVIDENCE_CARD_MODELS.get(ref.get("kind"))
             if model is None or ref["id"] in cards:
                 continue
-            row = await db.get(model, uuid.UUID(ref["id"]))
+            row: Document | FileAttachment | None = await db.get(model, uuid.UUID(ref["id"]))
             cards[ref["id"]] = row.card_id if row is not None else None
     return cards
 
@@ -438,7 +455,7 @@ async def missing_evidence(
             model = EVIDENCE_CARD_MODELS.get(ref.get("kind"))
             if model is None:
                 continue
-            row = await db.get(model, uuid.UUID(ref["id"]))
+            row: Document | FileAttachment | None = await db.get(model, uuid.UUID(ref["id"]))
             if row is None or row.card_id not in linked_ids:
                 missing.append({"action_id": str(action.id), **ref})
     return missing

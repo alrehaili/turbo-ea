@@ -840,7 +840,7 @@ class TestReferenceModelRelationships:
     async def test_create_list_delete_relationship(self, client, db, rm_env):
         admin = rm_env["admin"]
         brm = await _create_model(client, admin, domain="business", name="BRM")
-        arm = await _create_model(client, admin, domain="application", name="ARM")
+        arm = await _create_model(client, admin, domain="applications", name="ARM")
         cap = await _create_item(client, admin, brm["id"], "BRM-1", "Payments Capability")
         app = await _create_item(client, admin, arm["id"], "ARM-1", "Payments App")
 
@@ -853,7 +853,7 @@ class TestReferenceModelRelationships:
         assert resp.status_code == 201, resp.text
         rel = resp.json()
         assert rel["relationship_type"] == "realizes"
-        assert rel["source_item"]["model_domain"] == "application"
+        assert rel["source_item"]["model_domain"] == "applications"
         assert rel["target_item"]["model_domain"] == "business"
 
         # Outgoing from the app side.

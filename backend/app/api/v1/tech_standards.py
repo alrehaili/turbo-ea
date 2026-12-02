@@ -9,6 +9,7 @@ A clean, separate catalogue from the principle-linked ``standards`` table. See
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -225,15 +226,15 @@ def _lifecycle_http(err: governance_transitions.LifecycleError) -> HTTPException
 
 
 async def _card_brief_map(
-    db: AsyncSession, ids: set[uuid.UUID], read_scope: CardReadScope
+    db: AsyncSession, ids: Iterable[uuid.UUID | None], read_scope: CardReadScope
 ) -> dict[uuid.UUID, dict]:
     """Briefs of the readable cards among ``ids``; a hidden card is simply absent."""
-    ids = {i for i in ids if i}
-    if not ids:
+    known = {i for i in ids if i}
+    if not known:
         return {}
     res = await db.execute(
         select(Card.id, Card.name, Card.type).where(
-            Card.id.in_(ids), *read_scope.where(Card, mode="module")
+            Card.id.in_(known), *read_scope.where(Card, mode="module")
         )
     )
     return {row[0]: {"id": str(row[0]), "name": row[1], "type": row[2]} for row in res.all()}

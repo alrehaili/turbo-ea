@@ -230,15 +230,13 @@ class TestCreateUser:
 
 
 class TestInviteUser:
-    """The ``users.invite`` permission is the delegated form of ``admin.users``.
-
-    It lets non-admin holders create new users from the stakeholder/owner
-    picker, but the backend still gates the role they can assign — only
-    ``member`` and ``viewer``. Elevated roles (admin, bpm_admin, custom
-    elevated roles) still require ``admin.users``.
+    """[FORK] Accounts are created by administrators only: ``POST /users``
+    requires ``admin.users``. Upstream's delegated ``users.invite`` (a
+    non-admin creating members from the stakeholder picker) is closed, for
+    every role the invite could carry.
     """
 
-    async def test_users_invite_can_create_member(self, client, db, users_env):
+    async def test_users_invite_cannot_create_a_member(self, client, db, users_env):
         # Build a non-admin role that holds users.invite but not admin.users.
         await create_role(
             db,
@@ -257,9 +255,8 @@ class TestInviteUser:
             },
             headers=auth_headers(inviter),
         )
-        assert resp.status_code == 201, resp.text
-        assert resp.json()["email"] == "invitee@test.com"
-        assert resp.json()["role"] == "member"
+        assert resp.status_code == 403, resp.text
+        assert resp.json()["detail"] == "Insufficient permissions"
 
     async def test_users_invite_blocked_from_elevated_role(self, client, db, users_env):
         await create_role(
@@ -280,7 +277,7 @@ class TestInviteUser:
             headers=auth_headers(inviter),
         )
         assert resp.status_code == 403
-        assert "admin.users" in resp.json()["detail"]
+        assert resp.json()["detail"] == "Insufficient permissions"
 
     async def test_admin_can_still_invite_any_role(self, client, db, users_env):
         admin = users_env["admin"]
@@ -323,7 +320,8 @@ class TestCreateUserDefaultRole:
 
     @staticmethod
     def _payload(email, **extra):
-        return {"email": email, "display_name": "New", "password": "Pass1234", **extra}
+        # [FORK] A password is at least 10 characters.
+        return {"email": email, "display_name": "New", "password": "Pass123456", **extra}
 
     async def test_omitted_role_gets_the_default_role(self, client, db, users_env):
         await create_role(
@@ -409,33 +407,28 @@ class TestCreateUserDefaultRole:
         )
         return await create_user(db, email=email, role="inviter")
 
-    async def test_delegated_inviter_gets_a_custom_default_role(self, client, db, users_env):
-        """The stakeholder invite sends no role; a custom default must not 403."""
-        await create_role(db, key="architect", label="Architect", permissions={}, is_default=True)
-        inviter = await self._inviter(db, "inviter-d1@test.com")
-        resp = await client.post(
-            "/api/v1/users",
-            json=self._payload("default7@test.com"),
-            headers=auth_headers(inviter),
-        )
-        assert resp.status_code == 201, resp.text
-        assert resp.json()["role"] == "architect"
-
-    async def test_delegated_inviter_still_blocked_from_other_custom_roles(
+    async def test_delegated_inviter_cannot_create_even_with_the_default_role(
         self, client, db, users_env
     ):
+        """[FORK] A ``users.invite`` holder is refused whatever role is sent."""
         await create_role(db, key="architect", label="Architect", permissions={}, is_default=True)
-        await create_role(db, key="lead", label="Lead", permissions={})
-        inviter = await self._inviter(db, "inviter-d2@test.com")
+        inviter = await self._inviter(db, "inviter-d1@test.com")
+        for extra in ({}, {"role": "architect"}, {"role": "member"}):
+            resp = await client.post(
+                "/api/v1/users",
+                json=self._payload("default7@test.com", **extra),
+                headers=auth_headers(inviter),
+            )
+            assert resp.status_code == 403, resp.text
+
+    async def test_a_short_password_is_rejected(self, client, db, users_env):
         resp = await client.post(
             "/api/v1/users",
-            json=self._payload("default8@test.com", role="lead"),
-            headers=auth_headers(inviter),
+            json={**self._payload("short@test.com"), "password": "Pass1234"},
+            headers=auth_headers(users_env["admin"]),
         )
-        assert resp.status_code == 403
-        detail = resp.json()["detail"]
-        assert "'lead'" in detail
-        assert "['architect', 'member', 'viewer']" in detail
+        assert resp.status_code == 422
+        assert "at least 10 characters" in resp.text
 
 
 # -------------------------------------------------------------------

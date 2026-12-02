@@ -26,6 +26,7 @@ import MetricCard from "@/features/reports/MetricCard";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface RelationRow {
   id: string;
@@ -263,7 +264,7 @@ export default function ScenarioPlanning() {
     return (
       <Box sx={{ maxWidth: 1100, mx: "auto", p: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 3 }}>
-          <MaterialSymbol icon="account_tree" size={26} color="#33cc58" />
+          <MaterialSymbol icon="account_tree" size={26} color={FORK_PALETTE.mint} />
           <Typography variant="h5" sx={{ fontWeight: 700, flex: 1 }}>
             {t("scenarios.title")}
           </Typography>
@@ -394,15 +395,15 @@ export default function ScenarioPlanning() {
 
       {diff && (
         <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mb: 3 }}>
-          <MetricCard label={t("scenarios.added")} value={diff.summary.added} icon="add_circle" color="#2e7d32" />
-          <MetricCard label={t("scenarios.modified")} value={diff.summary.modified} icon="edit" color="#ed6c02" />
-          <MetricCard label={t("scenarios.retired")} value={diff.summary.retired} icon="cancel" color="#d32f2f" />
+          <MetricCard label={t("scenarios.added")} value={diff.summary.added} icon="add_circle" color={FORK_PALETTE.green800} />
+          <MetricCard label={t("scenarios.modified")} value={diff.summary.modified} icon="edit" color={FORK_PALETTE.warningOrange} />
+          <MetricCard label={t("scenarios.retired")} value={diff.summary.retired} icon="cancel" color={FORK_PALETTE.red700} />
           {(diff.summary.relations_added > 0 || diff.summary.relations_removed > 0) && (
             <MetricCard
               label={t("scenarios.relations")}
               value={`+${diff.summary.relations_added} / -${diff.summary.relations_removed}`}
               icon="hub"
-              color="#0288d1"
+              color={FORK_PALETTE.lightBlue700}
             />
           )}
           <MetricCard
@@ -415,7 +416,7 @@ export default function ScenarioPlanning() {
               label={t("scenarios.driftConflicts")}
               value={diff.summary.drift_conflicts}
               icon="warning"
-              color="#ed6c02"
+              color={FORK_PALETTE.warningOrange}
             />
           )}
         </Box>

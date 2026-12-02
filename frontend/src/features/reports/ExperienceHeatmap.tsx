@@ -12,6 +12,7 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface JourneyData {
   name: string;
@@ -75,9 +76,9 @@ export default function ExperienceHeatmap() {
   }, [journeys]);
 
   const getColor = (value: number) => {
-    if (value >= 75) return "#4caf50"; // Green
-    if (value >= 50) return "#ff9800"; // Orange
-    return "#f44336"; // Red
+    if (value >= 75) return FORK_PALETTE.green500; // Green
+    if (value >= 50) return FORK_PALETTE.orange500; // Orange
+    return FORK_PALETTE.red500; // Red
   };
 
   return (
@@ -158,7 +159,7 @@ export default function ExperienceHeatmap() {
                       <Box
                         key={stageIdx}
                         sx={{
-                          backgroundColor: stage.pain > 70 ? "#f44336" : stage.pain > 40 ? "#ff9800" : "#4caf50",
+                          backgroundColor: stage.pain > 70 ? FORK_PALETTE.red500 : stage.pain > 40 ? FORK_PALETTE.orange500 : FORK_PALETTE.green500,
                           borderRadius: 1,
                           p: 1,
                           textAlign: "center",

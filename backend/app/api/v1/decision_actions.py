@@ -157,7 +157,8 @@ def _iso(value) -> str | None:
         return None
     if hasattr(value, "tzinfo") and value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.isoformat()
+    iso: str = value.isoformat()
+    return iso
 
 
 async def _payload(db: AsyncSession, user: User, ctx: impl_service.DecisionContext) -> dict:
@@ -175,7 +176,7 @@ async def _payload(db: AsyncSession, user: User, ctx: impl_service.DecisionConte
     def evidence(refs: list[dict] | None) -> list[dict]:
         out = []
         for r in refs or []:
-            card = cited.get(r.get("id")) if r.get("kind") != "reference" else None
+            card = cited.get(r.get("id") or "") if r.get("kind") != "reference" else None
             if card is not None and card not in readable:
                 out.append({"kind": r["kind"], "hidden": True})
             else:

@@ -38,6 +38,7 @@ from app.services.cost_field_filter import cost_field_keys_from_card_schema
 from app.services.event_bus import event_bus
 from app.services.impact_service import gather_impact
 from app.services.permission_service import PermissionService
+from app.services.relation_orientation import orient_endpoints
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
 
@@ -641,8 +642,12 @@ async def merge_scenario(
             applied += 1
         elif c.op == "add_relation":
             payload = c.payload or {}
-            src = uuid.UUID(payload["source_id"])
-            tgt = uuid.UUID(payload["target_id"])
+            src, tgt = await orient_endpoints(
+                db,
+                payload["relation_type"],
+                uuid.UUID(payload["source_id"]),
+                uuid.UUID(payload["target_id"]),
+            )
             existing = await _relation_exists(db, payload["relation_type"], src, tgt)
             if existing is not None:
                 outcome = "conflict"

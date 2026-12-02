@@ -34,7 +34,7 @@ import {
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useRelationLabel, useTypeLabel } from "@/hooks/useResolveLabel";
-import { LAYER_COLORS, STATUS_COLORS } from "@/theme/tokens";
+import { LAYER_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import type { Card } from "@/types";
 
 const TWO_HOP_ITEMS = 12;
@@ -231,7 +231,7 @@ export default function TraceabilityView() {
                           bgcolor:
                             (LAYER_COLORS as Record<string, string>)[selectedLayer] ??
                             STATUS_COLORS.neutral,
-                          color: "#fff",
+                          color: FORK_PALETTE.white,
                         }}
                       />
                     )}
@@ -294,7 +294,7 @@ export default function TraceabilityView() {
                           size="small"
                           label={selected.name}
                           onClick={() => openDrawer(selected.id)}
-                          sx={{ bgcolor: lColor, color: "#fff", fontWeight: 700 }}
+                          sx={{ bgcolor: lColor, color: FORK_PALETTE.white, fontWeight: 700 }}
                         />
                       ) : nodes.length === 0 ? (
                         <Typography variant="caption" color="text.secondary">

@@ -21,6 +21,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 interface Exception {
   id: string;
@@ -117,26 +118,26 @@ export default function ExceptionWaiverMatrix() {
   const statusColor = (status: Exception["approvalStatus"]) => {
     switch (status) {
       case "approved":
-        return "#4caf50";
+        return FORK_PALETTE.green500;
       case "pending":
-        return "#ff9800";
+        return FORK_PALETTE.orange500;
       case "denied":
-        return "#f44336";
+        return FORK_PALETTE.red500;
       default:
-        return "#9e9e9e";
+        return FORK_PALETTE.grey500;
     }
   };
 
   const riskColor = (risk: Exception["risk"]) => {
     switch (risk) {
       case "high":
-        return "#f44336";
+        return FORK_PALETTE.red500;
       case "medium":
-        return "#ff9800";
+        return FORK_PALETTE.orange500;
       case "low":
-        return "#4caf50";
+        return FORK_PALETTE.green500;
       default:
-        return "#9e9e9e";
+        return FORK_PALETTE.grey500;
     }
   };
 
@@ -168,7 +169,7 @@ export default function ExceptionWaiverMatrix() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#4caf50" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.green500 }}>
                 {stats.approved}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -176,7 +177,7 @@ export default function ExceptionWaiverMatrix() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#ff9800" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.orange500 }}>
                 {stats.pending}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -184,7 +185,7 @@ export default function ExceptionWaiverMatrix() {
               </Typography>
             </Paper>
             <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#f44336" }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.red500 }}>
                 {stats.high}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -213,7 +214,7 @@ export default function ExceptionWaiverMatrix() {
           <Paper variant="outlined" sx={{ overflow: "auto" }}>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ backgroundColor: "#fafafa" }}>
+                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
                   <TableCell sx={{ fontWeight: 700 }}>{t("exceptionWaiver.col.item", "Item")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("exceptionWaiver.col.type", "Type")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 150 }}>{t("exceptionWaiver.col.standard", "Standard")}</TableCell>

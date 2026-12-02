@@ -414,6 +414,9 @@ async def get_bootstrap(db: AsyncSession = Depends(get_db)):
         "login_help_link": (general.get("loginHelpLink") or "").strip(),
         "framework_profile": general.get("frameworkProfile", "togaf"),
         "governance_mode": bool(general.get("governanceMode", False)),
+        # Read by the approval badge's Reject dialog on card detail and the
+        # inventory's bulk reject, so a required comment is asked for up front.
+        "require_rejection_comment": bool(general.get("requireRejectionComment", False)),
         # email_configured is method-aware; smtp_configured kept as an alias for
         # frontend backward compatibility.
         "email_configured": email_configured,
@@ -547,8 +550,11 @@ class FrameworkProfilePayload(BaseModel):
 
 
 @router.get("/framework-profile")
-async def get_framework_profile_endpoint(db: AsyncSession = Depends(get_db)):
-    """Public endpoint — returns the active EA framework profile."""
+async def get_framework_profile_endpoint(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Returns the active EA framework profile to any signed-in user."""
     from app.services.nora_profile import get_framework_profile
 
     return await get_framework_profile(db)
@@ -568,7 +574,15 @@ async def update_framework_profile(
     """
     await PermissionService.require_permission(db, user, "admin.settings")
 
-    from app.services.nora_profile import apply_nora_profile, set_togaf_profile
+    from app.services.nora_profile import (
+        apply_nora_profile,
+        get_framework_profile,
+        set_togaf_profile,
+    )
+
+    # Recorded first: both profile switches commit inside the service.
+    old_profile = (await get_framework_profile(db)).get("profile")
+    await _audit_setting(db, user, "framework-profile", old_profile, body.profile)
 
     if body.profile == "nora":
         summary = await apply_nora_profile(db)
@@ -590,9 +604,12 @@ class StrategyHousePayload(BaseModel):
 
 
 @router.get("/strategy-house")
-async def get_strategy_house(db: AsyncSession = Depends(get_db)):
-    """Public endpoint — the agency vision/mission read by the Strategic
-    House viewpoint."""
+async def get_strategy_house(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The agency vision/mission read by the Strategic House viewpoint
+    (any signed-in user)."""
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})
     return {
@@ -610,10 +627,13 @@ async def update_strategy_house(
     await PermissionService.require_permission(db, user, "admin.settings")
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})
+    before = {"vision": general.get("noraVision"), "mission": general.get("noraMission")}
     if body.vision is not None:
         general["noraVision"] = body.vision.strip()
     if body.mission is not None:
         general["noraMission"] = body.mission.strip()
+    after = {"vision": general.get("noraVision"), "mission": general.get("noraMission")}
+    await _audit_setting(db, user, "strategy-house", before, after)
     row.general_settings = general
     await db.commit()
     return {
@@ -636,10 +656,30 @@ class GovernancePayload(BaseModel):
     type_chains: dict[str, list[str]] | None = Field(default=None, max_length=100)
 
 
+def _governance_audit_view(general: Mapping[str, Any]) -> dict[str, Any]:
+    """The governance settings as flat audit values (a per-type chain reads
+    ``"<type>: <role> > <role>"``)."""
+    chains = general.get("typeGovernanceChains") or {}
+    return {
+        "governanceMode": general.get("governanceMode"),
+        "governanceChain": list(general.get("governanceChain") or []) or None,
+        "governanceSodEnabled": general.get("governanceSodEnabled"),
+        "requireRejectionComment": general.get("requireRejectionComment"),
+        "promotionRequiresApproval": general.get("promotionRequiresApproval"),
+        "typeGovernanceChains": [
+            f"{type_key}: {' > '.join(chain)}" for type_key, chain in sorted(chains.items())
+        ]
+        or None,
+    }
+
+
 @router.get("/governance")
-async def get_governance_settings(db: AsyncSession = Depends(get_db)):
-    """Public endpoint — multi-step approval configuration (read by the
-    card-detail approval UI to decide which actions to offer)."""
+async def get_governance_settings(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Multi-step approval configuration, read by the card-detail approval
+    UI to decide which actions to offer (any signed-in user)."""
     from app.services.governance_service import get_governance_config
 
     return await get_governance_config(db)
@@ -654,6 +694,7 @@ async def update_governance_settings(
     await PermissionService.require_permission(db, user, "admin.settings")
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})
+    before = _governance_audit_view(general)
     if body.enabled is not None:
         general["governanceMode"] = body.enabled
     if body.chain is not None:
@@ -675,6 +716,7 @@ async def update_governance_settings(
             if clean_chain:
                 clean_chains[type_key] = clean_chain
         general["typeGovernanceChains"] = clean_chains
+    await _audit_setting(db, user, "governance", before, _governance_audit_view(general))
     row.general_settings = general
     await db.commit()
 

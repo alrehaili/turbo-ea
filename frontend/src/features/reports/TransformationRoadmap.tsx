@@ -21,6 +21,7 @@ import ReportLegend from "./ReportLegend";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useResolveMetaLabel } from "@/hooks/useResolveLabel";
 import { api } from "@/api/client";
+import { FORK_PALETTE } from "@/theme/tokens";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -68,11 +69,11 @@ interface SavedRoadmap {
 /* ------------------------------------------------------------------ */
 
 const PHASES = [
-  { key: "plan", labelKey: "lifecycle.phasePlan", color: "#9e9e9e" },
-  { key: "phaseIn", labelKey: "lifecycle.phasePhaseIn", color: "#2196f3" },
-  { key: "active", labelKey: "lifecycle.phaseActive", color: "#4caf50" },
-  { key: "phaseOut", labelKey: "lifecycle.phasePhaseOut", color: "#ff9800" },
-  { key: "endOfLife", labelKey: "lifecycle.phaseEndOfLife", color: "#f44336" },
+  { key: "plan", labelKey: "lifecycle.phasePlan", color: FORK_PALETTE.grey500 },
+  { key: "phaseIn", labelKey: "lifecycle.phasePhaseIn", color: FORK_PALETTE.blue500 },
+  { key: "active", labelKey: "lifecycle.phaseActive", color: FORK_PALETTE.green500 },
+  { key: "phaseOut", labelKey: "lifecycle.phasePhaseOut", color: FORK_PALETTE.orange500 },
+  { key: "endOfLife", labelKey: "lifecycle.phaseEndOfLife", color: FORK_PALETTE.red500 },
 ];
 const PHASE_KEYS = PHASES.map((p) => p.key);
 const PHASE_COLOR: Record<string, string> = Object.fromEntries(
@@ -591,7 +592,6 @@ export default function TransformationRoadmap() {
             variant="outlined"
             value={msDate}
             onChange={(e) => setMsDate(e.target.value)}
-            InputLabelProps={{ shrink: true }}
           />
         </DialogContent>
         <DialogActions>

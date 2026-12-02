@@ -340,9 +340,7 @@ async def test_without_allow_create_no_account_is_minted(db, roles):
         await provision(db, allow_create=False)
     assert exc.value.status_code == 403
     assert exc.value.detail == (
-        "No Turbo EA account exists for this identity, and one cannot be created "
-        "automatically from an unverified proxy header. Ask an administrator to "
-        "invite you, or enable identity-token verification on this instance."
+        "No Turbo EA account exists for this identity. Ask an administrator to create your account."
     )
     assert (await db.execute(select(User))).scalars().all() == []
 

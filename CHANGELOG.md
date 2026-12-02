@@ -5,6 +5,27 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.53.3] - 2026-12-02
+
+### Security
+- Updated the web app's routing (react-router 8.5.3) and translation (i18next 26.7.2) libraries, and a build dependency (minimatch), to fix known vulnerabilities, four of them rated high.
+- The framework profile, strategy house, governance settings and EA viewpoints can no longer be read without signing in.
+- Changes to the framework profile, strategy house, governance workflow and architecture standards, downloads of NORA templates, evidence packs and reference models, and refused self-registration attempts are now recorded in the Security & admin log.
+
+### Fixed
+- Relations added through a scenario merge or the NORA demo and seed data are stored in their relation type's direction, so they show on both cards.
+- Asking for a review no longer sends you a "Review requested" notification or email when you also hold the approving role.
+- The card detail's successor field no longer crashes when a card moves into or out of the target state.
+- The NORA demo data links beneficiary personas to their journeys through the NORA persona–journey relation.
+- AI suggestions for improvement opportunities work again instead of failing every time.
+- When governance requires a comment to reject a card, the Reject dialogs on the card page and in the inventory now ask for one before sending.
+- The End of Life page names infrastructure types such as Server or Storage correctly in its type picker, instead of calling them all "Application".
+- Risks promoted from a resilience gap are shown with their source, Resilience gap, instead of Manual, and can be filtered by it.
+- The home page opens on your first or pinned dashboard again, instead of the Classic overview.
+- The web portal form's catalogue/hub choice is now labelled "Portal layout", so it is no longer confused with the portal type.
+- The diagram editor's own right-click entries, such as Insert Existing Card, work again.
+- Labels that showed as raw text keys or in English only — bulk approval and rejection dialogs, governance chain settings, report segment and plateau filters, migration field mapping, loading messages and the reference-model dialogs — now show in English and Arabic.
+
 ## [2.53.2] - 2026-11-19
 
 ### Security

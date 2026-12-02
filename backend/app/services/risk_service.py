@@ -682,8 +682,9 @@ async def risk_to_dict(
         # Migration 127 rewrites such rows; this guards anything it missed.
         # 'extension' is in the vocabulary (SDK 1.9 risks bridge) — it used
         # to be coerced too, so a risk an extension filed read as manual.
+        # 'resilience' (a promoted resilience gap) was coerced the same way.
         "source_type": risk.source_type
-        if risk.source_type in ("manual", "compliance", "extension")
+        if risk.source_type in ("manual", "compliance", "resilience", "extension")
         else "manual",
         "source_ref": risk.source_ref,
         "initial_probability": risk.initial_probability,

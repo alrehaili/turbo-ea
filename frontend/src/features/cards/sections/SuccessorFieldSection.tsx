@@ -31,11 +31,6 @@ function SuccessorFieldSection({ card, canEdit, onUpdate }: SuccessorFieldSectio
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Only show for target-state cards
-  if (card.architecture_state !== "target") {
-    return null;
-  }
-
   // Map change_type to label
   const getSuccessorLabel = () => {
     switch (card.change_type) {
@@ -90,6 +85,11 @@ function SuccessorFieldSection({ card, canEdit, onUpdate }: SuccessorFieldSectio
       setLoading(false);
     }
   }, [card.id, onUpdate, t]);
+
+  // Only show for target-state cards (after every hook, so hook order never changes)
+  if (card.architecture_state !== "target") {
+    return null;
+  }
 
   return (
     <>

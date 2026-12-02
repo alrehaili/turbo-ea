@@ -1169,10 +1169,11 @@ describe("buildLdvFlow arrowheads", () => {
 describe("buildLdvFlow lanes from the category registry", () => {
   const SEC_TYPE = makeType({ key: "Firewall", category: "Security", sort_order: 9 });
   const REGISTRY: CardTypeCategory[] = [
+    // [FORK] The NORA layer keys the card types name.
     {
       id: "1",
-      key: "Technical Architecture",
-      label: "Technical Architecture",
+      key: "Technology",
+      label: "Technology Architecture",
       color: "#d29270",
       sort_order: 2,
       built_in: true,
@@ -1189,8 +1190,8 @@ describe("buildLdvFlow lanes from the category registry", () => {
     },
     {
       id: "3",
-      key: "Application & Data",
-      label: "Application & Data",
+      key: "Application",
+      label: "Application Architecture",
       color: "#0f7eb5",
       sort_order: 1,
       built_in: true,
@@ -1218,17 +1219,18 @@ describe("buildLdvFlow lanes from the category registry", () => {
     );
     expect(lanes(result)).toEqual([
       { label: "Security Layer", color: "#ff0000" },
-      { label: "Application & Data", color: "#0f7eb5" },
+      { label: "Application Architecture", color: "#0f7eb5" },
       { label: "Architecture technique", color: "#d29270" },
     ]);
   });
 
-  it("keeps the built-in order, raw names and default colour without a registry", () => {
+  it("keeps the built-in order, raw names and token colours without a registry", () => {
     const result = buildLdvFlow(nodes, [], [...TYPES, SEC_TYPE]);
+    // [FORK] Security is a built-in NORA layer, with its own token colour.
     expect(lanes(result)).toEqual([
-      { label: "Application & Data", color: "#0f7eb5" },
-      { label: "Technical Architecture", color: "#d29270" },
-      { label: "Security", color: "#999999" },
+      { label: "Application", color: "#0f7eb5" },
+      { label: "Technology", color: "#d29270" },
+      { label: "Security", color: "#c62828" },
     ]);
   });
 
@@ -1247,9 +1249,9 @@ describe("buildLdvFlow lanes from the category registry", () => {
       .filter((n) => n.type === "ldvCluster")
       .map((n) => n.data as { label: string; color: string });
     expect(boxes.map((b) => b.label).sort()).toEqual([
-      "Application & Data",
+      "Application Architecture",
       "Security Layer",
-      "Technical Architecture",
+      "Technology Architecture",
     ]);
     expect(boxes.find((b) => b.label === "Security Layer")?.color).toBe("#ff0000");
   });
@@ -1282,7 +1284,7 @@ describe("buildLdvFlow lanes from the category registry", () => {
         ldvLayers([...REGISTRY, OTHER], "en", "Uncategorized"),
       );
       expect(lanes(result)).toEqual([
-        { label: "Application & Data", color: "#0f7eb5" },
+        { label: "Application Architecture", color: "#0f7eb5" },
         { label: "Other", color: "#00aa00" },
         { label: "Uncategorized", color: "#999999" },
       ]);
@@ -1305,7 +1307,7 @@ describe("buildLdvFlow lanes from the category registry", () => {
         .filter((n) => n.type === "ldvCluster")
         .map((n) => n.data as { label: string; color: string });
       expect(boxes.map((b) => b.label).sort()).toEqual([
-        "Application & Data",
+        "Application Architecture",
         "Other",
         "Uncategorized",
       ]);

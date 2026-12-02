@@ -70,7 +70,7 @@ describe("BusinessCalendarSection", () => {
   it("saves the working week and holidays for the selected fiscal year", async () => {
     render(<BusinessCalendarSection />);
     await screen.findByDisplayValue("National Day");
-    fireEvent.click(screen.getByRole("button", { name: "Add holiday" }));
+    fireEvent.click(screen.getByRole("button", { name: /Add holiday$/ }));
     const names = screen.getAllByLabelText("Holiday");
     fireEvent.change(names[1], { target: { value: "Founding Day" } });
     const dates = screen.getAllByLabelText("Date");

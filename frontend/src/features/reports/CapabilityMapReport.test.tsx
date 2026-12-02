@@ -340,7 +340,7 @@ describe("CapabilityMapReport collapsible filters", () => {
       within(toolbar()).queryByRole("button", { name: /Application Filters/ }),
     ).not.toBeInTheDocument();
 
-    await user.click(within(toolbar()).getByRole("checkbox"));
+    await user.click(within(toolbar()).getByRole("checkbox", { name: "Show Applications" }));
 
     await waitFor(() => expect(filtersToggle()).toBeInTheDocument());
     expect(filtersToggle()).toHaveAttribute("aria-expanded", "false");

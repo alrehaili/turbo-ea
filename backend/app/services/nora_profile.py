@@ -7589,105 +7589,6 @@ NORA_EXTRA_STAKEHOLDER_ROLES: dict[str, list[dict]] = {
 # checks pair occupancy before inserting, per the metamodel invariant.
 NORA_RELATION_TYPES: list[dict] = [
     {
-        "key": "relGovServiceToProcess",
-        "label": "is realized by",
-        "reverse_label": "realizes",
-        "source_type_key": "GovService",
-        "target_type_key": "BusinessProcess",
-        "cardinality": "n:m",
-        "sort_order": 200,
-        "translations": {
-            "label": _tr(
-                "wird realisiert durch",
-                "est réalisé par",
-                "se realiza mediante",
-                "è realizzato da",
-                "é realizado por",
-                "由…实现",
-                "реализуется через",
-                "realiseres af",
-                "يتحقق بواسطة",
-            ),
-            "reverse_label": _tr(
-                "realisiert",
-                "réalise",
-                "realiza",
-                "realizza",
-                "realiza",
-                "实现",
-                "реализует",
-                "realiserer",
-                "يُحقِّق",
-            ),
-        },
-    },
-    {
-        "key": "relGovServiceToApp",
-        "label": "is delivered by",
-        "reverse_label": "delivers",
-        "source_type_key": "GovService",
-        "target_type_key": "Application",
-        "cardinality": "n:m",
-        "sort_order": 201,
-        "translations": {
-            "label": _tr(
-                "wird bereitgestellt durch",
-                "est fourni par",
-                "es prestado por",
-                "è erogato da",
-                "é fornecido por",
-                "由…交付",
-                "предоставляется через",
-                "leveres af",
-                "تُقدَّم بواسطة",
-            ),
-            "reverse_label": _tr(
-                "stellt bereit",
-                "fournit",
-                "presta",
-                "eroga",
-                "fornece",
-                "交付",
-                "предоставляет",
-                "leverer",
-                "يُقدِّم",
-            ),
-        },
-    },
-    {
-        "key": "relOrgToGovService",
-        "label": "provides",
-        "reverse_label": "is provided by",
-        "source_type_key": "Organization",
-        "target_type_key": "GovService",
-        "cardinality": "n:m",
-        "sort_order": 202,
-        "translations": {
-            "label": _tr(
-                "bietet an",
-                "fournit",
-                "provee",
-                "fornisce",
-                "provê",
-                "提供",
-                "предоставляет",
-                "udbyder",
-                "توفِّر",
-            ),
-            "reverse_label": _tr(
-                "wird angeboten von",
-                "est fourni par",
-                "es provisto por",
-                "è fornito da",
-                "é provido por",
-                "由…提供",
-                "предоставляется",
-                "udbydes af",
-                "تُوفَّر بواسطة",
-            ),
-        },
-    },
-    {
         "key": "relGovServiceToBC",
         "label": "supports",
         "reverse_label": "is supported by",
@@ -8031,39 +7932,6 @@ NORA_RELATION_TYPES: list[dict] = [
                 "используется",
                 "bruges af",
                 "يُستخدم بواسطة",
-            ),
-        },
-    },
-    {
-        "key": "relPersonaToJourney",
-        "label": "experiences",
-        "reverse_label": "is experienced by",
-        "source_type_key": "Persona",
-        "target_type_key": "BeneficiaryJourney",
-        "cardinality": "n:m",
-        "sort_order": 212,
-        "translations": {
-            "label": _tr(
-                "durchläuft",
-                "vit",
-                "experimenta",
-                "vive",
-                "vivencia",
-                "经历",
-                "проходит",
-                "oplever",
-                "يخوض",
-            ),
-            "reverse_label": _tr(
-                "wird durchlaufen von",
-                "est vécu par",
-                "es experimentado por",
-                "è vissuto da",
-                "é vivenciado por",
-                "被经历",
-                "проходится",
-                "opleves af",
-                "يُخاض بواسطة",
             ),
         },
     },
@@ -8804,14 +8672,14 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
             continue
         subtypes = list(ct.subtypes or [])
         existing_sub_keys = {s.get("key") for s in subtypes}
-        added = False
+        subtype_added = False
         for sub in subtype_defs:
             if sub["key"] in existing_sub_keys:
                 continue
             subtypes.append(deepcopy(sub))
             summary.setdefault("subtypes_added", []).append(f"{type_key}.{sub['key']}")
-            added = True
-        if added:
+            subtype_added = True
+        if subtype_added:
             ct.subtypes = subtypes
 
     # ── Pass 4i (profile v18): B1's labels on the built-in Beneficiary and
@@ -8929,10 +8797,10 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
             await db.execute(select(CardType).where(CardType.key == "GovService"))
         ).scalar_one_or_none()
         if gov_ct is not None and gov_ct.built_in:
-            target = plan_gov_service_move(gov_ct.category)
-            if target is not None:
-                gov_ct.category, gov_ct.sort_order = target
-                summary.setdefault("categories_moved", []).append(f"GovService → {target[0]}")
+            move = plan_gov_service_move(gov_ct.category)
+            if move is not None:
+                gov_ct.category, gov_ct.sort_order = move
+                summary.setdefault("categories_moved", []).append(f"GovService → {move[0]}")
         layout_general[GOV_SERVICE_BUSINESS_MARKER] = True
     layout_row.general_settings = layout_general
 

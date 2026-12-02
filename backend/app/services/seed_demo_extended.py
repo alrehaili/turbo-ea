@@ -261,7 +261,7 @@ async def seed_user_bookmarks(db: AsyncSession) -> dict:
     if existing.scalar_one_or_none():
         return {"skipped": "user_bookmarks"}
 
-    bookmarks_data = [
+    bookmarks_data: list[dict[str, Any]] = [
         {
             "title": "Critical Applications",
             "filters": {
@@ -478,7 +478,7 @@ async def seed_recurring_todos(db: AsyncSession) -> dict:
 
     now = datetime.now(timezone.utc)
 
-    todos_data = [
+    todos_data: list[dict[str, Any]] = [
         {
             "title": "Review Application Portfolio Data Quality",
             "description": "Quarterly review of application inventory data completeness and quality",
@@ -1014,8 +1014,8 @@ async def seed_rationalization_assessment(db: AsyncSession) -> dict:
         # An admin-edited rationale that isn't NULL and isn't in the legacy
         # set is preserved untouched.
         by_name = await _application_name_map(db)
-        rationale_by_card_name = {
-            d["app"]: d.get("rationale") for d in RATIONALIZATION_DECISIONS if d.get("rationale")
+        rationale_by_card_name: dict[str, str] = {
+            d["app"]: d["rationale"] for d in RATIONALIZATION_DECISIONS if d.get("rationale")
         }
         legacy_by_card_id: dict[uuid.UUID, str] = {}
         current_by_card_id: dict[uuid.UUID, str] = {}
@@ -1194,7 +1194,7 @@ async def seed_scenarios(db: AsyncSession) -> dict:
     if existing.scalar_one_or_none():
         return {"skipped": "scenarios"}
 
-    scenarios_data = [
+    scenarios_data: list[dict[str, Any]] = [
         {
             "name": "Cloud Migration Target State (2027)",
             "description": (
@@ -1681,13 +1681,13 @@ async def seed_tech_standards(db: AsyncSession) -> dict:
     ]
     exc_count = 0
     for std_name, app_name, init_name, status, justification, controls, expiry in exceptions_data:
-        std = by_name.get(std_name)
+        standard = by_name.get(std_name)
         card = apps.get(app_name)
-        if not std or not card:
+        if not standard or not card:
             continue
         db.add(
             StandardException(
-                standard_id=std.id,
+                standard_id=standard.id,
                 card_id=card.id,
                 initiative_id=inits[init_name].id if init_name and init_name in inits else None,
                 justification=justification,
