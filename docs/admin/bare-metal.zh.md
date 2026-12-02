@@ -69,16 +69,23 @@ npm --version    # 11.x
 后端以专用的非特权账户 `turboea` 运行，该账户只拥有代码，别无其他。
 
 ```bash
-sudo useradd --system --create-home --home-dir /opt/turbo-ea \
-    --shell /usr/sbin/nologin turboea
-sudo -u turboea git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+if id turboea >/dev/null 2>&1; then
+    sudo usermod --home /opt/turbo-ea turboea
+else
+    sudo useradd --system --home-dir /opt/turbo-ea --shell /usr/sbin/nologin turboea
+fi
+sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
+
+sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
 ```
+
+如果 `turboea` 账户已经存在（例如来自之前的一次尝试），这些命令同样有效：它们会把该账户的主目录改为 `/opt/turbo-ea`，而 `install -d` 会让该目录归 `turboea` 所有，即使它最初由 root 创建。本页中所有以 `turboea` 身份运行的命令都使用 `-H`，让 git、pip 和 npm 把缓存保存在该主目录中。
 
 若要安装特定版本而不是最新代码，请检出其标签：
 
 ```bash
 cd /opt/turbo-ea/src
-sudo -u turboea git checkout vX.Y.Z
+sudo -u turboea -H git checkout vX.Y.Z
 ```
 
 本页其余部分假定代码位于 `/opt/turbo-ea/src`。如果选择其他位置，请相应修改 `turbo-ea-backend.service` 中的路径。
@@ -105,10 +112,10 @@ Ubuntu 和 Debian 上 PostgreSQL 的默认配置已经接受来自 `localhost` �
 
 ```bash
 cd /opt/turbo-ea/src/backend
-sudo -u turboea python3 -m venv .venv
-sudo -u turboea .venv/bin/pip install --upgrade pip
-sudo -u turboea .venv/bin/pip install .
-sudo -u turboea mkdir -p data
+sudo -u turboea -H python3 -m venv .venv
+sudo -u turboea -H .venv/bin/pip install --upgrade pip
+sudo -u turboea -H .venv/bin/pip install .
+sudo -u turboea -H mkdir -p data
 ```
 
 `data` 文件夹保存文件附件、已安装的扩展和工作区传输包。它是后端唯一会写入的文件夹，必须与数据库一起备份。
@@ -165,8 +172,8 @@ curl -s http://127.0.0.1:8000/api/health      # {"status":"ok","version":"..."}
 
 ```bash
 cd /opt/turbo-ea/src/frontend
-sudo -u turboea npm ci
-sudo -u turboea NODE_OPTIONS=--max-old-space-size=4096 npm run build
+sudo -u turboea -H npm ci
+sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
 sudo install -d -m 755 /var/www/turbo-ea
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
@@ -176,7 +183,7 @@ sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
 
 ```bash
 cd /opt/turbo-ea/src
-sudo -u turboea bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
+sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 
@@ -293,22 +300,22 @@ sudo tar -czf /var/backups/turbo-ea/data-before-upgrade.tar.gz -C /opt/turbo-ea/
 
 # 2. Fetch the new version
 cd /opt/turbo-ea/src
-sudo -u turboea git fetch --tags
-sudo -u turboea git checkout vX.Y.Z
+sudo -u turboea -H git fetch --tags
+sudo -u turboea -H git checkout vX.Y.Z
 
 # 3. Backend: install, restart, watch the schema upgrade
 cd backend
-sudo -u turboea .venv/bin/pip install .
+sudo -u turboea -H .venv/bin/pip install .
 sudo systemctl restart turbo-ea-backend
 sudo journalctl -u turbo-ea-backend -f
 
 # 4. Frontend and editor: rebuild and copy
 cd ../frontend
-sudo -u turboea npm ci
-sudo -u turboea NODE_OPTIONS=--max-old-space-size=4096 npm run build
+sudo -u turboea -H npm ci
+sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
 cd ..
-sudo -u turboea bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
+sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 

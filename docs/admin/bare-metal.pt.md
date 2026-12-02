@@ -69,16 +69,23 @@ No Debian 12, o Python do sistema é o 3.11, que é suportado.
 O backend corre com a sua própria conta sem privilégios, `turboea`, que é proprietária do código e de mais nada.
 
 ```bash
-sudo useradd --system --create-home --home-dir /opt/turbo-ea \
-    --shell /usr/sbin/nologin turboea
-sudo -u turboea git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+if id turboea >/dev/null 2>&1; then
+    sudo usermod --home /opt/turbo-ea turboea
+else
+    sudo useradd --system --home-dir /opt/turbo-ea --shell /usr/sbin/nologin turboea
+fi
+sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
+
+sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
 ```
+
+Estes comandos também funcionam quando já existe uma conta `turboea`, por exemplo de uma tentativa anterior: movem a sua pasta pessoal para `/opt/turbo-ea`, e `install -d` faz com que essa pasta pertença a `turboea` mesmo que o root a tenha criado primeiro. Todos os comandos desta página executados como `turboea` usam `-H`, para que o git, o pip e o npm guardem as suas caches nessa pasta pessoal.
 
 Para instalar uma versão específica em vez do código mais recente, faça checkout da sua etiqueta:
 
 ```bash
 cd /opt/turbo-ea/src
-sudo -u turboea git checkout vX.Y.Z
+sudo -u turboea -H git checkout vX.Y.Z
 ```
 
 O resto desta página assume que o código está em `/opt/turbo-ea/src`. Se escolher outra localização, altere os caminhos em `turbo-ea-backend.service` em conformidade.
@@ -105,10 +112,10 @@ A configuração predefinida do PostgreSQL no Ubuntu e no Debian já aceita liga
 
 ```bash
 cd /opt/turbo-ea/src/backend
-sudo -u turboea python3 -m venv .venv
-sudo -u turboea .venv/bin/pip install --upgrade pip
-sudo -u turboea .venv/bin/pip install .
-sudo -u turboea mkdir -p data
+sudo -u turboea -H python3 -m venv .venv
+sudo -u turboea -H .venv/bin/pip install --upgrade pip
+sudo -u turboea -H .venv/bin/pip install .
+sudo -u turboea -H mkdir -p data
 ```
 
 A pasta `data` contém os anexos, as extensões instaladas e os pacotes de transferência do espaço de trabalho. É a única pasta em que o backend escreve e tem de ter cópia de segurança em conjunto com a base de dados.
@@ -165,8 +172,8 @@ O primeiro arranque cria o esquema, o que demora um pouco. Quando `/api/health` 
 
 ```bash
 cd /opt/turbo-ea/src/frontend
-sudo -u turboea npm ci
-sudo -u turboea NODE_OPTIONS=--max-old-space-size=4096 npm run build
+sudo -u turboea -H npm ci
+sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
 sudo install -d -m 755 /var/www/turbo-ea
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
@@ -176,7 +183,7 @@ O editor de diagramas é o DrawIO, servido a partir do mesmo servidor. O `script
 
 ```bash
 cd /opt/turbo-ea/src
-sudo -u turboea bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
+sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 
@@ -293,22 +300,22 @@ sudo tar -czf /var/backups/turbo-ea/data-before-upgrade.tar.gz -C /opt/turbo-ea/
 
 # 2. Fetch the new version
 cd /opt/turbo-ea/src
-sudo -u turboea git fetch --tags
-sudo -u turboea git checkout vX.Y.Z
+sudo -u turboea -H git fetch --tags
+sudo -u turboea -H git checkout vX.Y.Z
 
 # 3. Backend: install, restart, watch the schema upgrade
 cd backend
-sudo -u turboea .venv/bin/pip install .
+sudo -u turboea -H .venv/bin/pip install .
 sudo systemctl restart turbo-ea-backend
 sudo journalctl -u turbo-ea-backend -f
 
 # 4. Frontend and editor: rebuild and copy
 cd ../frontend
-sudo -u turboea npm ci
-sudo -u turboea NODE_OPTIONS=--max-old-space-size=4096 npm run build
+sudo -u turboea -H npm ci
+sudo -u turboea -H NODE_OPTIONS=--max-old-space-size=4096 npm run build
 sudo rsync -a --delete dist/ /var/www/turbo-ea/html/
 cd ..
-sudo -u turboea bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
+sudo -u turboea -H bash scripts/e2e/install-drawio.sh /opt/turbo-ea/drawio-build
 sudo rsync -a --delete /opt/turbo-ea/drawio-build/ /var/www/turbo-ea/drawio/
 ```
 
