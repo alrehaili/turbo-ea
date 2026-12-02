@@ -2,17 +2,25 @@
 # Full guide: docs/admin/bare-metal.md
 #
 # Install:
-#   sudo install -m 644 turbo-ea-backend.service /etc/systemd/system/
+#   sudo install -m 644 deploy/bare-metal/turbo-ea-backend.service /etc/systemd/system/
 #   sudo systemctl daemon-reload
-#   sudo systemctl enable --now turbo-ea-backend
+#   sudo systemctl enable turbo-ea-backend
+#   sudo deploy/bare-metal/build-backend.sh --restart
 #
-# The paths assume the repository is cloned to /opt/turbo-ea/src.
+# The paths assume the repository is cloned to /opt/turbo-ea/src. The port is
+# TURBO_EA_BACKEND_PORT in the env file (8000 when unset); the backend only
+# ever listens on 127.0.0.1, nginx is the public side.
 
 [Unit]
 Description=Turbo EA backend (FastAPI on uvicorn)
 Documentation=https://github.com/alrehaili/turbo-ea/blob/main/docs/admin/bare-metal.md
 After=network-online.target postgresql.service
 Wants=network-online.target
+# A configuration error does not fix itself: after 5 failed starts within
+# 10 minutes systemd stops trying and leaves the unit "failed" until an
+# operator fixes the cause and runs "systemctl reset-failed" + "start".
+StartLimitIntervalSec=600
+StartLimitBurst=5
 
 [Service]
 Type=simple
@@ -21,18 +29,33 @@ Group=turboea
 # Uploads, installed extensions and transfer bundles are written to ./data,
 # relative to this directory.
 WorkingDirectory=/opt/turbo-ea/src/backend
+# HOME is set here, not taken from /etc/passwd: an account created before
+# this install may point at /home/turboea, which ProtectHome= below makes
+# unreadable. The PostgreSQL driver looks in ~/.postgresql for client
+# certificates whenever TLS is negotiated, and an unreadable HOME turns every
+# database connection into "PermissionError: ... postgresql.key".
+Environment=HOME=/opt/turbo-ea
+# The default port; a TURBO_EA_BACKEND_PORT line in the env file wins.
+Environment=TURBO_EA_BACKEND_PORT=8000
 EnvironmentFile=/etc/turbo-ea/turbo-ea.env
+
+# Refuse to start on a configuration the backend cannot run with (placeholder
+# SECRET_KEY or database password, RESET_DB=true, an unreachable or refusing
+# database, an inaccessible HOME or data folder), with one readable line per
+# problem in the journal instead of a traceback. Prints no secret values.
+ExecStartPre=/opt/turbo-ea/src/backend/.venv/bin/python -m app.cli check-config --database
 
 # Exactly ONE process, and no --workers. The live-update stream, the rate
 # limiter and the permission cache live in memory, and the scheduled jobs run
 # inside the app, so a second process would split the first three and run
 # every job twice.
 ExecStart=/opt/turbo-ea/src/backend/.venv/bin/uvicorn app.main:app \
-    --host 127.0.0.1 --port 8000 --log-level info \
+    --host 127.0.0.1 --port ${TURBO_EA_BACKEND_PORT} --log-level info \
     --proxy-headers --forwarded-allow-ips 127.0.0.1
 
 Restart=on-failure
-RestartSec=5
+RestartSec=15
+TimeoutStartSec=120
 TimeoutStopSec=30
 
 # Hardening. The app writes only to ./data, and to /tmp (made private here).
