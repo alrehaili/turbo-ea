@@ -173,6 +173,57 @@ if [ -e "$TURBO_EA_ENV_FILE" ]; then
     [ "$(env_value RESET_DB)" = true ] && bad "RESET_DB=true in $TURBO_EA_ENV_FILE drops every table on the next start"
 fi
 
+info "Earlier installations"
+# Layouts used before this guide: the backend directly under the home folder,
+# settings in a .env next to it, or a Docker Compose checkout.
+legacy_envs=()
+for candidate in "$TURBO_EA_HOME/.env" "$TURBO_EA_HOME/backend/.env" "$TURBO_EA_SRC/.env" \
+    "$TURBO_EA_SRC/backend/.env" /opt/turbo-ea/.env /opt/turbo-ea/backend/.env; do
+    [ -f "$candidate" ] || continue
+    [[ " ${legacy_envs[*]} " == *" $candidate "* ]] && continue
+    legacy_envs+=("$candidate")
+done
+legacy_code=""
+for candidate in "$TURBO_EA_HOME/backend" /opt/turbo-ea/backend; do
+    [ -f "$candidate/app/main.py" ] && legacy_code="$candidate"
+done
+[ -n "$legacy_code" ] && note "earlier backend code at $legacy_code (not the $TURBO_EA_SRC layout)"
+for envf in ${legacy_envs[@]+"${legacy_envs[@]}"}; do
+    keys="$(grep -cE '^(export )?[A-Za-z_][A-Za-z0-9_]*=' "$envf" 2>/dev/null || echo 0)"
+    warn "earlier settings file $envf ($keys settings): its SECRET_KEY and database credentials are the working ones. Carry them over with migrate-config.sh, never by copying the example file"
+done
+# A running backend keeps the settings it was started with: a broken settings
+# file only shows at its next restart.
+while read -r pid; do
+    [ -n "$pid" ] || continue
+    cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || echo '?')"
+    unit="$(ps -o unit= -p "$pid" 2>/dev/null | tr -d ' ' || true)"
+    note "a backend runs as pid $pid in $cwd${unit:+ (unit $unit)}"
+done < <(pgrep -f 'uvicorn app.main:app' 2>/dev/null || true)
+for unit_file in $(systemctl list-unit-files --no-legend 'turbo*' 2>/dev/null | awk '{print $1}'); do
+    [ "$unit_file" = "$TURBO_EA_SERVICE.service" ] && continue
+    note "another Turbo EA unit is installed: $unit_file ($(systemctl is-active "$unit_file" 2>/dev/null || true))"
+done
+
+if [ -n "$legacy_code" ] || [ ${#legacy_envs[@]} -gt 0 ]; then
+    if [ -e "$TURBO_EA_ENV_FILE" ] && [ -d "$TURBO_EA_SRC/.git" ]; then
+        kind="migration in progress: both an earlier layout and this guide's layout exist"
+    else
+        kind="MIGRATION from an earlier layout: back up, then follow 'Moving an earlier installation'"
+    fi
+elif [ -d "$TURBO_EA_SRC/.git" ] && [ -e "$TURBO_EA_ENV_FILE" ]; then
+    if systemctl is-active --quiet "$TURBO_EA_SERVICE" 2>/dev/null; then
+        kind="UPGRADE of a running install: follow 'Upgrading'"
+    else
+        kind="RECOVERY: installed but the backend is not running; run cli.sh check-config --database"
+    fi
+elif [ -d "$TURBO_EA_SRC/.git" ] || [ -e "$TURBO_EA_ENV_FILE" ]; then
+    kind="interrupted install: resume from the first step whose check fails"
+else
+    kind="FRESH install"
+fi
+printf '\n  Install type: %s\n' "$kind"
+
 info "Web servers and services"
 for unit in nginx apache2 httpd caddy lighttpd "$TURBO_EA_SERVICE" postgresql; do
     if systemctl list-unit-files --no-legend "$unit.service" 2>/dev/null | grep -q "^$unit.service"; then

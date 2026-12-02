@@ -10,12 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - Administrators can set a password, restore the administrator role and clear a sign-in lock from the server with `python -m app.cli reset-admin-password`; the change is recorded in the Security & admin log.
 - Linux installs without Docker get scripts that check the server before installing, build the backend and frontend as the service account, install the nginx site for HTTP or HTTPS on any port, verify the install end to end and recover administrator access.
+- Linux installs without Docker check the configuration before every start (`validate-config.sh`, `python -m app.cli check-config --database`): placeholder secret keys and database passwords, wrong database credentials, a missing database, an unreachable server, destructive flags and a database newer than the code are each named without printing any secret.
+- Linux installs without Docker can carry the settings of an earlier installation into the new settings file (`migrate-config.sh`), back up the database, files and settings (`backup.sh`), list the administrator accounts and report which sample data is present.
 
 ### Changed
 - The backend log now says when the bootstrap administrator settings are ignored because an administrator already exists, and how to set a password instead.
+- The Linux backend service sets its own home folder and stops retrying after five failed starts in ten minutes, and an upgrade backs up the database before it migrates the schema.
+- The Linux guide tells fresh installs, upgrades, moves from an earlier layout and recoveries apart, separates the NORA framework from the sample data, and explains first sign-in, leaving a demonstration and stopping a restart loop.
 - The Linux guide covers shared servers (other web servers and busy ports), plain HTTP on a custom port, running behind another reverse proxy, resuming an interrupted install and switching from HTTP to HTTPS.
 
 ### Fixed
+- The Linux backend no longer fails to connect to PostgreSQL with a permission error on the service account's home folder.
 - The Linux guide no longer blames `ALLOWED_ORIGINS` for a sign-in loop; it only governs cross-site requests.
 
 ## [2.53.3] - 2026-12-02

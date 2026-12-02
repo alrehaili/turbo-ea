@@ -106,6 +106,31 @@ load_env_file() {
     done <"$file"
 }
 
+backend_dir() {
+    printf '%s\n' "$TURBO_EA_SRC/backend"
+}
+
+# Run "python -m app.cli ARGS..." as the service account, with the env file
+# loaded the way systemd loads it. In a subshell, so the settings (secrets
+# included) never reach the calling script's environment.
+app_cli() {
+    local dir
+    dir="$(backend_dir)"
+    [ -x "$dir/.venv/bin/python" ] ||
+        die "no backend environment at $dir/.venv; run build-backend.sh first"
+    (
+        load_env_file
+        cd "$dir"
+        as_service .venv/bin/python -m app.cli "$@"
+    )
+}
+
+# The service's restart counter; it climbs while systemd restarts a failing
+# backend, which "active (running)" alone does not show.
+service_restarts() {
+    systemctl show -p NRestarts --value "$TURBO_EA_SERVICE" 2>/dev/null || echo 0
+}
+
 backend_port() {
     local port
     port="$(env_value TURBO_EA_BACKEND_PORT)"
@@ -130,11 +155,15 @@ port_in_use() {
     [ -n "$(ss -Htln "sport = :$1" 2>/dev/null)" ]
 }
 
-# Wait until a URL answers 2xx; return non-zero after the timeout (seconds).
+# Wait until a URL answers 2xx; return non-zero after the timeout (seconds),
+# or as soon as the systemd UNIT (optional third argument) has failed.
 wait_for_url() {
-    local url="$1" timeout="${2:-120}" waited=0
+    local url="$1" timeout="${2:-120}" unit="${3:-}" waited=0
     until curl -fsS -o /dev/null --max-time 5 "$url" 2>/dev/null; do
         [ "$waited" -ge "$timeout" ] && return 1
+        if [ -n "$unit" ] && systemctl is-failed --quiet "$unit"; then
+            return 1
+        fi
         sleep 2
         waited=$((waited + 2))
     done

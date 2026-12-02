@@ -76,17 +76,31 @@ else
     bad "backend/data is missing or not writable by $TURBO_EA_USER (build-backend.sh)"
 fi
 [ -r "$TURBO_EA_ENV_FILE" ] && ok "$TURBO_EA_ENV_FILE" || bad "$TURBO_EA_ENV_FILE is missing"
-case "$(env_value SECRET_KEY)" in
-changeme* | "") bad "SECRET_KEY is still the placeholder" ;;
-*) ok "SECRET_KEY is set" ;;
-esac
-[ "$(env_value RESET_DB)" = true ] && bad "RESET_DB=true drops every table on the next start: set it to false"
+origins="$(env_value ALLOWED_ORIGINS)"
+if [[ ",$origins," == *",$url,"* ]]; then
+    ok "ALLOWED_ORIGINS includes $url"
+else
+    warn "ALLOWED_ORIGINS ($origins) does not include $url exactly (scheme, host and port)"
+fi
 [ -n "$(env_value TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD)" ] &&
     warn "TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD is still filled in: empty it once you can sign in"
 
+info "Settings and database (the backend's own check, no secrets shown)"
+if [ -x "$TURBO_EA_SRC/backend/.venv/bin/python" ] && [ -r "$TURBO_EA_ENV_FILE" ]; then
+    if app_cli check-config --database; then
+        ok "check-config passed"
+    else
+        bad "check-config found problems (FAIL lines above)"
+    fi
+fi
+
 info "Backend"
 systemctl is-active --quiet "$TURBO_EA_SERVICE" && ok "$TURBO_EA_SERVICE is active" ||
-    bad "$TURBO_EA_SERVICE is not running: journalctl -u $TURBO_EA_SERVICE -n 50"
+    bad "$TURBO_EA_SERVICE is not running: journalctl -u $TURBO_EA_SERVICE -n 50 --no-pager"
+restarts="$(service_restarts)"
+if [ "${restarts:-0}" -gt 0 ]; then
+    warn "systemd has restarted the backend $restarts time(s) since it was started: look for crashes with journalctl -u $TURBO_EA_SERVICE --no-pager | grep -i error"
+fi
 health="$(curl -fsS --max-time 5 "http://127.0.0.1:$port/api/health" 2>/dev/null || true)"
 case "$health" in
 *"\"$expected\""*) ok "port $port answers $health" ;;
@@ -99,27 +113,6 @@ case "$listeners" in
 *0.0.0.0* | *"[::]"* | *"*:"*) bad "port $port listens on all addresses ($listeners); it must be 127.0.0.1 only" ;;
 *) ok "port $port listens on $listeners only" ;;
 esac
-if [ -x "$TURBO_EA_SRC/backend/.venv/bin/python" ] && [ -r "$TURBO_EA_ENV_FILE" ]; then
-    # In a subshell, so the database settings never reach the rest of this script.
-    if (
-        load_env_file
-        cd "$TURBO_EA_SRC/backend"
-        as_service .venv/bin/python -c '
-import asyncio
-from sqlalchemy import text
-from app.database import engine
-async def main():
-    async with engine.connect() as conn:
-        await conn.execute(text("select 1"))
-    await engine.dispose()
-asyncio.run(main())' >/dev/null 2>&1
-    ); then
-        ok "the database answers with the env file's settings"
-    else
-        bad "cannot reach the database with the POSTGRES_* settings in $TURBO_EA_ENV_FILE"
-    fi
-fi
-
 info "nginx"
 nginx -t >/dev/null 2>&1 && ok "nginx -t passes" || bad "nginx -t fails: $(nginx -t 2>&1 | tail -n 1)"
 systemctl is-active --quiet nginx && ok "nginx is active" || bad "nginx is not running"
