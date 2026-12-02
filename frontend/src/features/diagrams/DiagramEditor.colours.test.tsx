@@ -150,16 +150,29 @@ describe("DiagramEditor message origin", () => {
     expect(vi.mocked(api.patch).mock.calls[0][0]).toBe("/diagrams/d1");
   });
 
-  it.each([
-    ["a foreign origin", { origin: "https://attacker.invalid" }],
-    ["another window on the same origin", { source: window }],
-    ["no sender at all", { origin: "", source: null }],
+  /** A second same-origin frame — not ours. (The app's own window is trusted:
+   * DrawIO's injected menu code runs in it.) */
+  function otherFrame(): Partial<MessageEventInit> {
+    const other = document.createElement("iframe");
+    other.dataset.testOther = "1";
+    document.body.appendChild(other);
+    return { source: other.contentWindow };
+  }
+
+  it.each<[string, () => Partial<MessageEventInit>]>([
+    ["a foreign origin", () => ({ origin: "https://attacker.invalid" })],
+    ["another window on the same origin", otherFrame],
+    ["no sender at all", () => ({ origin: "", source: null })],
   ])("ignores an exit message from %s", async (_n, init) => {
     renderEditor();
     await screen.findByText("Landscape");
-    fromDrawio(EXIT, init);
-    await Promise.resolve();
-    expect(api.patch).not.toHaveBeenCalled();
+    try {
+      fromDrawio(EXIT, init());
+      await Promise.resolve();
+      expect(api.patch).not.toHaveBeenCalled();
+    } finally {
+      document.querySelectorAll("iframe[data-test-other]").forEach((f) => f.remove());
+    }
   });
 });
 

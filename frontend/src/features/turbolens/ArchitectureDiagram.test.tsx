@@ -21,6 +21,7 @@ import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Position, type Edge, type Node } from "@xyflow/react";
 import { CARD_TYPES } from "@/test/fixtures/metamodel";
 import {
+  CARD_TYPE_COLORS,
   CATEGORICAL_COLORS,
   LAYER_COLORS,
   STATUS_COLORS,
@@ -551,10 +552,10 @@ describe("ArchitectureDiagram — what React Flow is handed", () => {
       .map((g) => (g.data as { color: string }).color);
     expect(colours).toEqual([
       brand.primary,
-      LAYER_COLORS["Strategy & Transformation"],
+      CARD_TYPE_COLORS.Initiative,
       CATEGORICAL_COLORS[1],
-      LAYER_COLORS["Technical Architecture"],
-      LAYER_COLORS["Application & Data"],
+      LAYER_COLORS.Technology,
+      LAYER_COLORS.Application,
       VENDOR_ACCENT.fill,
       STATUS_COLORS.error,
       brand.primary,

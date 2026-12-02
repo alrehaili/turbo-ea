@@ -60,12 +60,16 @@ describe("type lookups", () => {
     ).toBe(UNCATEGORIZED_GROUP_KEY);
   });
 
-  it("exposes the four EA layers in order, each with a colour", () => {
+  it("exposes the EA layers in order, each with a colour", () => {
+    // [FORK] Strategy above the six NORA 2.0 layers.
     expect(CATEGORY_ORDER).toEqual([
-      "Strategy & Transformation",
-      "Business Architecture",
-      "Application & Data",
-      "Technical Architecture",
+      "Strategy",
+      "Business",
+      "Beneficiary Experience",
+      "Application",
+      "Data",
+      "Technology",
+      "Security",
     ]);
     for (const c of CATEGORY_ORDER) expect(CATEGORY_COLORS[c]).toMatch(/^#/);
   });
@@ -417,7 +421,7 @@ describe("ldvLayers", () => {
   it("colours from the registry, then the built-in tokens, then the default", () => {
     const layers = ldvLayers(registry);
     expect(layers.color("Security")).toBe("#ff0000");
-    expect(layers.color("Application & Data")).toBe(CATEGORY_COLORS["Application & Data"]);
+    expect(layers.color("Application")).toBe(CATEGORY_COLORS["Application"]);
     expect(layers.color("Legacy")).toBe("#999999");
   });
 
@@ -426,10 +430,7 @@ describe("ldvLayers", () => {
       ...CATEGORY_ORDER,
       "Legacy",
     ]);
-    expect(DEFAULT_LDV_LAYERS.label("Application & Data")).toBe("Application & Data");
-    expect(ldvLayers([]).order(["Technical Architecture", "Strategy & Transformation"])).toEqual([
-      "Strategy & Transformation",
-      "Technical Architecture",
-    ]);
+    expect(DEFAULT_LDV_LAYERS.label("Application")).toBe("Application");
+    expect(ldvLayers([]).order(["Technology", "Strategy"])).toEqual(["Strategy", "Technology"]);
   });
 });

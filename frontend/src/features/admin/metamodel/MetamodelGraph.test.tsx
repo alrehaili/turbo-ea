@@ -84,11 +84,21 @@ describe("MetamodelGraph layers", () => {
 
   it("falls back to the built-in order without a registry, keeping unknown layers", () => {
     invalidateCardTypeCategories([]);
-    render(<MetamodelGraph types={TYPES} relationTypes={[]} onNodeClick={() => {}} />);
+    // [FORK] The fallback is the NORA layer order; a layer it does not know
+    // follows the known ones.
+    const types = [
+      makeCardType({ key: "Legacy", label: "Legacy", category: "Legacy Layer" }),
+      makeCardType({ key: "Application", label: "Application", category: "Application" }),
+      makeCardType({ key: "Firewall", label: "Firewall", category: "Security" }),
+      makeCardType({ key: "Objective", label: "Objective", category: "Strategy" }),
+      makeCardType({ key: "Loose", label: "Loose", category: null }),
+    ];
+    render(<MetamodelGraph types={types} relationTypes={[]} onNodeClick={() => {}} />);
     expect(layerLabels()).toEqual([
-      "Strategy & Transformation",
-      "Application & Data",
+      "Strategy",
+      "Application",
       "Security",
+      "Legacy Layer",
       "Uncategorized",
     ]);
   });
