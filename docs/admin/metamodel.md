@@ -22,6 +22,8 @@ The Card Types tab lists all types in the system. With the NORA profile, Turbo E
 
 With the NORA profile, two types carry the type lists of DGA's Content Meta Model guideline (June 2025): a **Beneficiary** is an Internal Beneficiary, a Government Entity, the Business Sector or Individuals, and a **Data Vault** is an Electronic Database, a Digital Archive or a Paper Archive (Data Lake and Data Warehouse remain as extensions). A Data Vault also records its code and the structure of what it stores. An upgrade renames the existing subtypes only while they still have their original names.
 
+The NORA profile also adds a few attributes some agencies' metamodels ask for: the rack of a physical host, a position's job grade, a code on a processes group, the main internal and external consumers of a data object and whether it may be stored outside the Kingdom, the owner of a policy and of an initiative, notes on a government service, and whether a server is running. A **Datacenter** can also be Co-Located. All of these fields carry no data-quality weight.
+
 Types are listed in this order inside each layer wherever types are listed by layer: the Inventory's type filter, the type picker and this tab. You can change the order of types afterwards; an upgrade does not reset it.
 
 ### Categories (architecture layers)
@@ -229,7 +231,7 @@ Translations are stored alongside each card type and are resolved at render time
 
 ## Relation Types
 
-Relation types define the allowed connections between card types. With the NORA profile, every pair of building blocks that DGA's Content Meta Model guideline (June 2025) relates has a relation type, apart from a few links between two blocks of the same type. These include an operational KPI that contributes to a strategic KPI, the security components that protect each technology and application component, the provider, owning unit, datacenter and licence of each security component, and the infrastructure tools that support applications and interfaces. Each relation type specifies:
+Relation types define the allowed connections between card types. With the NORA profile, every pair of building blocks that DGA's Content Meta Model guideline (June 2025) relates has a relation type. These include an operational KPI that contributes to a strategic KPI, the security components that protect each technology and application component, the provider, owning unit, datacenter and licence of each security component, and the infrastructure tools that support applications and interfaces. A vision, mission or objective can contribute to another of its kind, organizational units can interact with each other, a unit can execute a project as well as own it, a model or template can be the input or output of an activity, and a security appliance can be linked through a network circuit. Each relation type specifies:
 
 | Field | Description |
 |-------|-------------|

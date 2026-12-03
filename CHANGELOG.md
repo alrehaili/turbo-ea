@@ -5,6 +5,12 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.55.0] - 2026-12-04
+
+### Added
+- With the NORA profile, physical hosts record their rack, positions their job grade, processes groups a code, data objects their main internal and external consumers and whether they may be stored outside the Kingdom, policies and initiatives their owner, government services notes, and servers whether they are running; a datacenter can be Co-Located.
+- With the NORA profile, a vision, mission or objective can contribute to another of its kind, organizational units can interact with each other, a unit can execute a project, a model or template can be the input or output of an activity, and a security appliance can be linked through a network circuit.
+
 ## [2.54.1] - 2026-12-03
 
 ### Fixed

@@ -109,14 +109,14 @@ class TestNoraProfileDefinitions:
 
     # ── Profile v2 (WP6.2) — Dec-2024 Meta Model / template alignment ──────
 
-    def test_profile_version_is_19(self):
+    def test_profile_version_is_20(self):
         from app.services.nora_profile import NORA_PROFILE_VERSION
 
         # v11: KPI metricKey (D-26); v12 GOV-03; v13 GOV-05 (D-41); v14 RSK-01 (D-42);
         # v15 GOV-01 (D-37); v16 seven architecture layers; v17 DGA alignment;
         # v18 B1 Beneficiary / Data Vault type lists; v19 B1 attributes of the
-        # template-less blocks.
-        assert NORA_PROFILE_VERSION == 19
+        # template-less blocks; v20 the agency metamodel v3.1 gaps.
+        assert NORA_PROFILE_VERSION == 20
 
     def test_b1_beneficiary_and_data_vault_subtypes_are_appended(self):
         from app.services.nora_profile import NORA_TYPE_FIELDS, NORA_V2_SUBTYPES
@@ -152,7 +152,7 @@ class TestNoraProfileDefinitions:
             assert keys(type_key).count("code") == 1, type_key
         assert keys("Phase") == ["code"]
         assert keys("Step") == ["code", "implementationFeasibility"]
-        assert keys("Position") == ["positionTasks", "positionQualifications"]
+        assert keys("Position") == ["positionTasks", "positionQualifications", "jobGrade"]
         init_type = next(f for f in NORA_TYPE_FIELDS["Initiative"] if f["key"] == "initiativeType")
         assert init_type["type"] == "single_select"
         assert [o["key"] for o in init_type["options"]] == ["strategic", "technical", "operational"]
@@ -1391,6 +1391,8 @@ class TestDgaAlignmentPlan:
             "policyLink",
             "policyScope",
             "policyClauses",
+            # v20: the owning unit or position.
+            "policyOwner",
         }
         assert fields["activationDate"]["type"] == "date"
         assert fields["policyLink"]["type"] == "url"
@@ -1542,3 +1544,162 @@ class TestDgaAlignmentApply:
         summary = await apply_nora_profile(db)
         assert legacy.is_active is True
         assert "maturity_dimensions_retired" not in summary
+
+
+# ---------------------------------------------------------------------------
+# Profile v20 — the gaps an agency's EA metamodel (v3.1) still showed.
+# ---------------------------------------------------------------------------
+
+V20_RELATIONS = {
+    "relVisionToVision": ("Vision", "Vision", "contributes to", "is supported by"),
+    "relMissionToMission": ("Mission", "Mission", "contributes to", "is supported by"),
+    "relObjectiveToObjective": ("Objective", "Objective", "contributes to", "is supported by"),
+    "relOrgUnitToOrgUnit": (
+        "OrganizationalUnit",
+        "OrganizationalUnit",
+        "interacts with",
+        "interacts with",
+    ),
+    "relOrgUnitExecutesProject": (
+        "OrganizationalUnit",
+        "Project",
+        "executes",
+        "is executed by",
+    ),
+    "relModelTemplateToActivity": ("ModelTemplate", "Activity", "is input or output of", "uses"),
+    "relSecurityHardwareToNetworkCircuit": (
+        "SecurityHardware",
+        "NetworkCircuit",
+        "is linked through",
+        "links",
+    ),
+}
+
+
+def _field(type_key: str, key: str) -> dict:
+    return next(f for f in NORA_TYPE_FIELDS[type_key] if f["key"] == key)
+
+
+class TestProfileV20Definitions:
+    def test_new_attributes_are_declared_once_with_zero_weight(self):
+        expected = {
+            "PhysicalHost": ("rack", "text", "الخزانة"),
+            "Position": ("jobGrade", "text", "الدرجة الوظيفية"),
+            "ProcessesGroup": ("code", "text", None),
+            "Policy": ("policyOwner", "text", "المالك"),
+            "Initiative": ("initiativeOwner", "text", "مالك المبادرة"),
+            "GovService": ("serviceNotes", "multiline_text", "ملاحظات"),
+            "Server": ("serverStatus", "single_select", "الحالة"),
+        }
+        for type_key, (key, field_type, ar) in expected.items():
+            keys = [f["key"] for f in NORA_TYPE_FIELDS[type_key]]
+            assert keys.count(key) == 1, f"{type_key}.{key}"
+            field = _field(type_key, key)
+            assert field["type"] == field_type
+            assert field["weight"] == 0
+            if ar is not None:
+                assert field["translations"]["ar"] == ar
+
+    def test_data_entity_consumers_and_storage_classification(self):
+        assert _field("DataObject", "internalConsumers")["type"] == "multiline_text"
+        assert _field("DataObject", "externalConsumers")["type"] == "multiline_text"
+        storage = _field("DataObject", "storageClassification")
+        assert storage["type"] == "single_select"
+        assert [o["key"] for o in storage["options"]] == [
+            "insideKingdomOnly",
+            "outsideKingdomAllowed",
+        ]
+        assert storage["options"][1]["translations"]["ar"] == "يمكن حفظها خارج المملكة"
+
+    def test_server_operating_status_options(self):
+        status = _field("Server", "serverStatus")
+        assert [(o["key"], o["translations"]["ar"]) for o in status["options"]] == [
+            ("running", "مُشغل"),
+            ("notRunning", "غير مُشغل"),
+        ]
+
+    def test_co_located_datacenter_subtype(self):
+        from app.services.nora_profile import NORA_V2_SUBTYPES
+
+        subs = NORA_V2_SUBTYPES["Datacenter"]
+        assert [s["key"] for s in subs] == ["coLocated"]
+        assert subs[0]["label"] == "Co-Located"
+        assert subs[0]["translations"]["ar"] == "استضافة مشتركة"
+        seed_dc = next(t for t in TYPES if t["key"] == "Datacenter")
+        assert "coLocated" not in {s["key"] for s in seed_dc["subtypes"]}
+
+    @pytest.mark.parametrize("key", list(V20_RELATIONS))
+    def test_relation_type_is_declared(self, key):
+        source, target, label, reverse = V20_RELATIONS[key]
+        rel = next(r for r in NORA_RELATION_TYPES if r["key"] == key)
+        assert (rel["source_type_key"], rel["target_type_key"]) == (source, target)
+        assert (rel["label"], rel["reverse_label"]) == (label, reverse)
+        assert rel["cardinality"] == "n:m"
+        assert rel["translations"]["label"]["ar"]
+        assert rel["translations"]["reverse_label"]["ar"]
+
+    def test_new_pairs_are_free_in_every_relation_registry(self):
+        new_pairs = {(s, t) for s, t, _, _ in V20_RELATIONS.values()}
+        others = [r for r in NORA_RELATION_TYPES if r["key"] not in V20_RELATIONS]
+        taken = {(r["source_type_key"], r["target_type_key"]) for r in RELATIONS + others}
+        assert not new_pairs & taken
+
+
+class TestProfileV20Upgrade:
+    async def test_upgrade_from_v19_adds_attributes_subtype_and_relations(self, db):
+        from sqlalchemy import select
+
+        from app.models.card_type import CardType
+        from app.models.relation_type import RelationType
+
+        for key in ("Server", "DataObject", "Datacenter", "PhysicalHost"):
+            await create_card_type(db, key=key, fields_schema=[], built_in=True)
+
+        summary = await apply_nora_profile(db)
+
+        def keys(ct):
+            return {f["key"] for s in ct.fields_schema for f in s.get("fields") or []}
+
+        rows = {
+            ct.key: ct
+            for ct in (
+                await db.execute(
+                    select(CardType).where(
+                        CardType.key.in_(["Server", "DataObject", "Datacenter", "PhysicalHost"])
+                    )
+                )
+            ).scalars()
+        }
+        assert "serverStatus" in keys(rows["Server"])
+        assert {"internalConsumers", "externalConsumers", "storageClassification"} <= keys(
+            rows["DataObject"]
+        )
+        assert "rack" in keys(rows["PhysicalHost"])
+        assert "coLocated" in {s["key"] for s in rows["Datacenter"].subtypes}
+        assert "Datacenter.coLocated" in summary["subtypes_added"]
+        assert set(V20_RELATIONS) <= set(summary["relation_types_created"])
+        stored = {
+            r.key: (r.source_type_key, r.target_type_key)
+            for r in (await db.execute(select(RelationType))).scalars()
+            if r.key in V20_RELATIONS
+        }
+        assert stored == {k: (v[0], v[1]) for k, v in V20_RELATIONS.items()}
+
+        second = await apply_nora_profile(db)
+        assert second["fields_added"] == 0
+        assert not set(V20_RELATIONS) & set(second["relation_types_created"])
+        assert "Datacenter.coLocated" not in second.get("subtypes_added", [])
+
+    async def test_admin_pair_wins_over_the_new_relation(self, db):
+        await create_relation_type(
+            db,
+            key="custom_unit_runs_project",
+            label="runs",
+            source_type_key="OrganizationalUnit",
+            target_type_key="Project",
+        )
+
+        summary = await apply_nora_profile(db)
+
+        assert "relOrgUnitExecutesProject" in summary["relation_types_skipped"]
+        assert "relOrgUnitExecutesProject" not in summary["relation_types_created"]
