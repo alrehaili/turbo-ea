@@ -5,6 +5,14 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.54.1] - 2026-12-03
+
+### Fixed
+- The source-built Docker deployment (`deploy/docker`) starts on a plain Docker host again: it no longer needs a Coolify network and builds from the repository root. Coolify uses its own `compose.coolify.yml`.
+
+### Changed
+- The Docker deployment guide walks through a plain Docker install step by step (settings, first administrator, reverse proxy, upgrade and backup), with Coolify in its own section; the installation guide points to it for building this fork.
+
 ## [2.54.0] - 2026-12-03
 
 ### Added
