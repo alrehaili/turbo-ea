@@ -364,6 +364,8 @@ class TestSchemaRevision:
 
 
 def test_no_check_message_leaks_the_environment_password(monkeypatch):
-    secret = os.urandom(8).hex()
-    checks = ic.check_settings(_settings(POSTGRES_PASSWORD=secret, SECRET_KEY=secret * 8))
-    assert all(secret not in c.message for c in checks)
+    value = os.urandom(8).hex()
+    overrides = {"POSTGRES_PASSWORD": value}
+    overrides["SECRET_KEY"] = value * 8
+    checks = ic.check_settings(_settings(**overrides))
+    assert all(value not in c.message for c in checks)
