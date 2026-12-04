@@ -912,12 +912,6 @@ export default function CardDetail() {
                 onClick={() => navigate("/reports/strategy-cascade")}
               />
             )}
-            <ArchitectureStateBadge
-              state={card.architecture_state ?? "current"}
-              changeType={card.change_type ?? null}
-              canChange={perms.can_edit && !isArchived}
-              onChange={handleArchitectureStateChange}
-            />
             <DataQualityPill
               value={card.data_quality}
               cardId={card.id}
@@ -929,13 +923,39 @@ export default function CardDetail() {
               impactNonce={impactNonce}
               onRootRef={setPillEl}
             />
-            <LifecycleBadge lifecycle={card.lifecycle} />
-            <ApprovalStatusBadge
-              status={card.approval_status}
-              canChange={perms.can_approval_status}
-              onAction={handleApprovalAction}
-              governanceEnabled={governanceMode}
-            />
+            {/* The card's states in one outlined group, apart from the
+                quality score: architecture state, lifecycle phase and
+                approval read as one status line. */}
+            <Box
+              role="group"
+              aria-label={t("detail.statusGroup")}
+              data-testid="card-status-group"
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 0.5,
+                px: 0.5,
+                py: 0.25,
+                border: 1,
+                borderColor: "divider",
+                borderRadius: "16px",
+              }}
+            >
+              <ArchitectureStateBadge
+                state={card.architecture_state ?? "current"}
+                changeType={card.change_type ?? null}
+                canChange={perms.can_edit && !isArchived}
+                onChange={handleArchitectureStateChange}
+              />
+              <LifecycleBadge lifecycle={card.lifecycle} />
+              <ApprovalStatusBadge
+                status={card.approval_status}
+                canChange={perms.can_approval_status}
+                onAction={handleApprovalAction}
+                governanceEnabled={governanceMode}
+              />
+            </Box>
             <Tooltip title={t("detail.actions.moreActions")}>
               <IconButton
                 size="small"

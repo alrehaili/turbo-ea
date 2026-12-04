@@ -129,6 +129,12 @@ describe("DataQualityPill", () => {
     expect(api.get).not.toHaveBeenCalled();
   });
 
+  it("labels the figure, so the bare percentage says what it measures", () => {
+    renderPill(62.4, {});
+    expect(screen.getByTestId("data-quality-label")).toHaveTextContent(/^Quality$/);
+    expect(screen.getByTestId("data-quality-figure")).toHaveTextContent(/^62%$/);
+  });
+
   it("fetches nothing until the pill is hovered, focused or clicked", () => {
     renderPill();
     expect(api.get).not.toHaveBeenCalled();

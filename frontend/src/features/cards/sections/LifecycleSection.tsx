@@ -204,13 +204,18 @@ function LifecycleSection({
             const fillLeftPct = 100 / (PHASES.length * 2);
             const fillRightPct =
               100 - ((currentIdx * 2 + 1) * 100) / (PHASES.length * 2);
+            // Only the dated phases colour the fill: one the card skipped
+            // (no date, a later phase reached) is not a phase it went through.
+            const dated = PHASES.slice(0, currentIdx + 1)
+              .map((phase, i) => ({ phase, i }))
+              .filter(({ phase }) => !!lifecycle[phase]);
             let gradient: string;
-            if (currentIdx === 0) {
-              // Single phase reached — fill is zero-width, just render the colour.
-              gradient = LIFECYCLE_PHASE_COLORS[PHASES[0]];
+            if (dated.length === 1) {
+              // Single phase reached — just render its colour.
+              gradient = LIFECYCLE_PHASE_COLORS[dated[0].phase];
             } else {
-              const stops = PHASES.slice(0, currentIdx + 1)
-                .map((phase, i) => {
+              const stops = dated
+                .map(({ phase, i }) => {
                   const pct = (i / currentIdx) * 100;
                   return `${LIFECYCLE_PHASE_COLORS[phase]} ${pct.toFixed(2)}%`;
                 })
@@ -250,7 +255,10 @@ function LifecycleSection({
                   (p) => lifecycle[p] && lifecycle[p]! <= now,
                 );
               const isCurrent = !!date && date <= now && !isPast;
-              const isReached = isCurrent || isPast;
+              // A phase with no date that the card has moved beyond was
+              // skipped, not completed: it keeps an empty, dashed dot.
+              const isSkipped = !date && isPast;
+              const isReached = isCurrent || (isPast && !!date);
               const phaseColor = LIFECYCLE_PHASE_COLORS[phase];
               const dotBg = isReached ? phaseColor : theme.palette.background.paper;
               const dotBorder = isReached
@@ -271,12 +279,14 @@ function LifecycleSection({
                   }}
                 >
                   <Box
+                    data-testid={`phase-dot-${phase}`}
+                    data-state={isCurrent ? "current" : isReached ? "reached" : isSkipped ? "skipped" : "upcoming"}
                     sx={{
                       width: 28,
                       height: 28,
                       borderRadius: "50%",
                       bgcolor: dotBg,
-                      border: `2px solid ${dotBorder}`,
+                      border: `2px ${isSkipped ? "dashed" : "solid"} ${dotBorder}`,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -314,7 +324,7 @@ function LifecycleSection({
                       fontWeight: annotation?.highlighted ? 700 : undefined,
                     }}
                   >
-                    {date ? formatDate(date) : "—"}
+                    {date ? formatDate(date) : isSkipped ? t("lifecycle.skipped") : "—"}
                   </Typography>
                   {warning && (
                     <Tooltip title={warning}>

@@ -172,6 +172,52 @@ describe("LifecycleSection — progress fill", () => {
   });
 });
 
+describe("LifecycleSection — skipped phases", () => {
+  const css = () => [...document.querySelectorAll("style")].map((el) => el.textContent).join("\n");
+  const ruleOf = (el: Element) =>
+    [...el.classList].map((c) => css().match(new RegExp(`\\.${c}\\{([^}]*)\\}`))?.[1] ?? "").join(";");
+
+  it("shows a passed phase with no date as skipped, not completed", () => {
+    render(
+      <LifecycleSection card={cardWith({ plan: "2020-01-01", active: "2021-01-01" })} onSave={async () => {}} />,
+    );
+    const state = (p: string) => screen.getByTestId(`phase-dot-${p}`).getAttribute("data-state");
+    expect(state("plan")).toBe("reached");
+    expect(state("phaseIn")).toBe("skipped");
+    expect(state("active")).toBe("current");
+    expect(state("phaseOut")).toBe("upcoming");
+    expect(screen.getAllByText("Skipped")).toHaveLength(1);
+    expect(ruleOf(screen.getByTestId("phase-dot-phaseIn"))).toContain("dashed");
+    expect(ruleOf(screen.getByTestId("phase-dot-plan"))).toContain("solid");
+  });
+
+  it("leaves the skipped phase's colour out of the fill", () => {
+    const { container } = render(
+      <LifecycleSection card={cardWith({ plan: "2020-01-01", active: "2021-01-01" })} onSave={async () => {}} />,
+    );
+    const gradient = `linear-gradient(90deg, ${LIFECYCLE_PHASE_COLORS.plan} 0.00%, ${LIFECYCLE_PHASE_COLORS.active} 100.00%)`;
+    expect([...container.querySelectorAll("div")].some((el) => ruleOf(el).includes(gradient))).toBe(true);
+  });
+
+  it("colours the fill with the one dated phase when the earlier ones were skipped", () => {
+    const { container } = render(
+      <LifecycleSection card={cardWith({ active: "2021-01-01" })} onSave={async () => {}} />,
+    );
+    expect(screen.getAllByText("Skipped")).toHaveLength(2);
+    expect(
+      [...container.querySelectorAll("div")].some((el) =>
+        ruleOf(el).includes(`background:${LIFECYCLE_PHASE_COLORS.active}`),
+      ),
+    ).toBe(true);
+  });
+
+  it("calls a phase with no date and nothing after it upcoming, not skipped", () => {
+    render(<LifecycleSection card={cardWith({})} onSave={async () => {}} />);
+    expect(screen.queryByText("Skipped")).not.toBeInTheDocument();
+    expect(screen.getByTestId("phase-dot-plan")).toHaveAttribute("data-state", "upcoming");
+  });
+});
+
 describe("LifecycleSection — phase help", () => {
   afterEach(() => {
     phaseHelpMock.help = {};

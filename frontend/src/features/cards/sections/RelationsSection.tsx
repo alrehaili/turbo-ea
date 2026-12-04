@@ -15,6 +15,8 @@ import ListItem from "@mui/material/ListItem";
 import Alert from "@mui/material/Alert";
 import Tooltip from "@mui/material/Tooltip";
 import Popover from "@mui/material/Popover";
+import Snackbar from "@mui/material/Snackbar";
+import HelpTip from "@/components/HelpTip";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useMetamodel } from "@/hooks/useMetamodel";
@@ -183,6 +185,7 @@ function RelationGroup({
   onReload,
   onRequestAdd,
   onRelationUpdated,
+  onRemoved,
   rollupCount = 0,
   multiLinked,
 }: {
@@ -196,6 +199,8 @@ function RelationGroup({
   /** Opens the section's add dialog with this relation type pre-selected. */
   onRequestAdd: () => void;
   onRelationUpdated: (updated: Relation) => void;
+  /** A row was removed: the section offers to undo it. */
+  onRemoved?: (removed: Relation) => void;
   /** Cards reachable only through descendants (#863). 0 hides the chip. */
   rollupCount?: number;
   /** Cards reached through several relation types (see `multiLinked`). */
@@ -241,11 +246,12 @@ function RelationGroup({
   const { grouped, toggleGrouped } = useSubtypeGrouping(canGroupBySubtype);
   const buckets = useCollapsedBuckets();
 
-  const handleDelete = async (relId: string) => {
+  const handleDelete = async (rel: Relation) => {
     try {
       setDeleteError("");
-      await api.delete(`/relations/${relId}`);
+      await api.delete(`/relations/${rel.id}`);
       onReload();
+      onRemoved?.(rel);
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : t("common:errors.generic"));
     }
@@ -358,7 +364,7 @@ function RelationGroup({
             {canManageRelations && (
               <IconButton
                 size="small"
-                onClick={() => handleDelete(r.id)}
+                onClick={() => handleDelete(r)}
                 aria-label={t("common:actions.remove")}
               >
                 <MaterialSymbol icon="close" size={16} />
@@ -499,6 +505,9 @@ function RelationGroup({
               {typeLabel(otherType)}
             </Typography>
           )}
+          {/* What sets this relation type apart — two types may link the same
+              card types (e.g. two ways an Application relates to an Interface). */}
+          <HelpTip text={rt.description ? rl(rt.description, rt.translations?.description) : ""} />
         </Typography>
         {mandatory && (
           <Chip
@@ -509,12 +518,18 @@ function RelationGroup({
             sx={{ height: 20, fontSize: "0.65rem" }}
           />
         )}
-        <Chip
-          size="small"
-          label={rt.cardinality}
-          variant="outlined"
-          sx={{ height: 20, fontSize: "0.65rem" }}
-        />
+        {/* n:m is the unconstrained default and says nothing; only a real
+            limit (1:1, 1:n, n:1) is worth a chip, explained on hover. */}
+        {rt.cardinality !== "n:m" && (
+          <Tooltip title={t("relations.cardinalityTooltip", { cardinality: rt.cardinality })}>
+            <Chip
+              size="small"
+              label={rt.cardinality}
+              variant="outlined"
+              sx={{ height: 20, fontSize: "0.65rem" }}
+            />
+          </Tooltip>
+        )}
         {/* Descendant roll-up (#863): one chip, full list in a drawer. Hidden
             entirely at 0 so leaf cards look exactly as they did before.
             Deliberately text-only — this header row already carries the
@@ -873,27 +888,48 @@ function RelationsSection({
     [cardTypeConfig, cardSubtype],
   );
 
-  // Displayed groups: visible=true OR mandatory=true, on that side.
+  // Displayed groups: the sides holding relations, plus the mandatory ones
+  // still empty (they carry the "required" warning) and the ones with a
+  // descendant roll-up. An optional side with
+  // nothing in it gets no empty box — it is reached through the one Add
+  // relation menu, which lists every side.
   const displayedGroups = useMemo(() => {
     return sides
       .map(({ rt, isSource }) => {
-        const { visible, mandatory } = effectiveSideFlags(rt, isSource, optionalSides);
+        const { mandatory } = effectiveSideFlags(rt, isSource, optionalSides);
         const rels = relations.filter((r) => onSide(r, rt.key, fsId, isSource));
-        return { rt, isSource, visible, mandatory, rels };
+        return { rt, isSource, mandatory, rels };
       })
-      .filter(({ visible, mandatory }) => visible || mandatory);
-  }, [sides, relations, fsId, optionalSides]);
+      // A side its sub-items link to keeps its group too: the roll-up chip
+      // lives on it.
+      .filter(
+        ({ rt, isSource, mandatory, rels }) =>
+          mandatory ||
+          rels.length > 0 ||
+          (rollup[`${rt.key}::${isSource ? "outgoing" : "incoming"}`] ?? 0) > 0,
+      );
+  }, [sides, relations, fsId, optionalSides, rollup]);
 
-  // Sides with no group of their own (reached via the section's Add menu, and
-  // rendered below only while they hold data).
-  const hiddenSides = useMemo(
-    () =>
-      sides.filter(({ rt, isSource }) => {
-        const { visible, mandatory } = effectiveSideFlags(rt, isSource, optionalSides);
-        return !visible && !mandatory;
-      }),
-    [sides, optionalSides],
-  );
+  // A removed row, kept so its Undo can put it back as it was.
+  const [removed, setRemoved] = useState<Relation | null>(null);
+  const [undoError, setUndoError] = useState("");
+  const undoRemove = async () => {
+    const rel = removed;
+    setRemoved(null);
+    if (!rel) return;
+    try {
+      await api.post("/relations", {
+        type: rel.type,
+        source_id: rel.source_id,
+        target_id: rel.target_id,
+        ...(rel.attributes ? { attributes: rel.attributes } : {}),
+        ...(rel.description ? { description: rel.description } : {}),
+      });
+      reloadAll();
+    } catch (e) {
+      setUndoError(e instanceof Error ? e.message : t("common:errors.generic"));
+    }
+  };
 
   const openAddDialog = (side: RelationSide<RelationType>) => {
     setAddSide(side);
@@ -952,56 +988,11 @@ function RelationsSection({
           </Alert>
         )}
 
-        {/* Displayed relation type groups */}
-        {!loadError && displayedGroups.map(({ rt, isSource, mandatory, rels }) => (
-          <RelationGroup
-            key={sideKey(rt, isSource)}
-            rt={rt}
-            isSource={isSource}
-            mandatory={mandatory}
-            rels={rels}
-            fsId={fsId}
-            canManageRelations={canManageRelations}
-            onReload={reloadAll}
-            onRequestAdd={() => openAddDialog({ rt, isSource })}
-            onRelationUpdated={handleRelationUpdated}
-            rollupCount={rollup[`${rt.key}::${isSource ? "outgoing" : "incoming"}`] ?? 0}
-            multiLinked={multiLinked}
-          />
-        ))}
-
-        {/* Sides with data that have no displayed group of their own */}
-        {!loadError && hiddenSides.map(({ rt, isSource }) => {
-          const rels = relations.filter((r) => onSide(r, rt.key, fsId, isSource));
-          if (rels.length === 0) return null;
-          return (
-            <RelationGroup
-              key={sideKey(rt, isSource)}
-              rt={rt}
-              isSource={isSource}
-              mandatory={false}
-              rels={rels}
-              fsId={fsId}
-              canManageRelations={canManageRelations}
-              onReload={reloadAll}
-              onRequestAdd={() => openAddDialog({ rt, isSource })}
-              onRelationUpdated={handleRelationUpdated}
-              multiLinked={multiLinked}
-            />
-          );
-        })}
-
-        {/* Empty state when nothing is displayed at all */}
-        {!loadError && displayedGroups.length === 0 && totalRelations === 0 && (
-          <Typography color="text.secondary" variant="body2" sx={{ mb: 1 }}>
-            {t("relations.empty")}
-          </Typography>
-        )}
-
-        {/* Relation types with no group of their own have no `+` to click, so
-            they are reached from here: pick the type, then the same dialog. */}
-        {!loadError && canManageRelations && hiddenSides.length > 0 && (
-          <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 1 }}>
+        {/* One way in for every relation type: pick the type, then the
+            same dialog a group's own + opens. At the top, so adding the
+            first relation never means hunting through empty boxes. */}
+        {!loadError && canManageRelations && sides.length > 0 && (
+          <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
             <Button
               size="small"
               variant="outlined"
@@ -1015,7 +1006,7 @@ function RelationsSection({
               open={Boolean(addMenuAnchor)}
               onClose={() => setAddMenuAnchor(null)}
             >
-              {hiddenSides.map(({ rt, isSource }) => {
+              {sides.map(({ rt, isSource }) => {
                 const otherKey = isSource ? rt.target_type_key : rt.source_type_key;
                 return (
                   <MenuItem
@@ -1030,7 +1021,54 @@ function RelationsSection({
             </Menu>
           </Box>
         )}
+
+        {undoError && (
+          // Stryker disable next-line ObjectLiteral: spacing is presentation
+          <Alert severity="error" onClose={() => setUndoError("")} sx={{ mb: 1 }}>
+            {undoError}
+          </Alert>
+        )}
+
+        {/* Relation type groups that hold something (or must) */}
+        {!loadError && displayedGroups.map(({ rt, isSource, mandatory, rels }) => (
+          <RelationGroup
+            key={sideKey(rt, isSource)}
+            rt={rt}
+            isSource={isSource}
+            mandatory={mandatory}
+            rels={rels}
+            fsId={fsId}
+            canManageRelations={canManageRelations}
+            onReload={reloadAll}
+            onRequestAdd={() => openAddDialog({ rt, isSource })}
+            onRelationUpdated={handleRelationUpdated}
+            onRemoved={setRemoved}
+            rollupCount={rollup[`${rt.key}::${isSource ? "outgoing" : "incoming"}`] ?? 0}
+            multiLinked={multiLinked}
+          />
+        ))}
+
+        {/* Empty state when nothing is displayed at all */}
+        {!loadError && displayedGroups.length === 0 && totalRelations === 0 && (
+          <Typography color="text.secondary" variant="body2" sx={{ mb: 1 }}>
+            {t("relations.empty")}
+          </Typography>
+        )}
       </AccordionDetails>
+
+      <Snackbar
+        open={!!removed}
+        autoHideDuration={8000}
+        onClose={(_e, reason) => {
+          if (reason !== "clickaway") setRemoved(null);
+        }}
+        message={t("relations.removed")}
+        action={
+          <Button color="inherit" size="small" onClick={undoRemove}>
+            {t("common:actions.undo")}
+          </Button>
+        }
+      />
 
       {canManageRelations && (
         <AddRelationsDialog

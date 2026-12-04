@@ -13,9 +13,9 @@ The top of the card shows:
 - **Alias** — The card's other name, shown under the title when set. Click the title's edit pencil to change the name and the alias together. Aliases are matched by every search box, so a card can be found by the name your organisation actually uses for it.
 - **Subtype** — Secondary classification (if applicable)
 - **Origin chip** — Shown when the card was not created in the web interface: **MCP** for a card an AI assistant created through the [MCP server](../admin/mcp.md), **API** for a script or integration, **Extension** for an installed extension, **System** for a background job. Hover it to see who created the card and when — the person stays the creator; the chip says which channel they used. Cards created in the web interface, and cards created before Turbo EA recorded the channel, show no chip.
-- **Approval status badge** — Draft, Approved, Broken, or Rejected
+- **Status group** — The architecture state, the lifecycle phase and the **approval status** (Draft, Approved, Broken or Rejected) sit together in one outlined group
 - **AI suggest button** — Click to generate a description with AI (visible when AI is enabled for this card type and the user has edit permission)
-- **Data quality ring** — Visual indicator of information completeness (0–100%). Hover it to see the three things that would raise the score most, each with how many points it would add (for example *Fill Business Criticality +12.5%*). Click it (or focus it and press Enter) to open the full breakdown as a panel on the right of the page that stays open while you edit: every slot still to fill, sorted by how much it adds, and an **Already counted** list of what is in place. Each item still to fill is a link: clicking it opens the section where it is filled **in edit mode**, with that field focused (or the **Add relation** dialog for the relation type, the tag editor, or the **Stakeholders** tab's add form), and the panel stays open. Without the right to edit that part of the card, the link only opens the section and scrolls to it. While a required field is empty the score stays at 0%; the breakdown names those fields and shows what the score would be without them. Close the panel with the **Close** button in its header; your browser remembers whether it is open, so it is still there on the next card. On a window narrower than 900 px it opens as a drawer instead, which closes when you follow one of its links.
+- **Data quality ring** — Visual indicator of information completeness (0–100%), labelled **Quality**. Hover it to see the three things that would raise the score most, each with how many points it would add (for example *Fill Business Criticality +12.5%*). Click it (or focus it and press Enter) to open the full breakdown as a panel on the right of the page that stays open while you edit: every slot still to fill, sorted by how much it adds, and an **Already counted** list of what is in place. Each item still to fill is a link: clicking it opens the section where it is filled **in edit mode**, with that field focused (or the **Add relation** dialog for the relation type, the tag editor, or the **Stakeholders** tab's add form), and the panel stays open. Without the right to edit that part of the card, the link only opens the section and scrolls to it. While a required field is empty the score stays at 0%; the breakdown names those fields and shows what the score would be without them. Close the panel with the **Close** button in its header; your browser remembers whether it is open, so it is still there on the next card. On a window narrower than 900 px it opens as a drawer instead, which closes when you follow one of its links.
 
 ![Data quality breakdown panel](../assets/img/en/63_card_data_quality_breakdown.png)
 
@@ -96,6 +96,8 @@ The lifecycle model tracks a component through five phases:
 
 Each phase has a **date picker** so you can record when the component entered or will enter that phase. A visual timeline bar shows the component's position in its lifecycle.
 
+A phase with no date that the card has already passed — for example **Phase In** on a card that went straight from **Plan** to **Active** — is drawn with a dashed outline and marked **Skipped**, so it does not read as reached.
+
 If a phase is dated after a phase that should follow it — for example **Phase Out** after **End of Life** — a warning icon appears next to that date, and the same warning shows under the field while editing. It is only a hint: the dates can still be saved as entered.
 
 An info icon beside each phase on the timeline explains what the phase means — hover over it to read the definition. It shows a default explanation unless your administrator changed it to describe how your organisation uses the phase, or removed it. The timeline, with its icons, stays on screen while you edit the dates. The texts are set under **Admin → Metamodel → Lifecycle phases** (see [Lifecycle phases](../admin/metamodel.md#lifecycle-phases)).
@@ -118,6 +120,12 @@ Where your administrator has written **help text** for a field, an info icon app
 
 Fields marked as **calculated** show a badge and cannot be edited manually — their values are computed by [admin-defined formulas](../admin/calculations.md).
 
+On a wide screen the fields of a section are laid out in two columns. A section with no field filled in yet folds into one line that says how many fields it has, how many of them are required, and offers **Fill in**. Number and cost fields show the value with thousands separators under the field while you type. Fields the platform keeps for itself, such as **Hierarchy Level**, are not shown.
+
+**Edit all fields** above the sections opens every field section for editing at once. Change what you need across the sections, then **Save all** saves them together; **Cancel** drops every change. Saving a single section changes only that section's fields, so two sections edited side by side do not overwrite each other.
+
+On a NORA install, the Application's own description — its layer, how it was developed and sourced, its URL, authentication method, launch date and architecture pattern — has its own **Application Profile** section, apart from **NORA Alignment**.
+
 ### Hierarchy Section
 
 For card types that support hierarchy (e.g., Organization, Business Capability, Application):
@@ -131,13 +139,13 @@ For card types that support hierarchy (e.g., Organization, Business Capability, 
 
 ### Relations Section
 
-Shows all connections to other cards, grouped by relation type. For each relation:
+Shows all connections to other cards, grouped by relation type. The section is open by default and sits near the top of the card. Only relation types with at least one link are listed, along with any the card type requires; one **Add Relation** button at the top of the section lists every relation type, named by its card type and verb. A cardinality chip appears only when a relation is limited to one card (for example *1:n*); hover it for what that means. Where the administrator described a relation type, an info icon beside its name explains it — useful when two groups link the same kinds of card, such as an interface an application provides and one it consumes. For each relation:
 
 - **Related card name** — Click to navigate to the related card. Middle-click or Ctrl/Cmd-click it (or right-click → *Open in new tab*) to open it in a new browser tab instead — the same works in the **+N in sub-items** list, the Lineage lists and a stakeholder's hover card
 - **Relation type** — The nature of the connection (e.g., "uses", "runs on", "depends on")
-- **Add relation** — Click **+** to open the add dialog for that relation. It lists matching cards as you type (best matches first, more load as you scroll) and hides the ones already linked, with a caption showing how many. Clicking a card links it straight away and it appears as a chip at the top — click a chip's **×** to undo that one. The dialog stays open so you can add as many as you like, and on a phone it opens full-screen. Relations that have no section of their own are reached from the **Add Relation** button at the bottom of the section. When the linked type is hierarchical — Business Capability, Organization and the like — the dialog shows it as an indented tree instead of an alphabetical list, so you can pick a sub-capability by its branch. Searching keeps a match's parents visible for context, and cards you can't pick (already linked, just added, or this card itself) stay in place greyed out so the levels around them still read correctly.
+- **Add relation** — Click **+** on a group, or pick the relation from **Add Relation**, to open the add dialog for it. It lists matching cards as you type (best matches first, more load as you scroll) and hides the ones already linked, with a caption showing how many. Clicking a card links it straight away and it appears as a chip at the top — click a chip's **×** to undo that one. The dialog stays open so you can add as many as you like, and on a phone it opens full-screen. When the linked type is hierarchical — Business Capability, Organization and the like — the dialog shows it as an indented tree instead of an alphabetical list, so you can pick a sub-capability by its branch. Searching keeps a match's parents visible for context, and cards you can't pick (already linked, just added, or this card itself) stay in place greyed out so the levels around them still read correctly.
 - **Ordering** — Related cards are listed alphabetically by name
-- **Remove relation** — Click the delete icon to remove a relation
+- **Remove relation** — Click the delete icon to remove a relation. A message at the bottom of the screen confirms it, with **Undo** to put the link back
 - **Group by subtype** — When a relation section has many related cards, they are automatically grouped into collapsible subtype buckets (each with a count), with a trailing **No subtype** bucket for unclassified cards. Use the group/list toggle in the section header to switch between the grouped and flat views.
 - **Cards linked to sub-items** — When a card has sub-items, each relation group shows a **+N in sub-items** chip counting the cards linked further down the hierarchy — for example, the applications attached to a capability's sub-capabilities. Click it to open a read-only list where each row names the sub-item holding the link (a card reached through several sub-items appears once, with each one listed). The count only includes cards that are not already listed in the group above it. To change a link, open the sub-item that owns it. The list is grouped into collapsible subtype sections, so the subtype is named once per section instead of on every row. Within a section, cards whose lifecycle phase needs attention come first (end of life, then phasing out), and each card's phase is shown as a coloured dot next to its name — hover it for the phase name.
 
@@ -173,6 +181,10 @@ Shown on Applications and IT Components by default, and on any other card type w
 - **Release notes** — the product's page on endoflife.date, or the **Vendor page** of a custom product
 
 **Link**, **Change** and **Unlink** appear only if you may edit the card. Users with the **Manage EOL** permission can define a [custom EOL product](../admin/eol.md#custom-eol-products) right from this section, through the **Define it as a custom product…** link under the product search: the form opens with the card's name (or what you typed) as the product name, and the card is linked to the new product on save. They also get a shortcut to **Manage custom products** in Settings, and can add a missing release cycle from the cycle list. Everyone else sees a hint to ask an EOL manager when endoflife.date has no match. Custom products behave like endoflife.date products everywhere else.
+
+## Tab counts
+
+The **Comments**, **Todos**, **Stakeholders**, **ADRs**, **Risks** and **Compliance** tabs show how many items they hold, for example *Comments (3)*. A tab with none shows its name alone.
 
 ## Comments Tab
 

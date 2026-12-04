@@ -1,8 +1,12 @@
 /**
- * Smart vendor field that searches existing Provider cards and
- * offers to link or create one. When a Provider is selected, the vendor
- * text attribute is updated and the Provider relation (discovered
- * dynamically from the metamodel) is created automatically.
+ * Smart vendor field that searches existing provider cards and offers to link
+ * or create one. The provider type and its relation type are both resolved
+ * from the metamodel (`resolveProviderLink`): `Provider`, or `ServiceProvider`
+ * where the NORA profile hides the generic type. When a provider is selected,
+ * the vendor text attribute is updated and the relation is created.
+ *
+ * With no visible provider type at all the field searches nothing and offers
+ * no create; with one but no relation type, the pick is kept as text only.
  */
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,9 +27,11 @@ import { api } from "@/api/client";
 import { hasTypePermission } from "@/components/RequirePermission";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { useCardSearch } from "@/hooks/useCardSearch";
 import { useAbortableEffect } from "@/hooks/useLatestRequest";
 import { VENDOR_ACCENT } from "@/theme/tokens";
+import { resolveProviderLink } from "@/lib/providerType";
 import type { Relation } from "@/types";
 
 interface ProviderOption {
@@ -72,15 +78,24 @@ export default function VendorField({
   onProviderSelected,
 }: VendorFieldProps) {
   const { t } = useTranslation(["cards", "common"]);
-  const resolvedLabel = label ?? t("vendor.label");
-  const { relationTypes } = useMetamodel();
+  const { types, relationTypes } = useMetamodel();
+  const typeLabel = useTypeLabel();
   const [inputValue, setInputValue] = useState(value || "");
   const [debouncedInput, setDebouncedInput] = useState(value || "");
   const [linkedProvider, setLinkedProvider] = useState<ProviderOption | null>(null);
   // The freeSolo "create new Provider" affordance creates a Provider card, so
   // it is offered only when this role may create that type (discussion #1068).
   const { user } = useAuthContext();
-  const canCreateProvider = hasTypePermission(user, "inventory.create", "Provider");
+  const providerLink = useMemo(
+    () => resolveProviderLink(types, relationTypes, cardTypeKey),
+    [types, relationTypes, cardTypeKey],
+  );
+  const providerTypeKey = providerLink?.providerTypeKey ?? null;
+  // Named after the provider type in use (e.g. "Service Provider" under NORA).
+  const providerType = types.find((ct) => ct.key === providerTypeKey);
+  const resolvedLabel = label ?? (providerType ? typeLabel(providerType) : t("vendor.label"));
+  const canCreateProvider =
+    !!providerTypeKey && hasTypePermission(user, "inventory.create", providerTypeKey);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingProvider, setPendingProvider] = useState<ProviderOption | null>(null);
   const [creating, setCreating] = useState(false);
@@ -90,26 +105,10 @@ export default function VendorField({
   const errorMessage = (err: unknown) =>
     err instanceof Error ? err.message : t("common:errors.generic");
 
-  // Dynamically find a Provider↔cardTypeKey relation type from the metamodel.
-  // Several may connect the pair, and this field carries one vendor link, so the
-  // choice is fixed to the lowest sort_order rather than left to row order.
-  const relType = useMemo(() => {
-    const candidates = relationTypes.filter(
-      (r) =>
-        (r.source_type_key === "Provider" && r.target_type_key === cardTypeKey) ||
-        (r.target_type_key === "Provider" && r.source_type_key === cardTypeKey)
-    );
-    if (candidates.length === 0) return null;
-    return [...candidates].sort(
-      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.key.localeCompare(b.key)
-    )[0].key;
-  }, [relationTypes, cardTypeKey]);
-
-  // Determine if Provider is the source side of the relation
-  const providerIsSource = useMemo(() => {
-    const rt = relationTypes.find((r) => r.key === relType);
-    return rt ? rt.source_type_key === "Provider" : true;
-  }, [relationTypes, relType]);
+  // The relation type that links the provider to this card type, and which
+  // side the provider sits on — both read from the metamodel.
+  const relType = providerLink?.relationType?.key ?? null;
+  const providerIsSource = providerLink?.providerIsSource ?? true;
 
   // Sync input value when external value changes
   useEffect(() => {
@@ -156,9 +155,9 @@ export default function VendorField({
   }, [inputValue]);
 
   const { items, loading } = useCardSearch({
-    types: ["Provider"],
+    types: providerTypeKey ? [providerTypeKey] : [],
     search: debouncedInput,
-    enabled: true,
+    enabled: !!providerTypeKey,
     pageSize: 50,
   });
 
@@ -200,12 +199,12 @@ export default function VendorField({
   };
 
   const handleCreateAndLink = async () => {
-    if (!pendingProvider?.inputValue) return;
+    if (!pendingProvider?.inputValue || !providerTypeKey) return;
     setCreating(true);
     setCreateError("");
     try {
       const newFs = await api.post<{ id: string; name: string }>("/cards", {
-        type: "Provider",
+        type: providerTypeKey,
         name: pendingProvider.inputValue,
       });
 

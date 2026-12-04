@@ -282,7 +282,7 @@ describe("CardLayoutEditor — rendering", () => {
       fields_schema: [makeSection({ section: "Only", fields: [] })],
     });
     setup({ cardType: flat });
-    expect(sectionHeaders()).toEqual(["Description", "End of Life", "Lifecycle", "Only", "Tags", "Relations"]);
+    expect(sectionHeaders()).toEqual(["Description", "End of Life", "Lifecycle", "Relations", "Only", "Tags"]);
   });
 
   it("drops hierarchy and lineage from a saved order the type cannot show, and ignores stale or unknown keys", () => {
@@ -412,13 +412,13 @@ describe("CardLayoutEditor — section switches", () => {
     expect(body.section_config).toEqual({ ...SAVED_CONFIG, description: { defaultExpanded: false } });
   });
 
-  it("shows Relations collapsed by default and expands it with defaultExpanded=true", async () => {
+  it("shows Relations expanded by default and collapses it with defaultExpanded=false", async () => {
     const { user, onRefresh } = setup();
     const sw = within(sectionRoot("Relations")).getByRole("checkbox", { name: "Collapsed by default" });
-    expect(sw).toBeChecked();
+    expect(sw).not.toBeChecked();
     await user.click(sw);
     await waitFor(() => expect(onRefresh).toHaveBeenCalled());
-    expect(lastPatch().section_config?.relations).toEqual({ defaultExpanded: true });
+    expect(lastPatch().section_config?.relations).toEqual({ defaultExpanded: false });
   });
 
   it("reads a legacy label-keyed config but writes under the custom:N key", async () => {

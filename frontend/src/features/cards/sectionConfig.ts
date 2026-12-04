@@ -35,16 +35,16 @@ export interface SectionConfigReader {
 /**
  * Whether a section starts expanded when the metamodel says nothing about it.
  *
- * Relations is deliberately collapsed by default — it is the longest section
- * and its descendant roll-up fetch is deferred until it opens. Everything else
- * defaults to expanded.
+ * Every section defaults to expanded — Relations included since it lists only
+ * the relation types that hold something (its descendant roll-up fetch is
+ * still deferred until it is open). The map stays for a future exception.
  *
  * The Card Layout editor's "collapsed by default" switch and the card-detail
  * renderer MUST both resolve through here. While only the renderer knew about
  * the Relations default, the switch read OFF ("not collapsed") on a section the
  * card rendered collapsed, and it took two clicks to reach a matching state.
  */
-export const SECTION_DEFAULT_EXPANDED: Record<string, boolean> = { relations: false };
+export const SECTION_DEFAULT_EXPANDED: Record<string, boolean> = {};
 
 export function sectionDefaultExpanded(key: string): boolean {
   return SECTION_DEFAULT_EXPANDED[key] ?? true;
@@ -98,11 +98,12 @@ export const DEFAULT_SECTION_ORDER = [
   "description",
   "eol",
   "lifecycle",
+  // Near the top: what a card is connected to is read before its attributes.
+  "relations",
   "__custom__",
   "hierarchy",
   "successors",
   "tags",
-  "relations",
 ] as const;
 
 /**

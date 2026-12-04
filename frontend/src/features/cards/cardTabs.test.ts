@@ -5,6 +5,7 @@ import {
   cardTabKeys,
   extensionTabValue,
   hasItemsOrLoading,
+  tabLabelWithCount,
   isCardTabKey,
   notesVisit,
   resolveCardTab,
@@ -252,5 +253,18 @@ describe("visibleExtensionTabs", () => {
 
   it("names an extension tab after its extension and id", () => {
     expect(extensionTabValue("acme", "summary")).toBe("ext:acme:summary");
+  });
+});
+
+describe("tabLabelWithCount", () => {
+  it("adds a positive count in brackets", () => {
+    expect(tabLabelWithCount("Comments", 3)).toBe("Comments (3)");
+    expect(tabLabelWithCount("Comments", 1)).toBe("Comments (1)");
+  });
+
+  it("leaves the label bare while loading, at zero or without a count", () => {
+    expect(tabLabelWithCount("Comments", null)).toBe("Comments");
+    expect(tabLabelWithCount("Comments", undefined)).toBe("Comments");
+    expect(tabLabelWithCount("Comments", 0)).toBe("Comments");
   });
 });

@@ -121,11 +121,16 @@ The inventory uses an **AG Grid** data table with powerful features:
 
 1. Click the **+ Create** button (blue, top right corner)
 2. In the dialog that appears:
-   - Select the **Type** of card (Application, Process, Objective, etc.)
-   - Enter the **Name** of the component
-   - Optionally, add a **Description**
+   - Select the **Type** of card. The list is grouped by architecture layer, and you can type to search it; the types you created most recently are listed first under **Recently used**
+   - Enter the **Name** of the component. If cards of that type already have a similar name, they are listed under the field as links, so you can open an existing card instead of creating a duplicate
+   - Fill in the fields under **Required fields**. They come first, and **Create** stays disabled until each one has a value; a note under the button names the fields still empty
+   - Optionally, add a **Description**, tags, a vendor and the other fields. **More details (optional)** opens the type's remaining fields, so you can fill in more before the card exists
 3. Optionally, click **Suggest with AI** to generate a description automatically (see [AI Description Suggestions](#ai-description-suggestions) below)
-4. Click **CREATE**
+4. Click **CREATE**. The new card opens
+
+**End-of-Life Tracking** in the dialog links the card to a product on [endoflife.date](https://endoflife.date/): search for the product and pick its version, and the card shows its support dates. A hint under the field says so.
+
+On a NORA install, the **Vendor** field of an Application or IT Component searches **Service Provider** cards. Where no provider type is in use, the field is not offered.
 
 ## Mass Edit { #mass-edit }
 

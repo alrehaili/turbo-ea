@@ -9,7 +9,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const flags = vi.hoisted(() => ({
   ppmEnabled: false,
   grcEnabled: false,
-  counts: { risks: [] as unknown[], compliance: [] as unknown[], adrs: [] as unknown[] },
+  counts: {
+    risks: [] as unknown[],
+    compliance: [] as unknown[],
+    adrs: [] as unknown[],
+    comments: [] as unknown[] | null,
+    todos: [] as unknown[] | null,
+  },
   // App-level permissions the signed-in role lacks (everything else is granted).
   denied: [] as string[],
 }));
@@ -20,6 +26,12 @@ vi.mock("@/api/client", () => ({
       if (url.endsWith("/risks")) return Promise.resolve(flags.counts.risks);
       if (url.endsWith("/compliance-findings")) return Promise.resolve(flags.counts.compliance);
       if (url.startsWith("/adr/by-card/")) return Promise.resolve(flags.counts.adrs);
+      if (url.endsWith("/comments")) {
+        return flags.counts.comments ? Promise.resolve(flags.counts.comments) : Promise.reject(new Error("no"));
+      }
+      if (url.endsWith("/todos")) {
+        return flags.counts.todos ? Promise.resolve(flags.counts.todos) : Promise.reject(new Error("no"));
+      }
       return Promise.resolve([]);
     }),
     patch: vi.fn(),
@@ -172,7 +184,7 @@ beforeEach(() => {
   noteVisit.mockClear();
   flags.ppmEnabled = false;
   flags.grcEnabled = false;
-  flags.counts = { risks: [], compliance: [], adrs: [] };
+  flags.counts = { risks: [], compliance: [], adrs: [], comments: [], todos: [] };
   flags.denied = [];
 });
 
@@ -214,7 +226,7 @@ describe("CardDetailContent tab strip", () => {
 
   it("keeps the GRC and ADR tabs that have items once their counts load", async () => {
     flags.grcEnabled = true;
-    flags.counts = { risks: [{ id: "r" }], compliance: [], adrs: [] };
+    flags.counts = { risks: [{ id: "r" }], compliance: [], adrs: [], comments: [], todos: [] };
     useType(typeFor("Application"));
     renderCard(cardOf("Application"));
     await waitFor(() =>
@@ -224,10 +236,41 @@ describe("CardDetailContent tab strip", () => {
         "Todos",
         "Stakeholders",
         "Resources",
-        "Risks",
+        "Risks (1)",
         "History",
       ]),
     );
+  });
+
+  it("counts the comments, to-dos and stakeholders in their tab labels", async () => {
+    flags.counts = {
+      risks: [],
+      compliance: [],
+      adrs: [],
+      comments: [{ id: "c1" }, { id: "c2" }],
+      todos: [{ id: "t1" }],
+    };
+    useType(typeFor("Application"));
+    renderCard({
+      ...cardOf("Application"),
+      stakeholders: [{ id: "s1" }, { id: "s2" }, { id: "s3" }],
+    } as unknown as Card);
+    await waitFor(() => expect(tabNames()).toContain("Comments (2)"));
+    expect(tabNames()).toContain("Todos (1)");
+    expect(tabNames()).toContain("Stakeholders (3)");
+
+    // Moving between tabs recounts.
+    flags.counts.comments = [{ id: "c1" }, { id: "c2" }, { id: "c3" }];
+    fireEvent.click(screen.getByRole("tab", { name: "Todos (1)" }));
+    await waitFor(() => expect(tabNames()).toContain("Comments (3)"));
+  });
+
+  it("leaves a label bare when its count cannot be read", async () => {
+    flags.counts = { risks: [], compliance: [], adrs: [], comments: null, todos: null };
+    useType(typeFor("Application"));
+    renderCard(cardOf("Application"));
+    await waitFor(() => expect(tabNames()).toContain("Comments"));
+    expect(tabNames()).toContain("Todos");
   });
 
   it("counts the card's decisions without their earlier revisions", async () => {
@@ -377,11 +420,11 @@ describe("CardDetailContent section order", () => {
       "sec-description",
       "sec-eol",
       "sec-lifecycle",
+      "sec-relations",
       "sec-custom-Commercials",
       "sec-hierarchy",
       "sec-successors",
       "sec-tags",
-      "sec-relations",
       "sec-ldv",
     ]);
   });

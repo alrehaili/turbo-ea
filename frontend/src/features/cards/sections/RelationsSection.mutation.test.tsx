@@ -284,17 +284,46 @@ describe("RelationsSection — a plain relation type", () => {
     expect(screen.queryByRole("button", { name: "Group by subtype" })).not.toBeInTheDocument();
   });
 
-  it("says once that an empty group has no relations, with no empty list and no Add menu", async () => {
-    mount();
+  it("draws no box for an empty optional group, offering its type from the Add menu", async () => {
+    const { user } = mount();
 
-    expect(await screen.findByText("supports")).toBeInTheDocument();
+    expect(await screen.findByText("No relations yet.")).toBeInTheDocument();
     await settle();
-    // The group's own line; the section adds none while a group is shown.
+    // The section says it once; no empty group, list or + of its own.
     expect(screen.getAllByText("No relations yet.")).toHaveLength(1);
+    expect(screen.queryByText("supports")).not.toBeInTheDocument();
     expect(screen.queryAllByRole("list")).toHaveLength(0);
-    // Every type has its own +, so the section-level menu has nothing to offer.
-    expect(screen.queryByRole("button", { name: /Add Relation/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add Objective · supports/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Add Relation/ }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Objective — supports"]);
+  });
+
+  it("lists every side in the Add menu, those with a group included", async () => {
+    routeRelations([rel("1", "Grow revenue", { type: "appToObj", targetType: "Objective" })]);
+    const { user } = mount();
+    expect(await screen.findByText("Grow revenue")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add Objective · supports/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Add Relation/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Objective — supports" }));
+    expect(await screen.findByTestId("add-dialog")).toHaveAttribute("data-rt", "appToObj");
+  });
+
+  it("chips only a constraining cardinality, explaining it on hover", async () => {
+    withMetamodel([APP, OBJ], [{ ...APP_TO_OBJ, cardinality: "1:n", description: "Which goals it serves" }]);
+    routeRelations([rel("1", "Grow revenue", { type: "appToObj", targetType: "Objective" })]);
+    const { user } = mount();
+    const chip = await screen.findByText("1:n");
+    await user.hover(chip);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Cardinality 1:n: limits how many cards each side may link",
+    );
+  });
+
+  it("drops the n:m chip, the unconstrained default", async () => {
+    routeRelations([rel("1", "Grow revenue", { type: "appToObj", targetType: "Objective" })]);
+    mount();
+    expect(await screen.findByText("Grow revenue")).toBeInTheDocument();
+    expect(screen.queryByText("n:m")).not.toBeInTheDocument();
   });
 });
 
@@ -350,11 +379,13 @@ describe("RelationsSection — flowDirection buckets", () => {
   });
 
   it("shows no role buckets while the group is empty", async () => {
+    // Mandatory, so the empty group is still drawn (with its warning).
+    withMetamodel([APP, FLOW], [{ ...APP_TO_FLOW, source_mandatory: true }]);
     mount();
 
     expect(await screen.findByText("provides")).toBeInTheDocument();
     await settle();
-    expect(screen.getByText("No relations yet.")).toBeInTheDocument();
+    expect(screen.getByText("No relations yet — this relation is required.")).toBeInTheDocument();
     expect(screen.queryByText("Provided Data Flow")).not.toBeInTheDocument();
     expect(screen.queryByText("Consumed Data Flow")).not.toBeInTheDocument();
   });
@@ -607,6 +638,7 @@ describe("RelationsSection — descendant roll-up", () => {
         }),
       ],
     );
+    routeRelations([rel("1", "Finance", { type: "ghostToOrg" })]);
     mount({ cardTypeKey: "Ghost" });
 
     expect(await screen.findByText("haunts")).toBeInTheDocument();
@@ -708,6 +740,7 @@ describe("RelationsSection — props that change after mount", () => {
   });
 
   it("builds its groups once a late metamodel arrives", async () => {
+    routeRelations([rel("1", "Finance")]);
     withMetamodel([], []);
     const view = mount();
     await settle();
@@ -730,6 +763,7 @@ describe("RelationsSection — props that change after mount", () => {
 describe("RelationsSection — which relation types get a group", () => {
   it("skips a hidden relation type and the lineage relation", async () => {
     withMetamodel([APP, ORG, OBJ], [APP_TO_ORG, { ...APP_TO_OBJ, is_hidden: true }, APP_LINEAGE]);
+    routeRelations([rel("1", "Finance")]);
     mount();
 
     expect(await screen.findByText("is used by")).toBeInTheDocument();
@@ -746,13 +780,16 @@ describe("RelationsSection — which relation types get a group", () => {
       type_permissions: { Application: { "inventory.view": false } },
     });
     routeRelations([], "org-1");
-    mount({ cardTypeKey: "Organization", fsId: "org-1" }, denied);
+    const { user } = mount({ cardTypeKey: "Organization", fsId: "org-1" }, denied);
 
-    expect(await screen.findByText("is steered by")).toBeInTheDocument();
-    expect(screen.queryByText("uses")).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /Add Relation/ }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual([
+      "Objective — is steered by",
+    ]);
   });
 
   it("keeps the groups for a role that reaches the card without inventory.view", async () => {
+    routeRelations([rel("1", "Finance")]);
     mount({}, userWith("ppm.view"));
     expect(await screen.findByText("is used by")).toBeInTheDocument();
   });
@@ -783,6 +820,7 @@ describe("RelationsSection — relation types without a group of their own", () 
 
   it("offers a read-only user no Add menu", async () => {
     withMetamodel([APP, ORG, FLOW], [APP_TO_ORG, hiddenFlowSide]);
+    routeRelations([rel("1", "Finance")]);
     mount({ canManageRelations: false });
 
     expect(await screen.findByText("is used by")).toBeInTheDocument();
@@ -807,7 +845,8 @@ describe("RelationsSection — load state and the header count", () => {
     mount();
     await waitFor(() => expect(mockApi.callsOf("get", `/relations?card_id=${FS}`)).toHaveLength(1));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByText("is used by")).toBeInTheDocument();
+    // Nothing is held yet, so no group is drawn.
+    expect(screen.queryByText("is used by")).not.toBeInTheDocument();
 
     await act(async () => release([rel("1", "Finance"), rel("2", "Legal")]));
     expect(await screen.findByText("Finance")).toBeInTheDocument();

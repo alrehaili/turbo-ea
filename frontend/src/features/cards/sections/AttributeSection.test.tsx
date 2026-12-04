@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/client", () => ({
@@ -9,7 +9,19 @@ vi.mock("@/api/client", () => ({
 
 // The vendor picker searches cards; a plain input stands in for it.
 vi.mock("@/components/VendorField", () => ({
-  default: ({ value }: { value: string }) => <input aria-label="Vendor" defaultValue={value} />,
+  default: ({ value }: { value: string }) => (
+    <input aria-label="Vendor" data-testid="vendor-picker" defaultValue={value} />
+  ),
+}));
+
+// A visible Provider type: the vendor field is the provider picker.
+const metamodel = vi.hoisted(() => ({ providerHidden: false }));
+vi.mock("@/hooks/useMetamodel", () => ({
+  useMetamodel: () => ({
+    types: [{ key: "Provider", label: "Provider", is_hidden: metamodel.providerHidden }],
+    relationTypes: [],
+    loading: false,
+  }),
 }));
 
 vi.mock("@/hooks/useCurrency", () => ({
@@ -30,12 +42,13 @@ const section: SectionDef & { columns?: 1 | 2 } = {
   ],
 };
 
-const card = {
+const baseCard = {
   id: "card-1",
   type: "Application",
   name: "Test",
   attributes: { a: "x", b: "y", c: "z" },
 } as unknown as Card;
+const card = baseCard;
 
 function renderSection() {
   return render(
@@ -212,6 +225,8 @@ describe("AttributeSection group header translation", () => {
     groupTranslations: { "Dimension One": { de: "Dimension Eins" } },
     fields: [{ key: "d1", label: "D1", type: "text", group: "Dimension One" }],
   };
+  // A filled field, so the section is not folded into its "empty" line.
+  const card = { ...baseCard, attributes: { d1: "x" } } as Card;
 
   it("resolves a group header via groupTranslations for a non-English locale", async () => {
     await i18n.changeLanguage("de");
@@ -385,6 +400,30 @@ describe("AttributeSection — a jump opens it in edit mode", () => {
       />,
     );
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Vendor" }));
+    expect(screen.getByTestId("vendor-picker")).toBeInTheDocument();
+  });
+
+  it("edits the vendor as plain text when no provider type is visible", () => {
+    metamodel.providerHidden = true;
+    try {
+      const vendorSection: SectionDef & { columns?: 1 | 2 } = {
+        section: "Digital",
+        columns: 1,
+        fields: [{ key: "vendor", label: "Vendor", type: "text" }],
+      };
+      render(
+        <AttributeSection
+          section={vendorSection}
+          card={{ ...card, attributes: { vendor: "Acme" } } as Card}
+          onSave={async () => {}}
+          editOn={request("vendor")}
+        />,
+      );
+      expect(screen.queryByTestId("vendor-picker")).not.toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Vendor" })).toHaveValue("Acme");
+    } finally {
+      metamodel.providerHidden = false;
+    }
   });
 });
 
@@ -453,5 +492,175 @@ describe("AttributeSection read-mode help", () => {
     fireEvent.click(screen.getByText("edit"));
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Computed nightly" })).toBeInTheDocument();
+  });
+});
+
+describe("AttributeSection layout", () => {
+  const wide: SectionDef & { columns?: 1 | 2 } = {
+    section: "Facts",
+    columns: 1,
+    fields: [
+      { key: "a", label: "Alpha", type: "text" },
+      { key: "hierarchyLevel", label: "Hierarchy Level", type: "number", readonly: true },
+      { key: "r", label: "Rank", type: "text", required: true },
+    ],
+  };
+
+  it("folds a section with nothing filled into one line that opens the editor", () => {
+    render(
+      <AttributeSection
+        section={wide}
+        card={{ ...baseCard, attributes: { hierarchyLevel: 2 } } as Card}
+        onSave={async () => {}}
+      />,
+    );
+    const line = screen.getByTestId("empty-section");
+    // The internal level neither counts nor shows.
+    expect(line).toHaveTextContent("2 empty fields");
+    expect(line).toHaveTextContent("1 required");
+    expect(screen.getByText("0/2")).toBeInTheDocument();
+    expect(screen.queryByText("Hierarchy Level")).not.toBeInTheDocument();
+    fireEvent.click(within(line).getByRole("button", { name: /Fill in/ }));
+    expect(screen.getByRole("textbox", { name: /^Alpha/ })).toBeInTheDocument();
+    expect(screen.queryByRole("spinbutton", { name: /Hierarchy Level/ })).not.toBeInTheDocument();
+  });
+
+  it("offers no Fill in to a reader, and no required chip when none is missing", () => {
+    render(
+      <AttributeSection
+        section={{ ...wide, fields: [wide.fields[0]] }}
+        card={{ ...baseCard, attributes: {} } as Card}
+        onSave={async () => {}}
+        canEdit={false}
+      />,
+    );
+    const line = screen.getByTestId("empty-section");
+    expect(line).toHaveTextContent("1 empty field");
+    expect(line).not.toHaveTextContent("required");
+    expect(within(line).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows the fields as soon as one is filled, internal ones still hidden", () => {
+    render(
+      <AttributeSection
+        section={wide}
+        card={{ ...baseCard, attributes: { a: "x", hierarchyLevel: 2 } } as Card}
+        onSave={async () => {}}
+      />,
+    );
+    expect(screen.queryByTestId("empty-section")).not.toBeInTheDocument();
+    expect(screen.getByText("Alpha")).toBeInTheDocument();
+    expect(screen.queryByText("Hierarchy Level")).not.toBeInTheDocument();
+    expect(screen.getByText("1/2")).toBeInTheDocument();
+  });
+});
+
+describe("AttributeSection saves only its own fields", () => {
+  it("lays its fields over the card's current attributes, not the ones it opened with", async () => {
+    const onSave = vi.fn(async () => {});
+    const opened = { ...baseCard, attributes: { a: "x", b: "y", c: "z", other: "old" } } as Card;
+    const { rerender } = render(
+      <AttributeSection section={section} card={opened} onSave={onSave} canEdit />,
+    );
+    fireEvent.click(screen.getByText("edit"));
+    fireEvent.change(screen.getByDisplayValue("x"), { target: { value: "new-a" } });
+    // Another section saved meanwhile: `other` changed on the server.
+    rerender(
+      <AttributeSection
+        section={section}
+        card={{ ...opened, attributes: { ...opened.attributes, other: "fresh" } } as Card}
+        onSave={onSave}
+        canEdit
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith({
+      attributes: { a: "new-a", b: "y", c: "z", other: "fresh" },
+    });
+  });
+});
+
+describe("AttributeSection — Edit all", () => {
+  function renderEditAll(props: { on?: number; off?: number; onDraftChange?: () => void }) {
+    return (
+      <AttributeSection
+        section={section}
+        card={card}
+        onSave={async () => {}}
+        canEdit
+        initialExpanded={false}
+        editAllOn={props.on}
+        editAllOff={props.off}
+        onDraftChange={props.onDraftChange}
+      />
+    );
+  }
+
+  it("opens for editing, expanded, without its own Save and Cancel", () => {
+    render(renderEditAll({ on: 1 }));
+    expect(screen.getByDisplayValue("x")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+
+  it("stays closed when the session it is handed has already ended", () => {
+    render(renderEditAll({ on: 2, off: 2 }));
+    expect(screen.queryByDisplayValue("x")).not.toBeInTheDocument();
+  });
+
+  it("closes, dropping the draft, when the session ends", () => {
+    const { rerender } = render(renderEditAll({ on: 1 }));
+    fireEvent.change(screen.getByDisplayValue("x"), { target: { value: "typed" } });
+    rerender(renderEditAll({ on: 1, off: 1 }));
+    expect(screen.queryByDisplayValue("typed")).not.toBeInTheDocument();
+    expect(screen.getByText("x")).toBeInTheDocument();
+  });
+
+  it("reports its own drafted fields and their validity, then null when it closes", () => {
+    const onDraftChange = vi.fn();
+    const { rerender } = render(renderEditAll({ on: 1, onDraftChange }));
+    fireEvent.change(screen.getByDisplayValue("x"), { target: { value: "typed" } });
+    expect(onDraftChange).toHaveBeenLastCalledWith({
+      values: { a: "typed", b: "y", c: "z" },
+      cleared: [],
+      valid: true,
+    });
+    rerender(renderEditAll({ on: 1, off: 1, onDraftChange }));
+    expect(onDraftChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("reports a draft with an empty required field as invalid", () => {
+    const onDraftChange = vi.fn();
+    render(
+      <AttributeSection
+        section={{ ...section, fields: [{ key: "a", label: "Alpha", type: "text", required: true }] }}
+        card={card}
+        onSave={async () => {}}
+        canEdit
+        editAllOn={1}
+        onDraftChange={onDraftChange}
+      />,
+    );
+    fireEvent.change(screen.getByDisplayValue("x"), { target: { value: "" } });
+    expect(onDraftChange).toHaveBeenLastCalledWith({ values: {}, cleared: ["a"], valid: false });
+  });
+
+  it("does not open for a viewer who may not edit", () => {
+    render(
+      <AttributeSection section={section} card={card} onSave={async () => {}} canEdit={false} editAllOn={1} />,
+    );
+    expect(screen.queryByDisplayValue("x")).not.toBeInTheDocument();
+  });
+});
+
+describe("AttributeSection — clearing a field", () => {
+  it("removes it from the saved attributes", async () => {
+    const onSave = vi.fn(async () => {});
+    render(<AttributeSection section={section} card={card} onSave={onSave} canEdit />);
+    fireEvent.click(screen.getByText("edit"));
+    fireEvent.change(screen.getByDisplayValue("x"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ attributes: { b: "y", c: "z" } }));
   });
 });

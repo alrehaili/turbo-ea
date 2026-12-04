@@ -38,6 +38,7 @@ import { makeCardType, makeSubtype } from "@/test/fixtures/metamodel";
 import { wrapWithProviders } from "@/test/render";
 
 const APP = makeCardType({ key: "Application", label: "Application" });
+const PROVIDER = makeCardType({ key: "Provider", label: "Provider" });
 const ITC = makeCardType({ key: "ITComponent", label: "IT Component" });
 
 const onClose = vi.fn();
@@ -75,12 +76,14 @@ function typeSelect(): HTMLElement {
 }
 
 beforeEach(() => {
+  // A create remembers its type as recent; each test starts with none.
+  window.localStorage.removeItem("turboea.recentCardTypes");
   hookState.reset();
   mockApi.reset();
   onClose.mockClear();
   onCreate.mockReset();
   onCreate.mockImplementation(async () => "new-id");
-  withMetamodel([APP, ITC]);
+  withMetamodel([APP, ITC, PROVIDER]);
   mockApi.on("get", "/tag-groups", []);
   mockApi.on("get", /^\/eol\/products\/fuzzy/, []);
 });
@@ -226,7 +229,7 @@ describe("CreateCardDialog — an AI suggestion for the type picked before", () 
 
     await user.click(typeSelect());
     await user.click(await screen.findByRole("option", { name: /IT Component/ }));
-    await waitFor(() => expect(typeSelect()).toHaveTextContent("IT Component"));
+    await waitFor(() => expect(typeSelect()).toHaveValue("IT Component"));
     return user;
   }
 
@@ -342,7 +345,7 @@ describe("CreateCardDialog — an AI suggestion for the name or subtype asked be
 describe("CreateCardDialog — the type picker", () => {
   it("is named by its label", () => {
     renderDialog();
-    expect(screen.getByRole("combobox", { name: /^Type/ })).toHaveTextContent("Application");
+    expect(screen.getByRole("combobox", { name: /^Type/ })).toHaveValue("Application");
   });
 
   it("names the subtype picker and every required select field by its own label", () => {

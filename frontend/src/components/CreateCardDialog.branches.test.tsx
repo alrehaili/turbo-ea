@@ -116,6 +116,20 @@ const WIDGET = makeCardType({
 
 const ITC = makeCardType({ key: "ITComponent", label: "IT Component", has_hierarchy: false });
 const APP = makeCardType({ key: "Application", label: "Application" });
+// Widget with every field optional: the payload tests leave fields empty, which
+// a required field would refuse (Create stays off until they are filled). Its
+// fields sit behind "More details".
+const LAX = makeCardType({
+  ...WIDGET,
+  key: "Lax",
+  label: "Lax",
+  fields_schema: WIDGET.fields_schema.map((s) => ({
+    ...s,
+    fields: s.fields.map((f) => ({ ...f, required: false })),
+  })),
+});
+// The vendor field needs a visible provider type to search.
+const PROVIDER = makeCardType({ key: "Provider", label: "Provider" });
 
 const REL_ITC_TO_PROVIDER = makeRelationType({
   key: "relITCToProvider",
@@ -170,6 +184,8 @@ function select(label: RegExp): HTMLElement {
 }
 
 beforeEach(() => {
+  // A create remembers its type as recent; each test starts with none.
+  window.localStorage.removeItem("turboea.recentCardTypes");
   hookState.reset();
   mockApi.reset();
   onClose.mockClear();
@@ -177,7 +193,7 @@ beforeEach(() => {
   onCreate.mockImplementation(async () => "new-id");
   ai.status = { enabled: false, configured: false, enabled_types: [], running_models: [] };
   withMetamodel(
-    [WIDGET, ITC, APP],
+    [WIDGET, ITC, APP, PROVIDER, LAX],
     [REL_ITC_TO_PROVIDER_LATER, REL_ITC_TO_PROVIDER, REL_PROVIDER_TO_APP],
   );
   mockApi.on("get", "/tag-groups", []);
@@ -252,7 +268,8 @@ describe("CreateCardDialog — required fields of every type", () => {
   });
 
   it("drops a yes/no field set back to Not set from the payload", async () => {
-    const { user } = renderDialog({ initialType: "Widget" });
+    const { user } = renderDialog({ initialType: "Lax" });
+    await user.click(screen.getByRole("button", { name: /More details/ }));
     await user.click(select(/^Shared/));
     await user.click(await screen.findByRole("option", { name: "Yes" }));
     expect(select(/^Shared/)).toHaveTextContent("Yes");
@@ -268,9 +285,10 @@ describe("CreateCardDialog — required fields of every type", () => {
 
   it("clears a number field back to undefined and removes a multi-select chip", async () => {
     const { user } = renderDialog({
-      initialType: "Widget",
+      initialType: "Lax",
       initialAttributes: { zones: ["eu", "us"], units: 3 },
     });
+    await user.click(screen.getByRole("button", { name: /More details/ }));
 
     const units = screen.getByRole("spinbutton", { name: /^Units/ });
     expect(units).toHaveValue(3);
