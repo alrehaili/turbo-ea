@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.56.1] - 2026-12-04
+
+### Security
+- DOMPurify, which cleans rich text before it is shown, is updated to 3.5.1 to close two newly disclosed template-sanitizing bypasses ([GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q), [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j)).
+
 ## [2.56.0] - 2026-12-04
 
 ### Added
