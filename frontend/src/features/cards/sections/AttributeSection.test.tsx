@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/client", () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn(), upload: vi.fn() },
@@ -555,7 +555,22 @@ describe("AttributeSection layout", () => {
   });
 });
 
+/**
+ * jsdom has no scrollIntoView, and a save snaps the section back into view:
+ * without a stand-in the snap throws after the test has finished.
+ */
+function stubScrollIntoView() {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+}
+
 describe("AttributeSection saves only its own fields", () => {
+  stubScrollIntoView();
+
   it("lays its fields over the card's current attributes, not the ones it opened with", async () => {
     const onSave = vi.fn(async () => {});
     const opened = { ...baseCard, attributes: { a: "x", b: "y", c: "z", other: "old" } } as Card;
@@ -655,6 +670,8 @@ describe("AttributeSection — Edit all", () => {
 });
 
 describe("AttributeSection — clearing a field", () => {
+  stubScrollIntoView();
+
   it("removes it from the saved attributes", async () => {
     const onSave = vi.fn(async () => {});
     render(<AttributeSection section={section} card={card} onSave={onSave} canEdit />);

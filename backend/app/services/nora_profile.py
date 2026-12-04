@@ -8934,16 +8934,16 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
             await db.execute(select(CardType).where(CardType.key == "Application"))
         ).scalar_one_or_none()
         if app_ct is not None:
-            schema, moved = plan_section_move(
+            schema, moved_keys = plan_section_move(
                 list(app_ct.fields_schema or []),
                 APP_PROFILE_FIELD_KEYS,
                 NORA_SECTION,
                 APP_PROFILE_SECTION,
                 APP_PROFILE_SECTION_TRANSLATIONS,
             )
-            if moved:
+            if moved_keys:
                 app_ct.fields_schema = schema
-                summary["fields_moved"] = [f"Application.{k}" for k in moved]
+                summary["fields_moved"] = [f"Application.{k}" for k in moved_keys]
                 if "Application" not in summary["types_updated"]:
                     summary["types_updated"].append("Application")
 
