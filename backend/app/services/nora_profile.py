@@ -103,7 +103,14 @@ from app.services.nora_dga_fields import (
 # authentication, launch date, architecture pattern) moves out of "NORA
 # Alignment" into an "Application Profile" section, once, on the upgrade
 # (APP_PROFILE_MOVE_VERSION).
-NORA_PROFILE_VERSION = 20
+# v21: the gaps an agency's EA metamodel (v3.1) still showed — eight
+# attributes (physical host rack, position job grade, procedure group code,
+# data entity consumers and storage classification, policy and initiative
+# owner, service notes, server operating state), the co-located Datacenter
+# subtype, and seven relation types (vision / mission / objective contributes
+# to its own kind, unit interacts with unit, unit executes project, template
+# is input or output of activity, security hardware linked through circuit).
+NORA_PROFILE_VERSION = 21
 
 # [FORK] NORA exact-fidelity metamodel (noraPlanMeta.md Phase 3). When the NORA
 # profile is active the inventory / create-card picker shows ONLY the exact NORA
@@ -8258,6 +8265,206 @@ NORA_RELATION_TYPES: list[dict] = [
         },
     },
 ]
+
+
+# Profile v21: the relations an agency's EA metamodel (v3.1, 2026) defines that
+# had no relation type — a vision, mission or objective contributing to another
+# of its kind, organizational units interacting with each other, the unit that
+# executes a project (ownership is ``relNora2ProjectOrganizationalUnit``), a
+# model / template used as an activity's input or output, and the network
+# circuit a security appliance is connected through (``relNora2NetworkCircuit
+# SecurityHardware`` is the protection the other way round). Each pair is
+# ordered so that it does not collide with a relation type already on it.
+def _nora_v21_relation(
+    key: str,
+    source: str,
+    target: str,
+    label: str,
+    reverse_label: str,
+    translations: tuple[dict, dict],
+    sort_order: int,
+) -> dict:
+    return {
+        "key": key,
+        "label": label,
+        "reverse_label": reverse_label,
+        "source_type_key": source,
+        "target_type_key": target,
+        "cardinality": "n:m",
+        "sort_order": sort_order,
+        "translations": {
+            "label": deepcopy(translations[0]),
+            "reverse_label": deepcopy(translations[1]),
+        },
+    }
+
+
+_CONTRIBUTES_TO = next(r for r in NORA_RELATION_TYPES if r["key"] == "relKPIToKPI")
+_CONTRIBUTES_TO_TR = (
+    _CONTRIBUTES_TO["translations"]["label"],
+    _CONTRIBUTES_TO["translations"]["reverse_label"],
+)
+_INTERACTS_WITH_TR = (
+    _tr(
+        "interagiert mit",
+        "interagit avec",
+        "interactúa con",
+        "interagisce con",
+        "interage com",
+        "与…互动",
+        "взаимодействует с",
+        "interagerer med",
+        "يتفاعل مع",
+    ),
+    _tr(
+        "interagiert mit",
+        "interagit avec",
+        "interactúa con",
+        "interagisce con",
+        "interage com",
+        "与…互动",
+        "взаимодействует с",
+        "interagerer med",
+        "يتفاعل مع",
+    ),
+)
+
+NORA_RELATION_TYPES.extend(
+    [
+        _nora_v21_relation(
+            "relVisionToVision",
+            "Vision",
+            "Vision",
+            "contributes to",
+            "is supported by",
+            _CONTRIBUTES_TO_TR,
+            264,
+        ),
+        _nora_v21_relation(
+            "relMissionToMission",
+            "Mission",
+            "Mission",
+            "contributes to",
+            "is supported by",
+            _CONTRIBUTES_TO_TR,
+            265,
+        ),
+        _nora_v21_relation(
+            "relObjectiveToObjective",
+            "Objective",
+            "Objective",
+            "contributes to",
+            "is supported by",
+            _CONTRIBUTES_TO_TR,
+            266,
+        ),
+        _nora_v21_relation(
+            "relOrgUnitToOrgUnit",
+            "OrganizationalUnit",
+            "OrganizationalUnit",
+            "interacts with",
+            "interacts with",
+            _INTERACTS_WITH_TR,
+            267,
+        ),
+        _nora_v21_relation(
+            "relOrgUnitExecutesProject",
+            "OrganizationalUnit",
+            "Project",
+            "executes",
+            "is executed by",
+            (
+                _tr(
+                    "führt aus",
+                    "exécute",
+                    "ejecuta",
+                    "esegue",
+                    "executa",
+                    "执行",
+                    "выполняет",
+                    "udfører",
+                    "ينفذ",
+                ),
+                _tr(
+                    "wird ausgeführt von",
+                    "est exécuté par",
+                    "es ejecutado por",
+                    "è eseguito da",
+                    "é executado por",
+                    "由…执行",
+                    "выполняется",
+                    "udføres af",
+                    "يُنفذ من قبل",
+                ),
+            ),
+            268,
+        ),
+        _nora_v21_relation(
+            "relModelTemplateToActivity",
+            "ModelTemplate",
+            "Activity",
+            "is input or output of",
+            "uses",
+            (
+                _tr(
+                    "ist Eingabe oder Ausgabe von",
+                    "est une entrée ou une sortie de",
+                    "es entrada o salida de",
+                    "è input o output di",
+                    "é entrada ou saída de",
+                    "是…的输入或输出",
+                    "является входом или выходом для",
+                    "er input eller output til",
+                    "مدخل / مخرج إلى",
+                ),
+                _tr(
+                    "verwendet",
+                    "utilise",
+                    "utiliza",
+                    "utilizza",
+                    "utiliza",
+                    "使用",
+                    "использует",
+                    "bruger",
+                    "يستخدم",
+                ),
+            ),
+            269,
+        ),
+        _nora_v21_relation(
+            "relSecurityHardwareToNetworkCircuit",
+            "SecurityHardware",
+            "NetworkCircuit",
+            "is linked through",
+            "links",
+            (
+                _tr(
+                    "ist verbunden über",
+                    "est relié via",
+                    "está enlazado a través de",
+                    "è collegato tramite",
+                    "está ligado através de",
+                    "通过…连接",
+                    "связан через",
+                    "er forbundet via",
+                    "مرتبط عبر",
+                ),
+                _tr(
+                    "verbindet",
+                    "relie",
+                    "enlaza",
+                    "collega",
+                    "liga",
+                    "连接",
+                    "связывает",
+                    "forbinder",
+                    "يربط",
+                ),
+            ),
+            270,
+        ),
+    ]
+)
 
 
 # ---------------------------------------------------------------------------
