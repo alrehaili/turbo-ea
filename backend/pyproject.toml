@@ -10,6 +10,11 @@ dependencies = [
     # namespace abuse). Pin away from that single release; re-evaluate
     # when upstream ships a clean version.
     "fastapi>=0.115.0,!=0.136.3",
+    # FastAPI's built-in telemetry calls opentelemetry's `_logs.get_logger`
+    # with positional arguments, which opentelemetry-api 1.46.0 made
+    # keyword-only: every request then fails with a TypeError (seen with
+    # FastAPI 0.165.1). Cap below 1.46 until FastAPI ships a matching call.
+    "opentelemetry-api<1.46",
     "uvicorn[standard]>=0.32.0",
     "sqlalchemy[asyncio]>=2.0.36",
     "asyncpg>=0.30.0",

@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.56.2] - 2026-12-04
+
+### Fixed
+- A freshly built backend no longer fails every request with a `get_logger()` TypeError: the OpenTelemetry API is held below 1.46, whose logger call no longer matches FastAPI's built-in telemetry.
+
 ## [2.56.1] - 2026-12-04
 
 ### Security
