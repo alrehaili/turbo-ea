@@ -30519,7 +30519,7 @@
         ]
       },
       "get": {
-        "description": "Return the review plus its live governance context (impact / risks / ADRs /\nstandard exceptions) for the subject card.",
+        "description": "Return the review plus its live governance context (impact / risks / ADRs /\nstandard exceptions) for the subject card.\n\nEach context block is gated on its own module's read permission (FR-02):\n``arb.view`` alone does not reveal risk, decision or exception records.\nA block the caller may not read comes back empty and is named in\n``context.withheld``, so the page can say why it is blank.",
         "operationId": "get_review_api_v1_arb__review_id__get",
         "parameters": [
           {
@@ -51919,7 +51919,7 @@
     },
     "/api/v1/reports/executive/benefits": {
       "get": {
-        "description": "Benefits realisation for the fiscal year of the selected period\n(Phase 4 Batches 4.2 and 4.3, DECISION_LOG I-70..I-74).\n\nPlanned, reported and Finance-confirmed value are separate sections and\nnever summed; every amount is per currency and needs ``costs.view``.\nNon-financial outcomes are reported apart, with no amount. ROI is Not\nAvailable until Batch 4.4 (D-15, D-05).",
+        "description": "Benefits realisation for the fiscal year of the selected period\n(Phase 4 Batches 4.2 and 4.3, DECISION_LOG I-70..I-74).\n\nPlanned, reported and Finance-confirmed value are separate sections and\nnever summed; every amount is per currency and needs ``costs.view``.\nNon-financial outcomes are reported apart, with no amount. ROI (FIN-08)\ncovers the ``roiScope`` initiatives for the fiscal year and a rolling three\nfiscal years (D-15), in the instance currency only (D-05).",
         "operationId": "executive_benefits_api_v1_reports_executive_benefits_get",
         "parameters": [
           {
