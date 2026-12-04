@@ -32,6 +32,9 @@ from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.impact_service import gather_impact
 from app.services.permission_service import PermissionService
 
+#: Statuses that record the board's decision; the creator may not set them.
+ARB_DECISION_STATUSES = ("approved", "rejected")
+
 router = APIRouter(prefix="/arb", tags=["arb"])
 
 
@@ -154,13 +157,36 @@ async def get_review(
     user: User = Depends(get_current_user),
 ):
     """Return the review plus its live governance context (impact / risks / ADRs /
-    standard exceptions) for the subject card."""
+    standard exceptions) for the subject card.
+
+    Each context block is gated on its own module's read permission (FR-02):
+    ``arb.view`` alone does not reveal risk, decision or exception records.
+    A block the caller may not read comes back empty and is named in
+    ``context.withheld``, so the page can say why it is blank."""
     await PermissionService.require_permission(db, user, "arb.view")
     read_scope = await CardReadScope.load(db, user)
     r = await _get_review(db, review_id, read_scope)
     out = _review_dict(r, await _card_brief(db, r.subject_card_id))
 
-    context: dict = {"impact": None, "risks": [], "adrs": [], "exceptions": []}
+    can_risks = await PermissionService.check_permission(db, user, "risks.view")
+    can_adrs = await PermissionService.check_permission(db, user, "adr.view")
+    can_exceptions = await PermissionService.check_permission(db, user, "tech_standards.view")
+    withheld = [
+        block
+        for block, allowed in (
+            ("risks", can_risks),
+            ("adrs", can_adrs),
+            ("exceptions", can_exceptions),
+        )
+        if not allowed
+    ]
+    context: dict = {
+        "impact": None,
+        "risks": [],
+        "adrs": [],
+        "exceptions": [],
+        "withheld": withheld,
+    }
     if r.subject_card_id:
         try:
             impact = await gather_impact(
@@ -179,6 +205,8 @@ async def get_review(
             )
             .scalars()
             .all()
+            if can_risks
+            else []
         )
         if risk_ids:
             risks = (await db.execute(select(Risk).where(Risk.id.in_(risk_ids)))).scalars().all()
@@ -204,6 +232,8 @@ async def get_review(
             )
             .scalars()
             .all()
+            if can_adrs
+            else []
         )
         if adr_ids:
             adrs = (
@@ -221,12 +251,16 @@ async def get_review(
 
         # Standard exceptions on the subject card.
         excs = (
-            await db.execute(
-                select(StandardException, TechStandard.name)
-                .join(TechStandard, TechStandard.id == StandardException.standard_id)
-                .where(StandardException.card_id == r.subject_card_id)
-            )
-        ).all()
+            (
+                await db.execute(
+                    select(StandardException, TechStandard.name)
+                    .join(TechStandard, TechStandard.id == StandardException.standard_id)
+                    .where(StandardException.card_id == r.subject_card_id)
+                )
+            ).all()
+            if can_exceptions
+            else []
+        )
         context["exceptions"] = [
             {
                 "id": str(e.id),
@@ -303,6 +337,20 @@ async def update_review(
     if "status" in data:
         if data["status"] not in ARB_STATUSES:
             raise HTTPException(status_code=400, detail=f"Invalid status: {data['status']}")
+        # Independence (FR-03): whoever raised the review may not decide it,
+        # administrators included. Deferral is scheduling, not a decision.
+        if (
+            data["status"] in ARB_DECISION_STATUSES
+            and r.created_by is not None
+            and r.created_by == user.id
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "self_approval",
+                    "message": "The person who raised a review cannot decide it",
+                },
+            )
         # Stamps reviewer + timestamp on a decision and records the transition.
         governance_transitions.set_arb_status(
             db,

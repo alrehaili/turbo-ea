@@ -160,7 +160,11 @@ CARD_TAG_COLUMNS = ("card_type", "card_ref", "group_name", "tag_name", "card_id"
 # cardId, a draft flow's links, a report's scope; #1246). Relations also carry
 # their two cards' ids so an end resolves even where no reference can reach it
 # (an archived card is invisible to the reference resolver).
-CARD_SHEET_COLUMNS = (*CARD_COLUMNS, schema.SOURCE_ID_COLUMN)
+# ``successor_source_id`` is the source id of the card's successor (the target
+# / current replacement link, WP2.1). Like ``source_id`` it is never written to
+# a row: the importer maps it through the cards it created or matched (FR-05).
+SUCCESSOR_SOURCE_ID_COLUMN = "successor_source_id"
+CARD_SHEET_COLUMNS = (*CARD_COLUMNS, schema.SOURCE_ID_COLUMN, SUCCESSOR_SOURCE_ID_COLUMN)
 RELATION_SHEET_COLUMNS = (
     *RELATION_COLUMNS,
     schema.SOURCE_ID_COLUMN,
@@ -203,6 +207,7 @@ def _card_record(card: Card, by_id: dict[Any, Card]) -> dict[str, Any]:
     record["translations"] = card.translations or {}
     record["architecture_state"] = card.architecture_state or "current"
     record[schema.SOURCE_ID_COLUMN] = str(card.id)
+    record[SUCCESSOR_SOURCE_ID_COLUMN] = str(card.successor_id) if card.successor_id else None
     return record
 
 

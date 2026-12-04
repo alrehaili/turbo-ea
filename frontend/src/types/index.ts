@@ -4874,6 +4874,34 @@ export interface BenefitOutcomeGroup {
   items: BenefitOutcomeItem[];
 }
 
+/** One ROI window (FIN-08, D-15): the fiscal year or the rolling three years. */
+export interface ExecutiveRoiWindow {
+  key: "fiscal_year" | "rolling_3fy";
+  first_fiscal_year: number;
+  last_fiscal_year: number;
+  status: "ok" | "not_available";
+  value: number | null;
+  reason?: { code: string } | null;
+  cost: number;
+  benefit: number;
+  net: number;
+  confirmed_actuals: number;
+  excluded_currencies: { currency: string; amount: number }[];
+  initiatives: { id: string; name: string; path: string; cost: number; benefit: number }[];
+}
+
+/** Programme ROI on the Executive Benefits page (Batch 4.4). */
+export interface ExecutiveRoi {
+  kpi: "FIN-08";
+  currency: string;
+  scope_tag: string;
+  status: "ok" | "not_available" | "restricted";
+  reason?: { code: string } | null;
+  initiatives_in_scope?: number;
+  undated_cost_lines?: number;
+  windows: ExecutiveRoiWindow[];
+}
+
 export interface ExecutiveBenefitsData {
   generated_at: string;
   period: ExecutivePeriod;
@@ -4899,7 +4927,7 @@ export interface ExecutiveBenefitsData {
     applications_counted?: number;
     conflict_count?: number;
   };
-  roi: { status: "not_available"; reason: { code: string; batch: string; decisions: string[] } };
+  roi: ExecutiveRoi;
   outcomes: {
     status: "ok";
     fiscal_year: number;

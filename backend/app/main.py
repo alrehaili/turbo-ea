@@ -747,6 +747,7 @@ async def _auto_configure_ai() -> None:
             "model": model,
             "searchProvider": "duckduckgo",
             "searchUrl": "",
+            "webSearchEnabled": ai.get("webSearchEnabled", False),
             "enabledTypes": ai.get("enabledTypes", []),
             "portfolioInsightsEnabled": ai.get("portfolioInsightsEnabled", False),
         }

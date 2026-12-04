@@ -298,6 +298,12 @@ async def _run(
             sr = SectionResult(sheet=sheet)
             result.sections.append(sr)
             await applier(db, bundle, sr, dry_run)
+        # Successor links (FR-05) need every card of the bundle in place, so
+        # they are a pass of their own after the cards pass.
+        if _wanted(schema.SHEET_CARDS):
+            sr = SectionResult(sheet=SHEET_CARD_SUCCESSORS)
+            result.sections.append(sr)
+            await _apply_card_successors(db, bundle, sr, dry_run, user, id_map)
         # The Principles sheet does not carry the source's references (each
         # instance numbers its own), so number whatever that section created.
         await ensure_principle_references(db)
@@ -383,6 +389,76 @@ async def _run(
 
 SHEET_ADRS = "Adrs"
 SHEET_ADR_LINKS = "AdrLinks"
+#: Not a sheet of its own: the result line of the successor pass, which reads
+#: the ``successor_source_id`` column of the Cards sheet.
+SHEET_CARD_SUCCESSORS = "CardSuccessors"
+
+
+async def _apply_card_successors(
+    db,
+    bundle: WorkspaceBundle,
+    sr: SectionResult,
+    dry_run: bool,
+    user: User,
+    id_map: rm.IdMap,
+) -> None:
+    """Restore each card's successor link (target / current replacement, WP2.1).
+
+    Both ends are translated through the ids the cards pass recorded, so an
+    instance-local UUID is never written. A target card that has no successor
+    gets the bundle's; one that already has the same successor is a skip, so a
+    re-import is a no-op; one that has a different successor keeps it — the
+    target's own edit wins, as it does for every other skipped row. A link
+    whose either end did not land (not in the bundle, refused) is a skip too.
+    """
+    from app.services.event_bus import event_bus
+
+    pairs: list[tuple[str, str]] = []
+    for row in bundle.rows(schema.SHEET_CARDS):
+        successor_source = row.get(exp.SUCCESSOR_SOURCE_ID_COLUMN)
+        if not successor_source:
+            continue
+        card_target = id_map.cards.get(rm.canonical_uuid(row.get(schema.SOURCE_ID_COLUMN)) or "")
+        successor_target = id_map.cards.get(rm.canonical_uuid(successor_source) or "")
+        if not card_target or not successor_target or card_target == successor_target:
+            sr.skipped += 1
+            continue
+        pairs.append((card_target, successor_target))
+    if not pairs:
+        return
+    cards = {
+        str(c.id): c
+        for c in (
+            await db.execute(select(Card).where(Card.id.in_([uuid.UUID(a) for a, _ in pairs])))
+        )
+        .scalars()
+        .all()
+    }
+    for card_id, successor_id in pairs:
+        card = cards.get(card_id)
+        if card is None:
+            sr.skipped += 1
+            continue
+        if card.successor_id is not None:
+            sr.skipped += 1
+            continue
+        card.successor_id = uuid.UUID(successor_id)
+        card.updated_by = user.id
+        sr.updated += 1
+        if not dry_run:
+            await event_bus.publish(
+                "card.updated",
+                {
+                    "id": card_id,
+                    "type": card.type,
+                    "name": card.name,
+                    "changes": {"successor_id": {"old": None, "new": successor_id}},
+                },
+                db=db,
+                card_id=card.id,
+                user_id=user.id,
+            )
+    await db.flush()
 
 
 async def _legacy_adr_baseline(db: AsyncSession, bundle: WorkspaceBundle) -> set[uuid.UUID] | None:

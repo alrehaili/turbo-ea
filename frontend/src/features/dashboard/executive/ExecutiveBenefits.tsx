@@ -20,6 +20,7 @@ import { useAuthContext } from "@/hooks/AuthContext";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { canAccessPath } from "@/lib/routePermissions";
 import type { BenefitCurrencySummary, BenefitOutcomeGroup, ExecutiveBenefitsData } from "@/types";
+import ExecutiveRoiSection from "./ExecutiveRoiSection";
 import { periodLabel } from "./executiveFormat";
 import { useExecutivePeriod } from "./useExecutivePeriod";
 
@@ -77,8 +78,8 @@ function Figure({ label, value, caption }: { label: string; value: ReactNode; ca
  * Finance-confirmed value side by side and never added together; the
  * rationalization run-rate forecast apart (D-31); attribution and the
  * governance link as Finance recorded them (D-14); non-financial outcomes
- * apart, KPI-verified and assessed never blended (D-43). ROI stays Not
- * Available until Batch 4.4.
+ * apart, KPI-verified and assessed never blended (D-43); and programme ROI
+ * (FIN-08, Batch 4.4) in its own section.
  */
 export default function ExecutiveBenefits() {
   const { t, i18n } = useTranslation("common");
@@ -333,14 +334,7 @@ export default function ExecutiveBenefits() {
           </Section>
         </Grid>
         <Grid item xs={12} md={6}>
-          <Section title={k("roi")}>
-            <Typography variant="h6" fontWeight={700}>
-              {k("notAvailable")}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {k("roiNa")}
-            </Typography>
-          </Section>
+          <ExecutiveRoiSection roi={data.roi} />
         </Grid>
       </Grid>
 

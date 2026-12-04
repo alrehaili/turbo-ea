@@ -41,6 +41,8 @@ interface ReviewDetail extends Review {
     risks: { id: string; reference: string; title: string; level: string; status: string }[];
     adrs: { id: string; title: string; status: string }[];
     exceptions: { id: string; standard: string; status: string; expiry_date: string | null }[];
+    /** Context blocks the caller has no module permission for (FR-02). */
+    withheld?: ("risks" | "adrs" | "exceptions")[];
   };
 }
 
@@ -221,38 +223,50 @@ export default function ArchitectureReviewBoard() {
                 </Typography>
               )}
 
-              <Divider sx={{ my: 1.5 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-                {t("arb.risks")} ({detail.context.risks.length})
-              </Typography>
-              {detail.context.risks.map((rk) => (
-                <Box key={rk.id} sx={{ display: "flex", gap: 1, alignItems: "center", py: 0.25 }}>
-                  <Chip size="small" label={rk.level} />
-                  <Typography variant="body2">
-                    {rk.reference} — {rk.title}
+              {!detail.context.withheld?.includes("risks") && (
+                <>
+                  <Divider sx={{ my: 1.5 }} />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                    {t("arb.risks")} ({detail.context.risks.length})
                   </Typography>
-                </Box>
-              ))}
+                  {detail.context.risks.map((rk) => (
+                    <Box key={rk.id} sx={{ display: "flex", gap: 1, alignItems: "center", py: 0.25 }}>
+                      <Chip size="small" label={rk.level} />
+                      <Typography variant="body2">
+                        {rk.reference} — {rk.title}
+                      </Typography>
+                    </Box>
+                  ))}
+                </>
+              )}
 
-              <Divider sx={{ my: 1.5 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-                {t("arb.adrs")} ({detail.context.adrs.length})
-              </Typography>
-              {detail.context.adrs.map((a) => (
-                <Typography key={a.id} variant="body2" sx={{ py: 0.25 }}>
-                  {a.title} <Chip size="small" label={a.status} sx={{ ml: 1 }} />
-                </Typography>
-              ))}
+              {!detail.context.withheld?.includes("adrs") && (
+                <>
+                  <Divider sx={{ my: 1.5 }} />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                    {t("arb.adrs")} ({detail.context.adrs.length})
+                  </Typography>
+                  {detail.context.adrs.map((a) => (
+                    <Typography key={a.id} variant="body2" sx={{ py: 0.25 }}>
+                      {a.title} <Chip size="small" label={a.status} sx={{ ml: 1 }} />
+                    </Typography>
+                  ))}
+                </>
+              )}
 
-              <Divider sx={{ my: 1.5 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-                {t("arb.exceptions")} ({detail.context.exceptions.length})
-              </Typography>
-              {detail.context.exceptions.map((e) => (
-                <Typography key={e.id} variant="body2" sx={{ py: 0.25 }}>
-                  {e.standard} <Chip size="small" label={e.status} sx={{ ml: 1 }} />
-                </Typography>
-              ))}
+              {!detail.context.withheld?.includes("exceptions") && (
+                <>
+                  <Divider sx={{ my: 1.5 }} />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                    {t("arb.exceptions")} ({detail.context.exceptions.length})
+                  </Typography>
+                  {detail.context.exceptions.map((e) => (
+                    <Typography key={e.id} variant="body2" sx={{ py: 0.25 }}>
+                      {e.standard} <Chip size="small" label={e.status} sx={{ ml: 1 }} />
+                    </Typography>
+                  ))}
+                </>
+              )}
 
               <Divider sx={{ my: 1.5 }} />
               <DecisionImplementationPanel

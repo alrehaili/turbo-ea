@@ -95,6 +95,8 @@ def _get_ai_config(general: dict) -> dict:
         "api_version": ai.get("apiVersion", DEFAULT_AZURE_API_VERSION),
         "search_provider": "duckduckgo",
         "search_url": "",
+        # Public web search is opt-in: off unless an admin switched it on (FR-01).
+        "web_search_enabled": bool(ai.get("webSearchEnabled", False)),
         "enabled_types": ai.get("enabledTypes", []),
         "portfolio_insights_enabled": ai.get("portfolioInsightsEnabled", False),
     }
@@ -184,6 +186,7 @@ async def suggest(
         api_key=ai_cfg["api_key"],
         api_version=ai_cfg["api_version"],
         fields_schema=card_type.fields_schema or [],
+        web_search_enabled=ai_cfg["web_search_enabled"],
     )
 
     return AiSuggestResponse(**result_data)
@@ -219,6 +222,7 @@ async def suggest_eol_product(
         api_key=ai_cfg["api_key"],
         api_version=ai_cfg["api_version"],
         fields_schema=None,
+        web_search_enabled=ai_cfg["web_search_enabled"],
     )
     return AiSuggestResponse(**result_data)
 

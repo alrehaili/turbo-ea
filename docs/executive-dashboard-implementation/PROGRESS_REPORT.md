@@ -1,5 +1,14 @@
 # Progress report
 
+## Phase 4 — Batch 4.4: ROI (2026-12-04, v2.57.0)
+
+D-15 approved and the D-05 SAR attestation given on 2026-12-04 (`DECISION_LOG.md` §3.2, I-76). Implemented and committed.
+
+- **Backend.** `services/executive/roi.py`; `GET /reports/executive/benefits` returns `roi` (FIN-08). Scope: Initiative cards the reader may see (card read scope, module mode) tagged `roiScope`; cost = PPM actual cost lines dated in the window; benefit = Finance-confirmed actuals allocated to in-scope initiatives, instance currency only (others listed, never converted). Windows: fiscal year and rolling three fiscal years. Not Available: `no_scope`, `no_cost`; `restricted` without `costs.view`.
+- **Frontend.** `ExecutiveRoiSection` on the Executive Benefits page: both windows, benefit / cost / net, excluded currencies, undated cost lines, per-initiative composition. EN / AR strings.
+- **Docs.** `docs/guide/benefits.md` + `.ar.md`, `docs/guide/dashboard.md` + `.ar.md`, CHANGELOG `[2.57.0]`.
+- **Validation.** Ruff, app import and `tsc` clean. Checked by hand on a scratch database seeded with the demo and NORA data: no tag → `no_scope`; 11 tagged initiatives → FY2026 −96.43 %, FY2024–2026 −94.65 %, matching the database; English and Arabic rendering checked in a browser. A scope bug (initiatives without benefits dropped) was found and fixed during that check. **No automated tests** (owner's instruction); the demo seeders tag no initiative `roiScope`.
+
 ## Phase 3 — EA governance effectiveness: decisions recorded, plan ready (2026-10-25)
 
 **State: planning only. No application code, model, migration, API or frontend file has changed; no test or build was run.** Base: `main` at `1e5968bb` (2.36.1). Documentation changes are uncommitted.

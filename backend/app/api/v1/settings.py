@@ -2164,6 +2164,7 @@ class AiSettingsPayload(BaseModel):
     api_version: str = DEFAULT_AZURE_API_VERSION
     search_provider: str = "duckduckgo"
     search_url: str = ""
+    web_search_enabled: bool = False
     enabled_types: list[str] = []
     portfolio_insights_enabled: bool = False
 
@@ -2199,6 +2200,7 @@ async def get_ai_settings(
         "api_version": ai.get("apiVersion", DEFAULT_AZURE_API_VERSION),
         "search_provider": ai.get("searchProvider", "duckduckgo"),
         "search_url": ai.get("searchUrl", ""),
+        "web_search_enabled": bool(ai.get("webSearchEnabled", False)),
         "enabled_types": ai.get("enabledTypes", []),
         "portfolio_insights_enabled": ai.get("portfolioInsightsEnabled", False),
     }
@@ -2284,6 +2286,7 @@ async def update_ai_settings(
         "apiVersion": body.api_version if provider_type == "azure_openai" else "",
         "searchProvider": "duckduckgo",
         "searchUrl": "",
+        "webSearchEnabled": body.web_search_enabled,
         "enabledTypes": body.enabled_types,
         "portfolioInsightsEnabled": body.portfolio_insights_enabled,
     }

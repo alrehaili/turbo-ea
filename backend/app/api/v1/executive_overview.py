@@ -43,7 +43,7 @@ from app.services.card_read_scope import CardReadScope, visible_type_clause
 from app.services.executive import benefits as ben
 from app.services.executive import decisions as dec
 from app.services.executive import governance as gov
-from app.services.executive import kpis, linkage, periods, strategy
+from app.services.executive import kpis, linkage, periods, roi, strategy
 from app.services.fiscal_year import get_fiscal_year_start
 from app.services.permission_service import PermissionService
 
@@ -348,8 +348,9 @@ async def executive_benefits(
 
     Planned, reported and Finance-confirmed value are separate sections and
     never summed; every amount is per currency and needs ``costs.view``.
-    Non-financial outcomes are reported apart, with no amount. ROI is Not
-    Available until Batch 4.4 (D-15, D-05)."""
+    Non-financial outcomes are reported apart, with no amount. ROI (FIN-08)
+    covers the ``roiScope`` initiatives for the fiscal year and a rolling three
+    fiscal years (D-15), in the instance currency only (D-05)."""
     await PermissionService.require_permission(db, user, "reports.executive_dashboard")
     await PermissionService.require_permission(db, user, "benefits.view")
     read_scope = await CardReadScope.load(db, user)
@@ -396,7 +397,16 @@ async def executive_benefits(
         "financial": financial,
         # D-31: an annual run-rate forecast with no fiscal year, never realised.
         "run_rate_forecast": {**forecast, "temporal": "current_state"},
-        "roi": ben.ROI_NOT_AVAILABLE,
+        # FIN-08 (Batch 4.4): D-15 scope and windows, D-05 currency.
+        "roi": await roi.compute(
+            db,
+            bundles,
+            readable_clause,
+            fy=fy,
+            start_month=start_month,
+            currency=currency,
+            can_view_costs=can_costs,
+        ),
         "outcomes": await ben.outcomes(db, bundles, fy, readable),
     }
 

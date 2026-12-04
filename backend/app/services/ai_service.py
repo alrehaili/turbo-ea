@@ -1257,16 +1257,28 @@ async def suggest_metadata(
     api_key: str = "",
     api_version: str = DEFAULT_AZURE_API_VERSION,
     fields_schema: list[dict] | None = None,
+    web_search_enabled: bool = True,
 ) -> dict[str, Any]:
-    """Full pipeline: web search → LLM description → validated suggestion."""
-    # Step 1: Web search (always DuckDuckGo — commercial APIs have no web access)
-    search_suffix = _get_search_suffix(type_key, subtype)
-    query = f"{name} {search_suffix}"
-    if subtype:
-        query += f" {subtype}"
-    logger.info("[ai] Searching for '%s' via duckduckgo", query)
-    search_results = await web_search(query, "duckduckgo")
-    logger.info("[ai] Search returned %d results", len(search_results))
+    """Full pipeline: web search → LLM description → validated suggestion.
+
+    ``web_search_enabled=False`` skips the public search entirely, so the card
+    name never leaves the instance except to the configured model (FR-01: a
+    local-only deployment with an Ollama model must not query DuckDuckGo). The
+    route passes the admin's ``webSearchEnabled`` setting, which is off unless
+    an admin opts in.
+    """
+    search_results: list[dict[str, str]] = []
+    if web_search_enabled:
+        # Step 1: Web search (always DuckDuckGo — commercial APIs have no web access)
+        search_suffix = _get_search_suffix(type_key, subtype)
+        query = f"{name} {search_suffix}"
+        if subtype:
+            query += f" {subtype}"
+        logger.info("[ai] Searching for '%s' via duckduckgo", query)
+        search_results = await web_search(query, "duckduckgo")
+        logger.info("[ai] Search returned %d results", len(search_results))
+    else:
+        logger.info("[ai] Web search disabled; using the model's own knowledge")
 
     # Step 2: Build prompt and call LLM
     messages = build_llm_prompt(
@@ -1302,5 +1314,5 @@ async def suggest_metadata(
         "suggestions": suggestions,
         "sources": sources,
         "model": model,
-        "search_provider": "duckduckgo",
+        "search_provider": "duckduckgo" if web_search_enabled else "none",
     }

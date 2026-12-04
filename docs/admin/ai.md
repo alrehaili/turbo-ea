@@ -17,7 +17,7 @@ All features are **optional** and **fully admin-controlled**. They can run entir
 
 The AI suggestion pipeline has two steps:
 
-1. **Web search** — Turbo EA queries a search provider (DuckDuckGo, Google Custom Search, or SearXNG) using the card's name and type as context. For example, an Application card named "SAP S/4HANA" generates a search for "SAP S/4HANA software application".
+1. **Web search** *(only when switched on, see below)* — Turbo EA queries a search provider (DuckDuckGo, Google Custom Search, or SearXNG) using the card's name and type as context. For example, an Application card named "SAP S/4HANA" generates a search for "SAP S/4HANA software application".
 
 2. **LLM extraction** — The search results are sent to the configured LLM along with a type-aware system prompt. The model produces a description, a confidence score (0–100%), and lists the sources it used.
 
@@ -170,6 +170,10 @@ Once connected, you can fine-tune the AI features in **Settings > AI**. The sett
 Not every card type benefits equally from AI suggestions. You can enable or disable AI for each type individually. For example, you might enable it for Application and IT Component cards but disable it for Organization cards where descriptions are company-specific.
 
 Leaving **every** card type unchecked is not the same as switching the feature off — it means *no per-type restriction*, so the suggestion button appears on all card types.
+
+### Search the public web
+
+Web search is **off by default**. With it off, the description comes from the configured model alone and the card name is sent nowhere else, so a local Ollama model keeps every card name inside your network. Switch on **Search the public web (DuckDuckGo) for context before writing a description** only on an instance allowed to send card names to the internet: DuckDuckGo then receives the card name and type with every suggestion. Instances that used suggestions before this switch existed start with it off.
 
 ### Search Provider
 

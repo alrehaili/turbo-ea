@@ -11,8 +11,9 @@ step sets the card's ``approval_status`` to APPROVED. Rejection at any step
 sets REJECTED. Steps are recreated on every (re)submission — the durable audit
 trail lives in the events table, which records every transition.
 
-Approval steps are instance-local governance state (like ``last_confirmed_at``)
-and are intentionally NOT carried in the workspace-transfer bundle.
+Approval steps travel in the workspace-transfer bundle (``ApprovalSteps``
+section, FR-05), card and users remapped, so a review in flight resumes on the
+target and an approved card keeps who approved each step.
 """
 
 from __future__ import annotations

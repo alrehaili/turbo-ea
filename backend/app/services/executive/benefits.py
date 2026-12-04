@@ -20,7 +20,7 @@ the fiscal year against its ratified target (D-21 states); qualitative ones
 from the business owner's latest assessment for the year, labelled
 *assessed* — never verified. No amount anywhere.
 
-**ROI** is not calculated (Batch 4.4; D-15, D-05 pending).
+**ROI** (FIN-08, Batch 4.4) is computed apart, in ``executive/roi.py``.
 
 [FORK]
 """
@@ -58,11 +58,6 @@ from app.services.executive.strategy import kpi_state
 OK = "ok"
 RESTRICTED = "restricted"
 NOT_AVAILABLE = "not_available"
-
-ROI_NOT_AVAILABLE = {
-    "status": NOT_AVAILABLE,
-    "reason": {"code": "decisions_pending", "batch": "4.4", "decisions": ["D-15", "D-05"]},
-}
 
 NOT_ASSESSED = "not_assessed"
 KPI_UNAVAILABLE = "kpi_unavailable"

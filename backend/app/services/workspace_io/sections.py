@@ -20,6 +20,7 @@ from __future__ import annotations
 import sqlalchemy as sa
 
 from app.models.adm import AdmPhase, AdmPhaseArtefact, AdmWorkspace
+from app.models.approval_step import ApprovalStep
 from app.models.arb_review import ArbReview
 from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
@@ -557,6 +558,16 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         EaReviewApplicability,
         card_fk_columns=("card_id",),
         user_fk_columns=("decided_by",),
+    ),
+    # A card's review chain (governance mode, WP2.2): every step of the
+    # current round, with its submitter and actor, so an in-flight review
+    # resumes on the target and an approved card keeps the evidence of who
+    # approved it (FR-05). Card and users are remapped; the step PK is kept.
+    EntitySection(
+        "ApprovalSteps",
+        ApprovalStep,
+        card_fk_columns=("card_id",),
+        user_fk_columns=("submitted_by", "actor_user_id"),
     ),
     # Benefits register (D-12, Phase 4), parents before children. A benefit's
     # ``decision_id`` names a module row (ADR, ARB review, rationalization
