@@ -564,6 +564,28 @@ async def create_deliverable(
     return _deliverable_dict(d)
 
 
+#: The fields an approval vouches for (FR-04). Owner and due date are planning
+#: data, not reviewed content, so changing them keeps the approval.
+REVIEWED_FIELDS = ("title", "description", "evidence")
+
+
+def _changes_reviewed_content(d: EaProgramDeliverable, data: dict) -> bool:
+    """Whether ``data`` changes any field an approval vouched for."""
+    for field in REVIEWED_FIELDS:
+        if field not in data:
+            continue
+        new = data[field]
+        if field == "evidence" and new is None:
+            continue  # ``evidence: null`` is ignored by the update, as before
+        old = getattr(d, field)
+        if field == "evidence":
+            old = list(old or [])
+            new = list(new)
+        if old != new:
+            return True
+    return False
+
+
 @router.patch("/deliverables/{deliverable_id}")
 async def update_deliverable(
     deliverable_id: uuid.UUID,
@@ -583,11 +605,29 @@ async def update_deliverable(
             # Stage-gate: only chain approvers can mark a deliverable approved.
             if not await PermissionService.check_permission(db, user, "governance.approve_step"):
                 raise HTTPException(403, "Approving a deliverable requires governance.approve_step")
+            # Independence (FR-03): the deliverable's owner — as it stands after
+            # this request — may not approve it, administrators included.
+            owner_after = data["owner_id"] if "owner_id" in data else d.owner_id
+            if owner_after is not None and owner_after == user.id:
+                raise HTTPException(
+                    403,
+                    {
+                        "code": "self_approval",
+                        "message": "The owner of a deliverable cannot approve it",
+                    },
+                )
             d.approved_by = user.id
             d.approved_at = datetime.now(timezone.utc)
         elif status != "approved":
             d.approved_by = None
             d.approved_at = None
+    elif d.status == "approved" and _changes_reviewed_content(d, data):
+        # FR-04: an approval covers the content that was reviewed. A real change
+        # to the title, description or evidence of an approved deliverable sends
+        # it back to review; a no-op write (same values) keeps the approval.
+        data["status"] = "inReview"
+        d.approved_by = None
+        d.approved_at = None
 
     if "evidence" in data and data["evidence"] is not None:
         data["evidence"] = [e for e in data["evidence"]]

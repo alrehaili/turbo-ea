@@ -1331,6 +1331,11 @@
             "default": "",
             "title": "Search Url",
             "type": "string"
+          },
+          "web_search_enabled": {
+            "default": false,
+            "title": "Web Search Enabled",
+            "type": "boolean"
           }
         },
         "title": "AiSettingsPayload",

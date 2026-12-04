@@ -1,5 +1,7 @@
 # Minimum remediation and deployment acceptance
 
+> **Status 2026-12-04 (v2.57.0).** Code findings addressed: **FR-01** (public web search for description suggestions is an opt-in admin switch, off by default), **FR-02** (ARB detail gates risk / decision / exception context on `risks.view` / `adr.view` / `tech_standards.view`), **FR-03** (creator of an ARB review, requester of a standard exception and owner of a NORA deliverable cannot approve it, administrators included), **FR-04** (a change to the title, description or evidence of an approved NORA deliverable returns it to review), **FR-05** (workspace transfer carries card successor links and approval steps), **FR-07** (stale savings test corrected on 2026-12-02). Verified by hand on a scratch demo instance (API and browser); **no automated tests were added** and existing tests that self-approve now need a second user. The two-instance FR-05 import round-trip is not verified. The five pilot gates below are unchanged and still to be executed; FR-06, FR-08 and FR-09 remain as written. Remaining work: `nextToDo.md`.
+
 Goal: begin practical EA work safely, not complete every optional feature. Findings are defined once in reports 03/04/06/08. This plan references those IDs.
 
 ## Mandatory before the controlled EA pilot

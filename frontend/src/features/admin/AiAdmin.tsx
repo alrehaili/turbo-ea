@@ -38,6 +38,7 @@ interface AiSettings {
   api_version: string;
   search_provider: string;
   search_url: string;
+  web_search_enabled?: boolean;
   enabled_types: string[];
   portfolio_insights_enabled: boolean;
 }
@@ -60,6 +61,7 @@ export default function AiAdmin() {
   const [aiApiVersion, setAiApiVersion] = useState("2025-01-01");
   const [aiEnabledTypes, setAiEnabledTypes] = useState<string[]>([]);
   const [portfolioInsightsEnabled, setPortfolioInsightsEnabled] = useState(false);
+  const [webSearchEnabled, setWebSearchEnabled] = useState(false);
   const [savingAi, setSavingAi] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
   const [aiAvailableModels, setAiAvailableModels] = useState<string[]>([]);
@@ -88,6 +90,7 @@ export default function AiAdmin() {
         setAiApiVersion(data.api_version || "2025-01-01");
         setAiEnabledTypes(data.enabled_types);
         setPortfolioInsightsEnabled(data.portfolio_insights_enabled ?? false);
+        setWebSearchEnabled(data.web_search_enabled ?? false);
         setMcpEnabled(mcpData.enabled);
         setMcpSsoConfigured(mcpData.sso_configured);
       })
@@ -108,6 +111,7 @@ export default function AiAdmin() {
         api_version: aiApiVersion,
         search_provider: "duckduckgo",
         search_url: "",
+        web_search_enabled: webSearchEnabled,
         enabled_types: aiEnabledTypes,
         portfolio_insights_enabled: portfolioInsightsEnabled,
       });
@@ -419,9 +423,25 @@ export default function AiAdmin() {
 
         {aiEnabled && (
           <>
-            {/* Search Info */}
-            <Alert severity="info" icon={false} sx={{ mb: 2, py: 0.5 }}>
-              <Typography variant="caption">{t("settings.ai.searchInfo")}</Typography>
+            {/* Public web search: opt-in, so card names stay on the instance by default */}
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={webSearchEnabled}
+                  onChange={(e) => setWebSearchEnabled(e.target.checked)}
+                />
+              }
+              label={t("settings.ai.webSearchLabel")}
+              sx={{ display: "block" }}
+            />
+            <Alert
+              severity={webSearchEnabled ? "warning" : "info"}
+              icon={false}
+              sx={{ mb: 2, py: 0.5 }}
+            >
+              <Typography variant="caption">
+                {webSearchEnabled ? t("settings.ai.searchInfo") : t("settings.ai.webSearchOffInfo")}
+              </Typography>
             </Alert>
 
             {/* Enabled Types */}

@@ -594,6 +594,16 @@ async def decide_exception(
     exc = await _get_exception(db, exception_id, read_scope)
     if exc.status not in ("requested", "approved", "rejected"):
         raise HTTPException(status_code=400, detail=f"Cannot decide on status {exc.status}")
+    # Independence (FR-03): the requester may not approve their own waiver,
+    # administrators included. Withdrawing it by rejection stays open to them.
+    if action == "approve" and exc.created_by is not None and exc.created_by == user.id:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "self_approval",
+                "message": "The requester of an exception cannot approve it",
+            },
+        )
     governance_transitions.decide_exception(db, exc, action, user.id)
     await db.commit()
     await db.refresh(exc)

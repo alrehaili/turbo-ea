@@ -5,6 +5,21 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.57.0] - 2026-12-04
+
+### Added
+- The Executive dashboard's **Benefits** page shows return on investment for initiatives tagged `roiScope`, for the fiscal year and a rolling three fiscal years: Finance-confirmed benefit allocated to those initiatives against their actual project cost, in the instance currency only.
+- Workspace transfer carries each card's successor link and its review-chain steps, so a target/current pair stays linked and a review in progress resumes on the receiving instance.
+- AI settings have a **Search the public web** switch for description suggestions.
+
+### Changed
+- An approved NORA deliverable whose title, description or evidence is changed goes back to **In review** and needs a new approval; changing only its owner or due date keeps the approval.
+
+### Security
+- Description suggestions no longer send card names to DuckDuckGo unless an administrator switches public web search on; it is off by default, existing instances included.
+- The Architecture Review Board detail shows linked risks, decisions and standard exceptions only to readers allowed to see the risk register, decisions or technology standards.
+- The person who raised an ARB review can no longer approve or reject it, the requester of a standard exception can no longer approve it, and the owner of a NORA deliverable can no longer approve it, administrators included.
+
 ## [2.56.2] - 2026-12-04
 
 ### Fixed
