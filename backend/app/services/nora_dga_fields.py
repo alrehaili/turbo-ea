@@ -1070,3 +1070,253 @@ NORA_DGA_TYPE_FIELDS["Step"].append(
         ),
     )
 )
+
+
+# ---------------------------------------------------------------------------
+# Profile v21: the attributes an agency's EA metamodel (v3.1, 2026) defines
+# that the NORA types still lacked — the physical host's rack, the position's
+# job grade, a procedure group's code, who consumes a data entity and whether
+# it may be stored outside the Kingdom, the policy and initiative owner, a
+# service's notes, a server's operating state, and the co-located data centre.
+# ---------------------------------------------------------------------------
+
+NORA_DGA_TYPE_FIELDS.setdefault("PhysicalHost", []).append(
+    _text(
+        "rack",
+        "Rack",
+        _tr(
+            "Rack",
+            "Baie",
+            "Rack",
+            "Rack",
+            "Rack",
+            "机柜",
+            "Стойка",
+            "Rack",
+            "الخزانة",
+        ),
+    )
+)
+NORA_DGA_TYPE_FIELDS["Position"].append(
+    _text(
+        "jobGrade",
+        "Job Grade",
+        _tr(
+            "Entgeltgruppe",
+            "Grade",
+            "Grado del puesto",
+            "Livello",
+            "Grau do cargo",
+            "职级",
+            "Разряд должности",
+            "Lønklasse",
+            "الدرجة الوظيفية",
+        ),
+    )
+)
+NORA_DGA_TYPE_FIELDS.setdefault("ProcessesGroup", []).append(deepcopy(_CODE))
+NORA_DGA_TYPE_FIELDS.setdefault("DataObject", []).extend(
+    [
+        _text(
+            "internalConsumers",
+            "Main Internal Consumers",
+            _tr(
+                "Wichtigste interne Nutzer",
+                "Principaux consommateurs internes",
+                "Principales consumidores internos",
+                "Principali consumatori interni",
+                "Principais consumidores internos",
+                "主要内部使用方",
+                "Основные внутренние потребители",
+                "Vigtigste interne forbrugere",
+                "المستفيدون الداخليون الرئيسيون",
+            ),
+            "multiline_text",
+        ),
+        _text(
+            "externalConsumers",
+            "Main External Consumers",
+            _tr(
+                "Wichtigste externe Nutzer",
+                "Principaux consommateurs externes",
+                "Principales consumidores externos",
+                "Principali consumatori esterni",
+                "Principais consumidores externos",
+                "主要外部使用方",
+                "Основные внешние потребители",
+                "Vigtigste eksterne forbrugere",
+                "المستهلكون الخارجيون الرئيسيون",
+            ),
+            "multiline_text",
+        ),
+        {
+            "key": "storageClassification",
+            "label": "Storage Classification",
+            "type": "single_select",
+            "weight": 0,
+            "translations": _tr(
+                "Speicherklassifizierung",
+                "Classification du stockage",
+                "Clasificación de almacenamiento",
+                "Classificazione dell'archiviazione",
+                "Classificação de armazenamento",
+                "存储分类",
+                "Классификация хранения",
+                "Lagringsklassifikation",
+                "تصنيف التخزين",
+            ),
+            "options": [
+                _option(
+                    "insideKingdomOnly",
+                    "Inside the Kingdom only",
+                    _tr(
+                        "Nur innerhalb des Königreichs",
+                        "Uniquement dans le Royaume",
+                        "Solo dentro del Reino",
+                        "Solo all'interno del Regno",
+                        "Apenas dentro do Reino",
+                        "仅限王国境内",
+                        "Только внутри Королевства",
+                        "Kun inden for kongeriget",
+                        "داخل المملكة فقط",
+                    ),
+                ),
+                _option(
+                    "outsideKingdomAllowed",
+                    "May be stored outside the Kingdom",
+                    _tr(
+                        "Speicherung außerhalb des Königreichs erlaubt",
+                        "Peut être stocké hors du Royaume",
+                        "Puede almacenarse fuera del Reino",
+                        "Può essere archiviato fuori dal Regno",
+                        "Pode ser armazenado fora do Reino",
+                        "可存储于王国境外",
+                        "Может храниться за пределами Королевства",
+                        "Må lagres uden for kongeriget",
+                        "يمكن حفظها خارج المملكة",
+                    ),
+                ),
+            ],
+        },
+    ]
+)
+NORA_DGA_TYPE_FIELDS.setdefault("Policy", []).append(
+    _text(
+        "policyOwner",
+        "Owner",
+        _tr(
+            "Eigentümer",
+            "Propriétaire",
+            "Propietario",
+            "Responsabile",
+            "Proprietário",
+            "负责人",
+            "Владелец",
+            "Ejer",
+            "المالك",
+        ),
+    )
+)
+NORA_DGA_TYPE_FIELDS["Initiative"].append(
+    _text(
+        "initiativeOwner",
+        "Initiative Owner",
+        _tr(
+            "Initiativeneigentümer",
+            "Propriétaire de l'initiative",
+            "Propietario de la iniciativa",
+            "Responsabile dell'iniziativa",
+            "Proprietário da iniciativa",
+            "举措负责人",
+            "Владелец инициативы",
+            "Initiativejer",
+            "مالك المبادرة",
+        ),
+    )
+)
+NORA_DGA_TYPE_FIELDS.setdefault("GovService", []).append(
+    _text(
+        "serviceNotes",
+        "Notes",
+        _tr(
+            "Anmerkungen",
+            "Remarques",
+            "Notas",
+            "Note",
+            "Observações",
+            "备注",
+            "Примечания",
+            "Bemærkninger",
+            "ملاحظات",
+        ),
+        "multiline_text",
+    )
+)
+NORA_DGA_TYPE_FIELDS.setdefault("Server", []).append(
+    {
+        "key": "serverStatus",
+        "label": "Operating Status",
+        "type": "single_select",
+        "weight": 0,
+        "translations": _tr(
+            "Betriebsstatus",
+            "État de fonctionnement",
+            "Estado de funcionamiento",
+            "Stato di funzionamento",
+            "Estado de funcionamento",
+            "运行状态",
+            "Рабочее состояние",
+            "Driftsstatus",
+            "الحالة",
+        ),
+        "options": [
+            _option(
+                "running",
+                "Running",
+                _tr(
+                    "In Betrieb",
+                    "En marche",
+                    "En funcionamiento",
+                    "In funzione",
+                    "Em funcionamento",
+                    "运行中",
+                    "Работает",
+                    "Kører",
+                    "مُشغل",
+                ),
+            ),
+            _option(
+                "notRunning",
+                "Not running",
+                _tr(
+                    "Außer Betrieb",
+                    "À l'arrêt",
+                    "Detenido",
+                    "Non in funzione",
+                    "Parado",
+                    "未运行",
+                    "Не работает",
+                    "Kører ikke",
+                    "غير مُشغل",
+                ),
+            ),
+        ],
+    }
+)
+NORA_DGA_SUBTYPES["Datacenter"] = [
+    _subtype(
+        "coLocated",
+        "Co-Located",
+        _tr(
+            "Colocation",
+            "Colocation",
+            "Coubicación",
+            "Colocation",
+            "Colocation",
+            "托管机房",
+            "Колокация",
+            "Colocation",
+            "استضافة مشتركة",
+        ),
+    ),
+]
