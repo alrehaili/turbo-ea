@@ -142,6 +142,49 @@ describe("VendorField", () => {
     }
   });
 
+  it("searches, names and links ServiceProvider where NORA hides Provider", async () => {
+    withMetamodel(
+      [
+        ...CARD_TYPES.map((ct) => (ct.key === "Provider" ? { ...ct, is_hidden: true } : ct)),
+        { ...CARD_TYPES.find((ct) => ct.key === "Provider")!, key: "ServiceProvider", label: "Service Provider", is_hidden: false },
+      ],
+      [
+        REL_PROVIDER_TO_ITC,
+        makeRelationType({ key: "relITCProvidedBy", source_type_key: "ITComponent", target_type_key: "ServiceProvider" }),
+      ],
+    );
+    mockApi.on("get", /^\/relations/, []);
+    const { user } = renderField({ fsId: FS_ID });
+    expect(screen.getByLabelText("Service Provider")).toBeInTheDocument();
+    await waitFor(() => expect(mockApi.callsOf("get", "/cards?*").length).toBeGreaterThanOrEqual(1));
+    expect(new URL(mockApi.callsOf("get", "/cards?*")[0].path, "http://x").searchParams.get("type")).toBe(
+      "ServiceProvider",
+    );
+    expect(mockApi.callsOf("get", /^\/relations/)[0].path).toBe(`/relations?card_id=${FS_ID}&type=relITCProvidedBy`);
+    await user.click(screen.getByLabelText("Service Provider"));
+    await user.click(await screen.findByRole("option", { name: /Acme Corp/ }));
+    await waitFor(() => expect(mockApi.callsOf("post", "/relations")).toHaveLength(1));
+    expect(mockApi.callsOf("post", "/relations")[0].body).toEqual({
+      type: "relITCProvidedBy",
+      source_id: FS_ID,
+      target_id: ACME.id,
+    });
+  });
+
+  it("searches nothing and offers no create when no provider type is visible", async () => {
+    withMetamodel(
+      CARD_TYPES.map((ct) => (ct.key === "Provider" ? { ...ct, is_hidden: true } : ct)),
+      RELATION_TYPES,
+    );
+    const { user } = renderField();
+    await user.type(screen.getByLabelText("Provider"), "Initech");
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 350));
+    });
+    expect(mockApi.callsOf("get", "/cards?*")).toHaveLength(0);
+    expect(screen.queryByText(/Create Provider/)).not.toBeInTheDocument();
+  });
+
   it("follows the vendor value when the parent changes it", async () => {
     const onChange = vi.fn();
     const { rerender } = renderWithProviders(

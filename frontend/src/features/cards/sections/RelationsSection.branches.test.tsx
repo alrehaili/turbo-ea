@@ -268,7 +268,60 @@ describe("RelationsSection — rows", () => {
 
     mockApi.on("delete", "/relations/1", undefined);
     await user.click(within(financeRow).getByRole("button", { name: "Remove" }));
-    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument());
+  });
+
+  it("offers to undo a removal, putting the relation back as it was", async () => {
+    let rows = [rel("1", "Finance", { attributes: { usage: "daily" } }), rel("2", "Legal")];
+    rows[0] = { ...rows[0], description: "Main user" };
+    const removedRow = rows[0];
+    mockApi.on("get", `/relations?card_id=${FS}`, () => rows);
+    mockApi.on("delete", "/relations/1", () => {
+      rows = [rel("2", "Legal")];
+      return undefined;
+    });
+    mockApi.on("post", "/relations", () => {
+      rows = [removedRow, rel("2", "Legal")];
+      return removedRow;
+    });
+    const onCardUpdate = vi.fn();
+    const { user } = renderSection({ onCardUpdate });
+    const financeRow = (await screen.findByText("Finance")).closest("li") as HTMLElement;
+    await user.click(within(financeRow).getByRole("button", { name: "Remove" }));
+
+    expect(await screen.findByText("Relation removed")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Finance")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(mockApi.callsOf("post", "/relations")[0].body).toEqual({
+      type: "appToOrg",
+      source_id: FS,
+      target_id: "t-1",
+      attributes: { usage: "daily" },
+      description: "Main user",
+    });
+    expect(await screen.findByText("Finance")).toBeInTheDocument();
+    expect(onCardUpdate).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.queryByText("Relation removed")).not.toBeInTheDocument());
+  });
+
+  it("undoes a removal of a plain relation without sending empty extras, and reports a failed undo", async () => {
+    let rows = [rel("1", "Finance"), rel("2", "Legal")];
+    mockApi.on("get", `/relations?card_id=${FS}`, () => rows);
+    mockApi.on("delete", "/relations/1", () => {
+      rows = [rel("2", "Legal")];
+      return undefined;
+    });
+    mockApi.fail("post", "/relations", 500);
+    const { user } = renderSection();
+    const financeRow = (await screen.findByText("Finance")).closest("li") as HTMLElement;
+    await user.click(within(financeRow).getByRole("button", { name: "Remove" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(mockApi.callsOf("post", "/relations")[0].body).toEqual({
+      type: "appToOrg",
+      source_id: FS,
+      target_id: "t-1",
+    });
+    expect(await screen.findByText("POST /relations failed")).toBeInTheDocument();
   });
 
   it("labels a row with no resolvable other end as unknown", async () => {
@@ -511,7 +564,8 @@ describe("RelationsSection — types without a group of their own", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menuitem")).not.toBeInTheDocument());
 
-    await user.click(screen.getByRole("button", { name: /Add Organization/ }));
+    await user.click(screen.getByRole("button", { name: /Add Relation/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Organization — is used by" }));
     const before = mockApi.callsOf("get", `/relations?card_id=${FS}`).length;
     await user.click(await screen.findByText("add-close-none"));
     expect(screen.queryByTestId("add-dialog")).not.toBeInTheDocument();
@@ -535,11 +589,18 @@ describe("RelationsSection — self-referencing type sides", () => {
     routeRelations([], "hq");
     const { user } = renderSection({ cardTypeKey: "Organization", fsId: "hq" });
 
-    await user.click(await screen.findByRole("button", { name: /Add Organization · is site of/ }));
+    // Both sides are empty, so both are picked from the Add menu.
+    await user.click(await screen.findByRole("button", { name: /Add Relation/ }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual([
+      "Organization — has site",
+      "Organization — is site of",
+    ]);
+    await user.click(screen.getByRole("menuitem", { name: "Organization — is site of" }));
     expect(await screen.findByTestId("add-dialog")).toHaveAttribute("data-source", "false");
     await user.click(screen.getByText("add-close-none"));
 
-    await user.click(screen.getByRole("button", { name: /Add Organization · has site/ }));
+    await user.click(screen.getByRole("button", { name: /Add Relation/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Organization — has site" }));
     expect(await screen.findByTestId("add-dialog")).toHaveAttribute("data-source", "true");
   });
 
@@ -593,6 +654,17 @@ describe("RelationsSection — data-quality jump anchors", () => {
 
   it("carries the section id and one id per group, by type and side", async () => {
     withMetamodel([APP, ORG], [APP_TO_ORG, ORG_TO_APP]);
+    // A group is drawn while it holds a relation: one on each type.
+    routeRelations([
+      rel("1", "Finance"),
+      {
+        ...rel("2", "Legal", { type: "orgToApp" }),
+        source_id: "t-2",
+        target_id: FS,
+        source: { id: "t-2", type: "Organization", name: "Legal" },
+        target: { id: FS, type: "Application", name: "NexaCore ERP" },
+      } as Relation,
+    ]);
     const { container } = renderSection();
     await waitFor(() =>
       expect(container.querySelector("#card-relation-orgToApp-target")).not.toBeNull(),
@@ -704,13 +776,13 @@ describe("RelationsSection — a jump opens the Add dialog", () => {
     );
     const summary = () => container.querySelector(".MuiAccordionSummary-root")!;
     await waitFor(() => expect(summary().getAttribute("aria-expanded")).toBe("true"));
-    expect(await screen.findByText("is used by")).toBeInTheDocument();
+    expect(await screen.findByText(/^No relations yet/)).toBeInTheDocument();
     expect(screen.queryByTestId("add-dialog")).not.toBeInTheDocument();
   });
 
   it("does not open it without the right to manage relations", async () => {
     render(section({ canManageRelations: false, editOn: request("appToOrg", "source") }));
-    expect(await screen.findByText("is used by")).toBeInTheDocument();
+    expect(await screen.findByText(/^No relations yet/)).toBeInTheDocument();
     expect(screen.queryByTestId("add-dialog")).not.toBeInTheDocument();
   });
 

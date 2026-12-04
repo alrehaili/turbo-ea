@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router";
 import CardDetail from "./CardDetail";
@@ -285,6 +285,19 @@ describe("CardDetail", () => {
     await waitFor(() => {
       expect(screen.getByTestId("data-quality")).toHaveTextContent("75%");
     });
+  });
+
+  it("groups the status chips together, apart from the quality pill", async () => {
+    vi.mocked(api.get).mockImplementation((path: string) => {
+      if (path.includes("/my-permissions")) return Promise.resolve(mockPerms);
+      return Promise.resolve(mockCard);
+    });
+
+    renderCardDetail();
+
+    const group = await screen.findByRole("group", { name: "Card status" });
+    expect(within(group).getByText(/draft/i)).toBeInTheDocument();
+    expect(within(group).queryByTestId("data-quality")).not.toBeInTheDocument();
   });
 
   it("marks a card an agent created with the MCP chip naming the person", async () => {

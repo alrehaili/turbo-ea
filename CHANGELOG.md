@@ -5,6 +5,29 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.55.0] - 2026-12-04
+
+### Added
+- The Create Card dialog groups card types by architecture layer, lets you search them and lists your recently used types first.
+- The Create Card dialog lists cards of the same type with a similar name under the Name field, so an existing card can be opened instead of a duplicate created.
+- The Create Card dialog has a **More details** step that opens the type's remaining fields before the card is created.
+- Card pages have **Edit all fields**, which opens every field section at once and saves them together.
+- Removing a relation on a card can be undone from the confirmation message.
+- The Comments, Todos, Stakeholders, ADRs, Risks and Compliance tabs show how many items they hold.
+- On NORA installs, an Application's layer, development and sourcing, URL, authentication, launch date and architecture pattern have their own **Application Profile** section, apart from NORA Alignment.
+
+### Changed
+- The Create Card dialog puts Name right after Type and the required fields under their own heading, and keeps **Create** disabled until every required field has a value.
+- The Vendor field searches Service Provider cards on NORA installs, and is not offered where no provider type is in use.
+- The Relations section opens by default near the top of the card, lists only relation types that have links or are required, and has one **Add Relation** button for all of them. Relation types carry their description as help, and the cardinality chip shows only for a relation limited to one card.
+- Field sections use two columns on wide screens, fold into one line when nothing is filled in yet, and hide platform-kept fields such as Hierarchy Level. Number and cost fields show thousands separators while you type.
+- Lifecycle phases a card passed without a date are shown as skipped.
+- The card header labels the data quality score and groups the architecture state, lifecycle and approval status together.
+- The End-of-Life Tracking field in the Create Card dialog explains what it does.
+
+### Fixed
+- Saving one field section no longer writes back the values another section had when you opened it, so two sections edited side by side keep both changes.
+
 ## [2.54.1] - 2026-12-03
 
 ### Fixed

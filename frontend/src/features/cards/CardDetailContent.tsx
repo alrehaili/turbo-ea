@@ -7,6 +7,9 @@ import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
 import Badge from "@mui/material/Badge";
 import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import MaterialSymbol from "@/components/MaterialSymbol";
+import { applyAttributeDraft, type AttributeDraft } from "@/lib/attributeDraft";
 import { useTranslation } from "react-i18next";
 import { missingRequiredFields } from "@/features/cards/sections/cardDetailUtils";
 import { useFieldLabel } from "@/hooks/useResolveLabel";
@@ -21,6 +24,7 @@ import { usePpmEnabled } from "@/hooks/usePpmEnabled";
 import { useGrcEnabled } from "@/hooks/useGrcEnabled";
 import { useCardTabActivity } from "@/hooks/useCardTabActivity";
 import { api } from "@/api/client";
+import { useAbortableEffect } from "@/hooks/useLatestRequest";
 import {
   DescriptionSection,
   LifecycleSection,
@@ -70,6 +74,7 @@ import {
 } from "@/features/cards/sectionConfig";
 import {
   CARD_TAB_LABEL_KEYS,
+  tabLabelWithCount,
   cardTabKeys,
   notesVisit,
   resolveCardTab,
@@ -224,6 +229,25 @@ export default function CardDetailContent({
       cancelled = true;
     };
   }, [card.id, canViewAdr]);
+
+  // How many comments and to-dos the card holds, for the tab labels. Read
+  // again whenever the tab changes, so a comment added on its tab is counted
+  // once the user moves on. A failed read just leaves the label bare.
+  const [commentsCount, setCommentsCount] = useState<number | null>(null);
+  const [todosCount, setTodosCount] = useState<number | null>(null);
+  const [countsNonce, setCountsNonce] = useState(0);
+  useAbortableEffect(
+    async ({ signal, isCurrent }) => {
+      const [comments, todos] = await Promise.all([
+        api.get<unknown[]>(`/cards/${card.id}/comments`, { signal }).catch(() => null),
+        api.get<unknown[]>(`/cards/${card.id}/todos`, { signal }).catch(() => null),
+      ]);
+      if (!isCurrent()) return;
+      setCommentsCount(Array.isArray(comments) ? comments.length : null);
+      setTodosCount(Array.isArray(todos) ? todos.length : null);
+    },
+    [card.id, countsNonce],
+  );
 
   // The tab the user asked for: a key, or an index from an older deep link.
   const [requestedTab, setRequestedTab] = useState<number | string>(initialTab);
@@ -432,6 +456,62 @@ export default function CardDetailContent({
     [registerDirty],
   );
 
+  // "Edit all": every attribute section opens at once and one Save writes
+  // them in a single PATCH. `on` is the session's nonce; `off` catches up to
+  // it when the session ends (saved, cancelled or another card), so the
+  // sections can tell a live session from a finished one.
+  const [editAll, setEditAll] = useState({ on: 0, off: 0 });
+  const editAllActive = editAll.on !== editAll.off;
+  const [editAllBusy, setEditAllBusy] = useState(false);
+  const [editAllError, setEditAllError] = useState<string | null>(null);
+  const draftsRef = useRef<Map<string, AttributeDraft>>(new Map());
+  const draftCbCacheRef = useRef<Map<string, (d: AttributeDraft | null) => void>>(new Map());
+  const draftCb = useCallback((key: string) => {
+    let cb = draftCbCacheRef.current.get(key);
+    if (!cb) {
+      cb = (d: AttributeDraft | null) => {
+        if (d) draftsRef.current.set(key, d);
+        else draftsRef.current.delete(key);
+      };
+      draftCbCacheRef.current.set(key, cb);
+    }
+    return cb;
+  }, []);
+  const endEditAll = useCallback(() => {
+    setEditAll((p) => (p.on === p.off ? p : { on: p.on, off: p.on }));
+    setEditAllError(null);
+  }, []);
+  useEffect(() => {
+    endEditAll();
+  }, [card.id, endEditAll]);
+  const startEditAll = () => {
+    setEditAllError(null);
+    setEditAll((p) => ({ on: Math.max(p.on, p.off) + 1, off: p.off }));
+  };
+  const saveAll = async () => {
+    const drafts = [...draftsRef.current.values()];
+    if (drafts.some((d) => !d.valid)) {
+      setEditAllError(t("attributes.editAllInvalid"));
+      return;
+    }
+    const attributes = drafts.reduce(applyAttributeDraft, { ...(card.attributes || {}) });
+    setEditAllBusy(true);
+    setEditAllError(null);
+    try {
+      await patchCard({ attributes }, null);
+      endEditAll();
+    } catch (err) {
+      setEditAllError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setEditAllBusy(false);
+    }
+  };
+  const editableSectionCount = perms.can_edit
+    ? customSections.filter(
+        (section, i) => !secHidden(`custom:${i}`) && !allFieldsHidden(section, hiddenFieldKeys),
+      ).length
+    : 0;
+
   const renderSection = (key: string) => {
     if (secHidden(key)) return null;
     const exp = secExpanded(key, sectionDefaultExpanded(key));
@@ -562,6 +642,9 @@ export default function CardDetailContent({
             onDirtyChange={dirtyCb(key)}
             expandOn={expandOn(customSectionAnchor(section.section))}
             editOn={editOn(customSectionAnchor(section.section))}
+            editAllOn={editAll.on || undefined}
+            editAllOff={editAll.off || undefined}
+            onDraftChange={draftCb(key)}
           />
         </ErrorBoundary>
       );
@@ -607,6 +690,15 @@ export default function CardDetailContent({
   useEffect(() => {
     if (notesVisit(tab)) noteVisit(tab);
   }, [tab, card.id, noteVisit]);
+
+  const tabCounts: Partial<Record<CardTabKey, number | null>> = {
+    comments: commentsCount,
+    todos: todosCount,
+    stakeholders: card.stakeholders?.length ?? null,
+    adrs: adrCount,
+    risks: risksCount,
+    compliance: complianceCount,
+  };
 
   const renderTabLabel = (key: string, label: string) => {
     if (!hasUpdates(key)) return label;
@@ -677,6 +769,8 @@ export default function CardDetailContent({
             return;
           }
           setRequestedTab(v);
+          // Leaving a tab may have changed what it holds: recount.
+          setCountsNonce((n) => n + 1);
         }}
         variant="scrollable"
         scrollButtons="auto"
@@ -684,7 +778,11 @@ export default function CardDetailContent({
         sx={{ borderBottom: 1, borderColor: "divider", mb: 2 }}
       >
         {tabKeys.map((key: CardTabKey) => (
-          <Tab key={key} value={key} label={renderTabLabel(key, t(CARD_TAB_LABEL_KEYS[key]))} />
+          <Tab
+            key={key}
+            value={key}
+            label={renderTabLabel(key, tabLabelWithCount(t(CARD_TAB_LABEL_KEYS[key]), tabCounts[key]))}
+          />
         ))}
         {extensionTabs.map(({ def, value }) => (
           <Tab key={value} value={value} label={def.label} />
@@ -698,6 +796,61 @@ export default function CardDetailContent({
               {t("requiredBanner", {
                 fields: missingMandatory.map((f) => fieldLabel(f)).join(", "),
               })}
+            </Alert>
+          )}
+          {editableSectionCount > 1 && (
+            <Box
+              data-testid="edit-all-bar"
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                flexWrap: "wrap",
+                gap: 1,
+                ...(editAllActive && {
+                  position: "sticky",
+                  top: 64,
+                  zIndex: 2,
+                  bgcolor: "background.paper",
+                  border: 1,
+                  borderColor: "divider",
+                  borderRadius: 1,
+                  px: 1.5,
+                  py: 0.75,
+                }),
+              }}
+            >
+              {editAllActive ? (
+                <>
+                  <Box sx={{ flex: 1, typography: "body2", color: "text.secondary" }}>
+                    {t("attributes.editAllActive")}
+                  </Box>
+                  <Button size="small" onClick={endEditAll} disabled={editAllBusy}>
+                    {t("common:actions.cancel")}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    onClick={saveAll}
+                    disabled={editAllBusy}
+                  >
+                    {t("attributes.saveAll")}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="small"
+                  startIcon={<MaterialSymbol icon="edit_note" size={18} />}
+                  onClick={startEditAll}
+                >
+                  {t("attributes.editAll")}
+                </Button>
+              )}
+            </Box>
+          )}
+          {editAllError && (
+            <Alert severity="error" onClose={() => setEditAllError(null)}>
+              {editAllError}
             </Alert>
           )}
           {sectionOrder.map(renderSection)}

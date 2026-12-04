@@ -44,6 +44,15 @@ export const CARD_TAB_LABEL_KEYS: Record<CardTabKey, string> = {
   ppm: "tabs.ppm",
 };
 
+/**
+ * A tab's label with how many items it holds, e.g. "Comments (3)". Nothing is
+ * added while the count is loading (null) or zero, so the strip never flashes
+ * a "(0)".
+ */
+export function tabLabelWithCount(label: string, count: number | null | undefined): string {
+  return count != null && count > 0 ? `${label} (${count})` : label;
+}
+
 export function isCardTabKey(value: string): value is CardTabKey {
   return (CARD_TAB_KEYS as readonly string[]).includes(value);
 }

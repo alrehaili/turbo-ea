@@ -99,7 +99,11 @@ from app.services.nora_dga_fields import (
 # Initiative type, the Position's tasks and
 # qualifications, and the Step's implementation feasibility (the journey-
 # improvement sheet now lands on Step).
-NORA_PROFILE_VERSION = 19
+# v20: the Application's own profile (layer, development and sourcing, URL,
+# authentication, launch date, architecture pattern) moves out of "NORA
+# Alignment" into an "Application Profile" section, once, on the upgrade
+# (APP_PROFILE_MOVE_VERSION).
+NORA_PROFILE_VERSION = 20
 
 # [FORK] NORA exact-fidelity metamodel (noraPlanMeta.md Phase 3). When the NORA
 # profile is active the inventory / create-card picker shows ONLY the exact NORA
@@ -8332,6 +8336,82 @@ def _nora_governance_roles() -> list[dict]:
     ]
 
 
+# ---------------------------------------------------------------------------
+# v20: the Application's profile fields get their own section. They describe
+# the application itself, not its alignment to the reference model, and sat
+# between ARM codes and integration flags in "NORA Alignment".
+# ---------------------------------------------------------------------------
+
+APP_PROFILE_SECTION = "Application Profile"
+APP_PROFILE_SECTION_TRANSLATIONS = _tr(
+    "Anwendungsprofil",
+    "Profil de l'application",
+    "Perfil de la aplicación",
+    "Profilo dell'applicazione",
+    "Perfil da aplicação",
+    "应用概况",
+    "Профиль приложения",
+    "Applikationsprofil",
+    "ملف التطبيق",
+)
+APP_PROFILE_FIELD_KEYS = (
+    "appLayer",
+    "developmentType",
+    "sourceType",
+    "contractor",
+    "appUrl",
+    "authenticationMethod",
+    "launchDate",
+    "architecturePattern",
+)
+# The move runs only on an install whose stored profile is older than this,
+# so a field an admin later puts back in "NORA Alignment" stays there.
+APP_PROFILE_MOVE_VERSION = 20
+
+
+def plan_section_move(
+    schema: list[dict],
+    keys: tuple[str, ...],
+    from_section: str,
+    to_section: str,
+    to_translations: dict,
+) -> tuple[list[dict], list[str]]:
+    """Move ``keys`` out of ``from_section`` into ``to_section``.
+
+    Only fields still in ``from_section`` move: one an admin put elsewhere is
+    left where it is. The target section is created right before the source
+    one when missing; moved fields keep their order and are appended to an
+    existing target. Returns a new schema (the input is not changed) and the
+    keys moved, in order; no move returns the input schema unchanged.
+    """
+    source_idx = next((i for i, s in enumerate(schema) if s.get("section") == from_section), None)
+    if source_idx is None:
+        return schema, []
+    source = schema[source_idx]
+    wanted = set(keys)
+    moving = [f for f in source.get("fields") or [] if f.get("key") in wanted]
+    if not moving:
+        return schema, []
+    new_schema = [dict(s) for s in schema]
+    new_schema[source_idx]["fields"] = [
+        f for f in source.get("fields") or [] if f.get("key") not in wanted
+    ]
+    target_idx = next((i for i, s in enumerate(new_schema) if s.get("section") == to_section), None)
+    if target_idx is None:
+        new_schema.insert(
+            source_idx,
+            {
+                "section": to_section,
+                "translations": deepcopy(to_translations),
+                "fields": deepcopy(moving),
+            },
+        )
+    else:
+        target = new_schema[target_idx]
+        target["fields"] = list(target.get("fields") or []) + deepcopy(moving)
+    return new_schema, [f["key"] for f in moving]
+
+
 async def _get_or_create_settings_row(db: AsyncSession) -> AppSettings:
     result = await db.execute(select(AppSettings).where(AppSettings.id == "default"))
     row = result.scalar_one_or_none()
@@ -8370,6 +8450,13 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
     version). Commits the transaction and stamps the profile flag + version into
     the settings row.
     """
+    stored = (
+        await db.execute(select(AppSettings).where(AppSettings.id == "default"))
+    ).scalar_one_or_none()
+    prior_version = ((stored.general_settings if stored else None) or {}).get(
+        "noraProfileVersion"
+    ) or 0
+
     summary: dict = {
         "types_updated": [],
         "fields_added": 0,
@@ -8631,6 +8718,27 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
             card_type.fields_schema = schema
             if type_key not in summary["types_updated"]:
                 summary["types_updated"].append(type_key)
+
+    # ── Pass 4k (profile v20): the Application's profile fields leave "NORA
+    # Alignment" for their own section. Once per install, on the upgrade (or
+    # the first apply): a later admin arrangement is never undone.
+    if prior_version < APP_PROFILE_MOVE_VERSION:
+        app_ct = (
+            await db.execute(select(CardType).where(CardType.key == "Application"))
+        ).scalar_one_or_none()
+        if app_ct is not None:
+            schema, moved = plan_section_move(
+                list(app_ct.fields_schema or []),
+                APP_PROFILE_FIELD_KEYS,
+                NORA_SECTION,
+                APP_PROFILE_SECTION,
+                APP_PROFILE_SECTION_TRANSLATIONS,
+            )
+            if moved:
+                app_ct.fields_schema = schema
+                summary["fields_moved"] = [f"Application.{k}" for k in moved]
+                if "Application" not in summary["types_updated"]:
+                    summary["types_updated"].append("Application")
 
     # ── Pass 4b: Database subtype on ITComponent (WP4.1 — DRM database
     # portfolio). Idempotent; admin-added subtypes survive.

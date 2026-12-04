@@ -18,6 +18,8 @@ import {
   CardIdPill,
   FieldEditor,
   FieldValue,
+  groupedNumberHint,
+  CARD_DETAIL_INTERNAL_FIELD_KEYS,
   isEmptyAttrValue,
   isEnforcedRequiredField,
   missingRequiredFields,
@@ -661,5 +663,43 @@ describe("multiple_select chips follow the option order (#1292)", () => {
   it("FieldEditor's selected chips use the same order", () => {
     render(<FieldEditor field={tiers} value={["bronze", "silver"]} onChange={() => {}} />);
     expect(chipOrder(["Bronze", "Silver"])).toEqual(["Silver", "Bronze"]);
+  });
+});
+
+describe("groupedNumberHint", () => {
+  it("groups a number from 1,000 up, in the locale's style", () => {
+    expect(groupedNumberHint(1250000, "en")).toBe("1,250,000");
+    expect(groupedNumberHint(-1000, "en")).toBe("-1,000");
+    expect(groupedNumberHint(1234.5, "en")).toBe("1,234.5");
+    expect(groupedNumberHint(1250000, "de")).toBe("1.250.000");
+  });
+
+  it("is empty below 1,000 and for anything not a finite number", () => {
+    expect(groupedNumberHint(999, "en")).toBe("");
+    expect(groupedNumberHint(-999, "en")).toBe("");
+    expect(groupedNumberHint("5000", "en")).toBe("");
+    expect(groupedNumberHint(Number.NaN, "en")).toBe("");
+    expect(groupedNumberHint(Number.POSITIVE_INFINITY, "en")).toBe("");
+    expect(groupedNumberHint(undefined, "en")).toBe("");
+  });
+
+  it("reads back under a number and a cost editor, an error taking its place", () => {
+    const num: FieldDef = { key: "n", label: "Users", type: "number" };
+    const cost: FieldDef = { key: "c", label: "Budget", type: "cost" };
+    const { rerender } = render(<FieldEditor field={num} value={12500} onChange={() => {}} />);
+    expect(screen.getByText("12,500")).toBeInTheDocument();
+    rerender(<FieldEditor field={cost} value={2000000} onChange={() => {}} />);
+    expect(screen.getByText("2,000,000")).toBeInTheDocument();
+    rerender(<FieldEditor field={cost} value={2000000} error="Too much" onChange={() => {}} />);
+    expect(screen.getByText("Too much")).toBeInTheDocument();
+    expect(screen.queryByText("2,000,000")).not.toBeInTheDocument();
+    rerender(<FieldEditor field={num} value={12} onChange={() => {}} />);
+    expect(screen.queryByText("12")).not.toBeInTheDocument();
+  });
+});
+
+describe("CARD_DETAIL_INTERNAL_FIELD_KEYS", () => {
+  it("holds the hierarchy level", () => {
+    expect([...CARD_DETAIL_INTERNAL_FIELD_KEYS]).toEqual(["hierarchyLevel"]);
   });
 });

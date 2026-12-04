@@ -145,6 +145,19 @@ const MOCK_TYPES = [
     fields_schema: [],
     is_hidden: false,
   },
+  // The vendor field searches a visible provider type.
+  {
+    key: "Provider",
+    label: "Provider",
+    icon: "storefront",
+    color: "#ffa31f",
+    category: "Technology",
+    has_hierarchy: false,
+    translations: {},
+    subtypes: [],
+    fields_schema: [],
+    is_hidden: false,
+  },
   // Admin-added custom card type: key != label, empty translations map (issue #731)
   {
     key: "itAsset",
@@ -172,6 +185,8 @@ const MOCK_RELATION_TYPES = [
 ] as unknown as RelationType[];
 
 beforeEach(() => {
+  // A create remembers its type as recent; each test starts with none.
+  window.localStorage.removeItem("turboea.recentCardTypes");
   vi.clearAllMocks();
   vendorFieldRef.onProviderSelected = null;
   // Reset to the admin default; the per-type tests override it.
@@ -493,6 +508,8 @@ describe("CreateCardDialog", () => {
     await user.keyboard("{Escape}");
 
     await user.type(screen.getByRole("textbox", { name: /name/i }), "My App");
+    // The other required field: Create waits for every one of them.
+    await user.type(screen.getByRole("spinbutton", { name: /Total Annual Cost/i }), "100");
     await user.click(screen.getByRole("button", { name: /^create$/i }));
 
     // The value must reach onCreate as a string array of option keys —

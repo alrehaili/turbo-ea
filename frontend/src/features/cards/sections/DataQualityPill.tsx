@@ -225,6 +225,22 @@ export function DataQualityPill({
             }}
           />
         )}
+        {/* Says what the figure is: a bare "80%" beside the status chips
+            reads as anything from progress to a discount. */}
+        <Typography
+          component="span"
+          variant="caption"
+          data-testid="data-quality-label"
+          sx={{
+            position: "relative",
+            color: "text.secondary",
+            lineHeight: 1,
+            fontSize: "0.65rem",
+            mr: 0.5,
+          }}
+        >
+          {t("dataQuality.short")}
+        </Typography>
         <Typography
           // Remounted per loss, so the dim replays on the next one.
           key={loss && !reduced ? `dim-${playing.nonce}` : "figure"}

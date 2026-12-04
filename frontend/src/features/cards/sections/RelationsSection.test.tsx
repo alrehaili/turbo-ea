@@ -184,10 +184,14 @@ describe("RelationsSection add dialog", () => {
     vi.mocked(api.delete).mockReset();
   });
 
-  /** Open the section, then the add dialog from the group's + button. */
+  /**
+   * Open the section, then the add dialog: an empty group has no box (and no
+   * + of its own), so its type is picked from the section's Add menu.
+   */
   async function openAddDialog() {
     await openSection();
-    await userEvent.click(await screen.findByRole("button", { name: /Add Organization/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /Add Relation/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Organization/ }));
     return screen.findByRole("dialog");
   }
 
@@ -337,7 +341,15 @@ describe("RelationsSection with several relation types on one pair", () => {
     // `sort_order` is flat and knows nothing about pairs, so the metamodel can
     // hand back the two Organization types with an unrelated one between them.
     mm.relationTypes = [appToOrg, appToObj, appToOrgOwns];
-    mockApi([], []);
+    // Only a group holding relations is drawn, so each holds one.
+    mockApi(
+      [
+        relation("1", "Finance"),
+        relation("2", "Legal", "appToOrgOwns"),
+        relation("3", "Growth", "appToObj", "obj-1"),
+      ],
+      [],
+    );
 
     await openSection();
 
@@ -386,12 +398,17 @@ describe("RelationsSection with a card type the role may not view", () => {
       permissions: { "inventory.view": true, "inventory.edit": true },
       type_permissions: { Objective: { "inventory.view": false } },
     };
-    mockApi([], []);
+    mockApi([relation("1", "Finance")], []);
 
     await openSection();
 
     await waitFor(() => expect(screen.getByText("is used by")).toBeInTheDocument());
     expect(screen.queryByText("supports")).not.toBeInTheDocument();
+    // Nor does the Add menu offer it.
+    await userEvent.click(screen.getByRole("button", { name: /Add Relation/ }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual([
+      "Organization — is used by",
+    ]);
   });
 });
 
@@ -433,16 +450,11 @@ describe("RelationsSection with a self-referencing relation type", () => {
 
     await waitFor(() => expect(screen.getByText("Palfinger India Pvt. Ltd")).toBeInTheDocument());
     expect(screen.getByText("is site of")).toBeInTheDocument();
-    // The outgoing group is visible too (its side is visible) but holds no row —
-    // the row must not be listed under the forward verb.
+    // The outgoing side holds no row, so it has no group: the row must not be
+    // listed under the forward verb.
     const text = document.body.textContent ?? "";
     expect(text.indexOf("is site of")).toBeLessThan(text.indexOf("Palfinger India Pvt. Ltd"));
-    expect(text.indexOf("has site")).toBeGreaterThan(-1);
-    expect(text.indexOf("Palfinger India Pvt. Ltd")).toBeLessThan(
-      text.lastIndexOf("has site") === text.indexOf("has site")
-        ? Infinity
-        : text.lastIndexOf("has site"),
-    );
+    expect(text.indexOf("has site")).toBe(-1);
   });
 
   it("renders one group per side, adjacent, each with its own rows", async () => {
@@ -618,8 +630,10 @@ describe("RelationsSection mandatory sides exempted by subtype", () => {
     expect(screen.queryByText("Required")).not.toBeInTheDocument();
   });
 
-  it("still shows the group when the exempted side is visible", async () => {
+  it("offers the exempted, empty side from the Add menu rather than a group", async () => {
     renderFor("saas");
-    expect(await screen.findByRole("button", { name: /Add Organization/ })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: /Add Relation/ }));
+    expect(screen.getByRole("menuitem", { name: /Organization/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add Organization/ })).not.toBeInTheDocument();
   });
 });

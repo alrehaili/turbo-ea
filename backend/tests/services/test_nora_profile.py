@@ -109,14 +109,14 @@ class TestNoraProfileDefinitions:
 
     # ── Profile v2 (WP6.2) — Dec-2024 Meta Model / template alignment ──────
 
-    def test_profile_version_is_19(self):
+    def test_profile_version_is_20(self):
         from app.services.nora_profile import NORA_PROFILE_VERSION
 
         # v11: KPI metricKey (D-26); v12 GOV-03; v13 GOV-05 (D-41); v14 RSK-01 (D-42);
         # v15 GOV-01 (D-37); v16 seven architecture layers; v17 DGA alignment;
         # v18 B1 Beneficiary / Data Vault type lists; v19 B1 attributes of the
-        # template-less blocks.
-        assert NORA_PROFILE_VERSION == 19
+        # template-less blocks; v20 the Application Profile section.
+        assert NORA_PROFILE_VERSION == 20
 
     def test_b1_beneficiary_and_data_vault_subtypes_are_appended(self):
         from app.services.nora_profile import NORA_TYPE_FIELDS, NORA_V2_SUBTYPES
@@ -1542,3 +1542,148 @@ class TestDgaAlignmentApply:
         summary = await apply_nora_profile(db)
         assert legacy.is_active is True
         assert "maturity_dimensions_retired" not in summary
+
+
+# ---------------------------------------------------------------------------
+# Profile v20: the Application's profile fields get their own section
+# ---------------------------------------------------------------------------
+
+
+class TestPlanSectionMove:
+    """The pure planner, no database."""
+
+    def _schema(self):
+        return [
+            {"section": "General", "fields": [{"key": "vendor"}]},
+            {
+                "section": "NORA Alignment",
+                "fields": [{"key": "armCode"}, {"key": "appUrl"}, {"key": "appLayer"}],
+            },
+        ]
+
+    def test_moves_the_keys_into_a_new_section_before_the_source(self):
+        from app.services.nora_profile import plan_section_move
+
+        schema = self._schema()
+        new, moved = plan_section_move(
+            schema, ("appLayer", "appUrl"), "NORA Alignment", "Profile", {"ar": "x"}
+        )
+
+        assert moved == ["appUrl", "appLayer"]  # the source's order, not the keys'
+        assert [s["section"] for s in new] == ["General", "Profile", "NORA Alignment"]
+        assert new[1] == {
+            "section": "Profile",
+            "translations": {"ar": "x"},
+            "fields": [{"key": "appUrl"}, {"key": "appLayer"}],
+        }
+        assert new[2]["fields"] == [{"key": "armCode"}]
+        # The input is left as it was.
+        assert schema == self._schema()
+
+    def test_appends_to_an_existing_target_section(self):
+        from app.services.nora_profile import plan_section_move
+
+        schema = [{"section": "Profile", "fields": [{"key": "own"}]}, *self._schema()]
+        new, moved = plan_section_move(schema, ("appUrl",), "NORA Alignment", "Profile", {})
+
+        assert moved == ["appUrl"]
+        assert [s["section"] for s in new] == ["Profile", "General", "NORA Alignment"]
+        assert new[0]["fields"] == [{"key": "own"}, {"key": "appUrl"}]
+        assert "translations" not in new[0]
+
+    def test_leaves_a_field_an_admin_moved_elsewhere(self):
+        from app.services.nora_profile import plan_section_move
+
+        schema = [
+            {"section": "Mine", "fields": [{"key": "appUrl"}]},
+            {"section": "NORA Alignment", "fields": [{"key": "armCode"}]},
+        ]
+        new, moved = plan_section_move(schema, ("appUrl",), "NORA Alignment", "Profile", {})
+
+        assert moved == []
+        assert new is schema
+
+    def test_no_source_section_is_no_move(self):
+        from app.services.nora_profile import plan_section_move
+
+        schema = [{"section": "General", "fields": [{"key": "appUrl"}]}]
+        new, moved = plan_section_move(schema, ("appUrl",), "NORA Alignment", "Profile", {})
+
+        assert (new, moved) == (schema, [])
+
+    def test_section_translations_complete(self):
+        from app.services.nora_profile import APP_PROFILE_SECTION_TRANSLATIONS
+
+        for locale in SUPPORTED_LOCALES:
+            assert APP_PROFILE_SECTION_TRANSLATIONS.get(locale), f"missing {locale}"
+
+    def test_every_moved_key_is_an_application_nora_field(self):
+        from app.services.nora_profile import APP_PROFILE_FIELD_KEYS
+
+        app_keys = {f["key"] for f in NORA_TYPE_FIELDS["Application"]}
+        assert set(APP_PROFILE_FIELD_KEYS) <= app_keys
+
+
+class TestApplicationProfileSection:
+    """Profile v20 against the database."""
+
+    async def _app_schema(self, db):
+        from sqlalchemy import select
+
+        from app.models.card_type import CardType
+
+        ct = (await db.execute(select(CardType).where(CardType.key == "Application"))).scalar_one()
+        return {s["section"]: [f["key"] for f in s.get("fields", [])] for s in ct.fields_schema}
+
+    async def test_first_apply_puts_the_profile_fields_in_their_own_section(self, db):
+        from app.services.nora_profile import APP_PROFILE_FIELD_KEYS, APP_PROFILE_SECTION
+
+        await create_card_type(db, key="Application", fields_schema=[], built_in=True)
+
+        summary = await apply_nora_profile(db)
+
+        sections = await self._app_schema(db)
+        assert sections[APP_PROFILE_SECTION] == list(APP_PROFILE_FIELD_KEYS)
+        assert not set(APP_PROFILE_FIELD_KEYS) & set(sections[NORA_SECTION])
+        assert "armCode" in sections[NORA_SECTION]
+        assert summary["fields_moved"] == [f"Application.{k}" for k in APP_PROFILE_FIELD_KEYS]
+
+    async def test_upgrade_from_v19_moves_them(self, db):
+        from app.services.nora_profile import APP_PROFILE_SECTION
+
+        await _settings(db, {"frameworkProfile": "nora", "noraProfileVersion": 19})
+        await create_card_type(
+            db,
+            key="Application",
+            fields_schema=[
+                {
+                    "section": NORA_SECTION,
+                    "fields": [{"key": "armCode"}, {"key": "appUrl"}, {"key": "launchDate"}],
+                }
+            ],
+            built_in=True,
+        )
+
+        await apply_nora_profile(db)
+
+        sections = await self._app_schema(db)
+        assert sections[APP_PROFILE_SECTION][:2] == ["appUrl", "launchDate"]
+        assert "appUrl" not in sections[NORA_SECTION]
+
+    async def test_a_later_apply_keeps_an_admin_arrangement(self, db):
+        from app.services.nora_profile import APP_PROFILE_SECTION
+
+        await _settings(db, {"frameworkProfile": "nora", "noraProfileVersion": 20})
+        await create_card_type(
+            db,
+            key="Application",
+            fields_schema=[{"section": NORA_SECTION, "fields": [{"key": "appUrl"}]}],
+            built_in=True,
+        )
+
+        summary = await apply_nora_profile(db)
+
+        sections = await self._app_schema(db)
+        assert "appUrl" in sections[NORA_SECTION]
+        assert "appUrl" not in sections.get(APP_PROFILE_SECTION, [])
+        assert "fields_moved" not in summary

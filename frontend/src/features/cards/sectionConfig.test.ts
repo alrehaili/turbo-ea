@@ -102,20 +102,17 @@ describe("makeSectionConfigReader", () => {
   });
 
   describe("sectionDefaultExpanded", () => {
-    it("collapses Relations and expands everything else", () => {
-      expect(sectionDefaultExpanded("relations")).toBe(false);
-      for (const key of ["description", "eol", "lifecycle", "hierarchy", "successors", "tags", "custom:0"]) {
+    it("expands every section, Relations included", () => {
+      for (const key of ["relations", "description", "eol", "lifecycle", "hierarchy", "successors", "tags", "custom:0"]) {
         expect(sectionDefaultExpanded(key)).toBe(true);
       }
     });
   });
 
   describe("isSectionCollapsedByDefault", () => {
-    it("reports Relations as collapsed when unconfigured", () => {
-      // The bug: the Card Layout switch hardcoded "unconfigured = expanded", so
-      // it read OFF on a Relations section the card rendered collapsed.
-      expect(isSectionCollapsedByDefault(undefined, "relations")).toBe(true);
-      expect(isSectionCollapsedByDefault({}, "relations")).toBe(true);
+    it("reports an unconfigured section as expanded, Relations included", () => {
+      expect(isSectionCollapsedByDefault(undefined, "relations")).toBe(false);
+      expect(isSectionCollapsedByDefault({}, "relations")).toBe(false);
       expect(isSectionCollapsedByDefault(undefined, "description")).toBe(false);
     });
 
@@ -182,12 +179,12 @@ describe("buildSectionOrder", () => {
       "description",
       "eol",
       "lifecycle",
+      "relations",
       "custom:0",
       "custom:1",
       "hierarchy",
       "successors",
       "tags",
-      "relations",
     ]);
   });
 
@@ -196,8 +193,8 @@ describe("buildSectionOrder", () => {
       "description",
       "eol",
       "lifecycle",
-      "tags",
       "relations",
+      "tags",
     ]);
   });
 
@@ -206,8 +203,8 @@ describe("buildSectionOrder", () => {
       "description",
       "eol",
       "lifecycle",
-      "tags",
       "relations",
+      "tags",
     ]);
   });
 

@@ -196,7 +196,21 @@ const ITC = makeCardType({
   subtypes: [makeSubtype({ key: "saas", label: "SaaS" })],
 });
 const APP = makeCardType({ key: "Application", label: "Application" });
-const TYPES = [WIDGET, GIZMO, PLAIN, KIT, LOOSE, ITC, APP];
+
+// Widget with every field optional: the payload tests leave fields empty, which
+// a required field would refuse (Create stays off until they are filled). Its
+// fields sit behind "More details".
+const LAX = makeCardType({
+  ...WIDGET,
+  key: "Lax",
+  label: "Lax",
+  fields_schema: WIDGET.fields_schema.map((s) => ({
+    ...s,
+    fields: s.fields.map((f) => ({ ...f, required: false })),
+  })),
+});
+const PROVIDER = makeCardType({ key: "Provider", label: "Provider" });
+const TYPES = [WIDGET, GIZMO, PLAIN, KIT, LOOSE, ITC, APP, PROVIDER, LAX];
 
 // The two genuine Provider ↔ IT Component types come first: the lower sort
 // order carries the LATER key, so only a sort on sort_order picks it.
@@ -302,9 +316,16 @@ function formControl(label: RegExp, root: HTMLElement = document.body): HTMLElem
 function select(label: RegExp): HTMLElement {
   return within(formControl(label)).getByRole("combobox");
 }
-/** The value a Select holds, read from the input it keeps in sync. */
+/**
+ * The value a Select holds, read from the input it keeps in sync. The type
+ * picker is an Autocomplete showing the type's label: it reads back as the key.
+ */
 function selectValue(label: RegExp, root: HTMLElement = document.body): string {
-  return (formControl(label, root).querySelector("input.MuiSelect-nativeInput") as HTMLInputElement).value;
+  const control = formControl(label, root);
+  const native = control.querySelector("input.MuiSelect-nativeInput") as HTMLInputElement | null;
+  if (native) return native.value;
+  const shown = (control.querySelector("input") as HTMLInputElement).value;
+  return [...TYPES, PROVIDER].find((t) => t.label === shown)?.key ?? shown;
 }
 /** The text that sizes a Select's notched outline. */
 function notchText(label: RegExp): string {
@@ -312,6 +333,9 @@ function notchText(label: RegExp): string {
 }
 function helperTextOf(input: HTMLElement): HTMLElement {
   return document.getElementById(input.getAttribute("aria-describedby") ?? "") as HTMLElement;
+}
+async function openMoreDetails(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /More details/ }));
 }
 async function pickType(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
   await user.click(select(/^Type/));
@@ -334,6 +358,8 @@ function deferred<T>(): Deferred<T> {
 }
 
 beforeEach(() => {
+  // A create remembers its type as recent; each test starts with none.
+  window.localStorage.removeItem("turboea.recentCardTypes");
   hookState.reset();
   mockApi.reset();
   onClose.mockClear();
@@ -529,7 +555,8 @@ describe("CreateCardDialog — required fields", () => {
   });
 
   it("marks only coloured options with a dot, and leaves an emptied multi-select unset", async () => {
-    const { user } = renderDialog({ initialType: "Widget" });
+    const { user } = renderDialog({ initialType: "Lax" });
+    await openMoreDetails(user);
     expect(selectValue(/^Tier/)).toBe("");
 
     await user.click(select(/^Tier/));
@@ -553,7 +580,8 @@ describe("CreateCardDialog — required fields", () => {
   });
 
   it("stores an autofilled multi-select value as a one-element list", async () => {
-    const { user } = renderDialog({ initialType: "Widget" });
+    const { user } = renderDialog({ initialType: "Lax" });
+    await openMoreDetails(user);
     const native = formControl(/^Zones/).querySelector("input.MuiSelect-nativeInput") as HTMLInputElement;
     fireEvent.change(native, { target: { value: "eu" } });
     fireEvent.change(nameBox(), { target: { value: "Autofilled" } });
@@ -590,6 +618,9 @@ describe("CreateCardDialog — what a type switch resets", () => {
     expect(screen.getByTestId("parent-picker")).toHaveAttribute("data-value", "");
 
     fireEvent.change(nameBox(), { target: { value: "Thing" } });
+    // Gizmo's notes are required: Create waits for them.
+    expect(createButton()).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: /^Notes/ }), { target: { value: "N" } });
     await user.click(createButton());
     await waitFor(() => expect(onCreate).toHaveBeenCalled());
     expect(onCreate.mock.calls[0][0]).toEqual({
@@ -598,7 +629,7 @@ describe("CreateCardDialog — what a type switch resets", () => {
       name: "Thing",
       description: undefined,
       parent_id: undefined,
-      attributes: undefined,
+      attributes: { notes: "N" },
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mockApi.callsOf("post", /\/tags$/)).toHaveLength(0);
@@ -633,7 +664,9 @@ describe("CreateCardDialog — closing and reopening", () => {
       suggestions: { description: { value: "Generated.", confidence: 0.9 } },
       sources: [],
     });
-    const preset = { initialType: "Widget", initialSubtype: "pro", initialAttributes: { notes: "Preset" } };
+    // Every required field preset, so the form can be submitted as it opens.
+    const full = { notes: "Preset", tier: "gold", golive: "2027-01-01", done: 50, zones: ["eu"] };
+    const preset = { initialType: "Widget", initialSubtype: "pro", initialAttributes: full };
     const { user, update } = renderDialog(preset);
 
     await user.click(select(/^Subtype/));
@@ -685,7 +718,7 @@ describe("CreateCardDialog — closing and reopening", () => {
       name: "Again",
       description: undefined,
       parent_id: undefined,
-      attributes: { notes: "Preset" },
+      attributes: full,
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mockApi.callsOf("post", /\/tags$/)).toHaveLength(0);
@@ -831,7 +864,7 @@ describe("CreateCardDialog — submitting", () => {
   });
 
   it("sends the picked parent", async () => {
-    const { user } = renderDialog({ initialType: "Gizmo" });
+    const { user } = renderDialog({ initialType: "Gizmo", initialAttributes: { notes: "N" } });
     await user.click(screen.getByText("pick-parent"));
     fireEvent.change(nameBox(), { target: { value: "Child" } });
     await user.click(createButton());
@@ -859,15 +892,35 @@ describe("CreateCardDialog — submitting", () => {
     });
   });
 
-  it("still creates and closes when no relation type connects the Provider", async () => {
+  it("offers no vendor field when no relation type connects a provider type", async () => {
+    // The create flow keeps no vendor text, only the relation: nothing to link
+    // means nothing to pick.
     withMetamodel(TYPES, []);
-    const { user } = renderDialog({ initialType: "Application" });
-    await user.click(screen.getByText("pick-provider"));
+    renderDialog({ initialType: "Application" });
+    expect(screen.queryByTestId("vendor")).not.toBeInTheDocument();
     fireEvent.change(nameBox(), { target: { value: "Portal" } });
+    expect(createButton()).toBeEnabled();
+  });
+
+  it("links a ServiceProvider where the generic Provider type is hidden (NORA)", async () => {
+    const SP = makeCardType({ key: "ServiceProvider", label: "Service Provider" });
+    withMetamodel(
+      [ITC, { ...PROVIDER, is_hidden: true }, SP],
+      [
+        makeRelationType({ key: "relProviderToITC", source_type_key: "Provider", target_type_key: "ITComponent" }),
+        makeRelationType({ key: "relITCProvidedBy", source_type_key: "ITComponent", target_type_key: "ServiceProvider" }),
+      ],
+    );
+    const { user } = renderDialog({ initialType: "ITComponent" });
+    await user.click(screen.getByText("pick-provider"));
+    fireEvent.change(nameBox(), { target: { value: "Server" } });
     await user.click(createButton());
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(mockApi.callsOf("post", "/relations")).toHaveLength(0);
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/cards/new-id"));
+    await waitFor(() => expect(mockApi.callsOf("post", "/relations")).toHaveLength(1));
+    expect(mockApi.callsOf("post", "/relations")[0].body).toEqual({
+      type: "relITCProvidedBy",
+      source_id: "new-id",
+      target_id: "prov-1",
+    });
   });
 
   it("disables Create while saving, clears the last error, and recovers after each failure", async () => {
@@ -1022,7 +1075,7 @@ describe("CreateCardDialog — AI suggestions", () => {
       suggestions: { shared: { value: true, confidence: 0.8 } },
       sources: [],
     });
-    const { user } = renderDialog({ initialType: "Widget" });
+    const { user } = renderDialog({ initialType: "Lax" });
     fireEvent.change(descriptionBox(), { target: { value: "Keep me" } });
     fireEvent.change(nameBox(), { target: { value: "Gadget" } });
     await user.click(suggestButton()!);

@@ -151,6 +151,16 @@ export function useFieldHelp(): (field: FieldDef) => string {
   );
 }
 
+// ── Internal fields ─────────────────────────────────────────────
+/**
+ * Fields the platform maintains for its own use and card detail does not show:
+ * `hierarchyLevel` is the card's depth, kept for calculations, reports and the
+ * inventory — the Hierarchy section already shows where the card sits. They
+ * stay in the metamodel (and everywhere else); only the attribute sections skip
+ * them.
+ */
+export const CARD_DETAIL_INTERNAL_FIELD_KEYS: ReadonlySet<string> = new Set(["hierarchyLevel"]);
+
 // ── Mandatory (required) fields ─────────────────────────────────
 // Shared semantics with the backend (_is_empty_attr / the data-quality gate):
 // empty means null / "" / []; boolean fields are exempt (unset is one of a
@@ -518,6 +528,17 @@ function RmCodeFieldEditor({
 }
 
 // ── Field editor (inline) ───────────────────────────────────────
+/**
+ * The number as it reads with grouping (e.g. "1,250,000"), shown under a number
+ * or cost input while editing — a browser number input shows the bare digits,
+ * which are hard to read at a glance. Empty below 1,000, where grouping adds
+ * nothing, and for anything that is not a finite number.
+ */
+export function groupedNumberHint(value: unknown, locale?: string): string {
+  if (typeof value !== "number" || !Number.isFinite(value) || Math.abs(value) < 1000) return "";
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 20 }).format(value);
+}
+
 export function FieldEditor({
   field,
   value,
@@ -533,10 +554,12 @@ export function FieldEditor({
   error?: string;
   canViewCosts?: boolean;
 }) {
-  const { t } = useTranslation(["cards", "common"]);
+  const { t, i18n } = useTranslation(["cards", "common"]);
   const fieldLabel = useFieldLabel();
   const optLabel = useOptionLabel();
   const help = useFieldHelp()(field);
+  // An error wins the helper line; else a number reads back grouped.
+  const numberHelper = error || groupedNumberHint(value, i18n.language) || undefined;
   // Edit mode puts the help icon inside the control's floating label; `notch`
   // is the label copy in the border's <legend>, which gets a spacer instead
   // (see `labelWithHelp`).
@@ -705,7 +728,7 @@ export function FieldEditor({
           type="number"
           required={isRequired}
           error={!!error}
-          helperText={error}
+          helperText={numberHelper}
           value={numVal}
           onChange={(e) =>
             onChange(e.target.value ? Number(e.target.value) : undefined)
@@ -728,7 +751,7 @@ export function FieldEditor({
           type="number"
           required={isRequired}
           error={!!error}
-          helperText={error}
+          helperText={numberHelper}
           value={numVal}
           onChange={(e) =>
             onChange(e.target.value ? Number(e.target.value) : undefined)

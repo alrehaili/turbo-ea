@@ -21,6 +21,7 @@ import {
   isEmptyAttrValue,
   isEnforcedRequiredField,
   useFieldHelp,
+  CARD_DETAIL_INTERNAL_FIELD_KEYS,
 } from "@/features/cards/sections/cardDetailUtils";
 import HelpTip from "@/components/HelpTip";
 import Tooltip from "@mui/material/Tooltip";
@@ -35,7 +36,10 @@ import {
   type SectionEditRequest,
 } from "@/features/cards/dataQualityJump";
 import { ApiError } from "@/api/client";
+import { useMetamodel } from "@/hooks/useMetamodel";
+import { resolveProviderLink } from "@/lib/providerType";
 import type { Card, FieldDef, SectionDef } from "@/types";
+import { applyAttributeDraft, type AttributeDraft } from "@/lib/attributeDraft";
 
 // ── Section: Type-specific attributes ───────────────────────────
 const VENDOR_ELIGIBLE_TYPES = ["ITComponent", "Application"];
@@ -58,6 +62,9 @@ function AttributeSection({
   onDirtyChange,
   expandOn,
   editOn,
+  editAllOn,
+  editAllOff,
+  onDraftChange,
 }: {
   section: SectionDef & { defaultExpanded?: boolean; columns?: 1 | 2 };
   card: Card;
@@ -73,12 +80,22 @@ function AttributeSection({
   expandOn?: number;
   /** A data-quality jump: open in edit mode, focused on its field. */
   editOn?: SectionEditRequest;
+  /** "Edit all": a new value opens this section for editing. */
+  editAllOn?: number;
+  /** "Edit all" ended (saved or cancelled): a new value closes the editor. */
+  editAllOff?: number;
+  /**
+   * While editing, the section's own fields as drafted and whether they pass
+   * validation; `null` when it is not editing. "Save all" reads these.
+   */
+  onDraftChange?: (draft: AttributeDraft | null) => void;
 }) {
   const { t } = useTranslation(["cards", "common", "validation"]);
   const { fmt, symbol } = useCurrency();
   const rl = useResolveLabel();
   const fieldLabel = useFieldLabel();
   const fieldHelp = useFieldHelp();
+  const { types, relationTypes } = useMetamodel();
   const [editing, setEditing] = useState(false);
   const [attrs, setAttrs] = useState<Record<string, unknown>>(
     card.attributes || {}
@@ -102,10 +119,11 @@ function AttributeSection({
     return () => onDirtyChange?.(false);
   }, [dirty, onDirtyChange]);
 
-  // Filter out hidden fields for the active subtype
-  const visibleFields = hiddenFieldKeys?.size
-    ? section.fields.filter((f) => !hiddenFieldKeys.has(f.key))
-    : section.fields;
+  // Filter out hidden fields for the active subtype, and the platform's own
+  // bookkeeping fields (hierarchyLevel), which card detail never shows.
+  const visibleFields = section.fields.filter(
+    (f) => !hiddenFieldKeys?.has(f.key) && !CARD_DETAIL_INTERNAL_FIELD_KEYS.has(f.key),
+  );
 
   // Per-section badge filter (client-side only; not persisted). Distinct badges
   // among the visible fields drive a compact [All] + badge toggle row; picking a
@@ -201,6 +219,20 @@ function AttributeSection({
     if (armed.swapped && armed.cardChanged) scrollRestoreRef.current = null;
   }, [card, editing]);
 
+  // This section's own fields from the draft, laid over the card's current
+  // attributes: a save never writes back another section's fields as they
+  // stood when this one opened for editing.
+  const sectionKeys = section.fields.map((f) => f.key);
+  const ownDraft = (): Pick<AttributeDraft, "values" | "cleared"> => {
+    const values: Record<string, unknown> = {};
+    const cleared: string[] = [];
+    for (const k of sectionKeys) {
+      if (attrs[k] === undefined) cleared.push(k);
+      else values[k] = attrs[k];
+    }
+    return { values, cleared };
+  };
+
   const save = async () => {
     if (hasValidationErrors) return;
     setSaveError(null);
@@ -208,7 +240,7 @@ function AttributeSection({
     // whose re-render may commit before our continuation resumes.
     scrollRestoreRef.current = { card, swapped: false, cardChanged: false };
     try {
-      await onSave({ attributes: attrs });
+      await onSave({ attributes: applyAttributeDraft(card.attributes || {}, ownDraft()) });
       setEditing(false);
     } catch (err) {
       scrollRestoreRef.current = null;
@@ -221,8 +253,11 @@ function AttributeSection({
     setAttrs((prev) => ({ ...prev, [key]: value }));
   };
 
+  // The vendor picker searches a provider type; with no visible provider type
+  // (Provider hidden and no ServiceProvider) it is a plain text field.
+  const hasProviderLink = !!resolveProviderLink(types, relationTypes, card.type);
   const isVendorField = (field: FieldDef) =>
-    field.key === "vendor" && VENDOR_ELIGIBLE_TYPES.includes(card.type);
+    field.key === "vendor" && VENDOR_ELIGIBLE_TYPES.includes(card.type) && hasProviderLink;
 
   // Count filled fields in this section
   const filled = visibleFields.filter((f) => {
@@ -230,10 +265,21 @@ function AttributeSection({
     return v != null && v !== "" && v !== false;
   }).length;
 
+  // Required fields among the visible ones that are still empty.
+  const requiredEmpty = visibleFields.filter(
+    (f) =>
+      isEnforcedRequiredField(f) &&
+      !calculatedFieldKeys.includes(f.key) &&
+      isEmptyAttrValue((card.attributes || {})[f.key]),
+  ).length;
+
   const is2Col = section.columns === 2;
 
   // Build ordered column items: each item is either a group or a standalone field
-  type ColumnItem = { kind: "field"; field: FieldDef } | { kind: "group"; name: string; fields: FieldDef[] };
+  type ColumnItem =
+    | { kind: "field"; field: FieldDef }
+    | { kind: "group"; name: string; fields: FieldDef[] }
+    | { kind: "run"; fields: FieldDef[] };
 
   const buildColumnItems = (colNum: 0 | 1): ColumnItem[] => {
     const items: ColumnItem[] = [];
@@ -271,6 +317,31 @@ function AttributeSection({
     setEditing(true);
     setFocusKey(request.fieldKey ?? null);
   });
+  // "Edit all": open with every field shown; close (dropping the draft) when
+  // the page ends it. A value of 0 or undefined is "never asked".
+  useEffect(() => {
+    if (!editAllOn || editAllOn === editAllOff || !canEdit) return;
+    setBadgeFilter(null);
+    setEditing(true);
+    setExpanded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editAllOn]);
+  useEffect(() => {
+    if (!editAllOff) return;
+    setEditing(false);
+    setSaveError(null);
+  }, [editAllOff]);
+  const draftJson = editing ? JSON.stringify(ownDraft()) : null;
+  useEffect(() => {
+    if (!onDraftChange) return;
+    onDraftChange(
+      draftJson === null ? null : { ...JSON.parse(draftJson), valid: !hasValidationErrors },
+    );
+  }, [draftJson, hasValidationErrors, onDraftChange]);
+  useEffect(() => () => onDraftChange?.(null), [onDraftChange]);
+  // Inside "Edit all" the page's toolbar saves; the section's own buttons go.
+  const inEditAll = !!editAllOn && editAllOn !== editAllOff;
+
   useLayoutEffect(() => {
     if (!editing || focusKey === null) return;
     focusFieldControl(rootRef.current, focusKey);
@@ -278,8 +349,21 @@ function AttributeSection({
   }, [editing, focusKey]);
 
   // Read-only field grid
+  // A one-column section uses the width a wide screen gives it: two
+  // label/value pairs per row from 900px of section width.
   const renderReadGrid = (fields: FieldDef[]) => (
-    <Box sx={{ display: "grid", gridTemplateColumns: "1fr", rowGap: 1, columnGap: 2, "@container (min-width: 480px)": { gridTemplateColumns: "180px 1fr", alignItems: "center" } }}>
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "1fr",
+        rowGap: 1,
+        columnGap: 2,
+        "@container (min-width: 480px)": { gridTemplateColumns: "180px 1fr", alignItems: "center" },
+        ...(!is2Col && fields.length > 1
+          ? { "@container (min-width: 900px)": { gridTemplateColumns: "180px 1fr 180px 1fr" } }
+          : {}),
+      }}
+    >
       {fields.map((field) => (
         <Box key={field.key} sx={{ display: "contents" }}>
           <Typography variant="body2" color="text.secondary">
@@ -321,8 +405,19 @@ function AttributeSection({
   );
 
   // Edit field list
+  // Two editors per row on a wide one-column section, like the read view.
   const renderEditFields = (fields: FieldDef[]) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "minmax(0, 1fr)",
+        gap: 2.5,
+        alignItems: "start",
+        ...(!is2Col && fields.length > 1
+          ? { "@container (min-width: 900px)": { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } }
+          : {}),
+      }}
+    >
       {fields.map((field) =>
         field.readonly || calculatedFieldKeys.includes(field.key) ? (
           <Box key={field.key} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -367,10 +462,27 @@ function AttributeSection({
     </Box>
   );
 
-  // Render a list of column items (groups + standalone fields)
-  const renderColumnItems = (items: ColumnItem[], isEdit: boolean) => (
+  // Render a list of column items (groups + standalone fields). Consecutive
+  // standalone fields share one grid, so a wide section can pair them up.
+  const renderColumnItems = (items: ColumnItem[], isEdit: boolean) => {
+    const runs: ColumnItem[] = [];
+    for (const item of items) {
+      const last = runs[runs.length - 1];
+      if (item.kind === "field" && last?.kind === "run") last.fields.push(item.field);
+      else runs.push(item.kind === "field" ? { kind: "run", fields: [item.field] } : item);
+    }
+    return renderRuns(runs, isEdit);
+  };
+  const renderRuns = (items: ColumnItem[], isEdit: boolean) => (
     <>
       {items.map((item, i) => {
+        if (item.kind === "run") {
+          return (
+            <Box key={`run-${item.fields[0].key}`} sx={{ mb: isEdit ? 2.5 : 0.5 }}>
+              {isEdit ? renderEditFields(item.fields) : renderReadGrid(item.fields)}
+            </Box>
+          );
+        }
         if (item.kind === "group") {
           return (
             <Box key={`group-${item.name}`} sx={{ mb: 1.5 }}>
@@ -459,7 +571,7 @@ function AttributeSection({
           <Typography fontWeight={600}>{rl(section.section, section.translations)}</Typography>
           <Chip
             size="small"
-            label={`${filled}/${section.fields.length}`}
+            label={`${filled}/${visibleFields.length}`}
             sx={{ ml: 1, height: 20, fontSize: "0.7rem" }}
           />
         </Box>
@@ -484,6 +596,7 @@ function AttributeSection({
                 {saveError}
               </Alert>
             )}
+            {!inEditAll && (
             <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
               <Button
                 size="small"
@@ -499,6 +612,35 @@ function AttributeSection({
                 {t("common:actions.save")}
               </Button>
             </Box>
+            )}
+          </Box>
+        ) : filled === 0 && visibleFields.length > 0 ? (
+          // Nothing filled in yet: one line instead of a column of dashes.
+          <Box
+            data-testid="empty-section"
+            sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              {t("attributes.emptySection", { count: visibleFields.length })}
+            </Typography>
+            {requiredEmpty > 0 && (
+              <Chip
+                size="small"
+                color="warning"
+                variant="outlined"
+                label={t("attributes.emptySectionRequired", { count: requiredEmpty })}
+                sx={{ height: 20, fontSize: "0.65rem" }}
+              />
+            )}
+            {canEdit && (
+              <Button
+                size="small"
+                startIcon={<MaterialSymbol icon="edit" size={16} />}
+                onClick={() => setEditing(true)}
+              >
+                {t("attributes.fillIn")}
+              </Button>
+            )}
           </Box>
         ) : (
           <Box sx={{ containerType: "inline-size" }}>

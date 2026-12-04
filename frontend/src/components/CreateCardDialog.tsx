@@ -24,6 +24,8 @@ import Chip from "@mui/material/Chip";
 import LinearProgress from "@mui/material/LinearProgress";
 import Tooltip from "@mui/material/Tooltip";
 import Link from "@mui/material/Link";
+import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
+import Collapse from "@mui/material/Collapse";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import AiSuggestPanel, { type AiApplyPayload } from "@/components/AiSuggestPanel";
 import { EolLinkDialog } from "@/components/EolLinkSection";
@@ -38,6 +40,7 @@ import {
   useFieldLabel,
   useOptionLabel,
   useSubtypeLabel,
+  useResolveLabel,
 } from "@/hooks/useResolveLabel";
 import { useAiStatus, aiSuggestEnabledFor } from "@/hooks/useAiStatus";
 import { useAbortableEffect, useLatestRequest } from "@/hooks/useLatestRequest";
@@ -45,7 +48,14 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { api, ApiError } from "@/api/client";
 import { readableTextColor } from "@/lib/color";
 import { typeKeyTracksEol } from "@/lib/eol";
+import { resolveProviderLink } from "@/lib/providerType";
+import { readRecentCardTypes, rememberRecentCardType } from "@/lib/recentCardTypes";
+import { groupCardTypesByCategory } from "@/lib/cardTypeOrder";
+import { useCardTypeCategories } from "@/hooks/useCardTypeCategories";
+import { useCardSearch } from "@/hooks/useCardSearch";
+import { missingRequiredFields } from "@/features/cards/sections/cardDetailUtils";
 import type {
+  CardType,
   FieldDef,
   EolProductMatch,
   AiSuggestResponse,
@@ -56,6 +66,17 @@ import { useTheme, alpha } from "@mui/material/styles";
 import { STATUS_COLORS } from "@/theme/tokens";
 
 const VENDOR_ELIGIBLE_TYPES = ["Application", "ITComponent"];
+
+/** One row of the type picker: a type under its layer, or under "Recent". */
+interface TypeOption {
+  /** Unique per row: a recent type is listed twice. */
+  id: string;
+  type: CardType;
+  group: string;
+}
+
+/** How many similar existing cards the Name hint lists. */
+const SIMILAR_CARDS_LIMIT = 5;
 
 interface Props {
   open: boolean;
@@ -90,13 +111,15 @@ export default function CreateCardDialog({
 }: Props) {
   const theme = useTheme();
   const navigate = useNavigate();
-  const { t } = useTranslation(["cards", "common"]);
+  const { t, i18n } = useTranslation(["cards", "common"]);
+  const { categories } = useCardTypeCategories();
   const { types, relationTypes } = useMetamodel();
   const { user } = useAuthContext();
   const typeLabel = useTypeLabel();
   const fieldLabel = useFieldLabel();
   const optLabel = useOptionLabel();
   const stLabel = useSubtypeLabel();
+  const rl = useResolveLabel();
 
   // A card type may deny this role `inventory.create` (discussion #1068), so
   // the picker offers only the types the user may actually create.
@@ -106,6 +129,33 @@ export default function CreateCardDialog({
         (ct) => !ct.is_hidden && hasTypePermission(user, "inventory.create", ct.key)
       ),
     [types, user]
+  );
+
+  // Recently used types first, then every creatable type under its layer.
+  // Read once per mount: the list must not reshuffle while the user picks.
+  const [recentTypeKeys, setRecentTypeKeys] = useState<string[]>(() => readRecentCardTypes());
+  const typeOptions = useMemo<TypeOption[]>(() => {
+    const recentGroup = t("create.recentTypes");
+    const options: TypeOption[] = [];
+    for (const key of recentTypeKeys) {
+      const ct = creatableTypes.find((c) => c.key === key);
+      if (ct) options.push({ id: `recent:${ct.key}`, type: ct, group: recentGroup });
+    }
+    for (const group of groupCardTypesByCategory(creatableTypes, {
+      locale: i18n.language,
+      categories,
+    })) {
+      const label = group.label ?? t("create.otherTypes");
+      for (const ct of group.types) options.push({ id: ct.key, type: ct, group: label });
+    }
+    return options;
+  }, [creatableTypes, recentTypeKeys, categories, i18n.language, t]);
+  const filterTypeOptions = useMemo(
+    () =>
+      createFilterOptions<TypeOption>({
+        stringify: (o) => `${typeLabel(o.type)} ${o.type.key} ${o.group}`,
+      }),
+    [typeLabel],
   );
 
   const [selectedType, setSelectedType] = useState(initialType || "");
@@ -198,6 +248,17 @@ export default function CreateCardDialog({
     });
   }, [nameConflict, types, typeLabel, t]);
 
+  // The provider type behind the vendor field (Provider, or ServiceProvider
+  // where NORA hides the generic one) — none means no vendor field at all.
+  const providerLink = useMemo(
+    () => resolveProviderLink(types, relationTypes, selectedType),
+    [types, relationTypes, selectedType],
+  );
+  // The create flow stores no vendor text, only the relation: without a
+  // relation type there is nothing for the field to do.
+  const showVendorField =
+    VENDOR_ELIGIBLE_TYPES.includes(selectedType) && !!providerLink?.relationType;
+
   const hasSubtypes = !!(typeConfig?.subtypes && typeConfig.subtypes.length > 0);
   const hasHierarchy = !!typeConfig?.has_hierarchy;
   const isEolEligible = typeKeyTracksEol(selectedType, typeConfig ? [typeConfig] : []);
@@ -222,6 +283,45 @@ export default function CreateCardDialog({
     }
     return fields;
   }, [typeConfig, hiddenFieldKeys]);
+
+  // Required fields still empty: Create stays disabled until they are filled
+  // (the same rule — and exemptions — as saving the card's sections).
+  const missingRequired = useMemo(
+    () => missingRequiredFields(typeConfig, subtype, attributes),
+    [typeConfig, subtype, attributes],
+  );
+
+  // The type's other editable fields, offered behind "More details" so a card
+  // can be created complete in one go. Calculated (readonly) fields, the
+  // vendor text (VendorField owns it) and the subtype's hidden fields are not.
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const optionalSections = useMemo(() => {
+    if (!typeConfig) return [];
+    return typeConfig.fields_schema
+      .map((section) => ({
+        section,
+        fields: section.fields.filter(
+          (f) =>
+            !f.required && !f.readonly && f.key !== "vendor" && !hiddenFieldKeys.has(f.key),
+        ),
+      }))
+      .filter((s) => s.fields.length > 0);
+  }, [typeConfig, hiddenFieldKeys]);
+
+  // Existing cards of the selected type with a similar name: the hint under
+  // Name, so a duplicate is caught before it is made (not only on an exact
+  // sibling clash, which the server refuses with a 409).
+  const [similarName] = useDebouncedValue(name.trim(), 400);
+  const similarSearchOn = open && !!selectedType && similarName.length >= 3;
+  const { items: similarItems } = useCardSearch({
+    types: selectedType ? [selectedType] : [],
+    search: similarName,
+    enabled: similarSearchOn,
+    pageSize: SIMILAR_CARDS_LIMIT,
+  });
+  const similarCards = similarSearchOn
+    ? similarItems.filter((c) => c.type === selectedType).slice(0, SIMILAR_CARDS_LIMIT)
+    : [];
 
   // Fetch tag groups when the dialog opens. A failed reload keeps the groups
   // already held and says so, rather than silently dropping the picker.
@@ -301,6 +401,8 @@ export default function CreateCardDialog({
       setAiError("");
       setTagIds([]);
       setPendingProvider(null);
+      setShowMoreDetails(false);
+      setRecentTypeKeys(readRecentCardTypes());
     }
   }
 
@@ -406,7 +508,7 @@ export default function CreateCardDialog({
   };
 
   const handleSubmit = async () => {
-    if (!selectedType || !name.trim()) return;
+    if (!selectedType || !name.trim() || missingRequired.length > 0) return;
     setLoading(true);
     setError("");
     setNameConflict(null);
@@ -438,22 +540,10 @@ export default function CreateCardDialog({
         }
       }
       if (pendingProvider) {
-        // Several relation types may connect Provider to this card type; pick
-        // the same one VendorField shows — lowest sort_order, then key.
-        const relType = relationTypes
-          .filter(
-            (r) =>
-              (r.source_type_key === "Provider" &&
-                r.target_type_key === selectedType) ||
-              (r.target_type_key === "Provider" &&
-                r.source_type_key === selectedType),
-          )
-          .sort(
-            (a, b) =>
-              (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.key.localeCompare(b.key),
-          )[0];
+        // The same provider type and relation type VendorField used.
+        const relType = providerLink?.relationType ?? null;
         if (relType) {
-          const providerIsSource = relType.source_type_key === "Provider";
+          const providerIsSource = providerLink!.providerIsSource;
           try {
             await api.post("/relations", {
               type: relType.key,
@@ -466,6 +556,7 @@ export default function CreateCardDialog({
           }
         }
       }
+      rememberRecentCardType(selectedType);
       onClose();
       navigate(`/cards/${newId}`);
     } catch (err: unknown) {
@@ -725,34 +816,127 @@ export default function CreateCardDialog({
           </Alert>
         )}
 
-        {/* Type selector */}
-        <FormControl fullWidth sx={{ mb: 2 }}>
-          <InputLabel id={typeLabelId}>{t("common:labels.type")}</InputLabel>
-          <Select
-            labelId={typeLabelId}
-            value={selectedType}
-            label={t("common:labels.type")}
-            onChange={(e) => setSelectedType(e.target.value)}
-          >
-            {creatableTypes.map((t) => (
-              <MenuItem key={t.key} value={t.key}>
+        {/* Type selector — searchable, recent types first, then by layer */}
+        <Autocomplete
+          options={typeOptions}
+          groupBy={(o) => o.group}
+          value={typeOptions.find((o) => o.id === selectedType) ?? null}
+          onChange={(_e, o) => setSelectedType(o?.type.key ?? "")}
+          isOptionEqualToValue={(o, v) => o.id === v.id}
+          getOptionLabel={(o) => typeLabel(o.type)}
+          filterOptions={(opts, state) =>
+            // Typing searches every layer: the recent copies would list twice.
+            filterTypeOptions(
+              state.inputValue.trim() ? opts.filter((o) => !o.id.startsWith("recent:")) : opts,
+              state,
+            )
+          }
+          autoHighlight
+          disableClearable={!!selectedType}
+          noOptionsText={t("create.noTypeMatch")}
+          renderOption={(props, o) => {
+            const { key: _key, ...rest } = props;
+            return (
+              <li key={o.id} {...rest}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                   <Box
                     sx={{
                       width: 10,
                       height: 10,
                       borderRadius: "50%",
-                      bgcolor: t.color,
+                      bgcolor: o.type.color,
                       flexShrink: 0,
                     }}
                   />
-                  <MaterialSymbol icon={t.icon} size={20} color={t.color} />
-                  {typeLabel(t)}
+                  <MaterialSymbol icon={o.type.icon} size={20} color={o.type.color} />
+                  {typeLabel(o.type)}
                 </Box>
-              </MenuItem>
+              </li>
+            );
+          }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label={t("common:labels.type")}
+              placeholder={t("create.typeSearch")}
+              InputProps={{
+                ...params.InputProps,
+                startAdornment: typeConfig ? (
+                  <MaterialSymbol icon={typeConfig.icon} size={20} color={typeConfig.color} />
+                ) : undefined,
+              }}
+            />
+          )}
+          sx={{ mb: 2 }}
+        />
+
+        {/* Name */}
+        <TextField
+          fullWidth
+          label={t("common:labels.name")}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (nameConflict) setNameConflict(null);
+          }}
+          required
+          error={!!nameConflict}
+          helperText={
+            nameConflict ? (
+              // helperText renders inside a <p>, so only inline elements
+              // are valid here — MUI Link renders an <a>, which is fine.
+              <>
+                {conflictMessage}{" "}
+                {nameConflict.existingCardId && (
+                  <Link
+                    href={`/cards/${nameConflict.existingCardId}`}
+                    onClick={(e) => {
+                      // Let modified clicks open a new tab via the href.
+                      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                      e.preventDefault();
+                      onClose();
+                      navigate(`/cards/${nameConflict.existingCardId}`);
+                    }}
+                  >
+                    {t("create.duplicate.view")}
+                  </Link>
+                )}
+              </>
+            ) : undefined
+          }
+          sx={{ mb: similarCards.length > 0 ? 1 : 2 }}
+        />
+
+        {/* Similar existing cards — a duplicate caught before it is made */}
+        {similarCards.length > 0 && !nameConflict && (
+          <Box
+            sx={{ mb: 2, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 0.5 }}
+            data-testid="similar-cards"
+          >
+            <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+              {t("create.similarCards")}
+            </Typography>
+            {similarCards.map((c) => (
+              <Chip
+                key={c.id}
+                size="small"
+                variant="outlined"
+                label={c.name}
+                component="a"
+                href={`/cards/${c.id}`}
+                clickable
+                onClick={(e: React.MouseEvent) => {
+                  // Let modified clicks open a new tab via the href.
+                  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                  e.preventDefault();
+                  onClose();
+                  navigate(`/cards/${c.id}`);
+                }}
+              />
             ))}
-          </Select>
-        </FormControl>
+          </Box>
+        )}
+
 
         {/* Subtype selector */}
         {hasSubtypes && (
@@ -790,42 +974,20 @@ export default function CreateCardDialog({
           />
         )}
 
-        {/* Name */}
-        <TextField
-          fullWidth
-          label={t("common:labels.name")}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (nameConflict) setNameConflict(null);
-          }}
-          required
-          error={!!nameConflict}
-          helperText={
-            nameConflict ? (
-              // helperText renders inside a <p>, so only inline elements
-              // are valid here — MUI Link renders an <a>, which is fine.
-              <>
-                {conflictMessage}{" "}
-                {nameConflict.existingCardId && (
-                  <Link
-                    href={`/cards/${nameConflict.existingCardId}`}
-                    onClick={(e) => {
-                      // Let modified clicks open a new tab via the href.
-                      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-                      e.preventDefault();
-                      onClose();
-                      navigate(`/cards/${nameConflict.existingCardId}`);
-                    }}
-                  >
-                    {t("create.duplicate.view")}
-                  </Link>
-                )}
-              </>
-            ) : undefined
-          }
-          sx={{ mb: 2 }}
-        />
+        {/* Required fields from the schema — at the top, so nothing blocks
+            Create unseen at the bottom of a long form. */}
+        {requiredFields.length > 0 && (
+          <Box sx={{ mb: 1 }} data-testid="required-fields">
+            <Typography
+              variant="overline"
+              color="text.secondary"
+              sx={{ display: "block", lineHeight: 1.5, mb: 1 }}
+            >
+              {t("create.requiredHeading")}
+            </Typography>
+            {requiredFields.map((f) => renderField(f))}
+          </Box>
+        )}
 
         {/* Description */}
         <TextField
@@ -971,6 +1133,14 @@ export default function CreateCardDialog({
                     {t("eol.manualSearch")}
                   </Button>
                 </Box>
+                {/* What the box is for: the heading alone left users guessing. */}
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: "block", mt: 0.5 }}
+                >
+                  {t("eol.trackingHint")}
+                </Typography>
 
                 {/* Auto-search loading */}
                 {eolSearching && (
@@ -1030,7 +1200,7 @@ export default function CreateCardDialog({
 
         {/* Provider linker for eligible types — posts the relation after
             the card is created (handleSubmit), since fsId doesn't exist yet. */}
-        {VENDOR_ELIGIBLE_TYPES.includes(selectedType) && (
+        {showVendorField && (
           <Box sx={{ mb: 2 }}>
             <VendorField
               value={pendingProvider?.name ?? ""}
@@ -1046,8 +1216,38 @@ export default function CreateCardDialog({
           </Box>
         )}
 
-        {/* Required fields from schema */}
-        {requiredFields.length > 0 && requiredFields.map((f) => renderField(f))}
+        {/* More details — the type's optional fields, folded away */}
+        {optionalSections.length > 0 && (
+          <Box sx={{ mb: 1 }}>
+            <Button
+              size="small"
+              onClick={() => setShowMoreDetails((v) => !v)}
+              aria-expanded={showMoreDetails}
+              startIcon={
+                <MaterialSymbol icon={showMoreDetails ? "expand_less" : "expand_more"} size={18} />
+              }
+              sx={{ textTransform: "none" }}
+            >
+              {t("create.moreDetails")}
+            </Button>
+            <Collapse in={showMoreDetails} unmountOnExit>
+              <Box sx={{ pt: 1.5 }}>
+                {optionalSections.map(({ section, fields }) => (
+                  <Box key={section.section}>
+                    <Typography
+                      variant="overline"
+                      color="text.secondary"
+                      sx={{ display: "block", lineHeight: 1.5, mb: 1 }}
+                    >
+                      {rl(section.section, section.translations)}
+                    </Typography>
+                    {fields.map((f) => renderField(f))}
+                  </Box>
+                ))}
+              </Box>
+            </Collapse>
+          </Box>
+        )}
 
         {/* EOL picker dialog */}
         <EolLinkDialog
@@ -1064,6 +1264,18 @@ export default function CreateCardDialog({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, py: 1.5 }}>
+        {selectedType && missingRequired.length > 0 && (
+          <Typography
+            variant="caption"
+            color="warning.main"
+            role="status"
+            sx={{ mr: "auto", pr: 1 }}
+          >
+            {t("create.requiredMissing", {
+              fields: missingRequired.map((f) => fieldLabel(f)).join(", "),
+            })}
+          </Typography>
+        )}
         <Button onClick={onClose} color="inherit">
           {t("common:actions.cancel")}
         </Button>
@@ -1072,7 +1284,13 @@ export default function CreateCardDialog({
             <Button
               variant="contained"
               onClick={handleSubmit}
-              disabled={!selectedType || !typeAllowed || !name.trim() || loading}
+              disabled={
+                !selectedType ||
+                !typeAllowed ||
+                !name.trim() ||
+                missingRequired.length > 0 ||
+                loading
+              }
               startIcon={
                 loading ? <CircularProgress size={18} color="inherit" /> : undefined
               }
