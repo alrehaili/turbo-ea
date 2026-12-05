@@ -1000,7 +1000,11 @@ async def _apply_relation_types(
 
 
 # The first release whose stakeholder role maps carry ``card.view_costs``.
-VIEW_COSTS_SINCE = (2, 206, 0)
+# [FORK] Bundles carry the fork's own version (VERSION), which numbers below
+# upstream's: the key reached the fork with the upstream v2.231.0 merge in
+# fork 2.58.0 (upstream shipped it in 2.206.0). A bundle from an upstream
+# 2.58-2.205 install is read as current and gets no fill.
+VIEW_COSTS_SINCE = (2, 58, 0)
 
 
 def _predates_view_costs(bundle: WorkspaceBundle) -> bool:
