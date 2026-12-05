@@ -5,29 +5,41 @@ Das **PPM**-Modul bietet eine vollständige Lösung für das Projektportfolioman
 !!! note
     Das PPM-Modul kann von einem Administrator in den [Einstellungen](../admin/settings.md) aktiviert oder deaktiviert werden. Wenn deaktiviert, sind PPM-Navigation und -Funktionen ausgeblendet.
 
+!!! tip
+    Der Plan eines Projekts (Arbeitspakete, Meilensteine, Aufgaben und Abhängigkeiten), Statusberichte, Risiken und Aufgabenkommentare lassen sich auch über den [MCP-Server](../admin/mcp.md#available-capabilities) von einem KI-Assistenten lesen und pflegen, mit denselben Berechtigungen `ppm.view` / `ppm.manage`. Jede Änderung wird zuerst als Vorschau gezeigt; Arbeitspakete, Aufgaben, Berichte und Risiken werden nur hier gelöscht.
+
 ## Portfolio-Dashboard
 
 ![PPM Portfolio-Dashboard](../assets/img/de/40_ppm_portfolio.png)
 
 Das **Portfolio-Dashboard** ist der Haupteinstiegspunkt für PPM. Es bietet:
 
-- **KPI-Karten** — Gesamtzahl der Initiativen, Gesamtbudget, tatsächliche Gesamtkosten und Zusammenfassungen des Gesundheitsstatus
-- **Gesundheits-Kreisdiagramme** — Verteilung von Zeitplan-, Kosten- und Umfangsgesundheit (Auf Kurs / Gefährdet / Abweichend)
-- **Statusverteilung** — Aufschlüsselung nach Initiativ-Subtyp und Status
+- **KPI-Leiste** — Die Anzahl der Initiativen, ihr Gesamtbudget (sofern Ihnen Kosten angezeigt werden) und wie viele beim Zeitplan Im Plan, Gefährdet oder Nicht im Plan sind. Die Werte folgen dem Portfolio: Die Suche, die Subtyp-Auswahl und der Abschnitt **Filter** grenzen sie auf die Initiativen ein, die Sie gerade betrachten
 - **Gantt-Übersicht** — Zeitbalken mit Start- und Enddaten jeder Initiative und RAG-Gesundheitsindikatoren
 
 ### Gruppierung und Filterung
 
 Verwenden Sie die Symbolleiste, um:
 
-- **Gruppieren nach** jedem verknüpften Kartentyp (z. B. Organisation, Plattform)
+- **Gruppieren nach** jedem verknüpften Kartentyp (z. B. Organisation, Plattform). Eine Initiative, die mit mehreren Karten dieses Typs verknüpft ist – etwa zwei Anwendungen –, wird in jeder ihrer Gruppen aufgeführt und zählt in den Summen jeder Gruppe mit; die KPI-Leiste zählt sie weiterhin nur einmal
 - **Gruppieren nach** einem Untertyp der Initiative (z. B. Programm), aufgeführt in einem zweiten Abschnitt desselben Menüs, um jedes Programm mit allen Initiativen darunter zu sehen (siehe unten)
 - **Filtern nach Subtyp** (Idee, Programm, Projekt, Epic)
 - **Suchen** nach Initiativname
 - **Hierarchie anzeigen** – die Initiativen jeder Gruppe unter ihrer übergeordneten Initiative einrücken (siehe unten)
 - **Nach Untertyp untergliedern** – jede Gruppe nach Untertyp aufteilen (siehe unten)
 
-Diese Filter bleiben in der URL erhalten, sodass eine Seitenaktualisierung Ihre aktuelle Ansicht beibehält. Auch die Hierarchie, ihre Anzeigetiefe und die Untergliederung bleiben in der URL erhalten.
+Diese Einstellungen bleiben in der URL erhalten, sodass eine Seitenaktualisierung Ihre aktuelle Ansicht beibehält und ein geteilter Link dasselbe Portfolio öffnet. Das Portfolio merkt sich außerdem seine Suche, Gruppierung, den Subtyp, die Hierarchie-Einstellungen und die Filter in Ihrem Browser und stellt sie wieder her, wenn Sie zurückkehren – über das PPM-Menü oder mit dem Zurück-Pfeil, nachdem Sie eine Initiative geöffnet haben. Ein Link mit eigenen Einstellungen öffnet sich mit diesen, und sie werden zu den gemerkten Einstellungen. Das Symbol **Auf Standard zurücksetzen** in der Titelleiste setzt das Portfolio auf seine Standardwerte zurück.
+
+#### Der Abschnitt Filter
+
+Unter der Symbolleiste befindet sich der Abschnitt **Filter**, beim ersten Öffnen des Portfolios eingeklappt, damit das Portfolio im Blick bleibt, und danach so, wie Sie ihn zuletzt verlassen haben; solange er eingeklappt ist, zeigt ein Chip in seiner Kopfzeile, wie viele Filter aktiv sind. Klappen Sie ihn auf, um das Portfolio mit denselben Filtern wie in den Berichten einzugrenzen:
+
+- **Verknüpfte Karten** — behält die Initiativen, die mit den ausgewählten Karten verknüpft sind, zum Beispiel mit einer Organisation oder einer Anwendung. **Unterkarten einbeziehen** behält auch die Initiativen, die mit den Karten unterhalb einer ausgewählten Karte in deren Hierarchie verknüpft sind
+- **Tags** — behält die Initiativen, die die ausgewählten Tags tragen
+- **Felder** — behält die Initiativen, deren eigene Felder (die Attribute des Kartentyps Initiative) den ausgewählten Werten entsprechen Felder eines Abschnitts, den ein Administrator als **Aus Filtern ausgeblendet** markiert hat, werden nicht angezeigt, doch der Chip **Filter hinzufügen** am Ende der Zeile listet sie auf, durchsuchbar nach Feld- oder Abschnittsname; ein ergänztes Feld hat eine Schaltfläche **×**, die es samt seinen Werten entfernt. **Filter hinzufügen** bietet auch Text-, Zahlen- und Datumsfelder – ein Code, der einen Text enthält, ein Budget zwischen zwei Beträgen, einen Datumsbereich – sowie Kostenfelder für Personen, die Kosten sehen dürfen (siehe [Felder zum Filtern hinzufügen](reports.md#add-filter))
+- **Stakeholder** — behält die Initiativen, bei denen eine Stakeholder-Rolle von einer der ausgewählten Personen besetzt ist (ein Auswahlfeld pro Rolle; **(leer)** behält die Initiativen, bei denen niemand die Rolle innehat). Der Filter wird nur Personen angezeigt, die sehen dürfen, wer einer Karte zugewiesen ist, und liest die heutigen Zuweisungen (siehe [Nach Stakeholdern filtern](reports.md#stakeholder-filter)). Ein Portfolio-Link mit einem Stakeholder-Filter zeigt Lesern ohne diese Berechtigung alle Initiativen: Der Filter wird für sie ignoriert
+
+Aktive Filter bleiben in der URL erhalten und werden mit dem Rest des Portfolios gemerkt, sodass ein geteilter Link dasselbe Portfolio öffnet, und sie werden in der Parameterzeile eines Ausdrucks oder Exports aufgeführt. Die ergänzten Felder reisen im Link mit und werden ebenfalls gemerkt. **Alle löschen** leert die Werte im Abschnitt Filter, behält die ergänzten Felder und lässt den Rest der Symbolleiste unverändert; **Auf Standard zurücksetzen** entfernt auch die ergänzten Felder.
 
 #### Die Initiativhierarchie anzeigen
 
@@ -57,7 +69,7 @@ Die abgeleiteten Werte gibt es nur auf dem PPM-Board und auf den Reitern **Über
 
 Das Portfolio bietet dieselben Aktionen in der Titelleiste wie die Berichte:
 
-- **Drucken / Als PDF speichern** — Das Druckersymbol druckt das Portfolio so, wie es auf dem Bildschirm aussieht. Die Registerkartenleiste, die Filterleiste und Hover-Popovers werden ausgeblendet, die aktive Gruppierung, der Subtyp und die Suche erscheinen als kompakte Parameterzeile, und das Zeitplanraster wird nicht mehr beschnitten, sodass alle Spalten auf die Seite passen. Sind die Hierarchie oder die Untergliederung eingeschaltet, nennt die Parameterzeile auch diese, mit der Anzeigetiefe.
+- **Drucken / Als PDF speichern** — Das Druckersymbol druckt das Portfolio so, wie es auf dem Bildschirm aussieht. Die Registerkartenleiste, die Filterleiste und Hover-Popovers werden ausgeblendet, die aktive Gruppierung, der Subtyp, die Suche und die Filter des Abschnitts Filter erscheinen als kompakte Parameterzeile, und das Zeitplanraster wird nicht mehr beschnitten, sodass alle Spalten auf die Seite passen. Sind die Hierarchie oder die Untergliederung eingeschaltet, nennt die Parameterzeile auch diese, mit der Anzeigetiefe.
 - **Export nach PowerPoint (.pptx)** — über das **⋮**-Menü. Die erste Folie enthält Titel, Erstellungszeitstempel und die aktiven Filter zusammen mit dem Portfolio in Präsentationsqualität; lange Portfolios werden auf weiteren Folien fortgesetzt und nur zwischen Initiativen getrennt — nie mitten in einer Zeile, einer Gruppenüberschrift oder einer Summenzeile.
 - **Export nach Excel (.xlsx)** — ebenfalls über das **⋮**-Menü. Eine Zeile je Initiative mit Gruppe, Subtyp, Projektleitung, Start- und Enddatum, den drei Gesundheitsbewertungen, CapEx/OpEx geplant und tatsächlich sowie dem Datum des letzten Statusberichts. Die Zeilen folgen der Reihenfolge auf dem Bildschirm; solange die Hierarchie angezeigt wird, nennt eine Spalte **Übergeordnet** die übergeordnete Initiative jeder Initiative. Drei Spalten, **Budget aus**, **Kosten aus** und **Termine aus**, geben an, ob Budget, Ist-Kosten und Termine einer Zeile ihre eigenen sind oder die Summe der Initiativen darunter. Ist das Board nach einem Untertyp der Initiative gruppiert, ist die gruppierende Initiative die **erste Zeile ihrer Gruppe**, mit den Werten, die ihre Schlusszeile zeigt.
 
@@ -225,7 +237,14 @@ Der Aufgabenmanager unterstützt **Kanban-Board** und **Listen**-Ansichten mit v
 - **Erledigt** — Abgeschlossene Aufgaben
 - **Blockiert** — Aufgaben, die nicht fortgesetzt werden können
 
-Aufgaben können nach Projektstrukturplan (PSP)-Element gefiltert und gruppiert werden. Bei Gruppierung erscheint jedes Arbeitspaket als Gruppe — auch eines, das noch keine Aufgaben enthält; es zeigt einen Hinweis und eine Schaltfläche **Aufgabe hinzufügen**, die den Aufgabendialog mit diesem Paket vorausgewählt öffnet. Meilensteine erscheinen erst, sobald sie eine Aufgabe enthalten. Ziehen Sie Karten zwischen Spalten, um den Status zu aktualisieren.
+Aufgaben können nach Projektstrukturplan (PSP)-Element gefiltert und gruppiert werden. Bei Gruppierung erscheint jedes Arbeitspaket als Gruppe — auch eines, das noch keine Aufgaben enthält; es zeigt einen Hinweis und eine Schaltfläche **Aufgabe hinzufügen**, die den Aufgabendialog mit diesem Paket vorausgewählt öffnet. Meilensteine erscheinen erst, sobald sie eine Aufgabe enthalten. Ziehen Sie Karten zwischen Spalten, um den Status zu aktualisieren. Jede Aufgabe unterstützt:
+
+- Eine Beschreibung, deren Feld im Aufgabendialog beim Tippen wächst — bis zu 16 Zeilen, danach scrollt es
+- Prioritätsstufen (Kritisch, Hoch, Mittel, Niedrig)
+- Zuständiger (mit Benachrichtigung bei Zuweisung)
+- Start- und Fälligkeitsdatum
+- Tags zur Kategorisierung
+- Kommentare zur Diskussion
 
 Anzeigefilter (Ansichtsmodus, WBS-Filter, Gruppierungs-Umschalter) bleiben in der URL zwischen Seitenaktualisierungen erhalten.
 

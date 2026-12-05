@@ -9,12 +9,14 @@ import { createRef } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import i18n from "@/i18n";
 import StakeholderRolePanel, { type StakeholderRolePanelHandle } from "./StakeholderRolePanel";
 
 const apiMock = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
   patch: vi.fn(),
+  put: vi.fn(),
   delete: vi.fn(),
 }));
 vi.mock("@/api/client", () => ({ api: apiMock }));
@@ -94,6 +96,84 @@ function mockApi({ usage = UNUSED }: { usage?: typeof UNUSED } = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   localesMock.enabled = ["en"];
+});
+
+describe("StakeholderRolePanel — a parent re-render", () => {
+  it("does not reload the roles or hide the form when the parent passes a new onError", async () => {
+    // TypeDetailDrawer passes an inline `onError`, a new function on every one
+    // of its renders. The schema fetch depended on it, so each parent render
+    // (the drawer showing a failed save's error, say) re-ran the load: the
+    // form gave way to a spinner and both lists were fetched again.
+    mockApi();
+    const { rerender } = render(<StakeholderRolePanel typeKey="Application" onError={() => {}} />);
+    await screen.findByText("Typo Role");
+    const loads = () => apiMock.get.mock.calls.filter(([p]) => !String(p).includes("/usage")).length;
+    const before = loads();
+
+    rerender(<StakeholderRolePanel typeKey="Application" onError={() => {}} />);
+    await act(async () => {});
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.getByText("Typo Role")).toBeInTheDocument();
+    expect(loads()).toBe(before);
+  });
+
+  it("still reports a failed schema read through the onError it was given last", async () => {
+    apiMock.get.mockImplementation((path: string) =>
+      String(path).includes("permissions-schema") ? Promise.reject(new Error("schema down")) : Promise.resolve(ROLES),
+    );
+    const first = vi.fn();
+    const last = vi.fn();
+    const { rerender } = render(<StakeholderRolePanel typeKey="Application" onError={first} />);
+    rerender(<StakeholderRolePanel typeKey="Application" onError={last} />);
+    await waitFor(() => expect(last).toHaveBeenCalledWith("schema down"));
+    expect(first).not.toHaveBeenCalled();
+  });
+
+  it("loads and shows the roles of the new type when the parent switches typeKey", async () => {
+    const PROCESS_ROLES = [{ ...ROLES[0], id: "9", card_type_key: "BusinessProcess", key: "processOwner", label: "Process Owner" }];
+    apiMock.get.mockImplementation((path: string) => {
+      if (path.includes("permissions-schema")) return Promise.resolve({ "card.view": "View card" });
+      if (path.startsWith("/metamodel/types/BusinessProcess/")) return Promise.resolve(PROCESS_ROLES);
+      return Promise.resolve(ROLES);
+    });
+    const { rerender } = render(<StakeholderRolePanel typeKey="Application" onError={() => {}} />);
+    await screen.findByText("Typo Role");
+
+    rerender(<StakeholderRolePanel typeKey="BusinessProcess" onError={() => {}} />);
+    expect(await screen.findByText("Process Owner")).toBeInTheDocument();
+    expect(screen.queryByText("Typo Role")).not.toBeInTheDocument();
+    expect(apiMock.get).toHaveBeenCalledWith(
+      "/metamodel/types/BusinessProcess/stakeholder-roles?include_archived=true",
+    );
+  });
+});
+
+describe("StakeholderRolePanel — a load rejected with something other than an Error", () => {
+  it("reports the translated roles fallback when the roles read rejects with a plain value", async () => {
+    apiMock.get.mockImplementation((path: string) =>
+      String(path).includes("permissions-schema")
+        ? Promise.resolve({ "card.view": "View card" })
+        : Promise.reject("roles down"),
+    );
+    const onError = vi.fn();
+    render(<StakeholderRolePanel typeKey="Application" onError={onError} />);
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith(i18n.t("admin:metamodel.stakeholderPanel.failedToFetchRoles")),
+    );
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the translated schema fallback when the schema read rejects with a plain value", async () => {
+    apiMock.get.mockImplementation((path: string) =>
+      String(path).includes("permissions-schema") ? Promise.reject({ status: 500 }) : Promise.resolve(ROLES),
+    );
+    const onError = vi.fn();
+    render(<StakeholderRolePanel typeKey="Application" onError={onError} />);
+    await waitFor(() =>
+      expect(onError).toHaveBeenCalledWith(i18n.t("admin:metamodel.stakeholderPanel.failedToFetchSchema")),
+    );
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("StakeholderRolePanel — key entry", () => {
@@ -410,6 +490,96 @@ describe("StakeholderRolePanel — legacy permission keys", () => {
     expect(await screen.findByText(/Unknown permission keys/)).toBeInTheDocument();
     // The drawer-level alert still fires for anyone scrolled to the top.
     expect(onError).toHaveBeenCalled();
+  });
+});
+
+describe("StakeholderRolePanel — cost access and the self-assignable role (#1412)", () => {
+  const HINT = /anyone who can view a card can make themselves its observer/i;
+  const COST_ROLES = [
+    {
+      id: "1",
+      card_type_key: "Application",
+      key: "responsible",
+      label: "Responsible",
+      color: "#1976d2",
+      permissions: { "card.view": true, "card.view_costs": true },
+      is_archived: false,
+      sort_order: 0,
+      stakeholder_count: 0,
+    },
+    {
+      id: "2",
+      card_type_key: "Application",
+      key: "observer",
+      label: "Observer",
+      color: "#757575",
+      permissions: { "card.view": true, "card.view_costs": false },
+      is_archived: false,
+      sort_order: 1,
+      stakeholder_count: 0,
+    },
+  ];
+
+  function mockCostApi() {
+    apiMock.get.mockImplementation((path: string) => {
+      if (path.includes("/usage")) return Promise.resolve(UNUSED);
+      if (path.includes("permissions-schema"))
+        return Promise.resolve({ "card.view": "View card", "card.view_costs": "View costs" });
+      return Promise.resolve(COST_ROLES);
+    });
+    apiMock.patch.mockResolvedValue({});
+    apiMock.post.mockResolvedValue({});
+  }
+
+  async function openEdit(user: ReturnType<typeof userEvent.setup>, index: number) {
+    render(<StakeholderRolePanel typeKey="Application" onError={() => {}} />);
+    await screen.findByText("Observer");
+    await user.click(screen.getAllByRole("button", { name: /edit/i })[index]);
+    const save = await screen.findByRole("button", { name: /^save$/i });
+    await waitFor(() => expect(save).toBeEnabled());
+    return save;
+  }
+
+  it("warns on the Observer role that whatever it allows is open to everyone", async () => {
+    mockCostApi();
+    const user = userEvent.setup();
+    await openEdit(user, 1);
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+  });
+
+  it("shows no such warning on a role that has to be assigned", async () => {
+    mockCostApi();
+    const user = userEvent.setup();
+    await openEdit(user, 0);
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
+  it("saves the cost permission an admin ticks on a role", async () => {
+    mockCostApi();
+    const user = userEvent.setup();
+    const save = await openEdit(user, 1);
+
+    const boxes = screen.getAllByRole("checkbox");
+    const costs = boxes.filter((b) => !(b as HTMLInputElement).checked).at(-1)!;
+    await user.click(costs);
+    await user.click(save);
+
+    await waitFor(() => expect(apiMock.patch).toHaveBeenCalled());
+    const [path, body] = apiMock.patch.mock.calls[0];
+    expect(path).toContain("/stakeholder-roles/observer");
+    expect(body.permissions).toEqual({ "card.view": true, "card.view_costs": true });
+  });
+
+  it("warns in the create form once the new role's key is observer", async () => {
+    mockCostApi();
+    const user = userEvent.setup();
+    render(<StakeholderRolePanel typeKey="Application" onError={() => {}} />);
+    await screen.findByText("Observer");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^label/i), "Observer");
+    expect(await screen.findByText(HINT)).toBeInTheDocument();
   });
 });
 
@@ -831,5 +1001,90 @@ describe("StakeholderRolePanel — the edit form's own Save button", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Saving..." })).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("StakeholderRolePanel — reorder (#1439)", () => {
+  const ARCHIVED = {
+    ...ROLES[0],
+    id: "3",
+    key: "formerOwner",
+    label: "Former Owner",
+    is_archived: true,
+    sort_order: 2,
+  };
+
+  function mockOrder() {
+    apiMock.get.mockImplementation((path: string) => {
+      if (path.includes("permissions-schema")) return Promise.resolve({ "card.view": "View card" });
+      return Promise.resolve([...ROLES, ARCHIVED]);
+    });
+    apiMock.put.mockImplementation((_path: string, body: { keys: string[] }) =>
+      Promise.resolve(
+        body.keys.map((key, i) => ({
+          ...[...ROLES, ARCHIVED].find((r) => r.key === key)!,
+          sort_order: i,
+        })),
+      ),
+    );
+  }
+
+  it("moves a role down by sending every key of the type, archived ones included", async () => {
+    mockOrder();
+    render(<StakeholderRolePanel typeKey="Application" onError={() => {}} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Move down: Responsible" }));
+
+    await waitFor(() =>
+      expect(apiMock.put).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/order",
+        { keys: ["typoRole", "responsible", "formerOwner"] },
+      ),
+    );
+    // The returned order is what the panel shows.
+    await waitFor(() => {
+      const labels = screen.getAllByRole("button", { name: /^Move up: / });
+      expect(labels.map((b) => b.getAttribute("aria-label"))).toEqual([
+        "Move up: Typo Role",
+        "Move up: Responsible",
+      ]);
+    });
+  });
+
+  it("moves a role up past its visible neighbour", async () => {
+    mockOrder();
+    render(<StakeholderRolePanel typeKey="Application" onError={() => {}} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Move up: Typo Role" }));
+
+    await waitFor(() =>
+      expect(apiMock.put).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/order",
+        { keys: ["typoRole", "responsible", "formerOwner"] },
+      ),
+    );
+  });
+
+  it("disables moving the first role up and the last one down", async () => {
+    mockOrder();
+    render(<StakeholderRolePanel typeKey="Application" onError={() => {}} />);
+
+    expect(await screen.findByRole("button", { name: "Move up: Responsible" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move down: Responsible" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Move up: Typo Role" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Move down: Typo Role" })).toBeDisabled();
+    expect(screen.getByText(/Cards list roles in this order/)).toBeInTheDocument();
+  });
+
+  it("reports a failed reorder through onError", async () => {
+    mockOrder();
+    apiMock.put.mockRejectedValue(new Error("boom"));
+    const onError = vi.fn();
+    render(<StakeholderRolePanel typeKey="Application" onError={onError} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Move down: Responsible" }));
+    await waitFor(() => expect(onError).toHaveBeenCalledWith("boom"));
+    // onError is called before the buttons it re-enables have rendered.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Move down: Responsible" })).toBeEnabled());
   });
 });

@@ -24,7 +24,7 @@ La sotto-scheda **Modifiche** è il registro dei batch di modifiche. Ogni scritt
 | **Strumento IA** | Un assistente IA collegato tramite il [server MCP](mcp.md) |
 | **Estensione** | Un'[estensione](extensions.md) installata, registrata come batch `ext:<key>` |
 
-Fate clic su un batch per aprirne il pannello: le differenze per evento mostrano il valore precedente e quello nuovo di ogni campo, e **Rollback** annulla le scritture su schede, relazioni, rischi, ruoli di stakeholder, tag e bozze di decisione che ha effettuato, ed elimina un diagramma che ha creato (a meno che il diagramma non sia stato nel frattempo pubblicato). Anche le modifiche e le eliminazioni dei diagrammi sono elencate, ma non possono essere annullate: il canvas precedente non viene conservato. Un evento di diagramma registra quali collegamenti alle schede sono cambiati e le dimensioni del canvas, mai il disegno in sé.
+Fate clic su un batch per aprirne il pannello: le differenze per evento mostrano il valore precedente e quello nuovo di ogni campo, e **Rollback** annulla le scritture su schede, relazioni, rischi, ruoli di stakeholder, tag e bozze di decisione che ha effettuato, ed elimina un diagramma che ha creato (a meno che il diagramma non sia stato nel frattempo pubblicato). Una relazione eliminata dal batch viene ripristinata con i suoi attributi, la descrizione e le date; una eliminata prima della versione 2.231.0, in blocco (importazione da foglio di calcolo, assistente IA) o da un sondaggio viene elencata come non reversibile. Anche le modifiche e le eliminazioni dei diagrammi sono elencate, ma non possono essere annullate: il canvas precedente non viene conservato. Un evento di diagramma registra quali collegamenti alle schede sono cambiati e le dimensioni del canvas, mai il disegno in sé.
 
 Ogni chiamata che uno strumento IA effettua tramite il server MCP è qui un batch, comprese le sue **esecuzioni di prova**: un'anteprima appare come batch *Esecuzione di prova*, così potete vedere sia ciò che un agente ha proposto sia ciò che ha confermato.
 
@@ -106,6 +106,9 @@ Il pannello non offre azioni. Le voci non possono essere modificate né eliminat
 | `auth.password.changed` | un utente connesso cambia la propria password |
 | `auth.impersonation.started` | un amministratore avvia **Visualizza come ruolo…**. La destinazione è il ruolo scelto |
 | `auth.impersonation.stopped` | l'amministratore torna al proprio ruolo |
+| `auth.mcp.connected` | una persona accede al server MCP da uno strumento di IA, aprendo una connessione. La destinazione è il nome dello strumento di IA |
+| `auth.mcp.revoked` | una connessione viene terminata dalla tabella [Connessioni attive](mcp.md#active-connections), dal suo proprietario o da un amministratore. Il soggetto è la persona a cui apparteneva la connessione |
+| `auth.mcp.replay_detected` | un token di aggiornamento già sostituito viene presentato di nuovo, quindi la connessione termina. Registrato come errore: qualcuno potrebbe avere una copia del token |
 
 **Codici di motivo** di `auth.login.failed`:
 
@@ -172,7 +175,7 @@ Ogni volta che i dati lasciano l'istanza in blocco, una voce `access` registra c
 
 ## Che cosa non viene registrato
 
-- **Il rinnovo del token.** L'app web rinnova la sessione a intervalli regolari, quindi ogni scheda aperta aggiungerebbe voci e nessuna avrebbe significato.
+- **Il rinnovo del token.** L'app web rinnova la sessione a intervalli regolari, quindi ogni scheda aperta aggiungerebbe voci e nessuna avrebbe significato. Lo stesso vale per uno strumento di IA che rinnova ogni ora la propria connessione MCP; viene registrato solo un token di aggiornamento riutilizzato (`auth.mcp.replay_detected`).
 - **Le richieste rifiutate per un token di sessione scaduto o non valido.** Si verificano ogni volta che una sessione termina normalmente.
 - **Le letture dei feed OData.** Excel e Power BI interrogano il feed OData di una vista salvata secondo una pianificazione, quindi ogni aggiornamento aggiungerebbe una voce.
 - **Fogli di calcolo e presentazioni generati nel browser.** I download Excel e PowerPoint dell'inventario e dei report sono costruiti con dati che la pagina ha già caricato, quindi sono letture, non esportazioni dal server.

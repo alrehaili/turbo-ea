@@ -5,29 +5,41 @@ Il modulo **PPM** fornisce una soluzione completa di gestione del portafoglio pr
 !!! note
     Il modulo PPM può essere abilitato o disabilitato da un amministratore nelle [Impostazioni](../admin/settings.md). Quando disabilitato, la navigazione e le funzionalità PPM sono nascoste.
 
+!!! tip
+    Il piano di un progetto (pacchetti di lavoro, milestone, attività e dipendenze), i report di stato, i rischi e i commenti alle attività possono anche essere letti e mantenuti da un assistente IA tramite il [server MCP](../admin/mcp.md#available-capabilities), con gli stessi permessi `ppm.view` / `ppm.manage`. Ogni modifica viene prima mostrata in anteprima; pacchetti di lavoro, attività, report e rischi si eliminano solo qui.
+
 ## Dashboard del Portafoglio
 
 ![Dashboard del Portafoglio PPM](../assets/img/it/40_ppm_portafoglio.png)
 
 Il **Dashboard del Portafoglio** è il punto di ingresso principale per PPM. Fornisce:
 
-- **Card KPI** — Totale iniziative, budget totale, costo effettivo totale e riepiloghi dello stato di salute
-- **Grafici a torta della salute** — Distribuzione della salute di calendario, costi e ambito (In corso / A rischio / Fuori rotta)
-- **Distribuzione dello stato** — Ripartizione per sottotipo di iniziativa e stato
+- **Barra dei KPI** — Il numero di iniziative, il loro budget totale (se i costi vi vengono mostrati) e quante sono In linea, A rischio e Fuori linea sul calendario. I valori seguono il portafoglio: la ricerca, il sottotipo scelto e la sezione **Filtri** li restringono alle iniziative che state guardando
 - **Panoramica Gantt** — Barre temporali che mostrano le date di inizio e fine di ogni iniziativa, con indicatori di salute RAG
 
 ### Raggruppamento e filtri
 
 Utilizzare la barra degli strumenti per:
 
-- **Raggruppare per** qualsiasi tipo di card correlato (es. Organizzazione, Piattaforma)
+- **Raggruppare per** qualsiasi tipo di card correlato (es. Organizzazione, Piattaforma). Un'iniziativa correlata a più card di quel tipo — ad esempio due Applicazioni — viene elencata in ciascuno dei rispettivi gruppi e conta nei totali di ogni gruppo; la barra dei KPI continua a contarla una sola volta
 - **Raggruppare per** un sottotipo di iniziativa (es. Programma), elencato in una seconda sezione dello stesso menu, per vedere ogni programma con tutte le iniziative sottostanti (vedi sotto)
 - **Filtrare per sottotipo** (Idea, Programma, Progetto, Epic)
 - **Cercare** per nome dell'iniziativa
 - **Mostrare la gerarchia** per annidare le iniziative di ogni gruppo sotto la loro iniziativa padre (vedi sotto)
 - **Sottoraggruppare per sottotipo** per suddividere ogni gruppo per sottotipo (vedi sotto)
 
-Questi filtri vengono mantenuti nell'URL, quindi l'aggiornamento della pagina conserva la vista corrente. Anche la gerarchia, la sua profondità di visualizzazione e il sottoraggruppamento vengono mantenuti nell'URL.
+Queste impostazioni vengono mantenute nell'URL, quindi l'aggiornamento della pagina conserva la vista corrente e un link che condividete apre lo stesso portafoglio. Il portafoglio ricorda inoltre nel vostro browser la ricerca, il raggruppamento, il sottotipo, le impostazioni della gerarchia e i filtri, e li ripristina quando tornate — dal menu PPM, oppure con la freccia indietro dopo aver aperto un'iniziativa. Un link che porta impostazioni proprie si apre con quelle, che diventano le impostazioni ricordate. L'icona **Reimposta predefiniti** nella barra del titolo riporta il portafoglio alle impostazioni predefinite.
+
+#### La sezione Filtri
+
+Sotto la barra degli strumenti si trova una sezione **Filtri**, chiusa la prima volta che aprite il portafoglio così che resti in vista, e in seguito come l'avete lasciata l'ultima volta; mentre è chiusa, un chip nella sua intestazione indica quanti filtri sono attivi. Apritela per restringere il portafoglio, con gli stessi filtri dei report:
+
+- **Card correlate** — mantiene le iniziative collegate alle card che scegliete, per esempio un'Organizzazione o un'Applicazione. **Includi sotto-schede** mantiene anche le iniziative collegate alle card che si trovano sotto una card scelta nella sua gerarchia
+- **Tag** — mantiene le iniziative che portano i tag che scegliete
+- **Campi** — mantiene le iniziative i cui campi propri (gli attributi del tipo Iniziativa) corrispondono ai valori che scegliete I campi di una sezione che un amministratore ha contrassegnato come **Nascosto dai filtri** non sono mostrati, ma il chip **Aggiungi filtro** in fondo alla riga li elenca, con ricerca per nome del campo o della sezione; un campo aggiunto ha un pulsante **×** che lo rimuove insieme ai suoi valori. **Aggiungi filtro** offre anche campi di testo, numero e data — un codice che contiene del testo, un budget tra due importi, un intervallo di date — e campi di costo per chi può vedere i costi (vedi [Aggiungere campi su cui filtrare](reports.md#add-filter))
+- **Stakeholder** — mantiene le iniziative in cui un ruolo stakeholder è ricoperto da una delle persone che scegliete (una selezione per ruolo; **(vuoto)** mantiene le iniziative in cui nessuno ricopre il ruolo). È mostrato solo a chi può vedere chi è assegnato a una scheda e legge le assegnazioni di oggi (vedi [Filtrare per stakeholder](reports.md#stakeholder-filter)). Un link al portafoglio con un filtro Stakeholder mostra tutte le iniziative a un lettore senza quel permesso: per lui il filtro viene ignorato
+
+I filtri attivi vengono mantenuti nell'URL e ricordati insieme al resto del portafoglio, così un link che condividete apre lo stesso portafoglio, e sono elencati nella riga dei parametri di una stampa o di un'esportazione. I campi che avete aggiunto viaggiano nel link e vengono ricordati anch'essi. **Cancella tutto** svuota i valori della sezione Filtri, mantiene i campi aggiunti e lascia invariato il resto della barra degli strumenti; **Reimposta predefiniti** rimuove anche i campi aggiunti.
 
 #### Mostrare la gerarchia delle iniziative
 
@@ -57,7 +69,7 @@ Gli importi derivati esistono solo sulla bacheca PPM e sulle schede **Panoramica
 
 Il portafoglio offre le stesse azioni nella barra del titolo dei report:
 
-- **Stampa / Salva come PDF** — l'icona della stampante stampa il portafoglio così come appare a schermo. La barra delle schede, la barra dei filtri e i popover al passaggio del mouse vengono nascosti, il raggruppamento, il sottotipo e la ricerca attivi vengono stampati come una riga compatta di parametri e la griglia della timeline non viene più ritagliata, così tutte le colonne entrano nella pagina. Quando la gerarchia o il sottoraggruppamento sono attivi, anche la riga dei parametri lo indica, con la profondità di visualizzazione.
+- **Stampa / Salva come PDF** — l'icona della stampante stampa il portafoglio così come appare a schermo. La barra delle schede, la barra dei filtri e i popover al passaggio del mouse vengono nascosti, il raggruppamento, il sottotipo e la ricerca attivi e i filtri della sezione Filtri vengono stampati come una riga compatta di parametri e la griglia della timeline non viene più ritagliata, così tutte le colonne entrano nella pagina. Quando la gerarchia o il sottoraggruppamento sono attivi, anche la riga dei parametri lo indica, con la profondità di visualizzazione.
 - **Esporta in PowerPoint (.pptx)** — dal menu **⋮**. La prima diapositiva riporta titolo, data e ora di generazione e filtri attivi insieme al portafoglio in qualità da presentazione; i portafogli lunghi proseguono su altre diapositive, tagliate solo tra le iniziative — mai attraverso una riga, un'intestazione di gruppo o una riga dei totali.
 - **Esporta in Excel (.xlsx)** — anch'esso dal menu **⋮**. Una riga per iniziativa con gruppo, sottotipo, project manager, date di inizio e fine, i tre indicatori di salute, CapEx/OpEx pianificato ed effettivo e la data dell'ultimo report di stato. Le righe seguono l'ordine sullo schermo; mentre la gerarchia è visualizzata, una colonna **Padre** indica l'iniziativa padre di ciascuna iniziativa. Tre colonne, **Origine del budget**, **Origine dei costi** e **Origine delle date**, indicano se il budget, il consuntivo e le date di una riga sono i suoi o il totale delle iniziative sottostanti. Quando la bacheca è raggruppata per un sottotipo di iniziativa, l'iniziativa che raggruppa è la **prima riga del suo gruppo**, con gli importi mostrati dalla sua riga finale.
 
@@ -225,7 +237,14 @@ Il gestore delle attività supporta le viste **board Kanban** e **lista** con qu
 - **Completato** — Attività completate
 - **Bloccato** — Attività che non possono procedere
 
-Le attività possono essere filtrate e raggruppate per elemento della Struttura di Scomposizione del Lavoro (WBS). Quando sono raggruppate, ogni pacchetto di lavoro compare come gruppo — compreso uno che non contiene ancora attività, che mostra un suggerimento e un pulsante **Aggiungi attività** che apre la finestra di dialogo dell'attività con quel pacchetto preselezionato. Le milestone compaiono solo quando contengono un'attività. Trascina le card tra le colonne per aggiornare lo stato.
+Le attività possono essere filtrate e raggruppate per elemento della Struttura di Scomposizione del Lavoro (WBS). Quando sono raggruppate, ogni pacchetto di lavoro compare come gruppo — compreso uno che non contiene ancora attività, che mostra un suggerimento e un pulsante **Aggiungi attività** che apre la finestra di dialogo dell'attività con quel pacchetto preselezionato. Le milestone compaiono solo quando contengono un'attività. Trascina le card tra le colonne per aggiornare lo stato. Ogni attività supporta:
+
+- Una descrizione, il cui campo nella finestra di dialogo dell'attività cresce mentre si digita — fino a 16 righe, poi scorre
+- Livelli di priorità (Critica, Alta, Media, Bassa)
+- Assegnatario (con notifica all'assegnazione)
+- Date di inizio e di scadenza
+- Tag per la categorizzazione
+- Commenti per la discussione
 
 I filtri di visualizzazione (modalità vista, filtro WBS, interruttore raggruppamento) vengono mantenuti nell'URL tra gli aggiornamenti della pagina.
 

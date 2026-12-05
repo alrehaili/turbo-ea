@@ -99,6 +99,7 @@ from app.services.card_query import (
 from app.services.card_query_matches import card_query_matches, match_nodes
 from app.services.card_read_scope import (
     CardReadScope,
+    card_detail_verdict,
     require_card_readable,
     require_inventory_browse,
     scrub_event_payloads,
@@ -128,11 +129,17 @@ from app.services.card_write_service import (
     _walk_ancestor_chain,  # noqa: F401
     emit_hierarchy_cascade_events,
 )
-from app.services.cost_field_filter import cost_field_keys_from_card_schema
+from app.services.cost_field_filter import (
+    cost_field_keys_from_card_schema,
+    keep_stored_cost_values,
+)
+from app.services.cost_redaction import card_cost_redaction_map as _cost_redaction_map
 from app.services.data_quality import calc_data_quality, calc_data_quality_breakdown
 from app.services.document_event_scope import document_event_read_filters
 from app.services.event_bus import event_bus
-from app.services.lifecycle import lifecycle_rank
+from app.services.event_cost_scrub import scrub_event_costs
+from app.services.extensions import field_gate, lifecycle_gate
+from app.services.lifecycle import lifecycle_in_effect_sql, lifecycle_rank
 from app.services.nora_landscape import get_segment_card_ids
 from app.services.permission_service import PermissionService
 
@@ -144,7 +151,10 @@ def _card_to_response(
     *,
     strip_cost_keys: frozenset[str] = frozenset(),
     logo_updated_at: datetime | None = None,
+    lock_cache: dict[str, str | None] | None = None,
 ) -> CardResponse:
+    """``lock_cache``: one dict shared by every row of a list response, so each
+    lifecycle claim's owner is resolved once per request (``lifecycle_gate``)."""
     tags = []
     for t in card.tags or []:
         tags.append(
@@ -153,6 +163,7 @@ def _card_to_response(
                 name=t.name,
                 color=t.color,
                 group_name=t.group.name if t.group else None,
+                tag_group_id=str(t.tag_group_id),
             )
         )
     stakeholder_refs = []
@@ -199,41 +210,31 @@ def _card_to_response(
         logo_updated_at=logo_updated_at,
         tags=tags,
         stakeholders=stakeholder_refs,
+        lifecycle_maintained=lifecycle_gate.lock_payload(
+            card.lifecycle_maintained, cache=lock_cache
+        ),
     )
 
 
-async def _cost_redaction_map(
-    db: AsyncSession, user: User, cards: list[Card]
-) -> dict[uuid.UUID, frozenset[str]]:
-    """Return a map of card_id → cost field keys to strip for this user.
-
-    Cards whose costs the user is allowed to see are absent from the map.
-    """
-    if not cards:
-        return {}
-    type_keys = {c.type for c in cards if c.type}
-    if not type_keys:
-        return {}
-    rows = await db.execute(
-        select(CardType.key, CardType.fields_schema).where(CardType.key.in_(type_keys))
-    )
-    cost_keys_per_type: dict[str, frozenset[str]] = {}
-    for tk, schema in rows.all():
-        keys = cost_field_keys_from_card_schema(schema)
-        if keys:
-            cost_keys_per_type[tk] = keys
-    if not cost_keys_per_type:
-        return {}
-    candidate_ids = [c.id for c in cards if c.type in cost_keys_per_type]
-    if not candidate_ids:
-        return {}
-    allowed = await PermissionService.card_ids_with_cost_access(db, user, candidate_ids)
-    redact: dict[uuid.UUID, frozenset[str]] = {}
-    for card in cards:
-        cost_keys = cost_keys_per_type.get(card.type)
-        if cost_keys and card.id not in allowed:
-            redact[card.id] = cost_keys
-    return redact
+def _diff_without_costs(diff: dict, strip: frozenset[str] | None) -> dict:
+    """A bulk-edit preview row (``{id, before, after}``) for a caller who may
+    not see this card's costs: the whole old and new ``attributes`` it shows
+    lose their cost keys. The row itself is returned when there is nothing to
+    hide; the diff the commit path keeps is never touched."""
+    if not strip or "attributes" not in diff["before"]:
+        return diff
+    return {
+        **diff,
+        **{
+            side: {
+                **diff[side],
+                "attributes": {
+                    k: v for k, v in (diff[side]["attributes"] or {}).items() if k not in strip
+                },
+            }
+            for side in ("before", "after")
+        },
+    }
 
 
 async def _card_response_with_cost_check(db: AsyncSession, user: User, card: Card) -> CardResponse:
@@ -250,30 +251,17 @@ async def _card_response_with_cost_check(db: AsyncSession, user: User, card: Car
 async def _require_card_read(db: AsyncSession, user: User, card_id: uuid.UUID) -> str:
     """Read gate for card-scoped GETs; returns the card's type key.
 
-    Readable = `inventory.view` (per-type aware) OR stakeholder `card.view`
-    OR — when the card is an Initiative — the PPM module's `ppm.view`. The PPM
-    detail page (/ppm/:id, route-gated on ppm.view) fronts the Initiative card
-    itself, so ppm.view must be able to read it (#1043). An explicit View deny
-    on the card's type wins over that fallback (`has_app_permission` answers
-    False for every permission on a View-denied type).
-
+    The rule itself is ``card_detail_verdict`` (``services/card_read_scope.py``),
+    shared with the live-update watch gate so both answer the same question.
     404 when the card does not exist *or* is hidden from the caller by a type
     deny — a hidden card does not exist for them. 403 otherwise.
     """
-    type_key = await PermissionService._card_type_key(db, card_id)
-    if type_key is None:
+    type_key, verdict = await card_detail_verdict(db, user, card_id)
+    if verdict == "missing" or type_key is None:
         raise HTTPException(404, "Card not found")
-    if await PermissionService.check_permission(
-        db, user, "inventory.view", card_id, "card.view", card_type_key=type_key
-    ):
-        return type_key
-    if type_key == "Initiative" and await PermissionService.has_app_permission(
-        db, user, "ppm.view", card_type_key=type_key
-    ):
-        return type_key
-    if await PermissionService.is_type_denied(db, user, "inventory.view", type_key):
-        raise HTTPException(404, "Card not found")
-    raise HTTPException(403, "Insufficient permissions")
+    if verdict == "forbidden":
+        raise HTTPException(403, "Insufficient permissions")
+    return type_key
 
 
 _ALLOWED_SORT_COLUMNS = {
@@ -557,11 +545,13 @@ async def list_cards(
     cards = list(result.scalars().all())
     redact = await _cost_redaction_map(db, user, cards)
     logos = await logo_updated_map(db, cards)
+    lock_cache: dict[str, str | None] = {}
     items = [
         _card_to_response(
             card,
             strip_cost_keys=redact.get(card.id, frozenset()),
             logo_updated_at=logos.get(card.id),
+            lock_cache=lock_cache,
         )
         for card in cards
     ]
@@ -668,10 +658,19 @@ async def list_my_stakeholder_cards(
         for srd in srd_rows.scalars().all():
             role_def_map[(srd.card_type_key, srd.key)] = srd
 
+    # Holding a role on a card is not a grant of its costs: only a role that
+    # allows it shows them (#1412), so this list is redacted like every other.
+    redact = await _cost_redaction_map(db, user, [card for card, _ in rows])
+
     items = []
+    lock_cache: dict[str, str | None] = {}
     roles_by_card_id: dict[str, list[dict]] = {}
     for card, roles in rows:
-        items.append(_card_to_response(card))
+        items.append(
+            _card_to_response(
+                card, strip_cost_keys=redact.get(card.id, frozenset()), lock_cache=lock_cache
+            )
+        )
         descriptors: list[dict] = []
         seen: set[str] = set()
         for role_key in roles or []:
@@ -742,8 +741,12 @@ async def list_my_created_cards(
     result = await db.execute(q)
     cards = list(result.scalars().all())
     redact = await _cost_redaction_map(db, user, cards)
+    lock_cache: dict[str, str | None] = {}
     items = [
-        _card_to_response(card, strip_cost_keys=redact.get(card.id, frozenset())) for card in cards
+        _card_to_response(
+            card, strip_cost_keys=redact.get(card.id, frozenset()), lock_cache=lock_cache
+        )
+        for card in cards
     ]
     return {
         "items": items,
@@ -976,6 +979,12 @@ async def bulk_create_cards(
         ).all()
     }
 
+    # Fields of an inactive or unlicensed extension, per type: a row may not
+    # fill them in (that row fails with the extension_fields_locked message).
+    locked_by_type = {
+        key: field_gate.locked_fields(key, schemas_by_type.get(key)) for key in batch_types
+    }
+
     async def _bulk_assign_reference(card: Card, row) -> None:
         if row.type not in _ref_types:
             _ref_types[row.type] = (
@@ -992,6 +1001,9 @@ async def bulk_create_cards(
         # per-row result reporting this handler is built around.
         row_sp = await db.begin_nested()
         try:
+            row_attributes = field_gate.checked_attributes(
+                {}, r.attributes or {}, locked_by_type.get(r.type) or {}
+            )
             await _validate_url_attributes(db, r.type, r.attributes or {})
             await _validate_percentage_attributes(db, r.type, r.attributes or {})
             await kpi_metric_link.validate_metric_key(
@@ -1069,7 +1081,7 @@ async def bulk_create_cards(
                 parent_id=resolved_parent,
                 parent_label=r.parent_label if resolved_parent is not None else None,
                 lifecycle=r.lifecycle or {},
-                attributes=r.attributes or {},
+                attributes=row_attributes,
                 external_id=r.external_id,
                 alias=r.alias,
                 translations=r.translations or {},
@@ -1454,6 +1466,9 @@ async def relation_summary(
     excluded_card_sq = select(Card.id).where(
         or_(Card.type.in_(hidden_types_sq), Card.status == "ARCHIVED")
     )
+    # Counts are the landscape now: a planned or ended relation is not one of
+    # the card's current relations (the diagram expand menu reads these).
+    in_effect = lifecycle_in_effect_sql(Relation)
 
     out_rows = await db.execute(
         select(Relation.type, Card.type.label("peer_type"), func.count(Relation.id))
@@ -1461,6 +1476,7 @@ async def relation_summary(
         .where(
             Relation.source_id == uid,
             Relation.target_id.not_in(excluded_card_sq),
+            in_effect,
             *peer_readable,
         )
         .group_by(Relation.type, Card.type)
@@ -1471,6 +1487,7 @@ async def relation_summary(
         .where(
             Relation.target_id == uid,
             Relation.source_id.not_in(excluded_card_sq),
+            in_effect,
             *peer_readable,
         )
         .group_by(Relation.type, Card.type)
@@ -1629,10 +1646,14 @@ async def _descendant_relation_map(
     )
 
     desc_id_list = list(descendants.keys())
+    # A roll-up counts relations in effect today, on the descendants' side and
+    # on the root's own (a direct link that has ended no longer hides a peer).
+    in_effect = lifecycle_in_effect_sql(Relation)
     rel_q = select(Relation).where(
         or_(Relation.source_id.in_(desc_id_list), Relation.target_id.in_(desc_id_list)),
         Relation.source_id.not_in(excluded_card_sq),
         Relation.target_id.not_in(excluded_card_sq),
+        in_effect,
     )
     if readable is not None:
         readable_ids_sq = select(Card.id).where(readable)
@@ -1648,7 +1669,7 @@ async def _descendant_relation_map(
 
     # Edges the root already owns — (relation_type, peer_id) pairs to suppress.
     direct_q = select(Relation).where(
-        or_(Relation.source_id == root.id, Relation.target_id == root.id)
+        or_(Relation.source_id == root.id, Relation.target_id == root.id), in_effect
     )
     if relation_type:
         direct_q = direct_q.where(Relation.type == relation_type)
@@ -1892,10 +1913,10 @@ async def bulk_update(
     # PATCH does a full replace on `attributes`, so we merge the existing
     # cost values back into the incoming payload. Without this, a bulk edit
     # would silently wipe cost values from cards the user couldn't see.
+    # `is not None`, as on the single PATCH: an empty `attributes` replaces the
+    # dict too, and must not wipe the costs either.
     incoming_attr_redact = (
-        await _cost_redaction_map(db, user, sheets)
-        if "attributes" in updates and updates["attributes"]
-        else {}
+        await _cost_redaction_map(db, user, sheets) if updates.get("attributes") is not None else {}
     )
 
     # Prefetch schemas once per distinct type for the per-card required-field
@@ -1910,6 +1931,32 @@ async def bulk_update(
                 select(CardType.key, CardType.fields_schema).where(CardType.key.in_(type_keys))
             )
             req_schemas = {key: schema for key, schema in rows.all()}
+    # Fields of an inactive or unlicensed extension, per type: carried over when
+    # the shared map omits them, a whole-call 403 when it would change one.
+    locked_by_type = {
+        key: field_gate.locked_fields(key, schema) for key, schema in req_schemas.items()
+    }
+    # ...except a locked key the server recomputes (a calculation's target, a
+    # readonly field): a stale copy of it is carried over silently.
+    locked_types = [key for key, locked in locked_by_type.items() if locked]
+    calculated_by_type = await field_gate.calculated_targets(db, locked_types)
+    maintained_by_type = {
+        key: field_gate.maintained_keys(
+            req_schemas.get(key), locked_by_type[key], calculated_by_type[key]
+        )
+        for key in locked_types
+    }
+
+    # Lifecycle phases a licensed extension maintains: a shared lifecycle that
+    # would change one on any selected card refuses the whole call (403
+    # ``lifecycle_maintained`` naming the cards) — on a dry run too. Cards
+    # under a claim get the maintained phases carried over.
+    lifecycle_by_card: dict[str, dict] = {}
+    if "lifecycle" in updates:
+        lifecycle_by_card = lifecycle_gate.checked_bulk_lifecycle(
+            [(str(c.id), c.lifecycle, c.lifecycle_maintained) for c in sheets],
+            updates["lifecycle"],
+        )
 
     # Same prefetch for the hierarchy-label vocabulary — the check is per card
     # (each compares against its own stored label and its own final parent), so
@@ -1988,15 +2035,18 @@ async def bulk_update(
         for field, value in updates.items():
             if field == "parent_id" and value is not None:
                 value = uuid.UUID(value)
+            elif field == "lifecycle" and str(card.id) in lifecycle_by_card:
+                value = lifecycle_by_card[str(card.id)]
             elif field == "attributes":
-                if value:
+                if value is not None:
                     strip = incoming_attr_redact.get(card.id)
                     if strip:
-                        old_attrs = dict(card.attributes or {})
-                        value = {k: v for k, v in value.items() if k not in strip}
-                        for key in strip:
-                            if key in old_attrs:
-                                value[key] = old_attrs[key]
+                        value = keep_stored_cost_values(card.attributes, value, strip)
+                locked = locked_by_type.get(card.type)
+                if locked:
+                    value = field_gate.checked_attributes(
+                        card.attributes, value, locked, maintained_by_type.get(card.type, ())
+                    )
                 # Guard: never clear a required field — checked against the
                 # post-redaction final state, per card (also on dry-run, so an
                 # MCP preview surfaces the violation before any commit).
@@ -2043,7 +2093,12 @@ async def bulk_update(
         return {
             "dry_run": True,
             "results": [
-                {"row_index": i, "card_id": d["id"], "status": "would_update", **d}
+                {
+                    "row_index": i,
+                    "card_id": d["id"],
+                    "status": "would_update",
+                    **_diff_without_costs(d, incoming_attr_redact.get(uuid.UUID(d["id"]))),
+                }
                 for i, d in enumerate(diffs)
             ],
             "updated": 0,
@@ -2139,8 +2194,12 @@ async def bulk_update(
     )
     sheets = list(result.scalars().all())
     redact = await _cost_redaction_map(db, user, sheets)
+    lock_cache: dict[str, str | None] = {}
     return [
-        _card_to_response(card, strip_cost_keys=redact.get(card.id, frozenset())) for card in sheets
+        _card_to_response(
+            card, strip_cost_keys=redact.get(card.id, frozenset()), lock_cache=lock_cache
+        )
+        for card in sheets
     ]
 
 
@@ -2664,12 +2723,9 @@ async def update_card(
             )
             cost_keys = cost_field_keys_from_card_schema(type_schema_row.scalar_one_or_none())
             if cost_keys:
-                old_attrs = dict(card.attributes or {})
-                new_attrs = {k: v for k, v in updates["attributes"].items() if k not in cost_keys}
-                for key in cost_keys:
-                    if key in old_attrs:
-                        new_attrs[key] = old_attrs[key]
-                updates["attributes"] = new_attrs
+                updates["attributes"] = keep_stored_cost_values(
+                    card.attributes, updates["attributes"], cost_keys
+                )
 
     changed = await card_write_service.update_card(
         db,
@@ -3022,36 +3078,9 @@ async def restore_card(
     )
     await _refuse_metric_link_collisions(db, [card, *passengers_archived])
 
-    # Flip primary.
-    card.status = "ACTIVE"
-    card.archived_at = None
-    card.updated_by = user.id
-    await event_bus.publish(
-        "card.restored",
-        {"id": str(card.id), "type": card.type, "name": card.name},
-        db=db,
-        card_id=card.id,
-        user_id=user.id,
+    restored_passenger_ids = await card_write_service.restore_card_set(
+        db, card_write_service.WriteActor.from_user(user), card, passenger_ids=passenger_ids
     )
-
-    # Flip passengers that are still archived.
-    restored_passenger_ids: list[uuid.UUID] = []
-    if passenger_ids:
-        pass_res = await db.execute(
-            select(Card).where(Card.id.in_(passenger_ids), Card.status == "ARCHIVED")
-        )
-        for p in pass_res.scalars().all():
-            p.status = "ACTIVE"
-            p.archived_at = None
-            p.updated_by = user.id
-            restored_passenger_ids.append(p.id)
-            await event_bus.publish(
-                "card.restored",
-                {"id": str(p.id), "type": p.type, "name": p.name},
-                db=db,
-                card_id=p.id,
-                user_id=user.id,
-            )
 
     await db.commit()
     result = await db.execute(
@@ -3277,6 +3306,11 @@ async def get_history(
     result = await db.execute(q)
     events = result.scalars().all()
     payloads = await scrub_event_payloads(db, read_scope, [e.data for e in events])
+    # An update's event holds the whole old and new attributes: a reader who
+    # may not see this card's costs does not get them from its history either.
+    payloads = await scrub_event_costs(
+        db, user, [(e.card_id, data) for e, data in zip(events, payloads)]
+    )
     return [
         {
             "id": str(e.id),

@@ -27,6 +27,7 @@ from app.models.card_type_category import CardTypeCategory
 from app.models.catalogue_cache import CatalogueCache
 from app.models.comment import Comment
 from app.models.compliance_regulation import ComplianceRegulation
+from app.models.custom_locale import CustomLocale, CustomLocaleString
 from app.models.dashboard import Dashboard, DashboardKpiSnapshot
 from app.models.decision_implementation import DecisionImplementation
 from app.models.diagram import Diagram
@@ -60,6 +61,7 @@ from app.models.maturity import (
     MaturityDimension,
     MaturityDimensionScore,
 )
+from app.models.mcp_session import McpSession
 from app.models.migration import IdentityMap, Migration, StagedRecord
 from app.models.mutation_batch import MutationBatch
 from app.models.nea_evidence import NeaEvidencePack
@@ -218,6 +220,7 @@ __all__ = [
     "Migration",
     "StagedRecord",
     "WorkspaceTransfer",
+    "McpSession",
     "MutationBatch",
     "Notification",
     "PpmBudgetLine",
@@ -277,4 +280,6 @@ __all__ = [
     "BenefitHistory",
     "EolCustomProduct",
     "EolCustomCycle",
+    "CustomLocale",
+    "CustomLocaleString",
 ]

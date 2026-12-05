@@ -78,6 +78,7 @@ import {
   barModel,
   buildPortfolioExport,
   buildPrintParams,
+  collapsedRowsIn,
   costBarModel,
   derivedCostTipKey,
   filterItems,
@@ -90,6 +91,7 @@ import {
   hasAnyCost,
   hasHierarchy,
   healthLabelKey,
+  matchesBoard,
   maxTreeDepth,
   money,
   nowPct,
@@ -98,7 +100,9 @@ import {
   portfolioWindow,
   projectManager,
   ragColor,
+  rowCollapseId,
   rowFigures,
+  shownDashboard,
   subtypeGroupBy,
   subtypeKeys,
   subtypeName,
@@ -329,6 +333,9 @@ const PLAN_CELL_SX = { px: 0.5, textAlign: "center" };
 /** No extra styling (the mobile card's quarter span). */
 const NO_SX = {};
 
+/** No extra print params (the portal board, which has no Filters section). */
+const NO_PRINT_PARAMS: PrintParam[] = [];
+
 const gridCols =
   "minmax(180px,1.5fr) 120px 90px 1fr 32px 32px 32px 120px 120px 64px";
 const GRID_MIN_WIDTH = 1100;
@@ -377,6 +384,31 @@ export interface PpmPortfolioViewProps {
   showTitle?: boolean;
   /** [FORK] Extra controls appended to the filter row (e.g. "Transition only"). */
   extraFilters?: ReactNode;
+  /**
+   * The authenticated page's Filters section, rendered as the toolbar's last
+   * row. A portal passes none.
+   */
+  filterSection?: ReactNode;
+  /**
+   * The initiatives the Filters section keeps; null (the default) narrows
+   * nothing. Applied with the search and subtype, so the group-anchor rule holds.
+   */
+  matchIds?: ReadonlySet<string> | null;
+  /** The Filters section's lines for the print header, after the board's own. */
+  extraPrintParams?: PrintParam[];
+  /**
+   * The Filters section's selection as `?filters=`; "" drops the param.
+   * Written by the board's one URL-sync effect — a second `setSearchParams`
+   * in the same tick would clobber this one.
+   */
+  filtersParam?: string;
+  /**
+   * Told the board's own link parameters (`filterSearchParams` over an empty
+   * link) whenever the board's state changes, so a container can remember
+   * them. Derived from state, never read back from the link: a bare link
+   * (the PPM menu entry while on the board) leaves the state as it was.
+   */
+  onBoardStateChange?: (params: string) => void;
 }
 
 export default function PpmPortfolioView({
@@ -392,6 +424,11 @@ export default function PpmPortfolioView({
   shell,
   showTitle = true,
   extraFilters,
+  filterSection,
+  matchIds = null,
+  extraPrintParams = NO_PRINT_PARAMS,
+  filtersParam = "",
+  onBoardStateChange,
 }: PpmPortfolioViewProps) {
   const { t, i18n } = useTranslation("ppm");
   const { formatDate } = useDateFormat();
@@ -436,20 +473,19 @@ export default function PpmPortfolioView({
 
   // Sync filters to URL
   useEffect(() => {
-    setSearchParams(
-      (prev) =>
-        filterSearchParams(prev, {
-          groupBy,
-          search,
-          subtype: subtypeFilter,
-          initialGroupBy,
-          initialSubtype,
-          hierarchy,
-          depth,
-          bySubtype,
-        }),
-      { replace: true },
-    );
+    const state = {
+      groupBy,
+      search,
+      subtype: subtypeFilter,
+      initialGroupBy,
+      initialSubtype,
+      hierarchy,
+      depth,
+      bySubtype,
+      filters: filtersParam,
+    };
+    setSearchParams((prev) => filterSearchParams(prev, state), { replace: true });
+    onBoardStateChange?.(filterSearchParams(new URLSearchParams(), state).toString());
   }, [
     groupBy,
     search,
@@ -459,7 +495,9 @@ export default function PpmPortfolioView({
     hierarchy,
     depth,
     bySubtype,
+    filtersParam,
     setSearchParams,
+    onBoardStateChange,
   ]);
 
   // ── Report hover popover state ──
@@ -523,9 +561,23 @@ export default function PpmPortfolioView({
   const subtypes = useMemo(() => subtypeKeys(items), [items]);
 
   const filtered = useMemo(
-    () => filterItems(items, search, subtypeFilter),
-    [items, search, subtypeFilter],
+    () => filterItems(items, search, subtypeFilter, matchIds),
+    [items, search, subtypeFilter, matchIds],
   );
+
+  // The KPI tiles follow what the board shows. Narrowed, they count the rows
+  // themselves — an anchor kept only as its group's header is not one of them.
+  // Unnarrowed, the server's figures stand as they are.
+  const shown = useMemo(() => {
+    if (!dashboard) return null;
+    const narrowed = search !== "" || subtypeFilter !== "" || matchIds !== null;
+    return shownDashboard(
+      dashboard,
+      narrowed
+        ? filtered.filter((i) => !i.group_anchor || matchesBoard(i, search, subtypeFilter, matchIds))
+        : null,
+    );
+  }, [dashboard, filtered, search, subtypeFilter, matchIds]);
 
   const groups = useMemo(() => groupItems(filtered, t("noGroup")), [filtered, t]);
 
@@ -556,13 +608,15 @@ export default function PpmPortfolioView({
   );
 
   const printParams: PrintParam[] = useMemo(
-    () =>
-      buildPrintParams(
+    () => [
+      ...buildPrintParams(
         { groupTypeLabel: groupLabel, subtype: subtypeFilter, search, layout },
         t,
         resolveSubtype,
       ),
-    [t, groupLabel, subtypeFilter, search, layout, resolveSubtype],
+      ...extraPrintParams,
+    ],
+    [t, groupLabel, subtypeFilter, search, layout, resolveSubtype, extraPrintParams],
   );
 
   const buildExportData = useCallback(
@@ -650,10 +704,13 @@ export default function PpmPortfolioView({
 
   // ── Desktop: grid row ──
   // ── Tree rows: the chevron before a parent's name, or the slot it would take ──
-  const renderChildToggle = (item: PpmPortfolioItem, hasChildren: boolean) => {
+  // `childToggle` is the collapse id of a row with children, within its group
+  // (`rowCollapseId`): an initiative in two groups folds its subtree in each on
+  // its own. `null` is a row with nothing beneath it.
+  const renderChildToggle = (item: PpmPortfolioItem, childToggle: string | null) => {
     if (!treeOn) return null;
-    if (!hasChildren) return <Box data-tree-spacer sx={TREE_TOGGLE_SLOT_SX} />;
-    const isCollapsed = collapsed.has(item.id);
+    if (childToggle === null) return <Box data-tree-spacer sx={TREE_TOGGLE_SLOT_SX} />;
+    const isCollapsed = collapsed.has(childToggle);
     return (
       <IconButton
         size="small"
@@ -662,7 +719,7 @@ export default function PpmPortfolioView({
         onClick={(e) => {
           // The row opens the initiative; the chevron must not.
           e.stopPropagation();
-          toggle(item.id);
+          toggle(childToggle);
         }}
         sx={{ ...TREE_TOGGLE_SLOT_SX, p: 0 }}
       >
@@ -671,7 +728,7 @@ export default function PpmPortfolioView({
     );
   };
 
-  const renderRow = (item: PpmPortfolioItem, depth = 0, hasChildren = false) => {
+  const renderRow = (item: PpmPortfolioItem, depth = 0, childToggle: string | null = null) => {
     const rep = item.latest_report;
     const pm = projectManager(item.stakeholders);
     const f = rowFigures(item);
@@ -702,7 +759,7 @@ export default function PpmPortfolioView({
             pr: 1.5,
           }}
         >
-          {renderChildToggle(item, hasChildren)}
+          {renderChildToggle(item, childToggle)}
           <Box
             sx={{
               minWidth: 0,
@@ -811,7 +868,11 @@ export default function PpmPortfolioView({
   };
 
   // ── Mobile: card row ──
-  const renderMobileCard = (item: PpmPortfolioItem, depth = 0, hasChildren = false) => {
+  const renderMobileCard = (
+    item: PpmPortfolioItem,
+    depth = 0,
+    childToggle: string | null = null,
+  ) => {
     const rep = item.latest_report;
     const pm = projectManager(item.stakeholders);
     const f = rowFigures(item);
@@ -831,7 +892,7 @@ export default function PpmPortfolioView({
       >
         {/* Row 1: Name + Subtype */}
         <Box display="flex" justifyContent="space-between" alignItems="center">
-          {renderChildToggle(item, hasChildren)}
+          {renderChildToggle(item, childToggle)}
           <Typography
             variant="body2"
             fontWeight={600}
@@ -1122,7 +1183,7 @@ export default function PpmPortfolioView({
   const renderGroupBody = (
     groupId: string,
     members: PpmPortfolioItem[],
-    row: (item: PpmPortfolioItem, depth?: number, hasChildren?: boolean) => ReactNode,
+    row: (item: PpmPortfolioItem, depth?: number, childToggle?: string | null) => ReactNode,
     withTotals: boolean,
   ) => {
     if (layout.kind === "subtype") {
@@ -1146,8 +1207,11 @@ export default function PpmPortfolioView({
       );
     }
     if (layout.kind === "hierarchy") {
-      return treeRows(members, { collapsed, maxDepth: layout.maxDepth }).map((r) =>
-        row(r.item, r.depth, r.hasChildren),
+      return treeRows(members, {
+        collapsed: collapsedRowsIn(collapsed, groupId),
+        maxDepth: layout.maxDepth,
+      }).map((r) =>
+        row(r.item, r.depth, r.hasChildren ? rowCollapseId(groupId, r.item.id) : null),
       );
     }
     return members.map((item) => row(item));
@@ -1252,6 +1316,7 @@ export default function PpmPortfolioView({
         </span>
       </Tooltip>
       {extraFilters}
+      {filterSection}
     </>
   );
 
@@ -1264,7 +1329,7 @@ export default function PpmPortfolioView({
       ) : (
         <Box className="ppm-portfolio">
         {/* KPI Bar */}
-        {dashboard && (
+        {shown && (
           <Paper
             sx={{
               display: "flex",
@@ -1282,17 +1347,17 @@ export default function PpmPortfolioView({
                 {t("totalInitiatives")}
               </Typography>
               <Typography variant="h6" fontWeight={700}>
-                {dashboard.total_initiatives}
+                {shown.total_initiatives}
               </Typography>
             </Box>
-            {(dashboard.total_budget != null || dashboard.costs_restricted) && (
+            {(shown.total_budget != null || shown.costs_restricted) && (
               <Box>
                 <Typography variant="caption" color="text.secondary">
                   {t("totalBudget")}
                 </Typography>
                 <Typography variant="h6" fontWeight={700}>
-                  {dashboard.total_budget != null ? (
-                    fmtShort(dashboard.total_budget)
+                  {shown.total_budget != null ? (
+                    fmtShort(shown.total_budget)
                   ) : (
                     <RestrictedAmount variant="h6" />
                   )}
@@ -1302,9 +1367,9 @@ export default function PpmPortfolioView({
             <Box display="flex" gap={2} alignItems="center">
               {(
                 [
-                  ["onTrack", dashboard.health_schedule.onTrack],
-                  ["atRisk", dashboard.health_schedule.atRisk],
-                  ["offTrack", dashboard.health_schedule.offTrack],
+                  ["onTrack", shown.health_schedule.onTrack],
+                  ["atRisk", shown.health_schedule.atRisk],
+                  ["offTrack", shown.health_schedule.offTrack],
                 ] as const
               ).map(([key, count]) => (
                 <Box key={key} display="flex" alignItems="center" gap={0.5}>

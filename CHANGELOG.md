@@ -5,6 +5,14 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.58.0] - 2026-12-05
+
+### Changed
+- Merged upstream Turbo EA v2.205.0 → v2.231.0: relations with their own lifecycle dates (shown on the card, in reports and in time travel), open cards that update live when someone else changes them, custom UI languages (added by file, AI, MCP or from the community library), date functions in formulas with an optional nightly recalculation, review outcomes on decisions and SoAWs (reject, withdraw, reopen), Organization cards linked to BPMN pools and lanes, a Stakeholders filter in reports, PPM, web portals and inventory, PPM through the MCP server, roles taken from the identity provider at SSO sign-in, stakeholder cost access as a per-role permission, and upstream's fixes. See the upstream changelog for the details.
+- Decisions keep their status history and delay reasons when they are rejected, sent back, withdrawn or sent for review again; the fork's committee and stage filters sit beside upstream's new Outcome filter.
+- The inventory's Architecture state and Change type columns filter and sort on the label they show.
+- Built-in languages stay English and Arabic and still load on demand; custom languages load the same way upstream's do.
+
 ## [2.57.0] - 2026-12-04
 
 ### Added
