@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The inventory's Architecture state and Change type columns filter and sort on the label they show.
 - Built-in languages stay English and Arabic and still load on demand; custom languages load the same way upstream's do.
 
+### Security
+- Holding a stakeholder role no longer shows a card's costs on its own: the role must grant `card.view_costs`. Existing roles keep cost access (Observer does not), and a workspace bundle exported before 2.58.0 is imported the same way.
+
 ## [2.57.0] - 2026-12-04
 
 ### Added

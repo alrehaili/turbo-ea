@@ -544,7 +544,8 @@ def with_legacy_cost_grant(role_key: str, permissions: dict) -> dict:
     is the hole the key closes. A map that already carries the key, either
     value, is returned as it is: an admin's choice is never overwritten.
     Migration 175 applies the same rule to the rows of an existing install;
-    the workspace importer calls this for a bundle exported before 2.206.0.
+    the workspace importer calls this for a bundle exported before
+    ``VIEW_COSTS_SINCE`` (fork 2.58.0; upstream 2.206.0).
     """
     if not isinstance(permissions, dict) or VIEW_COSTS_CARD_PERMISSION in permissions:
         return permissions

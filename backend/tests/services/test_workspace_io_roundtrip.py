@@ -1818,7 +1818,7 @@ _PRE_COSTS_ROLES = {
 
 @pytest.mark.parametrize("wipe", [True, False])
 async def test_an_older_bundle_keeps_the_cost_access_its_roles_had(db, wipe):
-    """Before 2.206.0 every stakeholder role showed its card's costs (#1412).
+    """Before fork 2.58.0 (upstream 2.206.0) every stakeholder role showed costs (#1412).
 
     A bundle exported then carries no ``card.view_costs`` — the key did not
     exist — so importing it verbatim would take cost access away from every
@@ -1826,7 +1826,7 @@ async def test_an_older_bundle_keeps_the_cost_access_its_roles_had(db, wipe):
     install: on for every role, off for Observer.
     """
     stored = await _reimported_role_permissions(
-        db, _PRE_COSTS_ROLES, app_version="2.205.3", wipe=wipe
+        db, _PRE_COSTS_ROLES, app_version="2.57.3", wipe=wipe
     )
     assert stored == {
         "responsible": {"card.view": True, "card.edit": True, "card.view_costs": True},
@@ -1837,7 +1837,7 @@ async def test_an_older_bundle_keeps_the_cost_access_its_roles_had(db, wipe):
 
 @pytest.mark.parametrize(
     "app_version",
-    ["2.206.0", "2.206.1", "3.0.0", "10.0.0", "0.0.0-dev", "2.205.3-dev", "test", "", None],
+    ["2.58.0", "2.58.1", "2.206.0", "3.0.0", "10.0.0", "0.0.0-dev", "2.57.3-dev", "test", "", None],
 )
 async def test_a_bundle_that_is_not_older_is_taken_at_its_word(db, app_version):
     # A role created since the key exists has no entry until an admin ticks
@@ -1848,9 +1848,9 @@ async def test_a_bundle_that_is_not_older_is_taken_at_its_word(db, app_version):
     assert stored == _PRE_COSTS_ROLES
 
 
-@pytest.mark.parametrize("app_version", ["2.205.99", "2.9.0", "1.999.999", "0.6.0"])
+@pytest.mark.parametrize("app_version", ["2.57.99", "2.9.0", "1.999.999", "0.6.0"])
 async def test_every_release_before_the_key_counts_as_older(db, app_version):
-    # Compared as numbers: "2.9.0" and "1.999.999" are older than 2.206.0.
+    # Compared as numbers: "2.9.0" and "1.999.999" are older than 2.58.0.
     stored = await _reimported_role_permissions(
         db, {"responsible": {"card.view": True}}, app_version=app_version
     )
@@ -1861,7 +1861,7 @@ async def test_an_older_bundle_never_overrides_a_stated_choice(db):
     stored = await _reimported_role_permissions(
         db,
         {"responsible": {"card.view_costs": False}, "observer": {"card.view_costs": True}},
-        app_version="2.205.3",
+        app_version="2.57.3",
     )
     assert stored == {
         "responsible": {"card.view_costs": False},
