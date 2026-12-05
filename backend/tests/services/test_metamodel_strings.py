@@ -252,7 +252,8 @@ class TestSeedShareMap:
     def test_built_in_labels_are_in_it(self):
         seed = mm.seed_english()
         assert seed["type.Application.label"] == "Application"
-        assert seed["category.Strategy & Transformation"] == "Strategy & Transformation"
+        # Fork: categories are the NORA layers (key "Strategy").
+        assert seed["category.Strategy"] == "Strategy Architecture"
         assert seed["dashboard.overview"] == "Overview"
         assert seed["relation.relObjectiveToBC.label"] == "improves"
         assert seed["role.Application.responsible.label"] == "Responsible"

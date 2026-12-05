@@ -444,6 +444,8 @@ async def test_a_full_run_walks_every_section_in_dependency_order(db, env, final
         schema.SHEET_CARDS,
         schema.SHEET_CARD_TAGS,
         schema.SHEET_RELATIONS,
+        # [FORK] Successor links (FR-05), once every card exists.
+        applier.SHEET_CARD_SUCCESSORS,
         *(ent.sheet for ent in ENTITY_SECTIONS),
         SHEET_DIAGRAM_CARDS,
         SHEET_DIAGRAM_GROUP_MEMBERS,

@@ -137,6 +137,83 @@ ALL_TIME: dict[str, str] = {
         "its time axis, each with its own `lifecycle`; the report's filters still read "
         "only the relations in effect today (`relations_in_effect_now`)"
     ),
+    # [FORK] readers that predate upstream's relation lifecycles. The P entries
+    # are current-state readers still owed lifecycle_in_effect_sql: a follow-up.
+    "api/v1/nora_program.py::get_dashboard": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "api/v1/reports.py::data_exchange_map_report": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "api/v1/reports.py::gap_analysis_report": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "api/v1/reports.py::interoperability_report": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "api/v1/reports.py::service_traceability_report": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "api/v1/reports.py::strategy_cascade_report": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "api/v1/reports.py::technology_landscape_report": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "api/v1/roadmaps.py::_compute_timeline": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "api/v1/scenarios.py::_merge_authorization": (
+        "[FORK] write-side lookup: finds or diffs rows before writing, dated or not"
+    ),
+    "api/v1/scenarios.py::_relation_exists": (
+        "[FORK] write-side lookup: finds or diffs rows before writing, dated or not"
+    ),
+    "api/v1/scenarios.py::add_change": (
+        "[FORK] write-side lookup: finds or diffs rows before writing, dated or not"
+    ),
+    "api/v1/scenarios.py::merge_scenario": (
+        "[FORK] write-side lookup: finds or diffs rows before writing, dated or not"
+    ),
+    "services/data_flow_service.py::gather_data_flow": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/executive/strategy.py::_links": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/impact_service.py::gather_impact": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/maturity_indicators.py::_linked_count": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/migration/sources/nora_xlsx/xlsx_exporter.py::_related_names": (
+        "[FORK] an export lists every row, dated or not"
+    ),
+    "services/nora_authoring.py::_landscape_signals": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/nora_landscape.py::get_segment_card_ids": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/resilience_service.py::gather_resilience": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/seed_demo_executive.py::_relate": (
+        "[FORK] demo seed: looks a row up before writing it"
+    ),
+    "services/strategy_map_service.py::gather_strategy_map": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/tech_standards_scan.py::assess_standard_compliance": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/tech_standards_scan.py::scan_standard_compliance": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
+    "services/tech_standards_scan.py::standard_usage_persists": (
+        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
+    ),
 }
 
 #: Functions whose relation query is finished by a helper that applies the

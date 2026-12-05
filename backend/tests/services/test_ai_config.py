@@ -35,6 +35,7 @@ def test_every_setting_is_read_from_its_key():
             "apiVersion": "2030-01-01",
             "enabledTypes": ["Application"],
             "portfolioInsightsEnabled": True,
+            "webSearchEnabled": True,
         }
     }
     assert ai_config_from_settings(general) == {
@@ -48,6 +49,7 @@ def test_every_setting_is_read_from_its_key():
         "search_url": "",
         "enabled_types": ["Application"],
         "portfolio_insights_enabled": True,
+        "web_search_enabled": True,
     }
 
 
@@ -64,6 +66,8 @@ def test_every_default(general):
         "search_url": "",
         "enabled_types": [],
         "portfolio_insights_enabled": False,
+        # Fork: web search is opt-in, off by default.
+        "web_search_enabled": False,
     }
 
 
