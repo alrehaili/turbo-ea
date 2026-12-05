@@ -200,13 +200,16 @@ export interface ParsedWorkbook {
 
 // ---- Helpers -------------------------------------------------------------
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_APPROVAL_STATUSES = new Set(["DRAFT", "APPROVED", "BROKEN", "REJECTED"]);
 const LIFECYCLE_PHASES = ["plan", "phaseIn", "active", "phaseOut", "endOfLife"] as const;
 const TRUTHY = new Set(["true", "yes", "1"]);
 const FALSY = new Set(["false", "no", "0"]);
-const MAX_PATH_DEPTH = 8;
+/** How many levels `fullPathFor` walks up a card's `parent_id` chain. The
+ * import's reference loader (`importReferenceCards.ts`) fetches ancestors to
+ * the same depth. */
+export const MAX_PATH_DEPTH = 8;
 
 /**
  * Decode a `" / "`-separated parent path into an array of segments. The
@@ -308,7 +311,7 @@ export function parseStakeholderEntry(entry: string): { email?: string } {
  * this whenever a UUID string is used as a Map key so the diff doesn't
  * silently miss because of case alone.
  */
-function normalizeId(id: string): string {
+export function normalizeId(id: string): string {
   return id.trim().toLowerCase();
 }
 
@@ -323,6 +326,40 @@ function fullPathFor(card: Card, byId: Map<string, Card>): string[] {
     cur = cur.parent_id ? byId.get(cur.parent_id) : undefined;
   }
   return segs;
+}
+
+/**
+ * Index cards by `(type, full ancestor path)` for `parent_path` resolution.
+ *
+ * The reference cards are every active card of the workbook's types plus the
+ * cards it names by id, archived ones included. An archived card is never a
+ * parent a row can be attached to by path, so `byPath` (path → the card a
+ * path picks) and `conflicts` (paths two cards share) hold active cards only.
+ * `keys` holds the path of every reference card, whatever its status: it is
+ * only used to *read* a `parent_path` cell (`resolveParentSegments`), so both
+ * validation passes split a cell the same way. It never picks a parent.
+ */
+function indexCardsByPath(
+  cards: Card[],
+  byId: Map<string, Card>,
+): { byPath: Map<string, string>; conflicts: Set<string>; keys: Set<string> } {
+  const byPath = new Map<string, string>();
+  const conflicts = new Set<string>();
+  const keys = new Set<string>();
+  for (const card of cards) {
+    const k = pathKey(card.type, fullPathFor(card, byId));
+    keys.add(k);
+    if (card.status === "ARCHIVED") continue;
+    if (byPath.has(k)) conflicts.add(k);
+    else byPath.set(k, card.id);
+  }
+  return { byPath, conflicts, keys };
+}
+
+/** A sheet row's `id` cell, normalised, or `""` when it holds no UUID. */
+function rowIdCell(raw: Record<string, unknown>): string {
+  const id = str(raw["id"] ?? raw["Id"] ?? raw["ID"]);
+  return UUID_RE.test(id) ? normalizeId(id) : "";
 }
 
 function sameTagSet(a: string[], b: string[]): boolean {
@@ -418,6 +455,30 @@ function topoSortCreates(rows: ParsedRow[]): ParsedRow[] {
 
 // ---- Core: build update patch --------------------------------------------
 
+/** The lifecycle phases an installed extension maintains on `card`. */
+function maintainedPhases(card: Card): Set<string> {
+  return new Set(card.lifecycle_maintained?.phases);
+}
+
+/**
+ * Put every phase an extension maintains on `existing` back to its stored
+ * value in `lifecycle` (in place), and return how many the sheet had changed.
+ * A card with no maintained phase is left as it is.
+ */
+export function keepMaintainedPhases(
+  lifecycle: Record<string, string>,
+  existing: Card,
+): number {
+  const stored = (existing.lifecycle || {}) as Record<string, string>;
+  let changed = 0;
+  for (const phase of maintainedPhases(existing)) {
+    if ((lifecycle[phase] ?? "") !== (stored[phase] ?? "")) changed += 1;
+    if (stored[phase]) lifecycle[phase] = stored[phase];
+    else delete lifecycle[phase];
+  }
+  return changed;
+}
+
 interface PatchResult {
   patch: Record<string, unknown>;
   /** Human-readable field-level changes: key → { old, new } */
@@ -467,13 +528,20 @@ function buildPatch(
     changes.translations = { old: ex.translations ?? {}, new: merged };
   }
 
-  // Lifecycle: compare phase-by-phase
+  // Lifecycle: compare phase-by-phase. A phase an extension maintains is
+  // compared at its stored value (so it never counts as a change) and left out
+  // of the patch: the backend carries it over at its CURRENT value, which the
+  // extension may have moved since this row was validated.
   if (d.lifecycle) {
-    const newLc = d.lifecycle as Record<string, string>;
+    const newLc = { ...(d.lifecycle as Record<string, string>) };
+    keepMaintainedPhases(newLc, ex);
     const exLc = (ex.lifecycle || {}) as Record<string, string>;
+    const locked = maintainedPhases(ex);
     for (const phase of LIFECYCLE_PHASES) {
       if ((newLc[phase] ?? "") !== (exLc[phase] ?? "")) {
-        patch.lifecycle = d.lifecycle;
+        patch.lifecycle = Object.fromEntries(
+          Object.entries(newLc).filter(([p]) => !locked.has(p)),
+        );
         changes[`lifecycle_${phase}`] = {
           old: exLc[phase] ?? null,
           new: newLc[phase] ?? null,
@@ -599,6 +667,14 @@ function tagsCellMode(meta: MetaInfo | undefined): ListCellMode {
   return tagsAreSemicolonSeparated(meta.formatVersion) ? "semicolon" : "comma";
 }
 
+/**
+ * Validate one sheet's rows.
+ *
+ * `existingCards` are the import's reference cards — every active card of the
+ * workbook's types plus the cards it names by id, loaded by
+ * `loadImportReferenceCards()` — never the Inventory grid's rows, which a
+ * filter, search or view narrows (#1488).
+ */
 export function validateImport(
   rows: Record<string, unknown>[],
   existingCards: Card[],
@@ -703,15 +779,14 @@ export function validateImport(
   // Index existing cards by (type, full ancestor path) for parent_path resolution.
   // When two existing cards share the same path key (same name, same parent
   // chain, same type) we mark it as ambiguous so the import emits a warning
-  // and the user can disambiguate by including an `id` column.
-  const existingByPath = new Map<string, string>();
-  const existingPathConflicts = new Set<string>();
-  for (const card of existingCards) {
-    const segs = fullPathFor(card, existingById);
-    const k = pathKey(card.type, segs);
-    if (existingByPath.has(k)) existingPathConflicts.add(k);
-    else existingByPath.set(k, card.id);
-  }
+  // and the user can disambiguate by including an `id` column. Only active
+  // cards can be picked by path; `existingPathKeys` (every reference card)
+  // only reads a cell (`indexCardsByPath`).
+  const {
+    byPath: existingByPath,
+    conflicts: existingPathConflicts,
+    keys: existingPathKeys,
+  } = indexCardsByPath(existingCards, existingById);
 
   // Track seen IDs to detect duplicates within the file
   const seenIds = new Map<string, number>(); // id → first row number
@@ -877,7 +952,7 @@ export function validateImport(
       parentSegments = resolveParentSegments(
         type,
         parentPathRaw,
-        (k) => existingByPath.has(k) || fileByOwnPathKey.has(k),
+        (k) => existingPathKeys.has(k) || fileByOwnPathKey.has(k),
       );
       if (parentSegments.length === 0) {
         // Treat malformed path (only escapes / whitespace) as missing.
@@ -885,7 +960,30 @@ export function validateImport(
       } else {
         parentPathKey = pathKey(type, parentSegments);
 
-        const existingMatch = existingByPath.get(parentPathKey);
+        // The file row at the parent path, and the card its id cell names.
+        const fileParentIdx = fileByOwnPathKey.get(parentPathKey);
+        const fileParentId =
+          fileParentIdx === undefined ? "" : rowIdCell(rows[fileParentIdx]);
+        const fileParentCard = existingById.get(fileParentId);
+
+        // A card matched by id keeps the parent it has when the path still
+        // names it: the stored parent sits at that path, or the file's row at
+        // that path is the stored parent. That holds even when the parent is
+        // archived or an active twin now holds the path, and when a filtered
+        // export cut the path short at an ancestor it did not export.
+        const storedParentId = matchedExisting?.parent_id ?? "";
+        const storedParent = storedParentId
+          ? existingById.get(normalizeId(storedParentId))
+          : undefined;
+        const keepsStoredParent =
+          storedParentId !== "" &&
+          ((storedParent !== undefined &&
+            pathKey(type, fullPathFor(storedParent, existingById)) === parentPathKey) ||
+            fileParentId === normalizeId(storedParentId));
+
+        const existingMatch = keepsStoredParent
+          ? storedParentId
+          : existingByPath.get(parentPathKey);
         // Self-reference: the parent path resolves to this row's own card.
         if (existingMatch && id && normalizeId(existingMatch) === normalizeId(id)) {
           errors.push({
@@ -895,7 +993,9 @@ export function validateImport(
           });
           continue;
         }
-        if (existingMatch) {
+        if (keepsStoredParent) {
+          parentId = storedParentId;
+        } else if (existingMatch) {
           // Use the existing card's id directly — overrides any stale parent_id.
           parentId = existingMatch;
           if (existingPathConflicts.has(parentPathKey)) {
@@ -905,12 +1005,26 @@ export function validateImport(
               message: t("import.warnings.ambiguousParentPath", { row: rowNum, path: parentPathRaw }),
             });
           }
-        } else if (fileByOwnPathKey.has(parentPathKey)) {
+        } else if (fileParentCard?.status === "ARCHIVED") {
+          // The file's row at that path is an archived card: not a parent a
+          // row can be attached to. Name it, since the card does exist.
+          errors.push({
+            row: rowNum,
+            column: "parent_path",
+            message: t("import.errors.parentArchived", {
+              row: rowNum,
+              name: fileParentCard.name,
+            }),
+          });
+          pathRowError = true;
+        } else if (fileParentIdx !== undefined) {
           // Parent will be created earlier in the file via topo sort; clear
           // any legacy parent_id since it would point at the source-instance
           // UUID and confuse executeImport.
           parentId = "";
         } else {
+          // No active card and no file row at that path (an archived card
+          // the file does not list is no parent either).
           errors.push({
             row: rowNum,
             column: "parent_path",
@@ -933,8 +1047,22 @@ export function validateImport(
         });
         continue;
       }
-      // parent must exist in DB or be another row in the file
-      if (!existingById.has(normalizeId(parentId)) && !fileIds.has(normalizeId(parentId))) {
+      // parent must exist in DB or be another row in the file. An archived
+      // card is a parent only for the card it already parents: nothing new
+      // is attached to it, even when the file carries its row.
+      const parentCard = existingById.get(normalizeId(parentId));
+      const archivedParent =
+        parentCard?.status === "ARCHIVED" &&
+        normalizeId(matchedExisting?.parent_id ?? "") !== normalizeId(parentId);
+      if (archivedParent) {
+        errors.push({
+          row: rowNum,
+          column: "parent_id",
+          message: t("import.errors.parentArchived", { row: rowNum, name: parentCard.name }),
+        });
+        continue;
+      }
+      if (!parentCard && !fileIds.has(normalizeId(parentId))) {
         errors.push({
           row: rowNum,
           column: "parent_id",
@@ -994,6 +1122,23 @@ export function validateImport(
     // the import would do, and it will not run while an error stands.
     if (rowHasLifecycleError) continue;
 
+    // Phases an installed extension maintains on this card are not the sheet's
+    // to set: the backend refuses a change to them. Put each back to its
+    // stored value and report the ones the sheet tried to move.
+    if (matchedExisting) {
+      const skippedPhases = keepMaintainedPhases(lifecycle, matchedExisting);
+      if (skippedPhases > 0) {
+        warnings.push({
+          row: rowNum,
+          message: t("import.warnings.lifecycleMaintainedIgnored", {
+            row: rowNum,
+            count: skippedPhases,
+            name: matchedExisting.lifecycle_maintained?.name ?? "",
+          }),
+        });
+      }
+    }
+
     // Build attributes object, validating against field defs
     const fieldDefs = fieldDefsForType(type, allTypes);
     const calcFieldsForType = new Set(calculatedFields[type] || []);
@@ -1011,7 +1156,11 @@ export function validateImport(
       // actually supplied a *different* value than what's on the existing
       // card. Otherwise we'd spam one warning per (row, calc-field)
       // combination on every re-import of an untouched workbook.
-      const isReadOnly = field.readonly === true || calcFieldsForType.has(field.key);
+      // A field whose contributing extension is not enabled or licensed is
+      // read-only too (`ext_locked`): the backend refuses a change to it.
+      const extLocked = field.ext_locked === true;
+      const isReadOnly =
+        field.readonly === true || extLocked || calcFieldsForType.has(field.key);
       if (isReadOnly) {
         if (val) {
           const existingVal = matchedExisting?.attributes?.[field.key];
@@ -1025,10 +1174,15 @@ export function validateImport(
             warnings.push({
               row: rowNum,
               column: colKey,
-              message: t("import.warnings.readOnlyFieldIgnored", {
-                row: rowNum,
-                field: fieldLabel(field, i18n.language),
-              }),
+              message: t(
+                extLocked
+                  ? "import.warnings.extLockedFieldIgnored"
+                  : "import.warnings.readOnlyFieldIgnored",
+                {
+                  row: rowNum,
+                  field: fieldLabel(field, i18n.language),
+                },
+              ),
             });
           }
         }
@@ -1339,6 +1493,16 @@ export function validateImport(
         if (stakeholdersChanged) {
           parsed.changes = { ...(parsed.changes || {}), ...stakeholderChanges };
         }
+        if (matchedExisting.status === "ARCHIVED") {
+          // Matched by id whatever its status: the change lands on the
+          // archived card, which stays archived. Said only for a real change,
+          // so an untouched archived-view export stays quiet.
+          warnings.push({
+            row: rowNum,
+            column: "id",
+            message: t("import.warnings.archivedCard", { row: rowNum, name: matchedExisting.name }),
+          });
+        }
         updates.push(parsed);
       } else {
         skipped++;
@@ -1367,6 +1531,10 @@ export function validateImport(
  * the inline `rel:<key>` columns and the optional `Relations` sheet into
  * a `relationOps` list. Refs that don't match a row in the workbook nor an
  * existing card are flagged with `errors`.
+ *
+ * `existingCards` are the import's reference cards, loaded by
+ * `loadImportReferenceCards()` from what the workbook contains — never the
+ * Inventory grid's rows, which a filter, search or view narrows (#1488).
  */
 export async function validateMultiSheet(
   parsed: ParsedWorkbook,
@@ -1500,10 +1668,10 @@ export async function validateMultiSheet(
   // pass did, so a row's own path here matches the `ownPathKey` it was given.
   const existingCardById = new Map<string, Card>();
   for (const card of existingCards) existingCardById.set(normalizeId(card.id), card);
-  const existingPathKeys = new Set<string>();
-  for (const card of existingCards) {
-    existingPathKeys.add(pathKey(card.type, fullPathFor(card, existingCardById)));
-  }
+  // Every reference card's path, any status — the `keys` `validateImport()`
+  // reads a `parent_path` cell with, so both passes split a cell the same
+  // way. Only reads a cell; it never picks a parent.
+  const existingPathKeys = indexCardsByPath(existingCards, existingCardById).keys;
   /** A sheet row's own path, root first, with its parent read as
    * `validateImport()` read it. */
   function rowOwnPath(type: string, parentPathRaw: string, name: string): string[] {

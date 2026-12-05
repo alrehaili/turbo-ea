@@ -35,11 +35,13 @@ import { useOptionLabel, useSubtypeLabel, useTypeLabel } from "@/hooks/useResolv
 import { useSyncedExpanded } from "@/hooks/useSyncedExpanded";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { api } from "@/api/client";
-import { sectionAnchor } from "@/features/cards/dataQualityJump";
+import { SECTION_SCROLL_MARGIN, sectionAnchor } from "@/features/cards/dataQualityJump";
 import type { Card, FieldOption, HierarchyData, HierarchyNode, SubtypeDef } from "@/types";
 import { bucketBySubtype, shouldGroupBySubtype } from "./cardDetailUtils";
 import { SubtypeBucket, useCollapsedBuckets, useSubtypeGrouping } from "./SubtypeBucket";
 import { HEATMAP_RAMP } from "@/theme/tokens";
+import { useTrackOwnCardWrite } from "@/features/cards/ownCardWrite";
+import { hierarchyChildrenSignature, useReportLiveList } from "@/features/cards/liveListChange";
 
 // ── Section: Hierarchy ───────────────────────────────────────────
 const LEVEL_COLORS = [
@@ -207,18 +209,26 @@ function HierarchySection({
   onUpdate,
   canEdit = true,
   initialExpanded = true,
+  refreshKey = 0,
+  expandOn,
 }: {
   card: Card;
   onUpdate: () => void;
   canEdit?: boolean;
   initialExpanded?: boolean;
+  /** Bumped by the card page when the card changed elsewhere (live updates):
+   *  reloads the tree. An open picker or create form stays as it is. */
+  refreshKey?: number;
+  /** A new value expands the section (the live-update toast's Show). */
+  expandOn?: number;
 }) {
   const { t, i18n } = useTranslation(["cards", "common"]);
+  const trackOwnWrite = useTrackOwnCardWrite();
   const { getType } = useMetamodel();
   const typeLabel = useTypeLabel();
   const subtypeLabel = useSubtypeLabel();
   const typeConfig = getType(card.type);
-  const [expanded, setExpanded] = useSyncedExpanded(initialExpanded);
+  const [expanded, setExpanded] = useSyncedExpanded(initialExpanded, expandOn);
   const [hierarchy, setHierarchy] = useState<HierarchyData | null>(null);
 
   // Subtype grouping of the children (discussion #1269) — the same rule and
@@ -272,7 +282,11 @@ function HierarchySection({
   // load may write the tree, so a late reply for the card shown before cannot
   // replace this card's hierarchy (#882).
   const hierarchyRequest = useLatestRequest();
-  const loadHierarchy = useCallback(() => {
+  // What the tree now shows, for the card page's live-update toast.
+  const reportList = useReportLiveList();
+  // `trigger`: the refresh key this load was started for — only the refresh
+  // effect passes one (a button's click event is not a key).
+  const loadHierarchy = useCallback((trigger?: unknown) => {
     void hierarchyRequest.run(async ({ signal, isCurrent }) => {
       try {
         // Stryker disable next-line ObjectLiteral: the signal only cancels the request on the wire; the stale-reply guard, which is what the tests pin, is isCurrent()
@@ -280,14 +294,22 @@ function HierarchySection({
         if (!isCurrent()) return;
         setHierarchy(h);
         setLoadError("");
+        reportList(
+          "hierarchy",
+          hierarchyChildrenSignature(h),
+          typeof trigger === "number" ? trigger : undefined,
+        );
       } catch (err: unknown) {
         if (!isCurrent()) return;
         setLoadError(err instanceof Error ? err.message : t("common:errors.generic"));
       }
     });
-  }, [hierarchyRequest, card.id, t]);
+  }, [hierarchyRequest, card.id, t, reportList]);
 
-  useEffect(loadHierarchy, [loadHierarchy]);
+  // Also on `refreshKey`: a live update of the card reloads it.
+  useEffect(() => {
+    loadHierarchy(refreshKey);
+  }, [loadHierarchy, refreshKey]);
 
   // Parent picker excludes self + existing children; child picker excludes self + ancestors.
   const parentExcludeIds = useMemo(
@@ -303,7 +325,9 @@ function HierarchySection({
     if (!selectedParent) return;
     try {
       setHierarchyError("");
-      await api.patch(`/cards/${card.id}`, { parent_id: selectedParent.id });
+      await trackOwnWrite(() =>
+        api.patch(`/cards/${card.id}`, { parent_id: selectedParent.id }),
+      );
       setPickingParent(false);
       setSelectedParent(null);
       setParentSearch("");
@@ -317,7 +341,7 @@ function HierarchySection({
   const handleRemoveParent = async () => {
     try {
       setHierarchyError("");
-      await api.patch(`/cards/${card.id}`, { parent_id: null });
+      await trackOwnWrite(() => api.patch(`/cards/${card.id}`, { parent_id: null }));
       loadHierarchy();
       onUpdate();
     } catch (err: unknown) {
@@ -357,7 +381,9 @@ function HierarchySection({
   const setLinkLabel = async (cardId: string, next: string | null) => {
     // Errors propagate to the popover, which shows them next to the control
     // the user is holding open — the section-level alert would be off-screen.
-    await api.patch(`/cards/${cardId}`, { parent_label: next });
+    const write = () => api.patch(`/cards/${cardId}`, { parent_label: next });
+    // Only a label of this card is a write of this card.
+    await (cardId === card.id ? trackOwnWrite(write) : write());
     loadHierarchy();
     if (cardId === card.id) onUpdate();
   };
@@ -374,7 +400,7 @@ function HierarchySection({
       });
       if (createMode === "parent") {
         // Set the newly created card as parent
-        await api.patch(`/cards/${card.id}`, { parent_id: created.id });
+        await trackOwnWrite(() => api.patch(`/cards/${card.id}`, { parent_id: created.id }));
         onUpdate();
       }
       setCreateMode(null);
@@ -449,6 +475,7 @@ function HierarchySection({
       expanded={expanded}
       onChange={(_, v) => setExpanded(v)}
       disableGutters
+      sx={{ scrollMarginTop: SECTION_SCROLL_MARGIN }}
     >
       <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={20} />}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>

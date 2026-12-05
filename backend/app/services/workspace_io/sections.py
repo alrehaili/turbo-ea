@@ -13,6 +13,11 @@ this instance's own history — who changed what, who signed in, which admin
 touched which setting — not workspace content. Copying the security audit log
 (``audit_log``, migration 154) onto another instance would forge that instance's
 sign-in and admin record, so it is never exported and never imported.
+
+Also absent: ``mcp_sessions`` (migration 181). A row is a live credential, an
+AI tool's connection to this instance's MCP server, bound to this instance's
+SECRET_KEY: on another instance it would be either useless or, with the same
+secret, a connection nobody there signed in for.
 """
 
 from __future__ import annotations
@@ -37,6 +42,7 @@ from app.models.benefit_assessment import BenefitAssessment, BenefitHistory
 from app.models.bookmark import Bookmark
 from app.models.card_logo import CardLogo
 from app.models.comment import Comment
+from app.models.custom_locale import CustomLocale, CustomLocaleString
 from app.models.decision_implementation import DecisionImplementation
 from app.models.diagram import Diagram
 from app.models.diagram_favorite import DiagramFavorite
@@ -95,6 +101,7 @@ from app.models.tech_standard import StandardException, TechStandard
 from app.models.todo import Todo
 from app.models.turbolens import TurboLensAnalysisRun, TurboLensComplianceFinding
 from app.models.web_portal import WebPortal
+from app.services import custom_locale_store
 from app.services.workspace_io import remap
 from app.services.workspace_io.entities import EntitySection
 
@@ -306,7 +313,7 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     EntitySection(
         "Adrs",
         ArchitectureDecision,
-        user_fk_columns=("created_by", "recorded_by"),
+        user_fk_columns=("created_by", "recorded_by", "outcome_by"),
         self_parent_column="parent_id",
         # Mention spans name cards and users in the four text sections; the
         # signatories name users.
@@ -342,7 +349,7 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         "Soaws",
         SoAW,
         card_fk_columns=("initiative_id",),
-        user_fk_columns=("created_by",),
+        user_fk_columns=("created_by", "outcome_by"),
         self_parent_column="parent_id",
         # Mention spans in each section's rich text; signatories name users.
         rewrite=remap.rewrite_soaw_row,
@@ -351,8 +358,8 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     # The discussion and the timeline of decisions and SoAWs, after both
     # owners. A reply's parent is a preserved PK, placed before it. Both carry
     # ``created_at`` (threads and replies are ordered by it; it is a timeline
-    # row's date) and keep an empty ``body`` (a deleted comment, a rejection
-    # without a reason) as ``""``.
+    # row's date). An empty ``body`` (a deleted comment, a rejection without a
+    # reason) comes back as ``""``, as every section's empty text does.
     EntitySection(
         "DocumentComments",
         DocumentComment,
@@ -361,7 +368,6 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         rewrite=remap.rewrite_document_comment_row,
         id_bearing_columns=("body",),
         carry_timestamps=("created_at",),
-        keep_empty_text=True,
     ),
     # ``seq`` is an identity the target assigns: never carried. Exported in
     # ``seq`` order and inserted in sheet order, so the timeline keeps it.
@@ -374,7 +380,6 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         rewrite=remap.rewrite_document_history_row,
         id_bearing_columns=("content", "signatories"),
         carry_timestamps=("created_at",),
-        keep_empty_text=True,
     ),
     # --- ADM Governance Workspace (workspace → phases → artefacts) ---------
     # SoAW module rows keep their UUIDs on import, so ``soaw_id`` resolves
@@ -659,5 +664,29 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         KpiTargetRatification,
         card_fk_columns=("kpi_card_id",),
         user_fk_columns=("ratified_by",),
+    ),
+    # Custom languages: the language, then its strings (one row per namespace).
+    # ``translate_job`` is this instance's transient AI-job state, not content.
+    # The two blobs are far over a workbook cell's 32 767 characters, so they
+    # travel as JSON assets. A language's ``metamodel`` labels travel inside
+    # the metamodel records' own ``translations`` (bespoke core sections).
+    # A language is matched by its code as well as its id: a target that
+    # created the same language itself keeps its own row, and the bundle's
+    # strings land on it — a namespace it already holds is skipped, a missing
+    # one is added. A row a hand-edited bundle gives a built-in code (``de``)
+    # or an English name unfit for a prompt is refused, with its strings.
+    EntitySection(
+        "CustomLocales",
+        CustomLocale,
+        exclude_columns=("translate_job",),
+        natural_key=("code",),
+        refuse=custom_locale_store.transfer_problem,
+    ),
+    EntitySection(
+        "CustomLocaleStrings",
+        CustomLocaleString,
+        asset_columns=(("strings", "json", "json"), ("meta", "json", "json")),
+        natural_key=("locale_id", "namespace"),
+        parent_columns=(("locale_id", "CustomLocales"),),
     ),
 )

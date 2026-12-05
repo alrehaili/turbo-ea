@@ -5,29 +5,41 @@ El módulo **PPM** proporciona una solución completa de gestión de cartera de 
 !!! note
     El módulo PPM puede ser habilitado o deshabilitado por un administrador en [Configuración](../admin/settings.md). Cuando está deshabilitado, la navegación y funciones de PPM quedan ocultas.
 
+!!! tip
+    El plan de un proyecto (paquetes de trabajo, hitos, tareas y dependencias), los informes de estado, los riesgos y los comentarios de tareas también pueden leerse y mantenerse desde un asistente de IA a través del [servidor MCP](../admin/mcp.md#available-capabilities), con los mismos permisos `ppm.view` / `ppm.manage`. Cada cambio se previsualiza primero; los paquetes de trabajo, tareas, informes y riesgos se eliminan solo aquí.
+
 ## Panel de Portafolio
 
 ![Panel de Portafolio PPM](../assets/img/es/40_ppm_portafolio.png)
 
 El **Panel de Portafolio** es el punto de entrada principal para PPM. Proporciona:
 
-- **Tarjetas de KPI** — Total de iniciativas, presupuesto total, costo real total y resúmenes de estado de salud
-- **Gráficos circulares de salud** — Distribución de salud de cronograma, costo y alcance (En curso / En riesgo / Fuera de curso)
-- **Distribución de estado** — Desglose por subtipo de iniciativa y estado
+- **Barra de KPI** — El número de iniciativas, su presupuesto total (cuando se le muestran los costes) y cuántas están En camino, En riesgo y Fuera de camino en el cronograma. Las cifras siguen a la cartera: la búsqueda, el subtipo elegido y la sección **Filtros** las limitan a las iniciativas que está consultando
 - **Vista general Gantt** — Barras de cronograma mostrando las fechas de inicio y fin de cada iniciativa, con indicadores de salud RAG
 
 ### Agrupación y filtrado
 
 Use la barra de herramientas para:
 
-- **Agrupar por** cualquier tipo de tarjeta relacionada (p. ej., Organización, Plataforma)
+- **Agrupar por** cualquier tipo de tarjeta relacionada (p. ej., Organización, Plataforma). Una iniciativa relacionada con varias tarjetas de ese tipo —por ejemplo, dos Aplicaciones— aparece en cada uno de sus grupos y cuenta en los totales de cada grupo; la barra de KPI sigue contándola una sola vez
 - **Agrupar por** un subtipo de iniciativa (p. ej., Programa), que aparece en una segunda sección del mismo menú, para ver cada programa con todas las iniciativas que tiene por debajo (ver más abajo)
 - **Filtrar por subtipo** (Idea, Programa, Proyecto, Épica)
 - **Buscar** por nombre de iniciativa
 - **Mostrar jerarquía** para anidar las iniciativas de cada grupo bajo su iniciativa padre (ver más abajo)
 - **Subagrupar por subtipo** para dividir cada grupo por subtipo (ver más abajo)
 
-Estos filtros se mantienen en la URL, por lo que al actualizar la página se conserva su vista actual. La jerarquía, su profundidad de visualización y la subagrupación también se conservan en la URL.
+Estos ajustes se mantienen en la URL, por lo que al actualizar la página se conserva su vista actual, y un enlace que comparta abre la misma cartera. La cartera también recuerda en su navegador la búsqueda, la agrupación, el subtipo, los ajustes de jerarquía y los filtros, y los restaura cuando vuelve — desde el menú PPM o con la flecha de retroceso después de abrir una iniciativa. Un enlace que lleva sus propios ajustes se abre con ellos, y estos pasan a ser los recordados. El icono **Restablecer valores predeterminados** de la barra de título devuelve la cartera a sus valores predeterminados.
+
+#### La sección Filtros
+
+Debajo de la barra de herramientas hay una sección **Filtros**, plegada la primera vez que abre la cartera para que siga a la vista y, después, tal como la dejó la última vez; mientras está plegada, un chip en su encabezado indica cuántos filtros están activos. Despliéguela para acotar la cartera con los mismos filtros que los informes:
+
+- **Tarjetas relacionadas** — conserva las iniciativas vinculadas a las tarjetas que elija, por ejemplo una Organización o una Aplicación. **Incluir subtarjetas** conserva también las iniciativas vinculadas a las tarjetas situadas bajo una tarjeta elegida en su jerarquía
+- **Etiquetas** — conserva las iniciativas que llevan las etiquetas que elija
+- **Campos** — conserva las iniciativas cuyos propios campos (los atributos del tipo Iniciativa) coinciden con los valores que elija Los campos de una sección que un administrador ha marcado como **Oculto en los filtros** no se muestran, pero el chip **Añadir filtro** al final de la fila los lista, con búsqueda por nombre de campo o de sección; un campo añadido tiene un botón **×** que lo quita junto con sus valores. **Añadir filtro** también ofrece campos de texto, número y fecha —un código que contiene cierto texto, un presupuesto entre dos importes, un rango de fechas— y campos de coste para quienes pueden ver los costes (véase [Añadir campos por los que filtrar](reports.md#add-filter))
+- **Partes interesadas** — conserva las iniciativas en las que un rol de parte interesada lo ocupa una de las personas que elija (un selector por rol; **(vacío)** conserva las iniciativas en las que nadie ocupa el rol). Solo se muestra a quienes pueden ver quién está asignado a una tarjeta y lee las asignaciones de hoy (consulte [Filtrar por partes interesadas](reports.md#stakeholder-filter)). Un enlace a la cartera con un filtro de partes interesadas muestra todas las iniciativas a un lector sin ese permiso: el filtro se ignora para él
+
+Los filtros activos se conservan en la URL y se recuerdan junto con el resto de la cartera, de modo que un enlace que comparta abre la misma cartera, y aparecen en la línea de parámetros de una impresión o exportación. Los campos que añadió viajan en el enlace y también se recuerdan. **Limpiar todo** vacía los valores de la sección Filtros, conserva los campos añadidos y deja el resto de la barra de herramientas como está; **Restablecer valores predeterminados** también quita los campos añadidos.
 
 #### Mostrar la jerarquía de iniciativas
 
@@ -57,7 +69,7 @@ Las cifras derivadas solo existen en el tablero de PPM y en las pestañas **Resu
 
 La cartera ofrece las mismas acciones en la barra de título que los informes:
 
-- **Imprimir / Guardar como PDF** — el icono de impresora imprime la cartera tal como se ve en pantalla. La barra de pestañas, la barra de filtros y las ventanas emergentes al pasar el ratón se ocultan, la agrupación, el subtipo y la búsqueda activos se imprimen como una línea compacta de parámetros, y la cuadrícula de cronología deja de recortarse para que todas las columnas quepan en la página. Cuando la jerarquía o la subagrupación están activadas, la línea de parámetros también lo indica, con la profundidad de visualización.
+- **Imprimir / Guardar como PDF** — el icono de impresora imprime la cartera tal como se ve en pantalla. La barra de pestañas, la barra de filtros y las ventanas emergentes al pasar el ratón se ocultan, la agrupación, el subtipo y la búsqueda activos, así como los filtros de la sección Filtros, se imprimen como una línea compacta de parámetros, y la cuadrícula de cronología deja de recortarse para que todas las columnas quepan en la página. Cuando la jerarquía o la subagrupación están activadas, la línea de parámetros también lo indica, con la profundidad de visualización.
 - **Exportar a PowerPoint (.pptx)** — desde el menú **⋮**. La primera diapositiva incluye el título, la marca de tiempo de generación y los filtros activos junto con la cartera con calidad de presentación; las carteras largas continúan en más diapositivas, cortadas solo entre iniciativas, nunca a través de una fila, un encabezado de grupo o una línea de totales.
 - **Exportar a Excel (.xlsx)** — también desde el menú **⋮**. Una fila por iniciativa con su grupo, subtipo, jefe de proyecto, fechas de inicio y fin, los tres indicadores de salud, CapEx/OpEx planificado frente a real y la fecha del último informe de estado. Las filas siguen el orden de la pantalla; mientras se muestra la jerarquía, una columna **Padre** indica la iniciativa padre de cada iniciativa. Tres columnas, **Origen del presupuesto**, **Origen de los costes** y **Origen de las fechas**, indican si el presupuesto, el gasto real y las fechas de una fila son los suyos propios o el total de las iniciativas que tiene por debajo. Cuando el tablero está agrupado por un subtipo de iniciativa, la iniciativa que agrupa es la **primera fila de su grupo**, con las cifras que muestra su línea final.
 
@@ -225,7 +237,14 @@ El gestor de tareas admite vistas de **tablero Kanban** y **lista** con cuatro c
 - **Hecho** — Tareas completadas
 - **Bloqueado** — Tareas que no pueden avanzar
 
-Las tareas se pueden filtrar y agrupar por elemento de Estructura de Desglose del Trabajo (WBS). Al agrupar, cada paquete de trabajo aparece como un grupo —incluido uno que aún no contiene tareas, que muestra una indicación y un botón **Agregar tarea** que abre el diálogo de tarea con ese paquete preseleccionado—. Los hitos aparecen solo cuando contienen una tarea. Arrastre y suelte tarjetas entre columnas para actualizar el estado.
+Las tareas se pueden filtrar y agrupar por elemento de Estructura de Desglose del Trabajo (WBS). Al agrupar, cada paquete de trabajo aparece como un grupo —incluido uno que aún no contiene tareas, que muestra una indicación y un botón **Agregar tarea** que abre el diálogo de tarea con ese paquete preseleccionado—. Los hitos aparecen solo cuando contienen una tarea. Arrastre y suelte tarjetas entre columnas para actualizar el estado. Cada tarea admite:
+
+- Una descripción, cuyo campo en el diálogo de la tarea crece mientras escribe — hasta 16 líneas, luego se desplaza
+- Niveles de prioridad (Crítica, Alta, Media, Baja)
+- Responsable (con notificación al asignar)
+- Fechas de inicio y vencimiento
+- Etiquetas para categorizar
+- Comentarios para la discusión
 
 Los filtros de visualización (modo de vista, filtro WBS, alternancia de agrupación) se mantienen en la URL entre actualizaciones de página.
 

@@ -1,4 +1,12 @@
-import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import { useNavigate } from "react-router";
 import Box from "@mui/material/Box";
 import MuiCard from "@mui/material/Card";
@@ -8,11 +16,13 @@ import Tab from "@mui/material/Tab";
 import Badge from "@mui/material/Badge";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import Snackbar, { type SnackbarCloseReason } from "@mui/material/Snackbar";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { applyAttributeDraft, type AttributeDraft } from "@/lib/attributeDraft";
 import { useTranslation } from "react-i18next";
 import { missingRequiredFields } from "@/features/cards/sections/cardDetailUtils";
-import { useFieldLabel } from "@/hooks/useResolveLabel";
+import { useFieldLabel, useResolveLabel } from "@/hooks/useResolveLabel";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import EolLinkSection from "@/components/EolLinkSection";
 import ProcessFlowTab from "@/features/bpm/ProcessFlowTab";
@@ -25,6 +35,14 @@ import { useGrcEnabled } from "@/hooks/useGrcEnabled";
 import { useCardTabActivity } from "@/hooks/useCardTabActivity";
 import { api } from "@/api/client";
 import { useAbortableEffect } from "@/hooks/useLatestRequest";
+import { useLiveCardUpdates } from "@/features/cards/useLiveCardUpdates";
+import { OwnCardWriteContext, type TrackOwnCardWrite } from "@/features/cards/ownCardWrite";
+import {
+  formatAreaList,
+  liveChangeAreas,
+  liveChangeSubject,
+} from "@/features/cards/liveChangeSummary";
+import { LiveListChangeContext } from "@/features/cards/liveListChange";
 import {
   DescriptionSection,
   LifecycleSection,
@@ -45,6 +63,7 @@ import {
   ComplianceTab,
   TagsSection,
 } from "@/features/cards/sections";
+import RelationLifecyclesPanel from "@/features/cards/sections/RelationLifecyclesPanel";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { hasPermission } from "@/components/RequirePermission";
@@ -87,6 +106,11 @@ import type {
   CardEffectivePermissions,
   Risk,
   TurboLensComplianceFinding,
+  LiveCardReread,
+  LiveCardUpdates,
+  LiveChangeView,
+  LiveListKey,
+  ReportLiveList,
 } from "@/types";
 
 interface Props {
@@ -123,10 +147,51 @@ interface Props {
    *  same tick, so gamified data quality can fly the gain from there. The End
    *  of Life section reports nothing. */
   onSaveOrigin?: (anchor: string) => void;
+  /** Hold live updates while the host edits something of the card itself
+   *  (the card page's title editor); the held re-read runs when it clears. */
+  pauseLiveUpdates?: boolean;
+  /** Filled with this page's live-update handle, so the host's own writes of
+   *  the card (its title, subtype, approval, AI apply, archive) run through
+   *  `ownWrite` like the sections' saves: a live re-read in flight can then
+   *  never land after them with the card as it was before. */
+  liveUpdatesRef?: MutableRefObject<LiveCardUpdates | null>;
 }
 
 /** Long enough for the Card tab to mount and the section to start expanding. */
 const FOCUS_SCROLL_DELAY_MS = 250;
+
+/** How long the live-update toast stays up (paused while hovered). */
+export const LIVE_TOAST_HIDE_MS = 6000;
+
+/** The lists the page compares, in the order a toast names them. */
+const LIVE_LISTS: LiveListKey[] = ["hierarchy", "successors", "relations"];
+
+/** Where the Show action of a list-only toast goes, per reporting list. */
+const LIST_ANCHORS: Record<LiveListKey, string> = {
+  relations: sectionAnchor("relations"),
+  hierarchy: sectionAnchor("hierarchy"),
+  successors: sectionAnchor("successors"),
+};
+
+/** The toast for one changed list, and each list's title for several. */
+const LIST_MESSAGES: Record<LiveListKey, string> = {
+  relations: "liveUpdate.relationsOnly",
+  hierarchy: "liveUpdate.hierarchyOnly",
+  successors: "liveUpdate.lineageOnly",
+};
+const LIST_TITLES: Record<LiveListKey, string> = {
+  relations: "relations.title",
+  hierarchy: "hierarchy.title",
+  successors: "successors.title",
+};
+
+interface LiveToast {
+  message: string;
+  /** The section the Show action scrolls to; `null`: no Show action. */
+  anchor: string | null;
+  /** One per toast: a newer one replaces the one on screen. */
+  nonce: number;
+}
 
 export default function CardDetailContent({
   card,
@@ -144,8 +209,10 @@ export default function CardDetailContent({
   onDirtyChange,
   focusTarget,
   onSaveOrigin,
+  pauseLiveUpdates = false,
+  liveUpdatesRef,
 }: Props) {
-  const { t } = useTranslation("cards");
+  const { t, i18n } = useTranslation("cards");
   const navigate = useNavigate();
   const { getType } = useMetamodel();
   const { isCalculated } = useCalculatedFields();
@@ -251,7 +318,29 @@ export default function CardDetailContent({
 
   // The tab the user asked for: a key, or an index from an older deep link.
   const [requestedTab, setRequestedTab] = useState<number | string>(initialTab);
-  const [relRefresh, setRelRefresh] = useState(0);
+  // Relations, Hierarchy and Lineage reload when their key moves. The keys
+  // live in a ref too, so a live re-read knows the exact key its reload was
+  // started for (`reportLiveList`'s `trigger`).
+  const listRefreshRef = useRef<Record<LiveListKey, number>>({
+    relations: 0,
+    hierarchy: 0,
+    successors: 0,
+  });
+  const [listRefresh, setListRefresh] = useState(listRefreshRef.current);
+  const bumpListRefresh = useCallback((keys: LiveListKey[]) => {
+    const next = { ...listRefreshRef.current };
+    for (const key of keys) next[key] += 1;
+    listRefreshRef.current = next;
+    setListRefresh(next);
+    return next;
+  }, []);
+  const bumpRelRefresh = useCallback(() => bumpListRefresh(["relations"]), [bumpListRefresh]);
+  const relRefresh = listRefresh.relations;
+  // The Lifecycle section's relation lifecycles reload on this one; a relation
+  // added, removed or re-dated in the Relations section moves it.
+  const [relLifecycleRefresh, setRelLifecycleRefresh] = useState(0);
+  const hierarchyRefresh = listRefresh.hierarchy;
+  const successorsRefresh = listRefresh.successors;
 
   // Reset tab when card changes
   useEffect(() => {
@@ -375,21 +464,252 @@ export default function CardDetailContent({
   useEffect(() => {
     onSaveOriginRef.current = onSaveOrigin;
   }, [onSaveOrigin]);
+  // Live updates: another user, an integration or an automation changed this
+  // card — re-read it, and the sections that list what hangs off it
+  // (Relations, the relation lifecycles, Hierarchy, Lineage). Held while a
+  // section is in edit mode (see `useLiveCardUpdates`). Every write of the
+  // card's own that this page stores — the sections' saves below and the
+  // host's through `liveUpdatesRef` — runs through `ownWrite`, so a re-read in
+  // flight can never land after it with the card as it was before; a section
+  // that writes something of the card and stores it later (or never) wraps
+  // the write in `OwnCardWriteContext`'s tracker, so the re-read bringing it
+  // back plays its score gain.
+  //
+  // The page also SAYS when a live re-read changed what is on screen: a toast
+  // naming who changed which areas, with a Show action that jumps there. The
+  // areas are the card before and after, compared over what the viewer sees
+  // (`liveChangeAreas`); when the card object shows no change, the lists that
+  // hang off it are compared as the reload THIS re-read started brings them
+  // (`LiveListChangeContext`: the section passes back the refresh key its load
+  // was started for), and a difference is reported per list. Nothing is said
+  // for a re-read that counts as the viewer's own (`LiveCardReread.own`: a
+  // write of theirs out or inside the grace window, a host save included) —
+  // even when it also brings a change in an area they did not just write:
+  // telling the two apart would need the server to say what changed, which the
+  // ping deliberately does not, and a toast crediting someone else with the
+  // viewer's own save would be worse than one that stays away. Who made it is
+  // named only for a re-read that answers a ping promptly, nothing held: one
+  // that waited, or a catch-up, may cover several writers.
+  const rl = useResolveLabel();
+  const liveView: LiveChangeView = {
+    sectionOrder,
+    isSectionHidden: secHidden,
+    customSections,
+    descriptionFields: descExtraFields,
+    hiddenFieldKeys,
+    derivedFieldKeys: new Set(calcFieldKeys),
+    canViewCosts: !!perms.can_view_costs,
+    hasHierarchy: !!typeConfig?.has_hierarchy,
+    labels: {
+      name: t("common:labels.name"),
+      subtype: t("common:labels.subtype"),
+      description: t("description.title"),
+      lifecycle: t("lifecycle.title"),
+      hierarchy: t("hierarchy.title"),
+      tags: t("sections.tags"),
+    },
+    sectionTitle: (section) => rl(section.section, section.translations),
+  };
+  const liveViewRef = useRef(liveView);
+  const shownCardRef = useRef(card);
+  const onCardUpdateRef = useRef(onCardUpdate);
+  useEffect(() => {
+    liveViewRef.current = liveView;
+    shownCardRef.current = card;
+    onCardUpdateRef.current = onCardUpdate;
+  });
+  const [liveToast, setLiveToast] = useState<LiveToast | null>(null);
+  const toastNonceRef = useRef(0);
+  const showLiveToast = useCallback((message: string, anchor: string | null) => {
+    // Never into a hidden tab (a held re-read is applied once it is shown).
+    if (document.hidden) return;
+    toastNonceRef.current += 1;
+    setLiveToast({ message, anchor, nonce: toastNonceRef.current });
+  }, []);
+  /** Whether the Card tab (where the lists render) is on screen. */
+  const cardTabShownRef = useRef(true);
+  /** The re-read just applied asks its list reloads to be compared. */
+  const armListWatchRef = useRef(false);
+  /** The refresh key, per list, of the reload a live re-read started that is
+   *  still to report, and the lists it found changed so far. */
+  const listWatchRef = useRef<{
+    tokens: Partial<Record<LiveListKey, number>>;
+    changed: LiveListKey[];
+  } | null>(null);
+  const listSignaturesRef = useRef<Map<LiveListKey, string>>(new Map());
+  // The live-update handle, read by `reportLiveList` (declared before it).
+  const liveRef = useRef<LiveCardUpdates | null>(null);
+  useEffect(() => {
+    listSignaturesRef.current = new Map();
+    listWatchRef.current = null;
+    armListWatchRef.current = false;
+    setLiveToast(null);
+  }, [card.id]);
+  const onLiveCardUpdate = useCallback(
+    (next: Card, reread: LiveCardReread) => {
+      const before = shownCardRef.current;
+      armListWatchRef.current = false;
+      // The card first: whatever the toast does, the page shows the new card.
+      onCardUpdateRef.current(next);
+      if (reread.own) return;
+      try {
+        const areas = liveChangeAreas(before, next, liveViewRef.current);
+        if (areas.length === 0) {
+          armListWatchRef.current = cardTabShownRef.current;
+          return;
+        }
+        const list = formatAreaList(
+          areas.map((a) => a.label),
+          i18n.language,
+          (count) => t("liveUpdate.more", { count }),
+        );
+        const attributable = reread.trigger === "ping" && !reread.held;
+        const subject = attributable
+          ? liveChangeSubject(before, next, {
+              api: t("liveUpdate.subject.api"),
+              mcp: t("liveUpdate.subject.mcp"),
+              ext: t("liveUpdate.subject.ext"),
+              system: t("liveUpdate.subject.system"),
+            })
+          : null;
+        showLiveToast(
+          subject
+            ? t("liveUpdate.bySubject", { name: subject, areas: list })
+            : t("liveUpdate.noSubject", { count: areas.length, areas: list }),
+          areas.find((a) => a.anchor !== null)?.anchor ?? null,
+        );
+      } catch {
+        // A toast that cannot be worded is left out; the card is stored.
+      }
+    },
+    [i18n.language, t, showLiveToast],
+  );
+  const onLiveReloaded = useCallback(() => {
+    setRelLifecycleRefresh((n) => n + 1);
+    const keys = bumpListRefresh(LIVE_LISTS);
+    listWatchRef.current = armListWatchRef.current
+      ? { tokens: { ...keys }, changed: [] }
+      : null;
+    armListWatchRef.current = false;
+  }, [bumpListRefresh]);
+  const reportLiveList = useCallback<ReportLiveList>(
+    (key, signature, trigger) => {
+      const before = listSignaturesRef.current.get(key);
+      // Every report is the new baseline, whatever happens below: the page
+      // compares with what the viewer sees.
+      listSignaturesRef.current.set(key, signature);
+      const watch = listWatchRef.current;
+      if (!watch) return;
+      const token = watch.tokens[key];
+      if (token === undefined) return;
+      // Only the reload a live re-read started speaks, and only once. A report
+      // from anything else while that reload is due — the section's own reload
+      // after a write, Retry, an edit in place — superseded it: the list may
+      // now hold someone else's change mixed with the viewer's, and it is
+      // taken into the baseline without a word. Deliberate: silence over a
+      // toast that could credit someone else with the viewer's own change.
+      delete watch.tokens[key];
+      if (trigger !== token) return;
+      // The first load is the starting point, never a change.
+      if (before === undefined || before === signature) return;
+      // A write of the viewer's own is out or just landed: the change is
+      // absorbed into the baseline above, unannounced, for the same reason.
+      if (liveRef.current?.isOwnWriteActive()) return;
+      if (!watch.changed.includes(key)) watch.changed.push(key);
+      const changed = LIVE_LISTS.filter((k) => watch.changed.includes(k));
+      const message =
+        changed.length === 1
+          ? t(LIST_MESSAGES[changed[0]])
+          : t("liveUpdate.listsUpdated", {
+              lists: formatAreaList(
+                changed.map((k) => t(LIST_TITLES[k])),
+                i18n.language,
+                (count) => t("liveUpdate.more", { count }),
+              ),
+            });
+      showLiveToast(message, LIST_ANCHORS[changed[0]]);
+    },
+    [t, i18n.language, showLiveToast],
+  );
+  const closeLiveToast = useCallback(
+    (_event?: unknown, reason?: SnackbarCloseReason) => {
+      // Only its own timer closes it (and the Close / Show buttons): a click
+      // elsewhere, or Escape closing a popover, is not a dismissal.
+      if (reason !== undefined && reason !== "timeout") return;
+      setLiveToast(null);
+    },
+    [],
+  );
+  // Show: open the Card tab, expand the section and scroll to it — the
+  // data-quality jump's path, without asking the section to edit. Negative
+  // nonces, so they never collide with the host's jump nonces.
+  const jumpNonceRef = useRef(0);
+  const jumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (jumpTimerRef.current !== null) clearTimeout(jumpTimerRef.current);
+    },
+    [],
+  );
+  const showLiveChange = (anchor: string) => {
+    setLiveToast(null);
+    setRequestedTab("card");
+    jumpNonceRef.current -= 1;
+    setExpandRequest({ anchor, nonce: jumpNonceRef.current });
+    if (jumpTimerRef.current !== null) clearTimeout(jumpTimerRef.current);
+    jumpTimerRef.current = setTimeout(() => {
+      jumpTimerRef.current = null;
+      document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, FOCUS_SCROLL_DELAY_MS);
+  };
+
+  const live = useLiveCardUpdates(
+    card.id,
+    onLiveCardUpdate,
+    pauseLiveUpdates,
+    onLiveReloaded,
+    (anchor) => onSaveOriginRef.current?.(anchor),
+  );
+  useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+  const { ownWrite, trackOwnWrite } = live;
+  useEffect(() => {
+    if (!liveUpdatesRef) return;
+    liveUpdatesRef.current = live;
+    return () => {
+      if (liveUpdatesRef.current === live) liveUpdatesRef.current = null;
+    };
+  }, [live, liveUpdatesRef]);
+  // One stable tracker per section, so the context value never changes identity.
+  const ownWriteFrom = useMemo(() => {
+    const trackers = new Map<string, TrackOwnCardWrite>();
+    /** `null`: a section with no anchor of its own (the gain plays at the pill). */
+    return (anchor: string | null) => {
+      const key = anchor ?? "";
+      let cb = trackers.get(key);
+      if (!cb) {
+        cb = (run) => trackOwnWrite(run, anchor);
+        trackers.set(key, cb);
+      }
+      return cb;
+    };
+  }, [trackOwnWrite]);
   const patchCard = useCallback(
     async (updates: Record<string, unknown>, anchor: string | null) => {
-      const updated = await api.patch<Card>(`/cards/${card.id}`, updates);
+      const updated = await ownWrite(() => api.patch<Card>(`/cards/${card.id}`, updates));
       if (anchor) onSaveOriginRef.current?.(anchor);
       onCardUpdate(updated);
     },
-    [card.id, onCardUpdate],
+    [card.id, onCardUpdate, ownWrite],
   );
   const refreshCard = useCallback(
     async (anchor: string) => {
-      const updated = await api.get<Card>(`/cards/${card.id}`);
+      const updated = await ownWrite(() => api.get<Card>(`/cards/${card.id}`));
       onSaveOriginRef.current?.(anchor);
       onCardUpdate(updated);
     },
-    [card.id, onCardUpdate],
+    [card.id, onCardUpdate, ownWrite],
   );
   // The End of Life section: no origin, the gain plays at the pill.
   const handleUpdate = useCallback(
@@ -421,6 +741,21 @@ export default function CardDetailContent({
       },
     };
   }, [patchCard, refreshCard]);
+
+  // Relation dates saved in one place show in the other: the Relations section
+  // reloads the relation lifecycles panel, and the panel reloads the Relations
+  // section. Both also refetch the card, whose data quality score counts only
+  // relations in effect today.
+  const refreshRelationsCard = refreshFrom(sectionAnchor("relations"));
+  const refreshLifecycleCard = refreshFrom(sectionAnchor("lifecycle"));
+  const onRelationsSectionChange = useCallback(() => {
+    setRelLifecycleRefresh((n) => n + 1);
+    return refreshRelationsCard();
+  }, [refreshRelationsCard]);
+  const onRelationLifecyclesChange = useCallback(() => {
+    bumpRelRefresh();
+    void refreshLifecycleCard();
+  }, [bumpRelRefresh, refreshLifecycleCard]);
 
   // Track which sections have unsaved edits so the page can warn on navigation
   // (#843). Each editable section reports its dirty state under a stable key;
@@ -531,6 +866,7 @@ export default function CardDetailContent({
             onAiSuggest={onAiSuggest}
             aiBusy={aiBusy}
             onDirtyChange={dirtyCb("description")}
+            onEditingChange={live.editingCb("description")}
             calculatedFieldKeys={calcFieldKeys}
             expandOn={expandOn(sectionAnchor("description"))}
             editOn={editOn(sectionAnchor("description"))}
@@ -561,8 +897,22 @@ export default function CardDetailContent({
             canEdit={perms.can_edit}
             initialExpanded={exp}
             onDirtyChange={dirtyCb("lifecycle")}
+            onEditingChange={live.editingCb("lifecycle")}
             expandOn={expandOn(sectionAnchor("lifecycle"))}
             editOn={editOn(sectionAnchor("lifecycle"))}
+            maintained={card.lifecycle_maintained ?? null}
+            footer={
+              <OwnCardWriteContext.Provider value={ownWriteFrom(sectionAnchor("lifecycle"))}>
+                <RelationLifecyclesPanel
+                  cardId={card.id}
+                  cardTypeKey={card.type}
+                  cardLifecycle={card.lifecycle}
+                  canManageRelations={perms.can_manage_relations}
+                  refreshKey={relLifecycleRefresh}
+                  onChanged={onRelationLifecyclesChange}
+                />
+              </OwnCardWriteContext.Provider>
+            }
           />
         </ErrorBoundary>
       );
@@ -570,54 +920,67 @@ export default function CardDetailContent({
     if (key === "hierarchy") {
       return (
         <ErrorBoundary key={key} label="Hierarchy" inline>
-          <HierarchySection
-            card={card}
-            onUpdate={refreshFrom(sectionAnchor("hierarchy"))}
-            canEdit={perms.can_edit}
-            initialExpanded={exp}
-          />
+          <OwnCardWriteContext.Provider value={ownWriteFrom(sectionAnchor("hierarchy"))}>
+            <HierarchySection
+              card={card}
+              onUpdate={refreshFrom(sectionAnchor("hierarchy"))}
+              canEdit={perms.can_edit}
+              initialExpanded={exp}
+              refreshKey={hierarchyRefresh}
+              expandOn={expandOn(sectionAnchor("hierarchy"))}
+            />
+          </OwnCardWriteContext.Provider>
         </ErrorBoundary>
       );
     }
     if (key === "successors") {
       return (
         <ErrorBoundary key={key} label="Successors" inline>
-          <SuccessorsSection
-            card={card}
-            canEdit={perms.can_manage_relations}
-            initialExpanded={exp}
-          />
+          <OwnCardWriteContext.Provider value={ownWriteFrom(null)}>
+            <SuccessorsSection
+              card={card}
+              canEdit={perms.can_manage_relations}
+              initialExpanded={exp}
+              refreshKey={successorsRefresh}
+              expandOn={expandOn(sectionAnchor("successors"))}
+            />
+          </OwnCardWriteContext.Provider>
         </ErrorBoundary>
       );
     }
     if (key === "tags") {
       return (
         <ErrorBoundary key={key} label="Tags" inline>
-          <TagsSection
-            card={card}
-            onUpdate={refreshFrom(sectionAnchor("tags"))}
-            canEdit={perms.can_edit}
-            initialExpanded={exp}
-            expandOn={expandOn(sectionAnchor("tags"))}
-            editOn={editOn(sectionAnchor("tags"))}
-          />
+          <OwnCardWriteContext.Provider value={ownWriteFrom(sectionAnchor("tags"))}>
+            <TagsSection
+              card={card}
+              onUpdate={refreshFrom(sectionAnchor("tags"))}
+              canEdit={perms.can_edit}
+              initialExpanded={exp}
+              expandOn={expandOn(sectionAnchor("tags"))}
+              editOn={editOn(sectionAnchor("tags"))}
+              onEditingChange={live.editingCb("tags")}
+            />
+          </OwnCardWriteContext.Provider>
         </ErrorBoundary>
       );
     }
     if (key === "relations") {
       return (
         <ErrorBoundary key={key} label="Relations" inline>
-          <RelationsSection
-            fsId={card.id}
-            cardTypeKey={card.type}
-            cardSubtype={card.subtype}
-            refreshKey={relRefresh}
-            canManageRelations={perms.can_manage_relations}
-            initialExpanded={exp}
-            onCardUpdate={refreshFrom(sectionAnchor("relations"))}
-            expandOn={expandOn(sectionAnchor("relations"))}
-            editOn={editOn(sectionAnchor("relations"))}
-          />
+          <OwnCardWriteContext.Provider value={ownWriteFrom(sectionAnchor("relations"))}>
+            <RelationsSection
+              fsId={card.id}
+              cardTypeKey={card.type}
+              cardSubtype={card.subtype}
+              refreshKey={relRefresh}
+              canManageRelations={perms.can_manage_relations}
+              initialExpanded={exp}
+              onCardUpdate={onRelationsSectionChange}
+              expandOn={expandOn(sectionAnchor("relations"))}
+              editOn={editOn(sectionAnchor("relations"))}
+            />
+          </OwnCardWriteContext.Provider>
         </ErrorBoundary>
       );
     }
@@ -629,23 +992,31 @@ export default function CardDetailContent({
       if (allFieldsHidden(section, hiddenFieldKeys)) return null;
       return (
         <ErrorBoundary key={key} label={section.section}>
-          <AttributeSection
-            section={section}
-            card={card}
-            onSave={saveFrom(customSectionAnchor(section.section))}
-            onRelationChange={() => setRelRefresh((n) => n + 1)}
-            canEdit={perms.can_edit}
-            calculatedFieldKeys={calcFieldKeys}
-            initialExpanded={exp}
-            hiddenFieldKeys={hiddenFieldKeys}
-            canViewCosts={perms.can_view_costs}
-            onDirtyChange={dirtyCb(key)}
-            expandOn={expandOn(customSectionAnchor(section.section))}
-            editOn={editOn(customSectionAnchor(section.section))}
-            editAllOn={editAll.on || undefined}
-            editAllOff={editAll.off || undefined}
-            onDraftChange={draftCb(key)}
-          />
+          <OwnCardWriteContext.Provider
+            value={ownWriteFrom(customSectionAnchor(section.section))}
+          >
+            <AttributeSection
+              section={section}
+              card={card}
+              onSave={saveFrom(customSectionAnchor(section.section))}
+              onRelationChange={() => {
+                bumpRelRefresh();
+                setRelLifecycleRefresh((n) => n + 1);
+              }}
+              canEdit={perms.can_edit}
+              calculatedFieldKeys={calcFieldKeys}
+              initialExpanded={exp}
+              hiddenFieldKeys={hiddenFieldKeys}
+              canViewCosts={perms.can_view_costs}
+              onDirtyChange={dirtyCb(key)}
+              onEditingChange={live.editingCb(key)}
+              expandOn={expandOn(customSectionAnchor(section.section))}
+              editOn={editOn(customSectionAnchor(section.section))}
+              editAllOn={editAll.on || undefined}
+              editAllOff={editAll.off || undefined}
+              onDraftChange={draftCb(key)}
+            />
+          </OwnCardWriteContext.Provider>
         </ErrorBoundary>
       );
     }
@@ -680,6 +1051,14 @@ export default function CardDetailContent({
     ...tabKeys,
     ...extensionTabs.map((x) => x.value),
   ]);
+  useEffect(() => {
+    cardTabShownRef.current = tab === "card";
+    // Leaving the Card tab unmounts the list sections, abandoning any reload a
+    // re-read started; on return they load again with the SAME refresh key,
+    // which must not pass for that re-read's reload minutes later — over
+    // whatever the viewer changed meanwhile. That load is a new baseline.
+    if (tab !== "card") listWatchRef.current = null;
+  }, [tab]);
 
   const { hasUpdates, noteVisit } = useCardTabActivity(card.id, user?.id);
 
@@ -790,89 +1169,91 @@ export default function CardDetailContent({
       </Tabs>
 
       {tab === "card" && (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-          {missingMandatory.length > 0 && (
-            <Alert severity="warning">
-              {t("requiredBanner", {
-                fields: missingMandatory.map((f) => fieldLabel(f)).join(", "),
-              })}
-            </Alert>
-          )}
-          {editableSectionCount > 1 && (
-            <Box
-              data-testid="edit-all-bar"
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "flex-end",
-                flexWrap: "wrap",
-                gap: 1,
-                ...(editAllActive && {
-                  position: "sticky",
-                  top: 64,
-                  zIndex: 2,
-                  bgcolor: "background.paper",
-                  border: 1,
-                  borderColor: "divider",
-                  borderRadius: 1,
-                  px: 1.5,
-                  py: 0.75,
-                }),
-              }}
-            >
-              {editAllActive ? (
-                <>
-                  <Box sx={{ flex: 1, typography: "body2", color: "text.secondary" }}>
-                    {t("attributes.editAllActive")}
-                  </Box>
-                  <Button size="small" onClick={endEditAll} disabled={editAllBusy}>
-                    {t("common:actions.cancel")}
-                  </Button>
+        <LiveListChangeContext.Provider value={reportLiveList}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            {missingMandatory.length > 0 && (
+              <Alert severity="warning">
+                {t("requiredBanner", {
+                  fields: missingMandatory.map((f) => fieldLabel(f)).join(", "),
+                })}
+              </Alert>
+            )}
+            {editableSectionCount > 1 && (
+              <Box
+                data-testid="edit-all-bar"
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  flexWrap: "wrap",
+                  gap: 1,
+                  ...(editAllActive && {
+                    position: "sticky",
+                    top: 64,
+                    zIndex: 2,
+                    bgcolor: "background.paper",
+                    border: 1,
+                    borderColor: "divider",
+                    borderRadius: 1,
+                    px: 1.5,
+                    py: 0.75,
+                  }),
+                }}
+              >
+                {editAllActive ? (
+                  <>
+                    <Box sx={{ flex: 1, typography: "body2", color: "text.secondary" }}>
+                      {t("attributes.editAllActive")}
+                    </Box>
+                    <Button size="small" onClick={endEditAll} disabled={editAllBusy}>
+                      {t("common:actions.cancel")}
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="contained"
+                      onClick={saveAll}
+                      disabled={editAllBusy}
+                    >
+                      {t("attributes.saveAll")}
+                    </Button>
+                  </>
+                ) : (
                   <Button
                     size="small"
-                    variant="contained"
-                    onClick={saveAll}
-                    disabled={editAllBusy}
+                    startIcon={<MaterialSymbol icon="edit_note" size={18} />}
+                    onClick={startEditAll}
                   >
-                    {t("attributes.saveAll")}
+                    {t("attributes.editAll")}
                   </Button>
-                </>
-              ) : (
-                <Button
-                  size="small"
-                  startIcon={<MaterialSymbol icon="edit_note" size={18} />}
-                  onClick={startEditAll}
-                >
-                  {t("attributes.editAll")}
-                </Button>
-              )}
-            </Box>
-          )}
-          {editAllError && (
-            <Alert severity="error" onClose={() => setEditAllError(null)}>
-              {editAllError}
-            </Alert>
-          )}
-          {sectionOrder.map(renderSection)}
-          {/* Portfolio decisions — only renders when the card has any
-              rationalization decisions recorded against it. Silently hides
-              itself otherwise, so cards that aren't applications (or haven't
-              been reviewed) don't get an empty section. */}
-          <ErrorBoundary label="Portfolio Decisions" inline>
-            <PortfolioDecisionsSection cardId={card.id} />
-          </ErrorBoundary>
-          {/* KPI cards: target ratification and measurement history (D-19, D-17a). */}
-          {card.type === "KPI" && (
-            <ErrorBoundary label="KPI Performance" inline>
-              <KpiPerformanceSection cardId={card.id} />
+                )}
+              </Box>
+            )}
+            {editAllError && (
+              <Alert severity="error" onClose={() => setEditAllError(null)}>
+                {editAllError}
+              </Alert>
+            )}
+            {sectionOrder.map(renderSection)}
+            {/* Portfolio decisions — only renders when the card has any
+                rationalization decisions recorded against it. Silently hides
+                itself otherwise, so cards that aren't applications (or haven't
+                been reviewed) don't get an empty section. */}
+            <ErrorBoundary label="Portfolio Decisions" inline>
+              <PortfolioDecisionsSection cardId={card.id} />
             </ErrorBoundary>
-          )}
-          {showLdvSection && (
-            <ErrorBoundary label="Dependencies" inline>
-              <LayeredDependencySection cardId={card.id} />
-            </ErrorBoundary>
-          )}
-        </Box>
+            {/* KPI cards: target ratification and measurement history (D-19, D-17a). */}
+            {card.type === "KPI" && (
+              <ErrorBoundary label="KPI Performance" inline>
+                <KpiPerformanceSection cardId={card.id} />
+              </ErrorBoundary>
+            )}
+            {showLdvSection && (
+              <ErrorBoundary label="Dependencies" inline>
+                <LayeredDependencySection cardId={card.id} />
+              </ErrorBoundary>
+            )}
+          </Box>
+        </LiveListChangeContext.Provider>
       )}
       {tab === "processFlow" && (
         <ErrorBoundary label="Process Flow">
@@ -914,7 +1295,6 @@ export default function CardDetailContent({
               <CommentsTab
                 fsId={card.id}
                 canCreateComments={perms.can_create_comments}
-                canManageComments={perms.can_manage_comments}
               />
             </CardContent>
           </MuiCard>
@@ -1007,6 +1387,52 @@ export default function CardDetailContent({
             </MuiCard>
           </ExtensionBoundary>
         ) : null,
+      )}
+
+      {/* Somebody else changed this card: say who changed what. Polite, never
+          focused, bottom-centre like the app's other toasts; above a drawer
+          (the side panel) by the Snackbar's own z-index. A newer toast
+          replaces this one (its key restarts the timer). */}
+      {liveToast && (
+        <Snackbar
+          key={liveToast.nonce}
+          open
+          autoHideDuration={LIVE_TOAST_HIDE_MS}
+          onClose={closeLiveToast}
+          anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        >
+          <Alert
+            severity="info"
+            variant="filled"
+            role="status"
+            aria-live="polite"
+            data-testid="live-update-toast"
+            sx={{ width: "100%", alignItems: "center" }}
+            action={
+              <>
+                {liveToast.anchor !== null && (
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() => showLiveChange(liveToast.anchor as string)}
+                  >
+                    {t("liveUpdate.show")}
+                  </Button>
+                )}
+                <IconButton
+                  color="inherit"
+                  size="small"
+                  aria-label={t("common:actions.close")}
+                  onClick={() => closeLiveToast()}
+                >
+                  <MaterialSymbol icon="close" size={18} />
+                </IconButton>
+              </>
+            }
+          >
+            {liveToast.message}
+          </Alert>
+        </Snackbar>
       )}
     </>
   );

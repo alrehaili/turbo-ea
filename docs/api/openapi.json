@@ -649,6 +649,7 @@
         "type": "object"
       },
       "ADRRejectRequest": {
+        "description": "Body of ``POST /adr/{id}/reject``, ``/request-changes`` and ``/withdraw``.\n\nThe reason: the outcome's note and the timeline row's note; a rejection\nor a request for changes also opens a thread carrying it.",
         "properties": {
           "comment": {
             "maxLength": 4000,
@@ -1208,6 +1209,118 @@
         "title": "ActualCreate",
         "type": "object"
       },
+      "AgentToolCatalogueOut": {
+        "properties": {
+          "extensions": {
+            "items": {
+              "$ref": "#/components/schemas/AgentToolExtensionOut"
+            },
+            "title": "Extensions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "extensions"
+        ],
+        "title": "AgentToolCatalogueOut",
+        "type": "object"
+      },
+      "AgentToolExtensionOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AgentToolOut"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "version",
+          "tools"
+        ],
+        "title": "AgentToolExtensionOut",
+        "type": "object"
+      },
+      "AgentToolOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "title": "Input Schema",
+            "type": "object"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "path_params": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Path Params",
+            "type": "array"
+          },
+          "query_params": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Query Params",
+            "type": "array"
+          },
+          "supports_dry_run": {
+            "title": "Supports Dry Run",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "description",
+          "kind",
+          "method",
+          "path",
+          "path_params",
+          "query_params",
+          "input_schema",
+          "supports_dry_run"
+        ],
+        "title": "AgentToolOut",
+        "type": "object"
+      },
       "AiEolProductSuggestRequest": {
         "description": "A custom EOL product to describe: its name and, if known, its vendor page.",
         "properties": {
@@ -1222,6 +1335,18 @@
               }
             ],
             "title": "Link"
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
           },
           "name": {
             "maxLength": 200,
@@ -2575,7 +2700,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2590,7 +2714,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2609,7 +2732,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2652,7 +2774,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2667,7 +2788,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2682,7 +2802,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2699,7 +2818,6 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
-                "format": "binary",
                 "type": "string"
               },
               {
@@ -2727,7 +2845,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2742,7 +2859,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2768,7 +2884,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2783,7 +2898,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2798,7 +2912,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2829,7 +2942,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3157,6 +3269,14 @@
             ],
             "title": "Bpmn Xml"
           },
+          "lanes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BpmPublicLane"
+            },
+            "title": "Lanes",
+            "type": "array"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -3200,6 +3320,74 @@
           }
         },
         "title": "BpmPublicFlow",
+        "type": "object"
+      },
+      "BpmPublicInheritedRef": {
+        "description": "An Organization a step inherits from the pool or lane it sits in.\n\n``from_name`` is that pool's or lane's name \u2014 a label, never an id.",
+        "properties": {
+          "from_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Name"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "name"
+        ],
+        "title": "BpmPublicInheritedRef",
+        "type": "object"
+      },
+      "BpmPublicLane": {
+        "description": "A pool (``participant``) or lane (``lane``) of a published flow.\n\nSplit out of ``steps`` because it is not a step. ``organizations`` is filled\nonly under ``show_element_links``, as names behind opaque tokens.",
+        "properties": {
+          "bpmn_element_id": {
+            "title": "Bpmn Element Id",
+            "type": "string"
+          },
+          "element_type": {
+            "title": "Element Type",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "organizations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BpmPublicRef"
+            },
+            "title": "Organizations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bpmn_element_id",
+          "element_type"
+        ],
+        "title": "BpmPublicLane",
         "type": "object"
       },
       "BpmPublicProcess": {
@@ -3411,6 +3599,14 @@
             ],
             "title": "Event Definition Type"
           },
+          "inherited_organizations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BpmPublicInheritedRef"
+            },
+            "title": "Inherited Organizations",
+            "type": "array"
+          },
           "is_automated": {
             "default": false,
             "title": "Is Automated",
@@ -3519,6 +3715,11 @@
             "title": "Name",
             "type": "string"
           },
+          "recalculate_daily": {
+            "default": false,
+            "title": "Recalculate Daily",
+            "type": "boolean"
+          },
           "target_field_key": {
             "maxLength": 200,
             "title": "Target Field Key",
@@ -3621,6 +3822,11 @@
             "title": "Name",
             "type": "string"
           },
+          "recalculate_daily": {
+            "default": false,
+            "title": "Recalculate Daily",
+            "type": "boolean"
+          },
           "target_field_key": {
             "title": "Target Field Key",
             "type": "string"
@@ -3718,6 +3924,17 @@
               }
             ],
             "title": "Name"
+          },
+          "recalculate_daily": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recalculate Daily"
           },
           "target_field_key": {
             "anyOf": [
@@ -5331,6 +5548,16 @@
             ],
             "title": "Lifecycle"
           },
+          "lifecycle_maintained": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LifecycleMaintainedRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "logo_updated_at": {
             "anyOf": [
               {
@@ -5521,6 +5748,162 @@
           "restored_passenger_ids"
         ],
         "title": "CardRestoreResponse",
+        "type": "object"
+      },
+      "CardTagBulkRequest": {
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/CardTagOperation"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "operations"
+        ],
+        "title": "CardTagBulkRequest",
+        "type": "object"
+      },
+      "CardTagBulkResponse": {
+        "properties": {
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CardTagBulkResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "results",
+          "updated",
+          "unchanged",
+          "failed",
+          "dry_run"
+        ],
+        "title": "CardTagBulkResponse",
+        "type": "object"
+      },
+      "CardTagBulkResult": {
+        "description": "One row's outcome. ``status`` is ``updated`` (or ``unchanged`` when the\ncard already had that set), ``not_found`` for a card that does not exist\nor that the caller may not read, ``failed`` for an archived card, a bad id\nor a group rule. ``tag_ids`` is the card's resulting set (empty unless the\nrow succeeded).",
+        "properties": {
+          "added": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "card_id": {
+            "title": "Card Id",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "removed": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "updated",
+              "unchanged",
+              "not_found",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tag_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tag Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index",
+          "card_id",
+          "status"
+        ],
+        "title": "CardTagBulkResult",
+        "type": "object"
+      },
+      "CardTagOperation": {
+        "description": "Add, remove or replace tags on one card.",
+        "properties": {
+          "card_id": {
+            "title": "Card Id",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "add",
+              "remove",
+              "replace"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Tag Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "card_id",
+          "mode"
+        ],
+        "title": "CardTagOperation",
         "type": "object"
       },
       "CardTypeCategoryCreate": {
@@ -5807,6 +6190,17 @@
           }
         },
         "title": "CardUpdate",
+        "type": "object"
+      },
+      "CatalogueInstall": {
+        "properties": {
+          "overwrite_manual": {
+            "default": false,
+            "title": "Overwrite Manual",
+            "type": "boolean"
+          }
+        },
+        "title": "CatalogueInstall",
         "type": "object"
       },
       "ChangeCreate": {
@@ -6928,6 +7322,89 @@
           }
         },
         "title": "CurrencyPayload",
+        "type": "object"
+      },
+      "CustomLocaleCreate": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "title": "Code",
+            "type": "string"
+          },
+          "english_name": {
+            "maxLength": 100,
+            "title": "English Name",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "title": "Name",
+            "type": "string"
+          },
+          "rtl": {
+            "default": false,
+            "title": "Rtl",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "english_name"
+        ],
+        "title": "CustomLocaleCreate",
+        "type": "object"
+      },
+      "CustomLocaleUpdate": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "english_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "English Name"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "rtl": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rtl"
+          }
+        },
+        "title": "CustomLocaleUpdate",
         "type": "object"
       },
       "DashboardCreate": {
@@ -10895,6 +11372,33 @@
         "title": "LicenseOut",
         "type": "object"
       },
+      "LifecycleMaintainedRef": {
+        "description": "Lifecycle phases a licensed extension keeps up to date on a card (SDK\n1.22). Sent only while the claim is in force; those phases cannot be\nedited by hand.",
+        "properties": {
+          "ext": {
+            "title": "Ext",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ext",
+          "name",
+          "phases"
+        ],
+        "title": "LifecycleMaintainedRef",
+        "type": "object"
+      },
       "LifecyclePhaseHelpPayload": {
         "properties": {
           "phases": {
@@ -11202,6 +11706,71 @@
           "candidates"
         ],
         "title": "MassEolResult",
+        "type": "object"
+      },
+      "McpSessionCreate": {
+        "properties": {
+          "client_name": {
+            "default": "MCP Client",
+            "maxLength": 200,
+            "title": "Client Name",
+            "type": "string"
+          },
+          "scope": {
+            "default": "mcp:read",
+            "maxLength": 200,
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "title": "McpSessionCreate",
+        "type": "object"
+      },
+      "McpSessionRefresh": {
+        "properties": {
+          "refresh_token": {
+            "maxLength": 200,
+            "title": "Refresh Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "title": "McpSessionRefresh",
+        "type": "object"
+      },
+      "McpSessionTokens": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "token_type": {
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_in",
+          "refresh_token",
+          "scope"
+        ],
+        "title": "McpSessionTokens",
         "type": "object"
       },
       "McpSettingsPayload": {
@@ -12363,6 +12932,18 @@
             "default": false,
             "title": "Dry Run",
             "type": "boolean"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
           },
           "tool_name": {
             "maxLength": 100,
@@ -13670,6 +14251,14 @@
             ],
             "title": "Group Name"
           },
+          "groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PpmGroupRef"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -13911,6 +14500,25 @@
         "title": "PpmGroupOption",
         "type": "object"
       },
+      "PpmGroupRef": {
+        "description": "A group a board row belongs to: the related card that names it.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PpmGroupRef",
+        "type": "object"
+      },
       "PpmPublicDashboard": {
         "description": "The three KPI values the board actually renders.\n\nThe internal dashboard also carries ``by_subtype``, ``by_status``,\n``health_cost``, ``health_scope`` and ``total_actual``; none of them is drawn\non the board, so none of them is published.",
         "properties": {
@@ -13942,6 +14550,25 @@
           "total_initiatives"
         ],
         "title": "PpmPublicDashboard",
+        "type": "object"
+      },
+      "PpmPublicGroup": {
+        "description": "A group a board row belongs to. ``id`` is the opaque per-response token\nthe row's ``group_id`` uses, never the group card's id.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PpmPublicGroup",
         "type": "object"
       },
       "PpmPublicGroupOption": {
@@ -13992,7 +14619,7 @@
         "type": "object"
       },
       "PpmPublicItem": {
-        "description": "One board row.\n\n``id`` is the initiative's real card UUID \u2014 a portfolio portal links its rows\nto ``/ppm/{id}`` behind the login wall, so it is exposed by design.\n``parent_id`` is set only when the parent is itself a row of the same\nresponse, so it repeats an ``id`` already published and lets the board nest\nits rows; a parent the portal does not publish reads ``None``. Every other\nidentifier is withheld: ``group_id`` is an opaque per-response token, and the\nreport, reporter and stakeholder ids are not emitted at all. ``group_anchor``\nmarks the row that names its group under a subtype grouping.",
+        "description": "One board row.\n\n``id`` is the initiative's real card UUID \u2014 a portfolio portal links its rows\nto ``/ppm/{id}`` behind the login wall, so it is exposed by design.\n``parent_id`` is set only when the parent is itself a row of the same\nresponse, so it repeats an ``id`` already published and lets the board nest\nits rows; a parent the portal does not publish reads ``None``. Every other\nidentifier is withheld: ``group_id`` and the ids in ``groups`` are opaque\nper-response tokens (``group_id`` repeats the first of ``groups``), and the\nreport, reporter and stakeholder ids are not emitted at all. ``group_anchor``\nmarks the row that names its group under a subtype grouping.",
         "properties": {
           "capex_actual": {
             "anyOf": [
@@ -14053,6 +14680,14 @@
               }
             ],
             "title": "Group Name"
+          },
+          "groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PpmPublicGroup"
+            },
+            "title": "Groups",
+            "type": "array"
           },
           "id": {
             "title": "Id",
@@ -16917,6 +17552,27 @@
             ],
             "title": "Description"
           },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle"
+          },
           "row_index": {
             "title": "Row Index",
             "type": "integer"
@@ -17071,6 +17727,27 @@
             ],
             "title": "Description"
           },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle"
+          },
           "source_id": {
             "title": "Source Id",
             "type": "string"
@@ -17187,6 +17864,11 @@
             "title": "Id",
             "type": "string"
           },
+          "lifecycle": {
+            "additionalProperties": true,
+            "title": "Lifecycle",
+            "type": "object"
+          },
           "source": {
             "anyOf": [
               {
@@ -17253,6 +17935,27 @@
               }
             ],
             "title": "Description"
+          },
+          "lifecycle": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifecycle"
           }
         },
         "title": "RelationUpdate",
@@ -20477,6 +21180,25 @@
         "title": "SsoCallbackRequest",
         "type": "object"
       },
+      "SsoRoleMapRow": {
+        "description": "One row of the SSO role map: a directory value (group, app role) and the\nTurbo EA role key it grants.",
+        "properties": {
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "role"
+        ],
+        "title": "SsoRoleMapRow",
+        "type": "object"
+      },
       "SsoSettingsPayload": {
         "properties": {
           "authorization_endpoint": {
@@ -20504,6 +21226,17 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "extra_scopes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Scopes"
+          },
           "issuer_url": {
             "default": "",
             "title": "Issuer Url",
@@ -20518,6 +21251,31 @@
             "default": "microsoft",
             "title": "Provider",
             "type": "string"
+          },
+          "role_claim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Claim"
+          },
+          "role_map": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SsoRoleMapRow"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Map"
           },
           "tenant_id": {
             "default": "organizations",
@@ -20814,6 +21572,23 @@
         "title": "StakeholderRoleCreate",
         "type": "object"
       },
+      "StakeholderRoleOrder": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Keys",
+            "type": "array"
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "title": "StakeholderRoleOrder",
+        "type": "object"
+      },
       "StakeholderRoleUpdate": {
         "properties": {
           "color": {
@@ -20963,6 +21738,11 @@
       },
       "StoreClaimIn": {
         "properties": {
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
           "token": {
             "title": "Token",
             "type": "string"
@@ -21234,6 +22014,89 @@
           }
         },
         "title": "StrategyHousePayload",
+        "type": "object"
+      },
+      "StreamWatchRequest": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Card Ids",
+            "type": "array"
+          }
+        },
+        "title": "StreamWatchRequest",
+        "type": "object"
+      },
+      "StreamWatchResponse": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_ids",
+          "expires_in"
+        ],
+        "title": "StreamWatchResponse",
+        "type": "object"
+      },
+      "StringsWrite": {
+        "properties": {
+          "fill_identical": {
+            "default": false,
+            "title": "Fill Identical",
+            "type": "boolean"
+          },
+          "origin": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "import",
+              "mcp"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "source_hashes": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Hashes"
+          },
+          "strings": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Strings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "strings"
+        ],
+        "title": "StringsWrite",
         "type": "object"
       },
       "StructuredInsight": {
@@ -21588,6 +22451,7 @@
           "color": {
             "anyOf": [
               {
+                "maxLength": 20,
                 "type": "string"
               },
               {
@@ -21607,7 +22471,14 @@
             ],
             "title": "Description"
           },
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
           "name": {
+            "maxLength": 200,
+            "minLength": 1,
             "title": "Name",
             "type": "string"
           }
@@ -21631,6 +22502,11 @@
             ],
             "title": "Description"
           },
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
           "mandatory": {
             "default": false,
             "title": "Mandatory",
@@ -21638,10 +22514,16 @@
           },
           "mode": {
             "default": "multi",
+            "enum": [
+              "single",
+              "multi"
+            ],
             "title": "Mode",
             "type": "string"
           },
           "name": {
+            "maxLength": 200,
+            "minLength": 1,
             "title": "Name",
             "type": "string"
           },
@@ -21693,6 +22575,10 @@
           "mode": {
             "anyOf": [
               {
+                "enum": [
+                  "single",
+                  "multi"
+                ],
                 "type": "string"
               },
               {
@@ -21761,6 +22647,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "tag_group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag Group Id"
           }
         },
         "required": [
@@ -22046,6 +22943,40 @@
           "access_token"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "TranslateRequest": {
+        "properties": {
+          "include_manual": {
+            "default": false,
+            "title": "Include Manual",
+            "type": "boolean"
+          },
+          "mode": {
+            "default": "missing",
+            "enum": [
+              "missing",
+              "all"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "namespaces": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Namespaces"
+          }
+        },
+        "title": "TranslateRequest",
         "type": "object"
       },
       "TurboLensAnalysisRunOut": {
@@ -22952,6 +23883,11 @@
             "maxLength": 5000,
             "title": "Formula",
             "type": "string"
+          },
+          "recalculate_daily": {
+            "default": false,
+            "title": "Recalculate Daily",
+            "type": "boolean"
           },
           "target_type_key": {
             "title": "Target Type Key",
@@ -25254,6 +26190,18 @@
             ],
             "title": "Context"
           },
+          "locale": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locale"
+          },
           "name": {
             "maxLength": 500,
             "minLength": 1,
@@ -27021,7 +27969,7 @@
     },
     "/api/v1/admin/extensions/store/claim": {
       "post": {
-        "description": "Poll the store for the license of a just-completed purchase.\n\nThe Buy button generated ``token`` client-side and attached it to the\nStripe Payment Link as ``client_reference_id``; the store looks the\ncompleted checkout up by it and returns the issued license, which is\nverified against the trusted vendor keys before being applied \u2014 the\nexact same gate as a manual paste. ``pending`` means the checkout has\nnot completed yet (the frontend keeps polling).",
+        "description": "Poll the store for the license of a just-completed purchase.\n\nThe Buy button generated ``token`` client-side and attached it to the\nStripe Payment Link as ``client_reference_id``; the store looks the\ncompleted checkout up by it and returns the issued license, which is\nverified against the trusted vendor keys before being applied \u2014 the\nexact same gate as a manual paste. ``pending`` means the checkout has\nnot completed yet (the frontend keeps polling).\n\nThat gate includes the downgrade check: a purchased license that omits\nentitlements the current one still covers answers 409\n``entitlement_downgrade`` until the call carries ``confirm``. The store\nkeeps answering the claim for a day, so the confirmed retry finds it.",
         "operationId": "claim_store_purchase_api_v1_admin_extensions_store_claim_post",
         "requestBody": {
           "content": {
@@ -27680,6 +28628,36 @@
               "description": "Only decisions with this standing (comma-separated allowed)",
               "title": "Standing"
             }
+          },
+          {
+            "description": "Only decisions with this review outcome (comma-separated allowed): changes_requested, rejected, withdrawn",
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only decisions with this review outcome (comma-separated allowed): changes_requested, rejected, withdrawn",
+              "title": "Outcome"
+            }
+          },
+          {
+            "description": "Also list closed decisions (rejected or withdrawn)",
+            "in": "query",
+            "name": "include_closed",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Also list closed decisions (rejected or withdrawn)",
+              "title": "Include Closed",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -27829,6 +28807,36 @@
               ],
               "description": "Only decisions with this standing (comma-separated allowed)",
               "title": "Standing"
+            }
+          },
+          {
+            "description": "Only decisions with this review outcome (comma-separated allowed): changes_requested, rejected, withdrawn",
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only decisions with this review outcome (comma-separated allowed): changes_requested, rejected, withdrawn",
+              "title": "Outcome"
+            }
+          },
+          {
+            "description": "Also list closed decisions (rejected or withdrawn)",
+            "in": "query",
+            "name": "include_closed",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Also list closed decisions (rejected or withdrawn)",
+              "title": "Include Closed",
+              "type": "boolean"
             }
           }
         ],
@@ -28979,7 +29987,7 @@
     },
     "/api/v1/adr/{adr_id}/reject": {
       "post": {
-        "description": "Reject the ADR as a signatory. Resets to draft (the revision number\nstays: revisions count signed versions), clears all signatories, and\nnotifies the creator.",
+        "description": "Reject the decision, as a signatory: it closes (outcome ``rejected``),\nstays a draft that is locked until it is reopened, and a ``rejection``\nthread carries the reason. Sending it back to be worked on is\n``request-changes``.",
         "operationId": "reject_adr_api_v1_adr__adr_id__reject_post",
         "parameters": [
           {
@@ -29023,6 +30031,98 @@
           }
         },
         "summary": "Reject Adr",
+        "tags": [
+          "adr"
+        ]
+      }
+    },
+    "/api/v1/adr/{adr_id}/reopen": {
+      "post": {
+        "description": "Reopen a rejected or withdrawn decision (``adr.manage``): a plain,\neditable draft again. 409 ``not_closed`` otherwise.",
+        "operationId": "reopen_adr_api_v1_adr__adr_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "adr_id",
+            "required": true,
+            "schema": {
+              "title": "Adr Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reopen Adr",
+        "tags": [
+          "adr"
+        ]
+      }
+    },
+    "/api/v1/adr/{adr_id}/request-changes": {
+      "post": {
+        "description": "Send the decision back for changes, as a signatory: an editable draft\nagain with outcome ``changes_requested`` (cleared when signatures are\nrequested again) and a ``change_request`` thread carrying the reason.",
+        "operationId": "request_adr_changes_api_v1_adr__adr_id__request_changes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "adr_id",
+            "required": true,
+            "schema": {
+              "title": "Adr Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ADRRejectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Adr Changes",
         "tags": [
           "adr"
         ]
@@ -29314,6 +30414,57 @@
           }
         },
         "summary": "Adr Transitions",
+        "tags": [
+          "adr"
+        ]
+      }
+    },
+    "/api/v1/adr/{adr_id}/withdraw": {
+      "post": {
+        "description": "Withdraw a draft or a decision in review (``adr.manage``): it closes\n(outcome ``withdrawn``, the reason as its note) until it is reopened. In\nreview, the sign to-dos close and the pending signatories are told, as on\na recall. 400 when signed, 409 ``closed`` when already closed.",
+        "operationId": "withdraw_adr_api_v1_adr__adr_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "adr_id",
+            "required": true,
+            "schema": {
+              "title": "Adr Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ADRRejectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Adr",
         "tags": [
           "adr"
         ]
@@ -30835,6 +31986,167 @@
         ]
       }
     },
+    "/api/v1/auth/mcp/sessions": {
+      "get": {
+        "description": "Live connections: the caller's own, or with ``everyone=true`` and\n``admin.mcp`` every person's, each then naming its person.",
+        "operationId": "list_mcp_sessions_api_v1_auth_mcp_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "everyone",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Everyone",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Mcp Sessions",
+        "tags": [
+          "auth"
+        ]
+      },
+      "post": {
+        "description": "Open a connection for the signed-in person. MCP server only.",
+        "operationId": "create_mcp_session_api_v1_auth_mcp_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpSessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpSessionTokens"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Mcp Session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mcp/sessions/refresh": {
+      "post": {
+        "description": "Renew a connection: a new access token and the next refresh token. MCP server only.\n\n400 ``invalid_grant`` for a token that is unknown, ended or expired, and for\na replaced token that comes back, which also ends the connection and is\nrecorded. 403 when the account may no longer hold a session, which also\nends the connection and is recorded.",
+        "operationId": "refresh_mcp_session_api_v1_auth_mcp_sessions_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpSessionRefresh"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpSessionTokens"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refresh Mcp Session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/mcp/sessions/{session_id}": {
+      "delete": {
+        "description": "End a connection: one's own, or anyone's with ``admin.mcp``.\n\nSomebody else's connection is 404 without that permission, the same answer\nas one that does not exist.",
+        "operationId": "revoke_mcp_session_api_v1_auth_mcp_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Mcp Session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/me": {
       "get": {
         "operationId": "me_api_v1_auth_me_get",
@@ -30880,7 +32192,7 @@
     },
     "/api/v1/auth/refresh": {
       "post": {
-        "description": "Issue a new short-lived access token. Re-reads role and active status from DB.",
+        "description": "Issue a new short-lived access token. Re-reads role and active status from DB.\n\nA token of an MCP connection is refused (``_refuse_mcp_connection_token``).",
         "operationId": "refresh_token_api_v1_auth_refresh_post",
         "responses": {
           "200": {
@@ -35326,6 +36638,48 @@
         ]
       }
     },
+    "/api/v1/cards/tags/bulk": {
+      "post": {
+        "description": "Add, remove or replace tags on many cards in one call, with group rules\nenforced and an optional ``dry_run``. The single-card ``POST\n/cards/{id}/tags`` stays as it is: the UI swaps a single-choice tag by\nadding before it removes, which the rule check here would refuse.",
+        "operationId": "bulk_set_card_tags_api_v1_cards_tags_bulk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardTagBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardTagBulkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Set Card Tags",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
     "/api/v1/cards/{card_id}": {
       "delete": {
         "description": "Permanently delete a card plus optional descendants and related peer cards.\n\nMirrors `archive_card`'s body shape and rules. The primary is always deleted;\ndescendants are deleted leaves-first to satisfy the self-FK on `parent_id`.\nRelated cards are processed single-hop only.\n\nReturns 409 if the primary has active direct children and `child_strategy` is\nNone. Archived children need no decision: they are detached, not deleted.",
@@ -37809,6 +39163,663 @@
         "summary": "Security Overview",
         "tags": [
           "Compliance"
+        ]
+      }
+    },
+    "/api/v1/custom-locales": {
+      "get": {
+        "description": "Every custom locale with its translation progress and AI job state.",
+        "operationId": "list_custom_locales_api_v1_custom_locales_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Custom Locales",
+        "tags": [
+          "Custom languages"
+        ]
+      },
+      "post": {
+        "operationId": "create_custom_locale_api_v1_custom_locales_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomLocaleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Custom Locale",
+        "tags": [
+          "Custom languages"
+        ]
+      }
+    },
+    "/api/v1/custom-locales/catalogue": {
+      "get": {
+        "description": "The community library's languages, each marked installed / update\navailable. The index is downloaded only here \u2014 on the first visit and on\n``refresh`` \u2014 and cached; ``enabled`` is false when no library is\nconfigured. Registered before ``/{code}``.",
+        "operationId": "list_language_catalogue_api_v1_custom_locales_catalogue_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Language Catalogue",
+        "tags": [
+          "Custom languages"
+        ]
+      }
+    },
+    "/api/v1/custom-locales/catalogue/{code}/install": {
+      "post": {
+        "description": "Install (or update) a language from the community library: its pack is\ndownloaded, checked like an imported file and merged; a new language is\nadded disabled. Answers the merge report with ``created``,\n``kept_manual`` and the language.",
+        "operationId": "install_from_catalogue_api_v1_custom_locales_catalogue__code__install_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogueInstall"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Install From Catalogue",
+        "tags": [
+          "Custom languages"
+        ]
+      }
+    },
+    "/api/v1/custom-locales/{code}": {
+      "delete": {
+        "description": "Delete a locale, its strings and its translations of the database\nlabels; its users go back to English.",
+        "operationId": "delete_custom_locale_api_v1_custom_locales__code__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Custom Locale",
+        "tags": [
+          "Custom languages"
+        ]
+      },
+      "get": {
+        "description": "One locale with its per-namespace progress.",
+        "operationId": "get_custom_locale_api_v1_custom_locales__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Custom Locale",
+        "tags": [
+          "Custom languages"
+        ]
+      },
+      "patch": {
+        "operationId": "update_custom_locale_api_v1_custom_locales__code__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomLocaleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Custom Locale",
+        "tags": [
+          "Custom languages"
+        ]
+      }
+    },
+    "/api/v1/custom-locales/{code}/bundle": {
+      "get": {
+        "description": "The locale's i18next resources, in the shape of a built-in locale file.\n\nPublic for an enabled locale (the browser loads it before sign-in); a\ndisabled one is visible to ``admin.settings`` holders only \u2014 to anyone\nelse it does not exist (404).",
+        "operationId": "get_custom_locale_bundle_api_v1_custom_locales__code__bundle_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Custom Locale Bundle",
+        "tags": [
+          "Custom languages"
+        ]
+      }
+    },
+    "/api/v1/custom-locales/{code}/export": {
+      "get": {
+        "description": "The language-pack file: ``missing`` / ``all`` English text to translate,\n``current`` \u2014 the stored translations \u2014 or ``share``, the community pack\n(the UI translations plus only the built-in seed's database labels).",
+        "operationId": "export_custom_locale_api_v1_custom_locales__code__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "missing",
+              "enum": [
+                "missing",
+                "all",
+                "current",
+                "share"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "namespaces",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Namespaces"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Custom Locale",
+        "tags": [
+          "Custom languages"
+        ]
+      }
+    },
+    "/api/v1/custom-locales/{code}/strings": {
+      "get": {
+        "description": "The review rows, the English source beside the translation. With\n``collapse`` each English text is listed once (``same_text`` says how many\nrows it stands for); ``total`` and paging then count texts.",
+        "operationId": "list_custom_locale_strings_api_v1_custom_locales__code__strings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 50,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Namespace"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "missing",
+                "stale",
+                "translated",
+                "untranslated",
+                "all"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "collapse",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Collapse",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Custom Locale Strings",
+        "tags": [
+          "Custom languages"
+        ]
+      },
+      "post": {
+        "description": "Merge translations, per key: ``null`` clears a key; a value the\nvalidator refuses is reported and never blocks the others.",
+        "operationId": "write_custom_locale_strings_api_v1_custom_locales__code__strings_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dry_run",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Dry Run",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StringsWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Custom Locale Strings",
+        "tags": [
+          "Custom languages"
+        ]
+      }
+    },
+    "/api/v1/custom-locales/{code}/translate": {
+      "post": {
+        "description": "Start the AI translation job (one per locale). The locale's row is read\n``FOR UPDATE`` until the commit, so two concurrent starts cannot both pass\nthe running check.",
+        "operationId": "translate_custom_locale_api_v1_custom_locales__code__translate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Translate Custom Locale",
+        "tags": [
+          "Custom languages"
+        ]
+      }
+    },
+    "/api/v1/custom-locales/{code}/translate/cancel": {
+      "post": {
+        "operationId": "cancel_custom_locale_translation_api_v1_custom_locales__code__translate_cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Custom Locale Translation",
+        "tags": [
+          "Custom languages"
         ]
       }
     },
@@ -40877,7 +42888,7 @@
     },
     "/api/v1/events/stream": {
       "get": {
-        "description": "SSE endpoint. Accepts token via query parameter or httpOnly cookie.\n\nEvents are filtered per subscriber: `admin.events` holders receive the full\naudit stream, everyone else only their own user-directed events (see\n`_event_visible_to`).",
+        "description": "SSE endpoint. Accepts token via query parameter or httpOnly cookie.\n\nEvents are filtered per subscriber: with ``scope=all`` (the default)\n`admin.events` holders receive the full audit stream, everyone else only\ntheir own user-directed events (see `_event_visible_to`); with\n``scope=self`` everyone receives only the events addressed to them \u2014 what\nthe web app uses. The filter runs when an event is published, so a stream\nis not woken for events it would not send. A stream that falls more than\n256 messages behind is closed, and the server gives up on one whose client\naccepts no data for 60 seconds; the client reconnects.",
         "operationId": "event_stream_api_v1_events_stream_get",
         "parameters": [
           {
@@ -40887,6 +42898,20 @@
             "schema": {
               "default": "",
               "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "self",
+                "all"
+              ],
+              "title": "Scope",
               "type": "string"
             }
           }
@@ -40912,6 +42937,59 @@
           }
         },
         "summary": "Event Stream",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/stream/{stream_id}/watch": {
+      "put": {
+        "description": "Choose the cards whose changes this stream is told about (live updates).\n\nReplaces the stream's watch set; calling it again refreshes the expiry\n(``expires_in`` seconds). A card is accepted only when the caller may open\nit through ``GET /cards/{id}`` (``card_detail_readable_ids`` \u2014 the same\nread gate); any other id, an unknown one included, is simply left out of\nthe answer. The stream then receives only\n``{\"event\": \"event.stream.card_changed\", \"card_id\", \"timestamp\"}`` \u2014 see\n``app/services/card_watch.py``. 404 for a stream that is not the caller's.",
+        "operationId": "watch_stream_cards_api_v1_events_stream__stream_id__watch_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stream_id",
+            "required": true,
+            "schema": {
+              "title": "Stream Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StreamWatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamWatchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Watch Stream Cards",
         "tags": [
           "events"
         ]
@@ -40971,6 +43049,28 @@
           }
         },
         "summary": "Get Extension Asset",
+        "tags": [
+          "Extensions"
+        ]
+      }
+    },
+    "/api/v1/extensions/agent-tools": {
+      "get": {
+        "description": "Operations installed extensions offer to AI assistants (SDK 1.18).\n\nRead by the MCP server on every extension call. Lists only extensions that\nare enabled, licensed and declare the ``core.agent.tools`` grant, and within\nthem only the tools whose permission the caller holds \u2014 the same permission\nthe extension's route checks when the tool is then called. Configuration is\nnever offered: the registry refused such declarations at startup.",
+        "operationId": "agent_tool_catalogue_api_v1_extensions_agent_tools_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentToolCatalogueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Agent Tool Catalogue",
         "tags": [
           "Extensions"
         ]
@@ -43629,6 +45729,26 @@
         ]
       }
     },
+    "/api/v1/metamodel/stakeholder-roles": {
+      "get": {
+        "description": "The active stakeholder roles of every visible card type,\n``{type_key: [role, ...]}`` \u2014 what ``GET /stakeholder-roles?type_key=``\ngives per type, in one call, for the inventory's columns and filter across\ncard types. Metamodel data only: it names no card.",
+        "operationId": "stakeholder_roles_by_type_api_v1_metamodel_stakeholder_roles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stakeholder Roles By Type",
+        "tags": [
+          "stakeholder-roles"
+        ]
+      }
+    },
     "/api/v1/metamodel/standards": {
       "get": {
         "description": "List all architecture standards ordered by sort_order.",
@@ -44469,6 +46589,57 @@
           }
         },
         "summary": "Create Stakeholder Role",
+        "tags": [
+          "stakeholder-roles"
+        ]
+      }
+    },
+    "/api/v1/metamodel/types/{type_key}/stakeholder-roles/order": {
+      "put": {
+        "description": "Rewrite the order of a type's stakeholder roles (#1439).\n\n``keys`` must list every role of the type exactly once, archived roles\nincluded, so a reorder can never drop or double one \u2014 the rule\n``PUT /metamodel/categories/order`` follows. Cards, the role picker and the\ninventory's stakeholder columns all read this order.",
+        "operationId": "reorder_stakeholder_roles_api_v1_metamodel_types__type_key__stakeholder_roles_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_key",
+            "required": true,
+            "schema": {
+              "title": "Type Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StakeholderRoleOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reorder Stakeholder Roles",
         "tags": [
           "stakeholder-roles"
         ]
@@ -45828,7 +47999,7 @@
         ]
       },
       "post": {
-        "description": "Open a mutation batch. Returns the batch id and, when the row\ncount exceeds the confirmation threshold on a dry-run, a one-shot\n``confirm_token``. A real batch above the threshold must present that\ntoken, or the open is refused before any write happens.",
+        "description": "Open a mutation batch. Returns the batch id and, when the row\ncount exceeds the confirmation threshold on a dry-run, a one-shot\n``confirm_token``. A real batch above the threshold must present that\ntoken, or the open is refused before any write happens \u2014 except a tool\nin ``CONFIRMATION_EXEMPT_TOOLS``, which is neither issued nor asked one.",
         "operationId": "open_batch_api_v1_mutation_batches_post",
         "parameters": [
           {
@@ -46024,7 +48195,7 @@
     },
     "/api/v1/mutation-batches/{batch_id}/rollback": {
       "post": {
-        "description": "Reverse the writes performed under a mutation batch.\n\nPermission rules: the batch owner can roll back their own batch\nwithout ``admin.events``; reverting another user's batch needs\n``admin.events``. ``force=True`` requires ``admin.events``\nregardless, since it accepts overwriting later writes by other\nusers.",
+        "description": "Reverse the writes performed under a mutation batch.\n\nPermission rules (the same as reading the batch): the batch owner can\nroll back \u2014 or preview rolling back \u2014 their own batch without\n``admin.events``; any other batch needs ``admin.events``, including one\nwith no actor at all (an extension's, or an auto-batch no person\ncaused), since nobody owns it. ``force=True`` requires\n``admin.events`` regardless, since it accepts overwriting later\nwrites by other users.",
         "operationId": "rollback_api_v1_mutation_batches__batch_id__rollback_post",
         "parameters": [
           {
@@ -51737,7 +53908,7 @@
     },
     "/api/v1/reports/dependencies": {
       "get": {
-        "description": "Dependency / interface map: nodes + edges, plateau and segment-filtered.",
+        "description": "Dependency / interface map: nodes + edges, plateau and segment-filtered.\n\nEvery relation is returned by default, each edge carrying its own\n``lifecycle`` when it has dates (absent means always in effect), so the\nreport can decide what a relation does at the date it travels to. With\n``in_effect_only`` the graph is the landscape today \u00e2\u20ac\u201d what an impact\nanalysis asks about \u00e2\u20ac\u201d and the BFS never walks a planned or ended relation.",
         "operationId": "dependencies_api_v1_reports_dependencies_get",
         "parameters": [
           {
@@ -51818,6 +53989,18 @@
               ],
               "description": "Optional segment ID for scope filtering by segment membership.",
               "title": "Segment Id"
+            }
+          },
+          {
+            "description": "Drop relations not in effect today by their own lifecycle dates. Off by default: the Dependencies report travels in time and filters each edge at the travelled date from its `lifecycle`.",
+            "in": "query",
+            "name": "in_effect_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Drop relations not in effect today by their own lifecycle dates. Off by default: the Dependencies report travels in time and filters each edge at the travelled date from its `lifecycle`.",
+              "title": "In Effect Only",
+              "type": "boolean"
             }
           }
         ],
@@ -52672,6 +54855,26 @@
         ]
       }
     },
+    "/api/v1/reports/ppm/filter-data": {
+      "get": {
+        "description": "What the board's Filters section matches initiatives on: every initiative\n``/gantt`` returns, with its relations, tags, subtype and attributes, plus the\nrelation types, related cards and tag groups the filter options list.\n\nThe same initiatives as ``/gantt``: ``build_portfolio_payload`` selects the\nACTIVE cards of the type inside the reader's module read scope, as\n``load_initiatives`` does, and neither consults the type's ``is_hidden``.\nCost attributes go only to a reader who may see them. An install without an\nInitiative type gets the empty payload, never a 404. A reader who may see\nwho is assigned to initiatives also gets each one's ``stakeholders`` and the\n``stakeholder_roles`` / ``stakeholder_people`` the Stakeholders filter lists.",
+        "operationId": "ppm_filter_data_api_v1_reports_ppm_filter_data_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ppm Filter Data",
+        "tags": [
+          "ppm-reports"
+        ]
+      }
+    },
     "/api/v1/reports/ppm/gantt": {
       "get": {
         "operationId": "ppm_gantt_api_v1_reports_ppm_gantt_get",
@@ -52837,7 +55040,7 @@
     },
     "/api/v1/reports/roadmap": {
       "get": {
-        "description": "Roadmap: lifecycle timeline data.\n\nWith ``type`` naming a visible card type the cards also carry their\nrelations and tags, with the relation types, related-card options and tag\ngroups the Lifecycle report's filter section reads (the same payload as\n``/reports/app-portfolio``). Without it \u2014 *All types* \u2014 or for a type that\nis unknown or hidden, the rows are the plain timeline rows.\n\nDeliberately behind this report's own gate rather than ``reports.portfolio``:\nthe extra payload is metamodel and tag-group configuration, and every card\nin it \u2014 the rows, their related cards, the ancestor closure \u2014 stays inside\nthe reader's ``CardReadScope``, so a reports-only role sees nothing here it\ncould not see on the report itself.",
+        "description": "Roadmap: lifecycle timeline data.\n\nWith ``type`` naming a visible card type the cards also carry their\nrelations and tags, with the relation types, related-card options and tag\ngroups the Lifecycle report's filter section reads (the same payload as\n``/reports/app-portfolio``). Without it \u2014 *All types* \u2014 or for a type that\nis unknown or hidden, the rows are the plain timeline rows.\n\nDeliberately behind this report's own gate rather than ``reports.portfolio``:\nthe extra payload is metamodel and tag-group configuration, and every card\nin it \u2014 the rows, their related cards, the ancestor closure \u2014 stays inside\nthe reader's ``CardReadScope``, so a reports-only role sees nothing here it\ncould not see on the report itself.\n\nOn both paths a card with relations that carry their own lifecycle dates\nlists them as ``relation_lifecycles`` \u2014 ``[{relation_type, direction,\nrelated_id, related_name, related_type, lifecycle}]``, sorted by the other\ncard's name, present only when non-empty \u2014 for the report's relation\nsub-rows. These are every dated relation, planned and ended ones included,\nwhose other card the reader may see (no relation attributes travel with\nthem). A card with no dates of its own is listed when it has such\nrelations. ``relations`` (the filters' input) stays the relations in\neffect today, without dates.",
         "operationId": "roadmap_api_v1_reports_roadmap_get",
         "parameters": [
           {
@@ -59370,6 +61573,18 @@
               "title": "Include Earlier",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Also list closed documents (rejected or withdrawn)",
+            "in": "query",
+            "name": "include_closed",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Also list closed documents (rejected or withdrawn)",
+              "title": "Include Closed",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -60146,7 +62361,7 @@
     },
     "/api/v1/soaw/{soaw_id}/reject": {
       "post": {
-        "description": "Reject the SoAW as a signatory. Resets to draft (the revision number\nstays: revisions count signed versions), clears all signatories, notifies\nthe creator and opens a rejection thread carrying the reason.\n\nLike signing: a signatory holding ``soaw.sign`` (or ``soaw.manage``).",
+        "description": "Reject the SoAW, as a signatory: it closes (outcome ``rejected``),\nstays a draft that is locked until it is reopened, and a ``rejection``\nthread carries the reason. Sending it back to be worked on is\n``request-changes``.",
         "operationId": "reject_soaw_api_v1_soaw__soaw_id__reject_post",
         "parameters": [
           {
@@ -60190,6 +62405,98 @@
           }
         },
         "summary": "Reject Soaw",
+        "tags": [
+          "soaw"
+        ]
+      }
+    },
+    "/api/v1/soaw/{soaw_id}/reopen": {
+      "post": {
+        "description": "Reopen a rejected or withdrawn SoAW (``soaw.manage``): a plain,\neditable draft again. 409 ``not_closed`` otherwise.",
+        "operationId": "reopen_soaw_api_v1_soaw__soaw_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "soaw_id",
+            "required": true,
+            "schema": {
+              "title": "Soaw Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reopen Soaw",
+        "tags": [
+          "soaw"
+        ]
+      }
+    },
+    "/api/v1/soaw/{soaw_id}/request-changes": {
+      "post": {
+        "description": "Send the SoAW back for changes, as a signatory: an editable draft\nagain with outcome ``changes_requested`` (cleared when signatures are\nrequested again) and a ``change_request`` thread carrying the reason.",
+        "operationId": "request_soaw_changes_api_v1_soaw__soaw_id__request_changes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "soaw_id",
+            "required": true,
+            "schema": {
+              "title": "Soaw Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Soaw Changes",
         "tags": [
           "soaw"
         ]
@@ -60469,6 +62776,57 @@
           }
         },
         "summary": "Create Swot Entry",
+        "tags": [
+          "soaw"
+        ]
+      }
+    },
+    "/api/v1/soaw/{soaw_id}/withdraw": {
+      "post": {
+        "description": "Withdraw a draft or a SoAW in review (``soaw.manage``): it closes\n(outcome ``withdrawn``, the reason as its note) until it is reopened. In\nreview, the sign to-dos close and the pending signatories are told, as on\na recall. 400 when signed, 409 ``closed`` when already closed.",
+        "operationId": "withdraw_soaw_api_v1_soaw__soaw_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "soaw_id",
+            "required": true,
+            "schema": {
+              "title": "Soaw Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Soaw",
         "tags": [
           "soaw"
         ]
@@ -64418,7 +66776,7 @@
     },
     "/api/v1/web-portals/filter-options": {
       "get": {
-        "description": "What the portal dialog's card filters offer for one card type.\n\nThe same relation types, related cards, fields and tag groups the\nportfolio reports filter on (``build_portfolio_payload``), without the\ncards themselves, and gated on the portal permission rather than the\nreport one: configuring a portal must not depend on reading reports. The\nrelated cards stay inside the admin's own read scope.",
+        "description": "What the portal dialog's card filters offer for one card type.\n\nThe same relation types, related cards, fields and tag groups the\nportfolio reports filter on (``build_portfolio_payload``), without the\ncards themselves, and gated on the portal permission rather than the\nreport one: configuring a portal must not depend on reading reports. The\nrelated cards stay inside the admin's own read scope.\n\nWith ``stakeholders.view`` on the type it also returns\n``stakeholder_roles``, ``stakeholder_people`` (``{id, display_name}``) and\n``stakeholder_holders`` (``{role key: [user id]}``, the people holding each\nrole on those cards); without it, none of the three keys.",
         "operationId": "get_portal_filter_options_api_v1_web_portals_filter_options_get",
         "parameters": [
           {
@@ -64594,7 +66952,7 @@
     },
     "/api/v1/web-portals/public/{slug}/cards": {
       "get": {
-        "description": "Public endpoint: returns cards for a published portal with optional filtering.\n\nEach card carries only what the portal's page shows (``card_config.toggles``),\nand a filter or sort on anything else is ignored: a filtered ``total`` would\notherwise reveal the value the page hides.",
+        "description": "Public endpoint: returns cards for a published portal with optional filtering.\n\nEach card carries only what the portal's page shows (``card_config.toggles``),\nand a filter or sort on anything else is ignored: a filtered ``total`` would\notherwise reveal the value the page hides. A visitor filters with\n``filters`` (or the legacy parameters ``subtype``, ``tag_ids``,\n``attr_filters``, ``relation_filters``, ``related_type`` / ``related_id``);\nboth are cut to the portal's ``visitor_filters.allowed`` and, when both\nare sent, both apply.",
         "operationId": "get_public_portal_cards_api_v1_web_portals_public__slug__cards_get",
         "parameters": [
           {
@@ -64620,6 +66978,24 @@
                 }
               ],
               "title": "Search"
+            }
+          },
+          {
+            "description": "The visitor's filters as a JSON object: subtypeFilters, attrFilters, attrConditions, relationFilters, tagFilterIds, stakeholderNames ({role key: [display name]}). Filters the portal does not let a visitor use are ignored. ANDed with the legacy parameters. A value (or legacy JSON parameter) over 8192 characters is refused with 422.",
+            "in": "query",
+            "name": "filters",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The visitor's filters as a JSON object: subtypeFilters, attrFilters, attrConditions, relationFilters, tagFilterIds, stakeholderNames ({role key: [display name]}). Filters the portal does not let a visitor use are ignored. ANDed with the legacy parameters. A value (or legacy JSON parameter) over 8192 characters is refused with 422.",
+              "title": "Filters"
             }
           },
           {

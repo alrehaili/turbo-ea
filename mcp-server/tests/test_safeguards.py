@@ -254,8 +254,56 @@ def _tool_call(tool: str, n: int, **kw):
             {"card_id": f"c{i}", "image_base64": _PNG_B64, "mime": "image/png"} for i in range(n)
         ]
         return server.set_card_logos(items=rows, **kw)
+    if tool == "set_card_tags":
+        rows = [{"card_id": f"c{i}", "tag_ids": ["t1"], "mode": "add"} for i in range(n)]
+        return server.set_card_tags(operations=rows, **kw)
+    if tool == "create_tag_groups":
+        return server.create_tag_groups(groups=[{"name": f"G{i}"} for i in range(n)], **kw)
+    if tool == "save_ppm_work_packages":
+        rows = [{"title": f"W{i}"} for i in range(n)]
+        return server.save_ppm_work_packages(initiative_id=_PPM_INITIATIVE, items=rows, **kw)
+    if tool == "save_ppm_tasks":
+        rows = [{"title": f"T{i}", "wbs_id": _ppm_id("a", 0)} for i in range(n)]
+        return server.save_ppm_tasks(initiative_id=_PPM_INITIATIVE, items=rows, **kw)
+    if tool == "save_ppm_status_reports":
+        rows = [{"report_date": f"2026-11-{i + 1:02d}"} for i in range(n)]
+        return server.save_ppm_status_reports(initiative_id=_PPM_INITIATIVE, items=rows, **kw)
+    if tool == "save_ppm_risks":
+        rows = [{"title": f"R{i}", "probability": 4} for i in range(n)]
+        return server.save_ppm_risks(initiative_id=_PPM_INITIATIVE, items=rows, **kw)
+    if tool == "set_ppm_dependencies":
+        links = [
+            {
+                "pred_kind": "wbs",
+                "pred_id": _ppm_id("a", i),
+                "succ_kind": "task",
+                "succ_id": _ppm_id("b", i),
+            }
+            for i in range(n)
+        ]
+        return server.set_ppm_dependencies(initiative_id=_PPM_INITIATIVE, add=links, **kw)
     assert tool == "clear_card_logos"
     return server.clear_card_logos(card_ids=[f"c{i}" for i in range(n)], **kw)
+
+
+_PPM_INITIATIVE = "00000000-0000-4000-8000-0000000000f1"
+
+
+def _ppm_id(prefix: str, i: int) -> str:
+    """The id of the i-th canned work package ("a") or task ("b")."""
+    return f"00000000-0000-4000-8000-{prefix}{i:011d}"
+
+
+def _ppm_canned(path: str) -> object:
+    """What ``_Backend`` answers to a PPM read: the module on, ten work
+    packages and ten tasks, and no dependencies, reports, risks or comments."""
+    if path == "/settings/ppm-enabled":
+        return {"enabled": True}
+    if path.endswith("/wbs"):
+        return [{"id": _ppm_id("a", i), "title": f"W{i}", "is_milestone": False} for i in range(10)]
+    if path.endswith("/tasks"):
+        return [{"id": _ppm_id("b", i), "title": f"T{i}"} for i in range(10)]
+    return []
 
 
 # What each preview records on its dry-run batch for 3 rows (``_Backend``
@@ -267,6 +315,27 @@ PREVIEW_SUMMARY = {
     "update_risks": {"rows": 3, "status": "previewed"},
     "set_card_logos": {"rows": 3, "would_set": 3},
     "clear_card_logos": {"rows": 3, "would_clear": 3},
+    "set_card_tags": {"rows": 3, "would_update": 0, "failed": 0},
+    "create_tag_groups": {"rows": 3, "would_create": {"groups": 3, "tags": 0}},
+    "save_ppm_work_packages": {"rows": 3, "status": "previewed"},
+    "save_ppm_tasks": {"rows": 3, "status": "previewed"},
+    "save_ppm_status_reports": {"rows": 3, "status": "previewed"},
+    "save_ppm_risks": {"rows": 3, "status": "previewed"},
+    "set_ppm_dependencies": {"rows": 3, "status": "previewed"},
+}
+
+# The backend requests a preview makes, each itself a dry run (``dry_run:
+# true`` in the body); every other tool builds its preview without one.
+PREVIEW_BACKEND_POSTS = {
+    "upsert_relations_bulk": ["/relations/bulk"],
+    "set_card_tags": ["/cards/tags/bulk"],
+    "create_tag_groups": ["/tag-groups"] * 3,
+    # The PPM previews are built by the MCP server and post nothing.
+    "save_ppm_work_packages": [],
+    "save_ppm_tasks": [],
+    "save_ppm_status_reports": [],
+    "save_ppm_risks": [],
+    "set_ppm_dependencies": [],
 }
 
 NEW_CYCLE_TOOLS = [
@@ -276,6 +345,13 @@ NEW_CYCLE_TOOLS = [
     "update_risks",
     "set_card_logos",
     "clear_card_logos",
+    "set_card_tags",
+    "create_tag_groups",
+    "save_ppm_work_packages",
+    "save_ppm_tasks",
+    "save_ppm_status_reports",
+    "save_ppm_risks",
+    "set_ppm_dependencies",
 ]
 
 
@@ -308,6 +384,8 @@ class _Backend:
         }
 
     async def get(self, path, params=None):
+        if path == "/settings/ppm-enabled" or path.startswith("/ppm/"):
+            return _ppm_canned(path)
         if path == "/cards" and "query" in (params or {}):
             # save_inventory_view's preview runs the query.
             return {"items": [], "total": 0}
@@ -393,13 +471,13 @@ class TestEveryBulkToolFollowsTheCycle:
         assert close_path == "/mutation-batches/B-1/commit"
         assert close_body["confirm_token"] == "TOK-1"
         assert close_body["summary"] == PREVIEW_SUMMARY[tool]
-        # A preview writes nothing: only relations ask the backend for one,
-        # and that request is itself a dry run.
+        # A preview writes nothing: the backend requests it makes are
+        # themselves dry runs.
         assert backend.writes == []
-        expected = ["/relations/bulk"] if tool == "upsert_relations_bulk" else []
+        expected = PREVIEW_BACKEND_POSTS.get(tool, [])
         assert backend.non_batch_posts() == expected
-        if expected:
-            assert backend.posts[1][1]["dry_run"] is True
+        previews = [body for path, body in backend.posts if path in expected]
+        assert [body["dry_run"] for body in previews] == [True] * len(expected)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("tool", NEW_CYCLE_TOOLS)
@@ -622,6 +700,11 @@ class TestToolAnnotations:
         assert tool.annotations.readOnlyHint is False
         assert tool.annotations.idempotentHint is True
 
+    def test_set_ppm_dependencies_is_destructive(self):
+        """It removes dependency links, so connectors must warn before it runs."""
+        tool = server.mcp._tool_manager._tools["set_ppm_dependencies"]
+        assert tool.annotations == server._WRITE_DESTRUCTIVE_ANNOT
+
     def test_upsert_relations_bulk_is_destructive(self):
         tool = server.mcp._tool_manager._tools["upsert_relations_bulk"]
         assert tool.annotations is not None
@@ -679,22 +762,34 @@ _NOT_A_BATCH = {"rollback_batch": "the backend records a rollback as its own bat
 _BATCH_TOOLS_EXPECTED = [
     "add_card_comment",
     "add_document_comment",
+    "add_ppm_task_comment",
     "approve_process_flow",
     "archive_cards",
     "assign_stakeholders",
+    "call_extension_write",
     "clear_card_logos",
     "create_adr",
     "create_cards_bulk",
     "create_diagram",
     "create_risks",
     "create_soaw",
+    "create_tag_groups",
     "import_bpmn",
     "link_process_flow_elements",
     "revise_adr",
     "save_inventory_view",
+    "save_ppm_risks",
+    "save_ppm_status_reports",
+    "save_ppm_tasks",
+    "save_ppm_work_packages",
     "set_card_logos",
+    "set_card_tags",
+    "set_ppm_dependencies",
     "sign_adr",
+    "start_ai_translation",
+    "stop_ai_translation",
     "submit_process_flow",
+    "submit_translations",
     "transition_card_lifecycle",
     "update_adr",
     "update_cards_bulk",
@@ -719,6 +814,37 @@ _FLOW_PROCESS = "00000000-0000-4000-8000-0000000000b1"
 _FLOW_DRAFT = "00000000-0000-4000-8000-0000000000d1"
 _FLOW_PENDING = "00000000-0000-4000-8000-0000000000e1"
 _FLOW_STATUS = {_FLOW_DRAFT: "draft", _FLOW_PENDING: "pending"}
+
+# A fake extension offering one write operation, so call_extension_write's
+# commit has something to send inside its batch.
+_EXT_KEY = "sample-ext"
+_EXT_CATALOGUE = {
+    "extensions": [
+        {
+            "key": _EXT_KEY,
+            "name": "Sample",
+            "version": "1.0.0",
+            "tools": [
+                {
+                    "name": "create_item",
+                    "title": "Create item",
+                    "description": "Creates an item.",
+                    "kind": "write",
+                    "method": "POST",
+                    "path": "/items",
+                    "path_params": [],
+                    "query_params": [],
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {"name": {"type": "string"}},
+                        "required": ["name"],
+                    },
+                    "supports_dry_run": False,
+                }
+            ],
+        }
+    ]
+}
 
 # One minimal, valid call per write tool, as ``(dry_run) -> coroutine``.
 _BATCH_TOOL_CALLS = {
@@ -760,6 +886,9 @@ _BATCH_TOOL_CALLS = {
     "add_card_comment": lambda dry_run: server.add_card_comment(
         card_id="c1", body="hi", dry_run=dry_run
     ),
+    "add_ppm_task_comment": lambda dry_run: server.add_ppm_task_comment(
+        task_id=_ppm_id("b", 0), content="hi", dry_run=dry_run
+    ),
     "add_document_comment": lambda dry_run: server.add_document_comment(
         document_type="adr",
         document_id="00000000-0000-0000-0000-0000000000a1",
@@ -767,6 +896,13 @@ _BATCH_TOOL_CALLS = {
         dry_run=dry_run,
     ),
     "sign_adr": lambda dry_run: server.sign_adr(adr_id="a1", dry_run=dry_run),
+    "submit_translations": lambda dry_run: server.submit_translations(
+        locale="nl", translations={"common": {"actions.save": "Opslaan"}}, dry_run=dry_run
+    ),
+    "start_ai_translation": lambda dry_run: server.start_ai_translation(
+        locale="nl", dry_run=dry_run
+    ),
+    "stop_ai_translation": lambda dry_run: server.stop_ai_translation(locale="nl", dry_run=dry_run),
     "save_inventory_view": lambda dry_run: server.save_inventory_view(
         name="V", query={"type": "Application"}, dry_run=dry_run
     ),
@@ -777,6 +913,9 @@ _BATCH_TOOL_CALLS = {
     "revise_adr": lambda dry_run: server.revise_adr(
         adr_id="00000000-0000-0000-0000-0000000000a1", dry_run=dry_run
     ),
+    "call_extension_write": lambda dry_run: server.call_extension_write(
+        extension=_EXT_KEY, tool="create_item", arguments={"name": "n"}, dry_run=dry_run
+    ),
     "create_soaw": lambda dry_run: server.create_soaw(
         initiative_id="i1",
         title="t",
@@ -784,6 +923,12 @@ _BATCH_TOOL_CALLS = {
         dry_run=dry_run,
     ),
 }
+
+
+#: The tools that bind their preview's token to their arguments, with the
+#: scope their ``_BATCH_TOOL_CALLS`` arguments give. Every other tool's open
+#: body carries no scope.
+_BATCH_SCOPES: dict[str, str] = {"start_ai_translation": "nl|missing|keep"}
 
 
 class _BatchRecorder(_Backend):
@@ -795,6 +940,8 @@ class _BatchRecorder(_Backend):
         self.calls: list[tuple[str, str, str | None]] = []
 
     async def get(self, path, params=None):
+        if path == "/extensions/agent-tools":
+            return _EXT_CATALOGUE
         if path == "/cards" and "search" in (params or {}):
             # import_bpmn's lookup of the BusinessProcess card by name.
             return {"items": [{"id": "bp-1", "name": params["search"], "parent_id": None}]}
@@ -853,10 +1000,10 @@ class TestEveryWriteToolIsABatch:
         writes = [c for c in rec.calls if c[0] != "get"]
         # 1. The first write opens the batch (lookups may come before it).
         assert writes[0] == ("post", "/mutation-batches?row_count=1", None), rec.calls
-        assert rec.posts[0] == (
-            "/mutation-batches?row_count=1",
-            {"tool_name": tool, "dry_run": dry_run},
-        )
+        opened = {"tool_name": tool, "dry_run": dry_run}
+        if tool in _BATCH_SCOPES:
+            opened["scope"] = _BATCH_SCOPES[tool]
+        assert rec.posts[0] == ("/mutation-batches?row_count=1", opened)
         # 3. The last call of any kind closes it.
         assert rec.calls[-1] == ("post", "/mutation-batches/B-1/commit", None), rec.calls
         assert writes[-1] == rec.calls[-1]

@@ -22,6 +22,7 @@ import InventoryFilterSidebar, {
   treeGroupingApplies,
   type Filters,
 } from "./InventoryFilterSidebar";
+import { DISPLAY_FILTER_MARK } from "./filterModelDisplay";
 import { mockApi } from "@/test/apiMock";
 import i18n from "@/i18n";
 import { invalidateCardTypeCategories } from "@/hooks/useCardTypeCategories";
@@ -50,6 +51,7 @@ import {
   makeTagGroup,
 } from "@/test/fixtures/metamodel";
 import type { Bookmark, RelatedCardRef } from "@/types";
+import type { StakeholderFacet } from "@/lib/stakeholderFilters";
 import { emptyFilters } from "./viewApply";
 import { relationColumnSides } from "./relationColumns";
 import { createTheme } from "@mui/material/styles";
@@ -80,6 +82,7 @@ const EMPTY_FILTERS: Filters = {
   eolStatuses: [],
   linkTypes: [],
   origins: [],
+  stakeholders: {},
 };
 
 /* ------------------------------------------------------------------------- */
@@ -251,6 +254,8 @@ function Harness({
       columnOrderItems={[]}
       columnOrder={[]}
       onColumnOrderChange={() => {}}
+      stakeholderRolesState="ready"
+      knownStakeholderRoles={[]}
       {...rest}
       filters={filters}
       onFiltersChange={(f) => {
@@ -328,6 +333,15 @@ function expandSection(label: string) {
 
 function chip(name: string | RegExp): HTMLElement {
   return screen.getByRole("button", { name });
+}
+
+/**
+ * The collapsible body under a section header, from any element of the
+ * header's toggle: header row (toggle + clear button) → its next sibling.
+ */
+function sectionBody(inHeader: HTMLElement): HTMLElement {
+  return inHeader.closest("[data-section-icon]")!.parentElement!
+    .nextElementSibling as HTMLElement;
 }
 
 function openTab(name: "Filters" | "Columns" | "Views") {
@@ -1135,6 +1149,226 @@ describe("InventoryFilterSidebar — tag filters", () => {
 });
 
 /* ========================================================================= */
+/*  Stakeholders facet (#1481)                                                 */
+/* ========================================================================= */
+
+const STAKEHOLDER_FACETS: StakeholderFacet[] = [
+  {
+    roleKey: "responsible",
+    role: { key: "responsible", label: "Responsible" },
+    options: [
+      { key: "u-anna", label: "Anna Berg" },
+      { key: "u-jan", label: "Jan Olsen" },
+    ],
+  },
+  {
+    roleKey: "sponsor",
+    role: { key: "sponsor", label: "Executive Sponsor" },
+    options: [{ key: "u-gone", label: "No longer assigned" }],
+  },
+];
+
+describe("InventoryFilterSidebar — stakeholders facet", () => {
+  it("renders nothing without a role to offer", async () => {
+    await renderSidebar();
+    expect(screen.queryByText("Stakeholders")).not.toBeInTheDocument();
+  });
+
+  it("starts the section collapsed and opens it from its header", async () => {
+    await renderSidebar({ stakeholderFacets: STAKEHOLDER_FACETS });
+    const header = screen.getByText("Stakeholders").closest("[role=button]")!;
+    expect(header).toHaveAttribute("aria-expanded", "false");
+    expandSection("Stakeholders");
+    expect(header).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("renders one multi-select per role, offering (empty) and the holders", async () => {
+    await renderSidebar({ stakeholderFacets: STAKEHOLDER_FACETS });
+    expandSection("Stakeholders");
+    expect(comboboxFor("Executive Sponsor")).toBeInTheDocument();
+    const listbox = openSelect("Responsible");
+    const labels = within(listbox)
+      .getAllByRole("option")
+      .filter((o) => o.hasAttribute("data-value"))
+      .map((o) => o.textContent);
+    expect(labels).toEqual(["(empty)", "Anna Berg", "Jan Olsen"]);
+    closeSelect();
+  });
+
+  it("a pick reaches onFiltersChange under filters.stakeholders, per role", async () => {
+    const { last } = await renderSidebar({
+      stakeholderFacets: STAKEHOLDER_FACETS,
+      initialFilters: { stakeholders: { sponsor: ["u-gone"] } },
+    });
+    expandSection("Stakeholders");
+    const listbox = openSelect("Responsible");
+    fireEvent.click(within(listbox).getByRole("option", { name: "Jan Olsen" }));
+    expect(last().stakeholders).toEqual({ sponsor: ["u-gone"], responsible: ["u-jan"] });
+    fireEvent.click(within(listbox).getByRole("option", { name: "(empty)" }));
+    expect(last().stakeholders).toEqual({
+      sponsor: ["u-gone"],
+      responsible: ["u-jan", "__empty__"],
+    });
+    // Unpicking the last person drops the role.
+    fireEvent.click(within(listbox).getByRole("option", { name: "Jan Olsen" }));
+    fireEvent.click(within(listbox).getByRole("option", { name: "(empty)" }));
+    expect(last().stakeholders).toEqual({ sponsor: ["u-gone"] });
+    closeSelect();
+  });
+
+  it("narrows a long people list on the raw search input, ranked", async () => {
+    await renderSidebar({ stakeholderFacets: STAKEHOLDER_FACETS });
+    expandSection("Stakeholders");
+    const listbox = openSelect("Responsible");
+    fireEvent.change(within(listbox).getByPlaceholderText("Search…"), { target: { value: "jan" } });
+    expect(within(listbox).getByRole("option", { name: "Jan Olsen" })).toBeInTheDocument();
+    expect(within(listbox).queryByRole("option", { name: "Anna Berg" })).not.toBeInTheDocument();
+    expect(within(listbox).queryByRole("option", { name: "(empty)" })).not.toBeInTheDocument();
+    closeSelect();
+  });
+
+  it("counts every pick, shows the picked names and clears the section", async () => {
+    const { last } = await renderSidebar({
+      stakeholderFacets: STAKEHOLDER_FACETS,
+      initialFilters: {
+        search: "erp",
+        stakeholders: { responsible: ["u-anna", "__empty__"], ghost: ["u-x"] },
+      },
+    });
+    // The pick on a role nobody offers is counted too: it is listed below.
+    expect(screen.getByText("Stakeholders").closest("[role=button]")).toHaveTextContent("3");
+    expandSection("Stakeholders");
+    const combobox = comboboxFor("Responsible");
+    expect(within(combobox).getByText("Anna Berg")).toBeInTheDocument();
+    expect(within(combobox).getByText("(empty)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear Stakeholders filters" }));
+    expect(last()).toEqual({ ...EMPTY_FILTERS, search: "erp" });
+  });
+
+  it("lists a pick on a role not offered as not applied, labelled and removable", async () => {
+    const { last } = await renderSidebar({
+      stakeholderFacets: STAKEHOLDER_FACETS,
+      knownStakeholderRoles: [{ key: "techOwner", label: "Technical Owner" }],
+      initialFilters: {
+        stakeholders: { responsible: ["u-anna"], techOwner: ["u-x"], constructor: ["u-y"] },
+      },
+    });
+    expandSection("Stakeholders");
+    const notApplied = screen.getByTestId("stakeholder-picks-not-applied");
+    // Known role: its label. Unknown role: a translated text naming the key.
+    expect(within(notApplied).getByText("Technical Owner: not applied")).toBeInTheDocument();
+    expect(within(notApplied).getByText("Unknown role (constructor): not applied")).toBeInTheDocument();
+    // No warning: the roles loaded, the role is just not defined here.
+    expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument();
+    const chip = within(notApplied).getByText("Technical Owner: not applied").closest(".MuiChip-root")!;
+    fireEvent.click(chip.querySelector(".MuiChip-deleteIcon")!);
+    expect(last().stakeholders).toEqual({ responsible: ["u-anna"], constructor: ["u-y"] });
+  });
+
+  it("renders the section for a stored pick when no role is offered, with a warning when the roles failed", async () => {
+    const { last } = await renderSidebar({
+      stakeholderRolesState: "failed",
+      initialFilters: { stakeholders: { responsible: ["u-anna"] } },
+    });
+    // Visible without expanding, counted, and cleared by the section's clear.
+    expect(
+      screen.getByText("The stakeholder filter could not be loaded and is not applied."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Stakeholders").closest("[role=button]")).toHaveTextContent("1");
+    expandSection("Stakeholders");
+    expect(screen.getByText("Unknown role (responsible): not applied")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear Stakeholders filters" }));
+    expect(last().stakeholders).toEqual({});
+  });
+
+  it("does not call a pick not applied while the roles are still loading", async () => {
+    await renderSidebar({
+      stakeholderRolesState: "loading",
+      initialFilters: { stakeholders: { responsible: ["u-anna"] } },
+    });
+    expect(screen.getByText("Stakeholders").closest("[role=button]")).toHaveTextContent("1");
+    expandSection("Stakeholders");
+    expect(screen.queryByTestId("stakeholder-picks-not-applied")).not.toBeInTheDocument();
+    expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument();
+  });
+
+  it("saves a pick the selection does not offer with the view", async () => {
+    mockApi.on("post", "/bookmarks", { id: "bm-new" });
+    await renderSidebar({
+      stakeholderRolesState: "failed",
+      initialFilters: { stakeholders: { responsible: ["u-anna"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save view/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("This will save your current 1 active filter.")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("View name"), { target: { value: "Mine" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mockApi.callsOf("post", "/bookmarks")).toHaveLength(1));
+    const [call] = mockApi.callsOf("post", "/bookmarks");
+    expect((call.body as { filters: Filters }).filters.stakeholders).toEqual({
+      responsible: ["u-anna"],
+    });
+  });
+
+  it("searches a facet whose role key is an Object.prototype member", async () => {
+    await renderSidebar({
+      stakeholderFacets: [
+        {
+          roleKey: "constructor",
+          role: { key: "constructor", label: "Builder" },
+          options: [{ key: "u-anna", label: "Anna Berg" }],
+        },
+      ],
+    });
+    expandSection("Stakeholders");
+    const listbox = openSelect("Builder");
+    expect(within(listbox).getByRole("option", { name: "Anna Berg" })).toBeInTheDocument();
+    closeSelect();
+  });
+
+  it("a change of card type clears the facet", async () => {
+    const { last } = await renderSidebar({
+      stakeholderFacets: STAKEHOLDER_FACETS,
+      initialFilters: { stakeholders: { responsible: ["u-anna"] } },
+    });
+    fireEvent.click(screen.getAllByText("Application")[0]);
+    expect(last().types).toEqual(["Application"]);
+    expect(last().stakeholders).toEqual({});
+  });
+
+  it("stores the picks in a saved view as filters.stakeholders", async () => {
+    mockApi.on("post", "/bookmarks", { id: "bm-new" });
+    await renderSidebar({
+      stakeholderFacets: STAKEHOLDER_FACETS,
+      initialFilters: { stakeholders: { responsible: ["u-anna", "__empty__"], sponsor: [] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save view/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("This will save your current 2 active filters.")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("View name"), { target: { value: "Mine" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mockApi.callsOf("post", "/bookmarks")).toHaveLength(1));
+    const [call] = mockApi.callsOf("post", "/bookmarks");
+    // The remap contract: `{roleKey: [userId | "__empty__"]}`, empty roles dropped.
+    expect((call.body as { filters: Filters }).filters.stakeholders).toEqual({
+      responsible: ["u-anna", "__empty__"],
+    });
+  });
+
+  it("leaves filters.stakeholders out of a view saved without a pick", async () => {
+    mockApi.on("post", "/bookmarks", { id: "bm-new" });
+    await renderSidebar({ stakeholderFacets: STAKEHOLDER_FACETS, initialFilters: { types: ["Application"] } });
+    fireEvent.click(screen.getByRole("button", { name: /Save view/ }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("View name"), { target: { value: "Apps" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mockApi.callsOf("post", "/bookmarks")).toHaveLength(1));
+    const [call] = mockApi.callsOf("post", "/bookmarks");
+    expect("stakeholders" in (call.body as { filters: object }).filters).toBe(false);
+  });
+});
+
+/* ========================================================================= */
 /*  Columns tab                                                                */
 /* ========================================================================= */
 
@@ -1222,7 +1456,7 @@ describe("InventoryFilterSidebar — Columns tab", () => {
     });
     openTab("Columns");
     const metaHeader = screen.getByText("Metadata");
-    const metaList = metaHeader.parentElement!.nextElementSibling as HTMLElement;
+    const metaList = sectionBody(metaHeader);
     const metaSelectAll = within(metaList).getByText("Select all");
     const metaCheckbox = metaSelectAll.closest('[role="button"]')!.querySelector("input") as HTMLInputElement;
     expect(metaCheckbox).toHaveAttribute("data-indeterminate", "true");
@@ -1243,7 +1477,7 @@ describe("InventoryFilterSidebar — Columns tab", () => {
     fireEvent.click(metaSelectAll);
     expect(lastColumns()).toEqual(new Set(["core_type", "core_name"]));
 
-    const coreList = screen.getByText("Default columns").parentElement!.nextElementSibling as HTMLElement;
+    const coreList = sectionBody(screen.getByText("Default columns"));
     fireEvent.click(within(coreList).getByText("Select all"));
     expect(lastColumns().has("core_reference")).toBe(true);
     expect(lastColumns().has("core_logo")).toBe(true);
@@ -1257,6 +1491,25 @@ describe("InventoryFilterSidebar — Columns tab", () => {
     expect(screen.getByText("Created")).toBeVisible();
     fireEvent.click(screen.getByText("Metadata"));
     await waitFor(() => expect(screen.getByText("Created")).not.toBeVisible());
+  });
+
+  it("offers the stakeholder roles across types with no type selected (#1481)", async () => {
+    const { lastColumns } = await renderSidebar({
+      stakeholderRoles: [
+        { key: "responsible", label: "Responsible" },
+        { key: "sponsor", label: "Executive Sponsor" },
+      ],
+    });
+    openTab("Columns");
+    // The hint names what is missing rather than "select a type to see columns".
+    expect(screen.queryByText("Select a card type to see available columns.")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Select a single card type to add its fields and relations as columns."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Stakeholders")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Executive Sponsor"));
+    expect(lastColumns().has("stakeholder_sponsor")).toBe(true);
+    expect(lastColumns().has("stakeholder_responsible")).toBe(false);
   });
 
   it("lists every field of a single type, relations and stakeholder roles", async () => {
@@ -1280,18 +1533,18 @@ describe("InventoryFilterSidebar — Columns tab", () => {
     fireEvent.click(screen.getByText("Application Owner"));
     expect(lastColumns().has("stakeholder_applicationOwner")).toBe(true);
 
-    const attrList = screen.getByText("Attributes").parentElement!.nextElementSibling as HTMLElement;
+    const attrList = sectionBody(screen.getByText("Attributes"));
     fireEvent.click(within(attrList).getByText("Select all"));
     expect(lastColumns().has("attr_alias")).toBe(true);
     expect(lastColumns().has("attr_notes")).toBe(true);
 
-    const relList = screen.getByText("Relations").parentElement!.nextElementSibling as HTMLElement;
+    const relList = sectionBody(screen.getByText("Relations"));
     fireEvent.click(within(relList).getByText("Select all"));
     expect(lastColumns().has("rel_relAppToBC__out")).toBe(true);
 
     // The role is already on, so the section reads fully checked and the
     // first Select all turns it off; the second turns it back on.
-    const stList = screen.getByText("Stakeholders").parentElement!.nextElementSibling as HTMLElement;
+    const stList = sectionBody(screen.getByText("Stakeholders"));
     fireEvent.click(within(stList).getByText("Select all"));
     expect(lastColumns().has("stakeholder_applicationOwner")).toBe(false);
     fireEvent.click(within(stList).getByText("Select all"));
@@ -1331,7 +1584,7 @@ describe("InventoryFilterSidebar — Columns tab", () => {
       initialFilters: { types: ["Application", "Service"] },
     });
     openTab("Columns");
-    const attrList = screen.getByText("Attributes").parentElement!.nextElementSibling as HTMLElement;
+    const attrList = sectionBody(screen.getByText("Attributes"));
     expect(within(attrList).getByText("Alias")).toBeInTheDocument();
     expect(within(attrList).queryByText("Owner")).not.toBeInTheDocument();
     expect(within(attrList).queryByText("Business Criticality")).not.toBeInTheDocument();
@@ -1417,7 +1670,7 @@ describe("InventoryFilterSidebar — Columns tab", () => {
       ),
     });
     openTab("Columns");
-    const relList = screen.getByText("Relations").parentElement!.nextElementSibling as HTMLElement;
+    const relList = sectionBody(screen.getByText("Relations"));
     const rows = within(relList)
       .getAllByRole("button")
       .map((b) => b.textContent)
@@ -2733,6 +2986,48 @@ describe("InventoryFilterSidebar — matched-cards columns", () => {
     });
   });
 
+  it("a filter model left with only the display-text marker is saved as none", async () => {
+    mockApi.on("get", "/bookmarks", [VIA_VIEW]);
+    mockApi.on("patch", "/bookmarks/bm-q", VIA_VIEW);
+    await renderSidebar({
+      relationTypes: QUERY_REL_TYPES,
+      externalActiveViewId: "bm-q",
+      viaColumnsFor: () => [],
+      selectedColumns: new Set(["core_name"]),
+      // The page hands over the STORED form: the marker beside the entries.
+      columnFilterModel: { "via:0:0": F_SAP, [DISPLAY_FILTER_MARK]: 1 },
+    });
+    openTab("Views");
+    const row = screen.getByRole("button", { name: /Apps on live tech/ });
+    fireEvent.click(within(row).getByRole("button", { name: "edit" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(mockApi.callsOf("patch")).toHaveLength(1));
+    expect(mockApi.callsOf("patch")[0].body).toMatchObject({
+      columns: ["core_name"],
+      column_filter_model: null,
+    });
+  });
+
+  it("keeps the marker beside an entry that survives", async () => {
+    mockApi.on("get", "/bookmarks", [VIA_VIEW]);
+    mockApi.on("patch", "/bookmarks/bm-q", VIA_VIEW);
+    await renderSidebar({
+      relationTypes: QUERY_REL_TYPES,
+      externalActiveViewId: "bm-q",
+      viaColumnsFor: () => [],
+      selectedColumns: new Set(["core_name"]),
+      columnFilterModel: { core_name: F_ERP, "via:0:0": F_SAP, [DISPLAY_FILTER_MARK]: 1 },
+    });
+    openTab("Views");
+    const row = screen.getByRole("button", { name: /Apps on live tech/ });
+    fireEvent.click(within(row).getByRole("button", { name: "edit" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(mockApi.callsOf("patch")).toHaveLength(1));
+    expect(
+      (mockApi.callsOf("patch")[0].body as { column_filter_model: unknown }).column_filter_model,
+    ).toEqual({ core_name: F_ERP, [DISPLAY_FILTER_MARK]: 1 });
+  });
+
   it("updating the view in force re-anchors the page's columns on what was saved", async () => {
     const saved = makeBookmark({ ...VIA_VIEW, columns: ["core_name", "via:0:0"] });
     mockApi.on("get", "/bookmarks", [VIA_VIEW]);
@@ -2834,5 +3129,156 @@ describe("InventoryFilterSidebar — matched-cards columns", () => {
     expect((mockApi.callsOf("patch")[0].body as { columns: string[] }).columns).toEqual([
       "core_name",
     ]);
+  });
+});
+
+/* ========================================================================= */
+/*  Per-section clear                                                          */
+/* ========================================================================= */
+
+describe("InventoryFilterSidebar — per-section clear", () => {
+  const clear = (section: string) =>
+    fireEvent.click(screen.getByRole("button", { name: `Clear ${section} filters` }));
+
+  it("clearing Types drops the type-specific facets exactly as unticking the last type does", async () => {
+    const { last } = await renderSidebar({
+      initialFilters: {
+        types: ["Application", "ITComponent"],
+        subtypes: ["microservice"],
+        eolStatuses: ["eol"],
+        linkTypes: ["primary"],
+        lifecyclePhases: ["active"],
+        approvalStatuses: ["APPROVED"],
+        search: "erp",
+      },
+    });
+    clear("Types");
+    expect(last()).toEqual({
+      ...EMPTY_FILTERS,
+      lifecyclePhases: ["active"],
+      approvalStatuses: ["APPROVED"],
+      search: "erp",
+    });
+    expect(screen.queryByRole("button", { name: "Clear Types filters" })).toBeNull();
+  });
+
+  it("clears one chip facet and leaves every other section alone", async () => {
+    const initial = {
+      types: ["Application"],
+      lifecyclePhases: ["active", "phaseOut"],
+      approvalStatuses: ["APPROVED"],
+      dataQualityBands: ["partial"],
+    } as Partial<Filters>;
+    const { last } = await renderSidebar({ initialFilters: initial });
+    const header = screen.getByText("Lifecycle").closest("[role=button]")!;
+    const before = header.getAttribute("aria-expanded");
+    clear("Lifecycle");
+    expect(last()).toEqual({ ...EMPTY_FILTERS, ...initial, lifecyclePhases: [] });
+    // Its section stays where it was — the clear never folds or unfolds it.
+    expect(header).toHaveAttribute("aria-expanded", before!);
+  });
+
+  it("clears the attribute and relationship facets to empty maps", async () => {
+    const initial = {
+      types: ["Application"],
+      attributes: { businessCriticality: ["missionCritical"], alias: "x" },
+      relations: { relAppToITC: ["PostgreSQL"] },
+      tagIds: ["t1"],
+    } as Partial<Filters>;
+    const { last } = await renderSidebar({
+      initialFilters: initial,
+      allRelevantRelTypes: [REL_APP_TO_ITC],
+      relationsMap: RELATIONS_MAP,
+    });
+    expect(screen.getByText("Attributes").closest("[role=button]")).toHaveTextContent("2");
+    clear("Attributes");
+    expect(last()).toEqual({ ...EMPTY_FILTERS, ...initial, attributes: {} });
+    clear("Relationships");
+    expect(last()).toEqual({ ...EMPTY_FILTERS, ...initial, attributes: {}, relations: {} });
+  });
+
+  it("counts a search and clears it from its header", async () => {
+    const { last } = await renderSidebar({ initialFilters: { search: "erp", types: ["Application"] } });
+    expect(screen.getByText("Search").closest("[role=button]")).toHaveTextContent("1");
+    clear("Search");
+    expect(last()).toEqual({ ...EMPTY_FILTERS, types: ["Application"] });
+  });
+
+  it("offers no clear button while nothing is filtered", async () => {
+    await renderSidebar();
+    expect(screen.queryByRole("button", { name: /^Clear .* filters$/ })).toBeNull();
+  });
+});
+
+describe("InventoryFilterSidebar — per-section clear, every section", () => {
+  /** Application with a link-type vocabulary, so all twelve sections render at once. */
+  const TYPES_WITH_LINKS = CARD_TYPES.map((ct) =>
+    ct.key === "Application" ? { ...ct, hierarchy_labels: SITE_TYPE.hierarchy_labels } : ct,
+  );
+
+  /** Every section holds a filter, so a clear that touches too much shows. */
+  const EVERY: Filters = {
+    types: ["Application"],
+    search: "erp",
+    subtypes: ["microservice"],
+    lifecyclePhases: ["active"],
+    dataQualityBands: ["complete"],
+    approvalStatuses: ["APPROVED"],
+    showArchived: true,
+    attributes: { alias: "x" },
+    relations: { relAppToITC: ["PostgreSQL"] },
+    tagIds: [HOSTING_GROUP.tags[0].id],
+    mineScope: "stakeholder",
+    orphanedOnly: true,
+    staleOnly: true,
+    eolStatuses: ["eol"],
+    linkTypes: ["primary"],
+    origins: ["mcp"],
+    stakeholders: { responsible: ["u-anna"] },
+    // [FORK] NORA facets.
+    architectureStates: ["target"],
+    changeTypes: ["create"],
+    segmentIds: ["seg-1"],
+  };
+
+  it.each<[string, Partial<Filters>]>([
+    ["Search", { search: "" }],
+    [
+      "Types",
+      {
+        types: [],
+        subtypes: [],
+        attributes: {},
+        relations: {},
+        eolStatuses: [],
+        linkTypes: [],
+        stakeholders: {},
+      },
+    ],
+    ["Subtypes", { subtypes: [] }],
+    ["Approval Status", { approvalStatuses: [] }],
+    ["Origin", { origins: [] }],
+    ["Lifecycle", { lifecyclePhases: [] }],
+    ["End of life", { eolStatuses: [] }],
+    ["Link type", { linkTypes: [] }],
+    ["Data Quality", { dataQualityBands: [] }],
+    ["Attributes", { attributes: {} }],
+    ["Relationships", { relations: {} }],
+    ["Tags", { tagIds: [] }],
+    ["Stakeholders", { stakeholders: {} }],
+  ])("the %s clear resets exactly that section", async (section, reset) => {
+    const { changes } = await renderSidebar({
+      types: TYPES_WITH_LINKS,
+      initialFilters: EVERY,
+      stakeholderFacets: STAKEHOLDER_FACETS,
+      showEolFacet: true,
+      showLinkTypeFacet: true,
+      allRelevantRelTypes: [REL_APP_TO_ITC],
+      relationsMap: RELATIONS_MAP,
+      tagGroups: TAG_GROUPS,
+    });
+    fireEvent.click(screen.getByRole("button", { name: `Clear ${section} filters` }));
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toStrictEqual({ ...EVERY, ...reset });
   });
 });

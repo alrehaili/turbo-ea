@@ -5,29 +5,41 @@ O módulo **PPM** fornece uma solução completa de gerenciamento de portfólio 
 !!! note
     O módulo PPM pode ser habilitado ou desabilitado por um administrador nas [Configurações](../admin/settings.md). Quando desabilitado, a navegação e funcionalidades do PPM ficam ocultas.
 
+!!! tip
+    O plano de um projeto (pacotes de trabalho, marcos, tarefas e dependências), os relatórios de status, os riscos e os comentários de tarefas também podem ser lidos e mantidos a partir de um assistente de IA por meio do [servidor MCP](../admin/mcp.md#available-capabilities), com as mesmas permissões `ppm.view` / `ppm.manage`. Cada alteração é primeiro pré-visualizada; pacotes de trabalho, tarefas, relatórios e riscos só são excluídos aqui.
+
 ## Painel do Portfólio
 
 ![Painel do Portfólio PPM](../assets/img/pt/40_ppm_portfolio.png)
 
 O **Painel do Portfólio** é o ponto de entrada principal para o PPM. Ele fornece:
 
-- **Cards de KPI** — Total de iniciativas, orçamento total, custo real total e resumos de status de saúde
-- **Gráficos circulares de saúde** — Distribuição de saúde de cronograma, custos e escopo (No Caminho / Em Risco / Fora do Caminho)
-- **Distribuição de status** — Detalhamento por subtipo de iniciativa e status
+- **Barra de KPIs** — O número de iniciativas, o orçamento total delas (quando os custos lhe são mostrados) e quantas estão No caminho, Em risco e Fora do caminho no cronograma. Os valores acompanham o portfólio: a pesquisa, o subtipo escolhido e a secção **Filtros** restringem-nos às iniciativas que você está consultando
 - **Visão geral Gantt** — Barras de cronograma mostrando as datas de início e fim de cada iniciativa, com indicadores de saúde RAG
 
 ### Agrupamento e filtragem
 
 Use a barra de ferramentas para:
 
-- **Agrupar por** qualquer tipo de card relacionado (ex., Organização, Plataforma)
+- **Agrupar por** qualquer tipo de card relacionado (ex., Organização, Plataforma). Uma iniciativa relacionada a vários cards desse tipo — por exemplo, duas Aplicações — é listada em cada um dos respetivos grupos e conta nos totais de cada grupo; a barra de KPIs continua a contá-la apenas uma vez
 - **Agrupar por** um subtipo de iniciativa (ex., Programa), listado numa segunda secção do mesmo menu, para ver cada programa com todas as iniciativas abaixo dele (veja abaixo)
 - **Filtrar por subtipo** (Ideia, Programa, Projeto, Épico)
 - **Pesquisar** por nome de iniciativa
 - **Mostrar hierarquia** para aninhar as iniciativas de cada grupo sob a iniciativa pai (veja abaixo)
 - **Subagrupar por subtipo** para dividir cada grupo por subtipo (veja abaixo)
 
-Esses filtros são mantidos na URL, então atualizar a página preserva sua visualização atual. A hierarquia, sua profundidade de exibição e o subagrupamento também são mantidos na URL.
+Estas definições são mantidas na URL, então atualizar a página preserva a sua visualização atual, e um link que você partilhar abre o mesmo portfólio. O portfólio também memoriza no seu navegador a pesquisa, o agrupamento, o subtipo, as definições de hierarquia e os filtros, e restaura-os quando você volta — a partir do menu PPM, ou com a seta de voltar depois de abrir uma iniciativa. Um link que traz definições próprias abre com essas, e elas passam a ser as memorizadas. O ícone **Redefinir padrões** na barra de título repõe o portfólio nas suas predefinições.
+
+#### A secção Filtros
+
+Abaixo da barra de ferramentas fica uma secção **Filtros**, recolhida na primeira vez que você abre o portfólio para que este continue à vista e, depois, tal como a deixou da última vez; enquanto está recolhida, um chip no cabeçalho indica quantos filtros estão ativos. Expanda-a para restringir o portfólio, com os mesmos filtros dos relatórios:
+
+- **Cards relacionados** — mantém as iniciativas ligadas aos cards que você escolher, por exemplo uma Organização ou uma Aplicação. **Incluir subcartões** mantém também as iniciativas ligadas aos cards situados abaixo de um card escolhido na hierarquia dele
+- **Etiquetas** — mantém as iniciativas que têm as etiquetas que você escolher
+- **Campos** — mantém as iniciativas cujos próprios campos (os atributos do tipo Iniciativa) correspondem aos valores que você escolher Os campos de uma seção que um administrador marcou como **Oculto dos filtros** não são mostrados, mas o chip **Adicionar filtro** no fim da linha lista-os, com pesquisa por nome de campo ou de seção; um campo adicionado tem um botão **×** que o remove com os seus valores. **Adicionar filtro** oferece também campos de texto, número e data — um código que contém algum texto, um orçamento entre dois montantes, um intervalo de datas — e campos de custo para quem pode ver custos (ver [Adicionar campos para filtrar](reports.md#add-filter))
+- **Partes interessadas** — mantém as iniciativas em que um papel de parte interessada é ocupado por uma das pessoas que você escolher (uma seleção por papel; **(vazio)** mantém as iniciativas em que ninguém ocupa o papel). Só é mostrado a quem pode ver quem está atribuído a um cartão e lê as atribuições de hoje (consulte [Filtrar por partes interessadas](reports.md#stakeholder-filter)). Um link do portfólio com um filtro de partes interessadas mostra todas as iniciativas a um leitor sem essa permissão: o filtro é ignorado para ele
+
+Os filtros ativos são mantidos na URL e memorizados com o resto do portfólio, de modo que um link que você partilhar abre o mesmo portfólio, e são listados na linha de parâmetros de uma impressão ou exportação. Os campos que adicionou viajam no link e também são memorizados. **Limpar tudo** esvazia os valores da secção Filtros, mantém os campos adicionados e deixa o resto da barra de ferramentas como está; **Redefinir padrões** também remove os campos adicionados.
 
 #### Mostrar a hierarquia de iniciativas
 
@@ -57,7 +69,7 @@ Os valores derivados existem apenas no quadro de PPM e nas abas **Visão geral**
 
 O portfólio oferece as mesmas ações na barra de título que os relatórios:
 
-- **Imprimir / Salvar como PDF** — o ícone de impressora imprime o portfólio como ele aparece na tela. A barra de abas, a barra de filtros e os balões exibidos ao passar o mouse são ocultados, o agrupamento, o subtipo e a busca ativos são impressos como uma linha compacta de parâmetros, e a grade de cronograma deixa de ser cortada, para que todas as colunas caibam na página. Quando a hierarquia ou o subagrupamento estão ativados, a linha de parâmetros também os indica, com a profundidade de exibição.
+- **Imprimir / Salvar como PDF** — o ícone de impressora imprime o portfólio como ele aparece na tela. A barra de abas, a barra de filtros e os balões exibidos ao passar o mouse são ocultados, o agrupamento, o subtipo e a busca ativos e os filtros da secção Filtros são impressos como uma linha compacta de parâmetros, e a grade de cronograma deixa de ser cortada, para que todas as colunas caibam na página. Quando a hierarquia ou o subagrupamento estão ativados, a linha de parâmetros também os indica, com a profundidade de exibição.
 - **Exportar para PowerPoint (.pptx)** — pelo menu **⋮**. O primeiro slide traz o título, o carimbo de data/hora de geração e os filtros ativos junto com o portfólio em qualidade de apresentação; portfólios longos continuam em outros slides, divididos apenas entre iniciativas — nunca no meio de uma linha, de um cabeçalho de grupo ou de uma linha de totais.
 - **Exportar para Excel (.xlsx)** — também pelo menu **⋮**. Uma linha por iniciativa com seu grupo, subtipo, gerente de projeto, datas de início e término, os três indicadores de saúde, CapEx/OpEx planejado e realizado, e a data do último relatório de status. As linhas seguem a ordem da tela; enquanto a hierarquia é exibida, uma coluna **Pai** indica a iniciativa pai de cada iniciativa. Três colunas, **Origem do orçamento**, **Origem dos custos** e **Origem das datas**, indicam se o orçamento, o realizado e as datas de uma linha são os próprios ou o total das iniciativas abaixo dela. Quando o painel está agrupado por um subtipo de iniciativa, a iniciativa que agrupa é a **primeira linha do seu grupo**, com os valores que a sua linha final mostra.
 
@@ -225,7 +237,14 @@ O gerenciador de tarefas suporta as visualizações **quadro Kanban** e **lista*
 - **Concluído** — Tarefas concluídas
 - **Bloqueado** — Tarefas que não podem prosseguir
 
-As tarefas podem ser filtradas e agrupadas por item da Estrutura Analítica do Projeto (EAP/WBS). Quando agrupadas, cada pacote de trabalho aparece como um grupo — inclusive um que ainda não contém tarefas, que mostra uma dica e um botão **Adicionar tarefa** que abre o diálogo de tarefa com esse pacote pré-selecionado. Os marcos aparecem apenas quando contêm uma tarefa. Arraste e solte cards entre as colunas para atualizar o status.
+As tarefas podem ser filtradas e agrupadas por item da Estrutura Analítica do Projeto (EAP/WBS). Quando agrupadas, cada pacote de trabalho aparece como um grupo — inclusive um que ainda não contém tarefas, que mostra uma dica e um botão **Adicionar tarefa** que abre o diálogo de tarefa com esse pacote pré-selecionado. Os marcos aparecem apenas quando contêm uma tarefa. Arraste e solte cards entre as colunas para atualizar o status. Cada tarefa suporta:
+
+- Uma descrição, cujo campo na caixa de diálogo da tarefa cresce enquanto você digita — até 16 linhas, depois rola
+- Níveis de prioridade (Crítica, Alta, Média, Baixa)
+- Responsável (com notificação na atribuição)
+- Datas de início e de vencimento
+- Tags para categorização
+- Comentários para discussão
 
 Os filtros de exibição (modo de visualização, filtro WBS, alternância de agrupamento) são mantidos na URL entre atualizações de página.
 

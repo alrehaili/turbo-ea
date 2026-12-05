@@ -421,7 +421,7 @@ to `main` via **Settings > Branches > Branch protection rules**:
 | Rule | Setting | Why |
 |------|---------|-----|
 | **Require pull request reviews** | 1 approval minimum | Prevents unreviewed code from landing |
-| **Require status checks to pass** | Backend Lint, Backend Unit Tests, Backend Integration Tests, Backend Mutation Tests, Backend Security Scan, Frontend Lint, Frontend Build, Frontend Tests, Frontend Mutation Tests, Frontend E2E, Frontend Security Scan, MCP Server Tests, MCP Mutation Tests, Secret Scan, Docs Build, Guard Ratchet | Prevents broken code, docs, a vulnerable dependency or a leaked credential from merging |
+| **Require status checks to pass** | Backend Lint, Backend Unit Tests, Backend Integration Tests, Backend Mutation Tests, Backend Security Scan, Frontend Lint, Frontend Build, Frontend Tests, Frontend Mutation Tests, Frontend E2E, Frontend Race Probe, Frontend Security Scan, MCP Server Tests, MCP Mutation Tests, Secret Scan, Docs Build, Guard Ratchet | Prevents broken code, docs, a vulnerable dependency or a leaked credential from merging |
 | **Require branches to be up to date** | Enabled | Ensures CI ran against the latest `main` |
 | **Require conversation resolution** | Enabled | Review comments must be addressed |
 | **Restrict force pushes** | Block everyone | Protects commit history |
@@ -442,6 +442,44 @@ request that touches `frontend/**`, not only on the paths of the widgets it
 drives. The merge is anchored on the unit report (the browser suite can cover a
 line Vitest lists, never add one), so the merged figure cannot exceed what the
 unit suite measures plus what the browser suite genuinely drove.
+
+On a pull request, a job group that already **passed in an earlier run of the
+same pull request on byte-identical inputs is skipped** on the next push (the
+verdict cache, `scripts/ci/verdicts.py`). The inputs are the files the group's
+path filters cover plus the workflows and `scripts/ci/`, on both sides of the
+merge commit GitHub builds, so a push that only fixes a frontend test no longer
+re-runs the backend suites, and vice versa (`Frontend E2E`, which boots the
+backend, does re-run on a backend change). A skipped job reads as passing, the
+same way a job the path filter skips does; the `Detect Changes` job summary
+names every skipped job and links the run that passed it. Any failure of the
+lookup runs everything. Pushes to `main` are unaffected.
+
+On a pull request, the `Frontend Tests` shards run only the **test files the
+pull request's changes can reach** (`frontend/scripts/pr-test-scope.mjs` picks
+them; `vitest related` follows each test's imports), plus every test that reads
+files as text. Anything the import graph cannot see — the test setup files,
+i18n, configuration, dependencies, a deleted or renamed file, anything outside
+`frontend/src` and `frontend/scripts` — runs the whole suite instead. In that
+narrowed mode the suite-wide floors (`coverage.thresholds`, the merged-lines
+floor) are not checked, because a subset cannot meet them; the 80% diff gate
+still is. Every push to `main` runs the whole suite and enforces the floors.
+The `Frontend Tests` job summary says which mode ran.
+
+`Frontend Race Probe` runs, on a pull request only, the frontend tests the
+pull request reaches (the same scope as the `Frontend Tests` shards) with every
+React commit held back 2 ms (`npm run test:race`,
+`frontend/vitest.race.config.ts`). A test that waits on a mock call that has
+already happened and then reads, synchronously, what the answer renders passes
+`Frontend Tests` nearly always and fails here every time; before this job only
+the mutation nightly found such tests, after they merged. It does not force a
+wait that turns true later (a callback called before the state beside it
+commits), nor timing that goes through `requestAnimationFrame`. When the scope
+is `full` (a setup file, configuration, a rename …), it runs the test files the
+diff adds or modifies, none when there are none, and every test file when the
+diff could not be read. It blocks like every test job (no `continue-on-error`,
+no retry); the job summary names each failing test and how to reproduce it. It
+is listed in the rule above; until the maintainer adds it to branch
+protection, it blocks only by being red on the pull request.
 
 The three mutation jobs (`Backend Mutation Tests`, `Frontend Mutation Tests`,
 `MCP Mutation Tests`) are pull-request-only and run whenever their suite

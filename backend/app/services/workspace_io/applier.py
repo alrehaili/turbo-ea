@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import (
     migrate_legacy_app_permissions,
     strip_legacy_card_permissions,
+    with_legacy_cost_grant,
 )
 from app.models.app_settings import AppSettings
 from app.models.architecture_decision import ArchitectureDecision
@@ -63,13 +64,14 @@ from app.services import (
 from app.services.card_resolver import CardResolver
 from app.services.card_translations import normalize_translations
 from app.services.email_backends.runtime import apply_email_settings_to_runtime
+from app.services.lifecycle import normalize_relation_lifecycle
 from app.services.principle_service import ensure_principle_references
 from app.services.relation_orientation import oriented
 from app.services.workspace_io import exporter as exp
 from app.services.workspace_io import remap as rm
 from app.services.workspace_io import schema
 from app.services.workspace_io.bundle import WorkspaceBundle, from_cell
-from app.services.workspace_io.entities import apply_entity_section
+from app.services.workspace_io.entities import _nullable, apply_entity_section
 from app.services.workspace_io.secrets import (
     EMAIL_SECRET_PATHS,
     GENERAL_SECRET_PATHS,
@@ -107,6 +109,12 @@ class SectionResult:
     # How many of ``errors`` are reference notes (a diagram card the name
     # fallback could not place). Capped so they cannot crowd out a row failure.
     reference_notes: int = field(default=0, repr=False)
+    # Things the admin should act on that are neither a skip nor an error,
+    # keyed like ``skip_reasons`` (e.g. {"users_deactivated": 3}, #1435).
+    notes: dict[str, int] = field(default_factory=dict)
+
+    def note(self, key: str, n: int = 1) -> None:
+        self.notes[key] = self.notes.get(key, 0) + n
 
     def skip(self, reason: str = "already_present") -> None:
         self.skipped += 1
@@ -138,6 +146,7 @@ class SectionResult:
             "errors_total": len(self.errors),
             "skip_reasons": dict(self.skip_reasons),
             "references": dict(self.references),
+            "notes": dict(self.notes),
         }
 
 
@@ -326,10 +335,15 @@ async def _run(
         # decisions exist before the entity pass, so only the ones it creates
         # are given their links and dates afterwards.
         adr_ids_before = await _legacy_adr_baseline(db, bundle) if _wanted(SHEET_ADRS) else None
+        # Rows matched by natural key (and refused rows), by sheet, for the
+        # sections below them.
+        matched: dict[str, dict] = {}
         for ent in wanted_entity_sections:
             sr = SectionResult(sheet=ent.sheet)
             result.sections.append(sr)
-            await apply_entity_section(db, ent, bundle, sr, ent_resolver, email_to_id, remap_ctx)
+            await apply_entity_section(
+                db, ent, bundle, sr, ent_resolver, email_to_id, remap_ctx, matched
+            )
         if adr_ids_before is not None:
             await _apply_legacy_decisions(db, bundle, result, adr_ids_before)
 
@@ -824,6 +838,15 @@ async def _apply_bookmark_shares(
 
 async def _apply_card_types(db, bundle: WorkspaceBundle, sr: SectionResult, dry_run: bool) -> None:
     existing = {ct.key: ct for ct in (await db.execute(select(CardType))).scalars().all()}
+    # A row replaces fields_schema / subtypes / section_config whole. What an
+    # active extension contributed to a type on THIS instance is kept, by the
+    # same guard a metamodel save runs — before the comparison, so a re-import
+    # is a no-op and the preview shows exactly what the apply writes.
+    from app.services.extensions import contribution_guard
+    from app.services.extensions.registry import extension_registry
+
+    await extension_registry.refresh_from_db(db)
+    active_keys = contribution_guard.active_extension_keys()
     for row in bundle.rows(schema.SHEET_CARD_TYPES):
         data = _coerce(row, exp.CARD_TYPE_COLUMNS, exp.CARD_TYPE_JSON)
         # NOT NULL JSONB columns: a hand-authored content pack may declare the
@@ -838,6 +861,18 @@ async def _apply_card_types(db, bundle: WorkspaceBundle, sr: SectionResult, dry_
             sr.failed += 1
             continue
         current = existing.get(key)
+        # A type new here is guarded too, against nothing stored: the same
+        # stamp rule as for a type this instance has (no forged stamps of an
+        # extension installed here), and no transient read flags written.
+        contribution_guard.guard_card_type_row(
+            data,
+            stored_schema=None if current is None else current.fields_schema,
+            stored_subtypes=None if current is None else current.subtypes,
+            stored_config=None if current is None else current.section_config,
+            active_keys=active_keys,
+            mode="import",
+            installed=contribution_guard.installed_contributions(str(key)),
+        )
         if current is None:
             ct = CardType(**{k: v for k, v in data.items()})
             db.add(ct)
@@ -853,6 +888,13 @@ async def _apply_card_types(db, bundle: WorkspaceBundle, sr: SectionResult, dry_
     # no CardTypeCategories sheet) still names its layers: adopt any the
     # registry lacks, so the type editor never refuses to save such a type.
     await card_type_categories.ensure_categories(db, (ct.category for ct in existing.values()))
+    if not dry_run:
+        # Fallback only: the guard above already kept every active
+        # contribution of the types this instance had, so this finds nothing
+        # to do unless a contribution was missing before the import.
+        from app.services.extensions.field_contributions import heal_contributions
+
+        await heal_contributions(db)
 
 
 # The one column of a built-in category a bundle may change: its place in the
@@ -931,6 +973,10 @@ async def _apply_relation_types(
     # what the API (metamodel.py) and the platform-migration importer accept.
     for row in bundle.rows(schema.SHEET_RELATION_TYPES):
         data = _coerce(row, exp.RELATION_TYPE_COLUMNS, exp.RELATION_TYPE_JSON)
+        # An empty ``lifecycle_enabled`` cell (a hand-built sheet) says nothing
+        # about the switch: it must not write NULL into a NOT NULL column.
+        if data.get("lifecycle_enabled") is None:
+            data.pop("lifecycle_enabled", None)
         key = data.get("key")
         if not key:
             sr.failed += 1
@@ -953,6 +999,16 @@ async def _apply_relation_types(
 # ---------------------------------------------------------------------------
 
 
+# The first release whose stakeholder role maps carry ``card.view_costs``.
+VIEW_COSTS_SINCE = (2, 206, 0)
+
+
+def _predates_view_costs(bundle: WorkspaceBundle) -> bool:
+    """True for a bundle exported by a release older than ``VIEW_COSTS_SINCE``."""
+    version = bundle.app_version
+    return version is not None and version < VIEW_COSTS_SINCE
+
+
 def _make_config_applier(sec: schema.ConfigSection):
     async def _apply(db, bundle: WorkspaceBundle, sr: SectionResult, dry_run: bool) -> None:
         existing_rows = (await db.execute(select(sec.model))).scalars().all()
@@ -961,6 +1017,12 @@ def _make_config_applier(sec: schema.ConfigSection):
         }
         for row in bundle.rows(sec.sheet):
             data = _coerce(row, sec.columns, sec.json_columns)
+            # An empty cell cannot clear a NOT NULL column (a calculation's
+            # ``blanks_as_zero`` / ``recalculate_daily`` switches in a
+            # hand-written content pack): it says nothing, like a column the
+            # sheet does not carry, so the row keeps its value — or takes the
+            # column's default when it is created.
+            data = {k: v for k, v in data.items() if v is not None or _nullable(sec.model, k)}
             # A bundle exported from an install that predates the permission
             # renames carries keys the validators would reject. This path writes
             # straight onto the model, bypassing Pydantic entirely, so without
@@ -972,9 +1034,18 @@ def _make_config_applier(sec: schema.ConfigSection):
             # card-level keys are dropped (they grant nothing), while app-level
             # keys are renamed onto the permissions they still mean, so an
             # import never silently revokes access a role actually had.
+            #
+            # ``card.view_costs`` is the same promise the other way round: a
+            # bundle exported before the key existed describes roles that all
+            # showed costs, so they keep doing so (Observer excepted) — the rule
+            # migration 175 applied to an upgraded install. A bundle that names
+            # no older version is taken at its word: no key, no cost access.
             if "permissions" in data:
                 if sec.model is StakeholderRoleDefinition:
-                    data["permissions"] = strip_legacy_card_permissions(data["permissions"])
+                    perms = strip_legacy_card_permissions(data["permissions"])
+                    if _predates_view_costs(bundle):
+                        perms = with_legacy_cost_grant(str(data.get("key")), perms)
+                    data["permissions"] = perms
                 elif sec.model is Role:
                     data["permissions"] = migrate_legacy_app_permissions(data["permissions"])
             nk = tuple(data.get(k) for k in sec.natural_key)
@@ -1121,6 +1192,9 @@ async def _apply_users(
         existing[email.lower()] = user.id
         ids.record(rm.USERS, row.get(schema.SOURCE_ID_COLUMN), user.id)
         sr.created += 1
+        # No password travels, so a created user cannot sign in until an admin
+        # activates them: the preview and the result say how many (#1435).
+        sr.note("users_deactivated")
     await db.flush()
 
 
@@ -1586,6 +1660,29 @@ async def _apply_card_tags(
     await db.flush()
 
 
+def _bundle_relation_lifecycle(data: dict[str, Any], sr: SectionResult) -> dict[str, str]:
+    """The lifecycle a bundle's relation row carries, validated as every other
+    relation write is (``normalize_relation_lifecycle``: an object of the five
+    phases, each a zero-padded ``YYYY-MM-DD``, which is what keeps the Python
+    and SQL "in effect" twins agreeing).
+
+    A bundle written before relations carried dates has no lifecycle column:
+    always in effect, as the row was there. A value the validator refuses — a
+    hand-edited bundle or a content pack that got it wrong — is dropped and
+    named in the section's errors, without failing the relation: the dates are
+    an addition to the link, not the link (the platform migration's
+    ``_staged_relation_lifecycle`` makes the same call).
+    """
+    try:
+        return normalize_relation_lifecycle(data.get("lifecycle") or None)
+    except ValueError as exc:
+        sr.errors.append(
+            f"relation {data.get('type')!r} ({data.get('source_ref')!r} -> "
+            f"{data.get('target_ref')!r}): lifecycle dropped — {exc}"
+        )
+        return {}
+
+
 async def _apply_relations(
     db,
     bundle: WorkspaceBundle,
@@ -1632,6 +1729,7 @@ async def _apply_relations(
             target_id=target_id,
             description=data.get("description"),
             attributes=data.get("attributes") or {},
+            lifecycle=_bundle_relation_lifecycle(data, sr),
         )
         db.add(relation)
         existing[key] = relation.id

@@ -20,6 +20,8 @@ import Tab from "@mui/material/Tab";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import { FilterSectionHeader } from "@/components/FilterSidebarSection";
+import { resetFilterKeys } from "@/lib/filterSections";
 import ColumnFreezeToggle from "@/components/grid/ColumnFreezeToggle";
 import ColumnOrderSection, {
   type ColumnOrderItem,
@@ -34,8 +36,10 @@ import {
   STATUS_CHIP,
   type ChipStyle,
 } from "./decisionStanding";
+import { OUTCOME_CHIP, REVIEW_OUTCOMES } from "./reviewOutcome";
 import {
   EMPTY_ADR_FILTERS,
+  NO_OUTCOME,
   countActiveAdrFilters,
   isInForcePreset,
   toggleInForcePreset,
@@ -84,52 +88,17 @@ const STANDING_OPTIONS: { key: string; style: ChipStyle }[] = [
   },
 ];
 
+/** Review outcomes in reading order, then "No outcome". */
+const OUTCOME_OPTIONS: { key: string; style: ChipStyle }[] = [
+  ...REVIEW_OUTCOMES.map((key) => ({ key, style: OUTCOME_CHIP[key] })),
+  {
+    key: NO_OUTCOME,
+    style: { ...STATUS_CHIP.draft, labelKey: "outcome.none", variant: "outlined" },
+  },
+];
+
 const MIN_WIDTH = 220;
 const MAX_WIDTH = 500;
-
-/* ------------------------------------------------------------------ */
-/*  Section header                                                     */
-/* ------------------------------------------------------------------ */
-
-function SectionHeader({
-  label,
-  icon,
-  count,
-  expanded,
-  onToggle,
-}: {
-  label: string;
-  /** Material Symbol of the section (Inventory sidebar anatomy). */
-  icon?: string;
-  /** Active selections in the section, shown as a chip when > 0. */
-  count?: number;
-  expanded: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <Box
-      onClick={onToggle}
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 0.75,
-        cursor: "pointer",
-        py: 0.5,
-        userSelect: "none",
-        "&:hover": { bgcolor: "action.hover", borderRadius: 1 },
-      }}
-    >
-      <MaterialSymbol icon={expanded ? "expand_more" : "chevron_right"} size={18} />
-      {icon && <MaterialSymbol icon={icon} size={16} />}
-      <Typography variant="subtitle2" sx={{ fontSize: 13, fontWeight: 600, flex: 1 }}>
-        {label}
-      </Typography>
-      {count != null && count > 0 && (
-        <Chip label={count} size="small" color="primary" sx={{ height: 18, fontSize: 11 }} />
-      )}
-    </Box>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /*  Columns tab (grid column chooser)                                  */
@@ -333,6 +302,7 @@ export default function AdrFilterSidebar({
     committees: false,
     stages: false,
     standing: true,
+    outcome: true,
     signedBy: false,
     dateCreated: false,
     dateModified: false,
@@ -373,6 +343,16 @@ export default function AdrFilterSidebar({
         ? filters.standings.filter((k) => k !== key)
         : [...filters.standings, key];
       onFiltersChange({ ...filters, standings: next });
+    },
+    [filters, onFiltersChange],
+  );
+
+  const toggleOutcome = useCallback(
+    (key: string) => {
+      const next = filters.outcomes.includes(key)
+        ? filters.outcomes.filter((k) => k !== key)
+        : [...filters.outcomes, key];
+      onFiltersChange({ ...filters, outcomes: next });
     },
     [filters, onFiltersChange],
   );
@@ -433,6 +413,9 @@ export default function AdrFilterSidebar({
   /* ---- Clear / count ---- */
 
   const clearAll = () => onFiltersChange({ ...EMPTY_ADR_FILTERS });
+  /** One section's clear button: resets exactly that section's keys. */
+  const clearKeys = (...keys: (keyof AdrFilters)[]) =>
+    onFiltersChange(resetFilterKeys(filters, EMPTY_ADR_FILTERS, keys));
 
   const activeCount = useMemo(() => countActiveAdrFilters(filters), [filters]);
 
@@ -641,18 +624,39 @@ export default function AdrFilterSidebar({
               // Cancels FormControlLabel's default -11px (Inventory sidebar).
               sx={{ ml: 0 }}
             />
+            <FormControlLabel
+              control={
+                <Switch
+                  size="small"
+                  checked={filters.showClosed}
+                  onChange={(e) => onFiltersChange({ ...filters, showClosed: e.target.checked })}
+                />
+              }
+              label={
+                <Tooltip title={t("adr.filter.showClosedHint")}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                    <MaterialSymbol icon="inventory_2" size={16} />
+                    <Typography variant="body2" fontSize={13}>
+                      {t("adr.filter.showClosed")}
+                    </Typography>
+                  </Box>
+                </Tooltip>
+              }
+              sx={{ ml: 0 }}
+            />
           </Box>
 
           <Divider sx={{ my: 1 }} />
 
           {/* ---- Card Types ---- */}
           {/* adr.filter.cardTypes = "Card Types" */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.cardTypes")}
             icon="category"
             count={filters.cardTypes.length}
             expanded={expandedSections.cardTypes}
             onToggle={() => toggleSection("cardTypes")}
+            onClear={() => clearKeys("cardTypes")}
           />
           <Collapse in={expandedSections.cardTypes}>
             <List dense disablePadding sx={{ mb: 1 }}>
@@ -703,12 +707,13 @@ export default function AdrFilterSidebar({
           <Divider sx={{ my: 1 }} />
 
           {/* ---- Linked Cards ---- */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.linkedCards")}
             icon="link"
             count={filters.linkedCards.length}
             expanded={expandedSections.linkedCards}
             onToggle={() => toggleSection("linkedCards")}
+            onClear={() => clearKeys("linkedCards")}
           />
           <Collapse in={expandedSections.linkedCards}>
             <TextField
@@ -774,12 +779,13 @@ export default function AdrFilterSidebar({
 
           {/* ---- Status ---- */}
           {/* adr.filter.status = "Status" */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.status")}
             icon="flag"
             count={filters.statuses.length}
             expanded={expandedSections.status}
             onToggle={() => toggleSection("status")}
+            onClear={() => clearKeys("statuses")}
           />
           <Collapse in={expandedSections.status}>
             <List dense disablePadding sx={{ mb: 1 }}>
@@ -822,12 +828,13 @@ export default function AdrFilterSidebar({
 
           {/* ---- Standing ---- */}
           {/* A mutually-exclusive state: filled-vs-outlined coloured chips. */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.standing")}
             icon="gavel"
             count={filters.standings.length}
             expanded={expandedSections.standing}
             onToggle={() => toggleSection("standing")}
+            onClear={() => clearKeys("standings")}
           />
           <Collapse in={expandedSections.standing}>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mb: 1, mt: 0.5, px: 0.5 }}>
@@ -852,12 +859,13 @@ export default function AdrFilterSidebar({
           <Divider sx={{ my: 1 }} />
 
           {/* ---- Committee ---- */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.committee")}
             icon="groups"
             count={filters.committees.length}
             expanded={expandedSections.committees}
             onToggle={() => toggleSection("committees")}
+            onClear={() => clearKeys("committees")}
           />
           <Collapse in={expandedSections.committees}>
             <List dense disablePadding sx={{ mb: 1 }}>
@@ -898,12 +906,13 @@ export default function AdrFilterSidebar({
           <Divider sx={{ my: 1 }} />
 
           {/* ---- Stage ---- */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.stage")}
             icon="flag"
             count={filters.stages.length}
             expanded={expandedSections.stages}
             onToggle={() => toggleSection("stages")}
+            onClear={() => clearKeys("stages")}
           />
           <Collapse in={expandedSections.stages}>
             <List dense disablePadding sx={{ mb: 1 }}>
@@ -943,13 +952,49 @@ export default function AdrFilterSidebar({
 
           <Divider sx={{ my: 1 }} />
 
+          {/* ---- Outcome ---- */}
+          {/* How a review ended without a signature: a mutually-exclusive
+              state, so filled-vs-outlined coloured chips like Standing.
+              Picking a closed outcome shows those decisions even with
+              "Show closed" off. */}
+          <FilterSectionHeader
+            label={t("adr.filter.outcome")}
+            icon="rate_review"
+            count={filters.outcomes.length}
+            expanded={expandedSections.outcome}
+            onToggle={() => toggleSection("outcome")}
+            onClear={() => clearKeys("outcomes")}
+          />
+          <Collapse in={expandedSections.outcome}>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mb: 1, mt: 0.5, px: 0.5 }}>
+              {OUTCOME_OPTIONS.map((opt) => {
+                const selected = filters.outcomes.includes(opt.key);
+                return (
+                  <Chip
+                    key={opt.key}
+                    label={t(opt.style.labelKey)}
+                    size="small"
+                    color={opt.style.color}
+                    variant={selected ? "filled" : "outlined"}
+                    aria-pressed={selected}
+                    onClick={() => toggleOutcome(opt.key)}
+                    sx={{ fontSize: 12 }}
+                  />
+                );
+              })}
+            </Box>
+          </Collapse>
+
+          <Divider sx={{ my: 1 }} />
+
           {/* ---- Signed By ---- */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.signedBy")}
             icon="draw"
             count={filters.signedBy.length}
             expanded={expandedSections.signedBy}
             onToggle={() => toggleSection("signedBy")}
+            onClear={() => clearKeys("signedBy")}
           />
           <Collapse in={expandedSections.signedBy}>
             <List dense disablePadding sx={{ mb: 1, maxHeight: 240, overflow: "auto" }}>
@@ -991,12 +1036,13 @@ export default function AdrFilterSidebar({
 
           {/* ---- Date Created ---- */}
           {/* adr.filter.dateCreated = "Date Created" */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.dateCreated")}
             icon="calendar_today"
             count={(filters.dateCreatedFrom ? 1 : 0) + (filters.dateCreatedTo ? 1 : 0)}
             expanded={expandedSections.dateCreated}
             onToggle={() => toggleSection("dateCreated")}
+            onClear={() => clearKeys("dateCreatedFrom", "dateCreatedTo")}
           />
           <Collapse in={expandedSections.dateCreated}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mb: 1.5, mt: 0.5 }}>
@@ -1021,12 +1067,13 @@ export default function AdrFilterSidebar({
 
           {/* ---- Date Modified ---- */}
           {/* adr.filter.dateModified = "Date Modified" */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.dateModified")}
             icon="edit_calendar"
             count={(filters.dateModifiedFrom ? 1 : 0) + (filters.dateModifiedTo ? 1 : 0)}
             expanded={expandedSections.dateModified}
             onToggle={() => toggleSection("dateModified")}
+            onClear={() => clearKeys("dateModifiedFrom", "dateModifiedTo")}
           />
           <Collapse in={expandedSections.dateModified}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mb: 1.5, mt: 0.5 }}>
@@ -1051,12 +1098,13 @@ export default function AdrFilterSidebar({
 
           {/* ---- Date Signed ---- */}
           {/* adr.filter.dateSigned = "Date Signed" */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.dateSigned")}
             icon="event_available"
             count={(filters.dateSignedFrom ? 1 : 0) + (filters.dateSignedTo ? 1 : 0)}
             expanded={expandedSections.dateSigned}
             onToggle={() => toggleSection("dateSigned")}
+            onClear={() => clearKeys("dateSignedFrom", "dateSignedTo")}
           />
           <Collapse in={expandedSections.dateSigned}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mb: 1.5, mt: 0.5 }}>
@@ -1081,12 +1129,13 @@ export default function AdrFilterSidebar({
 
           {/* ---- Date Decided (signed and recorded decisions) ---- */}
           {/* adr.filter.dateDecided = "Date Decided" */}
-          <SectionHeader
+          <FilterSectionHeader
             label={t("adr.filter.dateDecided")}
             icon="gavel"
             count={(filters.dateDecidedFrom ? 1 : 0) + (filters.dateDecidedTo ? 1 : 0)}
             expanded={expandedSections.dateDecided}
             onToggle={() => toggleSection("dateDecided")}
+            onClear={() => clearKeys("dateDecidedFrom", "dateDecidedTo")}
           />
           <Collapse in={expandedSections.dateDecided}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mb: 1.5, mt: 0.5 }}>

@@ -34,6 +34,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
+from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -48,6 +49,7 @@ from app.database import async_session, get_db
 from app.models.extension import Extension, ExtensionInstall, ExtensionLicense
 from app.models.user import User
 from app.services import audit_log
+from app.services.extensions import agent_tools as ext_agent_tools
 from app.services.extensions import installer as ext_installer
 from app.services.extensions.bundle import (
     LOGO_EXTENSIONS,
@@ -920,6 +922,10 @@ async def store_catalog(
 
 class StoreClaimIn(BaseModel):
     token: str
+    # Set once the admin has confirmed that the purchased license may replace
+    # one that still covers other extensions (409 ``entitlement_downgrade``) —
+    # the same switch as ``LicenseIn.confirm`` on a pasted license.
+    confirm: bool = False
 
 
 class StoreClaimOut(BaseModel):
@@ -944,6 +950,11 @@ async def claim_store_purchase(
     verified against the trusted vendor keys before being applied — the
     exact same gate as a manual paste. ``pending`` means the checkout has
     not completed yet (the frontend keeps polling).
+
+    That gate includes the downgrade check: a purchased license that omits
+    entitlements the current one still covers answers 409
+    ``entitlement_downgrade`` until the call carries ``confirm``. The store
+    keeps answering the claim for a day, so the confirmed retry finds it.
     """
     await PermissionService.require_permission(db, user, "admin.manage_extensions")
     base_url = settings.EXTENSION_STORE_URL.strip()
@@ -964,7 +975,9 @@ async def claim_store_purchase(
     if data.get("status") != "applied" or not data.get("license"):
         return StoreClaimOut(status="pending")
 
-    license_out = await _apply_license_text(db, str(data["license"]), user.id)
+    license_out = await _apply_license_text(
+        db, str(data["license"]), user.id, confirm=payload.confirm
+    )
     # Only the claim that applied a license is an admin action: the frontend
     # polls this route while checkout completes, and a "pending" answer
     # changes nothing. The claim token itself is never recorded.
@@ -1351,6 +1364,50 @@ async def ui_manifest(
             )
         )
     return out
+
+
+class AgentToolOut(BaseModel):
+    name: str
+    title: str
+    description: str
+    kind: str
+    method: str
+    path: str
+    path_params: list[str]
+    query_params: list[str]
+    input_schema: dict[str, Any]
+    supports_dry_run: bool
+
+
+class AgentToolExtensionOut(BaseModel):
+    key: str
+    name: str
+    version: str
+    tools: list[AgentToolOut]
+
+
+class AgentToolCatalogueOut(BaseModel):
+    extensions: list[AgentToolExtensionOut]
+
+
+@status_router.get("/agent-tools", response_model=AgentToolCatalogueOut)
+async def agent_tool_catalogue(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> AgentToolCatalogueOut:
+    """Operations installed extensions offer to AI assistants (SDK 1.18).
+
+    Read by the MCP server on every extension call. Lists only extensions that
+    are enabled, licensed and declare the ``core.agent.tools`` grant, and within
+    them only the tools whose permission the caller holds — the same permission
+    the extension's route checks when the tool is then called. Configuration is
+    never offered: the registry refused such declarations at startup.
+    """
+    await extension_registry.refresh_from_db(db)
+    entries = await ext_agent_tools.catalogue_for(db, user)
+    return AgentToolCatalogueOut(
+        extensions=[AgentToolExtensionOut.model_validate(entry) for entry in entries]
+    )
 
 
 # ---------------------------------------------------------------------------

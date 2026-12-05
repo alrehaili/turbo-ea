@@ -111,7 +111,8 @@ export default function CreateCardDialog({
 }: Props) {
   const theme = useTheme();
   const navigate = useNavigate();
-  const { t, i18n } = useTranslation(["cards", "common"]);
+  const { t } = useTranslation(["cards", "common"]);
+  const { i18n } = useTranslation();
   const { categories } = useCardTypeCategories();
   const { types, relationTypes } = useMetamodel();
   const { user } = useAuthContext();
@@ -270,13 +271,15 @@ export default function CreateCardDialog({
     return new Set(st?.hidden_fields ?? []);
   }, [subtype, typeConfig]);
 
-  // Collect all required fields across all sections for the selected type
+  // Collect all required fields across all sections for the selected type.
+  // A field of an inactive or unlicensed extension (`ext_locked`) is never
+  // offered: the backend refuses to fill it in on create.
   const requiredFields = useMemo(() => {
     if (!typeConfig) return [];
     const fields: (FieldDef & { sectionName: string })[] = [];
     for (const section of typeConfig.fields_schema) {
       for (const field of section.fields) {
-        if (field.required && !hiddenFieldKeys.has(field.key)) {
+        if (field.required && !field.ext_locked && !hiddenFieldKeys.has(field.key)) {
           fields.push({ ...field, sectionName: section.section });
         }
       }
@@ -479,6 +482,7 @@ export default function CreateCardDialog({
           type_key: selectedType,
           subtype: subtype || undefined,
           name: name.trim(),
+          locale: i18n.language,
         });
         if (!isCurrent()) return;
         setAiResponse(res);
@@ -1052,6 +1056,7 @@ export default function CreateCardDialog({
               setAiLoading(false);
             }}
             fieldsSchema={typeConfig?.fields_schema}
+            hiddenFields={hiddenFieldKeys}
           />
         )}
 

@@ -33,6 +33,7 @@ import { useAbortableEffect } from "@/hooks/useLatestRequest";
 import { VENDOR_ACCENT } from "@/theme/tokens";
 import { resolveProviderLink } from "@/lib/providerType";
 import type { Relation } from "@/types";
+import { useTrackOwnCardWrite } from "@/features/cards/ownCardWrite";
 
 interface ProviderOption {
   id: string;
@@ -78,6 +79,7 @@ export default function VendorField({
   onProviderSelected,
 }: VendorFieldProps) {
   const { t } = useTranslation(["cards", "common"]);
+  const trackOwnWrite = useTrackOwnCardWrite();
   const { types, relationTypes } = useMetamodel();
   const typeLabel = useTypeLabel();
   const [inputValue, setInputValue] = useState(value || "");
@@ -251,12 +253,15 @@ export default function VendorField({
       // Link the new Provider first, respecting the metamodel direction, so a
       // failed link leaves the card with the Provider it had. POST /relations
       // checks no cardinality and is idempotent on the pair, so re-picking
-      // the linked Provider keeps its row.
-      await api.post("/relations", {
-        type: relType,
-        source_id: providerIsSource ? providerId : fsId,
-        target_id: providerIsSource ? fsId : providerId,
-      });
+      // the linked Provider keeps its row — and writes nothing, so only a
+      // new Provider's link counts as a write of the card.
+      const link = () =>
+        api.post("/relations", {
+          type: relType,
+          source_id: providerIsSource ? providerId : fsId,
+          target_id: providerIsSource ? fsId : providerId,
+        });
+      await (linkedProvider?.id === providerId ? link() : trackOwnWrite(link));
     } catch (err) {
       setLinkError(errorMessage(err));
       return false;
@@ -270,7 +275,9 @@ export default function VendorField({
       );
       for (const r of existing) {
         const providerEnd = r.target_id === fsId ? r.source_id : r.target_id;
-        if (providerEnd !== providerId) await api.delete(`/relations/${r.id}`);
+        if (providerEnd !== providerId) {
+          await trackOwnWrite(() => api.delete(`/relations/${r.id}`));
+        }
       }
 
       setLinkedProvider({ id: providerId, name: "" });

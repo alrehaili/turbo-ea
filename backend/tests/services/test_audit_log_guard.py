@@ -62,6 +62,7 @@ PURE_ADMIN_MODULES = (
     "web_portals.py",
     "principles_catalogue.py",
     "dashboards.py",
+    "custom_locales.py",
 )
 
 # Mostly content routes; only these handlers are administrative.
@@ -106,6 +107,9 @@ NOT_AN_ADMIN_ACTION = {
     ),
     "tags.py::remove_tag": (
         "content write on a card: recorded as a tag.removed card event in its History"
+    ),
+    "tags.py::bulk_set_card_tags": (
+        "content write on cards: each change is a tag.added / tag.removed card event"
     ),
     "extensions.py::open_billing_portal": (
         "mints a store billing-portal link for the browser to open; changes nothing locally"
@@ -260,6 +264,9 @@ KNOWN_BULK_EXPORTS = frozenset(
         "migration.py::export_nora_template",
         "nea_evidence.py::download_pack",
         "reference_models.py::export_model",
+        # Records ``access.export.language_pack``: a custom language's pack
+        # carries the instance's own database labels (card types, fields).
+        "custom_locales.py::export_custom_locale",
     }
 )
 
@@ -431,7 +438,7 @@ def test_export_records_name_the_access_category():
         source = (_V1 / module).read_text(encoding="utf-8")
         assert re.search(
             r'action="access\.(export\.(cards|workspace|migration|nora_template|evidence_pack'
-            r'|reference_model)|audit_log\.exported)"',
+            r'|reference_model|language_pack)|audit_log\.exported)"',
             source,
         ), module
 

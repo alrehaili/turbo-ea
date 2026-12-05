@@ -9,6 +9,7 @@ import Chip from "@mui/material/Chip";
 import LinearProgress from "@mui/material/LinearProgress";
 import Alert from "@mui/material/Alert";
 import Tooltip from "@mui/material/Tooltip";
+import type { SxProps, Theme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import CardLogoAvatar from "@/components/CardLogoAvatar";
@@ -21,15 +22,25 @@ import { useCardSubtypeLabel } from "@/hooks/useCardSubtypeLabel";
 import { useAiStatus, aiSuggestEnabledFor } from "@/hooks/useAiStatus";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { api } from "@/api/client";
+import { applyAiSuggestion } from "@/features/cards/applyAiSuggestion";
+import { hiddenFieldKeys } from "@/features/cards/sectionConfig";
 import { DataQualityPill } from "@/features/cards/sections";
 import { GainFlight } from "@/features/cards/gamification/GainFlight";
-import { useSaveOrigin, useScoreGain } from "@/features/cards/gamification/useScoreGain";
+import {
+  isLiveCardUpdate,
+  useSaveOrigin,
+  useScoreGain,
+} from "@/features/cards/gamification/useScoreGain";
 import { useGamificationEnabled } from "@/hooks/useGamificationEnabled";
 import CardDetailContent from "@/features/cards/CardDetailContent";
+import { cardFocusKey, resolveCardFocus } from "@/features/cards/cardFocus";
+import type { DataQualityJumpTarget } from "@/features/cards/dataQualityJump";
 import type {
   Card,
   CardEffectivePermissions,
+  CardPanelFocus,
   AiSuggestResponse,
+  LiveCardUpdates,
 } from "@/types";
 
 const DEFAULT_PERMISSIONS: CardEffectivePermissions["effective"] = {
@@ -50,6 +61,12 @@ const DEFAULT_PERMISSIONS: CardEffectivePermissions["effective"] = {
   can_manage_diagram_links: true,
   can_view_costs: true,
 };
+
+// Stryker disable all: static layout styles, jsdom has no layout
+const SX = {
+  skippedAlert: { mb: 2 },
+} satisfies Record<string, SxProps<Theme>>;
+// Stryker restore all
 
 interface Props {
   cardId: string | null;
@@ -73,6 +90,17 @@ interface Props {
    * caller cannot switch cards behind the backdrop and needs nothing.
    */
   onKeepCard?: (cardId: string) => void;
+  /**
+   * Open the card on a place: a field, a built-in section or a relation group
+   * (UI SDK 1.37). Once the card has loaded the panel jumps there exactly as
+   * the data-quality breakdown does on the card page — the section expands
+   * and scrolls into view, and opens for editing for a user who may edit it.
+   * Compared by value: a fresh but equal object on a re-render does nothing;
+   * another place, another card or re-opening the panel jumps again. A focus
+   * that does not resolve on the card's type opens the card as usual. A
+   * relation without `side` lands on the end the card's type is on.
+   */
+  focus?: CardPanelFocus | null;
 }
 
 export default function CardDetailSidePanel({
@@ -81,14 +109,18 @@ export default function CardDetailSidePanel({
   onClose,
   nonModal = false,
   onKeepCard,
+  focus,
 }: Props) {
   const navigate = useNavigate();
   const { t } = useTranslation("common");
-  const { getType } = useMetamodel();
+  const { i18n } = useTranslation();
+  const { getType, relationTypes } = useMetamodel();
   const typeLabel = useTypeLabel();
   const resolveSubtypeLabel = useCardSubtypeLabel();
 
   const [card, setCard] = useState<Card | null>(null);
+  // The content's live-update handle, for this panel's own write (AI apply).
+  const liveRef = useRef<LiveCardUpdates | null>(null);
   const [error, setError] = useState("");
   const [perms, setPerms] =
     useState<CardEffectivePermissions["effective"]>(DEFAULT_PERMISSIONS);
@@ -97,7 +129,14 @@ export default function CardDetailSidePanel({
   // separate score bar is needed.
   const gamification = useGamificationEnabled();
   const [saveOrigin, reportSaveOrigin] = useSaveOrigin();
-  const scoreGain = useScoreGain(card?.id, card?.data_quality, gamification, saveOrigin);
+  // A live re-read (somebody else changed the card) moves the baseline silently.
+  const scoreGain = useScoreGain(
+    card?.id,
+    card?.data_quality,
+    gamification,
+    saveOrigin,
+    isLiveCardUpdate(card),
+  );
   const [pillEl, setPillEl] = useState<HTMLElement | null>(null);
   const [impactNonce, setImpactNonce] = useState<number | null>(null);
 
@@ -105,6 +144,9 @@ export default function CardDetailSidePanel({
   const [aiResponse, setAiResponse] = useState<AiSuggestResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState("");
+  // The description of an applied suggestion was saved but the card type
+  // refused the other suggested values: the server's reason, shown once.
+  const [aiSkippedReason, setAiSkippedReason] = useState("");
 
   // Unsaved edits (#1397). The sections report "any section dirty" through
   // CardDetailContent, exactly as on the full card page (#843), and report
@@ -185,6 +227,7 @@ export default function CardDetailSidePanel({
     setPerms(DEFAULT_PERMISSIONS);
     setAiResponse(null);
     setAiError("");
+    setAiSkippedReason("");
     setAiLoading(false);
     // A switch can land before the previous card's responses do; those must
     // not paint the old card over the new one.
@@ -208,41 +251,94 @@ export default function CardDetailSidePanel({
   }, [shownId]);
 
   const typeConfig = card ? getType(card.type) : null;
+
+  // The caller's focus, as a jump for CardDetailContent: one nonce per place
+  // asked for on a loaded card. `firedRef` holds the last (card, focus) jumped
+  // to, so an equal focus on a re-render — or the one a parent puts back after
+  // the user kept unsaved edits — does not jump (and open edit mode) again.
+  // Both clear while no card is loaded (and the jump when there is no focus),
+  // so re-opening the panel jumps again and never replays a stale place.
+  const loadedId = card?.id ?? null;
+  const focusKey = cardFocusKey(focus);
+  const focusResolved = card ? resolveCardFocus(focus, typeConfig, relationTypes) : null;
+  const resolvedKey = focusResolved ? JSON.stringify(focusResolved) : null;
+  const focusTargetRef = useRef(focusResolved);
+  focusTargetRef.current = focusResolved;
+  const firedRef = useRef<string | null>(null);
+  const jumpNonceRef = useRef(0);
+  const [focusJump, setFocusJump] = useState<{
+    cardId: string;
+    target: DataQualityJumpTarget;
+    nonce: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!loadedId || !focusKey) {
+      firedRef.current = null;
+      setFocusJump(null);
+      return;
+    }
+    // Closed: nothing to replay on the stale card a re-open shows first.
+    if (!shownId) {
+      setFocusJump(null);
+      return;
+    }
+    // A focus meant for a card the panel is not showing — the user kept
+    // unsaved edits on this one — is not this card's to act on.
+    if (cardId !== loadedId || shownId !== loadedId) return;
+    const target = focusTargetRef.current;
+    if (!target) {
+      // The card asked for, on a place it does not have: forget the last
+      // jump, so asking for that place again jumps again.
+      firedRef.current = null;
+      return;
+    }
+    const signature = JSON.stringify([loadedId, focusKey]);
+    if (firedRef.current === signature) return;
+    firedRef.current = signature;
+    jumpNonceRef.current += 1;
+    setFocusJump({ cardId: loadedId, target, nonce: jumpNonceRef.current });
+  }, [loadedId, cardId, shownId, focusKey, resolvedKey]);
   // Resolve the subtype key (e.g. "aiModel") to its translated metamodel label
   // (e.g. "AI Model"), mirroring CardDetail.tsx's header.
   const subtypeLabel = card ? resolveSubtypeLabel(card.type, card.subtype) : "";
   const isArchived = card?.status === "ARCHIVED";
   const aiEnabled = aiSuggestEnabledFor(aiStatus, card?.type);
 
+  // As with the card fetch above, a switch can land before an AI request
+  // settles: its answer belongs to the card it was made for, not the one shown.
   const handleAiSuggest = async () => {
     if (!card) return;
+    const cardId = card.id;
     setAiError("");
     setAiResponse(null);
+    setAiSkippedReason("");
     setAiLoading(true);
     try {
       const res = await api.post<AiSuggestResponse>("/ai/suggest", {
         type_key: card.type,
         subtype: card.subtype || undefined,
         name: card.name,
+        locale: i18n.language,
       });
-      setAiResponse(res);
+      if (shownIdRef.current === cardId) setAiResponse(res);
     } catch (e: unknown) {
-      setAiError(e instanceof Error ? e.message : String(e));
+      if (shownIdRef.current === cardId) setAiError(e instanceof Error ? e.message : String(e));
     } finally {
-      setAiLoading(false);
+      if (shownIdRef.current === cardId) setAiLoading(false);
     }
   };
 
+  // A rejection propagates to the panel, which shows it and stays open.
   const handleAiApply = async (payload: AiApplyPayload) => {
     if (!card) return;
-    const patch: Record<string, unknown> = {};
-    if (payload.description) patch.description = payload.description;
-    if (payload.fields) {
-      patch.attributes = { ...(card.attributes ?? {}), ...payload.fields };
-    }
-    const updated = await api.patch<Card>(`/cards/${card.id}`, patch);
-    setCard(updated);
+    // Through the content's live-update handle, so a live re-read in flight
+    // cannot land after this save with the card as it was before.
+    const apply = () => applyAiSuggestion(card, payload);
+    const result = await (liveRef.current ? liveRef.current.ownWrite(apply) : apply());
+    if (shownIdRef.current !== card.id) return;
+    setCard(result.card);
     setAiResponse(null);
+    setAiSkippedReason(result.skippedFields ? result.reason : "");
   };
 
   const content = (
@@ -368,8 +464,10 @@ export default function CardDetailSidePanel({
             card={card}
             perms={perms}
             onCardUpdate={setCard}
+            liveUpdatesRef={liveRef}
             onDirtyChange={setDirty}
             onSaveOrigin={reportSaveOrigin}
+            focusTarget={focusJump?.cardId === card.id ? focusJump : null}
             showBpmTabs={false}
             onAiSuggest={
               aiEnabled && perms.can_edit && !isArchived && !aiResponse
@@ -378,19 +476,27 @@ export default function CardDetailSidePanel({
             }
             aiBusy={aiLoading}
             beforeTabs={
-              (aiLoading || aiError || aiResponse) && (
-                <AiSuggestPanel
-                  response={aiResponse}
-                  loading={aiLoading}
-                  error={aiError}
-                  onApply={handleAiApply}
-                  onDismiss={() => {
-                    setAiResponse(null);
-                    setAiError("");
-                  }}
-                  fieldsSchema={typeConfig?.fields_schema}
-                />
-              )
+              <>
+                {aiSkippedReason && (
+                  <Alert severity="warning" sx={SX.skippedAlert} onClose={() => setAiSkippedReason("")}>
+                    {t("ai.fieldsSkipped", { reason: aiSkippedReason })}
+                  </Alert>
+                )}
+                {(aiLoading || aiError || aiResponse) && (
+                  <AiSuggestPanel
+                    response={aiResponse}
+                    loading={aiLoading}
+                    error={aiError}
+                    onApply={handleAiApply}
+                    onDismiss={() => {
+                      setAiResponse(null);
+                      setAiError("");
+                    }}
+                    fieldsSchema={typeConfig?.fields_schema}
+                    hiddenFields={hiddenFieldKeys(typeConfig?.subtypes, card.subtype, {}, [])}
+                  />
+                )}
+              </>
             }
           />
         )}

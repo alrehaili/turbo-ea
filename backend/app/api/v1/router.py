@@ -19,6 +19,7 @@ from app.api.v1 import (
     card_logos,
     cards,
     comments,
+    custom_locales,
     dashboards,
     decision_actions,
     diagram_groups,
@@ -39,6 +40,7 @@ from app.api.v1 import (
     improvement_opportunities,
     kpi_measurements,
     maturity,
+    mcp_sessions,
     mentions,
     metamodel,
     migration,
@@ -113,6 +115,7 @@ api_router.include_router(soaw.router)
 api_router.include_router(eol.router)
 api_router.include_router(events.router)
 api_router.include_router(mutation_batches.router)
+api_router.include_router(mcp_sessions.router)
 api_router.include_router(audit_log.router)
 api_router.include_router(users.router)
 api_router.include_router(notifications.router)
@@ -172,3 +175,4 @@ api_router.include_router(benefits.router)
 api_router.include_router(scenarios.router)
 api_router.include_router(ops.router)
 api_router.include_router(viewpoints.router)
+api_router.include_router(custom_locales.router)

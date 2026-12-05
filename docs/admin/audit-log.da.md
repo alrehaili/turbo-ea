@@ -24,7 +24,7 @@ Underfanen **Ændringer** er registret over mutationsbatches. Hver ændrende skr
 | **AI-værktøj** | En AI-assistent forbundet via [MCP-serveren](mcp.md) |
 | **Udvidelse** | En installeret [udvidelse](extensions.md), registreret som et `ext:<key>`-batch |
 
-Klik på et batch for at åbne dets panel: diffen pr. hændelse viser hvert felts gamle og nye værdi, og **Rul tilbage** omgør de skrivninger på kort, relationer, risici, interessentroller, tags og beslutningsudkast, som batchet foretog, og sletter et diagram, det oprettede (medmindre diagrammet er blevet publiceret siden). Redigeringer og sletninger af diagrammer er også anført, men kan ikke rulles tilbage: det tidligere lærred gemmes ikke. En diagramhændelse registrerer, hvilke kortlinks der er ændret, og lærredets størrelse, aldrig selve tegningen.
+Klik på et batch for at åbne dets panel: diffen pr. hændelse viser hvert felts gamle og nye værdi, og **Rul tilbage** omgør de skrivninger på kort, relationer, risici, interessentroller, tags og beslutningsudkast, som batchet foretog, og sletter et diagram, det oprettede (medmindre diagrammet er blevet publiceret siden). En relation, som batchet slettede, genoprettes med sine attributter, sin beskrivelse og sine datoer; en relation slettet før version 2.231.0, i bulk (regnearksimport, AI-assistent) eller af en undersøgelse anføres som ikke reversibel. Redigeringer og sletninger af diagrammer er også anført, men kan ikke rulles tilbage: det tidligere lærred gemmes ikke. En diagramhændelse registrerer, hvilke kortlinks der er ændret, og lærredets størrelse, aldrig selve tegningen.
 
 Hvert kald, et AI-værktøj foretager gennem MCP-serveren, er et batch her, også dets **dry-runs**: en forhåndsvisning vises som et *Dry run*-batch, så du kan se både det, en agent foreslog, og det, den committede.
 
@@ -106,6 +106,9 @@ Panelet har ingen handlinger. Poster kan hverken redigeres eller slettes.
 | `auth.password.changed` | en indlogget bruger ændrer sin egen adgangskode |
 | `auth.impersonation.started` | en administrator starter **Vis som rolle…**. Målet er den valgte rolle |
 | `auth.impersonation.stopped` | administratoren vender tilbage til sin egen rolle |
+| `auth.mcp.connected` | en person logger ind på MCP-serveren fra et AI-værktøj og åbner dermed en forbindelse. Målet er AI-værktøjets navn |
+| `auth.mcp.revoked` | en forbindelse afsluttes fra tabellen [Aktive forbindelser](mcp.md#active-connections) af dens ejer eller en administrator. Emnet er den person, forbindelsen tilhørte |
+| `auth.mcp.replay_detected` | et opdateringstoken, der allerede er blevet erstattet, fremvises igen, så forbindelsen afsluttes. Registreres som en fejl: nogen kan have en kopi af tokenet |
 
 **Årsagskoder** for `auth.login.failed`:
 
@@ -172,7 +175,7 @@ Hver gang data forlader instansen i bulk, registrerer en `access`-post, hvem der
 
 ## Hvad der ikke registreres
 
-- **Fornyelse af token.** Webappen fornyer sin session med faste mellemrum, så hver åben fane ville tilføje poster, og ingen af dem ville betyde noget.
+- **Fornyelse af token.** Webappen fornyer sin session med faste mellemrum, så hver åben fane ville tilføje poster, og ingen af dem ville betyde noget. Det samme gælder et AI-værktøj, der fornyer sin MCP-forbindelse hver time; kun et genbrugt opdateringstoken registreres (`auth.mcp.replay_detected`).
 - **Anmodninger, der afvises på grund af et udløbet eller ugyldigt sessionstoken.** De opstår, hver gang en session slutter naturligt.
 - **Læsninger af OData-feeds.** Excel og Power BI henter en gemt visnings OData-feed efter en tidsplan, så hver opdatering ville tilføje en post.
 - **Regneark og præsentationer bygget i browseren.** Inventarets og rapporternes Excel- og PowerPoint-downloads laves ud fra data, siden allerede har indlæst, så de er læsninger, ikke eksporter fra serveren.

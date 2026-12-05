@@ -31,6 +31,14 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
 import Autocomplete from "@mui/material/Autocomplete";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import { FilterSectionHeader } from "@/components/FilterSidebarSection";
+import { resetFilterKeys } from "@/lib/filterSections";
+import {
+  sanitizeStakeholderFilters,
+  type StakeholderFacet,
+  type StakeholderFilters,
+} from "@/lib/stakeholderFilters";
+import InventoryStakeholderFacet, { type StakeholderRolesState } from "./InventoryStakeholderFacet";
 import { expandSides, sideKey } from "@/lib/relationSort";
 import { groupCardTypesByCategory } from "@/lib/cardTypeOrder";
 import { useCardTypeCategories } from "@/hooks/useCardTypeCategories";
@@ -57,6 +65,7 @@ import {
 import { compactPath } from "./queryPath";
 import { relationSideLabel, type RelationColumnSide } from "./relationColumns";
 import { setProblem, startTypes } from "./querySet";
+import { storableFilterModel } from "./filterModelDisplay";
 import type {
   ActiveQuery,
   CardQuerySet,
@@ -140,6 +149,15 @@ export interface Filters {
    * loaded page. Optional: views and prefs saved before the facet carry none.
    */
   origins?: string[];
+  /**
+   * The Stakeholders facet (discussion #1481): role key → user ids holding it,
+   * `"__empty__"` for "nobody holds this role". OR within a role, AND across
+   * roles. Stored in a view as `filters.stakeholders` in exactly this shape
+   * (workspace transfer remaps the ids). Optional like `origins`; always read
+   * through `sanitizeStakeholderFilters`. Cleared on every type change: roles
+   * are per card type.
+   */
+  stakeholders?: StakeholderFilters;
 }
 
 interface Props {
@@ -164,6 +182,24 @@ interface Props {
   // Stakeholder roles of the single selected type — one togglable
   // "Stakeholders: <role>" column each.
   stakeholderRoles?: StakeholderRoleOption[];
+  /**
+   * The Stakeholders facet, one entry per role offered in the current type
+   * selection (that type's roles, else the union over the types in play),
+   * with the people holding it on the loaded cards of the selected types. A
+   * pick on a role not listed here is shown as not applied (and still counted).
+   */
+  stakeholderFacets?: StakeholderFacet[];
+  /**
+   * Whether the roles behind the Stakeholders facet are known: `"loading"`
+   * while fetched, `"failed"` when the request failed — a stored pick then
+   * stays listed (and counted) but is not applied.
+   */
+  stakeholderRolesState: StakeholderRolesState;
+  /**
+   * Every stakeholder role the page knows of, on any card type: the label of a
+   * picked role the current selection does not offer.
+   */
+  knownStakeholderRoles: StakeholderRoleOption[];
   relationsMap?: Map<string, Map<string, RelatedCardRef[]>>;
   tagGroups?: TagGroup[];
   canArchive?: boolean;
@@ -441,14 +477,27 @@ export function filtersAfterTypeToggle(filters: Filters, key: string): Filters {
   const next = filters.types.includes(key)
     ? filters.types.filter((t) => t !== key)
     : [...filters.types, key];
+  return filtersWithTypes(filters, next);
+}
+
+/**
+ * The filter state for a new type selection, with the type-specific facets
+ * reset (see `filtersAfterTypeToggle`). The Card Types section's clear button
+ * goes through here with `[]`, so clearing the types drops exactly what
+ * unticking the last type does.
+ */
+export function filtersWithTypes(filters: Filters, types: string[]): Filters {
   return {
     ...filters,
-    types: next,
+    types,
     subtypes: [],
     attributes: {},
     relations: {},
     eolStatuses: [],
     linkTypes: [],
+    // Roles are per card type: a role filter must not survive a switch to a
+    // type without the role, where it would empty the grid with no control.
+    stakeholders: {},
   };
 }
 
@@ -499,6 +548,9 @@ export default function InventoryFilterSidebar({
   relationSides = [],
   allRelevantRelTypes = [],
   stakeholderRoles = [],
+  stakeholderFacets = [],
+  stakeholderRolesState,
+  knownStakeholderRoles,
   relationsMap,
   tagGroups = [],
   canArchive = false,
@@ -593,6 +645,7 @@ export default function InventoryFilterSidebar({
     relationships: false,
     tags: false,
     segments: false,
+    stakeholderFacet: false,
   });
 
   // Search-within-dropdown state: keyed by field key or relation type key
@@ -809,6 +862,16 @@ export default function InventoryFilterSidebar({
     onApplyQuery?.(null);
   };
 
+  /** One section's clear button: resets exactly that section's keys. */
+  const clearKeys = (...keys: (keyof Filters)[]) =>
+    onFiltersChange(resetFilterKeys(filters, emptyFilters(), keys));
+
+  const stakeholderPicks = sanitizeStakeholderFilters(filters.stakeholders);
+  // Every stored pick counts — one the current selection does not offer
+  // (roles failed to load, a role its types lack) included: it is listed as
+  // "not applied" below, saved with a view and cleared by the section's
+  // clear, so the count must never say 0 while it is there.
+  const stakeholderCount = Object.values(stakeholderPicks).reduce((n, ids) => n + ids.length, 0);
   const activeCount =
     filters.types.length +
     (filters.search ? 1 : 0) +
@@ -828,7 +891,8 @@ export default function InventoryFilterSidebar({
     (filters.staleOnly ? 1 : 0) +
     filters.eolStatuses.length +
     (filters.linkTypes?.length ?? 0) +
-    (filters.origins?.length ?? 0);
+    (filters.origins?.length ?? 0) +
+    stakeholderCount;
 
   // Check if columns differ from default
   const columnsChanged = useMemo(() => {
@@ -924,10 +988,8 @@ export default function InventoryFilterSidebar({
     const layout = {
       columns: [...Array.from(selectedColumns), ...viaColumns],
       column_state: cleaned.columnState ?? null,
-      column_filter_model:
-        cleaned.filterModel && Object.keys(cleaned.filterModel).length > 0
-          ? cleaned.filterModel
-          : null,
+      // A model left holding only the display-text marker stores as none.
+      column_filter_model: storableFilterModel(cleaned.filterModel),
     };
     if (editingBookmark && isQueryView(editingBookmark)) {
       // A query view's query is edited in the path strip (the page saves
@@ -980,6 +1042,9 @@ export default function InventoryFilterSidebar({
         eolStatuses: filters.eolStatuses,
         linkTypes: filters.linkTypes,
         origins: filters.origins ?? [],
+        // `{roleKey: [userId | "__empty__"]}`, the shape workspace transfer
+        // remaps; left out when no pick is set.
+        ...(Object.keys(stakeholderPicks).length > 0 ? { stakeholders: stakeholderPicks } : {}),
         attributes: filters.attributes,
         relations: filters.relations,
         tagIds: filters.tagIds,
@@ -1230,11 +1295,13 @@ export default function InventoryFilterSidebar({
             /* ====================== FILTERS TAB ====================== */
             <>
               {/* Search */}
-              <SectionHeader
+              <FilterSectionHeader
                 label={t("common:actions.search")}
                 icon="search"
                 expanded={expandedSections.search}
                 onToggle={() => toggleSection("search")}
+                onClear={() => clearKeys("search")}
+                count={filters.search ? 1 : 0}
               />
               <Collapse in={expandedSections.search}>
                 <TextField
@@ -1309,11 +1376,12 @@ export default function InventoryFilterSidebar({
 
 
               {/* Card Types */}
-              <SectionHeader
+              <FilterSectionHeader
                 label={t("filter.types")}
                 icon="category"
                 expanded={expandedSections.types}
                 onToggle={() => toggleSection("types")}
+                onClear={() => onFiltersChange(filtersWithTypes(filters, []))}
                 count={filters.types.length}
               />
               <Collapse in={expandedSections.types}>
@@ -1399,11 +1467,12 @@ export default function InventoryFilterSidebar({
               {/* Subtypes (only when single type with subtypes selected) */}
               {subtypeOptions.length > 0 && (
                 <>
-                  <SectionHeader
+                  <FilterSectionHeader
                     label={t("filter.subtypes")}
                     icon="label"
                     expanded={expandedSections.subtypes}
                     onToggle={() => toggleSection("subtypes")}
+                    onClear={() => clearKeys("subtypes")}
                     count={filters.subtypes.length}
                   />
                   <Collapse in={expandedSections.subtypes}>
@@ -1429,11 +1498,12 @@ export default function InventoryFilterSidebar({
               )}
 
               {/* Approval Status */}
-              <SectionHeader
+              <FilterSectionHeader
                 label={t("filter.approvalStatus")}
                 icon="verified"
                 expanded={expandedSections.approvalStatus}
                 onToggle={() => toggleSection("approvalStatus")}
+                onClear={() => clearKeys("approvalStatuses")}
                 count={filters.approvalStatuses.length}
               />
               <Collapse in={expandedSections.approvalStatus}>
@@ -1456,12 +1526,13 @@ export default function InventoryFilterSidebar({
               </Collapse>
 
               {/* Architecture State */}
-              <SectionHeader
+              <FilterSectionHeader
                 label={t("filter.architectureState")}
                 icon="architecture"
                 expanded={expandedSections.architectureState}
                 onToggle={() => toggleSection("architectureState")}
                 count={filters.architectureStates.length}
+                onClear={() => clearKeys("architectureStates")}
               />
               <Collapse in={expandedSections.architectureState}>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mb: 2, px: 0.5 }}>
@@ -1484,12 +1555,13 @@ export default function InventoryFilterSidebar({
               </Collapse>
 
               {/* Change Type */}
-              <SectionHeader
+              <FilterSectionHeader
                 label={t("filter.changeType")}
                 icon="autorenew"
                 expanded={expandedSections.changeType}
                 onToggle={() => toggleSection("changeType")}
                 count={filters.changeTypes.length}
+                onClear={() => clearKeys("changeTypes")}
               />
               <Collapse in={expandedSections.changeType}>
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mb: 2, px: 0.5 }}>
@@ -1512,11 +1584,12 @@ export default function InventoryFilterSidebar({
               </Collapse>
 
               {/* Origin — the channel each card was created through */}
-              <SectionHeader
+              <FilterSectionHeader
                 label={t("filter.origin")}
                 icon="smart_toy"
                 expanded={expandedSections.origin}
                 onToggle={() => toggleSection("origin")}
+                onClear={() => clearKeys("origins")}
                 count={filters.origins?.length ?? 0}
               />
               <Collapse in={expandedSections.origin}>
@@ -1544,11 +1617,12 @@ export default function InventoryFilterSidebar({
               </Collapse>
 
               {/* Lifecycle */}
-              <SectionHeader
+              <FilterSectionHeader
                 label={t("filter.lifecycle")}
                 icon="schedule"
                 expanded={expandedSections.lifecycle}
                 onToggle={() => toggleSection("lifecycle")}
+                onClear={() => clearKeys("lifecyclePhases")}
                 count={filters.lifecyclePhases.length}
               />
               <Collapse in={expandedSections.lifecycle}>
@@ -1582,11 +1656,12 @@ export default function InventoryFilterSidebar({
                   has recorded an end of life for. */}
               {showEolFacet && (
                 <>
-                  <SectionHeader
+                  <FilterSectionHeader
                     label={t("filter.eol")}
                     icon="update"
                     expanded={expandedSections.eol}
                     onToggle={() => toggleSection("eol")}
+                    onClear={() => clearKeys("eolStatuses")}
                     count={filters.eolStatuses.length}
                   />
                   <Collapse in={expandedSections.eol}>
@@ -1625,11 +1700,12 @@ export default function InventoryFilterSidebar({
                   "(empty)" to find the rows nobody has filled in. */}
               {showLinkTypeFacet && linkTypeOptions.length > 0 && (
                 <>
-                  <SectionHeader
+                  <FilterSectionHeader
                     label={t("filter.linkType")}
                     icon="link"
                     expanded={expandedSections.linkType}
                     onToggle={() => toggleSection("linkType")}
+                    onClear={() => clearKeys("linkTypes")}
                     count={filters.linkTypes?.length ?? 0}
                   />
                   <Collapse in={expandedSections.linkType}>
@@ -1665,11 +1741,12 @@ export default function InventoryFilterSidebar({
               )}
 
               {/* Data Quality */}
-              <SectionHeader
+              <FilterSectionHeader
                 label={t("filter.dataQuality")}
                 icon="bar_chart"
                 expanded={expandedSections.dataQuality}
                 onToggle={() => toggleSection("dataQuality")}
+                onClear={() => clearKeys("dataQualityBands")}
                 count={filters.dataQualityBands.length}
               />
               <Collapse in={expandedSections.dataQuality}>
@@ -1704,11 +1781,12 @@ export default function InventoryFilterSidebar({
               {/* Attribute Filters (only when single type selected) */}
               {attributeFields.length > 0 && (
                 <>
-                  <SectionHeader
+                  <FilterSectionHeader
                     label={t("filter.attributes")}
                     icon="tune"
                     expanded={expandedSections.attributes}
                     onToggle={() => toggleSection("attributes")}
+                    onClear={() => clearKeys("attributes")}
                     count={Object.keys(filters.attributes).length}
                   />
                   <Collapse in={expandedSections.attributes}>
@@ -1872,11 +1950,12 @@ export default function InventoryFilterSidebar({
               {/* Relationship Filters (only when single type selected and relations exist) */}
               {relFilterOptions.size > 0 && (
                 <>
-                  <SectionHeader
+                  <FilterSectionHeader
                     label={t("filter.relationships")}
                     icon="share"
                     expanded={expandedSections.relationships}
                     onToggle={() => toggleSection("relationships")}
+                    onClear={() => clearKeys("relations")}
                     count={Object.keys(filters.relations || {}).length}
                   />
                   <Collapse in={expandedSections.relationships}>
@@ -2002,11 +2081,12 @@ export default function InventoryFilterSidebar({
 
                 return (
                   <>
-                    <SectionHeader
+                    <FilterSectionHeader
                       label={t("filter.tags")}
                       icon="sell"
                       expanded={expandedSections.tags}
                       onToggle={() => toggleSection("tags")}
+                      onClear={() => clearKeys("tagIds")}
                       count={(filters.tagIds || []).length}
                     />
                     <Collapse in={expandedSections.tags}>
@@ -2129,12 +2209,13 @@ export default function InventoryFilterSidebar({
               {/* NORA Segments (B.9) */}
               {segments.length > 0 && (
                 <>
-                  <SectionHeader
+                  <FilterSectionHeader
                     label={t("filter.segments")}
                     icon="category"
                     expanded={expandedSections.segments}
                     onToggle={() => toggleSection("segments")}
                     count={filters.segmentIds.length}
+                    onClear={() => clearKeys("segmentIds")}
                   />
                   <Collapse in={expandedSections.segments}>
                     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mb: 2, px: 0.5 }}>
@@ -2165,6 +2246,19 @@ export default function InventoryFilterSidebar({
                   </Collapse>
                 </>
               )}
+              {/* Stakeholders: role → people holding it (discussion #1481) */}
+              <InventoryStakeholderFacet
+                facets={stakeholderFacets}
+                rolesState={stakeholderRolesState}
+                knownRoles={knownStakeholderRoles}
+                value={stakeholderPicks}
+                onChange={(next: StakeholderFilters) => onFiltersChange({ ...filters, stakeholders: next })}
+                onClear={() => clearKeys("stakeholders")}
+                count={stakeholderCount}
+                expanded={expandedSections.stakeholderFacet}
+                onToggle={() => toggleSection("stakeholderFacet")}
+              />
+
               {/* Health scopes — the inventory side of the Data Quality
                   report's Orphaned and Stale tiles. Server-evaluated, and
                   grouped with the other whole-list scopes rather than with
@@ -2627,53 +2721,6 @@ function EmptyChip({
           : { borderColor: "divider", color: "text.secondary", fontStyle: "italic" }
       }
     />
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Section header helper                                              */
-/* ------------------------------------------------------------------ */
-
-function SectionHeader({
-  label,
-  icon,
-  expanded,
-  onToggle,
-  count,
-}: {
-  label: string;
-  icon: string;
-  expanded: boolean;
-  onToggle: () => void;
-  count?: number;
-}) {
-  return (
-    <Box
-      onClick={onToggle}
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 0.75,
-        py: 0.5,
-        px: 0.5,
-        cursor: "pointer",
-        borderRadius: 1,
-        userSelect: "none",
-        "&:hover": { bgcolor: "action.hover" },
-      }}
-    >
-      <MaterialSymbol
-        icon={expanded ? "expand_more" : "chevron_right"}
-        size={16}
-      />
-      <MaterialSymbol icon={icon} size={16} />
-      <Typography variant="body2" fontWeight={600} fontSize={13} sx={{ flex: 1 }}>
-        {label}
-      </Typography>
-      {count != null && count > 0 && (
-        <Chip label={count} size="small" color="primary" sx={{ height: 18, fontSize: 11 }} />
-      )}
-    </Box>
   );
 }
 
@@ -3167,7 +3214,9 @@ function ColumnsTab({
 
       {filters.types.length === 0 && (
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 2, fontSize: 13 }}>
-          {t("columns.selectTypeHint")}
+          {/* With no type, the stakeholder role columns are still offered
+              (the union over every type), so the hint names what is missing. */}
+          {stakeholderRoles.length > 0 ? t("columns.selectTypeHintFields") : t("columns.selectTypeHint")}
         </Typography>
       )}
 
@@ -3202,7 +3251,7 @@ function ColumnsTab({
       {/* Default (always-visible) columns section */}
       {filteredCore.length > 0 && (
         <>
-          <SectionHeader
+          <FilterSectionHeader
             label={t("columns.defaults")}
             icon="grid_view"
             expanded={expandedSections.defaults}
@@ -3287,7 +3336,7 @@ function ColumnsTab({
       {/* Metadata section */}
       {filteredMeta.length > 0 && (
         <>
-          <SectionHeader
+          <FilterSectionHeader
             label={t("columns.metadata")}
             icon="info"
             expanded={expandedSections.metadata}
@@ -3346,7 +3395,7 @@ function ColumnsTab({
       {/* Attribute fields section */}
       {filteredAttrs.length > 0 && (
         <>
-          <SectionHeader
+          <FilterSectionHeader
             label={t("columns.attributes")}
             icon="tune"
             expanded={expandedSections.attributes}
@@ -3402,7 +3451,7 @@ function ColumnsTab({
       {/* Relation columns section */}
       {filteredRels.length > 0 && (
         <>
-          <SectionHeader
+          <FilterSectionHeader
             label={t("columns.relations")}
             icon="link"
             expanded={expandedSections.relations}
@@ -3464,10 +3513,12 @@ function ColumnsTab({
         </>
       )}
 
-      {/* Stakeholder columns section — one per role of the selected type */}
+      {/* Stakeholder columns section — one per role of the selected type, or
+          the union of the roles over the types in play when no single type is
+          selected */}
       {filteredStakeholderRoles.length > 0 && (
         <>
-          <SectionHeader
+          <FilterSectionHeader
             label={t("columns.stakeholders")}
             icon="group"
             expanded={expandedSections.stakeholders}

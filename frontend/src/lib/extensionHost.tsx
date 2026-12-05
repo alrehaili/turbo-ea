@@ -74,6 +74,19 @@
  * It is the only chart stack: since SDK 1.33 it also draws scatter plots and
  * shaded reference areas (`markArea`), and the two deprecated chart entries of
  * 1.8 / 1.9 are gone.
+ * Since SDK 1.37 `CardDetailSidePanel` takes an optional plain-data `focus`
+ * (`{field?, section?, relation?: {type, side?}}`) that opens the card on the
+ * place to fill, as the data-quality breakdown does on the card page.
+ * Since SDK 1.38 a relation's own dates take part in time travel: an LDV edge
+ * (`GEdge`) may carry the relation's `lifecycle` and a `relationState`
+ * ("planned" / "ended"), which the view draws as its own dimmed state, and the
+ * `loadTimeline` helpers take optional relation inputs —
+ * `computeTimelineRange` and `computeTimelineMilestones` a list of relation
+ * lifecycles (milestones then count `linking` / `unlinking` apart from cards),
+ * `computeConnectionChanges` (now on the loader) edges with a `lifecycle` and
+ * an optional `moves` (cards entering / leaving a view for another reason) —
+ * plus `relationAtDate`, the planned / ended visibility rule. Every addition
+ * is optional and omitting it reproduces the previous results exactly.
  *
  * Since SDK 1.12 the preferred way to add a plug point is the GENERIC SLOT
  * registry, not a new named extension point. An extension declares
@@ -148,6 +161,17 @@ import { FilterCheckboxList, FilterSectionHeader } from "@/components/FilterSide
 // of the section is only safe because of that lift. `buildGanttArrowPath` is
 // pure geometry, so a finish-to-start arrow drawn by an extension is the same
 // shape as one drawn by the PPM gantt instead of a second convention.
+// SDK 1.39 — `LifecycleSection` takes an optional `footer` node, mounted at
+// the end of the section only while it is expanded; the section itself still
+// makes no API call (card detail passes its relation lifecycles panel there).
+// SDK 1.41 — `LifecycleSection` takes an optional `maintained`
+// (`{phases, name}`): phases an installed extension maintains show a chip and
+// are not editable, and its save keeps them at their stored values. Omitted,
+// the section is unchanged; `phaseAnnotation` keeps its meaning.
+// SDK 1.42 — `LifecycleSection` takes an optional `onEditingChange(editing)`,
+// called when its edit mode opens and closes (dirty or not), so a host that
+// re-reads the card while it is open can hold off until editing ends.
+// Omitted, nothing changes.
 import LifecycleSection from "@/features/cards/sections/LifecycleSection";
 import { PHASES, getPhaseLabels } from "@/lib/lifecyclePhases";
 import { buildGanttArrowPath } from "@/features/ppm/ganttArrowPath";
@@ -160,6 +184,7 @@ import {
   UI_SDK_VERSION,
 } from "@/lib/extensionRegistry";
 import type { TurboExtensionUI } from "@/lib/extensionRegistry";
+import type { CardPanelFocus } from "@/types";
 
 // Everything the registry exports stays importable from here, so code and
 // tests written against `@/lib/extensionHost` keep working unchanged.
@@ -185,7 +210,11 @@ interface UiManifestEntry {
  *   export/print, filters toolbar slot, actions slot, thumbnail chart ref.
  * - FilterSelect — the shared multi-select filter dropdown.
  * - CardDetailSidePanel — the self-contained card-detail drawer reports open
- *   on node/row click ({cardId, open, onClose}).
+ *   on node/row click ({cardId, open, onClose}). Since SDK 1.37 an optional
+ *   plain-data `focus` ({field?, section?, relation?: {type, side?}}) opens
+ *   the card on that place, as the data-quality breakdown does on the card
+ *   page; a relation without `side` lands on the end the card's type is on
+ *   (see `CardPanelFocus` and `features/cards/cardFocus.ts`).
  *
  * ReportShell and CardDetailSidePanel are deliberately LAZY: ReportShell pulls
  * the export engine (xlsx / pptxgenjs / html-to-image) and the panel pulls the
@@ -204,6 +233,8 @@ export function ExtensionCardDetailSidePanel(props: {
   cardId: string | null;
   open: boolean;
   onClose: () => void;
+  /** SDK 1.37 — open the card on a field, a built-in section or a relation group. */
+  focus?: CardPanelFocus | null;
 }) {
   return (
     <React.Suspense fallback={null}>
@@ -418,9 +449,17 @@ export function initExtensionHost(): void {
       // with editable cells offers the Inventory's Excel-style fill-down
       // under the same five invariants (write-then-reload through the page's
       // own per-cell primitive, one wrapper ref borrowed from
-      // `useColumnFreeze`, never a bulk endpoint). It rides the same chunk —
+      // `useColumnFreeze`, never a bulk endpoint). Since SDK 1.44 the fill
+      // skips a row whose cell is not editable for that row (a callable
+      // `editable` that is false for it) in the preview, the live count, the
+      // confirmation's count and the targets `onFill` receives, as it skips
+      // `suppressForRow` rows. It rides the same chunk —
       // MUI plus `import type` from ag-grid — so nothing joins the eager
       // bundle.
+      // Since SDK 1.43 it also resolves `displayColumns`, the one display-text
+      // rule core grids apply: a column's `valueFormatter` becomes what its
+      // header filter, quick filter and sort read (#1470), so an extension
+      // grid filters on the text its cells show, not on keys or ids.
       loadAgGrid: () =>
         Promise.all([
           import("ag-grid-react"),
@@ -429,7 +468,8 @@ export function initExtensionHost(): void {
           import("@/components/grid/useColumnOrder"),
           import("@/components/grid/useCellContextMenu"),
           import("@/components/grid/useDragFill"),
-        ]).then(([agReact, setup, freeze, order, cellMenu, dragFill]) => ({
+          import("@/components/grid/displayColumns"),
+        ]).then(([agReact, setup, freeze, order, cellMenu, dragFill, display]) => ({
           AgGridReact: agReact.AgGridReact,
           gridThemeLight: setup.gridThemeLight,
           gridThemeDark: setup.gridThemeDark,
@@ -437,6 +477,7 @@ export function initExtensionHost(): void {
           useColumnOrder: order.useColumnOrder,
           useCellContextMenu: cellMenu.useCellContextMenu,
           useDragFill: dragFill.useDragFill,
+          displayColumns: display.displayColumns,
         })),
       CreateCardDialog: ExtensionCreateCardDialog,
       // SDK 1.21 — timeline + dependency-view + filter-sidebar reuse.
@@ -460,6 +501,10 @@ export function initExtensionHost(): void {
           isVisibleAtDate: range.isVisibleAtDate,
           computeTimelineMilestones: range.computeTimelineMilestones,
           cardsChangingBetween: range.cardsChangingBetween,
+          // SDK 1.38 — a relation's own dates: which connections start or end
+          // at a mark, and whether a relation is drawn at a date.
+          computeConnectionChanges: range.computeConnectionChanges,
+          relationAtDate: range.relationAtDate,
         })),
       // `loadDependencyView` resolves the house dependency notation (the
       // Layered Dependency View) plus its layout engine from core's own
@@ -480,6 +525,9 @@ export function initExtensionHost(): void {
       // count chip, dense checkbox rows with semantic dots/icons and the
       // per-row freeze pin — so an extension grid page's sidebar is built
       // from the same anatomy as the Inventory's instead of a lookalike.
+      // Since 1.36 the header takes an optional `onClear`, shown as a
+      // per-section clear button while `count > 0`, and its toggle area is a
+      // keyboard-operable button (`role="button"`, `aria-expanded`).
       FilterSectionHeader,
       FilterCheckboxList,
       ColumnFreezeToggle,
