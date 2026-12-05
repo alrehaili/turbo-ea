@@ -183,7 +183,7 @@ async def test_servicenow_update_keeps_the_cards_link_and_the_rest_of_the_record
     )
     engine = SyncEngine(db, client=None)
 
-    await engine._apply_update(staged, [], env["admin"].id)
+    await engine._apply_update(staged, env["admin"].id)
     await db.flush()
 
     assert card.attributes == {"metricKey": "DEC-01", "unit": "count"}
@@ -204,7 +204,7 @@ async def test_servicenow_update_accepts_a_free_registered_key(db, env):
     )
     engine = SyncEngine(db, client=None)
 
-    await engine._apply_update(staged, [], env["admin"].id)
+    await engine._apply_update(staged, env["admin"].id)
 
     assert card.attributes == {"metricKey": "DEC-01"}
     assert staged.error_message is None
