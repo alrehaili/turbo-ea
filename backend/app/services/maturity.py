@@ -137,8 +137,11 @@ def compute_overall_score(scores: Iterable[MaturityDimensionScore]) -> float | N
     """Weighted 0–100 overall from per-dimension levels.
 
     Only dimensions that have actually been assessed (``level`` > 0) count, so
-    a half-finished scorecard is not dragged down by unscored rows. Returns
-    ``None`` when nothing has been scored yet.
+    a half-finished scorecard is not dragged down by unscored rows. Level 0 is
+    "not yet assessed", never a score: the scale is the fixed 1–5 one. How much
+    was assessed is reported beside the score as its coverage
+    (``maturity_governance.coverage``), and an assessment can only be approved
+    once coverage is complete. Returns ``None`` when nothing has been scored yet.
     """
     scored = [s for s in scores if s.level and s.level > 0]
     if not scored:
@@ -255,6 +258,10 @@ def assessment_dict(
         "approved_at": a.approved_at.isoformat() if a.approved_at else None,
     }
     if scores is not None:
+        # Local import: maturity_governance imports the transition recorder.
+        from app.services.maturity_governance import coverage
+
+        out["coverage"] = coverage(scores).as_dict()
         out["scores"] = [
             score_dict(s) for s in sorted(scores, key=lambda s: (s.sort_order, s.dimension_name))
         ]

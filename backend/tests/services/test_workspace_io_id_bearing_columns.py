@@ -87,6 +87,7 @@ ID_FREE_COLUMNS: dict[tuple[str, str], str] = {
     # Decision-action evidence: document / file ids (kept on import) or a system reference.
     ("Todos", "evidence_refs"): MODULE_IDS,
     ("DecisionImplementations", "submission_note"): PROSE,
+    ("DecisionImplementations", "disposition_reason"): PROSE,
     ("EaReviewApplicability", "justification"): PROSE,
     ("ApprovalSteps", "comment"): PROSE,
     ("Benefits", "description"): PROSE,

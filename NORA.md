@@ -386,4 +386,4 @@ Turbo EA's four layers map to NORA's domains almost 1:1. Recommendation: **keep 
 
 ---
 
-*Prepared for the Turbo EA fork maintained at ea.rahimsapp.com. All backlog items follow existing project conventions: data-driven metamodel (no hardcoded types), Alembic migrations for schema changes, permission checks on every mutating endpoint, full i18n (10 locales, Arabic RTL first-class for this initiative), and workspace-transfer coverage for every new table/column.*
+*Prepared for this Turbo EA fork. All backlog items follow existing project conventions: data-driven metamodel (no hardcoded types), Alembic migrations for schema changes, permission checks on every mutating endpoint, full i18n (10 locales, Arabic RTL first-class for this initiative), and workspace-transfer coverage for every new table/column.*

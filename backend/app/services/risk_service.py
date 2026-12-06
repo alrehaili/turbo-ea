@@ -26,6 +26,7 @@ from app.models.risk import Risk, RiskCard
 from app.models.todo import Todo
 from app.models.turbolens import TurboLensComplianceFinding
 from app.services import notification_service
+from app.services.criticality import risk_impact_for
 from app.services.event_bus import event_bus
 
 logger = logging.getLogger("turboea.risk_service")
@@ -537,15 +538,9 @@ async def promote_compliance_finding(
 # ---------------------------------------------------------------------------
 
 
-# Business criticality (from the Application ``businessCriticality`` field) →
-# risk impact. A missing recovery objective on a mission-critical service is a
-# far bigger risk than on an administrative one.
-_CRITICALITY_TO_IMPACT: dict[str, str] = {
-    "missionCritical": "critical",
-    "businessCritical": "high",
-    "businessOperational": "medium",
-    "administrativeService": "low",
-}
+# Business criticality → risk impact lives in services/criticality.py
+# (``risk_impact_for``): a missing recovery objective on a mission-critical
+# service is a far bigger risk than on an administrative one.
 
 
 async def resilience_risk_for_card(db: AsyncSession, card_id: uuid.UUID) -> Risk | None:
@@ -591,10 +586,7 @@ async def promote_resilience_gap(
     attrs = card.attributes or {}
     missing = [k for k in ("rto", "rpo") if not attrs.get(k)]
 
-    impact = _safe_impact(
-        overrides.get("initial_impact")
-        or _CRITICALITY_TO_IMPACT.get(str(attrs.get("businessCriticality")), "medium")
-    )
+    impact = _safe_impact(overrides.get("initial_impact") or risk_impact_for(attrs, "medium"))
     probability = _safe_probability(overrides.get("initial_probability") or "medium")
 
     missing_labels = {"rto": "RTO", "rpo": "RPO"}

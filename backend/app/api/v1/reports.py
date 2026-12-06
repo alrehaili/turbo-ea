@@ -75,6 +75,11 @@ from app.services.eol_service import (
 from app.services.event_cost_scrub import scrub_event_costs
 from app.services.fiscal_year import current_fiscal_year, get_fiscal_year_start
 from app.services.freshness_service import gather_freshness
+from app.services.graph_scope import (
+    hidden_card_type_keys,
+    hidden_neighbour_counts,
+    hidden_neighbour_ids,
+)
 from app.services.impact_service import gather_impact
 from app.services.integration_status_service import gather_integration_status
 from app.services.kpi_snapshot_service import (
@@ -89,7 +94,7 @@ from app.services.lifecycle import (
     link_keys_in_effect,
     live_relations_in_fiscal_year,
 )
-from app.services.nora_landscape import get_segment_card_ids, phase_as_of  # noqa: F401
+from app.services.nora_landscape import get_segment_card_ids
 from app.services.permission_service import PermissionService
 from app.services.portfolio_payload import (
     build_portfolio_payload,
@@ -922,7 +927,15 @@ async def landscape(
     user: User = Depends(get_current_user),
     type: str = Query("Application"),
     group_by: str = Query("BusinessCapability"),
-    plateau_id: str | None = Query(None, description="Optional plateau ID for temporal filtering"),
+    plateau_id: str | None = Query(
+        None,
+        deprecated=True,
+        description=(
+            "Accepted for compatibility and validated, but it does not filter the "
+            "result: every card keeps its full lifecycle and the client places it "
+            "on a date (time travel). Use a plateau's target date for that."
+        ),
+    ),
     segment_id: str | None = Query(
         None,
         description=(
@@ -933,10 +946,11 @@ async def landscape(
 ):
     """Landscape report: cards grouped by a related type.
 
-    Optionally filtered as-of a plateau date or segment scope.
+    Optionally narrowed to a segment's scope.
     """
     await PermissionService.require_permission(db, user, "reports.ea_dashboard")
-    plateau_date = await _get_plateau_date(db, plateau_id)  # noqa: F841
+    # Validated (400 on a malformed id) but not applied — see the parameter.
+    await _get_plateau_date(db, plateau_id)
     segment_scope = await _get_segment_scope(db, user, segment_id)
     # Type-aware: a View deny on the target type takes `costs.view` away for
     # its cards (the few a stakeholder role still lets the reader open).
@@ -969,11 +983,9 @@ async def landscape(
         return {k: v for k, v in attrs.items() if k not in target_cost_keys}
 
     def _get_lifecycle_for_card(card: Card) -> dict | None:
-        """Get lifecycle data. When plateau_date is set, phase_as_of can be used for filtering."""
+        """The card's full lifecycle; the client places it on a date (time travel)."""
         if not card.lifecycle:
             return None
-        # Note: phase_as_of(card.lifecycle, plateau_date) can compute the phase at plateau time
-        # but we preserve the full lifecycle for now and let consumers use phase_as_of as needed
         return card.lifecycle
 
     # Get group cards (must come before relations query so IDs are available)
@@ -2027,7 +2039,15 @@ async def capability_heatmap(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
     metric: str = Query("app_count"),
-    plateau_id: str | None = Query(None, description="Optional plateau ID for temporal filtering"),
+    plateau_id: str | None = Query(
+        None,
+        deprecated=True,
+        description=(
+            "Accepted for compatibility and validated, but it does not filter the "
+            "result: every card keeps its full lifecycle and the client places it "
+            "on a date (time travel). Use a plateau's target date for that."
+        ),
+    ),
     segment_id: str | None = Query(
         None,
         description="Optional segment ID for scope filtering by segment membership.",
@@ -2044,7 +2064,8 @@ async def capability_heatmap(
     up without counting a shared application twice.
     """
     await PermissionService.require_permission(db, user, "reports.ea_dashboard")
-    plateau_date = await _get_plateau_date(db, plateau_id)  # noqa: F841
+    # Validated (400 on a malformed id) but not applied — see the parameter.
+    await _get_plateau_date(db, plateau_id)
     segment_scope = await _get_segment_scope(db, user, segment_id)
     # M-3: Whitelist valid metric values
     if metric not in {"app_count", "total_cost", "risk_count"}:
@@ -2247,11 +2268,9 @@ async def capability_heatmap(
         related_lifecycles_by_app.setdefault(aid, {}).setdefault(rel_key, {})[related_id] = lcs
 
     def _get_lifecycle_heatmap(card: Card) -> dict | None:
-        """Get lifecycle. When plateau_date is set, use phase_as_of for temporal filtering."""
+        """The card's full lifecycle; the client places it on a date (time travel)."""
         if not card.lifecycle:
             return None
-        # When plateau_date is set, phase_as_of(card.lifecycle, plateau_date)
-        # determines the lifecycle phase at that plateau date
         return card.lifecycle
 
     def _app_to_dict(a):
@@ -2417,7 +2436,15 @@ async def dependencies(
     center_id: str | None = Query(None),
     depth: int = Query(2, ge=1, le=3),
     type: str | None = Query(None),
-    plateau_id: str | None = Query(None, description="Optional plateau ID for temporal filtering"),
+    plateau_id: str | None = Query(
+        None,
+        deprecated=True,
+        description=(
+            "Accepted for compatibility and validated, but it does not filter the "
+            "result: every card keeps its full lifecycle and the client places it "
+            "on a date (time travel). Use a plateau's target date for that."
+        ),
+    ),
     segment_id: str | None = Query(
         None,
         description="Optional segment ID for scope filtering by segment membership.",
@@ -2430,6 +2457,15 @@ async def dependencies(
             "at the travelled date from its `lifecycle`."
         ),
     ),
+    include_hidden_types: bool = Query(
+        False,
+        description=(
+            "Also return cards of card types hidden in the metamodel (for example "
+            "legacy generic types under the exact NORA profile). Off by default, "
+            "like every other relation reader; the response's `scope` counts the "
+            "hidden-type cards left out."
+        ),
+    ),
 ):
     """Dependency / interface map: nodes + edges, plateau and segment-filtered.
 
@@ -2438,9 +2474,15 @@ async def dependencies(
     report can decide what a relation does at the date it travels to. With
     ``in_effect_only`` the graph is the landscape today â€” what an impact
     analysis asks about â€” and the BFS never walks a planned or ended relation.
+
+    Cards of hidden card types are left out unless ``include_hidden_types``
+    (``services/graph_scope.py``); ``scope.hidden_type_neighbour_count`` says how
+    many readable ones were directly related to a returned card, so they never
+    vanish silently.
     """
     await PermissionService.require_permission(db, user, "reports.ea_dashboard")
-    plateau_date = await _get_plateau_date(db, plateau_id)  # noqa: F841
+    # Validated (400 on a malformed id) but not applied — see the parameter.
+    await _get_plateau_date(db, plateau_id)
     segment_scope = await _get_segment_scope(db, user, segment_id)
     # Always load ALL active cards for ancestor path resolution — every card the
     # reader may see. Filtering this one load removes hidden cards from the
@@ -2451,14 +2493,17 @@ async def dependencies(
         select(Card).where(Card.status == "ACTIVE", *read_scope.where(Card, mode="module"))
     )
     all_sheets = full_result.scalars().all()
-    full_map = {str(card.id): card for card in all_sheets}
+    hidden_types = set() if include_hidden_types else await hidden_card_type_keys(db)
+    hidden_map = {str(c.id): c for c in all_sheets if c.type in hidden_types}
+    full_map = {str(card.id): card for card in all_sheets if card.type not in hidden_types}
 
     # Apply optional segment and/or type filter for the graph scope
     if segment_scope is not None:
         segment_str = {str(cid) for cid in segment_scope}
         full_map = {k: v for k, v in full_map.items() if k in segment_str}
+        hidden_map = {k: v for k, v in hidden_map.items() if k in segment_str}
         if not full_map:
-            return {"nodes": [], "edges": []}
+            return {"nodes": [], "edges": [], "scope": _dependency_scope(include_hidden_types, 0)}
     if type:
         sheet_map = {k: v for k, v in full_map.items() if v.type == type}
     else:
@@ -2526,12 +2571,10 @@ async def dependencies(
             cur = parent
         return path
 
-    # Helper: get lifecycle as-of plateau date if provided
+    # The card's full lifecycle; the client places it on a date (time travel).
     def _get_lifecycle_deps(card: Card) -> dict | None:
         if not card.lifecycle:
             return None
-        # When plateau_date is set, phase_as_of(card.lifecycle, plateau_date)
-        # computes which phase the card was/will be in at that time
         return card.lifecycle
 
     # Build nodes
@@ -2599,7 +2642,32 @@ async def dependencies(
             edge["lifecycle"] = r.lifecycle
         edges.append(edge)
 
-    return {"nodes": nodes, "edges": edges}
+    hidden_neighbours = hidden_neighbour_ids(rels, visible_ids, hidden_map)
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "scope": _dependency_scope(
+            include_hidden_types,
+            len(hidden_neighbours),
+            hidden_neighbour_counts(rels, visible_ids, hidden_map),
+        ),
+    }
+
+
+def _dependency_scope(
+    include_hidden_types: bool, hidden_neighbours: int, by_card: dict[str, int] | None = None
+) -> dict:
+    """What the dependency graph left out, so a consumer can say so.
+
+    ``hidden_type_neighbours_by_card`` maps a shown card's id to the number of
+    readable hidden-type cards directly related to it, so a view centred on
+    one card can disclose its own count.
+    """
+    return {
+        "hidden_types_included": include_hidden_types,
+        "hidden_type_neighbour_count": hidden_neighbours,
+        "hidden_type_neighbours_by_card": by_card or {},
+    }
 
 
 @router.get("/impact")
@@ -2609,8 +2677,12 @@ async def change_impact(
     card_id: str = Query(..., description="Center card whose change is being assessed"),
     change_type: str = Query("modify", pattern="^(modify|replace|retire)$"),
     depth: int = Query(2, ge=1, le=3),
+    as_of: date | None = Query(
+        None,
+        description="Analysis date: only relations in effect on it are walked (default today, UTC)",
+    ),
 ):
-    """Change Impact Workbench: blast radius of a change to ``card_id``.
+    """Change Impact Workbench: cards connected to ``card_id`` within ``depth`` hops.
 
     Returns the affected cards grouped by EA layer (with hop distance, shortest
     name-path, and criticality), plus the risks and initiatives that hang off the
@@ -2629,6 +2701,8 @@ async def change_impact(
             depth=depth,
             change_type=change_type,
             read_scope=await CardReadScope.load(db, user),
+            as_of=as_of,
+            include_risks=await PermissionService.check_permission(db, user, "risks.view"),
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -3327,21 +3401,30 @@ async def service_traceability_report(
     root = (await db.execute(select(Card).where(Card.id == root_id))).scalar_one_or_none()
     if root is None:
         raise HTTPException(404, "Card not found")
+    hidden_types = await hidden_card_type_keys(db)
+    hidden_reached: set[uuid.UUID] = set()
 
-    # BFS over relations up to `depth` hops.
+    # BFS over relations in effect today, up to `depth` hops. A current-state
+    # reader (services/graph_scope.py): planned and ended relations are not part
+    # of how the service is delivered now.
     seen: dict[uuid.UUID, int] = {root_id: 0}
     frontier = {root_id}
     edges: list[dict] = []
+    walked: list[Relation] = []
     for hop in range(1, depth + 1):
         if not frontier:
             break
-        rel_rows = (
-            await db.execute(
-                select(Relation).where(
-                    Relation.source_id.in_(frontier) | Relation.target_id.in_(frontier)
+        rel_rows = list(
+            (
+                await db.execute(
+                    select(Relation).where(
+                        Relation.source_id.in_(frontier) | Relation.target_id.in_(frontier),
+                        lifecycle_in_effect_sql(Relation),
+                    )
                 )
-            )
-        ).scalars()
+            ).scalars()
+        )
+        walked.extend(rel_rows)
         candidates: set[uuid.UUID] = set()
         for rel in rel_rows:
             edges.append(
@@ -3357,6 +3440,18 @@ async def service_traceability_report(
         # Walk only through cards the reader may see: a hidden card neither
         # appears nor bridges to the cards beyond it.
         next_frontier = await read_scope.readable_card_ids(db, candidates, mode="module")
+        # Cards of hidden card types are left out and do not bridge further;
+        # they are counted below instead of vanishing silently.
+        if next_frontier:
+            hidden_rows = await db.execute(
+                select(Card.id).where(
+                    Card.id.in_(next_frontier),
+                    Card.status == "ACTIVE",
+                    Card.type.in_(hidden_types),
+                )
+            )
+            hidden_reached.update(cid for (cid,) in hidden_rows.all())
+            next_frontier = next_frontier - hidden_reached
         for nid in next_frontier:
             seen[nid] = hop
         frontier = next_frontier
@@ -3366,7 +3461,7 @@ async def service_traceability_report(
             await db.execute(
                 select(Card).where(
                     Card.id.in_(seen),
-                    Card.status != "ARCHIVED",
+                    Card.status == "ACTIVE",
                     *read_scope.where(Card, mode="module"),
                 )
             )
@@ -3408,6 +3503,13 @@ async def service_traceability_report(
         "layers": [{"category": layer, "cards": layers[layer]} for layer in layer_order],
         "other": other,
         "edges": [e for e in edges if e["source_id"] in kept_ids and e["target_id"] in kept_ids],
+        "scope": {
+            "relations": "in_effect_today",
+            "hidden_types_included": False,
+            "hidden_type_neighbour_count": len(
+                hidden_neighbour_ids(walked, kept_ids, hidden_reached)
+            ),
+        },
     }
 
 
@@ -3712,7 +3814,13 @@ async def reference_models_report(
     """
     await PermissionService.require_permission(db, user, "nora.view")
 
-    from app.services.reference_models import items_for, resolve_active_model
+    from app.services.reference_models import (
+        STARTER_MODEL_KEYS,
+        domain_card_types,
+        items_for,
+        resolve_active_model,
+        scan_domain_card_codes,
+    )
 
     ct_rows = await db.execute(select(CardType))
     ct_by_key = {ct.key: ct for ct in ct_rows.scalars().all()}
@@ -3731,6 +3839,11 @@ async def reference_models_report(
             "options": [],
             "distribution": {},
         }
+        # Every type the domain classifies, and whether the classic type is
+        # hidden (exact NORA): the distribution below reads the classic type's
+        # classification field, the reference-model coverage reads them all.
+        model_out["card_types"] = list(domain_card_types(entry["domain"]))
+        model_out["card_type_hidden"] = bool(ct is not None and ct.is_hidden)
         if ct is None:
             models.append(model_out)
             continue
@@ -3743,7 +3856,6 @@ async def reference_models_report(
         distribution: dict[str, int] = {opt["key"]: 0 for opt in options}
         total = 0
         uncategorised = 0
-        code_values: list[str] = []
         cards_res = await db.execute(
             select(Card.attributes).where(
                 Card.type == entry["card_type"],
@@ -3758,9 +3870,6 @@ async def reference_models_report(
                 distribution[val] += 1
             else:
                 uncategorised += 1
-            code = (attributes or {}).get(entry["code_field"])
-            if isinstance(code, str) and code.strip():
-                code_values.append(code.strip())
 
         model_out.update(
             {
@@ -3781,19 +3890,30 @@ async def reference_models_report(
 
         # Coverage against the published Reference Model of this domain
         # (WP100.3): how many cards carry a code that resolves to an RM item.
+        # Counted over every type of the domain (Part 05), so native NORA
+        # technology and security cards count; ``total_cards`` is that base.
         rm_model = await resolve_active_model(db, entry["domain"])
         if rm_model is not None:
             item_codes = {i.code for i in await items_for(db, rm_model.id)}
-            mapped = sum(1 for v in code_values if v in item_codes)
+            domain_codes = [
+                code
+                for _cid, code in await scan_domain_card_codes(
+                    db, entry["domain"], read_scope=await CardReadScope.load(db, user)
+                )
+            ]
+            coded = [c for c in domain_codes if c]
+            mapped = sum(1 for v in coded if v in item_codes)
             model_out["reference_model"] = {
                 "id": str(rm_model.id),
                 "name": rm_model.name,
                 "name_ar": rm_model.name_ar,
                 "version": rm_model.version,
+                "illustrative": rm_model.key in STARTER_MODEL_KEYS,
                 "item_count": len(item_codes),
+                "total_cards": len(domain_codes),
                 "mapped": mapped,
-                "unmatched": len(code_values) - mapped,
-                "uncoded": total - len(code_values),
+                "unmatched": len(coded) - mapped,
+                "uncoded": len(domain_codes) - len(coded),
             }
         models.append(model_out)
 

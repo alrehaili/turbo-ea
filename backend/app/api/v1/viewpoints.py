@@ -1,6 +1,7 @@
 """EA Viewpoints (NORA) API endpoints.
 
 GET /viewpoints — list all 67 NORA/DGA viewpoints with metadata.
+GET /viewpoints/coverage — data coverage per viewpoint (cards per building block).
 GET /viewpoints/:code — get single viewpoint details.
 
 Any signed-in user may read them.
@@ -11,9 +12,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_card_read_scope, get_current_user, get_db
 from app.models.user import User
 from app.models.viewpoint_definition import ViewpointDefinition
+from app.services.card_read_scope import CardReadScope
+from app.services.viewpoint_coverage import viewpoint_coverage
 
 router = APIRouter(prefix="/viewpoints", tags=["viewpoints"])
 
@@ -86,6 +89,20 @@ async def list_viewpoints(
         "page_size": page_size,
         "total": total_count,
     }
+
+
+@router.get("/coverage", response_model=dict)
+async def get_viewpoint_coverage(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+    read_scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """Data coverage per viewpoint: readable ACTIVE cards per building block.
+
+    Separate from ``status`` (renderer availability) on purpose — see
+    ``services/viewpoint_coverage.py`` for the denominator and exclusions.
+    """
+    return await viewpoint_coverage(db, read_scope)
 
 
 @router.get("/{code}", response_model=dict)

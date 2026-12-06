@@ -131,6 +131,15 @@ export default function ReferenceModelsLanding() {
                           color={STATUS_COLOR[model.status] ?? "default"}
                         />
                       )}
+                      {model?.illustrative && (
+                        <Chip
+                          size="small"
+                          variant="outlined"
+                          color="warning"
+                          label={t("rmBrowse.illustrative")}
+                          title={t("rmBrowse.illustrativeHint")}
+                        />
+                      )}
                     </Box>
                     <Typography variant="body2" color="text.secondary" noWrap>
                       {t(`nav:noraProgram.domain.${domain}`)}

@@ -7,7 +7,7 @@ EA layer) and classify the landscape's lifecycle phases as of a plateau date.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,43 +17,57 @@ from app.models.card_type import CardType
 from app.models.nora_landscape import NoraSegment
 from app.models.relation import Relation
 from app.services.card_read_scope import CardReadScope, visible_type_clause
+from app.services.lifecycle import PHASE_CHRONOLOGICAL, PHASE_PRECEDENCE, parse_lifecycle_date
 
-# Lifecycle phases, newest → oldest (same order as reports._current_lifecycle_phase).
-_PHASES_DESC = ("endOfLife", "phaseOut", "active", "phaseIn", "plan")
-_PHASES_ASC = ("plan", "phaseIn", "active", "phaseOut", "endOfLife")
-
-
-def _parse(date_str: object) -> date | None:
-    if not date_str:
-        return None
-    try:
-        s = str(date_str)
-        return (
-            datetime.fromisoformat(s).date()
-            if "T" in s
-            else datetime.strptime(s, "%Y-%m-%d").date()
-        )
-    except (ValueError, TypeError):
-        return None
+#: A card whose every lifecycle date is still after the analysis date. It is not
+#: in any phase yet — counting it under its first dated phase would show a card
+#: that goes live later as already Active (fix plan Part 07).
+NOT_STARTED = "not_started"
 
 
 def phase_as_of(lifecycle: dict | None, as_of: date) -> str | None:
-    """Which lifecycle phase a card sits in as of ``as_of`` (not today).
+    """Which lifecycle phase a card sits in on ``as_of`` — the plateau resolver.
 
-    Returns the latest phase whose date is on or before ``as_of``; if every set
-    date is still in the future relative to ``as_of``, returns the earliest set
-    phase (the card is "planned" from the plateau's vantage point).
+    Built on the shared lifecycle definitions (``services/lifecycle.py``:
+    ``PHASE_PRECEDENCE``, ``parse_lifecycle_date``) so a plateau, a report and a
+    relation agree on what a date means. The rules:
+
+    * **Boundaries are inclusive**: a phase starts on its own date.
+    * **The most advanced phase whose date has arrived wins** — so with an
+      inconsistent sequence (End of Life dated before Active) the card reads
+      End of Life once that date passes; :func:`dates_out_of_order` reports it.
+    * **Before the first date** the card is :data:`NOT_STARTED`, never its
+      earliest dated phase: an Active-only card that goes live after ``as_of``
+      is not active at the plateau.
+    * **No readable date** (no lifecycle, empty values, unparseable text) →
+      ``None``: the phase is unknown.
+
+    This is a projection from the dates the cards carry today, not a recorded
+    baseline of the landscape on that day.
     """
-    if not lifecycle:
+    dated = {
+        phase: d
+        for phase in PHASE_PRECEDENCE
+        if (d := parse_lifecycle_date((lifecycle or {}).get(phase))) is not None
+    }
+    if not dated:
         return None
-    for phase in _PHASES_DESC:
-        d = _parse(lifecycle.get(phase))
-        if d and d <= as_of:
+    for phase in PHASE_PRECEDENCE:
+        d = dated.get(phase)
+        if d is not None and d <= as_of:
             return phase
-    for phase in _PHASES_ASC:
-        if lifecycle.get(phase):
-            return phase
-    return None
+    return NOT_STARTED
+
+
+def dates_out_of_order(lifecycle: dict | None) -> bool:
+    """True when a later phase is dated before an earlier one (e.g. Active
+    after End of Life). Equal dates are in order."""
+    dates = [
+        d
+        for phase in PHASE_CHRONOLOGICAL
+        if (d := parse_lifecycle_date((lifecycle or {}).get(phase))) is not None
+    ]
+    return any(later < earlier for earlier, later in zip(dates, dates[1:], strict=False))
 
 
 async def _type_categories(db: AsyncSession) -> dict[str, str | None]:
@@ -188,7 +202,13 @@ async def resolve_segment(
 async def plateau_landscape(db: AsyncSession, as_of: date, *, read_scope: CardReadScope) -> dict:
     """Classify the non-archived landscape by lifecycle phase + architecture
     state as of a plateau date — over the cards ``read_scope`` admits, hidden
-    card types left out (decision D-01)."""
+    card types left out (decision D-01).
+
+    ``phases`` counts every card once: a phase, ``not_started`` (every date
+    still ahead) or ``unknown`` (no readable date). ``inconsistent_dates``
+    counts the cards whose phase dates run backwards (they are still placed by
+    :func:`phase_as_of`). ``basis`` says this is projected from today's dates.
+    """
     rows = await db.execute(
         select(Card.lifecycle, Card.architecture_state).where(
             Card.status != "ARCHIVED",
@@ -196,14 +216,18 @@ async def plateau_landscape(db: AsyncSession, as_of: date, *, read_scope: CardRe
             visible_type_clause(Card),
         )
     )
-    phase_counts = {p: 0 for p in _PHASES_ASC}
+    phase_counts = {p: 0 for p in PHASE_CHRONOLOGICAL}
+    phase_counts[NOT_STARTED] = 0
     phase_counts["unknown"] = 0
     state_counts = {"current": 0, "transition": 0, "target": 0}
     total = 0
+    inconsistent = 0
     for lifecycle, arch_state in rows.all():
         total += 1
         phase = phase_as_of(lifecycle, as_of) or "unknown"
         phase_counts[phase] = phase_counts.get(phase, 0) + 1
+        if dates_out_of_order(lifecycle):
+            inconsistent += 1
         st = arch_state or "current"
         state_counts[st] = state_counts.get(st, 0) + 1
     return {
@@ -211,4 +235,6 @@ async def plateau_landscape(db: AsyncSession, as_of: date, *, read_scope: CardRe
         "total": total,
         "phases": phase_counts,
         "states": state_counts,
+        "inconsistent_dates": inconsistent,
+        "basis": "projected_from_current_dates",
     }

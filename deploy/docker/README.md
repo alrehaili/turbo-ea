@@ -36,7 +36,7 @@ proxy on the host that terminates HTTPS. Turbo EA only listens on
 ### 1. Get the code
 
 ```sh
-git clone https://github.com/alrehaili/turbo-ea.git
+git clone https://github.com/<your-account>/turbo-ea.git
 cd turbo-ea
 ```
 

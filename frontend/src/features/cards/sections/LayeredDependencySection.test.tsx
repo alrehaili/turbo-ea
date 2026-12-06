@@ -23,6 +23,7 @@ vi.mock("@/hooks/AuthContext", () => ({
 // its own tests in `ldvFocusRing.test.ts`.
 type LdvProps = {
   onNodeExpand?: (id: string) => void;
+  onNodeShiftClick?: (id: string) => void;
   onExpandReset?: () => void;
   expandedIds?: Set<string>;
   centerId?: string;
@@ -212,5 +213,49 @@ describe("LayeredDependencySection — a card reached only through relations not
   it("shows it from the day its relation starts", async () => {
     await renderWith({ active: iso(0) });
     expect(cardIds()).toEqual(["crm", "erp", "portal"]);
+  });
+});
+
+describe("LayeredDependencySection — cards of hidden card types", () => {
+  it("says how many related cards of hidden types the graph leaves out for this card", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      ...GRAPH,
+      scope: {
+        hidden_types_included: false,
+        hidden_type_neighbour_count: 3,
+        hidden_type_neighbours_by_card: { erp: 2, crm: 1 },
+      },
+    });
+    await renderSection();
+    expect(screen.getByTestId("ldv-hidden-types")).toHaveTextContent(
+      "2 related cards of hidden card types are not shown here.",
+    );
+  });
+
+  it("shows no notice when the centred card has none", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      ...GRAPH,
+      scope: {
+        hidden_types_included: false,
+        hidden_type_neighbour_count: 1,
+        hidden_type_neighbours_by_card: { crm: 1 },
+      },
+    });
+    await renderSection();
+    expect(screen.queryByTestId("ldv-hidden-types")).not.toBeInTheDocument();
+  });
+
+  it("follows the card the view is centred on", async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      ...GRAPH,
+      scope: { hidden_type_neighbours_by_card: { portal: 1 } },
+    });
+    await renderSection();
+    expect(screen.queryByTestId("ldv-hidden-types")).not.toBeInTheDocument();
+    // Shift-click re-centres the section on another card.
+    act(() => latest().onNodeShiftClick?.("portal"));
+    expect(await screen.findByTestId("ldv-hidden-types")).toHaveTextContent(
+      "1 related card of a hidden card type is not shown here.",
+    );
   });
 });

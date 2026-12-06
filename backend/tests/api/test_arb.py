@@ -51,11 +51,13 @@ class TestArb:
         assert body["context"]["impact"] is not None
         assert body["context"]["risks"] == []
 
-        # Decide -> reviewer + decided_at stamped.
+        # Decide -> reviewer + decided_at stamped. Whoever raised a review may
+        # not decide it (FR-03), so a second administrator decides.
+        chair = await create_user(db, email="chair@test.com", role="admin")
         resp = await client.patch(
             f"/api/v1/arb/{rid}",
             json={"status": "approved", "decision_notes": "Go ahead"},
-            headers=auth_headers(admin),
+            headers=auth_headers(chair),
         )
         assert resp.status_code == 200
         assert resp.json()["status"] == "approved"

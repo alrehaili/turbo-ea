@@ -2,29 +2,42 @@
 
 This is the shared traversal that powers:
 
-* the **Change Impact Workbench** (``GET /reports/impact``) — "what breaks if I
-  replace / retire / modify card X?",
-* the **Resilience / Critical Service** view (single-point-of-failure walk),
-* and the **Scenario Planning** diff/impact rollup.
+* the **Change Impact Workbench** (``GET /reports/impact``),
+* the ARB review context (``GET /arb/{id}``) and the **Scenario Planning**
+  diff/impact rollup,
 
-The design goal is *one* blast-radius walk so the three features stay
-consistent. It performs a breadth-first traversal of the relation graph from a
-center card out to ``depth`` hops, records each affected card's hop distance and
-shortest name-path back to the center, groups results by EA layer
-(``card_types.category``), weights them by ``businessCriticality``, and joins in
-the risks and initiatives that hang off the affected set.
+so the three always agree for the same card, depth and date.
 
-The walk is **undirected** (mirroring ``/reports/dependencies``): a change to a
-card can ripple to both the things it depends on and the things that depend on
-it. ``change_type`` is carried through for the caller's headline/messaging and
-for future direction-aware refinement, but does not currently prune the walk.
+**What the result means — connected context, not predicted failure.** The walk
+is a breadth-first search over relations in **both** directions from the
+centre card to ``depth`` hops. Every card it reaches is *connected* to the
+change; whether that card would actually break depends on what each relation
+means (an ownership or strategic-alignment link does not propagate an outage)
+and on what replaces the changed card. The engine does not model that today,
+and says so: the result carries a ``scope`` block naming the meaning
+(``connected_context``), the analysis date, the depth, the relation policy and
+the limitations a reader must keep in mind (``LIMITATIONS``). ``change_type`` is
+carried for the headline; it does not change which cards are reached.
+
+**Graph policy** (``services/graph_scope.py``): cards the reader may not read
+are cut, so no path runs through them; cards of hidden card types are left out
+and counted; only ACTIVE cards take part; and only relations **in effect on the
+analysis date** (``as_of``, default today UTC, ``services/lifecycle.py``) are
+walked — a planned or ended relation is counted in ``scope`` instead. The graph
+is loaded hop by hop from the centre, never as the whole landscape.
+
+Affected cards are grouped by EA layer (``card_types.category``), classified by
+``businessCriticality`` through ``services/criticality.py``, and joined to the
+initiatives and — for a reader allowed to see them — the risks that hang off
+the affected set.
 """
 
 from __future__ import annotations
 
 import uuid
+from datetime import date, datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
@@ -33,6 +46,14 @@ from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.risk import Risk, RiskCard
 from app.services.card_read_scope import CardReadScope
+from app.services.criticality import (
+    CRITICAL_TIERS,
+    UNKNOWN,
+    criticality_tier,
+    criticality_value,
+)
+from app.services.graph_scope import hidden_card_type_keys
+from app.services.lifecycle import lifecycle_in_effect_sql
 
 # Canonical EA-layer ordering used to sort grouped output. Layers not in this
 # list (custom card-type categories) sort last, alphabetically.
@@ -46,18 +67,23 @@ LAYER_ORDER = [
     "Security",
 ]
 
+# What a result does not establish, as codes the UI translates (see the module
+# docstring). Every impact result carries all of them.
+LIMITATIONS = (
+    # Reached through any relation in either direction, whatever it means.
+    "undirected_connectivity",
+    # Modify / replace / retire reach the same cards; a replacement's successor
+    # is not assessed.
+    "change_type_not_modelled",
+)
+
 # Card-type keys treated as "initiatives / delivery" for the dedicated rollup.
 INITIATIVE_TYPE_KEYS = {"Initiative"}
 
-# businessCriticality option keys considered "critical" for critical-path flags.
-CRITICAL_CRITICALITY = {"mission_critical", "business_critical", "critical", "high"}
-
 
 def _criticality(card: Card) -> str | None:
-    """Pull the ``businessCriticality`` attribute off a card, if present."""
-    attrs = card.attributes or {}
-    val = attrs.get("businessCriticality")
-    return str(val) if val else None
+    """The ``businessCriticality`` option key stored on a card, if present."""
+    return criticality_value(card.attributes)
 
 
 async def gather_impact(
@@ -67,6 +93,8 @@ async def gather_impact(
     depth: int = 2,
     change_type: str = "modify",
     read_scope: CardReadScope,
+    as_of: date | None = None,
+    include_risks: bool = True,
 ) -> dict:
     """Compute the blast radius of a change to ``center_id``.
 
@@ -74,7 +102,11 @@ async def gather_impact(
     Raises ``ValueError`` if the center card does not exist, is not active, or
     is hidden from ``read_scope``. Only cards the reader may see take part in
     the traversal, so a path through a hidden card is cut rather than revealed.
+    ``include_risks=False`` (a reader without ``risks.view``) withholds the
+    risk rows and their count.
     """
+    analysis_date = as_of or datetime.now(timezone.utc).date()
+
     # --- Load the center card -------------------------------------------------
     center_res = await db.execute(select(Card).where(Card.id == center_id))
     center = center_res.scalar_one_or_none()
@@ -85,66 +117,74 @@ async def gather_impact(
     ):
         raise ValueError("center card not found or not active")
 
-    # --- Load layer map (card type key -> category/layer) --------------------
-    ct_res = await db.execute(select(CardType.key, CardType.category, CardType.is_hidden))
-    layer_by_type: dict[str, str | None] = {}
-    hidden_types: set[str] = set()
-    for key, category, is_hidden in ct_res.all():
-        layer_by_type[key] = category
-        if is_hidden:
-            hidden_types.add(key)
-
-    # --- Load active, non-hidden cards into a map ----------------------------
-    cards_res = await db.execute(
-        select(Card).where(Card.status == "ACTIVE", *read_scope.where(Card, mode="module"))
-    )
-    card_map: dict[uuid.UUID, Card] = {
-        c.id: c for c in cards_res.scalars().all() if c.type not in hidden_types
-    }
-
-    # --- Load relations + their labels ---------------------------------------
-    rels_res = await db.execute(select(Relation))
-    relations = list(rels_res.scalars().all())
+    # --- Layer map (card type key -> category/layer) and hidden types --------
+    ct_res = await db.execute(select(CardType.key, CardType.category))
+    layer_by_type: dict[str, str | None] = dict(ct_res.all())
+    hidden_types = await hidden_card_type_keys(db)
 
     rt_res = await db.execute(
         select(RelationType.key, RelationType.label, RelationType.reverse_label)
     )
     rel_labels = {r[0]: {"label": r[1], "reverse_label": r[2]} for r in rt_res.all()}
 
-    # Build undirected adjacency, recording the relation label seen on the edge.
-    # adj[id] -> list of (neighbor_id, label)
-    adj: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = {}
-    for r in relations:
-        if r.source_id not in card_map or r.target_id not in card_map:
-            continue
-        info = rel_labels.get(r.type, {})
-        fwd = info.get("label") or r.type
-        rev = info.get("reverse_label") or fwd
-        adj.setdefault(r.source_id, []).append((r.target_id, fwd))
-        adj.setdefault(r.target_id, []).append((r.source_id, rev))
-
-    # --- BFS to `depth`, recording hop distance + shortest name-path ---------
+    # --- BFS hop by hop, recording hop distance + shortest name-path ---------
     # path holds the chain of card names from the center to the node (exclusive
     # of the center itself), so the UI can render "App A → Interface B → ...".
+    card_map: dict[uuid.UUID, Card] = {center_id: center}
     visited: dict[uuid.UUID, dict] = {center_id: {"depth": 0, "path": [], "relation_label": None}}
+    hidden_neighbours: set[uuid.UUID] = set()
+    skipped_relations: set[uuid.UUID] = set()
     frontier = [center_id]
     for hop in range(1, depth + 1):
+        if not frontier:
+            break
+        touching = or_(Relation.source_id.in_(frontier), Relation.target_id.in_(frontier))
+        in_effect = lifecycle_in_effect_sql(Relation, today=analysis_date)
+        rels = list((await db.execute(select(Relation).where(touching, in_effect))).scalars().all())
+        # Relations not in effect on the analysis date are not walked; they are
+        # counted so the result can say how much dated context it left out.
+        not_in_effect = await db.execute(select(Relation.id).where(touching, not_(in_effect)))
+        skipped_relations.update(rid for (rid,) in not_in_effect.all())
+
+        candidate_ids = {
+            other for r in rels for other in (r.source_id, r.target_id) if other not in visited
+        }
+        if candidate_ids:
+            loaded = await db.execute(
+                select(Card).where(
+                    Card.id.in_(candidate_ids),
+                    Card.status == "ACTIVE",
+                    *read_scope.where(Card, mode="module"),
+                )
+            )
+            for c in loaded.scalars().all():
+                if c.type in hidden_types:
+                    hidden_neighbours.add(c.id)
+                else:
+                    card_map[c.id] = c
+
         next_frontier: list[uuid.UUID] = []
         for nid in frontier:
-            for neighbor, label in adj.get(nid, []):
-                if neighbor in visited:
+            for r in rels:
+                if r.source_id == nid:
+                    neighbor, forward = r.target_id, True
+                elif r.target_id == nid:
+                    neighbor, forward = r.source_id, False
+                else:
                     continue
-                parent_path = visited[nid]["path"]
-                neighbor_card = card_map.get(neighbor)
-                if neighbor_card is None:
+                if neighbor in visited or neighbor not in card_map:
                     continue
+                info = rel_labels.get(r.type, {})
+                fwd = info.get("label") or r.type
+                label = fwd if forward else (info.get("reverse_label") or fwd)
                 visited[neighbor] = {
                     "depth": hop,
-                    "path": parent_path + [neighbor_card.name],
+                    "path": visited[nid]["path"] + [card_map[neighbor].name],
                     "relation_label": label,
                 }
                 next_frontier.append(neighbor)
-        frontier = next_frontier
+        # Deterministic order: the next hop's paths do not depend on row order.
+        frontier = sorted(next_frontier, key=lambda cid: (card_map[cid].name.lower(), str(cid)))
 
     affected_ids = [cid for cid in visited if cid != center_id]
 
@@ -152,7 +192,9 @@ async def gather_impact(
     affected_rows: list[dict] = []
     by_layer_map: dict[str, list[dict]] = {}
     by_criticality: dict[str, int] = {}
+    by_criticality_tier: dict[str, int] = {}
     critical_count = 0
+    unclassified_count = 0
     initiative_rows: list[dict] = []
 
     for cid in affected_ids:
@@ -160,11 +202,16 @@ async def gather_impact(
         meta = visited[cid]
         layer = layer_by_type.get(card.type) or "Other"
         crit = _criticality(card)
-        is_critical = bool(crit and crit.lower() in CRITICAL_CRITICALITY)
+        tier = criticality_tier(crit)
+        is_critical = tier in CRITICAL_TIERS
         if is_critical:
             critical_count += 1
+        if tier == UNKNOWN:
+            unclassified_count += 1
         if crit:
             by_criticality[crit] = by_criticality.get(crit, 0) + 1
+        if tier:
+            by_criticality_tier[tier] = by_criticality_tier.get(tier, 0) + 1
 
         row = {
             "id": str(cid),
@@ -175,6 +222,7 @@ async def gather_impact(
             "path": meta["path"],
             "relation_label": meta["relation_label"],
             "criticality": crit,
+            "criticality_tier": tier,
             "is_critical": is_critical,
         }
         affected_rows.append(row)
@@ -196,7 +244,7 @@ async def gather_impact(
     # --- Risks linked to any affected card (or the center) -------------------
     risk_scope_ids = set(affected_ids) | {center_id}
     risk_rows: list[dict] = []
-    if risk_scope_ids:
+    if include_risks and risk_scope_ids:
         rc_res = await db.execute(
             select(RiskCard.risk_id, RiskCard.card_id).where(RiskCard.card_id.in_(risk_scope_ids))
         )
@@ -241,15 +289,32 @@ async def gather_impact(
             "subtype": center.subtype,
             "layer": layer_by_type.get(center.type) or "Other",
             "criticality": _criticality(center),
+            "criticality_tier": criticality_tier(_criticality(center)),
         },
         "change_type": change_type,
         "depth": depth,
+        "scope": {
+            "meaning": "connected_context",
+            "direction": "undirected",
+            "as_of": analysis_date.isoformat(),
+            "depth": depth,
+            "relations": "in_effect_on_as_of",
+            "relations_not_in_effect": len(skipped_relations),
+            "hidden_types_included": False,
+            "hidden_type_neighbour_count": len(hidden_neighbours),
+            "risks_included": include_risks,
+            "limitations": list(LIMITATIONS),
+        },
         "summary": {
             "total_affected": len(affected_ids),
             "by_layer": {row["layer"]: row["count"] for row in by_layer},
             "by_criticality": by_criticality,
+            "by_criticality_tier": by_criticality_tier,
             "critical_count": critical_count,
-            "risk_count": len(risk_rows),
+            # Affected cards whose criticality key is a custom option this
+            # engine cannot classify (see services/criticality.py).
+            "unclassified_criticality_count": unclassified_count,
+            "risk_count": len(risk_rows) if include_risks else None,
             "initiative_count": len(initiative_rows),
         },
         "affected": affected_rows,

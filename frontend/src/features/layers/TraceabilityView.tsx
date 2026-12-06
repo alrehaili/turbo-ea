@@ -31,7 +31,8 @@ import {
   type RelCardRef,
   type RelRow,
 } from "@/features/layers/shared";
-import { api } from "@/api/client";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { isRelationInEffect, todayLifecycleMs } from "@/lib/relationLifecycle";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useRelationLabel, useTypeLabel } from "@/hooks/useResolveLabel";
 import { LAYER_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
@@ -52,8 +53,7 @@ export default function TraceabilityView() {
   const relationLabel = useRelationLabel();
   const layerName = useLayerName();
   const [selected, setSelected] = useState<CardOption | null>(null);
-  const [selectedCard, setSelectedCard] = useState<Card | null>(null);
-  const [rels, setRels] = useState<RelRow[] | null>(null);
+  const [showAllTwoHop, setShowAllTwoHop] = useState(false);
   const [drawerCardId, setDrawerCardId] = useState<string | null>(null);
 
   const typeByKey = useMemo(() => new Map(types.map((ty) => [ty.key, ty])), [types]);
@@ -67,36 +67,21 @@ export default function TraceabilityView() {
     return m;
   }, [types]);
 
-  // The full relation set, fetched once — direct + two-hop are computed client-side.
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .get<RelRow[]>("/relations")
-      .then((rows) => {
-        if (!cancelled) setRels(rows);
-      })
-      .catch(() => {
-        if (!cancelled) setRels([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // The relation set, fetched once — direct + two-hop are computed client-side,
+  // over the relations in effect today (the landscape now). A failed load is an
+  // error with a retry, never an empty "no links" result (fix plan Part 09).
+  const relQuery = useApiQuery<RelRow[]>("/relations");
+  const rels = useMemo(() => {
+    if (!relQuery.data) return null;
+    const today = todayLifecycleMs();
+    return relQuery.data.filter((r) => isRelationInEffect(r.lifecycle ?? {}, today));
+  }, [relQuery.data]);
 
-  useEffect(() => {
-    setSelectedCard(null);
-    if (!selected) return;
-    let cancelled = false;
-    api
-      .get<Card>(`/cards/${selected.id}`)
-      .then((c) => {
-        if (!cancelled) setSelectedCard(c);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [selected]);
+  const cardQuery = useApiQuery<Card>(selected ? `/cards/${selected.id}` : null, {
+    keepPreviousData: false,
+  });
+  const selectedCard = selected ? (cardQuery.data ?? null) : null;
+  useEffect(() => setShowAllTwoHop(false), [selected]);
 
   const verbFor = (relTypeKey: string, incoming: boolean): string => {
     const rt = relTypeByKey.get(relTypeKey);
@@ -137,8 +122,10 @@ export default function TraceabilityView() {
         out.push({ card: other, via: d.other });
       }
     }
-    return out.slice(0, TWO_HOP_ITEMS);
+    return out;
   }, [selected, rels, direct]);
+  // Shown a page at a time, never cut silently: the count is the full total.
+  const twoHopShown = showAllTwoHop ? twoHop : twoHop.slice(0, TWO_HOP_ITEMS);
 
   const directByLayer = useMemo(() => {
     const m = new Map<string, Connection[]>();
@@ -185,7 +172,18 @@ export default function TraceabilityView() {
         </Box>
       </Box>
 
-      {rels === null ? (
+      {relQuery.error && !rels ? (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={relQuery.refetch}>
+              {t("common:actions.retry")}
+            </Button>
+          }
+        >
+          {t("traceability.loadFailed")}
+        </Alert>
+      ) : rels === null ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
           <CircularProgress />
         </Box>
@@ -216,7 +214,9 @@ export default function TraceabilityView() {
                 </Button>
               }
             >
-              {!selectedCard ? (
+              {!selectedCard && cardQuery.error ? (
+                <Alert severity="warning">{t("traceability.cardFailed")}</Alert>
+              ) : !selectedCard ? (
                 <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
                   <CircularProgress size={24} />
                 </Box>
@@ -431,7 +431,7 @@ export default function TraceabilityView() {
                   gap: 1,
                 }}
               >
-                {twoHop.map((x) => {
+                {twoHopShown.map((x) => {
                   const l = layerOfType.get(x.card.type);
                   const lColor = l
                     ? ((LAYER_COLORS as Record<string, string>)[l] ?? STATUS_COLORS.neutral)
@@ -465,6 +465,11 @@ export default function TraceabilityView() {
                   );
                 })}
               </Box>
+            )}
+            {twoHop.length > twoHopShown.length && (
+              <Button size="small" sx={{ mt: 1 }} onClick={() => setShowAllTwoHop(true)}>
+                {t("traceability.showAll", { count: twoHop.length })}
+              </Button>
             )}
           </Panel>
         </>

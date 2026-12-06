@@ -548,7 +548,7 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     EntitySection(
         "DecisionImplementations",
         DecisionImplementation,
-        user_fk_columns=("submitted_by", "verified_by"),
+        user_fk_columns=("submitted_by", "verified_by", "disposition_by"),
     ),
     # Risk <-> governance-record links (D-42). After risks, ADRs, ARB reviews
     # and exceptions: ``record_id`` names a module row whose PK an import keeps.

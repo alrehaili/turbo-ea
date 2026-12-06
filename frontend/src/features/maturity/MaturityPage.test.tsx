@@ -68,10 +68,20 @@ function score(id: string, over: Record<string, unknown> = {}) {
   };
 }
 
-function draft(status: MaturityAssessment["status"] = "draft"): MaturityAssessment {
+function draft(
+  status: MaturityAssessment["status"] = "draft",
+  complete = true,
+): MaturityAssessment {
   return {
     ...LIST[1],
     status,
+    coverage: {
+      assessed: complete ? 2 : 1,
+      total: 2,
+      assessed_weight: complete ? 2 : 1,
+      total_weight: 2,
+      complete,
+    },
     scores: [
       score("s1", {
         suggested_level: 3,
@@ -116,6 +126,7 @@ beforeEach(() => {
   mockApi.on("patch", /^\/maturity\/assessments\/a2/, {});
   mockApi.on("post", /promote-opportunity$/, {});
   mockApi.on("get", "/maturity/dimensions?include_inactive=true", DIMS);
+  mockApi.on("get", "/maturity/assessments/a2/history", { recorded: false, transitions: [] });
 });
 
 describe("MaturityPage", () => {
@@ -124,12 +135,28 @@ describe("MaturityPage", () => {
     expect(await screen.findByText("EA Maturity Self-Assessment")).toBeInTheDocument();
     expect(screen.getByText("64%", { selector: "h6" })).toBeInTheDocument();
     // 64% of level 5 is level 3.2: DGA accreditation (level 3) is reached.
-    expect(screen.getByText(/Average level 3\.2/)).toHaveTextContent("accreditation level reached");
+    // A self-assessment reading, never a claim that accreditation is granted.
+    expect(screen.getByText(/Average level 3\.2/)).toHaveTextContent(
+      "at or above DGA accreditation level 3 (self-assessment; accreditation is granted by DGA)",
+    );
     expect(screen.getByText("8")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("Q1 assessment")).toBeInTheDocument();
     expect(screen.getByText("Q2 draft")).toBeInTheDocument();
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("reads a partially scored latest assessment as partial, not as an accreditation level", async () => {
+    mockApi.on("get", "/maturity/overview", {
+      ...OVERVIEW,
+      summary: {
+        ...OVERVIEW.summary,
+        coverage: { assessed: 3, total: 8, assessed_weight: 3, total_weight: 8, complete: false },
+      },
+    });
+    renderWithProviders(<MaturityPage />, { user: MANAGER });
+    expect(await screen.findByText("Partial: 3 of 8 dimensions assessed")).toBeInTheDocument();
+    expect(screen.queryByText(/Average level/)).not.toBeInTheDocument();
   });
 
   it("says when nothing has been assessed yet and hides management from viewers", async () => {
@@ -178,10 +205,16 @@ describe("MaturityPage", () => {
     expect(await screen.findByText("Dimension s1")).toBeInTheDocument();
   });
 
-  it("deletes an assessment and reloads", async () => {
-    mockApi.on("delete", "/maturity/assessments/a1", {});
-    const { user } = renderWithProviders(<MaturityPage />, { user: MANAGER });
+  it("offers no delete on an approved assessment", async () => {
+    renderWithProviders(<MaturityPage />, { user: MANAGER });
     const row = (await screen.findByText("Q1 assessment")).closest("tr")!;
+    expect(within(row).queryByRole("button", { name: "Delete" })).toBeNull();
+  });
+
+  it("deletes an assessment and reloads", async () => {
+    mockApi.on("delete", "/maturity/assessments/a2", {});
+    const { user } = renderWithProviders(<MaturityPage />, { user: MANAGER });
+    const row = (await screen.findByText("Q2 draft")).closest("tr")!;
     const before = mockApi.calls.filter((c) => c.path === "/maturity/assessments").length;
     await user.click(within(row).getByRole("button"));
     await waitFor(() =>
@@ -189,7 +222,7 @@ describe("MaturityPage", () => {
         before + 1,
       ),
     );
-    expect(mockApi.calls.some((c) => c.method === "delete" && c.path === "/maturity/assessments/a1"))
+    expect(mockApi.calls.some((c) => c.method === "delete" && c.path === "/maturity/assessments/a2"))
       .toBe(true);
   });
 });
@@ -326,6 +359,68 @@ describe("Assessment dialog", () => {
         body: { status: "draft" },
       }),
     );
+  });
+
+  it("cannot approve until every dimension has a level", async () => {
+    mockApi.on("get", "/maturity/assessments/a2", () => draft("submitted", false));
+    await openDraft();
+    expect(screen.getByText(/1 of 2 dimensions assessed/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+  });
+
+  it("shows the API's refusal instead of failing silently", async () => {
+    mockApi.on("get", "/maturity/assessments/a2", () => draft("submitted"));
+    mockApi.fail("patch", "/maturity/assessments/a2", 403, {
+      code: "self_approval",
+      message: "The creator of an assessment cannot approve it",
+    });
+    const { user } = await openDraft();
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    expect(
+      await screen.findByText("The creator of an assessment cannot approve it."),
+    ).toBeInTheDocument();
+  });
+
+  it("re-opens an approved assessment only with a reason, and shows the history", async () => {
+    mockApi.on("get", "/maturity/assessments/a2", () => draft("approved"));
+    mockApi.on("get", "/maturity/assessments/a2/history", {
+      recorded: true,
+      transitions: [
+        {
+          from_status: "submitted",
+          to_status: "approved",
+          occurred_at: "2026-03-02T10:00:00Z",
+          actor: { id: "u9", display_name: "Approver Nine" },
+          reason: null,
+        },
+      ],
+    });
+    const { user } = await openDraft();
+    expect(await screen.findByText(/Submitted → Approved by Approver Nine/)).toBeInTheDocument();
+    expect(screen.getByText(/approved and locked/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Re-open" }));
+    const reopen = await screen.findByRole("dialog", { name: "Re-open approved assessment" });
+    const confirm = within(reopen).getByRole("button", { name: "Re-open" });
+    expect(confirm).toBeDisabled();
+    await user.type(within(reopen).getByLabelText("Reason"), "Evidence was revised");
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(mockApi.calls).toContainEqual({
+        method: "patch",
+        path: "/maturity/assessments/a2",
+        body: { status: "draft", reason: "Evidence was revised" },
+      }),
+    );
+  });
+
+  it("locks the scores of a submitted assessment", async () => {
+    mockApi.on("get", "/maturity/assessments/a2", () => draft("submitted"));
+    await openDraft();
+    const row = screen.getByText("Dimension s1").closest("tr")!;
+    for (const box of within(row).getAllByRole("combobox")) {
+      expect(box).toHaveAttribute("aria-disabled", "true");
+    }
   });
 
   it("locks the scores of an approved assessment", async () => {

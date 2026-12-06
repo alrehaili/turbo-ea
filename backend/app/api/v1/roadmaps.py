@@ -25,6 +25,7 @@ from app.models.relation import Relation
 from app.models.roadmap import Roadmap, RoadmapMilestone
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope
+from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.permission_service import PermissionService
 
 router = APIRouter(prefix="/roadmaps", tags=["roadmaps"])
@@ -115,9 +116,14 @@ async def _compute_timeline(
     """Group active ``card_type`` cards into swimlanes by a related ``group_by``
     card, returning each card's lifecycle for the timeline bars.
 
-    A card is placed under the first lane it relates to (deterministic by lane
-    name); cards with no relation to a lane fall into ``ungrouped``. Bars and
-    lanes are limited to the cards ``read_scope`` admits.
+    A card related to several lanes is listed under **each** of them (fix plan
+    Part 07 — it used to keep only the first lane by name, so its other
+    memberships vanished). Every item carries ``lane_ids`` (all its lanes, in
+    lane order) so a client can say "also in …", and ``card_count`` counts
+    distinct cards, so a total over the lanes is never read as a card count.
+    Only relations in effect today group a card (the landscape now). Cards
+    with no relation to a lane fall into ``ungrouped``. Bars and lanes are
+    limited to the cards ``read_scope`` admits.
     """
     # 1. Bars: active cards of card_type that carry at least one lifecycle date.
     bars_result = await db.execute(
@@ -127,7 +133,10 @@ async def _compute_timeline(
             *read_scope.where(Card, mode="module"),
         )
     )
-    bars = [c for c in bars_result.scalars().all() if _has_lifecycle(c)]
+    bars = sorted(
+        (c for c in bars_result.scalars().all() if _has_lifecycle(c)),
+        key=lambda c: (c.name.lower(), str(c.id)),
+    )
     bar_ids = {str(c.id) for c in bars}
 
     # 2. Lanes: active cards of the grouping type.
@@ -138,47 +147,53 @@ async def _compute_timeline(
             Card.status == "ACTIVE",
             *read_scope.where(Card, mode="module"),
         )
-        .order_by(Card.name)
+        .order_by(Card.name, Card.id)
     )
     lane_cards = list(lanes_result.scalars().all())
-    lane_ids = {str(c.id) for c in lane_cards}
     lane_order = [str(c.id) for c in lane_cards]
+    lane_ids = set(lane_order)
 
-    # 3. Relations connecting a bar to a lane.
-    bar_to_lanes: dict[str, list[str]] = {bid: [] for bid in bar_ids}
+    # 3. Relations in effect today connecting a bar to a lane (any relation type,
+    #    either direction; a card linked twice to one lane is listed there once).
+    bar_to_lanes: dict[str, set[str]] = {bid: set() for bid in bar_ids}
     if bar_ids and lane_ids:
         rels_result = await db.execute(
-            select(Relation).where(
+            select(Relation.source_id, Relation.target_id).where(
                 (Relation.source_id.in_([c.id for c in bars]))
-                | (Relation.target_id.in_([c.id for c in bars]))
+                | (Relation.target_id.in_([c.id for c in bars])),
+                lifecycle_in_effect_sql(Relation),
             )
         )
-        for r in rels_result.scalars().all():
-            sid, tid = str(r.source_id), str(r.target_id)
+        for source_id, target_id in rels_result.all():
+            sid, tid = str(source_id), str(target_id)
             if sid in bar_ids and tid in lane_ids:
-                bar_to_lanes[sid].append(tid)
+                bar_to_lanes[sid].add(tid)
             elif tid in bar_ids and sid in lane_ids:
-                bar_to_lanes[tid].append(sid)
+                bar_to_lanes[tid].add(sid)
 
-    def _bar_payload(c: Card) -> dict:
+    def _bar_payload(c: Card, lanes_of_card: list[str]) -> dict:
         return {
             "id": str(c.id),
             "name": c.name,
             "type": c.type,
             "subtype": c.subtype,
             "lifecycle": c.lifecycle or {},
+            "lane_ids": lanes_of_card,
         }
 
-    lane_buckets: dict[str, list[dict]] = {lid: [] for lid in lane_ids}
+    lane_buckets: dict[str, list[dict]] = {lid: [] for lid in lane_order}
     ungrouped: list[dict] = []
+    multi_lane = 0
     for c in bars:
-        matched = bar_to_lanes.get(str(c.id), [])
-        if matched:
-            # First lane in display order that this card links to.
-            chosen = next((lid for lid in lane_order if lid in matched), matched[0])
-            lane_buckets[chosen].append(_bar_payload(c))
-        else:
-            ungrouped.append(_bar_payload(c))
+        matched = bar_to_lanes.get(str(c.id), set())
+        lanes_of_card = [lid for lid in lane_order if lid in matched]
+        if not lanes_of_card:
+            ungrouped.append(_bar_payload(c, []))
+            continue
+        if len(lanes_of_card) > 1:
+            multi_lane += 1
+        for lid in lanes_of_card:
+            lane_buckets[lid].append(_bar_payload(c, lanes_of_card))
 
     lanes = [
         {"id": lc_id, "name": lc.name, "items": lane_buckets[lc_id]}
@@ -191,6 +206,9 @@ async def _compute_timeline(
         "card_type": card_type,
         "lanes": lanes,
         "ungrouped": ungrouped,
+        "card_count": len(bars),
+        "multi_lane_count": multi_lane,
+        "relations": "in_effect_today",
     }
 
 

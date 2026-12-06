@@ -129,6 +129,55 @@ describe("TransformationRoadmap", () => {
     expect(screen.queryByText(/^Q1 /)).not.toBeInTheDocument();
   });
 
+  it("draws a card in every lane it belongs to and names the other lanes", async () => {
+    const erp = (laneIds: string[]) => ({
+      id: "a1", name: "ERP", type: "Application",
+      lifecycle: { active: "2025-01-01" }, lane_ids: laneIds,
+    });
+    mockApi.on("get", ADHOC, {
+      ...DATA,
+      lanes: [
+        { id: "l1", name: "Finance", items: [erp(["l1", "l2"])] },
+        { id: "l2", name: "Sales", items: [erp(["l1", "l2"]),
+          { id: "a2", name: "CRM", type: "Application",
+            lifecycle: { active: "2025-01-01" }, lane_ids: ["l2"] }] },
+      ],
+      ungrouped: [],
+      milestones: [],
+      card_count: 2,
+      multi_lane_count: 1,
+    });
+    renderWithProviders(<TransformationRoadmap />);
+    expect(await screen.findAllByText("ERP")).toHaveLength(2);
+    const chips = screen.getAllByTestId("roadmap-also-in").map((c) => c.textContent);
+    expect(chips).toEqual(["Also in Sales", "Also in Finance"]);
+    expect(screen.getByTestId("roadmap-multi-lane")).toHaveTextContent(
+      "1 of the 2 cards belongs to more than one lane and is drawn in each.",
+    );
+  });
+
+  it("keeps the newest scope's answer when an older one lands last", async () => {
+    let release!: () => void;
+    const slow = new Promise<void>((r) => (release = r));
+    mockApi.on("get", ADHOC, async () => {
+      await slow;
+      return { ...DATA, lanes: [{ id: "l9", name: "Stale lane", items: DATA.lanes[0].items }] };
+    });
+    mockApi.on("get", "/roadmaps/data?type=Initiative&group_by=BusinessCapability", {
+      ...DATA,
+      lanes: [{ id: "l8", name: "Fresh lane", items: DATA.lanes[0].items }],
+      ungrouped: [],
+    });
+    const { user } = renderWithProviders(<TransformationRoadmap />);
+    fireEvent.mouseDown(screen.getByLabelText("Card type"));
+    await user.click(await screen.findByRole("option", { name: "Initiative" }));
+    expect(await screen.findByText("Fresh lane")).toBeInTheDocument();
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText("Stale lane")).not.toBeInTheDocument();
+    expect(screen.getByText("Fresh lane")).toBeInTheDocument();
+  });
+
   it("says when there is nothing to plot, and shows a load error", async () => {
     mockApi.on("get", ADHOC, { ...DATA, lanes: [], ungrouped: [], milestones: undefined });
     const { unmount } = renderWithProviders(<TransformationRoadmap />);

@@ -151,16 +151,10 @@ ALL_TIME: dict[str, str] = {
     "api/v1/reports.py::interoperability_report": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
-    "api/v1/reports.py::service_traceability_report": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
-    ),
     "api/v1/reports.py::strategy_cascade_report": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
     "api/v1/reports.py::technology_landscape_report": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
-    ),
-    "api/v1/roadmaps.py::_compute_timeline": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
     "api/v1/scenarios.py::_merge_authorization": (
@@ -181,9 +175,6 @@ ALL_TIME: dict[str, str] = {
     "services/executive/strategy.py::_links": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
-    "services/impact_service.py::gather_impact": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
-    ),
     "services/maturity_indicators.py::_linked_count": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
@@ -194,9 +185,6 @@ ALL_TIME: dict[str, str] = {
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
     "services/nora_landscape.py::get_segment_card_ids": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
-    ),
-    "services/resilience_service.py::gather_resilience": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
     "services/seed_demo_executive.py::_relate": (

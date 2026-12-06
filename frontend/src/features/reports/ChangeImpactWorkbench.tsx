@@ -16,11 +16,14 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import MenuItem from "@mui/material/MenuItem";
+import Alert from "@mui/material/Alert";
 import ReportShell from "./ReportShell";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import MetricCard from "./MetricCard";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { useOptionLabel, useTypeLabel } from "@/hooks/useResolveLabel";
 import { api } from "@/api/client";
+import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 /* ------------------------------------------------------------------ */
@@ -36,6 +39,8 @@ interface AffectedCard {
   path: string[];
   relation_label: string | null;
   criticality: string | null;
+  /** Shared tier (services/criticality.py); "unknown" for a custom option key. */
+  criticality_tier: string | null;
   is_critical: boolean;
 }
 
@@ -76,14 +81,43 @@ interface ImpactResult {
     total_affected: number;
     by_layer: Record<string, number>;
     by_criticality: Record<string, number>;
+    by_criticality_tier?: Record<string, number>;
     critical_count: number;
-    risk_count: number;
+    unclassified_criticality_count?: number;
+    /** ``null`` when the reader may not view risks (``risks.view``). */
+    risk_count: number | null;
     initiative_count: number;
   };
   affected: AffectedCard[];
   by_layer: LayerGroup[];
   risks: ImpactRisk[];
   initiatives: ImpactInitiative[];
+  /** What the result means and what it left out (Part 03 contract). */
+  scope?: ImpactScope;
+}
+
+interface ImpactScope {
+  meaning: "connected_context";
+  direction: "undirected";
+  as_of: string;
+  depth: number;
+  relations: "in_effect_on_as_of";
+  relations_not_in_effect: number;
+  hidden_types_included: boolean;
+  hidden_type_neighbour_count: number;
+  risks_included: boolean;
+  limitations: string[];
+}
+
+/** Query string for ``GET /reports/impact``; ``asOf`` empty means today. */
+function impactQuery(cardId: string, ct: string, depth: number, asOf: string): string {
+  const q = new URLSearchParams({
+    card_id: cardId,
+    change_type: ct,
+    depth: String(depth),
+  });
+  if (asOf) q.set("as_of", asOf);
+  return q.toString();
 }
 
 interface CardOption {
@@ -104,9 +138,27 @@ const LEVEL_COLOR: Record<string, "default" | "warning" | "error" | "success"> =
 export default function ChangeImpactWorkbench() {
   const { t } = useTranslation(["reports", "common"]);
   const { types } = useMetamodel();
+  const resolveTypeLabel = useTypeLabel();
+  const resolveOptionLabel = useOptionLabel();
   const typeLabel = useCallback(
-    (key: string) => types.find((tp) => tp.key === key)?.label || key,
-    [types],
+    (key: string) => {
+      const tp = types.find((x) => x.key === key);
+      return tp ? resolveTypeLabel(tp) : key;
+    },
+    [types, resolveTypeLabel],
+  );
+  // The businessCriticality option's localized label on the card's own type.
+  // A key the type does not define is shown as stored rather than guessed.
+  const criticalityLabel = useCallback(
+    (typeKey: string, value: string) => {
+      const tp = types.find((x) => x.key === typeKey);
+      const field = (tp?.fields_schema ?? [])
+        .flatMap((s) => s.fields ?? [])
+        .find((f) => f.key === "businessCriticality");
+      const opt = field?.options?.find((o) => o.key === value);
+      return opt ? resolveOptionLabel(opt) : value;
+    },
+    [types, resolveOptionLabel],
   );
   const [params, setParams] = useSearchParams();
   const chartRef = useRef<HTMLDivElement>(null);
@@ -118,6 +170,7 @@ export default function ChangeImpactWorkbench() {
     (params.get("change_type") as ChangeType) || "retire",
   );
   const [depth, setDepth] = useState<number>(Number(params.get("depth")) || 2);
+  const [asOf, setAsOf] = useState<string>(params.get("as_of") ?? "");
   const [result, setResult] = useState<ImpactResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -149,34 +202,43 @@ export default function ChangeImpactWorkbench() {
     };
   }, [query]);
 
+  const impactRequest = useLatestRequest();
   const runImpact = useCallback(
-    async (cardId: string, ct: ChangeType, d: number) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await api.get<ImpactResult>(
-          `/reports/impact?card_id=${cardId}&change_type=${ct}&depth=${d}`,
-        );
-        setResult(res);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-        setResult(null);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [],
+    (cardId: string, ct: ChangeType, d: number, date: string) =>
+      impactRequest
+        .run(async ({ signal, isCurrent }) => {
+          setLoading(true);
+          setError(null);
+          try {
+            const res = await api.get<ImpactResult>(
+              `/reports/impact?${impactQuery(cardId, ct, d, date)}`,
+              { signal },
+            );
+            if (isCurrent()) setResult(res);
+          } catch (e) {
+            if (!isCurrent()) return;
+            setError(e instanceof Error ? e.message : String(e));
+            setResult(null);
+          } finally {
+            if (isCurrent()) setLoading(false);
+          }
+        })
+        .catch(() => undefined),
+    [impactRequest],
   );
 
-  // Re-run whenever the selected card / change type / depth changes.
+  // Re-run whenever the selected card / change type / depth / date changes.
   useEffect(() => {
     if (!selected) return;
-    setParams(
-      { card_id: selected.id, change_type: changeType, depth: String(depth) },
-      { replace: true },
-    );
-    runImpact(selected.id, changeType, depth);
-  }, [selected, changeType, depth, runImpact, setParams]);
+    const next: Record<string, string> = {
+      card_id: selected.id,
+      change_type: changeType,
+      depth: String(depth),
+    };
+    if (asOf) next.as_of = asOf;
+    setParams(next, { replace: true });
+    runImpact(selected.id, changeType, depth, asOf);
+  }, [selected, changeType, depth, asOf, runImpact, setParams]);
 
   // Restore selection from URL on first load.
   useEffect(() => {
@@ -254,14 +316,22 @@ export default function ChangeImpactWorkbench() {
           </MenuItem>
         ))}
       </TextField>
+      <TextField
+        type="date"
+        size="small"
+        label={t("impact.asOf")}
+        value={asOf}
+        onChange={(e) => setAsOf(e.target.value)}
+        helperText={asOf ? undefined : t("impact.asOfToday")}
+        sx={{ width: 170 }}
+      />
     </>
   );
 
   const headline = useMemo(() => {
     if (!result) return "";
     return t("impact.headline", {
-      num: result.summary.total_affected,
-      change: t(`impact.${result.change_type}` as const),
+      count: result.summary.total_affected,
       name: result.center.name,
     });
   }, [result, t]);
@@ -299,6 +369,7 @@ export default function ChangeImpactWorkbench() {
           <Typography variant="h6" sx={{ mb: 2 }}>
             {headline}
           </Typography>
+          {result.scope && <ImpactScopeNotice scope={result.scope} />}
 
           {/* Summary metrics */}
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mb: 3 }}>
@@ -315,7 +386,10 @@ export default function ChangeImpactWorkbench() {
             />
             <MetricCard
               label={t("impact.linkedRisks")}
-              value={result.summary.risk_count}
+              value={result.summary.risk_count ?? "—"}
+              subtitle={
+                result.summary.risk_count === null ? t("impact.risksNotIncluded") : undefined
+              }
               icon="warning"
             />
             <MetricCard
@@ -324,6 +398,13 @@ export default function ChangeImpactWorkbench() {
               icon="rocket_launch"
             />
           </Box>
+          {(result.summary.unclassified_criticality_count ?? 0) > 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ mt: -2, mb: 3 }}>
+              {t("impact.unclassifiedCriticality", {
+                count: result.summary.unclassified_criticality_count,
+              })}
+            </Typography>
+          )}
 
           {/* Affected cards grouped by layer */}
           {result.by_layer.map((group) => (
@@ -376,7 +457,7 @@ export default function ChangeImpactWorkbench() {
                         {c.criticality && (
                           <Chip
                             size="small"
-                            label={c.criticality}
+                            label={criticalityLabel(c.type, c.criticality)}
                             color={c.is_critical ? "error" : "default"}
                             variant={c.is_critical ? "filled" : "outlined"}
                           />
@@ -440,5 +521,38 @@ export default function ChangeImpactWorkbench() {
         </Box>
       )}
     </ReportShell>
+  );
+}
+
+/** States what the result means: connected context on a date, not predicted failure. */
+function ImpactScopeNotice({ scope }: { scope: ImpactScope }) {
+  const { t } = useTranslation("reports");
+  const notes: string[] = [];
+  if (scope.relations_not_in_effect > 0) {
+    notes.push(t("impact.scopeNotInEffect", { count: scope.relations_not_in_effect }));
+  }
+  if (!scope.hidden_types_included && scope.hidden_type_neighbour_count > 0) {
+    notes.push(
+      t("impact.scopeHiddenTypes", {
+        count: scope.hidden_type_neighbour_count,
+      }),
+    );
+  }
+  return (
+    <Alert severity="info" variant="outlined" sx={{ mb: 3 }} data-testid="impact-scope">
+      <Typography variant="body2">
+        {t("impact.scopeMeaning", { date: scope.as_of, depth: scope.depth })}
+      </Typography>
+      {scope.limitations.includes("change_type_not_modelled") && (
+        <Typography variant="body2" sx={{ mt: 0.5 }}>
+          {t("impact.scopeChangeType")}
+        </Typography>
+      )}
+      {notes.map((n) => (
+        <Typography key={n} variant="body2" sx={{ mt: 0.5 }}>
+          {n}
+        </Typography>
+      ))}
+    </Alert>
   );
 }

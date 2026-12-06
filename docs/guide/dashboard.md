@@ -18,6 +18,8 @@ At the top of the screen, you will find the **main navigation bar** with the fol
 - **Todos**: Pending tasks and assigned surveys
 
 The labelled bar is shown on screens 1280 pixels wide or more; narrower screens use the menu button (☰), which opens the same groups in a side drawer.
+
+The **View Library** reports two figures, never combined: how many views **can be drawn** (their renderer exists) and how many **have data for every building block** (at least one active card you can read of each building-block type). Each view also shows its own data state. Blocks that are settings (such as Vision) or hidden card types are left out of the count and are not counted against a view. Neither figure says the data conforms to a standard.
 - **Search cards**: Quick search bar with autocomplete
 - **+ Create**: Button to quickly create new cards
 - **Notification bell**: System alerts and [notifications](notifications.md)

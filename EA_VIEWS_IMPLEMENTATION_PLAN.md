@@ -19,7 +19,7 @@ Reviewed on **2026-07-20**. The current-state reconciliation in this file shows 
 
 ## 1. Purpose
 
-This plan guides an AI coding agent or development team in extending the `alrehaili/turbo-ea` fork with a coherent, NORA-oriented Enterprise Architecture view experience.
+This plan guides an AI coding agent or development team in extending the Turbo EA fork with a coherent, NORA-oriented Enterprise Architecture view experience.
 
 The objective is **not** to recreate reports that Turbo EA already provides. The objective is to:
 
@@ -799,7 +799,7 @@ This sequence delivers value early, avoids duplicate reports, and establishes re
 
 Use the following prompt with a coding agent:
 
-> You are working on the repository `https://github.com/alrehaili/turbo-ea`.
+> You are working on the repository `https://github.com/<your-account>/turbo-ea`.
 >
 > Read `README.md`, `NORA.md`, `ViewPlan.md`, `CHANGELOG.fork.md`, `AGENTS.md`, the frontend routing/navigation, report components, backend report APIs, metamodel configuration, permissions and localization before changing code.
 >

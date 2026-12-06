@@ -4,7 +4,7 @@ Turbo EA behøver ikke Docker. Backenden er et Python-program, frontenden er en 
 
 Vælg denne vej, når containere ikke er tilladt eller ønsket på serveren. Hvor Docker er tilgængeligt, er [Docker Compose](../getting-started/setup.md) hurtigere at installere og opgradere, fordi imagene kommer færdigbyggede og kontrollerede.
 
-De tre konfigurationsfiler, som denne side bruger, ligger i [`deploy/bare-metal/`](https://github.com/alrehaili/turbo-ea/tree/main/deploy/bare-metal) i repositoriet, klar til at blive kopieret:
+De tre konfigurationsfiler, som denne side bruger, ligger i [`deploy/bare-metal/`](https://github.com/<your-account>/turbo-ea/tree/main/deploy/bare-metal) i repositoriet, klar til at blive kopieret:
 
 | Fil | Installeres som | Formål |
 |---|---|---|
@@ -26,7 +26,7 @@ flowchart LR
 
 Kun nginx er tilgængelig fra netværket. Backenden lytter på `127.0.0.1` og PostgreSQL på `localhost`.
 
-**Dette er en produktionsinstallation, ikke udviklingsopsætningen.** Udviklingsopsætningen i [CONTRIBUTING](https://github.com/alrehaili/turbo-ea/blob/main/CONTRIBUTING.md) kører `uvicorn --reload` og Vites udviklingsserver (`npm run dev`), som leverer ubygget kildekode og er beregnet til én person, der redigerer kode. Her bygges frontenden én gang til statiske filer, som nginx leverer, backenden kører som en tjeneste uden `--reload`, og nginx tilføjer HTTPS, sikkerhedsheadere og diagrameditoren.
+**Dette er en produktionsinstallation, ikke udviklingsopsætningen.** Udviklingsopsætningen i [CONTRIBUTING](https://github.com/<your-account>/turbo-ea/blob/main/CONTRIBUTING.md) kører `uvicorn --reload` og Vites udviklingsserver (`npm run dev`), som leverer ubygget kildekode og er beregnet til én person, der redigerer kode. Her bygges frontenden én gang til statiske filer, som nginx leverer, backenden kører som en tjeneste uden `--reload`, og nginx tilføjer HTTPS, sikkerhedsheadere og diagrameditoren.
 
 ## Krav
 
@@ -76,7 +76,7 @@ else
 fi
 sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
 
-sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+sudo -u turboea -H git clone https://github.com/<your-account>/turbo-ea.git /opt/turbo-ea/src
 ```
 
 Disse kommandoer virker også, når en `turboea`-konto allerede findes, for eksempel fra et tidligere forsøg: de flytter dens hjemmemappe til `/opt/turbo-ea`, og `install -d` giver `turboea` ejerskab af mappen, også hvis root oprettede den først. Hver kommando på denne side, der kører som `turboea`, bruger `-H`, så git, pip og npm gemmer deres cache i den hjemmemappe.

@@ -677,7 +677,13 @@ export interface ImplementationHistoryRow {
 /** `GET /adr/{id}/implementation` and `/arb/{id}/implementation` (D-41). */
 export interface DecisionImplementationState {
   decision: { kind: "adr" | "arb"; id: string; status: string; approved: boolean };
-  state: "no_plan" | "in_progress" | "awaiting_verification" | "implemented";
+  state: "no_plan" | "not_required" | "in_progress" | "awaiting_verification" | "implemented";
+  /** Part 06: ``value`` null = approved before dispositions existed. */
+  disposition?: {
+    value: "required" | "not_required" | null;
+    reason: string | null;
+    recorded_at: string | null;
+  };
   overdue: boolean;
   implementation: {
     status: "open" | "submitted" | "verified";
@@ -696,6 +702,19 @@ export interface DecisionImplementationState {
   actions: DecisionAction[];
   history: { recorded: boolean; transitions: ImplementationHistoryRow[] };
   permissions: { manage: boolean; verify: boolean; submit: boolean };
+}
+
+/** An approved decision waiting for a plan (`GET /decisions/implementation-queue`, Part 06). */
+export interface ImplementationQueueItem {
+  kind: "adr" | "arb";
+  id: string;
+  title: string;
+  reference: string | null;
+  approved_at: string | null;
+  disposition: "required" | "not_assessed";
+  due_date: string | null;
+  overdue: boolean;
+  link: string;
 }
 
 /** One non-compliant card behind GOV-03 (`/reports/executive/kpi/GOV-03/drilldown`). */
@@ -4616,7 +4635,26 @@ export interface MaturityAssessment {
   approved_by: string | null;
   approved_by_display_name: string | null;
   approved_at: string | null;
+  /** How many dimensions have a level (0 = not assessed); only with scores. */
+  coverage?: MaturityCoverage;
   scores?: MaturityDimensionScore[];
+}
+
+export interface MaturityCoverage {
+  assessed: number;
+  total: number;
+  assessed_weight: number;
+  total_weight: number;
+  complete: boolean;
+}
+
+/** One status move of an assessment (governance_transitions, instrument "maturity"). */
+export interface MaturityTransition {
+  from_status: string | null;
+  to_status: string;
+  occurred_at: string | null;
+  actor: { id: string; display_name: string } | null;
+  reason: string | null;
 }
 
 export interface MaturityRadarEntry {
@@ -4633,6 +4671,7 @@ export interface MaturityTrendEntry {
   date: string | null;
   overall_score: number | null;
   status: MaturityAssessmentStatus;
+  coverage?: MaturityCoverage;
 }
 
 export interface MaturityOverview {
@@ -4645,6 +4684,7 @@ export interface MaturityOverview {
     below_target: number;
     assessments: number;
     max_level: number;
+    coverage?: MaturityCoverage | null;
   };
 }
 
@@ -4747,6 +4787,8 @@ export interface ReferenceModel {
   created_at: string | null;
   item_count?: number;
   narrative?: ReferenceModelNarrative;
+  /** A kit-preview starter: sample content, not the published national model. */
+  illustrative?: boolean;
 }
 
 export interface ReferenceModelItem {
@@ -4819,6 +4861,8 @@ export interface ReferenceModelSummary {
 export interface ReferenceModelOverviewEntry {
   domain: ReferenceModelDomain;
   card_type: string;
+  /** Every card type the domain classifies (classic type first, then NORA-native). */
+  card_types?: string[];
   code_field: string;
   model: ReferenceModel | null;
   covered_items?: number;

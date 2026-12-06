@@ -56,6 +56,12 @@ class ReviewUpdate(BaseModel):
     # D-41.3: only with ``status = approved`` — the implementation deadline
     # approved with the decision. Revised later with a reason, never here.
     implementation_due_date: date | None = None
+    # Part 06: only with ``status = approved`` — whether the decision needs
+    # implementing. Omitted, an approval is a planning obligation ("required").
+    implementation_disposition: str | None = Field(
+        default=None, pattern="^(required|not_required)$"
+    )
+    implementation_rationale: str | None = Field(default=None, max_length=2000)
 
 
 def _review_dict(r: ArbReview, subject: dict | None = None) -> dict:
@@ -190,7 +196,12 @@ async def get_review(
     if r.subject_card_id:
         try:
             impact = await gather_impact(
-                db, r.subject_card_id, depth=2, change_type="modify", read_scope=read_scope
+                db,
+                r.subject_card_id,
+                depth=2,
+                change_type="modify",
+                read_scope=read_scope,
+                include_risks=can_risks,
             )
             context["impact"] = impact["summary"]
         except ValueError:
@@ -324,6 +335,25 @@ async def update_review(
     except governance_transitions.LifecycleError as err:
         raise HTTPException(err.status, {"code": err.code, "message": str(err)}) from err
     due = data.pop("implementation_due_date", None)
+    disposition = data.pop("implementation_disposition", None)
+    rationale = data.pop("implementation_rationale", None)
+    if (disposition or rationale) and data.get("status") != "approved":
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "disposition_only_on_approval",
+                "message": "An implementation disposition is recorded with the approval",
+            },
+        )
+    if disposition == "not_required" and due is not None:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "due_date_without_implementation",
+                "message": "A decision that needs no implementation has no deadline",
+            },
+        )
+    approving = data.get("status") == "approved" and r.status != "approved"
     if due is not None and data.get("status") != "approved":
         raise HTTPException(
             status_code=422,
@@ -360,11 +390,18 @@ async def update_review(
             reason=delay_reason,
             delay_attribution=delay_attribution,
         )
-    if due is not None:
-        try:
+    try:
+        if disposition == "not_required":
+            await decision_implementation.set_disposition(
+                db, "arb", r, "not_required", rationale, user.id
+            )
+        if due is not None:
             await decision_implementation.approve_with_due_date(db, "arb", r.id, due, user.id)
-        except governance_transitions.LifecycleError as err:
-            raise HTTPException(err.status, {"code": err.code, "message": str(err)}) from err
+        elif approving and disposition != "not_required":
+            # Approved without a plan: an explicit, tracked planning obligation.
+            await decision_implementation.ensure_required_disposition(db, "arb", r.id, user.id)
+    except governance_transitions.LifecycleError as err:
+        raise HTTPException(err.status, {"code": err.code, "message": str(err)}) from err
     for key, value in data.items():
         setattr(r, key, value)
     await db.commit()

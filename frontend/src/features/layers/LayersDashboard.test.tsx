@@ -117,7 +117,7 @@ describe("LayersDashboard", () => {
     // Total and risks/gaps tiles.
     const total = screen.getByText("Total cards").closest(".MuiCard-root, .MuiPaper-root")!;
     expect(total).toHaveTextContent("4");
-    const risks = screen.getAllByText("Risks / gaps")[0].closest(".MuiCard-root, .MuiPaper-root")!;
+    const risks = screen.getAllByText("Lifecycle or data issues")[0].closest(".MuiCard-root, .MuiPaper-root")!;
     expect(risks).toHaveTextContent("3");
     expect(screen.getByText(/^3 cards . 72% health$/)).toBeInTheDocument();
     expect(screen.getByText(/^1 cards . 60% health$/)).toBeInTheDocument();

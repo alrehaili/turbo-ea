@@ -119,7 +119,7 @@ describe("LayerSwimlaneOverview", () => {
     expect(mockApi.calls.some((c) => c.path === "/relations?type=dataToProc")).toBe(false);
     // (90 + 40 + 80 + 100 + 76) / 5 = 77.2 → 77%, healthy.
     expect(screen.getAllByText("77%").length).toBeGreaterThan(0);
-    expect(screen.getByText("Layer health").parentElement).toHaveTextContent("Healthy");
+    expect(screen.getByText("Layer health").parentElement).toHaveTextContent("No lifecycle or data issues");
   });
 
   it("files cards into lifecycle lanes", async () => {

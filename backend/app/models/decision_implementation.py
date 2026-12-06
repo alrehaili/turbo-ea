@@ -43,6 +43,14 @@ STATUS_OPEN = "open"
 STATUS_SUBMITTED = "submitted"
 STATUS_VERIFIED = "verified"
 
+# Disposition recorded with (or after) the approval (fix plan Part 06): either
+# the decision needs implementing — a planning obligation that stays in the
+# implementation queue until it has actions — or it needs none, with a reason.
+# NULL on decisions approved before dispositions existed: "not yet assessed".
+DISPOSITION_REQUIRED = "required"
+DISPOSITION_NOT_REQUIRED = "not_required"
+DISPOSITIONS = (DISPOSITION_REQUIRED, DISPOSITION_NOT_REQUIRED)
+
 
 class DecisionImplementation(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "decision_implementations"
@@ -68,11 +76,22 @@ class DecisionImplementation(UUIDMixin, TimestampMixin, Base):
     # confirmation, and the action evidence as it stood (no user ids inside).
     attestation: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
+    disposition: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    disposition_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    disposition_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    disposition_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     __table_args__ = (
         CheckConstraint("decision_kind IN ('adr', 'arb')", name="ck_decision_implementations_kind"),
         CheckConstraint(
             "status IN ('open', 'submitted', 'verified')",
             name="ck_decision_implementations_status",
+        ),
+        CheckConstraint(
+            "disposition IS NULL OR disposition IN ('required', 'not_required')",
+            name="ck_decision_implementations_disposition",
         ),
         UniqueConstraint(
             "decision_kind", "decision_id", name="uq_decision_implementations_decision"

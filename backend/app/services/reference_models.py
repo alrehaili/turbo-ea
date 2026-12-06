@@ -26,21 +26,62 @@ from app.models.reference_model import (
     ReferenceModelVersion,
 )
 from app.services.card_read_scope import CardReadScope
+from app.services.type_groups import NORA_TECH_COMPONENT_TYPE_KEYS, SECURITY_TYPE_KEYS
 
 _HEADER_FONT = Font(bold=True)
 
-# Domain → (card type key, card-attribute code field) that carries the RM
-# classification of inventory cards. The same wiring backs the card-detail
-# code pickers and the Reference Models report; browse pages count mapped
-# inventory through it.
-RM_DOMAIN_CARD_TYPES: dict[str, tuple[str, str]] = {
-    "business": ("BusinessCapability", "brmCode"),
-    "beneficiaryExperience": ("GovService", "bxrmCode"),
-    "applications": ("Application", "armCode"),
-    "data": ("DataObject", "drmCode"),
-    "technology": ("ITComponent", "trmCode"),
-    "security": ("SecurityControl", "srmCode"),
+# Domain → the card types whose cards a reference model of that domain
+# classifies, and the card-attribute code field that carries the classification
+# (fix plan Part 05). One contract for every consumer: the browse counts, the
+# model summary and its item drill-down, unmapped cards, gap analysis and the
+# NORA reference-model report. The first type is the classic (TOGAF-profile)
+# type; the rest are the NORA-native building blocks that replace it under the
+# exact NORA metamodel (``type_groups``), so a Server or a SecurityHardware card
+# counts toward technology / security coverage whichever profile is active.
+#
+# Data-center and network-circuit cards are deliberately out of the technology
+# domain: they house or connect technology components rather than being
+# classified by the TRM. A card's domain never depends on its display layer.
+#
+# Deduplication: coverage counts cards. A legacy ITComponent and a native Server
+# describing the same asset are two cards and count twice until one is archived
+# (the Part 02 legacy-asset reconciliation is where an admin finds such pairs);
+# nothing here guesses that two cards are the same asset.
+RM_DOMAIN_WIRING: dict[str, tuple[tuple[str, ...], str]] = {
+    "business": (("BusinessCapability",), "brmCode"),
+    "beneficiaryExperience": (("GovService",), "bxrmCode"),
+    "applications": (("Application",), "armCode"),
+    "data": (("DataObject",), "drmCode"),
+    "technology": (("ITComponent", *NORA_TECH_COMPONENT_TYPE_KEYS), "trmCode"),
+    "security": (("SecurityControl", *SECURITY_TYPE_KEYS), "srmCode"),
 }
+
+# Domain → (primary card type, code field). Kept for callers that only name
+# the classic type (payload ``card_type``); counting goes through
+# :func:`domain_card_types`.
+RM_DOMAIN_CARD_TYPES: dict[str, tuple[str, str]] = {
+    domain: (types[0], code_field) for domain, (types, code_field) in RM_DOMAIN_WIRING.items()
+}
+
+
+def domain_card_types(domain: str) -> tuple[str, ...]:
+    """Every card type a reference model of ``domain`` classifies."""
+    wiring = RM_DOMAIN_WIRING.get(domain)
+    return wiring[0] if wiring else ()
+
+
+def domain_code_field(domain: str) -> str | None:
+    wiring = RM_DOMAIN_WIRING.get(domain)
+    return wiring[1] if wiring else None
+
+
+def domain_for_card_type(type_key: str) -> str | None:
+    """The reference-model domain whose coverage a card of ``type_key`` counts in."""
+    for domain, (types, _field) in RM_DOMAIN_WIRING.items():
+        if type_key in types:
+            return domain
+    return None
+
 
 RM_EXPORT_HEADERS = ["Code", "Parent Code", "Name", "Name (Arabic)", "Description", "Sort Order"]
 
@@ -87,6 +128,9 @@ STARTER_REFERENCE_MODELS: tuple[dict, ...] = (
     },
 )
 
+#: Keys of the illustrative kit-preview starters.
+STARTER_MODEL_KEYS: frozenset[str] = frozenset(m["key"] for m in STARTER_REFERENCE_MODELS)
+
 
 # --------------------------------------------------------------------------- #
 # Serialisers
@@ -110,6 +154,9 @@ def model_dict(m: ReferenceModel, item_count: int | None = None, names: dict | N
         "published_at": m.published_at.isoformat() if m.published_at else None,
         "created_at": m.created_at.isoformat() if m.created_at else None,
         "narrative": m.narrative or {"panels": []},
+        # A kit-preview starter is illustrative sample content, not the published
+        # national model, even after an agency publishes it unchanged.
+        "illustrative": m.key in STARTER_MODEL_KEYS,
     }
     if item_count is not None:
         out["item_count"] = item_count
@@ -178,15 +225,15 @@ async def item_counts(db: AsyncSession, model_ids: list[uuid.UUID]) -> dict[uuid
 async def scan_domain_card_codes(
     db: AsyncSession, domain: str, *, read_scope: CardReadScope
 ) -> list[tuple[uuid.UUID, str | None]]:
-    """``(card_id, code_or_None)`` for every non-archived card of the domain type
-    that ``read_scope`` admits — coverage counts never include hidden cards."""
-    wiring = RM_DOMAIN_CARD_TYPES.get(domain)
+    """``(card_id, code_or_None)`` for every non-archived card of the domain's
+    types that ``read_scope`` admits — coverage counts never include hidden cards."""
+    wiring = RM_DOMAIN_WIRING.get(domain)
     if wiring is None:
         return []
-    card_type, code_field = wiring
+    card_types, code_field = wiring
     rows = await db.execute(
         select(Card.id, Card.attributes).where(
-            Card.type == card_type,
+            Card.type.in_(card_types),
             Card.status != "ARCHIVED",
             *read_scope.where(Card, mode="module"),
         )

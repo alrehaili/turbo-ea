@@ -44,10 +44,19 @@ interface EvidenceOption {
   name: string;
 }
 
-type DialogKind = "action" | "complete" | "due" | "submit" | "verify" | "return" | null;
+type DialogKind =
+  | "action"
+  | "complete"
+  | "due"
+  | "submit"
+  | "verify"
+  | "return"
+  | "notRequired"
+  | null;
 
 const STATE_COLOR: Record<string, "default" | "info" | "warning" | "success"> = {
   no_plan: "default",
+  not_required: "default",
   in_progress: "info",
   awaiting_verification: "warning",
   implemented: "success",
@@ -207,6 +216,11 @@ export default function DecisionImplementationPanel({ kind, decisionId, linkedCa
         api.put(`${base}/implementation/due-date`, { due_date: date || null, reason: text || null }),
       );
     }
+    if (dialog === "notRequired") {
+      return run(() =>
+        api.put(`${base}/implementation/disposition`, { disposition: "not_required", reason: text }),
+      );
+    }
     if (dialog === "submit") {
       return run(() => api.post(`${base}/implementation/submit`, { note: text || null }));
     }
@@ -284,6 +298,48 @@ export default function DecisionImplementationPanel({ kind, decisionId, linkedCa
           </Button>
         )}
       </Box>
+
+      {/* Disposition (fix plan Part 06): does the decision need implementing? */}
+      {approved && (
+        <Box
+          sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5, flexWrap: "wrap" }}
+          data-testid="implementation-disposition"
+        >
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {k("disposition.label")}:
+          </Typography>
+          <Typography variant="body2">
+            {k(`disposition.${data.disposition?.value ?? "not_assessed"}`)}
+          </Typography>
+          {data.disposition?.value === "not_required" && data.disposition.reason && (
+            <Typography variant="caption" color="text.secondary">
+              {data.disposition.reason}
+            </Typography>
+          )}
+          {perms.manage && !verified && data.actions.length === 0 && (
+            <>
+              {data.disposition?.value !== "required" && (
+                <Button
+                  size="small"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(() =>
+                      api.put(`${base}/implementation/disposition`, { disposition: "required" }),
+                    )
+                  }
+                >
+                  {k("disposition.markRequired")}
+                </Button>
+              )}
+              {data.disposition?.value !== "not_required" && !impl.original_due_date && (
+                <Button size="small" onClick={() => openDialog("notRequired")}>
+                  {k("disposition.markNotRequired")}
+                </Button>
+              )}
+            </>
+          )}
+        </Box>
+      )}
 
       {!approved ? (
         <Typography variant="body2" color="text.secondary">
@@ -565,6 +621,18 @@ export default function DecisionImplementationPanel({ kind, decisionId, linkedCa
                 />
               )}
             </>
+          )}
+          {dialog === "notRequired" && (
+            <TextField
+              autoFocus
+              label={k("field.reason")}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              multiline
+              minRows={2}
+              fullWidth
+              helperText={k("disposition.reasonHelp")}
+            />
           )}
           {dialog === "submit" && (
             <TextField

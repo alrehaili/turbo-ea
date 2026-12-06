@@ -77,9 +77,16 @@ export interface RelRow {
   type: string;
   source: RelCardRef | null;
   target: RelCardRef | null;
+  /** The relation's own dates; absent or `{}` = always in effect. */
+  lifecycle?: Record<string, string> | null;
 }
 
-/** MVP-style derived status: EOL / very low quality → risk; phase-out / low quality → warning. */
+/**
+ * A data and lifecycle SIGNAL, not an assessed business risk (fix plan Part 09):
+ * End of Life or data quality under 50% → "risk"; Phase Out or data quality
+ * under 75% → "warning". The labels say so (`layerOverview.status.*`), and
+ * nothing here writes to a card's business-risk fields.
+ */
 export function cardStatus(c: Card): CardStatus {
   const phase = getCurrentPhase(c.lifecycle);
   const q = c.data_quality ?? 0;

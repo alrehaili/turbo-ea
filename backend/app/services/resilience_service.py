@@ -27,7 +27,8 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.risk import Risk
 from app.services.card_read_scope import CardReadScope
-from app.services.impact_service import CRITICAL_CRITICALITY
+from app.services.criticality import is_critical
+from app.services.lifecycle import lifecycle_in_effect_sql
 
 # Card-type keys treated as "suppliers" for supplier-concentration flags.
 SUPPLIER_TYPE_KEYS = {"Provider"}
@@ -39,8 +40,7 @@ def _attr(card: Card, key: str) -> str | None:
 
 
 def _is_critical(card: Card) -> bool:
-    crit = (card.attributes or {}).get("businessCriticality")
-    return bool(crit and str(crit).lower() in CRITICAL_CRITICALITY)
+    return is_critical(card.attributes)
 
 
 async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: CardReadScope) -> dict:
@@ -60,7 +60,9 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
         c.id: c for c in cards_res.scalars().all() if c.type not in hidden
     }
 
-    rels_res = await db.execute(select(Relation))
+    # Current-state reader: only relations in effect today count as a
+    # dependency (services/graph_scope.py, services/lifecycle.py).
+    rels_res = await db.execute(select(Relation).where(lifecycle_in_effect_sql(Relation)))
     adj: dict[uuid.UUID, set[uuid.UUID]] = {}
     for r in rels_res.scalars().all():
         if r.source_id in card_map and r.target_id in card_map:

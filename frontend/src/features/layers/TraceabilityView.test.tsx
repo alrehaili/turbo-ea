@@ -129,13 +129,16 @@ describe("TraceabilityView", () => {
     expect(await screen.findByText(/No direct relationships captured/)).toBeInTheDocument();
     expect(screen.getByText("No extended impacts found.")).toBeInTheDocument();
     expect(screen.getAllByText("No direct link")).toHaveLength(7);
-    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    // A failed detail load is said, not left spinning.
+    expect(await screen.findByText("This card's details could not be loaded.")).toBeInTheDocument();
   });
 
-  it("treats an unloadable relation set as empty", async () => {
+  it("reports an unloadable relation set as an error, never as no links", async () => {
     mockApi.fail("get", "/relations", 500);
-    const { user } = renderWithProviders(<TraceabilityView />);
-    await user.click(await screen.findByRole("button", { name: "pick Billing" }));
-    expect(await screen.findByText("0 direct relationships")).toBeInTheDocument();
+    renderWithProviders(<TraceabilityView />);
+    expect(
+      await screen.findByText("Relations could not be loaded, so connections cannot be shown."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("0 direct relationships")).not.toBeInTheDocument();
   });
 });

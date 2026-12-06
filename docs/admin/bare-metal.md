@@ -8,7 +8,7 @@ The server does not have to be empty. The install fits around other websites, da
 
 ## What is in `deploy/bare-metal/`
 
-Everything this page uses is in [`deploy/bare-metal/`](https://github.com/alrehaili/turbo-ea/tree/main/deploy/bare-metal) in the repository:
+Everything this page uses is in [`deploy/bare-metal/`](https://github.com/<your-account>/turbo-ea/tree/main/deploy/bare-metal) in the repository:
 
 | File | What it does |
 |---|---|
@@ -49,7 +49,7 @@ Only nginx is reachable from the network. The backend listens on `127.0.0.1` and
 | `/etc/turbo-ea/turbo-ea.env` | Settings and secrets | root, readable by the `turboea` group |
 | `/var/www/turbo-ea/html`, `/var/www/turbo-ea/drawio` | The published app and editor | root, read-only for everyone else |
 
-**This is a production install, not the development setup.** The developer setup in [CONTRIBUTING](https://github.com/alrehaili/turbo-ea/blob/main/CONTRIBUTING.md) runs `uvicorn --reload` and the Vite dev server, which serve unbuilt source and are meant for one person editing code. Here, the frontend is built once into static files that nginx serves, and the backend runs as a service.
+**This is a production install, not the development setup.** The developer setup in [CONTRIBUTING](https://github.com/<your-account>/turbo-ea/blob/main/CONTRIBUTING.md) runs `uvicorn --reload` and the Vite dev server, which serve unbuilt source and are meant for one person editing code. Here, the frontend is built once into static files that nginx serves, and the backend runs as a service.
 
 ## Requirements
 
@@ -71,7 +71,7 @@ Install git, fetch the repository, and run the pre-install check. It reads the s
 
 ```bash
 sudo apt update && sudo apt install -y git
-sudo git clone https://github.com/alrehaili/turbo-ea.git /root/turbo-ea-check
+sudo git clone https://github.com/<your-account>/turbo-ea.git /root/turbo-ea-check
 sudo /root/turbo-ea-check/deploy/bare-metal/preflight.sh --port 443
 ```
 
@@ -131,7 +131,7 @@ sudo install -d -m 750 -o turboea -g turboea /opt/turbo-ea
 
 [ -d /opt/turbo-ea/src/.git ] ||
     sudo -u turboea env HOME=/opt/turbo-ea \
-        git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+        git clone https://github.com/<your-account>/turbo-ea.git /opt/turbo-ea/src
 ```
 
 Both commands are safe to repeat. `useradd` runs only when the account does not exist. The clone runs only when there is none yet.

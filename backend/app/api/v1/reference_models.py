@@ -43,6 +43,7 @@ from app.services.reference_models import (
     build_rm_workbook,
     compute_model_coverage,
     diff_snapshots,
+    domain_card_types,
     explicit_mappings_for_model,
     is_retiring,
     item_counts,
@@ -293,6 +294,7 @@ async def browse_overview(
         entry: dict = {
             "domain": domain,
             "card_type": card_type,
+            "card_types": list(domain_card_types(domain)),
             "code_field": code_field,
             "model": None,
         }
@@ -349,6 +351,7 @@ async def model_summary(
     return {
         "model": model_dict(model, item_count=len(items)),
         "card_type": card_type,
+        "card_types": list(domain_card_types(model.domain)),
         "code_field": code_field,
         "items": out_items,
         "totals": {
@@ -812,7 +815,7 @@ async def unmapped_inventory(
 
     rows = await db.execute(
         select(Card).where(
-            Card.type == card_type,
+            Card.type.in_(domain_card_types(model.domain)),
             Card.status != "ARCHIVED",
             *(await CardReadScope.load(db, user)).where(Card, mode="module"),
         )
@@ -871,7 +874,7 @@ async def coverage_gaps(
 
     # Card meta (name + lifecycle) for every card that could be mapped.
     explicit_ids = {m.card_id for m in mappings if m.mapping_status != "rejected"}
-    where = Card.type == card_type
+    where = Card.type.in_(domain_card_types(model.domain))
     if explicit_ids:
         where = or_(where, Card.id.in_(explicit_ids))
     rows = await db.execute(
