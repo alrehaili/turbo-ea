@@ -1,6 +1,6 @@
 # NORA/DGA EA Viewpoints vs Turbo EA
 
-**Review basis:** DGA *The EA Viewpoints Document*, Version 2.0 (December 2024), compared with the public `main` branch of `alrehaili/turbo-ea` as reviewed on 18 July 2026.
+**Review basis:** DGA *The EA Viewpoints Document*, Version 2.0 (December 2024), compared with the public `main` branch of this Turbo EA fork as reviewed on 18 July 2026.
 
 ## Executive assessment
 
@@ -188,6 +188,6 @@ This fits Turbo EA’s data-driven metamodel and saved-report architecture and k
 ## Sources
 
 - Digital Government Authority, *The EA Viewpoints Document*, Version 2.0, December 2024.
-- https://github.com/alrehaili/turbo-ea
-- https://github.com/alrehaili/turbo-ea/blob/main/ViewPlan.md
-- https://github.com/alrehaili/turbo-ea/blob/main/NORA.md
+- https://github.com/<your-account>/turbo-ea
+- https://github.com/<your-account>/turbo-ea/blob/main/ViewPlan.md
+- https://github.com/<your-account>/turbo-ea/blob/main/NORA.md

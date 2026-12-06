@@ -93,6 +93,11 @@ class DueDateBody(BaseModel):
     reason: str | None = Field(default=None, max_length=2000)
 
 
+class DispositionBody(BaseModel):
+    disposition: str = Field(pattern="^(required|not_required)$")
+    reason: str | None = Field(default=None, max_length=2000)
+
+
 def _raise(err: LifecycleError) -> None:
     raise HTTPException(err.status, {"code": err.code, "message": str(err)}) from err
 
@@ -202,6 +207,13 @@ async def _payload(db: AsyncSession, user: User, ctx: impl_service.DecisionConte
             "approved": impl_service.is_approved(kind, decision),
         },
         "state": impl_service.derive_state(impl, actions),
+        # Part 06: whether the decision needs implementing; None = approved
+        # before dispositions existed, "not yet assessed".
+        "disposition": {
+            "value": impl_service.disposition_of(impl),
+            "reason": impl.disposition_reason if impl and may_read_text else None,
+            "recorded_at": _iso(impl.disposition_at) if impl else None,
+        },
         "overdue": impl_service.is_overdue(impl, today),
         "implementation": {
             "status": impl.status if impl else "open",
@@ -445,6 +457,76 @@ def _register(kind: str) -> None:
         await db.commit()
         return await _payload(db, user, await impl_service.context(db, kind, decision))
 
+    @router.put(base + "/implementation/disposition", name=f"{kind}_implementation_disposition")
+    async def set_disposition(
+        decision_id: uuid.UUID,
+        body: DispositionBody,
+        db: AsyncSession = Depends(get_db),
+        user: User = Depends(get_current_user),
+    ):
+        """Record whether the approved decision needs implementing (Part 06)."""
+        decision = await _load(db, user, kind, decision_id)
+        await _require_manager(db, user, kind)
+        try:
+            await impl_service.set_disposition(
+                db, kind, decision, body.disposition, body.reason, user.id
+            )
+        except LifecycleError as err:
+            _raise(err)
+        await _publish(db, kind, decision.id, "disposition_set", user)
+        await db.commit()
+        return await _payload(db, user, await impl_service.context(db, kind, decision))
+
 
 _register(DECISION_ADR)
 _register(DECISION_ARB)
+
+
+@router.get("/decisions/implementation-queue", name="decision_implementation_queue")
+async def implementation_queue(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Approved decisions still waiting for an implementation plan (Part 06).
+
+    Lists each kind the reader may view (``adr.view`` / ``arb.view``); 403 when
+    neither. A decision recorded as needing no implementation is not listed;
+    one approved before dispositions existed is, as ``not_assessed``."""
+    kinds = {
+        kind
+        for kind in (DECISION_ADR, DECISION_ARB)
+        if await PermissionService.check_permission(db, user, impl_service.VIEW_PERMISSION[kind])
+    }
+    if not kinds:
+        raise HTTPException(403, "Not allowed to view decisions")
+    scope = await CardReadScope.load(db, user)
+
+    async def readable(card_ids: set[uuid.UUID]) -> set[uuid.UUID]:
+        return set(await scope.readable_card_ids(db, card_ids, mode="module"))
+
+    entries = await impl_service.implementation_queue(db, kinds, readable)
+    today = date.today()
+    items = []
+    for e in entries:
+        d = e.decision
+        if e.kind == DECISION_ADR:
+            approved_at = d.signed_at or d.recorded_at
+            reference = d.reference_number
+        else:
+            approved_at = d.decided_at
+            reference = None
+        items.append(
+            {
+                "kind": e.kind,
+                "id": str(d.id),
+                "title": d.title,
+                "reference": reference,
+                "approved_at": _iso(approved_at),
+                "disposition": e.disposition or "not_assessed",
+                "due_date": e.impl.due_date.isoformat() if e.impl and e.impl.due_date else None,
+                "overdue": impl_service.is_overdue(e.impl, today),
+                "link": impl_service.decision_link(e.kind, d.id),
+            }
+        )
+    items.sort(key=lambda i: (i["approved_at"] or "", i["title"].lower()))
+    return {"items": items, "kinds": sorted(kinds)}

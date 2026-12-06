@@ -33,6 +33,9 @@ export default function LayeredDependencySection({ cardId }: Props) {
   const [expanded, setExpanded] = useState(true);
   const [nodes, setNodes] = useState<GNode[]>([]);
   const [edges, setEdges] = useState<GEdge[]>([]);
+  // Readable cards of hidden card types next to each card, which the graph
+  // leaves out (GET /reports/dependencies `scope`, services/graph_scope.py).
+  const [hiddenByCard, setHiddenByCard] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const fetchedRef = useRef(false);
@@ -63,6 +66,7 @@ export default function LayeredDependencySection({ cardId }: Props) {
     fetchedRef.current = false;
     setNodes([]);
     setEdges([]);
+    setHiddenByCard({});
   }, [cardId]);
 
   // Lazy-load data on first expand
@@ -72,9 +76,14 @@ export default function LayeredDependencySection({ cardId }: Props) {
     setLoading(true);
     setError("");
     api
-      .get<{ nodes: GNode[]; edges: GEdge[] }>("/reports/dependencies")
+      .get<{
+        nodes: GNode[];
+        edges: GEdge[];
+        scope?: { hidden_type_neighbours_by_card?: Record<string, number> };
+      }>("/reports/dependencies")
       .then((r) => {
         setNodes(r.nodes);
+        setHiddenByCard(r.scope?.hidden_type_neighbours_by_card ?? {});
         // The card page shows the landscape today, like its Relations
         // section's counts: a relation planned for later, or one that has
         // ended, is not a dependency now.
@@ -278,6 +287,16 @@ export default function LayeredDependencySection({ cardId }: Props) {
         {error && (
           <Typography color="text.disabled" sx={{ py: 3, textAlign: "center" }}>
             {error}
+          </Typography>
+        )}
+        {!loading && !error && (hiddenByCard[center] ?? 0) > 0 && (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ px: 2, pt: 1.5 }}
+            data-testid="ldv-hidden-types"
+          >
+            {t("dependencies.hiddenTypes", { count: hiddenByCard[center] })}
           </Typography>
         )}
         {!loading && !error && !hasData && (

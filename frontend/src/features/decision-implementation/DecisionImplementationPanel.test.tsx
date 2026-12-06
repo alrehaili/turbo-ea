@@ -210,3 +210,66 @@ describe("DecisionImplementationPanel", () => {
     );
   });
 });
+
+describe("DecisionImplementationPanel disposition (Part 06)", () => {
+  const noPlan = (disposition: DecisionImplementationState["disposition"]) =>
+    state({
+      state: disposition?.value === "not_required" ? "not_required" : "no_plan",
+      actions: [],
+      disposition,
+      implementation: { ...state().implementation, due_date: null, original_due_date: null, revised: false },
+    });
+
+  it("reads a decision approved before dispositions existed as not yet assessed", async () => {
+    serve(noPlan({ value: null, reason: null, recorded_at: null }));
+    render(<DecisionImplementationPanel kind="arb" decisionId="d1" linkedCardIds={[]} />);
+    const row = await screen.findByTestId("implementation-disposition");
+    expect(row).toHaveTextContent("Implementation needed:");
+    expect(row).toHaveTextContent("Not yet assessed");
+    expect(within(row).getByRole("button", { name: "Needs implementing" })).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "No implementation needed" })).toBeInTheDocument();
+  });
+
+  it("records 'no implementation needed' with the reason typed", async () => {
+    serve(noPlan({ value: "required", reason: null, recorded_at: null }));
+    render(<DecisionImplementationPanel kind="arb" decisionId="d1" linkedCardIds={[]} />);
+    const row = await screen.findByTestId("implementation-disposition");
+    expect(row).toHaveTextContent("Yes");
+    fireEvent.click(within(row).getByRole("button", { name: "No implementation needed" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Informational decision only." },
+    });
+    fireEvent.click(within(dialog).getAllByRole("button").at(-1)!);
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("/arb/d1/implementation/disposition", {
+        disposition: "not_required",
+        reason: "Informational decision only.",
+      }),
+    );
+  });
+
+  it("shows the reason and offers to switch back when none is needed", async () => {
+    serve(
+      noPlan({ value: "not_required", reason: "Policy clarification only.", recorded_at: null }),
+    );
+    render(<DecisionImplementationPanel kind="arb" decisionId="d1" linkedCardIds={[]} />);
+    const row = await screen.findByTestId("implementation-disposition");
+    expect(row).toHaveTextContent("No");
+    expect(row).toHaveTextContent("Policy clarification only.");
+    expect(screen.getByText("No implementation needed")).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Needs implementing" }));
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("/arb/d1/implementation/disposition", {
+        disposition: "required",
+      }),
+    );
+  });
+
+  it("offers no disposition change once actions exist", async () => {
+    serve(state({ disposition: { value: "required", reason: null, recorded_at: null } }));
+    render(<DecisionImplementationPanel kind="adr" decisionId="d1" linkedCardIds={[]} />);
+    const row = await screen.findByTestId("implementation-disposition");
+    expect(within(row).queryByRole("button")).not.toBeInTheDocument();
+  });
+});

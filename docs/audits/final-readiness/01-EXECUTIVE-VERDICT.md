@@ -1,6 +1,6 @@
 # Final readiness evaluation — executive verdict
 
-Evaluation date: 28 October 2026. Repository: `alrehaili/turbo-ea`. Reviewed checkout: `3287b83fdbf56b419edce0256f35d0fb5bc03d02`, VERSION `2.43.0`. Independent source review and focused local tests; **not a production certification or a completed penetration test**. No application changes, schema changes, dependency installations, deployments or upstream merges were performed.
+Evaluation date: 28 October 2026. Repository: this Turbo EA fork. Reviewed checkout: `3287b83fdbf56b419edce0256f35d0fb5bc03d02`, VERSION `2.43.0`. Independent source review and focused local tests; **not a production certification or a completed penetration test**. No application changes, schema changes, dependency installations, deployments or upstream merges were performed.
 
 | Use | Decision | Boundary |
 | --- | --- | --- |

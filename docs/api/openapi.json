@@ -2700,7 +2700,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2715,7 +2714,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2734,7 +2732,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2777,7 +2774,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2792,7 +2788,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2807,7 +2802,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2824,7 +2818,6 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
-                "format": "binary",
                 "type": "string"
               },
               {
@@ -2852,7 +2845,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2867,7 +2859,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2893,7 +2884,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2908,7 +2898,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2923,7 +2912,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2954,7 +2942,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -8577,6 +8564,32 @@
           }
         },
         "title": "DimensionUpdate",
+        "type": "object"
+      },
+      "DispositionBody": {
+        "properties": {
+          "disposition": {
+            "pattern": "^(required|not_required)$",
+            "title": "Disposition",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "disposition"
+        ],
+        "title": "DispositionBody",
         "type": "object"
       },
       "DocumentCreate": {
@@ -19001,6 +19014,18 @@
             ],
             "title": "Delay Reason"
           },
+          "implementation_disposition": {
+            "anyOf": [
+              {
+                "pattern": "^(required|not_required)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Disposition"
+          },
           "implementation_due_date": {
             "anyOf": [
               {
@@ -19012,6 +19037,18 @@
               }
             ],
             "title": "Implementation Due Date"
+          },
+          "implementation_rationale": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Rationale"
           },
           "status": {
             "anyOf": [
@@ -25056,6 +25093,18 @@
             ],
             "title": "Notes"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "status": {
             "anyOf": [
               {
@@ -30797,6 +30846,58 @@
         ]
       }
     },
+    "/api/v1/adr/{decision_id}/implementation/disposition": {
+      "put": {
+        "description": "Record whether the approved decision needs implementing (Part 06).",
+        "operationId": "adr_implementation_disposition_api_v1_adr__decision_id__implementation_disposition_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Adr Implementation Disposition",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
     "/api/v1/adr/{decision_id}/implementation/due-date": {
       "put": {
         "operationId": "adr_implementation_due_date_api_v1_adr__decision_id__implementation_due_date_put",
@@ -31489,6 +31590,58 @@
           }
         },
         "summary": "Arb Implementation",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb/{decision_id}/implementation/disposition": {
+      "put": {
+        "description": "Record whether the approved decision needs implementing (Part 06).",
+        "operationId": "arb_implementation_disposition_api_v1_arb__decision_id__implementation_disposition_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Implementation Disposition",
         "tags": [
           "decision-actions"
         ]
@@ -40799,6 +40952,26 @@
         ]
       }
     },
+    "/api/v1/decisions/implementation-queue": {
+      "get": {
+        "description": "Approved decisions still waiting for an implementation plan (Part 06).\n\nLists each kind the reader may view (``adr.view`` / ``arb.view``); 403 when\nneither. A decision recorded as needing no implementation is not listed;\none approved before dispositions existed is, as ``not_assessed``.",
+        "operationId": "decision_implementation_queue_api_v1_decisions_implementation_queue_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Decision Implementation Queue",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
     "/api/v1/diagram-groups": {
       "get": {
         "operationId": "list_groups_api_v1_diagram_groups_get",
@@ -44232,6 +44405,48 @@
           }
         },
         "summary": "Update Assessment",
+        "tags": [
+          "maturity"
+        ]
+      }
+    },
+    "/api/v1/maturity/assessments/{assessment_id}/history": {
+      "get": {
+        "description": "Status history: submissions, approvals, returns and re-opens with reasons.",
+        "operationId": "assessment_history_api_v1_maturity_assessments__assessment_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assessment History",
         "tags": [
           "maturity"
         ]
@@ -53496,7 +53711,8 @@
             }
           },
           {
-            "description": "Optional plateau ID for temporal filtering",
+            "deprecated": true,
+            "description": "Accepted for compatibility and validated, but it does not filter the result: every card keeps its full lifecycle and the client places it on a date (time travel). Use a plateau's target date for that.",
             "in": "query",
             "name": "plateau_id",
             "required": false,
@@ -53509,7 +53725,8 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional plateau ID for temporal filtering",
+              "deprecated": true,
+              "description": "Accepted for compatibility and validated, but it does not filter the result: every card keeps its full lifecycle and the client places it on a date (time travel). Use a plateau's target date for that.",
               "title": "Plateau Id"
             }
           },
@@ -53921,7 +54138,7 @@
     },
     "/api/v1/reports/dependencies": {
       "get": {
-        "description": "Dependency / interface map: nodes + edges, plateau and segment-filtered.\n\nEvery relation is returned by default, each edge carrying its own\n``lifecycle`` when it has dates (absent means always in effect), so the\nreport can decide what a relation does at the date it travels to. With\n``in_effect_only`` the graph is the landscape today \u00e2\u20ac\u201d what an impact\nanalysis asks about \u00e2\u20ac\u201d and the BFS never walks a planned or ended relation.",
+        "description": "Dependency / interface map: nodes + edges, plateau and segment-filtered.\n\nEvery relation is returned by default, each edge carrying its own\n``lifecycle`` when it has dates (absent means always in effect), so the\nreport can decide what a relation does at the date it travels to. With\n``in_effect_only`` the graph is the landscape today \u00e2\u20ac\u201d what an impact\nanalysis asks about \u00e2\u20ac\u201d and the BFS never walks a planned or ended relation.\n\nCards of hidden card types are left out unless ``include_hidden_types``\n(``services/graph_scope.py``); ``scope.hidden_type_neighbour_count`` says how\nmany readable ones were directly related to a returned card, so they never\nvanish silently.",
         "operationId": "dependencies_api_v1_reports_dependencies_get",
         "parameters": [
           {
@@ -53969,7 +54186,8 @@
             }
           },
           {
-            "description": "Optional plateau ID for temporal filtering",
+            "deprecated": true,
+            "description": "Accepted for compatibility and validated, but it does not filter the result: every card keeps its full lifecycle and the client places it on a date (time travel). Use a plateau's target date for that.",
             "in": "query",
             "name": "plateau_id",
             "required": false,
@@ -53982,7 +54200,8 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional plateau ID for temporal filtering",
+              "deprecated": true,
+              "description": "Accepted for compatibility and validated, but it does not filter the result: every card keeps its full lifecycle and the client places it on a date (time travel). Use a plateau's target date for that.",
               "title": "Plateau Id"
             }
           },
@@ -54013,6 +54232,18 @@
               "default": false,
               "description": "Drop relations not in effect today by their own lifecycle dates. Off by default: the Dependencies report travels in time and filters each edge at the travelled date from its `lifecycle`.",
               "title": "In Effect Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Also return cards of card types hidden in the metamodel (for example legacy generic types under the exact NORA profile). Off by default, like every other relation reader; the response's `scope` counts the hidden-type cards left out.",
+            "in": "query",
+            "name": "include_hidden_types",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also return cards of card types hidden in the metamodel (for example legacy generic types under the exact NORA profile). Off by default, like every other relation reader; the response's `scope` counts the hidden-type cards left out.",
+              "title": "Include Hidden Types",
               "type": "boolean"
             }
           }
@@ -54424,7 +54655,7 @@
     },
     "/api/v1/reports/impact": {
       "get": {
-        "description": "Change Impact Workbench: blast radius of a change to ``card_id``.\n\nReturns the affected cards grouped by EA layer (with hop distance, shortest\nname-path, and criticality), plus the risks and initiatives that hang off the\naffected set. Shares the traversal engine with the Resilience view and\nScenario Planning (``app.services.impact_service``).",
+        "description": "Change Impact Workbench: cards connected to ``card_id`` within ``depth`` hops.\n\nReturns the affected cards grouped by EA layer (with hop distance, shortest\nname-path, and criticality), plus the risks and initiatives that hang off the\naffected set. Shares the traversal engine with the Resilience view and\nScenario Planning (``app.services.impact_service``).",
         "operationId": "change_impact_api_v1_reports_impact_get",
         "parameters": [
           {
@@ -54459,6 +54690,25 @@
               "minimum": 1,
               "title": "Depth",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Analysis date: only relations in effect on it are walked (default today, UTC)",
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Analysis date: only relations in effect on it are walked (default today, UTC)",
+              "title": "As Of"
             }
           }
         ],
@@ -54530,7 +54780,7 @@
     },
     "/api/v1/reports/landscape": {
       "get": {
-        "description": "Landscape report: cards grouped by a related type.\n\nOptionally filtered as-of a plateau date or segment scope.",
+        "description": "Landscape report: cards grouped by a related type.\n\nOptionally narrowed to a segment's scope.",
         "operationId": "landscape_api_v1_reports_landscape_get",
         "parameters": [
           {
@@ -54554,7 +54804,8 @@
             }
           },
           {
-            "description": "Optional plateau ID for temporal filtering",
+            "deprecated": true,
+            "description": "Accepted for compatibility and validated, but it does not filter the result: every card keeps its full lifecycle and the client places it on a date (time travel). Use a plateau's target date for that.",
             "in": "query",
             "name": "plateau_id",
             "required": false,
@@ -54567,7 +54818,8 @@
                   "type": "null"
                 }
               ],
-              "description": "Optional plateau ID for temporal filtering",
+              "deprecated": true,
+              "description": "Accepted for compatibility and validated, but it does not filter the result: every card keeps its full lifecycle and the client places it on a date (time travel). Use a plateau's target date for that.",
               "title": "Plateau Id"
             }
           },
@@ -66681,6 +66933,30 @@
           }
         },
         "summary": "List Viewpoints",
+        "tags": [
+          "viewpoints"
+        ]
+      }
+    },
+    "/api/v1/viewpoints/coverage": {
+      "get": {
+        "description": "Data coverage per viewpoint: readable ACTIVE cards per building block.\n\nSeparate from ``status`` (renderer availability) on purpose \u2014 see\n``services/viewpoint_coverage.py`` for the denominator and exclusions.",
+        "operationId": "get_viewpoint_coverage_api_v1_viewpoints_coverage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Viewpoint Coverage Api V1 Viewpoints Coverage Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Viewpoint Coverage",
         "tags": [
           "viewpoints"
         ]

@@ -61,6 +61,90 @@ class TestRoadmapData:
         # The unlinked application falls into ungrouped.
         assert [i["name"] for i in body["ungrouped"]] == ["CRM"]
 
+    async def test_a_card_in_several_lanes_is_listed_in_each(self, client, db, roadmap_env):
+        # Fix plan Part 07: the card used to land in the first lane by name only.
+        admin = roadmap_env["admin"]
+        finance = await create_card(db, card_type="BusinessCapability", name="Finance")
+        sales = await create_card(db, card_type="BusinessCapability", name="Sales")
+        erp = await create_card(
+            db, card_type="Application", name="ERP", lifecycle={"active": "2026-01-01"}
+        )
+        crm = await create_card(
+            db, card_type="Application", name="CRM", lifecycle={"active": "2026-02-01"}
+        )
+        await create_relation_type(
+            db,
+            key="app_to_cap",
+            source_type_key="Application",
+            target_type_key="BusinessCapability",
+        )
+        await create_relation_type(
+            db,
+            key="cap_to_app",
+            source_type_key="BusinessCapability",
+            target_type_key="Application",
+        )
+        await create_relation(db, type_key="app_to_cap", source_id=erp.id, target_id=finance.id)
+        await create_relation(db, type_key="app_to_cap", source_id=erp.id, target_id=sales.id)
+        # A second relation type to the same lane lists the card there once.
+        await create_relation(db, type_key="cap_to_app", source_id=finance.id, target_id=erp.id)
+        await create_relation(db, type_key="app_to_cap", source_id=crm.id, target_id=sales.id)
+        await db.flush()
+
+        body = (
+            await client.get(
+                "/api/v1/roadmaps/data?type=Application&group_by=BusinessCapability",
+                headers=auth_headers(admin),
+            )
+        ).json()
+        lanes = {lane["name"]: [i["name"] for i in lane["items"]] for lane in body["lanes"]}
+        assert lanes == {"Finance": ["ERP"], "Sales": ["CRM", "ERP"]}
+        erp_rows = [i for lane in body["lanes"] for i in lane["items"] if i["name"] == "ERP"]
+        assert all(r["lane_ids"] == [str(finance.id), str(sales.id)] for r in erp_rows)
+        crm_row = next(i for i in body["lanes"][1]["items"] if i["name"] == "CRM")
+        assert crm_row["lane_ids"] == [str(sales.id)]
+        # Totals stay explainable: three rows, two cards, one in several lanes.
+        assert body["card_count"] == 2
+        assert body["multi_lane_count"] == 1
+        assert body["relations"] == "in_effect_today"
+
+    async def test_only_relations_in_effect_today_group_a_card(self, client, db, roadmap_env):
+        admin = roadmap_env["admin"]
+        old = await create_card(db, card_type="BusinessCapability", name="Old lane")
+        nxt = await create_card(db, card_type="BusinessCapability", name="Next lane")
+        app = await create_card(
+            db, card_type="Application", name="ERP", lifecycle={"active": "2026-01-01"}
+        )
+        await create_relation_type(
+            db,
+            key="app_to_cap",
+            source_type_key="Application",
+            target_type_key="BusinessCapability",
+        )
+        await create_relation(
+            db,
+            type_key="app_to_cap",
+            source_id=app.id,
+            target_id=old.id,
+            lifecycle={"active": "2020-01-01", "endOfLife": "2021-01-01"},
+        )
+        await create_relation(
+            db,
+            type_key="app_to_cap",
+            source_id=app.id,
+            target_id=nxt.id,
+            lifecycle={"active": "2999-01-01"},
+        )
+        await db.flush()
+        body = (
+            await client.get(
+                "/api/v1/roadmaps/data?type=Application&group_by=BusinessCapability",
+                headers=auth_headers(admin),
+            )
+        ).json()
+        assert body["lanes"] == []
+        assert [i["name"] for i in body["ungrouped"]] == ["ERP"]
+
     async def test_excludes_cards_without_lifecycle(self, client, db, roadmap_env):
         admin = roadmap_env["admin"]
         await create_card(db, card_type="Application", name="NoDates", lifecycle={})

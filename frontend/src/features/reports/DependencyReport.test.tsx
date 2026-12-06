@@ -1224,3 +1224,60 @@ describe("DependencyReport time travel — a relation's own dates", () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Plateaus (fix plan Part 07): a plateau is a named date for time travel
+// ---------------------------------------------------------------------------
+
+describe("DependencyReport plateaus", () => {
+  const PLATEAUS = [
+    { id: "p1", name: "Target", description: null, target_date: "2028-06-01" },
+    { id: "p2", name: "Undated", description: null, target_date: null },
+  ];
+
+  function withPlateaus(timelineDate: number, isTimeTraveling: boolean) {
+    vi.mocked(api.get).mockImplementation(async (path: string) =>
+      path === "/nora-plateaus" ? PLATEAUS : GRAPH,
+    );
+    const timeline = {
+      timelineDate,
+      setTimelineDate: vi.fn(),
+      todayMs: TODAY,
+      isTimeTraveling,
+      persistValue: isTimeTraveling ? timelineDate : undefined,
+      printParam: null,
+      restore: vi.fn(),
+      reset: vi.fn(),
+    };
+    vi.mocked(useTimeline).mockReturnValue(
+      timeline as unknown as ReturnType<typeof useTimeline>,
+    );
+    return timeline;
+  }
+
+  it("moves the report's date to the plateau's target date and never sends plateau_id", async () => {
+    const timeline = withPlateaus(TODAY, false);
+    renderReport();
+    const chip = await screen.findByRole("button", { name: /^Target/ });
+    expect(screen.getByRole("button", { name: "Current" })).toHaveClass("MuiChip-filled");
+    await userEvent.click(chip);
+    expect(timeline.setTimelineDate).toHaveBeenCalledWith(Date.parse("2028-06-01"));
+    // An undated plateau has no date to travel to.
+    expect(screen.queryByRole("button", { name: "Undated" })).not.toBeInTheDocument();
+    expect(screen.getByText("Undated").closest(".MuiChip-root")).toHaveClass("Mui-disabled");
+    const paths = vi.mocked(api.get).mock.calls.map(([p]) => String(p));
+    expect(paths.some((p) => p.startsWith("/reports/dependencies"))).toBe(true);
+    expect(paths.some((p) => p.includes("plateau_id"))).toBe(false);
+  });
+
+  it("marks the plateau the date stands on, and Current returns to today", async () => {
+    const timeline = withPlateaus(Date.parse("2028-06-01"), true);
+    renderReport();
+    const chip = await screen.findByRole("button", { name: /^Target/ });
+    expect(chip).toHaveClass("MuiChip-filled");
+    const current = screen.getByRole("button", { name: "Current" });
+    expect(current).toHaveClass("MuiChip-outlined");
+    await userEvent.click(current);
+    expect(timeline.reset).toHaveBeenCalled();
+  });
+});

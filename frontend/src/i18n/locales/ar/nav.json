@@ -347,5 +347,14 @@
   "reports.targetLandscape": "مشهد الهندسة المعمارية المستهدفة",
   "reports.datacenterDistribution": "توزيع مراكز البيانات",
   "reports.networkTopology": "طوبولوجيا الشبكة",
-  "reports.securityDeployment": "نشر الأمن"
+  "reports.securityDeployment": "نشر الأمن",
+  "noraProgram.landscape.phase.not_started": "لم تبدأ",
+  "noraProgram.landscape.sliceFailed": "تعذّر تحميل الشريحة الزمنية.",
+  "noraProgram.landscape.projectedNote": "إسقاط من تواريخ دورة الحياة التي تحملها البطاقات اليوم، وليس لقطة مسجّلة. تُحسب البطاقة التي تقع كل تواريخها بعد تاريخ المرحلة ضمن «لم تبدأ»، والبطاقة التي لا تواريخ لها ضمن «غير معروف».",
+  "noraProgram.landscape.inconsistentDates_zero": "لا توجد بطاقات بتواريخ دورة حياة غير مرتبة.",
+  "noraProgram.landscape.inconsistentDates_one": "بطاقة واحدة ({{count}}) تواريخ دورة حياتها غير مرتبة؛ وتوضع حسب أكثر مراحلها تقدمًا مما بدأ.",
+  "noraProgram.landscape.inconsistentDates_two": "بطاقتان ({{count}}) تواريخ دورة حياتهما غير مرتبة؛ وتوضع كل منهما حسب أكثر مراحلها تقدمًا مما بدأ.",
+  "noraProgram.landscape.inconsistentDates_few": "{{count}} بطاقات تواريخ دورة حياتها غير مرتبة؛ وتوضع كل منها حسب أكثر مراحلها تقدمًا مما بدأ.",
+  "noraProgram.landscape.inconsistentDates_many": "{{count}} بطاقة تواريخ دورة حياتها غير مرتبة؛ وتوضع كل منها حسب أكثر مراحلها تقدمًا مما بدأ.",
+  "noraProgram.landscape.inconsistentDates_other": "{{count}} بطاقة تواريخ دورة حياتها غير مرتبة؛ وتوضع كل منها حسب أكثر مراحلها تقدمًا مما بدأ."
 }

@@ -4,7 +4,7 @@
 
 اختر هذا المسار عندما لا يُسمح بالحاويات على الخادم أو لا يُرغب بها. وحيثما يتوفر Docker، فإن [Docker Compose](../getting-started/setup.md) أسرع في التثبيت والترقية، لأن الصور تصل مبنيةً ومفحوصةً مسبقًا.
 
-ملفات الإعداد الثلاثة التي تستخدمها هذه الصفحة موجودة في [`deploy/bare-metal/`](https://github.com/alrehaili/turbo-ea/tree/main/deploy/bare-metal) ضمن المستودع، وهي جاهزة للنسخ:
+ملفات الإعداد الثلاثة التي تستخدمها هذه الصفحة موجودة في [`deploy/bare-metal/`](https://github.com/<your-account>/turbo-ea/tree/main/deploy/bare-metal) ضمن المستودع، وهي جاهزة للنسخ:
 
 | الملف | يُثبَّت باسم | الغرض |
 |---|---|---|
@@ -26,7 +26,7 @@ flowchart LR
 
 nginx وحده يمكن الوصول إليه من الشبكة. يستمع الخادم الخلفي على `127.0.0.1`، ويستمع PostgreSQL على `localhost`.
 
-**هذا تثبيت إنتاجي، وليس إعداد التطوير.** إعداد التطوير في [CONTRIBUTING](https://github.com/alrehaili/turbo-ea/blob/main/CONTRIBUTING.md) يشغّل `uvicorn --reload` وخادم التطوير Vite (`npm run dev`)، وهما يقدّمان الشيفرة المصدرية غير المبنية ومخصصان لشخص واحد يحرّر الشيفرة. أما هنا فتُبنى الواجهة الأمامية مرة واحدة إلى ملفات ثابتة يقدّمها nginx، ويعمل الخادم الخلفي كخدمة دون `--reload`، ويضيف nginx بروتوكول HTTPS ورؤوس الأمان ومحرر المخططات.
+**هذا تثبيت إنتاجي، وليس إعداد التطوير.** إعداد التطوير في [CONTRIBUTING](https://github.com/<your-account>/turbo-ea/blob/main/CONTRIBUTING.md) يشغّل `uvicorn --reload` وخادم التطوير Vite (`npm run dev`)، وهما يقدّمان الشيفرة المصدرية غير المبنية ومخصصان لشخص واحد يحرّر الشيفرة. أما هنا فتُبنى الواجهة الأمامية مرة واحدة إلى ملفات ثابتة يقدّمها nginx، ويعمل الخادم الخلفي كخدمة دون `--reload`، ويضيف nginx بروتوكول HTTPS ورؤوس الأمان ومحرر المخططات.
 
 ## المتطلبات
 
@@ -76,7 +76,7 @@ else
 fi
 sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
 
-sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+sudo -u turboea -H git clone https://github.com/<your-account>/turbo-ea.git /opt/turbo-ea/src
 ```
 
 تعمل هذه الأوامر أيضًا إذا كان الحساب `turboea` موجودًا من قبل، من محاولة سابقة مثلًا: فهي تنقل مجلده الرئيسي إلى `/opt/turbo-ea`، ويجعل `install -d` ذلك المجلد مملوكًا لـ `turboea` حتى لو أنشأه root أولًا. كل أمر في هذه الصفحة يعمل باسم `turboea` يستخدم `-H`، كي تحفظ git وpip وnpm ذاكرتها المؤقتة في ذلك المجلد الرئيسي.

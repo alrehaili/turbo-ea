@@ -53,6 +53,7 @@ from app.services.nora_dga_fields import (
     NORA_DGA_TYPE_FIELDS,
     relabel_subtypes,
 )
+from app.services.type_groups import NORA_TECH_COMPONENT_TYPE_KEYS, SECURITY_TYPE_KEYS
 
 # v2 (WP6.2): field alignment to the Dec-2024 EA Content Meta Model + the six
 # official حصر البيانات data-collection templates (see noraPlan.md Phase 6).
@@ -110,7 +111,9 @@ from app.services.nora_dga_fields import (
 # subtype, and seven relation types (vision / mission / objective contributes
 # to its own kind, unit interacts with unit, unit executes project, template
 # is input or output of activity, security hardware linked through circuit).
-NORA_PROFILE_VERSION = 21
+# v22: the reference-model code fields (`trmCode`, `srmCode`) on the native
+# technology and security building blocks (fix plan Part 05).
+NORA_PROFILE_VERSION = 22
 
 # [FORK] NORA exact-fidelity metamodel (noraPlanMeta.md Phase 3). When the NORA
 # profile is active the inventory / create-card picker shows ONLY the exact NORA
@@ -3835,6 +3838,32 @@ NORA_V8_TYPE_FIELDS: dict[str, list[dict]] = {
 # Merge the v8 additions into the canonical field map.
 for _type_key, _v8_fields in NORA_V8_TYPE_FIELDS.items():
     NORA_TYPE_FIELDS.setdefault(_type_key, []).extend(_v8_fields)
+
+
+# ---------------------------------------------------------------------------
+# v22 (fix plan Part 05): the NORA-native technology and security building
+# blocks get the same reference-model code field as the generic type they
+# replace — `trmCode` on Server, PhysicalHost, NetworkDevice, … and `srmCode`
+# on SecurityHardware / SecuritySoftware / SecurityService. Under the exact
+# NORA metamodel ITComponent is hidden, so without these the technology and
+# security reference models had nowhere to land a native card's code and their
+# coverage could only ever count legacy cards. Same definition as the
+# original field (label, weight 0, translations); added only where the key is
+# absent, like every profile field, so an admin's own field is kept.
+# ---------------------------------------------------------------------------
+
+
+def _code_field(type_key: str, key: str) -> dict:
+    return deepcopy(next(f for f in NORA_TYPE_FIELDS[type_key] if f["key"] == key))
+
+
+NORA_V22_TYPE_FIELDS: dict[str, list[dict]] = {
+    **{k: [_code_field("ITComponent", "trmCode")] for k in NORA_TECH_COMPONENT_TYPE_KEYS},
+    **{k: [_code_field("SecurityControl", "srmCode")] for k in SECURITY_TYPE_KEYS},
+}
+
+for _type_key, _v22_fields in NORA_V22_TYPE_FIELDS.items():
+    NORA_TYPE_FIELDS.setdefault(_type_key, []).extend(_v22_fields)
 
 
 # Subtypes appended by the profile apply (pass 4d). Idempotent by key.
@@ -8766,7 +8795,11 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
             )
             summary.setdefault("stakeholder_roles_created", []).append(f"{type_key}.{sr['key']}")
 
-    # ── Pass 3: relation types — respect one-relation-type-per-pair ────────
+    # ── Pass 3: relation types — skip a pair an admin already modelled ─────
+    # The platform allows several relation types per pair (2.114.0); skipping
+    # is this catalogue's choice so a NORA connection never gets a second verb
+    # beside one an admin already defined. Changing it would add relation types
+    # to existing installs on the next profile upgrade.
     rel_result = await db.execute(select(RelationType))
     all_rels = rel_result.scalars().all()
     existing_rel_keys = {r.key for r in all_rels}
@@ -8777,8 +8810,8 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
         if rel_def["key"] in existing_rel_keys:
             continue
         if pair in occupied_pairs:
-            # An admin already modelled this pair — never create a second
-            # relation type for it (inventory/report invariants depend on this).
+            # An admin already modelled this pair — keep their relation type
+            # as the one NORA connection (see the pass comment above).
             summary["relation_types_skipped"].append(rel_def["key"])
             continue
         db.add(

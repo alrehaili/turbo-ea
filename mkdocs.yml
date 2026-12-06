@@ -692,6 +692,8 @@ plugins:
             Diagrams: المخططات
             EA Delivery: تسليم هندسة المؤسسة
             Benefits Register: سجل المنافع
+            EA Maturity: نضج البنية المؤسسية
+            Reference Models: النماذج المرجعية
             GRC: GRC
             Risk Register: سجل المخاطر
             Tasks & Surveys: المهام والاستبيانات
@@ -791,6 +793,8 @@ nav:
           - BPM: guide/bpm.md
           - EA Delivery: guide/delivery.md
           - Benefits Register: guide/benefits.md
+          - EA Maturity: guide/maturity.md
+          - Reference Models: guide/reference-models.md
           - GRC:
               - Overview: guide/grc.md
               - Risk Register: guide/risks.md

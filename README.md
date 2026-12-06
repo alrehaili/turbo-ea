@@ -1,10 +1,6 @@
 # Turbo EA
 
 
-[![CI](https://github.com/alrehaili/turbo-ea/actions/workflows/ci.yml/badge.svg)](https://github.com/alrehaili/turbo-ea/actions/workflows/ci.yml)
-[![Backend coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/alrehaili/turbo-ea/coverage/backend.json)](https://github.com/alrehaili/turbo-ea/actions/workflows/ci.yml?query=branch%3Amain)
-[![Frontend coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/alrehaili/turbo-ea/coverage/frontend.json)](https://github.com/alrehaili/turbo-ea/actions/workflows/ci.yml?query=branch%3Amain)
-[![MCP server coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/alrehaili/turbo-ea/coverage/mcp.json)](https://github.com/alrehaili/turbo-ea/actions/workflows/ci.yml?query=branch%3Amain)
 [![License: FSL-1.1-MIT](https://img.shields.io/badge/license-FSL--1.1--MIT-blue)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB.svg)](https://www.python.org/)
 [![React 19](https://img.shields.io/badge/react-19-61DAFB.svg)](https://react.dev/)

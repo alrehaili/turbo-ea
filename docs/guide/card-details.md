@@ -178,6 +178,8 @@ Dates on a relation are shown wherever they come from — a LeanIX import, a wor
 
 A [Layered Dependency View](reports.md) of the card and everything one hop away, grouped into the four architecture layers. Shift-click a card to re-centre on it and walk the landscape without leaving the page.
 
+Cards of card types an administrator has hidden in the metamodel are not drawn. When the card the view is centred on is related to any you may read, a line above the view says how many, so they never disappear without notice.
+
 The **open in new tab** icon in the view's toolbar opens the full [Dependencies report](reports.md) in a new tab, centred on whatever the view is centred on at that moment — so a card you navigated to, not necessarily the one you started from. Use it when you need what the report adds around the same picture: time travel, the transition marks, the table view, and saving the view as a report.
 
 ### Tags Section

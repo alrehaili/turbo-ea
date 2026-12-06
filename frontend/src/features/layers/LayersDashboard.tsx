@@ -382,6 +382,9 @@ export default function LayersDashboard() {
           eyebrow={t("layersDashboard.healthEyebrow")}
           title={t("layersDashboard.healthTitle")}
         >
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+            {t("layerOverview.statusHint")}
+          </Typography>
           <Stack spacing={1.25}>
             {EA_LAYERS.map((l) => {
               const info = byLayer[l];

@@ -4,7 +4,7 @@ Turbo EA 并不依赖 Docker。后端是一个 Python 应用，前端是一组�
 
 当服务器上不允许或不希望使用容器时，请选择这种方式。如果可以使用 Docker，[Docker Compose](../getting-started/setup.md) 的安装和升级都更快，因为镜像是预先构建并经过验证的。
 
-本页用到的三个配置文件位于仓库的 [`deploy/bare-metal/`](https://github.com/alrehaili/turbo-ea/tree/main/deploy/bare-metal) 中，可直接复制：
+本页用到的三个配置文件位于仓库的 [`deploy/bare-metal/`](https://github.com/<your-account>/turbo-ea/tree/main/deploy/bare-metal) 中，可直接复制：
 
 | 文件 | 安装为 | 用途 |
 |---|---|---|
@@ -26,7 +26,7 @@ flowchart LR
 
 只有 nginx 可从网络访问。后端监听 `127.0.0.1`，PostgreSQL 监听 `localhost`。
 
-**这是生产环境安装，而不是开发环境设置。** [CONTRIBUTING](https://github.com/alrehaili/turbo-ea/blob/main/CONTRIBUTING.md) 中的开发环境会运行 `uvicorn --reload` 和 Vite 开发服务器（`npm run dev`），它们提供未构建的源代码，面向正在编辑代码的个人。这里的前端只构建一次，生成由 nginx 提供的静态文件；后端作为服务运行且不带 `--reload`；nginx 负责添加 HTTPS、安全响应头和图表编辑器。
+**这是生产环境安装，而不是开发环境设置。** [CONTRIBUTING](https://github.com/<your-account>/turbo-ea/blob/main/CONTRIBUTING.md) 中的开发环境会运行 `uvicorn --reload` 和 Vite 开发服务器（`npm run dev`），它们提供未构建的源代码，面向正在编辑代码的个人。这里的前端只构建一次，生成由 nginx 提供的静态文件；后端作为服务运行且不带 `--reload`；nginx 负责添加 HTTPS、安全响应头和图表编辑器。
 
 ## 要求
 
@@ -76,7 +76,7 @@ else
 fi
 sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
 
-sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+sudo -u turboea -H git clone https://github.com/<your-account>/turbo-ea.git /opt/turbo-ea/src
 ```
 
 如果 `turboea` 账户已经存在（例如来自之前的一次尝试），这些命令同样有效：它们会把该账户的主目录改为 `/opt/turbo-ea`，而 `install -d` 会让该目录归 `turboea` 所有，即使它最初由 root 创建。本页中所有以 `turboea` 身份运行的命令都使用 `-H`，让 git、pip 和 npm 把缓存保存在该主目录中。

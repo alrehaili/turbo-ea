@@ -12,7 +12,7 @@ About 2 GB of free disk space, a couple of minutes of bandwidth for the first im
 To install without Docker, directly on a Linux server, see [Linux Server (without Docker)](../admin/bare-metal.md).
 
 !!! note "Images pulled by this guide"
-    This guide pulls the published upstream images, which do not contain this fork's changes. To run this fork on Docker, build it from the repository with the source-built deployment instead: see [`deploy/docker/README.md`](https://github.com/alrehaili/turbo-ea/blob/main/deploy/docker/README.md).
+    This guide pulls the published upstream images, which do not contain this fork's changes. To run this fork on Docker, build it from the repository with the source-built deployment instead: see [`deploy/docker/README.md`](https://github.com/<your-account>/turbo-ea/blob/main/deploy/docker/README.md).
 
 ## Step 1: Get the configuration
 

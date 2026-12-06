@@ -339,7 +339,7 @@ class TestChangeImpact:
             card_type="Application",
             name="Core App",
             user_id=admin.id,
-            attributes={"businessCriticality": "mission_critical"},
+            attributes={"businessCriticality": "missionCritical"},
         )
         iface = await create_card(db, card_type="Interface", name="Sync API", user_id=admin.id)
         itc = await create_card(db, card_type="ITComponent", name="Postgres", user_id=admin.id)
@@ -380,6 +380,67 @@ class TestChangeImpact:
         data = resp.json()
         assert data["summary"]["total_affected"] == 1
         assert data["affected"][0]["name"] == "Sync API"
+
+    async def test_impact_counts_seeded_criticality_keys(self, client, db, impact_env):
+        """Seeded option keys (camelCase) count as critical; summary == rows.
+
+        Regression: the engine once looked only for ``mission_critical`` /
+        ``business_critical``, so a seeded ``businessCritical`` card was never
+        counted as critical.
+        """
+        admin = impact_env["admin"]
+        center = impact_env["app"]
+        rel = "relAppToInterface"
+        cases = {
+            "Billing": "businessCritical",
+            "Ledger": "missionCritical",
+            "Legacy Alias": "business_critical",
+            "Back Office": "businessOperational",
+            "Intranet": "administrativeService",
+            "Custom Tier": "tierZeroCustom",
+        }
+        for name, key in cases.items():
+            card = await create_card(
+                db,
+                card_type="Interface",
+                name=name,
+                user_id=admin.id,
+                attributes={"businessCriticality": key},
+            )
+            await create_relation(db, type_key=rel, source_id=center.id, target_id=card.id)
+
+        resp = await client.get(
+            f"/api/v1/reports/impact?card_id={center.id}&depth=1",
+            headers=auth_headers(admin),
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        rows = {row["name"]: row for row in data["affected"]}
+        assert rows["Billing"]["is_critical"] is True
+        assert rows["Billing"]["criticality_tier"] == "business_critical"
+        assert rows["Ledger"]["criticality_tier"] == "mission_critical"
+        assert rows["Legacy Alias"]["is_critical"] is True
+        assert rows["Back Office"]["is_critical"] is False
+        assert rows["Back Office"]["criticality_tier"] == "operational"
+        assert rows["Intranet"]["is_critical"] is False
+        # A custom option key is reported as unclassified, never guessed.
+        assert rows["Custom Tier"]["is_critical"] is False
+        assert rows["Custom Tier"]["criticality_tier"] == "unknown"
+        assert rows["Sync API"]["criticality_tier"] is None
+
+        summary = data["summary"]
+        assert summary["critical_count"] == 3
+        assert summary["critical_count"] == sum(1 for r in data["affected"] if r["is_critical"])
+        assert summary["unclassified_criticality_count"] == 1
+        assert summary["by_criticality"]["businessCritical"] == 1
+        assert summary["by_criticality_tier"] == {
+            "business_critical": 2,
+            "mission_critical": 1,
+            "operational": 1,
+            "administrative": 1,
+            "unknown": 1,
+        }
+        assert data["center"]["criticality_tier"] == "mission_critical"
 
     async def test_impact_unknown_card_404(self, client, db, impact_env):
         admin = impact_env["admin"]
@@ -591,13 +652,14 @@ class TestResilience:
             card_type="Application",
             name="Payments",
             user_id=admin.id,
-            attributes={"businessCriticality": "mission_critical", "rto": "4h"},
+            attributes={"businessCriticality": "missionCritical", "rto": "4h"},
         )
         a2 = await create_card(
             db,
             card_type="Application",
             name="Trading",
             user_id=admin.id,
+            # Legacy snake_case alias: still a critical service.
             attributes={"businessCriticality": "mission_critical"},
         )
         shared = await create_card(db, card_type="ITComponent", name="Shared DB", user_id=admin.id)

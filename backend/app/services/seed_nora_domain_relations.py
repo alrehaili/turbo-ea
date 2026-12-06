@@ -9,8 +9,9 @@ in ``seed_nora_technology_relations``).
 
 The candidates are merged **collision-safe** in ``seed.py``: any ordered
 ``(source, target)`` pair already defined in ``seed.RELATIONS`` (base metamodel
-or the technology backbone) is skipped, preserving the one-relation-type-per-pair
-rule. Only edges that add wiring for the new blocks land.
+or the technology backbone) is skipped, so each NORA connection has one verb. The
+platform itself allows several relation types per pair (2.114.0); this is a
+catalogue choice. Only edges that add wiring for the new blocks land.
 
 Every verb carries label + reverse_label translations for all nine non-English
 locales (guarded by ``test_i18n_seed``). Shared verbs (uses / owned-by /

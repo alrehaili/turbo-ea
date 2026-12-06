@@ -30,6 +30,30 @@ from app.models.todo import Todo
 from app.models.user import User
 from app.models.user_favorite import UserFavorite
 
+DEMO_ADMIN_EMAIL = "admin@nexatech.demo"
+
+
+async def _demo_admin(db: AsyncSession) -> User | None:
+    """The demo administrator: the sample user that owns and approves demo records.
+
+    Installs seeded before the administrator got its current address keep their
+    original account, so fall back to the earliest admin among the demo users.
+    """
+    user = (
+        await db.execute(select(User).where(User.email == DEMO_ADMIN_EMAIL).limit(1))
+    ).scalar_one_or_none()
+    if user is not None:
+        return user
+    return (
+        await db.execute(
+            select(User)
+            .where(User.email.like("%@nexatech.demo"), User.role == "admin")
+            .order_by(User.created_at, User.email)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 # ===================================================================
 # PHASE 1: SAMPLE USERS & PERMISSIONS
 # ===================================================================
@@ -37,17 +61,10 @@ from app.models.user_favorite import UserFavorite
 
 async def seed_sample_users(db: AsyncSession) -> dict:
     """Create 5 sample users with different roles."""
-    # Check if alice already exists (idempotent)
-    existing = await db.execute(
-        select(User).where(User.email == "abdulrahim@nexatech.demo").limit(1)
-    )
-    if existing.scalar_one_or_none():
-        return {"skipped": "sample_users"}
-
     users_data = [
         {
-            "email": "abdulrahim@nexatech.demo",
-            "display_name": "Abdulrahim Alrehaili",
+            "email": DEMO_ADMIN_EMAIL,
+            "display_name": "Demo Administrator",
             "role": "admin",
             "description": "System Administrator",
         },
@@ -77,6 +94,15 @@ async def seed_sample_users(db: AsyncSession) -> dict:
         },
     ]
 
+    # Idempotent: any sample user already present means the phase ran. Checking every
+    # address (not just the administrator's) keeps an install seeded under an earlier
+    # administrator address from re-inserting the other sample users.
+    existing = await db.execute(
+        select(User.id).where(User.email.in_([u["email"] for u in users_data])).limit(1)
+    )
+    if existing.first() is not None or await _demo_admin(db) is not None:
+        return {"skipped": "sample_users"}
+
     created_users = {}
     for user_data in users_data:
         user = User(
@@ -100,7 +126,7 @@ async def seed_sample_users(db: AsyncSession) -> dict:
 
     # Assign key stakeholders (use user IDs)
     stakeholder_assignments = []
-    if "abdulrahim@nexatech.demo" in users_dict and "saleh@nexatech.demo" in users_dict:
+    if DEMO_ADMIN_EMAIL in users_dict and "saleh@nexatech.demo" in users_dict:
         # Get some demo cards to assign stakeholders to
         from app.services.seed_demo import _refs
 
@@ -119,10 +145,10 @@ async def seed_sample_users(db: AsyncSession) -> dict:
                 card = await db.execute(select(Card).where(Card.id == card_id).limit(1))
                 if card.scalar_one_or_none():
                     # Assign stakeholders
-                    if "abdulrahim@nexatech.demo" in users_dict:
+                    if DEMO_ADMIN_EMAIL in users_dict:
                         stakeholder = Stakeholder(
                             card_id=card_id,
-                            user_id=users_dict["abdulrahim@nexatech.demo"].id,
+                            user_id=users_dict[DEMO_ADMIN_EMAIL].id,
                             role="responsible",
                         )
                         db.add(stakeholder)
@@ -337,7 +363,7 @@ async def seed_notifications(db: AsyncSession) -> dict:
         {
             "type": "card_created",
             "title": "New card created",
-            "message": "NexaCore ERP has been created by Abdulrahim",
+            "message": "NexaCore ERP has been created by the demo administrator",
             "read": False,
         },
         {
@@ -1061,9 +1087,7 @@ async def seed_rationalization_assessment(db: AsyncSession) -> dict:
     by_name = await _application_name_map(db)
     initiatives_by_name = await _initiative_name_map(db)
 
-    owner = (
-        await db.execute(select(User).where(User.email == "abdulrahim@nexatech.demo").limit(1))
-    ).scalar_one_or_none()
+    owner = await _demo_admin(db)
 
     target_savings = sum(d.get("planned_savings") or 0 for d in RATIONALIZATION_DECISIONS)
     assessment = RationalizationAssessment(
@@ -1139,10 +1163,7 @@ async def seed_compliance_finding_to_risk_promotion(db: AsyncSession) -> dict:
         if finding.risk_id:
             return {"skipped": "compliance_to_risk"}
 
-    user_result = await db.execute(
-        select(User).where(User.email == "abdulrahim@nexatech.demo").limit(1)
-    )
-    user = user_result.scalar_one_or_none()
+    user = await _demo_admin(db)
     if not user:
         return {"skipped": "compliance_to_risk"}
 
@@ -1262,9 +1283,7 @@ async def seed_scenarios(db: AsyncSession) -> dict:
         },
     ]
 
-    owner = (
-        await db.execute(select(User).where(User.email == "abdulrahim@nexatech.demo").limit(1))
-    ).scalar_one_or_none()
+    owner = await _demo_admin(db)
     by_name = {
         c.name: c
         for c in (
@@ -1468,9 +1487,7 @@ async def seed_tech_standards(db: AsyncSession) -> dict:
     owner = (
         await db.execute(select(User).where(User.email == "talal@nexatech.demo").limit(1))
     ).scalar_one_or_none()
-    approver = (
-        await db.execute(select(User).where(User.email == "abdulrahim@nexatech.demo").limit(1))
-    ).scalar_one_or_none()
+    approver = await _demo_admin(db)
 
     # (name, category, status, replacement_name, description, rationale)
     standards_data = [
@@ -1718,9 +1735,7 @@ async def seed_arb_reviews(db: AsyncSession) -> dict:
     if existing.scalar_one_or_none():
         return {"skipped": "arb_reviews"}
 
-    reviewer = (
-        await db.execute(select(User).where(User.email == "abdulrahim@nexatech.demo").limit(1))
-    ).scalar_one_or_none()
+    reviewer = await _demo_admin(db)
     by_name = {
         c.name: c
         for c in (

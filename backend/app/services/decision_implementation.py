@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from typing import Any, Literal, overload
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.arb_review import ArbReview
@@ -48,6 +48,9 @@ from app.models.decision_implementation import (
     DECISION_ADR,
     DECISION_ARB,
     DECISION_KINDS,
+    DISPOSITION_NOT_REQUIRED,
+    DISPOSITION_REQUIRED,
+    DISPOSITIONS,
     STATUS_OPEN,
     STATUS_SUBMITTED,
     STATUS_VERIFIED,
@@ -82,6 +85,12 @@ STATE_NO_PLAN = "no_plan"
 STATE_IN_PROGRESS = "in_progress"
 STATE_AWAITING = "awaiting_verification"
 STATE_IMPLEMENTED = "implemented"
+#: An approved decision recorded as needing no implementation, with a reason
+#: (fix plan Part 06). Never eligible for GOV-05: it has no approved deadline.
+STATE_NOT_REQUIRED = "not_required"
+
+#: Shortest accepted reason for "no implementation required".
+MIN_DISPOSITION_REASON = 10
 
 INSTRUMENT_BY_KIND = {DECISION_ADR: INSTRUMENT_ADR_IMPL, DECISION_ARB: INSTRUMENT_ARB_IMPL}
 MANAGE_PERMISSION = {DECISION_ADR: "adr.manage", DECISION_ARB: "arb.manage"}
@@ -201,7 +210,76 @@ def derive_state(impl: DecisionImplementation | None, actions: list[Todo]) -> st
         return STATE_IMPLEMENTED
     if impl is not None and impl.status == STATUS_SUBMITTED:
         return STATE_AWAITING
-    return STATE_IN_PROGRESS if actions else STATE_NO_PLAN
+    if actions:
+        return STATE_IN_PROGRESS
+    if impl is not None and impl.disposition == DISPOSITION_NOT_REQUIRED:
+        return STATE_NOT_REQUIRED
+    return STATE_NO_PLAN
+
+
+def disposition_of(impl: DecisionImplementation | None) -> str | None:
+    """``required`` / ``not_required``, or ``None`` for a decision approved
+    before dispositions existed (read as "not yet assessed", never guessed)."""
+    return impl.disposition if impl is not None else None
+
+
+# ── Disposition (fix plan Part 06) ───────────────────────────────────────
+
+
+async def set_disposition(
+    db: AsyncSession,
+    kind: str,
+    decision: Any,
+    disposition: str,
+    reason: str | None,
+    actor_id: uuid.UUID | None,
+) -> DecisionImplementation:
+    """Record whether an approved decision needs implementing.
+
+    ``required`` is a planning obligation: the decision stays in the
+    implementation queue until it has actions. ``not_required`` needs a reason
+    and is refused once actions or an approved deadline exist — those say the
+    decision is being implemented. A verified implementation is final."""
+    _require_approved(kind, decision)
+    if disposition not in DISPOSITIONS:
+        raise LifecycleError(422, "invalid_disposition", "Unknown implementation disposition")
+    impl = await get_implementation(db, kind, decision.id, create=True)
+    _require_not_verified(impl)
+    cleaned = _text(reason)
+    if disposition == DISPOSITION_NOT_REQUIRED:
+        if cleaned is None or len(cleaned) < MIN_DISPOSITION_REASON:
+            raise LifecycleError(
+                422,
+                "disposition_reason_required",
+                f"Say why no implementation is needed (at least {MIN_DISPOSITION_REASON} "
+                "characters)",
+            )
+        if await list_actions(db, kind, decision.id):
+            raise LifecycleError(
+                409, "actions_exist", "The decision already has implementation actions"
+            )
+        if impl.original_due_date is not None or impl.status != STATUS_OPEN:
+            raise LifecycleError(
+                409,
+                "implementation_underway",
+                "An implementation deadline or submission already exists for this decision",
+            )
+    impl.disposition = disposition
+    impl.disposition_reason = cleaned
+    impl.disposition_by = actor_id
+    impl.disposition_at = _now()
+    return impl
+
+
+async def ensure_required_disposition(
+    db: AsyncSession, kind: str, decision_id: uuid.UUID, actor_id: uuid.UUID | None
+) -> None:
+    """An approval recorded without a disposition becomes a planning obligation."""
+    impl = await get_implementation(db, kind, decision_id, create=True)
+    if impl.disposition is None:
+        impl.disposition = DISPOSITION_REQUIRED
+        impl.disposition_by = actor_id
+        impl.disposition_at = _now()
 
 
 def is_overdue(impl: DecisionImplementation | None, today: date) -> bool:
@@ -311,6 +389,11 @@ async def approve_proposed_due_date(
     impl.original_due_date = impl.due_date
     impl.due_date_basis = BASIS_WITH_DECISION
     _due_event(db, kind, impl, EVENT_DUE_DATE_SET, None, impl.due_date, actor_id, None, occurred_at)
+    # A deadline signed with the decision says it is to be implemented.
+    if impl.disposition is None:
+        impl.disposition = DISPOSITION_REQUIRED
+        impl.disposition_by = actor_id
+        impl.disposition_at = occurred_at or _now()
 
 
 async def approve_with_due_date(
@@ -329,9 +412,19 @@ async def approve_with_due_date(
         raise LifecycleError(
             409, "due_date_already_approved", "Revise the approved deadline with a reason"
         )
+    if impl.disposition == DISPOSITION_NOT_REQUIRED:
+        raise LifecycleError(
+            409,
+            "disposition_not_required",
+            "A decision that needs no implementation has no implementation deadline",
+        )
     impl.due_date = due
     impl.original_due_date = due
     impl.due_date_basis = BASIS_WITH_DECISION
+    if impl.disposition is None:
+        impl.disposition = DISPOSITION_REQUIRED
+        impl.disposition_by = actor_id
+        impl.disposition_at = _now()
     _due_event(db, kind, impl, EVENT_DUE_DATE_SET, None, due, actor_id, None)
 
 
@@ -359,6 +452,12 @@ async def change_due_date(
         )
     impl = await get_implementation(db, kind, decision.id, create=True)
     _require_not_verified(impl)
+    if impl.disposition == DISPOSITION_NOT_REQUIRED:
+        raise LifecycleError(
+            409,
+            "disposition_not_required",
+            "A decision that needs no implementation has no implementation deadline",
+        )
     if impl.original_due_date is None:
         impl.original_due_date = new_due
         impl.due_date = new_due
@@ -493,6 +592,12 @@ async def create_action(
     """An action with an accountable owner and a due date (D-13)."""
     _require_approved(ctx.kind, ctx.decision)
     _require_not_verified(ctx.impl)
+    if ctx.impl is not None and ctx.impl.disposition == DISPOSITION_NOT_REQUIRED:
+        raise LifecycleError(
+            409,
+            "disposition_not_required",
+            "The decision is recorded as needing no implementation; change that first",
+        )
     description = _text(description)
     if description is None:
         raise LifecycleError(422, "description_required", "Describe the action")
@@ -799,3 +904,95 @@ def outcome_at(
     if any(c.date() < boundary for c in action_created):
         return STATE_IN_PROGRESS
     return STATE_NO_PLAN
+
+
+# ── Implementation queue (fix plan Part 06) ──────────────────────────────
+
+
+@dataclass(frozen=True)
+class QueueEntry:
+    kind: str
+    decision: Any
+    impl: DecisionImplementation | None
+
+    @property
+    def disposition(self) -> str | None:
+        return disposition_of(self.impl)
+
+
+def needs_plan(impl: DecisionImplementation | None, action_count: int) -> bool:
+    """An approved decision waiting for a plan: no actions, nothing submitted
+    or verified, and not recorded as needing no implementation. A decision
+    approved before dispositions existed (``None``) is listed too, as
+    "not yet assessed" — someone has to decide."""
+    if action_count:
+        return False
+    if impl is not None and impl.status != STATUS_OPEN:
+        return False
+    return disposition_of(impl) != DISPOSITION_NOT_REQUIRED
+
+
+async def implementation_queue(
+    db: AsyncSession, kinds: set[str], readable_subject: Any
+) -> list[QueueEntry]:
+    """Approved decisions of ``kinds`` that still need an implementation plan.
+
+    ``readable_subject`` is an async predicate over a set of card ids
+    returning the readable ones: an ARB review whose subject card the reader
+    may not read does not exist for them (D-30). Signed ADRs are listed whole,
+    as on the decisions page. Three queries per kind, whatever the count."""
+    out: list[QueueEntry] = []
+    for kind in (DECISION_ADR, DECISION_ARB):
+        if kind not in kinds:
+            continue
+        if kind == DECISION_ADR:
+            decisions = list(
+                (
+                    await db.execute(
+                        select(ArchitectureDecision).where(ArchitectureDecision.status == "signed")
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        else:
+            decisions = list(
+                (await db.execute(select(ArbReview).where(ArbReview.status == "approved")))
+                .scalars()
+                .all()
+            )
+            subjects = {d.subject_card_id for d in decisions if d.subject_card_id}
+            readable = await readable_subject(subjects) if subjects else set()
+            decisions = [
+                d for d in decisions if d.subject_card_id is None or d.subject_card_id in readable
+            ]
+        if not decisions:
+            continue
+        ids = [d.id for d in decisions]
+        impls = {
+            i.decision_id: i
+            for i in (
+                await db.execute(
+                    select(DecisionImplementation).where(
+                        DecisionImplementation.decision_kind == kind,
+                        DecisionImplementation.decision_id.in_(ids),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        }
+        counts = dict(
+            (
+                await db.execute(
+                    select(Todo.source_id, func.count())
+                    .where(Todo.source_kind == kind, Todo.source_id.in_(ids))
+                    .group_by(Todo.source_id)
+                )
+            ).all()
+        )
+        for d in decisions:
+            impl = impls.get(d.id)
+            if needs_plan(impl, counts.get(d.id, 0)):
+                out.append(QueueEntry(kind, d, impl))
+    return out

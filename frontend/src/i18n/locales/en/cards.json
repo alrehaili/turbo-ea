@@ -619,6 +619,8 @@
   "dependencies.title": "Dependencies",
   "dependencies.empty": "No dependencies found for this card.",
   "dependencies.error": "Failed to load dependencies.",
+  "dependencies.hiddenTypes_one": "{{count}} related card of a hidden card type is not shown here. An administrator hid its type in the metamodel.",
+  "dependencies.hiddenTypes_other": "{{count}} related cards of hidden card types are not shown here. An administrator hid their types in the metamodel.",
   "sections.tags": "Tags",
   "approval.blockedTitle": "Cannot approve — missing mandatory items",
   "approval.missingRelation": "Relation: {{label}} ({{otherType}})",

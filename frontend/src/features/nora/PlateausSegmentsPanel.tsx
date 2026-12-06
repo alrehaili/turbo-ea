@@ -30,6 +30,8 @@ import CardPicker, { type CardOption } from "@/components/CardPicker";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import Alert from "@mui/material/Alert";
 import { LAYER_COLORS } from "@/theme/tokens";
 
 interface Segment {
@@ -55,7 +57,16 @@ interface LayerGroup {
   cards: { id: string; name: string; type: string; category: string | null }[];
 }
 
-const PHASE_KEYS = ["plan", "phaseIn", "active", "phaseOut", "endOfLife", "unknown"] as const;
+// `not_started`: every date still after the plateau (not yet in any phase).
+const PHASE_KEYS = [
+  "not_started",
+  "plan",
+  "phaseIn",
+  "active",
+  "phaseOut",
+  "endOfLife",
+  "unknown",
+] as const;
 
 export default function PlateausSegmentsPanel({ canManage }: { canManage: boolean }) {
   const { t } = useTranslation(["nav", "common"]);
@@ -452,17 +463,12 @@ function PlateauDialog({
 
 function TimeSliceDialog({ plateau, onClose }: { plateau: Plateau; onClose: () => void }) {
   const { t } = useTranslation(["nav", "common"]);
-  const [data, setData] = useState<{
+  const { data, error } = useApiQuery<{
     total: number;
     phases: Record<string, number>;
     states: Record<string, number>;
-  } | null>(null);
-
-  useEffect(() => {
-    void (async () => {
-      setData(await api.get(`/nora-plateaus/${plateau.id}/landscape`));
-    })();
-  }, [plateau.id]);
+    inconsistent_dates?: number;
+  }>(`/nora-plateaus/${plateau.id}/landscape`);
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
@@ -470,10 +476,15 @@ function TimeSliceDialog({ plateau, onClose }: { plateau: Plateau; onClose: () =
         {plateau.name} · {plateau.target_date}
       </DialogTitle>
       <DialogContent dividers>
-        {!data ? (
+        {error ? (
+          <Alert severity="error">{t("noraProgram.landscape.sliceFailed")}</Alert>
+        ) : !data ? (
           <Typography variant="body2">{t("common:loading", { defaultValue: "Loading…" })}</Typography>
         ) : (
           <>
+            <Alert severity="info" sx={{ mb: 1.5 }} data-testid="slice-projected">
+              {t("noraProgram.landscape.projectedNote")}
+            </Alert>
             <Typography variant="subtitle2">
               {t("noraProgram.landscape.lifecyclePhases")} ({t("noraProgram.landscape.total")}:{" "}
               {data.total})
@@ -487,6 +498,11 @@ function TimeSliceDialog({ plateau, onClose }: { plateau: Plateau; onClose: () =
                 />
               ))}
             </Stack>
+            {(data.inconsistent_dates ?? 0) > 0 && (
+              <Typography variant="caption" color="warning.main" data-testid="slice-inconsistent">
+                {t("noraProgram.landscape.inconsistentDates", { count: data.inconsistent_dates })}
+              </Typography>
+            )}
             <Divider sx={{ my: 1 }} />
             <Typography variant="subtitle2">
               {t("noraProgram.landscape.architectureState")}

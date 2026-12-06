@@ -8,7 +8,7 @@ Improvement Opportunity registry (WP3.3).
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
+from app.models.governance_transition import INSTRUMENT_MATURITY
 from app.models.improvement_opportunity import ImprovementOpportunity
 from app.models.maturity import (
     MATURITY_ASSESSMENT_STATUSES,
@@ -26,6 +27,7 @@ from app.models.maturity import (
     MaturityDimensionScore,
 )
 from app.models.user import User
+from app.services import governance_transitions, maturity_governance
 from app.services.card_read_scope import CardReadScope
 from app.services.event_bus import event_bus
 from app.services.maturity import (
@@ -34,6 +36,7 @@ from app.services.maturity import (
     dimension_dict,
     score_dict,
 )
+from app.services.maturity_governance import MaturityLifecycleError
 from app.services.maturity_indicators import compute_indicators
 from app.services.permission_service import PermissionService
 
@@ -67,6 +70,8 @@ class AssessmentUpdate(BaseModel):
     assessment_date: date | None = None
     notes: str | None = None
     status: str | None = None
+    # Why the status changes; required when re-opening an approved assessment.
+    reason: str | None = Field(default=None, max_length=2000)
 
 
 class ScoreUpdate(BaseModel):
@@ -114,6 +119,10 @@ async def _scores_for(db: AsyncSession, aid: uuid.UUID) -> list[MaturityDimensio
         .scalars()
         .all()
     )
+
+
+def _lifecycle_error(err: MaturityLifecycleError) -> HTTPException:
+    return HTTPException(err.status, detail={"code": err.code, "message": err.message})
 
 
 async def _user_names(db: AsyncSession, ids: set) -> dict:
@@ -316,22 +325,36 @@ async def update_assessment(
     await PermissionService.require_permission(db, user, "maturity.manage")
     a = await _get_assessment(db, assessment_id)
     data = body.model_dump(exclude_unset=True)
+    reason = data.pop("reason", None)
+    status = data.pop("status", None)
+    if status is not None and status == a.status:
+        status = None
 
-    if "status" in data:
-        status = data["status"]
-        if status not in MATURITY_ASSESSMENT_STATUSES:
-            raise HTTPException(400, f"Invalid status: {status}")
-        if status == "approved" and a.status != "approved":
-            if not await PermissionService.check_permission(db, user, "governance.approve_step"):
-                raise HTTPException(403, "Approving an assessment requires governance.approve_step")
-            a.approved_by = user.id
-            a.approved_at = datetime.now(timezone.utc)
-        elif status != "approved":
-            a.approved_by = None
-            a.approved_at = None
-        # Recompute the overall score whenever the assessment leaves draft.
-        if status in ("submitted", "approved"):
-            a.overall_score = compute_overall_score(await _scores_for(db, a.id))
+    try:
+        # Content edits only on a draft, checked against the state before any
+        # move in this request: a re-open and an edit are two separate steps.
+        if data:
+            maturity_governance.require_editable(a)
+        if status is not None:
+            if status not in MATURITY_ASSESSMENT_STATUSES:
+                raise HTTPException(400, f"Invalid status: {status}")
+            scores = await _scores_for(db, a.id)
+            can_approve = status == "approved" and await PermissionService.check_permission(
+                db, user, "governance.approve_step"
+            )
+            cleaned = maturity_governance.check_move(
+                a, status, user.id, can_approve=can_approve, scores=scores, reason=reason
+            )
+            maturity_governance.apply_move(
+                db,
+                a,
+                status,
+                user.id,
+                reason=cleaned,
+                overall_score=compute_overall_score(scores),
+            )
+    except MaturityLifecycleError as err:
+        raise _lifecycle_error(err) from err
 
     for field, value in data.items():
         setattr(a, field, value)
@@ -395,8 +418,29 @@ async def delete_assessment(
 ):
     await PermissionService.require_permission(db, user, "maturity.manage")
     a = await _get_assessment(db, assessment_id)
+    if not maturity_governance.may_delete(a):
+        raise HTTPException(
+            409,
+            detail={
+                "code": "assessment_approved",
+                "message": "An approved assessment is a record; re-open it before deleting it",
+            },
+        )
     await db.delete(a)
     await db.commit()
+
+
+@router.get("/assessments/{assessment_id}/history")
+async def assessment_history(
+    assessment_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Status history: submissions, approvals, returns and re-opens with reasons."""
+    await PermissionService.require_permission(db, user, "maturity.view")
+    a = await _get_assessment(db, assessment_id)
+    transitions = await governance_transitions.transition_history(db, INSTRUMENT_MATURITY, a.id)
+    return governance_transitions.history_payload(transitions)
 
 
 @router.patch("/assessments/{assessment_id}/scores/{score_id}")
@@ -418,13 +462,14 @@ async def update_score(
     ).scalar_one_or_none()
     if s is None:
         raise HTTPException(404, "Score not found")
+    # Scores are locked once submitted: what an approver signs stays on record.
+    a = await _get_assessment(db, assessment_id)
+    try:
+        maturity_governance.require_editable(a)
+    except MaturityLifecycleError as err:
+        raise _lifecycle_error(err) from err
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(s, field, value)
-
-    # Keep a submitted/approved assessment's headline score in sync with edits.
-    a = await _get_assessment(db, assessment_id)
-    if a.status in ("submitted", "approved"):
-        a.overall_score = compute_overall_score(await _scores_for(db, a.id))
     await db.commit()
     await db.refresh(s)
     return score_dict(s)
@@ -500,7 +545,28 @@ async def get_overview(
         .scalars()
         .all()
     )
-    # Trend: submitted/approved assessments with a computed overall score.
+    # Trend: submitted/approved assessments with a computed overall score. Each
+    # point carries its coverage, so a partially scored submission is never read
+    # as a full result.
+    trended = [
+        a
+        for a in assessments
+        if a.status in ("submitted", "approved") and a.overall_score is not None
+    ]
+    scores_by_assessment: dict[uuid.UUID, list[MaturityDimensionScore]] = {}
+    if trended:
+        for s in (
+            (
+                await db.execute(
+                    select(MaturityDimensionScore).where(
+                        MaturityDimensionScore.assessment_id.in_([a.id for a in trended])
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        ):
+            scores_by_assessment.setdefault(s.assessment_id, []).append(s)
     trend = [
         {
             "id": str(a.id),
@@ -508,17 +574,19 @@ async def get_overview(
             "date": a.assessment_date.isoformat() if a.assessment_date else None,
             "overall_score": a.overall_score,
             "status": a.status,
+            "coverage": maturity_governance.coverage(scores_by_assessment.get(a.id, [])).as_dict(),
         }
-        for a in assessments
-        if a.status in ("submitted", "approved") and a.overall_score is not None
+        for a in trended
     ]
 
     # Radar: the most recent assessment (any status), per-dimension level vs target.
     latest = assessments[-1] if assessments else None
     radar: list[dict] = []
     below_target = 0
+    latest_coverage = None
     if latest is not None:
         scores = await _scores_for(db, latest.id)
+        latest_coverage = maturity_governance.coverage(scores).as_dict()
         for s in sorted(scores, key=lambda s: (s.sort_order, s.dimension_name)):
             radar.append(
                 {
@@ -538,6 +606,7 @@ async def get_overview(
         "trend": trend,
         "summary": {
             "overall_score": latest.overall_score if latest else None,
+            "coverage": latest_coverage,
             "dimensions": len(radar),
             "below_target": below_target,
             "assessments": len(assessments),

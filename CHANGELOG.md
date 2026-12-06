@@ -5,6 +5,33 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.59.0] - 2026-12-06
+
+### Added
+- Approving an architecture review records whether the decision needs implementing; **No implementation needed** takes a reason, and a decision manager can set it later on a signed decision record or an approved review.
+- The Architecture Review Board page lists approved decisions still waiting for an implementation plan, including those approved before this release (*Not yet assessed*).
+- Maturity assessments keep a history of every submit, approval, rejection and re-opening; an assessor cannot approve their own assessment, approval needs every dimension scored, and re-opening an approved one needs a reason.
+- The Change Impact Workbench takes an analysis date, says what its result means and what it does not model, and counts the relations it did not follow.
+- The View Library shows how many views have data for every building block, next to how many can be drawn, with each view's data state.
+- The Integration status page shows a source's last attempt and last successful sync separately, with a health state (disabled, never synced, running, failed, stale, synced with errors, healthy).
+- NORA-native technology and security card types carry the TRM / SRM code fields, so reference-model coverage counts them (NORA profile v22); sample reference models are marked *Illustrative sample*.
+
+### Changed
+- Business-critical and mission-critical applications are recognised by the keys the metamodel actually uses, so impact, resilience and risk reports count them again.
+- The Change Impact Workbench, service traceability and resilience follow only relations in effect on the analysis date; impact headings say "connected to" rather than "affected by"; risks are left out for readers without risk access instead of showing 0.
+- The dependency graph leaves out cards of hidden card types by default, says how many it left out, and shows them on request — matching the card's Relations section.
+- Reference-model coverage counts every card type of a domain (for example Server and Network Device for the TRM), not only the generic IT Component.
+- The Transformation Roadmap lists a card under every lane it belongs to (through relations in effect today), marks it *Also in …*, and says how many cards sit in several lanes.
+- A plateau time-slice counts a card whose dates are all after the plateau as **Not started** instead of under its first phase, flags out-of-order dates and says it is projected from today's dates.
+- In the Dependencies report, choosing a plateau now moves the report's date to the plateau's target date.
+- Layer health labels say they come from lifecycle and data quality (*End of life or poor data*, *Phasing out or data gaps*) rather than reading like an assessed business risk.
+- ARB risk headings say whose risks they count: *Risks on connected cards* and *Risks on the subject card*.
+
+### Fixed
+- The Traceability view reports a failed relation load as an error with Retry instead of "no connections", says when a card's details cannot load, and shows the full count of extended impacts with **Show all**.
+- An integration source whose last attempt failed is no longer shown as fresh.
+- The Integration status and plateau time-slice pages say when they cannot load.
+
 ## [2.58.0] - 2026-12-05
 
 ### Changed

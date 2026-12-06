@@ -555,7 +555,6 @@ export default function DependencyReport() {
   const [chartMode, setChartMode] = useState<"tree" | "c4">("c4");
   const [architectureStates, setArchitectureStates] = useState<string[]>(["current", "transition", "target"]);
   const [plateaus, setPlateaus] = useState<Plateau[]>([]);
-  const [selectedPlateauId, setSelectedPlateauId] = useState<string | null>(null);
   const { segments } = useSegments();
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -701,43 +700,21 @@ export default function DependencyReport() {
 
   // Fetch plateaus on mount
   useEffect(() => {
-    api.get<Plateau[]>("/nora-plateaus").then(setPlateaus).catch(() => setPlateaus([]));
+    api
+      .get<Plateau[]>("/nora-plateaus")
+      .then((r) => setPlateaus(Array.isArray(r) ? r : []))
+      .catch(() => setPlateaus([]));
   }, []);
 
-  // Build year marks for the timeline slider (from plateau target dates)
-  const plateauTimeline = useMemo(() => {
-    if (!plateaus.length) return { marks: [], dateRange: { min: 0, max: 0 } };
-
-    const now = Date.now();
-    const yearMs = 365.25 * 24 * 60 * 60 * 1000;
-
-    // Collect plateau dates + current date
-    const dates = plateaus
-      .map(p => p.target_date ? new Date(p.target_date).getTime() : now)
-      .filter(d => d > 0);
-
-    if (!dates.length) return { marks: [], dateRange: { min: 0, max: 0 } };
-
-    const minDate = Math.min(...dates, now);
-    const maxDate = Math.max(...dates, now);
-
-    // Generate marks for 5-year windows
-    const marks = [];
-    for (let year = Math.floor(minDate / yearMs); year <= Math.ceil(maxDate / yearMs) + 1; year++) {
-      const ts = year * yearMs;
-      if (ts >= minDate && ts <= maxDate + yearMs) {
-        marks.push({
-          value: ts,
-          label: new Date(ts).getFullYear().toString(),
-        });
-      }
-    }
-
-    return {
-      marks: marks.length > 0 ? marks : [{ value: minDate, label: new Date(minDate).getFullYear().toString() }],
-      dateRange: { min: minDate, max: maxDate + yearMs },
-    };
-  }, [plateaus]);
+  // A plateau is a named date: choosing one moves the report's own time-travel
+  // date there (fix plan Part 07). It used to send `plateau_id`, which the
+  // server never applied, so picking a plateau changed nothing on screen.
+  // Choosing a plateau sets exactly `Date.parse(target_date)`, so the chip that
+  // stands on the current date is found by the same value.
+  const selectedPlateauId = timeline.isTimeTraveling
+    ? (plateaus.find((p) => p.target_date && Date.parse(p.target_date) === timeline.timelineDate)
+        ?.id ?? null)
+    : null;
 
   // Fetch the WHOLE graph once, for both chart modes. The type filter is
   // applied client-side (picker chips, centre autocomplete) — sending it to the
@@ -748,7 +725,6 @@ export default function DependencyReport() {
     async ({ signal, isCurrent }) => {
       setLoading(true);
       const p = new URLSearchParams();
-      if (selectedPlateauId) p.set("plateau_id", selectedPlateauId);
       if (selectedSegmentId) p.set("segment_id", selectedSegmentId);
       try {
         const r = await api.get<{ nodes: GNode[]; edges: GEdge[] }>(`/reports/dependencies?${p}`, {
@@ -763,7 +739,7 @@ export default function DependencyReport() {
         if (isCurrent()) setLoading(false);
       }
     },
-    [selectedPlateauId, selectedSegmentId],
+    [selectedSegmentId],
   );
 
   /* ---------------------------------------------------------------- */
@@ -1446,15 +1422,20 @@ export default function DependencyReport() {
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
                   <Chip
                     label={t("common:current")}
-                    onClick={() => setSelectedPlateauId(null)}
-                    variant={selectedPlateauId === null ? "filled" : "outlined"}
+                    onClick={timeline.reset}
+                    variant={!timeline.isTimeTraveling ? "filled" : "outlined"}
                     size="small"
                   />
                   {plateaus.map((p) => (
                     <Chip
                       key={p.id}
-                      label={p.name}
-                      onClick={() => setSelectedPlateauId(p.id)}
+                      label={p.target_date ? `${p.name} · ${formatDate(p.target_date)}` : p.name}
+                      onClick={
+                        p.target_date
+                          ? () => timeline.setTimelineDate(Date.parse(p.target_date!))
+                          : undefined
+                      }
+                      disabled={!p.target_date}
                       variant={selectedPlateauId === p.id ? "filled" : "outlined"}
                       size="small"
                     />
@@ -1462,33 +1443,9 @@ export default function DependencyReport() {
                 </Box>
               </Box>
 
-              {/* Timeline slider for scrubbing through plateaus (WP5.4 UI Polish) */}
-              {plateauTimeline.marks.length > 0 && (
-                <TimelineSlider
-                  value={
-                    selectedPlateauId
-                      ? (() => {
-                          const p = plateaus.find(x => x.id === selectedPlateauId);
-                          return p?.target_date ? new Date(p.target_date).getTime() : Date.now();
-                        })()
-                      : Date.now()
-                  }
-                  onChange={(timestamp) => {
-                    // Find the closest plateau by target_date
-                    const closest = plateaus.reduce<Plateau | null>((best, p) => {
-                      if (!p.target_date) return best;
-                      const pTime = new Date(p.target_date).getTime();
-                      if (!best) return p;
-                      const bestTime = new Date(best.target_date!).getTime();
-                      return Math.abs(pTime - timestamp) < Math.abs(bestTime - timestamp) ? p : best;
-                    }, null);
-
-                    setSelectedPlateauId(closest?.id ?? null);
-                  }}
-                  dateRange={plateauTimeline.dateRange}
-                  yearMarks={plateauTimeline.marks}
-                />
-              )}
+              <Typography variant="caption" color="text.secondary">
+                {t("dependency.plateauHint")}
+              </Typography>
             </Box>
           )}
 

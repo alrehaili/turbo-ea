@@ -15,9 +15,13 @@ import DialogActions from "@mui/material/DialogActions";
 import TextField from "@mui/material/TextField";
 import Autocomplete from "@mui/material/Autocomplete";
 import Tooltip from "@mui/material/Tooltip";
+import Alert from "@mui/material/Alert";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Switch from "@mui/material/Switch";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 import DecisionImplementationPanel from "@/features/decision-implementation/DecisionImplementationPanel";
+import ImplementationQueue from "@/features/decision-implementation/ImplementationQueue";
 import LinkedRisksList from "@/features/grc/risk/LinkedRisksList";
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -37,7 +41,8 @@ interface Review {
 }
 interface ReviewDetail extends Review {
   context: {
-    impact: { total_affected: number; critical_count: number; risk_count: number } | null;
+    // ``risk_count`` is null when the reader may not view risks.
+    impact: { total_affected: number; critical_count: number; risk_count: number | null } | null;
     risks: { id: string; reference: string; title: string; level: string; status: string }[];
     adrs: { id: string; title: string; status: string }[];
     exceptions: { id: string; standard: string; status: string; expiry_date: string | null }[];
@@ -52,6 +57,9 @@ const STATUS_COLOR: Record<string, "default" | "info" | "success" | "error" | "w
   rejected: "error",
   deferred: "warning",
 };
+
+/** Mirrors ``MIN_DISPOSITION_REASON`` in ``services/decision_implementation.py``. */
+const NO_IMPLEMENTATION_REASON_MIN = 10;
 
 export default function ArchitectureReviewBoard() {
   const { t } = useTranslation(["reports", "common"]);
@@ -68,6 +76,10 @@ export default function ArchitectureReviewBoard() {
   // Approving may carry the implementation deadline approved with it (D-41.3).
   const [approveOpen, setApproveOpen] = useState(false);
   const [approveDue, setApproveDue] = useState("");
+  // Part 06: an approval records whether the decision needs implementing.
+  const [approveNotRequired, setApproveNotRequired] = useState(false);
+  const [approveRationale, setApproveRationale] = useState("");
+  const [approveError, setApproveError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -105,14 +117,34 @@ export default function ArchitectureReviewBoard() {
     await open(r.id);
   };
 
-  const decide = async (status: string, implementationDueDate?: string) => {
+  const decide = async (status: string, extra: Record<string, string> = {}) => {
     if (!detail) return;
-    await api.patch(`/arb/${detail.id}`, {
-      status,
-      ...(implementationDueDate ? { implementation_due_date: implementationDueDate } : {}),
-    });
+    await api.patch(`/arb/${detail.id}`, { status, ...extra });
     await open(detail.id);
     await load();
+  };
+
+  const approve = async () => {
+    setApproveError(null);
+    const extra: Record<string, string> = approveNotRequired
+      ? { implementation_disposition: "not_required", implementation_rationale: approveRationale }
+      : approveDue
+        ? { implementation_due_date: approveDue }
+        : {};
+    try {
+      await decide("approved", extra);
+      setApproveOpen(false);
+      setApproveNotRequired(false);
+      setApproveRationale("");
+    } catch (err) {
+      const code =
+        err instanceof ApiError && err.detail && typeof err.detail === "object"
+          ? (err.detail as { code?: string }).code
+          : undefined;
+      setApproveError(
+        code ? t(`arb.approveError.${code}`, { defaultValue: t("arb.approveFailed") }) : t("arb.approveFailed"),
+      );
+    }
   };
 
   const saveEdit = async () => {
@@ -154,6 +186,8 @@ export default function ArchitectureReviewBoard() {
           {t("arb.newReview")}
         </Button>
       </Box>
+
+      <ImplementationQueue refetchKey={reviews.length} />
 
       {reviews.length === 0 ? (
         <Box sx={{ textAlign: "center", py: 8, color: "text.secondary" }}>
@@ -212,10 +246,12 @@ export default function ArchitectureReviewBoard() {
                     color="error"
                     label={`${t("arb.critical")}: ${detail.context.impact.critical_count}`}
                   />
-                  <Chip
-                    size="small"
-                    label={`${t("arb.risks")}: ${detail.context.impact.risk_count}`}
-                  />
+                  {detail.context.impact.risk_count !== null && (
+                    <Chip
+                      size="small"
+                      label={`${t("arb.impactRisks")}: ${detail.context.impact.risk_count}`}
+                    />
+                  )}
                 </Box>
               ) : (
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -227,7 +263,7 @@ export default function ArchitectureReviewBoard() {
                 <>
                   <Divider sx={{ my: 1.5 }} />
                   <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-                    {t("arb.risks")} ({detail.context.risks.length})
+                    {t("arb.subjectRisks")} ({detail.context.risks.length})
                   </Typography>
                   {detail.context.risks.map((rk) => (
                     <Box key={rk.id} sx={{ display: "flex", gap: 1, alignItems: "center", py: 0.25 }}>
@@ -289,6 +325,9 @@ export default function ArchitectureReviewBoard() {
                   color="success"
                   onClick={() => {
                     setApproveDue("");
+                    setApproveNotRequired(false);
+                    setApproveRationale("");
+                    setApproveError(null);
                     setApproveOpen(true);
                   }}
                 >
@@ -327,26 +366,51 @@ export default function ArchitectureReviewBoard() {
       <Dialog open={approveOpen} onClose={() => setApproveOpen(false)} fullWidth maxWidth="xs" disableRestoreFocus>
         <DialogTitle>{t("arb.approveTitle")}</DialogTitle>
         <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
-          <Typography variant="body2" color="text.secondary">
-            {t("arb.approveDeadlineHelp")}
-          </Typography>
-          <TextField
-            type="date"
-            label={t("arb.implementationDeadline")}
-            value={approveDue}
-            onChange={(e) => setApproveDue(e.target.value)}
-            fullWidth
+          <FormControlLabel
+            control={
+              <Switch
+                checked={approveNotRequired}
+                onChange={(e) => setApproveNotRequired(e.target.checked)}
+              />
+            }
+            label={t("arb.noImplementationNeeded")}
           />
+          {approveNotRequired ? (
+            <TextField
+              label={t("arb.noImplementationReason")}
+              helperText={t("arb.noImplementationReasonHint")}
+              value={approveRationale}
+              onChange={(e) => setApproveRationale(e.target.value)}
+              multiline
+              minRows={2}
+              fullWidth
+            />
+          ) : (
+            <>
+              <Typography variant="body2" color="text.secondary">
+                {t("arb.approveDeadlineHelp")}
+              </Typography>
+              <TextField
+                type="date"
+                label={t("arb.implementationDeadline")}
+                value={approveDue}
+                onChange={(e) => setApproveDue(e.target.value)}
+                fullWidth
+              />
+              <Typography variant="caption" color="text.secondary">
+                {t("arb.approveObligation")}
+              </Typography>
+            </>
+          )}
+          {approveError && <Alert severity="error">{approveError}</Alert>}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setApproveOpen(false)}>{t("common:actions.cancel")}</Button>
           <Button
             variant="contained"
             color="success"
-            onClick={async () => {
-              setApproveOpen(false);
-              await decide("approved", approveDue || undefined);
-            }}
+            disabled={approveNotRequired && approveRationale.trim().length < NO_IMPLEMENTATION_REASON_MIN}
+            onClick={() => void approve()}
           >
             {t("arb.approve")}
           </Button>

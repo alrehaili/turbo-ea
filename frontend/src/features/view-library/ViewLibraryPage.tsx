@@ -32,6 +32,7 @@ import {
 } from '@mui/material';
 import MaterialSymbol from '@/components/MaterialSymbol';
 import { api } from '@/api/client';
+import { useApiQuery } from '@/hooks/useApiQuery';
 import { STATUS_COLORS } from '@/theme';
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -49,6 +50,31 @@ interface Viewpoint {
   status: 'available' | 'partial' | 'missing' | 'done';
   sort_order: number;
 }
+
+type DataState = 'complete' | 'partial' | 'empty' | 'not_measurable';
+
+/** GET /viewpoints/coverage — data per viewpoint, apart from renderer status. */
+interface ViewpointCoverage {
+  summary: {
+    viewpoints: number;
+    renderer_available: number;
+    data: Record<DataState, number>;
+    measurable: number;
+  };
+  viewpoints: {
+    code: string;
+    data: DataState;
+    blocks_counted: number;
+    blocks_with_cards: number;
+  }[];
+}
+
+const DATA_COLOR: Record<DataState, string> = {
+  complete: STATUS_COLORS.success,
+  partial: STATUS_COLORS.warning,
+  empty: STATUS_COLORS.neutral,
+  not_measurable: STATUS_COLORS.neutral,
+};
 
 const DOMAIN_LABELS: Record<string, { en: string; ar: string; icon: string; color: string }> = {
   strategic_alignment: {
@@ -121,7 +147,7 @@ const DOMAIN_ORDER = Object.keys(DOMAIN_LABELS);
 const LEVEL_ORDER = ['conceptual', 'logical', 'physical'];
 
 export default function ViewLibraryPage() {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation('reports');
   const { types } = useMetamodel();
   const theme = useTheme();
   const navigate = useNavigate();
@@ -150,9 +176,17 @@ export default function ViewLibraryPage() {
     })();
   }, []);
 
+  // Renderer availability (the catalogue's stored status) — NOT data or
+  // conformance (fix plan Part 08). Data coverage comes from the cards.
   const readyCount = useMemo(
     () => viewpoints.filter((vp) => vp.status === 'available' || vp.status === 'done').length,
     [viewpoints]
+  );
+  const { data: coverage, error: coverageError } =
+    useApiQuery<ViewpointCoverage>('/viewpoints/coverage');
+  const coverageByCode = useMemo(
+    () => new Map((coverage?.viewpoints ?? []).map((c) => [c.code, c])),
+    [coverage]
   );
 
   const grouped = useMemo(() => {
@@ -263,10 +297,53 @@ export default function ViewLibraryPage() {
               }}
             />
           </Box>
-          <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-            {readyCount}/{viewpoints.length} {isRtl ? 'جاهز' : 'ready'}
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
+            data-testid="vl-renderers"
+          >
+            {t('viewLibrary.renderersAvailable', {
+              available: readyCount,
+              total: viewpoints.length,
+            })}
           </Typography>
         </Box>
+        {coverage && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, flexWrap: 'wrap' }}>
+            <Box sx={{ flex: 1, minWidth: 200 }}>
+              <LinearProgress
+                variant="determinate"
+                value={
+                  coverage.summary.measurable
+                    ? (coverage.summary.data.complete / coverage.summary.measurable) * 100
+                    : 0
+                }
+                sx={{
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: alpha(FORK_PALETTE.azure, 0.15),
+                  '& .MuiLinearProgress-bar': {
+                    borderRadius: 4,
+                    backgroundColor: FORK_PALETTE.azure,
+                  },
+                }}
+              />
+            </Box>
+            <Typography
+              variant="body2"
+              sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
+              data-testid="vl-data"
+            >
+              {t('viewLibrary.dataComplete', {
+                complete: coverage.summary.data.complete,
+                total: coverage.summary.measurable,
+              })}
+            </Typography>
+          </Box>
+        )}
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+          {coverageError ? t('viewLibrary.coverageFailed') : t('viewLibrary.coverageNote')}
+        </Typography>
       </Paper>
 
       {/* ── Filters ─────────────────────────────────────────────── */}
@@ -429,6 +506,7 @@ export default function ViewLibraryPage() {
                     const vpName = isRtl ? vp.name_ar : vp.name_en;
                     const vpDesc = isRtl ? vp.description_ar : vp.description_en;
                     const clickable = vp.status !== 'missing' && !!vp.target_route;
+                    const cov = coverageByCode.get(vp.code);
 
                     return (
                       <Card
@@ -513,6 +591,25 @@ export default function ViewLibraryPage() {
                             >
                               {vpName}
                             </Typography>
+
+                            {cov && (
+                              <Chip
+                                size="small"
+                                variant="outlined"
+                                data-testid={`vp-data-${vp.code}`}
+                                label={t(`viewLibrary.data.${cov.data}`, {
+                                  with: cov.blocks_with_cards,
+                                  counted: cov.blocks_counted,
+                                })}
+                                sx={{
+                                  alignSelf: 'flex-start',
+                                  height: 22,
+                                  fontSize: '0.7rem',
+                                  borderColor: alpha(DATA_COLOR[cov.data], 0.6),
+                                  color: isDark ? theme.palette.text.primary : DATA_COLOR[cov.data],
+                                }}
+                              />
+                            )}
 
                             {/* Description */}
                             {vpDesc && (

@@ -32,6 +32,41 @@ async def maturity_env(db):
     return {"admin": admin, "worker": worker}
 
 
+async def _create(client, user, title="Baseline"):
+    resp = await client.post(
+        "/api/v1/maturity/assessments", json={"title": title}, headers=auth_headers(user)
+    )
+    assert resp.status_code == 201
+    return resp.json()
+
+
+async def _score_all(client, user, a, level=3):
+    for s in a["scores"]:
+        r = await client.patch(
+            f"/api/v1/maturity/assessments/{a['id']}/scores/{s['id']}",
+            json={"level": level, "target_level": 4},
+            headers=auth_headers(user),
+        )
+        assert r.status_code == 200
+
+
+async def _move(client, user, aid, status, reason=None):
+    body = {"status": status}
+    if reason is not None:
+        body["reason"] = reason
+    return await client.patch(
+        f"/api/v1/maturity/assessments/{aid}", json=body, headers=auth_headers(user)
+    )
+
+
+async def _complete_and_submit(client, user):
+    a = await _create(client, user)
+    await _score_all(client, user, a)
+    r = await _move(client, user, a["id"], "submitted")
+    assert r.status_code == 200
+    return a["id"]
+
+
 class TestMaturityDimensions:
     async def test_seed_and_list(self, client, db, maturity_env):
         resp = await client.get(
@@ -113,28 +148,24 @@ class TestMaturityAssessments:
 
     async def test_approval_requires_governance(self, client, db, maturity_env):
         worker, admin = maturity_env["worker"], maturity_env["admin"]
-        a = (
-            await client.post(
-                "/api/v1/maturity/assessments",
-                json={"title": "Baseline"},
-                headers=auth_headers(worker),
-            )
-        ).json()
+        aid = await _complete_and_submit(client, worker)
         # Worker manages but lacks governance.approve_step.
         r = await client.patch(
-            f"/api/v1/maturity/assessments/{a['id']}",
+            f"/api/v1/maturity/assessments/{aid}",
             json={"status": "approved"},
             headers=auth_headers(worker),
         )
         assert r.status_code == 403
-        # Admin wildcard approves.
+        assert r.json()["detail"]["code"] == "approval_forbidden"
+        # Admin wildcard approves someone else's submitted assessment.
         r = await client.patch(
-            f"/api/v1/maturity/assessments/{a['id']}",
+            f"/api/v1/maturity/assessments/{aid}",
             json={"status": "approved"},
             headers=auth_headers(admin),
         )
         assert r.status_code == 200
-        assert r.json()["approved_by"] is not None
+        assert r.json()["approved_by"] == str(admin.id)
+        assert r.json()["coverage"]["complete"] is True
 
     async def test_promote_score_to_opportunity(self, client, db, maturity_env):
         worker = maturity_env["worker"]
@@ -275,3 +306,160 @@ class TestAutomatedSuggestions:
             headers=auth_headers(worker),
         )
         assert r.status_code == 400
+
+
+class TestMaturityLifecycle:
+    """Fix plan Part 04: approval integrity, transitions, coverage, history."""
+
+    async def test_draft_cannot_jump_to_approved(self, client, db, maturity_env):
+        a = await _create(client, maturity_env["worker"])
+        await _score_all(client, maturity_env["worker"], a)
+        r = await _move(client, maturity_env["admin"], a["id"], "approved")
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "invalid_transition"
+
+    async def test_incomplete_assessment_cannot_be_approved(self, client, db, maturity_env):
+        worker, admin = maturity_env["worker"], maturity_env["admin"]
+        a = await _create(client, worker)
+        first = a["scores"][0]
+        await client.patch(
+            f"/api/v1/maturity/assessments/{a['id']}/scores/{first['id']}",
+            json={"level": 4},
+            headers=auth_headers(worker),
+        )
+        r = await _move(client, worker, a["id"], "submitted")
+        assert r.status_code == 200
+        body = r.json()
+        # A partial submission keeps a score but says how partial it is.
+        assert body["overall_score"] == 80.0
+        assert body["coverage"] == {
+            "assessed": 1,
+            "total": len(DEFAULT_MATURITY_DIMENSIONS),
+            "assessed_weight": 1,
+            "total_weight": len(DEFAULT_MATURITY_DIMENSIONS),
+            "complete": False,
+        }
+        r = await _move(client, admin, a["id"], "approved")
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "incomplete_assessment"
+
+    async def test_creator_cannot_approve_own_assessment(self, client, db, maturity_env):
+        admin = maturity_env["admin"]
+        aid = await _complete_and_submit(client, admin)
+        r = await _move(client, admin, aid, "approved")
+        assert r.status_code == 403
+        assert r.json()["detail"]["code"] == "self_approval"
+
+    async def test_scores_and_content_locked_after_submission(self, client, db, maturity_env):
+        worker, admin = maturity_env["worker"], maturity_env["admin"]
+        aid = await _complete_and_submit(client, worker)
+        detail = (
+            await client.get(f"/api/v1/maturity/assessments/{aid}", headers=auth_headers(worker))
+        ).json()
+        score_id = detail["scores"][0]["id"]
+        r = await client.patch(
+            f"/api/v1/maturity/assessments/{aid}/scores/{score_id}",
+            json={"level": 5},
+            headers=auth_headers(worker),
+        )
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "assessment_locked"
+
+        assert (await _move(client, admin, aid, "approved")).status_code == 200
+        approved_score = (
+            await client.get(f"/api/v1/maturity/assessments/{aid}", headers=auth_headers(admin))
+        ).json()["overall_score"]
+        for body in ({"title": "Edited"}, {"notes": "x"}):
+            r = await client.patch(
+                f"/api/v1/maturity/assessments/{aid}", json=body, headers=auth_headers(admin)
+            )
+            assert r.status_code == 409
+        r = await client.patch(
+            f"/api/v1/maturity/assessments/{aid}/scores/{score_id}",
+            json={"level": 1},
+            headers=auth_headers(admin),
+        )
+        assert r.status_code == 409
+        after = (
+            await client.get(f"/api/v1/maturity/assessments/{aid}", headers=auth_headers(admin))
+        ).json()
+        assert after["status"] == "approved"
+        assert after["overall_score"] == approved_score
+        assert after["scores"][0]["level"] == 3
+
+    async def test_reopen_needs_reason_revokes_approval_and_keeps_history(
+        self, client, db, maturity_env
+    ):
+        worker, admin = maturity_env["worker"], maturity_env["admin"]
+        aid = await _complete_and_submit(client, worker)
+        assert (await _move(client, admin, aid, "approved")).status_code == 200
+
+        r = await _move(client, worker, aid, "draft")
+        assert r.status_code == 422
+        assert r.json()["detail"]["code"] == "reopen_reason_required"
+        r = await _move(client, worker, aid, "draft", reason="too short")
+        assert r.status_code == 422
+
+        r = await _move(client, worker, aid, "draft", reason="Evidence for domain 3 was wrong")
+        assert r.status_code == 200
+        body = r.json()
+        assert body["status"] == "draft"
+        assert body["approved_by"] is None
+        assert body["approved_at"] is None
+
+        hist = (
+            await client.get(
+                f"/api/v1/maturity/assessments/{aid}/history", headers=auth_headers(worker)
+            )
+        ).json()
+        assert hist["recorded"] is True
+        moves = [(t["from_status"], t["to_status"]) for t in hist["transitions"]]
+        assert moves == [("draft", "submitted"), ("submitted", "approved"), ("approved", "draft")]
+        approval = hist["transitions"][1]
+        assert approval["actor"]["id"] == str(admin.id)
+        assert hist["transitions"][2]["reason"] == "Evidence for domain 3 was wrong"
+
+        # Now editable again, and must be re-approved after resubmission.
+        detail = (
+            await client.get(f"/api/v1/maturity/assessments/{aid}", headers=auth_headers(worker))
+        ).json()
+        r = await client.patch(
+            f"/api/v1/maturity/assessments/{aid}/scores/{detail['scores'][0]['id']}",
+            json={"level": 5},
+            headers=auth_headers(worker),
+        )
+        assert r.status_code == 200
+
+    async def test_submitted_can_be_returned_to_draft_without_reason(
+        self, client, db, maturity_env
+    ):
+        worker = maturity_env["worker"]
+        aid = await _complete_and_submit(client, worker)
+        r = await _move(client, worker, aid, "draft")
+        assert r.status_code == 200
+        assert r.json()["status"] == "draft"
+
+    async def test_approved_assessment_cannot_be_deleted(self, client, db, maturity_env):
+        worker, admin = maturity_env["worker"], maturity_env["admin"]
+        aid = await _complete_and_submit(client, worker)
+        assert (await _move(client, admin, aid, "approved")).status_code == 200
+        r = await client.delete(f"/api/v1/maturity/assessments/{aid}", headers=auth_headers(worker))
+        assert r.status_code == 409
+        assert r.json()["detail"]["code"] == "assessment_approved"
+
+    async def test_history_requires_maturity_view(self, client, db, maturity_env):
+        aid = await _complete_and_submit(client, maturity_env["worker"])
+        await create_role(db, key="outsider", label="Outsider", permissions={})
+        outsider = await create_user(db, email="outsider@test.com", role="outsider")
+        await db.flush()
+        r = await client.get(
+            f"/api/v1/maturity/assessments/{aid}/history", headers=auth_headers(outsider)
+        )
+        assert r.status_code == 403
+
+    async def test_overview_trend_carries_coverage(self, client, db, maturity_env):
+        worker = maturity_env["worker"]
+        await _complete_and_submit(client, worker)
+        data = (await client.get("/api/v1/maturity/overview", headers=auth_headers(worker))).json()
+        assert data["trend"][0]["coverage"]["complete"] is True
+        assert data["summary"]["coverage"]["assessed"] == len(DEFAULT_MATURITY_DIMENSIONS)

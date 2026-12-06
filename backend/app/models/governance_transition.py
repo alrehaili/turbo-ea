@@ -31,12 +31,16 @@ INSTRUMENT_EXCEPTION = "exception"
 #: migration 1172): ``open`` -> ``submitted`` -> ``verified``, or back to ``open``.
 INSTRUMENT_ADR_IMPL = "adr_impl"
 INSTRUMENT_ARB_IMPL = "arb_impl"
+#: A maturity self-assessment: draft -> submitted -> approved, or re-opened to
+#: draft with a reason (fix plan Part 04, migration 1183).
+INSTRUMENT_MATURITY = "maturity"
 INSTRUMENTS = (
     INSTRUMENT_ADR,
     INSTRUMENT_ARB,
     INSTRUMENT_EXCEPTION,
     INSTRUMENT_ADR_IMPL,
     INSTRUMENT_ARB_IMPL,
+    INSTRUMENT_MATURITY,
 )
 
 #: Who a waiting interval is attributable to (D-39). Only ``requester`` and
@@ -89,7 +93,7 @@ class GovernanceTransition(UUIDMixin, TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint(
-            "instrument IN ('adr', 'arb', 'exception', 'adr_impl', 'arb_impl')",
+            "instrument IN ('adr', 'arb', 'exception', 'adr_impl', 'arb_impl', 'maturity')",
             name="ck_governance_transitions_instrument",
         ),
         CheckConstraint(

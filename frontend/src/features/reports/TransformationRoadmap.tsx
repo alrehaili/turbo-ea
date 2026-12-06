@@ -21,6 +21,7 @@ import ReportLegend from "./ReportLegend";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useResolveMetaLabel } from "@/hooks/useResolveLabel";
 import { api } from "@/api/client";
+import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 /* ------------------------------------------------------------------ */
@@ -33,6 +34,8 @@ interface Bar {
   type: string;
   subtype?: string;
   lifecycle: Record<string, string>;
+  /** Every lane the card belongs to, in lane order (absent on older servers). */
+  lane_ids?: string[];
 }
 
 interface Lane {
@@ -54,6 +57,9 @@ interface RoadmapData {
   card_type: string;
   lanes: Lane[];
   ungrouped: Bar[];
+  /** Distinct cards plotted — a card in several lanes is drawn in each. */
+  card_count?: number;
+  multi_lane_count?: number;
   milestones?: Milestone[];
   roadmap?: { id: string; name: string };
 }
@@ -191,24 +197,33 @@ export default function TransformationRoadmap() {
   }, [loadSavedList]);
 
   // Fetch timeline whenever the scope changes (ad-hoc) or a saved roadmap loads.
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const d = currentId
-        ? await api.get<RoadmapData>(`/roadmaps/${currentId}/data`)
-        : await api.get<RoadmapData>(
-            `/roadmaps/data?${new URLSearchParams({ type: cardTypeKey, group_by: groupByKey })}`,
-          );
-      setData(d);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load roadmap data",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [currentId, cardTypeKey, groupByKey]);
+  // Only the newest request may write state: switching the type or grouping
+  // quickly must not let an older answer land last (#882).
+  const dataRequest = useLatestRequest();
+  const fetchData = useCallback(
+    () =>
+      dataRequest
+        .run(async ({ signal, isCurrent }) => {
+          setLoading(true);
+          setError(null);
+          try {
+            const d = currentId
+              ? await api.get<RoadmapData>(`/roadmaps/${currentId}/data`, { signal })
+              : await api.get<RoadmapData>(
+                  `/roadmaps/data?${new URLSearchParams({ type: cardTypeKey, group_by: groupByKey })}`,
+                  { signal },
+                );
+            if (isCurrent()) setData(d);
+          } finally {
+            if (isCurrent()) setLoading(false);
+          }
+        })
+        .catch((err) => {
+          setError(err instanceof Error ? err.message : t("transformationRoadmap.loadFailed"));
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentId, cardTypeKey, groupByKey],
+  );
 
   useEffect(() => {
     fetchData();
@@ -305,8 +320,12 @@ export default function TransformationRoadmap() {
   };
 
   const laneCount = data ? data.lanes.length + (data.ungrouped.length ? 1 : 0) : 0;
+  const laneNames = useMemo(
+    () => new Map((data?.lanes ?? []).map((l) => [l.id, l.name])),
+    [data],
+  );
 
-  const renderLane = (name: string, items: Bar[]) => (
+  const renderLane = (name: string, items: Bar[], laneId?: string) => (
     <Box key={name} sx={{ mb: 3, pb: 2, borderBottom: "1px solid", borderColor: "divider" }}>
       {/* Lane title */}
       <Typography sx={{ fontSize: 14, fontWeight: 700, mb: 1.5, color: "primary.main" }}>
@@ -350,13 +369,28 @@ export default function TransformationRoadmap() {
                 variant="outlined"
                 sx={{ height: 22, fontSize: 11 }}
               />
+              {laneId && (b.lane_ids?.length ?? 0) > 1 && (
+                <Chip
+                  size="small"
+                  data-testid="roadmap-also-in"
+                  label={t("transformationRoadmap.alsoIn", {
+                    lanes: b
+                      .lane_ids!.filter((id) => id !== laneId)
+                      .map((id) => laneNames.get(id) ?? "")
+                      .filter(Boolean)
+                      .join(", "),
+                  })}
+                  variant="outlined"
+                  sx={{ height: 22, fontSize: 11, ml: 0.5, maxWidth: "100%" }}
+                />
+              )}
             </Box>
 
             {/* Timeline bar */}
             <Box sx={{ position: "relative", height: 32, bgcolor: "background.paper", borderRadius: 1, border: "1px solid", borderColor: "divider" }}>
               {segs.length === 0 ? (
                 <Typography sx={{ fontSize: 11, color: "text.secondary", p: 0.5 }}>
-                  No lifecycle data
+                  {t("transformationRoadmap.noLifecycle")}
                 </Typography>
               ) : (
                 segs.map((s, i) => (
@@ -499,8 +533,20 @@ export default function TransformationRoadmap() {
       {/* Description */}
       <Box sx={{ mb: 3, p: 2, bgcolor: "info.lighter", borderRadius: 1, borderLeft: "4px solid", borderLeftColor: "info.main" }}>
         <Typography variant="body2" sx={{ color: "text.primary" }}>
-          <strong>How to read this chart:</strong> Each row shows one {typeLabel.toLowerCase()} grouped by {groupLabel.toLowerCase()}. Colored bars represent when each card is planned (gray), phasing in (blue), actively used (green), phasing out (orange), or end-of-life (red). Vertical lines mark important milestones.
+          <strong>{t("transformationRoadmap.howToReadLabel")}</strong>{" "}
+          {t("transformationRoadmap.howToRead", {
+            type: typeLabel.toLowerCase(),
+            group: groupLabel.toLowerCase(),
+          })}
         </Typography>
+        {data && (data.multi_lane_count ?? 0) > 0 && (
+          <Typography variant="body2" sx={{ mt: 0.5 }} data-testid="roadmap-multi-lane">
+            {t("transformationRoadmap.multiLane", {
+              count: data.multi_lane_count,
+              cards: data.card_count,
+            })}
+          </Typography>
+        )}
       </Box>
 
       {loading ? (
@@ -538,7 +584,7 @@ export default function TransformationRoadmap() {
           </Box>
 
           {/* Render all lanes */}
-          {data.lanes.map((lane) => renderLane(lane.name, lane.items))}
+          {data.lanes.map((lane) => renderLane(lane.name, lane.items, lane.id))}
 
           {/* Ungrouped items */}
           {data.ungrouped.length > 0 && renderLane(t("transformationRoadmap.ungrouped"), data.ungrouped)}

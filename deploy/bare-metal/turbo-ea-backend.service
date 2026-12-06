@@ -13,7 +13,7 @@
 
 [Unit]
 Description=Turbo EA backend (FastAPI on uvicorn)
-Documentation=https://github.com/alrehaili/turbo-ea/blob/main/docs/admin/bare-metal.md
+Documentation=https://github.com/<your-account>/turbo-ea/blob/main/docs/admin/bare-metal.md
 After=network-online.target postgresql.service
 Wants=network-online.target
 # A configuration error does not fix itself: after 5 failed starts within

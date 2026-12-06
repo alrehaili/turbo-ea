@@ -50,7 +50,7 @@ import {
 } from "recharts";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { hasPermission } from "@/components/RequirePermission";
-import { api } from "@/api/client";
+import { ApiError, api } from "@/api/client";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useIsRtl } from "@/hooks/useIsRtl";
 import { STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
@@ -61,10 +61,28 @@ import type {
   MaturityDimensionScore,
   MaturityIndicator,
   MaturityOverview,
+  MaturityTransition,
 } from "@/types";
 
 const MAX_LEVEL = 5;
+
+/** A lifecycle refusal from the API, in the interface language when it has a code. */
+function lifecycleMessage(
+  err: unknown,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): string {
+  if (err instanceof ApiError) {
+    const detail = err.detail as { code?: string; message?: string } | undefined;
+    if (detail && typeof detail === "object" && detail.code) {
+      return t(`maturity.error.${detail.code}`, { defaultValue: detail.message ?? err.message });
+    }
+    return err.message;
+  }
+  return err instanceof Error ? err.message : String(err);
+}
 const LEVELS = [0, 1, 2, 3, 4, 5];
+/** Mirrors backend maturity_governance.MIN_REOPEN_REASON. */
+const REOPEN_REASON_MIN = 10;
 
 function statusColor(status: string): string {
   if (status === "approved") return STATUS_COLORS.success;
@@ -145,8 +163,12 @@ export default function MaturityPage() {
   };
 
   const deleteAssessment = async (id: string) => {
-    await api.delete(`/maturity/assessments/${id}`);
-    await load();
+    try {
+      await api.delete(`/maturity/assessments/${id}`);
+      await load();
+    } catch (e) {
+      setError(lifecycleMessage(e, t));
+    }
   };
 
   if (loading) {
@@ -206,16 +228,24 @@ export default function MaturityPage() {
           value={summary?.overall_score != null ? `${summary.overall_score}%` : "—"}
           icon="speed"
           note={
-            summary?.overall_score != null
-              ? t(
-                  isAccreditationReady(summary.overall_score)
-                    ? "maturity.accreditationReady"
-                    : "maturity.accreditationNotYet",
-                  { level: averageLevel(summary.overall_score) },
-                )
-              : undefined
+            summary?.overall_score == null
+              ? undefined
+              : summary.coverage && !summary.coverage.complete
+                ? t("maturity.partialCoverage", {
+                    assessed: summary.coverage.assessed,
+                    total: summary.coverage.total,
+                  })
+                : t(
+                    isAccreditationReady(summary.overall_score)
+                      ? "maturity.accreditationReady"
+                      : "maturity.accreditationNotYet",
+                    { level: averageLevel(summary.overall_score) },
+                  )
           }
-          noteOk={isAccreditationReady(summary?.overall_score)}
+          noteOk={
+            (!summary?.coverage || summary.coverage.complete) &&
+            isAccreditationReady(summary?.overall_score)
+          }
         />
         <MetricTile
           label={t("maturity.dimensionsCount")}
@@ -333,9 +363,13 @@ export default function MaturityPage() {
                     {a.overall_score != null ? `${a.overall_score}%` : "—"}
                   </TableCell>
                   <TableCell align="right">
-                    {canManage && (
+                    {canManage && a.status !== "approved" && (
                       <Tooltip title={t("common:actions.delete", { defaultValue: "Delete" })}>
-                        <IconButton size="small" onClick={() => void deleteAssessment(a.id)}>
+                        <IconButton
+                          size="small"
+                          aria-label={t("common:actions.delete", { defaultValue: "Delete" })}
+                          onClick={() => void deleteAssessment(a.id)}
+                        >
                           <MaterialSymbol icon="delete" />
                         </IconButton>
                       </Tooltip>
@@ -466,10 +500,30 @@ function AssessmentDialog({
   const [assessment, setAssessment] = useState<MaturityAssessment | null>(null);
   const [busy, setBusy] = useState(false);
   const [promoted, setPromoted] = useState<Record<string, boolean>>({});
+  const [actionError, setActionError] = useState("");
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
+  const [history, setHistory] = useState<MaturityTransition[] | null>(null);
+
+  const loadHistory = useCallback(async () => {
+    try {
+      const h = await api.get<{ recorded: boolean; transitions: MaturityTransition[] }>(
+        `/maturity/assessments/${assessmentId}/history`,
+      );
+      setHistory(h.transitions);
+    } catch {
+      setHistory(null);
+    }
+  }, [assessmentId]);
 
   const load = useCallback(async () => {
     setAssessment(await api.get<MaturityAssessment>(`/maturity/assessments/${assessmentId}`));
-  }, [assessmentId]);
+    await loadHistory();
+  }, [assessmentId, loadHistory]);
+
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
 
   // [FORK] Auto-refresh: opening a draft recomputes the suggestions + evidence
   // from the live repository, so the assessor always confirms against current
@@ -500,17 +554,37 @@ function AssessmentDialog({
   }, [assessmentId, canManage]);
 
   const patchScore = async (score: MaturityDimensionScore, patch: Partial<MaturityDimensionScore>) => {
-    await api.patch(`/maturity/assessments/${assessmentId}/scores/${score.id}`, patch);
+    setActionError("");
+    try {
+      await api.patch(`/maturity/assessments/${assessmentId}/scores/${score.id}`, patch);
+    } catch (e) {
+      setActionError(lifecycleMessage(e, t));
+    }
     await load();
   };
 
-  const setStatus = async (status: string) => {
+  const setStatus = async (status: string, reason?: string) => {
     setBusy(true);
+    setActionError("");
     try {
-      await api.patch(`/maturity/assessments/${assessmentId}`, { status });
+      await api.patch(`/maturity/assessments/${assessmentId}`, {
+        status,
+        ...(reason ? { reason } : {}),
+      });
       await load();
+      return true;
+    } catch (e) {
+      setActionError(lifecycleMessage(e, t));
+      return false;
     } finally {
       setBusy(false);
+    }
+  };
+
+  const confirmReopen = async () => {
+    if (await setStatus("draft", reopenReason.trim())) {
+      setReopenOpen(false);
+      setReopenReason("");
     }
   };
 
@@ -553,7 +627,10 @@ function AssessmentDialog({
     }
   };
 
-  const editable = canManage && assessment?.status !== "approved";
+  // Content is locked once submitted: what an approver signs stays on record.
+  const editable = canManage && assessment?.status === "draft";
+  const coverage = assessment?.coverage;
+  const complete = coverage?.complete ?? false;
   const hasSuggestions = (assessment?.scores ?? []).some((s) => (s.suggested_level ?? 0) > 0);
 
   return (
@@ -571,6 +648,24 @@ function AssessmentDialog({
         </Stack>
       </DialogTitle>
       <DialogContent dividers>
+        {actionError && (
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError("")}>
+            {actionError}
+          </Alert>
+        )}
+        {assessment && coverage && (
+          <Alert severity={complete ? "success" : "info"} sx={{ mb: 2 }}>
+            {t(complete ? "maturity.coverageComplete" : "maturity.coveragePartial", {
+              assessed: coverage.assessed,
+              total: coverage.total,
+            })}
+          </Alert>
+        )}
+        {assessment?.status === "approved" && (
+          <Alert severity="info" icon={<MaterialSymbol icon="lock" />} sx={{ mb: 2 }}>
+            {t("maturity.approvedLocked")}
+          </Alert>
+        )}
         {!assessment ? (
           <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
             <CircularProgress />
@@ -687,6 +782,26 @@ function AssessmentDialog({
             </TableBody>
           </Table>
         )}
+        {history && history.length > 0 && (
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="subtitle2" gutterBottom>
+              {t("maturity.history")}
+            </Typography>
+            <Stack component="ol" spacing={0.5} sx={{ m: 0, ps: 2.5 }}>
+              {history.map((h, i) => (
+                <Typography component="li" variant="body2" key={i}>
+                  {t("maturity.historyEntry", {
+                    from: h.from_status ? t(`maturity.status.${h.from_status}`) : "—",
+                    to: t(`maturity.status.${h.to_status}`),
+                    who: h.actor?.display_name ?? "—",
+                    when: h.occurred_at ? new Date(h.occurred_at).toLocaleString() : "—",
+                  })}
+                  {h.reason ? ` — ${h.reason}` : ""}
+                </Typography>
+              ))}
+            </Stack>
+          </Box>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("common:actions.close")}</Button>
@@ -720,17 +835,60 @@ function AssessmentDialog({
             <Button disabled={busy} onClick={() => void setStatus("draft")}>
               {t("maturity.reopen")}
             </Button>
-            <Button
-              variant="contained"
-              color="success"
-              disabled={busy}
-              onClick={() => void setStatus("approved")}
-            >
-              {t("maturity.approve")}
-            </Button>
+            <Tooltip title={complete ? "" : t("maturity.approveNeedsAll")}>
+              <span>
+                <Button
+                  variant="contained"
+                  color="success"
+                  disabled={busy || !complete}
+                  onClick={() => void setStatus("approved")}
+                >
+                  {t("maturity.approve")}
+                </Button>
+              </span>
+            </Tooltip>
           </>
         )}
+        {assessment && canManage && assessment.status === "approved" && (
+          <Button disabled={busy} onClick={() => setReopenOpen(true)}>
+            {t("maturity.reopenApproved")}
+          </Button>
+        )}
       </DialogActions>
+      <Dialog
+        open={reopenOpen}
+        onClose={() => setReopenOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        disableRestoreFocus
+      >
+        <DialogTitle>{t("maturity.reopenTitle")}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" sx={{ mb: 2 }}>
+            {t("maturity.reopenExplain")}
+          </Typography>
+          <TextField
+            autoFocus
+            fullWidth
+            multiline
+            minRows={3}
+            label={t("maturity.reopenReason")}
+            value={reopenReason}
+            onChange={(e) => setReopenReason(e.target.value)}
+            helperText={t("maturity.reopenReasonHint", { min: REOPEN_REASON_MIN })}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setReopenOpen(false)}>{t("common:actions.cancel")}</Button>
+          <Button
+            variant="contained"
+            disabled={busy || reopenReason.trim().length < REOPEN_REASON_MIN}
+            onClick={() => void confirmReopen()}
+          >
+            {t("maturity.reopenConfirm")}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Dialog>
   );
 }

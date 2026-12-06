@@ -4,7 +4,7 @@ Turbo EA no necesita Docker. El backend es una aplicación Python, el frontend e
 
 Elija este camino cuando los contenedores no estén permitidos o no se deseen en el servidor. Donde Docker esté disponible, [Docker Compose](../getting-started/setup.md) es más rápido de instalar y de actualizar, porque las imágenes llegan ya construidas y verificadas.
 
-Los tres archivos de configuración que usa esta página están en [`deploy/bare-metal/`](https://github.com/alrehaili/turbo-ea/tree/main/deploy/bare-metal) en el repositorio, listos para copiar:
+Los tres archivos de configuración que usa esta página están en [`deploy/bare-metal/`](https://github.com/<your-account>/turbo-ea/tree/main/deploy/bare-metal) en el repositorio, listos para copiar:
 
 | Archivo | Se instala como | Finalidad |
 |---|---|---|
@@ -26,7 +26,7 @@ flowchart LR
 
 Solo nginx es accesible desde la red. El backend escucha en `127.0.0.1` y PostgreSQL en `localhost`.
 
-**Esta es una instalación de producción, no la configuración de desarrollo.** La configuración de desarrollo de [CONTRIBUTING](https://github.com/alrehaili/turbo-ea/blob/main/CONTRIBUTING.md) ejecuta `uvicorn --reload` y el servidor de desarrollo de Vite (`npm run dev`), que sirven el código fuente sin compilar y están pensados para una persona que edita código. Aquí, el frontend se compila una vez en archivos estáticos que sirve nginx, el backend se ejecuta como servicio sin `--reload`, y nginx añade HTTPS, las cabeceras de seguridad y el editor de diagramas.
+**Esta es una instalación de producción, no la configuración de desarrollo.** La configuración de desarrollo de [CONTRIBUTING](https://github.com/<your-account>/turbo-ea/blob/main/CONTRIBUTING.md) ejecuta `uvicorn --reload` y el servidor de desarrollo de Vite (`npm run dev`), que sirven el código fuente sin compilar y están pensados para una persona que edita código. Aquí, el frontend se compila una vez en archivos estáticos que sirve nginx, el backend se ejecuta como servicio sin `--reload`, y nginx añade HTTPS, las cabeceras de seguridad y el editor de diagramas.
 
 ## Requisitos
 
@@ -76,7 +76,7 @@ else
 fi
 sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
 
-sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+sudo -u turboea -H git clone https://github.com/<your-account>/turbo-ea.git /opt/turbo-ea/src
 ```
 
 Estos comandos también funcionan cuando ya existe una cuenta `turboea`, por ejemplo de un intento anterior: trasladan su carpeta personal a `/opt/turbo-ea`, e `install -d` hace que esa carpeta pertenezca a `turboea` aunque root la haya creado antes. Todos los comandos de esta página que se ejecutan como `turboea` usan `-H`, para que git, pip y npm guarden sus cachés en esa carpeta personal.

@@ -347,5 +347,10 @@
   "reports.targetLandscape": "Target Architecture Landscape",
   "reports.datacenterDistribution": "Datacenter Distribution",
   "reports.networkTopology": "Network Topology",
-  "reports.securityDeployment": "Security Deployment"
+  "reports.securityDeployment": "Security Deployment",
+  "noraProgram.landscape.phase.not_started": "Not started",
+  "noraProgram.landscape.sliceFailed": "The time-slice could not be loaded.",
+  "noraProgram.landscape.projectedNote": "Projected from the lifecycle dates the cards carry today, not a recorded snapshot. A card whose dates are all after the plateau counts as Not started; a card with no dates as Unknown.",
+  "noraProgram.landscape.inconsistentDates_one": "{{count}} card has lifecycle dates out of order; it is placed by its most advanced phase that has started.",
+  "noraProgram.landscape.inconsistentDates_other": "{{count}} cards have lifecycle dates out of order; each is placed by its most advanced phase that has started."
 }

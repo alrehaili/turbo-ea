@@ -1512,7 +1512,7 @@ async def test_decision_implementation_and_actions_roundtrip(db):
     from app.services.workspace_io.sections import ENTITY_SECTIONS
 
     section = next(s for s in ENTITY_SECTIONS if s.sheet == "DecisionImplementations")
-    assert section.user_fk_columns == ("submitted_by", "verified_by")
+    assert section.user_fk_columns == ("submitted_by", "verified_by", "disposition_by")
     todos = next(s for s in ENTITY_SECTIONS if s.sheet == "Todos")
     assert "completed_by" in todos.user_fk_columns
 
@@ -1545,6 +1545,10 @@ async def test_decision_implementation_and_actions_roundtrip(db):
         verified_by=user.id,
         verified_at=at,
         attestation={"examined": "CHG-1", "demonstrates": "live", "confirmed": True},
+        disposition="required",
+        disposition_reason="Platform change",
+        disposition_by=user.id,
+        disposition_at=at,
     )
     db.add_all([action, impl])
     await db.flush()
@@ -1563,6 +1567,12 @@ async def test_decision_implementation_and_actions_roundtrip(db):
     assert (kept.original_due_date, kept.due_date) == (date(2026, 11, 15), date(2026, 12, 1))
     assert (kept.submitted_by, kept.verified_by) == (user.id, user.id)
     assert kept.attestation["examined"] == "CHG-1"
+    # Part 06: the disposition travels, its author by email.
+    assert (kept.disposition, kept.disposition_reason, kept.disposition_by) == (
+        "required",
+        "Platform change",
+        user.id,
+    )
     todo = (await db.execute(select(Todo).where(Todo.source_id == review_id))).scalar_one()
     assert (todo.source_kind, todo.completed_by, todo.completion_note) == (
         "arb",

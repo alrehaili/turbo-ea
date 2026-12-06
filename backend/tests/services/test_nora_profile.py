@@ -109,15 +109,16 @@ class TestNoraProfileDefinitions:
 
     # ── Profile v2 (WP6.2) — Dec-2024 Meta Model / template alignment ──────
 
-    def test_profile_version_is_21(self):
+    def test_profile_version_is_22(self):
         from app.services.nora_profile import NORA_PROFILE_VERSION
 
         # v11: KPI metricKey (D-26); v12 GOV-03; v13 GOV-05 (D-41); v14 RSK-01 (D-42);
         # v15 GOV-01 (D-37); v16 seven architecture layers; v17 DGA alignment;
         # v18 B1 Beneficiary / Data Vault type lists; v19 B1 attributes of the
         # template-less blocks; v20 the Application Profile section; v21 the
-        # agency metamodel v3.1 gaps.
-        assert NORA_PROFILE_VERSION == 21
+        # agency metamodel v3.1 gaps; v22 the RM code fields on native tech /
+        # security types.
+        assert NORA_PROFILE_VERSION == 22
 
     def test_b1_beneficiary_and_data_vault_subtypes_are_appended(self):
         from app.services.nora_profile import NORA_TYPE_FIELDS, NORA_V2_SUBTYPES

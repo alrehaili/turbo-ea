@@ -4,7 +4,7 @@ Turbo EA benötigt kein Docker. Das Backend ist eine Python-Anwendung, das Front
 
 Wählen Sie diesen Weg, wenn Container auf dem Server nicht erlaubt oder nicht gewünscht sind. Wo Docker verfügbar ist, lässt sich [Docker Compose](../getting-started/setup.md) schneller installieren und aktualisieren, da die Images bereits gebaut und geprüft geliefert werden.
 
-Die drei Konfigurationsdateien, die diese Seite verwendet, liegen im Repository unter [`deploy/bare-metal/`](https://github.com/alrehaili/turbo-ea/tree/main/deploy/bare-metal) und können direkt kopiert werden:
+Die drei Konfigurationsdateien, die diese Seite verwendet, liegen im Repository unter [`deploy/bare-metal/`](https://github.com/<your-account>/turbo-ea/tree/main/deploy/bare-metal) und können direkt kopiert werden:
 
 | Datei | Installiert als | Zweck |
 |---|---|---|
@@ -26,7 +26,7 @@ flowchart LR
 
 Nur nginx ist aus dem Netzwerk erreichbar. Das Backend lauscht auf `127.0.0.1` und PostgreSQL auf `localhost`.
 
-**Dies ist eine Produktionsinstallation, nicht die Entwicklungsumgebung.** Die Entwicklungsumgebung in [CONTRIBUTING](https://github.com/alrehaili/turbo-ea/blob/main/CONTRIBUTING.md) startet `uvicorn --reload` und den Vite-Entwicklungsserver (`npm run dev`), die ungebauten Quellcode ausliefern und für eine einzelne Person gedacht sind, die Code bearbeitet. Hier wird das Frontend einmal zu statischen Dateien gebaut, die nginx ausliefert, das Backend läuft ohne `--reload` als Dienst, und nginx ergänzt HTTPS, die Sicherheits-Header und den Diagramm-Editor.
+**Dies ist eine Produktionsinstallation, nicht die Entwicklungsumgebung.** Die Entwicklungsumgebung in [CONTRIBUTING](https://github.com/<your-account>/turbo-ea/blob/main/CONTRIBUTING.md) startet `uvicorn --reload` und den Vite-Entwicklungsserver (`npm run dev`), die ungebauten Quellcode ausliefern und für eine einzelne Person gedacht sind, die Code bearbeitet. Hier wird das Frontend einmal zu statischen Dateien gebaut, die nginx ausliefert, das Backend läuft ohne `--reload` als Dienst, und nginx ergänzt HTTPS, die Sicherheits-Header und den Diagramm-Editor.
 
 ## Voraussetzungen
 
@@ -76,7 +76,7 @@ else
 fi
 sudo install -d -m 755 -o turboea -g turboea /opt/turbo-ea
 
-sudo -u turboea -H git clone https://github.com/alrehaili/turbo-ea.git /opt/turbo-ea/src
+sudo -u turboea -H git clone https://github.com/<your-account>/turbo-ea.git /opt/turbo-ea/src
 ```
 
 Diese Befehle funktionieren auch, wenn bereits ein Konto `turboea` existiert, etwa aus einem früheren Versuch: Sie verlegen dessen Home-Verzeichnis nach `/opt/turbo-ea`, und `install -d` übergibt dieses Verzeichnis an `turboea`, auch wenn root es zuerst angelegt hat. Jeder Befehl auf dieser Seite, der als `turboea` läuft, verwendet `-H`, damit git, pip und npm ihre Caches in diesem Home-Verzeichnis ablegen.

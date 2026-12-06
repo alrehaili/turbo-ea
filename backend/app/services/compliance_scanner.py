@@ -30,6 +30,7 @@ from app.models.turbolens import (
     TurboLensComplianceFinding,
 )
 from app.services import notification_service
+from app.services.criticality import CRITICALITY_FIELD, is_critical
 from app.services.turbolens_ai import (
     call_ai,
     get_ai_config,
@@ -386,11 +387,7 @@ def _landscape_summary(cards: list[ScanCard]) -> dict[str, Any]:
             subtype_counts[c.subtype] = subtype_counts.get(c.subtype, 0) + 1
         if c.vendor:
             top_vendors[c.vendor] = top_vendors.get(c.vendor, 0) + 1
-        crit = (c.business_criticality or "").lower()
-        if (
-            crit in ("missioncritical", "mission_critical", "critical", "high")
-            and len(high_crit) < 20
-        ):
+        if is_critical({CRITICALITY_FIELD: c.business_criticality}) and len(high_crit) < 20:
             high_crit.append(c.name)
     vendors_sorted = sorted(top_vendors.items(), key=lambda kv: kv[1], reverse=True)
     return {

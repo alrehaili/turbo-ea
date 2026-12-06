@@ -8,7 +8,7 @@ from datetime import date
 import pytest
 
 from app.core.permissions import MEMBER_PERMISSIONS
-from app.services.nora_landscape import phase_as_of
+from app.services.nora_landscape import NOT_STARTED, dates_out_of_order, phase_as_of
 from tests.conftest import (
     auth_headers,
     create_card,
@@ -34,9 +34,44 @@ def test_phase_as_of_pure():
     lc = {"active": "2025-01-01", "phaseOut": "2028-01-01"}
     assert phase_as_of(lc, date(2026, 6, 1)) == "active"
     assert phase_as_of(lc, date(2029, 1, 1)) == "phaseOut"
-    # Everything in the future → earliest set phase.
-    assert phase_as_of({"active": "2030-01-01"}, date(2026, 1, 1)) == "active"
     assert phase_as_of(None, date(2026, 1, 1)) is None
+
+
+class TestPhaseAsOf:
+    """The plateau resolver's date semantics (fix plan Part 07)."""
+
+    def test_before_go_live_is_not_active(self):
+        # Every date still ahead: the card has not started — it used to read
+        # as its earliest dated phase, i.e. Active before go-live.
+        assert phase_as_of({"active": "2030-01-01"}, date(2026, 1, 1)) == NOT_STARTED
+        assert phase_as_of({"plan": "2030-01-01"}, date(2026, 1, 1)) == NOT_STARTED
+
+    def test_boundaries_are_inclusive(self):
+        lc = {"plan": "2025-01-01", "active": "2026-01-01", "endOfLife": "2028-01-01"}
+        assert phase_as_of(lc, date(2024, 12, 31)) == NOT_STARTED
+        assert phase_as_of(lc, date(2025, 1, 1)) == "plan"
+        assert phase_as_of(lc, date(2025, 12, 31)) == "plan"
+        assert phase_as_of(lc, date(2026, 1, 1)) == "active"
+        assert phase_as_of(lc, date(2027, 12, 31)) == "active"
+        assert phase_as_of(lc, date(2028, 1, 1)) == "endOfLife"
+
+    def test_missing_and_unreadable_dates_are_unknown(self):
+        assert phase_as_of({}, date(2026, 1, 1)) is None
+        assert phase_as_of({"active": ""}, date(2026, 1, 1)) is None
+        assert phase_as_of({"active": "soon"}, date(2026, 1, 1)) is None
+        # An unreadable phase is skipped; the readable one still places the card.
+        assert phase_as_of({"plan": "soon", "active": "2025-01-01"}, date(2026, 1, 1)) == "active"
+
+    def test_iso_timestamps_are_read_as_dates(self):
+        assert phase_as_of({"active": "2026-01-01T10:00:00"}, date(2026, 1, 1)) == "active"
+
+    def test_inconsistent_sequence_takes_the_most_advanced_arrived_phase(self):
+        lc = {"active": "2027-01-01", "endOfLife": "2025-01-01"}
+        assert phase_as_of(lc, date(2026, 1, 1)) == "endOfLife"
+        assert dates_out_of_order(lc) is True
+        assert dates_out_of_order({"active": "2025-01-01", "endOfLife": "2025-01-01"}) is False
+        assert dates_out_of_order({"plan": "2024-01-01", "endOfLife": "2030-01-01"}) is False
+        assert dates_out_of_order(None) is False
 
 
 class TestSegments:
@@ -152,6 +187,19 @@ class TestPlateaus:
             name="Future",
             lifecycle={"plan": "2030-01-01"},
         )
+        await create_card(
+            db,
+            card_type="Application",
+            name="Go-live later",
+            lifecycle={"active": "2027-01-01"},
+        )
+        await create_card(
+            db,
+            card_type="Application",
+            name="Backwards",
+            lifecycle={"active": "2027-01-01", "endOfLife": "2025-01-01"},
+        )
+        await create_card(db, card_type="Application", name="Undated", lifecycle={})
         await db.flush()
 
         plateau = (
@@ -167,10 +215,17 @@ class TestPlateaus:
                 f"/api/v1/nora-plateaus/{plateau['id']}/landscape", headers=auth_headers(admin)
             )
         ).json()
-        assert land["total"] == 2
-        # Legacy is active as of 2026; Future is planned (all dates future).
+        assert land["total"] == 5
+        # Legacy is active as of 2026. Future and Go-live later have not started
+        # (every date still ahead) — neither may read as Active or Plan.
         assert land["phases"]["active"] == 1
-        assert land["phases"]["plan"] == 1
+        assert land["phases"]["plan"] == 0
+        assert land["phases"]["not_started"] == 2
+        assert land["phases"]["endOfLife"] == 1
+        assert land["phases"]["unknown"] == 1
+        assert sum(land["phases"].values()) == land["total"]
+        assert land["inconsistent_dates"] == 1
+        assert land["basis"] == "projected_from_current_dates"
 
         # List + delete.
         lst = await client.get("/api/v1/nora-plateaus", headers=auth_headers(admin))
