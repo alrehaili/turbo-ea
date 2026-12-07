@@ -1153,6 +1153,7 @@ public class ControlPanel {
                         new Field("SEED_PPM", "Seed demo PPM data", Kind.FLAG, ""),
                         new Field("SEED_SECURITY", "Seed demo compliance findings", Kind.FLAG, ""),
                         new Field("SEED_NORA", "Seed NORA content", Kind.FLAG, ""),
+                        new Field("SEED_SAUDI_EA_CATALOG", "Install Saudi EA principles and standards", Kind.FLAG, ""),
                         new Field("RESET_DB", "RESET_DB - drop every table on start", Kind.FLAG, ""),
                 }},
                 {"Server", new Field[]{

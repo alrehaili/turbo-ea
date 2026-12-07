@@ -41,6 +41,7 @@ services:
       SEED_PPM: ${SEED_PPM:-false}
       SEED_SECURITY: ${SEED_SECURITY:-false}
       SEED_NORA: ${SEED_NORA:-false}
+      SEED_SAUDI_EA_CATALOG: ${SEED_SAUDI_EA_CATALOG:-false}
       SEED_PROFILE: ${SEED_PROFILE:-nora}
       AI_AUTO_CONFIGURE: ${AI_AUTO_CONFIGURE:-false}
       SMTP_HOST: ${SMTP_HOST:-}

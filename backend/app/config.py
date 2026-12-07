@@ -132,6 +132,15 @@ class Settings:
     SEED_PROFILE: str = os.getenv("SEED_PROFILE", "nora")
     # Seed the fictional NORA demo landscape (applies the NORA profile first).
     SEED_NORA: bool = os.getenv("SEED_NORA", "").lower() in ("1", "true", "yes")
+    # Install the Saudi Government EA principles, standards and authoritative
+    # sources catalog on its own — reference content, no sample cards, users or
+    # portals, so it is safe on a production database. Runs once per database
+    # (seed marker); deleting a catalog entry later never brings it back.
+    SEED_SAUDI_EA_CATALOG: bool = os.getenv("SEED_SAUDI_EA_CATALOG", "").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
     # One-shot: clear the previously seeded NORA demo data (cards, relations,
     # the linked improvement opportunity, the draft SoAW, program-tracker
     # progress) before re-seeding. Requires SEED_NORA=true to be meaningful.

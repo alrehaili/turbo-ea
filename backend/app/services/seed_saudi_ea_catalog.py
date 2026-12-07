@@ -28,8 +28,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.authoritative_source import AuthoritativeSource
 from app.models.ea_principle import EAPrinciple
 from app.models.standard import Standard, StandardPrinciple
+from app.services.seed_markers import demo_seed_completed, mark_demo_seed_completed
 
 _DATA_FILE = Path(__file__).parent / "data" / "saudi_ea_catalog.json"
+
+# One-shot marker for SEED_SAUDI_EA_CATALOG (see ``seed_markers``).
+SEEDER_KEY = "saudi_ea_catalog"
 
 
 def _load_catalog() -> dict:
@@ -188,3 +192,19 @@ async def seed_saudi_ea_catalog(db: AsyncSession) -> dict:
         "principle_standard_links": links_added,
         "authoritative_sources": sources_added,
     }
+
+
+async def seed_saudi_ea_catalog_once(db: AsyncSession) -> dict:
+    """Install the catalog once per database (``SEED_SAUDI_EA_CATALOG=true``).
+
+    The catalog is reference content an EA office reviews and prunes, so the
+    flag must not re-assert it on every boot: a principle or standard the
+    organisation deleted stays deleted. A durable seed marker records the run;
+    the content-level idempotency of ``seed_saudi_ea_catalog`` still covers an
+    install that received the catalog earlier through ``SEED_NORA``.
+    """
+    if await demo_seed_completed(db, SEEDER_KEY):
+        return {"skipped": True, "reason": "Saudi EA catalog already installed on this database"}
+    result = await seed_saudi_ea_catalog(db)
+    await mark_demo_seed_completed(db, SEEDER_KEY)
+    return result
