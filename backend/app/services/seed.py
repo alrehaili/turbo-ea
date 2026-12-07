@@ -23,6 +23,7 @@ from app.models.resource_type import ResourceType
 from app.models.role import Role
 from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.services.hierarchy import HIERARCHY_LEVEL_KEY, hierarchy_level_field_def
+from app.services.impact_semantics import DEFAULT_PROPAGATION
 
 # ── Reusable option lists ──────────────────────────────────────────────
 
@@ -10870,6 +10871,8 @@ async def seed_metamodel(db: AsyncSession) -> None:
             # receives its relation verbs, and how a built-in attribute shipped
             # without translations receives them later (#1327).
             existing_rel = existing_rels_by_key[r["key"]]
+            if existing_rel.impact_propagation is None and r["key"] in DEFAULT_PROPAGATION:
+                existing_rel.impact_propagation = DEFAULT_PROPAGATION[r["key"]]
             seed_rel_translations = r.get("translations", {})
             if existing_rel.built_in and seed_rel_translations:
                 existing_rel.translations = _fill_missing_meta_locales(

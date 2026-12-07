@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -24,6 +24,9 @@ class SnowConnection(UUIDMixin, TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_tested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     test_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Days without a successful sync before the source reads stale (migration
+    # 1188); NULL uses integration_status_service.STALE_AFTER_DAYS.
+    sync_interval_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     mappings: Mapped[list[SnowMapping]] = relationship(
         back_populates="connection", cascade="all, delete-orphan"

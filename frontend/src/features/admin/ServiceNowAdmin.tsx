@@ -340,6 +340,7 @@ function ConnectionDialog({ open, connection, onClose, onSaved }: ConnectionDial
   const [password, setPassword] = useState("");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
+  const [syncInterval, setSyncInterval] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -352,6 +353,9 @@ function ConnectionDialog({ open, connection, onClose, onSaved }: ConnectionDial
       setPassword("");
       setClientId("");
       setClientSecret("");
+      setSyncInterval(
+        connection?.sync_interval_days ? String(connection.sync_interval_days) : "",
+      );
       setError("");
     }
   }, [open, connection]);
@@ -368,6 +372,7 @@ function ConnectionDialog({ open, connection, onClose, onSaved }: ConnectionDial
         password,
         client_id: clientId,
         client_secret: clientSecret,
+        sync_interval_days: syncInterval ? Number(syncInterval) : null,
       };
       if (connection) {
         await api.patch(`/servicenow/connections/${connection.id}`, body);
@@ -446,6 +451,15 @@ function ConnectionDialog({ open, connection, onClose, onSaved }: ConnectionDial
               />
             </>
           )}
+          <TextField
+            label={t("servicenow.connections.dialog.syncInterval")}
+            type="number"
+            fullWidth
+            value={syncInterval}
+            onChange={(e) => setSyncInterval(e.target.value)}
+            inputProps={{ min: 1, max: 365 }}
+            helperText={t("servicenow.connections.dialog.syncIntervalHint")}
+          />
         </Stack>
       </DialogContent>
       <DialogActions>

@@ -256,6 +256,14 @@ Switch on **Track lifecycle** — on the relation type's row in the list, or in 
 
 ![Relation list with the Track lifecycle switch on a relation type](../assets/img/en/104_admin_relation_track_lifecycle.png)
 
+### Impact propagation
+
+In a relation type's edit dialog, **Impact propagation** says which way a change travels along relations of that type, for the Change Impact Workbench's *Dependency impact* mode: *A change to the source affects the target*, *A change to the target affects the source*, *Either end affects the other*, or *Context only — no impact*. Built-in relation types ship with a value (an application *uses* an IT component, so a change to the component affects the application); a value you set is never overwritten by an upgrade. Custom relation types start as **Not assessed**, and dependency-impact analysis does not follow them until you choose.
+
+### Legacy-asset reconciliation
+
+**Legacy assets** on the Card Types tab (also `GET /api/v1/metamodel/legacy-reconciliation`) lists, for each hidden card type that still has active cards, how many cards and relations it holds, a sample of cards and the visible card types of the same category that could replace it — marked *ambiguous* when there are several. It is a read-only preview: nothing is converted, archived or deleted.
+
 The **Label** and **Reverse Label** fields are written in the language you are currently using — the field caption shows which one (for example *Label (English)*). Renaming a relation updates that language everywhere the verb appears: the **Relations** section on a card, the inventory relation columns, reports, portals and diagrams. Other languages keep their own wording until you translate them.
 
 Use **Manage Translations** at the top of the Relations tab, above its sub-tabs, to translate every relation's verbs into each enabled language in one pass. Pick a language tab, fill in the wording next to the English source, and save — the counter on each tab shows how many verbs that language still needs. English is not listed here because it is the wording on the relation itself; a verb left untranslated falls back to it. The same dialog carries a separate **Hierarchy link types** section listing the vocabulary of every hierarchical card type, so the verbs and the link types are translated in one pass.

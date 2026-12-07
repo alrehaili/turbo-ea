@@ -27,6 +27,7 @@ from app.models.business_calendar import BusinessCalendarYear
 from app.models.calculation import Calculation
 from app.models.card_type_category import CardTypeCategory
 from app.models.compliance_regulation import ComplianceRegulation
+from app.models.conformance_policy import ConformancePolicy
 from app.models.dashboard import Dashboard
 from app.models.ea_principle import EAPrinciple
 from app.models.eol_custom_cycle import EolCustomCycle
@@ -71,6 +72,7 @@ SHEET_BUSINESS_CALENDAR = "BusinessCalendar"
 SHEET_DASHBOARDS = "Dashboards"
 SHEET_EOL_CUSTOM_PRODUCTS = "EolCustomProducts"
 SHEET_EOL_CUSTOM_CYCLES = "EolCustomCycles"
+SHEET_CONFORMANCE_POLICIES = "ConformancePolicies"
 SHEET_SETTINGS = "Settings"
 SHEET_USERS = "Users"
 SHEET_CARDS = "Cards"
@@ -409,5 +411,14 @@ CONFIG_SECTIONS: tuple[ConfigSection, ...] = (
             "sort_order",
         ),
         json_columns=frozenset({"support", "eol"}),
+    ),
+    # Versioned conformance policies (fix plan Part 08), keyed by version.
+    ConfigSection(
+        sheet=SHEET_CONFORMANCE_POLICIES,
+        model=ConformancePolicy,
+        natural_key=("version",),
+        columns=("version", "name", "description", "status", "effective_from", "rules"),
+        json_columns=frozenset({"rules"}),
+        skip_columns=frozenset({"created_by"}),
     ),
 )

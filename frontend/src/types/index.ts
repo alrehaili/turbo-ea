@@ -1178,6 +1178,11 @@ export interface RelationType {
    * counted regardless.
    */
   lifecycle_enabled?: boolean;
+  /**
+   * How a change travels along this relation type in directed impact analysis
+   * (source_to_target / target_to_source / both / none); null = not assessed.
+   */
+  impact_propagation?: string | null;
 }
 
 export interface TagRef {
@@ -3421,6 +3426,8 @@ export interface SnowConnection {
   last_tested_at?: string | null;
   test_status?: string | null;
   mapping_count: number;
+  /** Days without a successful sync before the source reads stale; null = default (7). */
+  sync_interval_days?: number | null;
   created_at?: string;
   updated_at?: string;
 }

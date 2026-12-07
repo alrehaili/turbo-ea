@@ -276,6 +276,7 @@ describe("ServiceNowAdmin connections", () => {
         password: "s3cret",
         client_id: "",
         client_secret: "",
+        sync_interval_days: null,
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -311,6 +312,24 @@ describe("ServiceNowAdmin connections", () => {
       ),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("edits the expected sync interval of a connection (fix plan Part 10)", async () => {
+    connections = [{ ...CONN_PROD, sync_interval_days: 30 }, CONN_DEV];
+    const { user } = renderWithProviders(<ServiceNowAdmin />);
+    await screen.findByText("Prod SNOW");
+    await user.click(within(card("Prod SNOW")).getByRole("button", { name: T("common:actions.edit") }));
+    const dialog = await screen.findByRole("dialog");
+    const interval = within(dialog).getByLabelText(T("servicenow.connections.dialog.syncInterval"));
+    expect(interval).toHaveValue(30);
+    await user.clear(interval);
+    await user.type(interval, "14");
+    await user.click(within(dialog).getByRole("button", { name: T("common:actions.save") }));
+    await waitFor(() =>
+      expect(mockApi.callsOf("patch", "/servicenow/connections/c1")[0]?.body).toEqual(
+        expect.objectContaining({ sync_interval_days: 14 }),
+      ),
+    );
   });
 
   it("keeps the dialog open with the error when the save fails", async () => {

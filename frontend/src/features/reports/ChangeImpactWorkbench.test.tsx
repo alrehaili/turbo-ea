@@ -225,3 +225,87 @@ describe("ChangeImpactWorkbench scope", () => {
     expect(screen.getByText("Today")).toBeInTheDocument();
   });
 });
+
+describe("ChangeImpactWorkbench mode (fix plan Part 03)", () => {
+  beforeEach(() => {
+    mockApi.reset();
+    withMetamodel([makeCardType({ key: "Application", label: "Application" })]);
+  });
+
+  const DIRECTED = {
+    ...SCOPE,
+    meaning: "assessed_dependency_impact",
+    mode: "directed",
+    direction: "per_relation_type",
+    relations_not_in_effect: 0,
+    hidden_type_neighbour_count: 0,
+    relations_non_propagating: 2,
+    relations_unassessed: 1,
+    limitations: ["successor_not_assessed"],
+  };
+
+  it("sends connected mode by default", async () => {
+    renderAt(0, { scope: SCOPE });
+    await screen.findByTestId("impact-scope");
+    const paths = mockApi.callsOf("get", /^\/reports\/impact/).map((c) => c.path);
+    expect(paths.every((p) => p.includes("mode=connected"))).toBe(true);
+  });
+
+  it("switches to dependency impact and states what it did not follow", async () => {
+    renderAt(0, { scope: DIRECTED });
+    await screen.findByTestId("impact-scope");
+    fireEvent.click(screen.getByRole("button", { name: "Dependency impact" }));
+    await waitFor(() =>
+      expect(
+        mockApi.callsOf("get", /^\/reports\/impact/).some((c) => c.path.includes("mode=directed")),
+      ).toBe(true),
+    );
+    const notice = screen.getByTestId("impact-scope");
+    expect(notice).toHaveTextContent(/2 context-only relations .* were not followed/);
+    expect(notice).toHaveTextContent(
+      /1 relation of a type whose impact direction is not assessed was not followed/,
+    );
+    expect(notice).toHaveTextContent(/assessed without its successor/);
+  });
+
+  it("starts in dependency impact from the URL", async () => {
+    renderAt(
+      0,
+      { scope: DIRECTED },
+      "/reports/impact?card_id=c&change_type=replace&depth=1&mode=directed",
+    );
+    const notice = await screen.findByTestId("impact-scope");
+    expect(notice).toHaveTextContent(/Dependency impact: the cards a change to this card reaches/);
+    const paths = mockApi.callsOf("get", /^\/reports\/impact/).map((c) => c.path);
+    expect(paths.every((p) => p.includes("mode=directed"))).toBe(true);
+  });
+});
+
+describe("ChangeImpactWorkbench layer headings", () => {
+  beforeEach(() => {
+    mockApi.reset();
+    withMetamodel([makeCardType({ key: "Application", label: "Application" })]);
+  });
+
+  it("names a layer by its registry label in the reader's language", async () => {
+    const { invalidateCardTypeCategories } = await import("@/hooks/useCardTypeCategories");
+    invalidateCardTypeCategories([
+      {
+        key: "Application",
+        label: "Application layer",
+        translations: {},
+      } as never,
+    ]);
+    renderAt(0, { scope: SCOPE });
+    expect(await screen.findByText("Application layer")).toBeInTheDocument();
+  });
+
+  it("scrolls a wide result table inside its own panel on a narrow screen", async () => {
+    renderAt(0, { scope: SCOPE });
+    const tables = await screen.findAllByRole("table");
+    expect(tables.length).toBeGreaterThan(0);
+    for (const table of tables) {
+      expect(getComputedStyle(table.parentElement as HTMLElement).overflowX).toBe("auto");
+    }
+  });
+});

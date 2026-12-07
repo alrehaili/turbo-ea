@@ -146,6 +146,15 @@ describe("MaturityPage", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
   });
 
+  it("fits a narrow screen: the actions wrap and the list scrolls in its own box", async () => {
+    renderWithProviders(<MaturityPage />, { user: MANAGER });
+    const table = await screen.findByRole("table");
+    expect(getComputedStyle(table.parentElement as HTMLElement).overflowX).toBe("auto");
+    const actions = screen.getByRole("button", { name: /New assessment/ }).parentElement;
+    expect(getComputedStyle(actions as HTMLElement).flexWrap).toBe("wrap");
+    expect(getComputedStyle(actions?.parentElement as HTMLElement).flexWrap).toBe("wrap");
+  });
+
   it("reads a partially scored latest assessment as partial, not as an accreditation level", async () => {
     mockApi.on("get", "/maturity/overview", {
       ...OVERVIEW,

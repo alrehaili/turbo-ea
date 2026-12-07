@@ -2681,6 +2681,12 @@ async def change_impact(
         None,
         description="Analysis date: only relations in effect on it are walked (default today, UTC)",
     ),
+    mode: str = Query(
+        "connected",
+        pattern="^(connected|directed)$",
+        description="connected = every relation, either direction; directed = only "
+        "relations whose type propagates impact, in that direction",
+    ),
 ):
     """Change Impact Workbench: cards connected to ``card_id`` within ``depth`` hops.
 
@@ -2703,6 +2709,7 @@ async def change_impact(
             read_scope=await CardReadScope.load(db, user),
             as_of=as_of,
             include_risks=await PermissionService.check_permission(db, user, "risks.view"),
+            mode=mode,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

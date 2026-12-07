@@ -107,6 +107,45 @@ function TrackLifecycleSwitch({
   );
 }
 
+const PROPAGATION_OPTIONS = ["source_to_target", "target_to_source", "both", "none"] as const;
+
+/**
+ * How a change travels along this relation type in directed impact analysis.
+ * Empty means "not assessed": directed analysis does not follow such relations.
+ */
+function ImpactPropagationSelect({
+  value,
+  onChange,
+}: {
+  value: string | null | undefined;
+  onChange: (value: string | null) => void;
+}) {
+  const { t } = useTranslation("admin");
+  return (
+    <FormControl fullWidth size="small" sx={{ mt: 2 }}>
+      <InputLabel id="relation-impact-propagation">
+        {t("metamodel.impactPropagationLabel")}
+      </InputLabel>
+      <Select
+        labelId="relation-impact-propagation"
+        label={t("metamodel.impactPropagationLabel")}
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value ? String(e.target.value) : null)}
+      >
+        <MenuItem value="">{t("metamodel.impactPropagationOption.unassessed")}</MenuItem>
+        {PROPAGATION_OPTIONS.map((o) => (
+          <MenuItem key={o} value={o}>
+            {t(`metamodel.impactPropagationOption.${o}`)}
+          </MenuItem>
+        ))}
+      </Select>
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+        {t("metamodel.impactPropagationHint")}
+      </Typography>
+    </FormControl>
+  );
+}
+
 /** The create dialog's empty form, with `source` as the source type. */
 function blankRelation(source = "") {
   return {
@@ -307,6 +346,7 @@ export default function RelationTypesPanel({
         reverse_label: editRel.reverse_label,
         cardinality: editRel.cardinality,
         lifecycle_enabled: !!editRel.lifecycle_enabled,
+        impact_propagation: editRel.impact_propagation ?? null,
         // `translations` is NOT NULL in the DB — send an empty map, never null.
         translations: cleanTranslations(editRel.translations) || {},
       });
@@ -899,6 +939,10 @@ export default function RelationTypesPanel({
               <TrackLifecycleSwitch
                 checked={!!editRel.lifecycle_enabled}
                 onChange={(v) => setEditRel({ ...editRel, lifecycle_enabled: v })}
+              />
+              <ImpactPropagationSelect
+                value={editRel.impact_propagation}
+                onChange={(v) => setEditRel({ ...editRel, impact_propagation: v })}
               />
             </DialogContent>
             <DialogActions>

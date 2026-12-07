@@ -56,6 +56,7 @@ ID_FREE_COLUMNS: dict[tuple[str, str], str] = {
     ("EaProgramDeliverables", "description"): PROSE,
     ("EaProgramDeliverables", "evidence"): "human-entered evidence notes/URLs, not executable refs",
     ("EaRequirements", "description"): PROSE,
+    ("EaRequirements", "expected_outcome"): PROSE,
     ("ImprovementOpportunities", "description"): PROSE,
     ("SwotEntries", "text"): PROSE,
     ("MaturityDimensions", "description"): PROSE,

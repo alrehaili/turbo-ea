@@ -269,10 +269,18 @@ async def world(db, client):
             "affected": [anchor["id"], sentinel["id"]],
         },
     )
-    await post(
+    requirement = await post(
         "/api/v1/ea-requirements",
         {"title": "Requirement", "card_ids": [anchor["id"], sentinel["id"]]},
     )
+    # Its journey (fix plan Part 12) names the delivering initiative: the
+    # hidden sentinel, so the journey must withhold it.
+    resp = await client.patch(
+        f"/api/v1/ea-requirements/{requirement['id']}",
+        json={"initiative_id": sentinel["id"]},
+        headers=auth_headers(admin),
+    )
+    assert resp.status_code == 200, resp.text
     workspace = await post(
         "/api/v1/adm/workspaces", {"name": "Workspace", "initiative_id": sentinel["id"]}
     )
@@ -359,6 +367,7 @@ async def world(db, client):
             "segment_id": segment["id"],
             "plateau_id": plateau["id"],
             "benefit_id": benefit["id"],
+            "requirement_id": requirement["id"],
             "model_id": str(rm.id),
             "item_id": str(rm_item.id),
             "kind": "adr",

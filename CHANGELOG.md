@@ -5,6 +5,25 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.60.0] - 2026-12-07
+
+### Added
+- The Change Impact Workbench has a **Dependency impact** mode that follows only relations whose type carries a change, in that direction; context-only and unassessed relations are counted, not followed.
+- Relation types have an **Impact propagation** setting; built-in types ship with defaults and custom types start as *Not assessed*.
+- The View Library shows **Conformance** per rule of a versioned conformance policy (baseline v1 included), each with its own denominator and no combined score.
+- EA requirements capture an expected outcome, a sponsor and a decision route, link to the ADRs and ARB reviews that decide them, can raise an ARB review directly, and show a **Request journey** from request to decision, initiative, milestones and benefits with the next action.
+- Administrators get a read-only **Legacy assets** preview of cards of hidden card types and their mapping candidates.
+- Metamodel administrators manage conformance policy versions (draft, activate; versions are never edited).
+- A ServiceNow connection can set its own expected sync interval, which decides when it reads stale.
+- The request journey lists benefits linked to the delivering initiative as well as to the decision, and a requirement records its sponsor.
+
+### Fixed
+- Conformance rules name a field by its label (for example *Cost centre is filled*) instead of its internal key.
+- Change Impact Workbench layer headings appear in the reader's language.
+- The Integration status hint explains that each source is stale after its own expected sync interval.
+- The edit button on an EA requirement has an accessible name.
+- On a phone-width screen the Change Impact Workbench, Conformance and Maturity tables scroll within their own panels, and the Maturity actions wrap, instead of pushing the page sideways.
+
 ## [2.59.0] - 2026-12-06
 
 ### Added

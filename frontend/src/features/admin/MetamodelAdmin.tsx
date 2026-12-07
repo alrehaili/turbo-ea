@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import LegacyReconciliationDialog from "./metamodel/LegacyReconciliationDialog";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -154,6 +155,7 @@ export default function MetamodelAdmin() {
   // Still needed by the card-types tab's per-type relation count: each type's
   // ONE lineage relation is managed by its "Supports Lineage" toggle, not
   // counted as an ordinary relation.
+  const [legacyOpen, setLegacyOpen] = useState(false);
   const successorRelKeys = useMemo(() => successorRelationKeys(relationTypes), [relationTypes]);
 
   const handleNodeClick = (typeKey: string) => {
@@ -171,6 +173,7 @@ export default function MetamodelAdmin() {
         {t("metamodel.title")}
       </Typography>
 
+      <LegacyReconciliationDialog open={legacyOpen} onClose={() => setLegacyOpen(false)} />
       <Tabs
         value={tab}
         onChange={(_, v) => setTab(v)}
@@ -214,6 +217,13 @@ export default function MetamodelAdmin() {
               label={t("metamodel.showHiddenTypes")}
             />
             <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+              <Button
+                variant="outlined"
+                startIcon={<MaterialSymbol icon="inventory" size={18} />}
+                onClick={() => setLegacyOpen(true)}
+              >
+                {t("metamodel.legacy.open")}
+              </Button>
               <Button
                 variant="outlined"
                 startIcon={<MaterialSymbol icon="layers" size={18} />}

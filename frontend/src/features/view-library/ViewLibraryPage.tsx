@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useMetamodel } from '@/hooks/useMetamodel';
 import { blockLabel } from './blockLabel';
+import ConformancePanel from './ConformancePanel';
 import {
   Alert,
   Box,
@@ -421,6 +422,8 @@ export default function ViewLibraryPage() {
           ))}
         </TextField>
       </Box>
+
+      <ConformancePanel />
 
       {/* ── Domain sections ─────────────────────────────────────── */}
       {DOMAIN_ORDER.filter((d) => grouped[d]).map((domain) => {

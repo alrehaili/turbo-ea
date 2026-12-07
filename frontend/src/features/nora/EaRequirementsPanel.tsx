@@ -8,6 +8,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import RequirementJourneyDialog from "./RequirementJourneyDialog";
+import UserMultiSelect, { type UserOption } from "@/components/UserMultiSelect";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -50,6 +52,10 @@ interface EaRequirement {
   approved_at: string | null;
   initiative: CardBrief | null;
   cards: CardBrief[];
+  expected_outcome?: string | null;
+  decision_route?: string | null;
+  sponsor_id?: string | null;
+  sponsor_display_name?: string | null;
 }
 
 const DOMAINS = [
@@ -79,6 +85,9 @@ interface EditState {
   source: string;
   domain: string;
   cards: CardBrief[];
+  expected_outcome: string;
+  decision_route: string;
+  sponsor: UserOption[];
 }
 
 const EMPTY_EDIT: EditState = {
@@ -88,6 +97,9 @@ const EMPTY_EDIT: EditState = {
   source: "",
   domain: "",
   cards: [],
+  expected_outcome: "",
+  decision_route: "",
+  sponsor: [],
 };
 
 export default function EaRequirementsPanel({ canManage }: { canManage: boolean }) {
@@ -97,6 +109,7 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
   const [error, setError] = useState("");
   const [edit, setEdit] = useState<EditState | null>(null);
   const [linkPick, setLinkPick] = useState<CardOption | null>(null);
+  const [journeyFor, setJourneyFor] = useState<string | null>(null);
   const [initiativeFor, setInitiativeFor] = useState<EaRequirement | null>(null);
   const [initiativePick, setInitiativePick] = useState<CardOption | null>(null);
 
@@ -131,6 +144,9 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
       source: edit.source.trim() || null,
       domain: edit.domain || null,
       card_ids: edit.cards.map((c) => c.id),
+      expected_outcome: edit.expected_outcome.trim() || null,
+      decision_route: edit.decision_route || null,
+      sponsor_id: edit.sponsor[0]?.id ?? null,
     };
     try {
       if (edit.id) {
@@ -313,6 +329,11 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
                   </Box>
                 </TableCell>
                 <TableCell align="right">
+                  <Tooltip title={t("noraProgram.journey.title")}>
+                    <IconButton size="small" onClick={() => setJourneyFor(r.id)}>
+                      <MaterialSymbol icon="route" size={16} />
+                    </IconButton>
+                  </Tooltip>
                   {canManage && (
                     <>
                       {!r.initiative && (
@@ -330,6 +351,7 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
                       )}
                       <IconButton
                         size="small"
+                        aria-label={t("noraProgram.requirements.edit")}
                         onClick={() =>
                           setEdit({
                             id: r.id,
@@ -338,6 +360,17 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
                             source: r.source ?? "",
                             domain: r.domain ?? "",
                             cards: r.cards,
+                            expected_outcome: r.expected_outcome ?? "",
+                            decision_route: r.decision_route ?? "",
+                            sponsor: r.sponsor_id
+                              ? [
+                                  {
+                                    id: r.sponsor_id,
+                                    display_name: r.sponsor_display_name ?? "",
+                                    email: "",
+                                  },
+                                ]
+                              : [],
                           })
                         }
                       >
@@ -381,6 +414,34 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
             value={edit?.source ?? ""}
             onChange={(e) => setEdit((p) => (p ? { ...p, source: e.target.value } : p))}
           />
+          <TextField
+            label={t("noraProgram.requirements.expectedOutcome")}
+            multiline
+            minRows={2}
+            value={edit?.expected_outcome ?? ""}
+            onChange={(e) =>
+              setEdit((p) => (p ? { ...p, expected_outcome: e.target.value } : p))
+            }
+          />
+          <UserMultiSelect
+            label={t("noraProgram.journey.sponsor")}
+            size="small"
+            value={edit?.sponsor ?? []}
+            onChange={(users) => setEdit((p) => (p ? { ...p, sponsor: users.slice(-1) } : p))}
+          />
+          <TextField
+            select
+            label={t("noraProgram.journey.route")}
+            value={edit?.decision_route ?? ""}
+            onChange={(e) => setEdit((p) => (p ? { ...p, decision_route: e.target.value } : p))}
+          >
+            <MenuItem value="">—</MenuItem>
+            {(["arb", "adr", "none"] as const).map((r) => (
+              <MenuItem key={r} value={r}>
+                {t(`noraProgram.journey.routes.${r}`)}
+              </MenuItem>
+            ))}
+          </TextField>
           <TextField
             select
             label={t("noraProgram.requirements.colDomain")}
@@ -464,6 +525,14 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
           </Button>
         </DialogActions>
       </Dialog>
+      <RequirementJourneyDialog
+        requirementId={journeyFor}
+        canManage={canManage}
+        onClose={() => {
+          setJourneyFor(null);
+          load();
+        }}
+      />
     </Paper>
   );
 }
