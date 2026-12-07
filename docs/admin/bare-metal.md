@@ -303,6 +303,14 @@ Two kinds of setting are easily confused:
 
 Switching a `SEED_*` switch off stops further seeding. It does not remove what was already seeded.
 
+One switch adds reference content rather than sample data:
+
+| Switch | What it adds |
+|---|---|
+| `SEED_SAUDI_EA_CATALOG` | The Saudi Government EA principles (22), enterprise standards (36) with their linked principles, and the authoritative-source register (55), under **GRC → Governance**. It adds no cards, users or web portals, so it can be used on the organisation's own database. It runs once per database: a principle or standard you delete later is not brought back. `SEED_NORA` also installs this catalogue. |
+
+The catalogue is written in this project from public DGA, NCA, SDAIA and international sources. It is a draft for the EA office to review and adopt, not an official publication: check each entry before you declare it the organisation's standard.
+
 Settings for the four usual cases:
 
 === "Organisation, NORA"
@@ -316,6 +324,7 @@ Settings for the four usual cases:
     SEED_PPM=false
     SEED_SECURITY=false
     SEED_NORA=false
+    SEED_SAUDI_EA_CATALOG=true   # optional: Saudi EA principles and standards
     AI_AUTO_CONFIGURE=false
     ```
 

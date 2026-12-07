@@ -1037,6 +1037,28 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 "'python -m app.cli reset-admin-password --email <address>'."
             )
 
+    # Install the Saudi Government EA principles / standards / sources catalog on
+    # its own ([FORK]): SEED_SAUDI_EA_CATALOG=true. Reference content only — no
+    # sample cards, users or portals — and run once per database.
+    if settings.SEED_SAUDI_EA_CATALOG:
+        from app.services.seed_saudi_ea_catalog import seed_saudi_ea_catalog_once
+
+        try:
+            async with async_session() as db:
+                result = await seed_saudi_ea_catalog_once(db)
+                await db.commit()
+            if result.get("skipped"):
+                print(f"[seed_saudi_ea_catalog] Skipped: {result.get('reason')}")
+            else:
+                print(
+                    f"[seed_saudi_ea_catalog] Installed {result['principles']} principles, "
+                    f"{result['standards']} standards, "
+                    f"{result['principle_standard_links']} principle links, "
+                    f"{result['authoritative_sources']} authoritative sources"
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("[seed_saudi_ea_catalog] FAILED: %s", exc)
+
     # Seed the NORA demo landscape ([FORK]): SEED_NORA=true.
     # RESET_NORA_DEMO=true clears the previously seeded rows first so the
     # enriched dataset can replace an already-seeded install (the marker check

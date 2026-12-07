@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.61.0] - 2026-12-08
+
+### Added
+- `SEED_SAUDI_EA_CATALOG=true` installs the Saudi Government EA principles, standards and authoritative sources on their own, without the NORA sample data, so the catalogue can be used on a production database; it is installed once and deleted entries are not restored.
+
 ## [2.60.0] - 2026-12-07
 
 ### Added

@@ -87,6 +87,7 @@ def boot(monkeypatch):
         "SEED_PPM",
         "SEED_SECURITY",
         "SEED_NORA",
+        "SEED_SAUDI_EA_CATALOG",
         "RESET_NORA_DEMO",
     ):
         monkeypatch.setattr(main.settings, name, False)
@@ -305,6 +306,56 @@ class TestMigrateAndSeed:
         out = capsys.readouterr().out
         assert "[seed_collab] Skipped: demo decisions not found" in out
         assert "[seed_collab] Seeded" not in out
+
+    async def test_the_saudi_catalog_flag_installs_it_on_the_boot_session(self, boot, capsys):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_SAUDI_EA_CATALOG", True)
+        once = AsyncMock(
+            return_value={
+                "loaded": True,
+                "principles": 22,
+                "standards": 36,
+                "principle_standard_links": 70,
+                "authoritative_sources": 55,
+            }
+        )
+        boot.mp.setattr("app.services.seed_saudi_ea_catalog.seed_saudi_ea_catalog_once", once)
+        commits = boot.session.commits
+        await main._migrate_and_seed(None)
+        assert once.await_args.args == (boot.session,)
+        assert boot.session.commits > commits
+        out = capsys.readouterr().out
+        assert (
+            "[seed_saudi_ea_catalog] Installed 22 principles, 36 standards, "
+            "70 principle links, 55 authoritative sources\n"
+        ) in out
+
+    async def test_an_installed_saudi_catalog_says_it_skipped(self, boot, capsys):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_SAUDI_EA_CATALOG", True)
+        once = AsyncMock(return_value={"skipped": True, "reason": "already there"})
+        boot.mp.setattr("app.services.seed_saudi_ea_catalog.seed_saudi_ea_catalog_once", once)
+        await main._migrate_and_seed(None)
+        out = capsys.readouterr().out
+        assert "[seed_saudi_ea_catalog] Skipped: already there\n" in out
+        assert "Installed" not in out
+
+    async def test_a_failing_saudi_catalog_does_not_stop_the_boot(self, boot, caplog):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_SAUDI_EA_CATALOG", True)
+        once = AsyncMock(side_effect=RuntimeError("bad json"))
+        boot.mp.setattr("app.services.seed_saudi_ea_catalog.seed_saudi_ea_catalog_once", once)
+        with caplog.at_level(logging.ERROR):
+            await main._migrate_and_seed(None)
+        assert "[seed_saudi_ea_catalog] FAILED: bad json" in caplog.text
+        assert boot.init.await_count == 1
+
+    async def test_the_saudi_catalog_is_not_installed_without_its_flag(self, boot):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        once = AsyncMock()
+        boot.mp.setattr("app.services.seed_saudi_ea_catalog.seed_saudi_ea_catalog_once", once)
+        await main._migrate_and_seed(None)
+        assert once.await_count == 0
 
     async def test_a_collaboration_skip_without_a_reason_says_unknown(self, boot, capsys):
         _engine(boot.mp, has_alembic=True, version="head123")
