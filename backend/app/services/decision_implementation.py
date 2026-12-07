@@ -945,6 +945,7 @@ async def implementation_queue(
     for kind in (DECISION_ADR, DECISION_ARB):
         if kind not in kinds:
             continue
+        decisions: list[ArchitectureDecision] | list[ArbReview]
         if kind == DECISION_ADR:
             decisions = list(
                 (
@@ -956,15 +957,15 @@ async def implementation_queue(
                 .all()
             )
         else:
-            decisions = list(
+            reviews = list(
                 (await db.execute(select(ArbReview).where(ArbReview.status == "approved")))
                 .scalars()
                 .all()
             )
-            subjects = {d.subject_card_id for d in decisions if d.subject_card_id}
+            subjects = {r.subject_card_id for r in reviews if r.subject_card_id}
             readable = await readable_subject(subjects) if subjects else set()
             decisions = [
-                d for d in decisions if d.subject_card_id is None or d.subject_card_id in readable
+                r for r in reviews if r.subject_card_id is None or r.subject_card_id in readable
             ]
         if not decisions:
             continue
