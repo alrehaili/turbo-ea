@@ -17,6 +17,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.api.deps import get_current_user
 from app.database import get_db
@@ -874,7 +875,7 @@ async def coverage_gaps(
 
     # Card meta (name + lifecycle) for every card that could be mapped.
     explicit_ids = {m.card_id for m in mappings if m.mapping_status != "rejected"}
-    where = Card.type.in_(domain_card_types(model.domain))
+    where: ColumnElement[bool] = Card.type.in_(domain_card_types(model.domain))
     if explicit_ids:
         where = or_(where, Card.id.in_(explicit_ids))
     rows = await db.execute(
