@@ -27,6 +27,7 @@ from app.models.card_type_category import CardTypeCategory
 from app.models.catalogue_cache import CatalogueCache
 from app.models.comment import Comment
 from app.models.compliance_regulation import ComplianceRegulation
+from app.models.conformance_policy import ConformancePolicy
 from app.models.custom_locale import CustomLocale, CustomLocaleString
 from app.models.dashboard import Dashboard, DashboardKpiSnapshot
 from app.models.decision_implementation import DecisionImplementation
@@ -38,7 +39,7 @@ from app.models.document_comment import DocumentComment
 from app.models.document_history import DocumentHistoryEntry
 from app.models.document_image import DocumentImage
 from app.models.ea_principle import EAPrinciple
-from app.models.ea_requirement import EaRequirement, EaRequirementCard
+from app.models.ea_requirement import EaRequirement, EaRequirementCard, EaRequirementDecision
 from app.models.ea_review_applicability import EaReviewApplicability
 from app.models.eol_custom_cycle import EolCustomCycle
 from app.models.eol_custom_product import EolCustomProduct
@@ -263,6 +264,8 @@ __all__ = [
     "SnowIdentityMap",
     "UserFavorite",
     "ViewpointDefinition",
+    "ConformancePolicy",
+    "EaRequirementDecision",
     "ResourceType",
     "CardTypeCategory",
     "Dashboard",

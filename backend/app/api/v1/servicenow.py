@@ -52,6 +52,7 @@ class ConnectionCreate(BaseModel):
     password: str = ""
     client_id: str = ""
     client_secret: str = ""
+    sync_interval_days: int | None = Field(None, ge=1, le=365)
 
 
 class ConnectionUpdate(BaseModel):
@@ -63,6 +64,7 @@ class ConnectionUpdate(BaseModel):
     client_id: str | None = None
     client_secret: str | None = None
     is_active: bool | None = None
+    sync_interval_days: int | None = Field(None, ge=1, le=365)
 
 
 class ConnectionOut(BaseModel):
@@ -74,6 +76,7 @@ class ConnectionOut(BaseModel):
     last_tested_at: str | None = None
     test_status: str | None = None
     mapping_count: int = 0
+    sync_interval_days: int | None = None
     created_at: str | None = None
     updated_at: str | None = None
 
@@ -204,6 +207,7 @@ def _conn_to_out(conn: SnowConnection, mapping_count: int = 0) -> ConnectionOut:
         last_tested_at=conn.last_tested_at.isoformat() if conn.last_tested_at else None,
         test_status=conn.test_status,
         mapping_count=mapping_count,
+        sync_interval_days=conn.sync_interval_days,
         created_at=conn.created_at.isoformat() if conn.created_at else None,
         updated_at=conn.updated_at.isoformat() if conn.updated_at else None,
     )
@@ -455,6 +459,7 @@ async def create_connection(
         instance_url=body.instance_url.rstrip("/"),
         auth_type=body.auth_type,
         credentials=encrypt_credentials(creds),
+        sync_interval_days=body.sync_interval_days,
     )
     db.add(conn)
     await db.flush()
@@ -511,6 +516,8 @@ async def update_connection(
         conn.auth_type = body.auth_type
     if body.is_active is not None:
         conn.is_active = body.is_active
+    if "sync_interval_days" in body.model_fields_set:
+        conn.sync_interval_days = body.sync_interval_days
 
     # Update credentials if provided (don't overwrite with masked values)
     existing_creds = decrypt_credentials(conn.credentials or {})

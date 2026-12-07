@@ -54,7 +54,11 @@ import { ApiError, api } from "@/api/client";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useIsRtl } from "@/hooks/useIsRtl";
 import { STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
-import { averageLevel, dimensionLabel, isAccreditationReady } from "./maturityLabels";
+import {
+  averageLevel,
+  dimensionLabel,
+  isAccreditationReady,
+} from "./maturityLabels";
 import type {
   MaturityAssessment,
   MaturityDimension,
@@ -72,9 +76,12 @@ function lifecycleMessage(
   t: (key: string, opts?: Record<string, unknown>) => string,
 ): string {
   if (err instanceof ApiError) {
-    const detail = err.detail as { code?: string; message?: string } | undefined;
+    const detail = err.detail as
+      { code?: string; message?: string } | undefined;
     if (detail && typeof detail === "object" && detail.code) {
-      return t(`maturity.error.${detail.code}`, { defaultValue: detail.message ?? err.message });
+      return t(`maturity.error.${detail.code}`, {
+        defaultValue: detail.message ?? err.message,
+      });
     }
     return err.message;
   }
@@ -100,7 +107,8 @@ export default function MaturityPage() {
   const [assessments, setAssessments] = useState<MaturityAssessment[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [openAssessment, setOpenAssessment] = useState<MaturityAssessment | null>(null);
+  const [openAssessment, setOpenAssessment] =
+    useState<MaturityAssessment | null>(null);
   const [showDimensions, setShowDimensions] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
@@ -153,9 +161,12 @@ export default function MaturityPage() {
 
   const createAssessment = async () => {
     if (!newTitle.trim()) return;
-    const created = await api.post<MaturityAssessment>("/maturity/assessments", {
-      title: newTitle.trim(),
-    });
+    const created = await api.post<MaturityAssessment>(
+      "/maturity/assessments",
+      {
+        title: newTitle.trim(),
+      },
+    );
     setCreateOpen(false);
     setNewTitle("");
     await load();
@@ -183,17 +194,27 @@ export default function MaturityPage() {
 
   return (
     <Box sx={{ p: 3, maxWidth: 1200, mx: "auto" }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        flexWrap="wrap"
+        gap={1}
+        mb={2}
+      >
         <Box>
           <Typography variant="h5" fontWeight={700}>
-            <MaterialSymbol icon="radar" style={{ verticalAlign: "middle", marginInlineEnd: 6 }} />
+            <MaterialSymbol
+              icon="radar"
+              style={{ verticalAlign: "middle", marginInlineEnd: 6 }}
+            />
             {t("maturity.title")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {t("maturity.subtitle")}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" flexWrap="wrap" gap={1}>
           {canManage && (
             <Button
               variant="outlined"
@@ -225,7 +246,9 @@ export default function MaturityPage() {
       <Grid container spacing={2} mb={2}>
         <MetricTile
           label={t("maturity.overallScore")}
-          value={summary?.overall_score != null ? `${summary.overall_score}%` : "—"}
+          value={
+            summary?.overall_score != null ? `${summary.overall_score}%` : "—"
+          }
           icon="speed"
           note={
             summary?.overall_score == null
@@ -268,7 +291,7 @@ export default function MaturityPage() {
       <Grid container spacing={2}>
         {/* Radar */}
         <Grid item xs={12} md={7}>
-          <Paper sx={{ p: 2, height: 380 }}>
+          <Paper sx={{ p: 2, height: 380, overflow: "hidden" }}>
             <Typography variant="subtitle1" fontWeight={600} mb={1}>
               {t("maturity.radarTitle")}
             </Typography>
@@ -277,7 +300,10 @@ export default function MaturityPage() {
                 <RadarChart data={radarData} outerRadius="72%">
                   <PolarGrid />
                   <PolarAngleAxis dataKey="dimension" tick={{ fontSize: 10 }} />
-                  <PolarRadiusAxis domain={[0, MAX_LEVEL]} tickCount={MAX_LEVEL + 1} />
+                  <PolarRadiusAxis
+                    domain={[0, MAX_LEVEL]}
+                    tickCount={MAX_LEVEL + 1}
+                  />
                   <Radar
                     name={t("maturity.target")}
                     dataKey="target"
@@ -309,10 +335,20 @@ export default function MaturityPage() {
             </Typography>
             {trendData.length ? (
               <ResponsiveContainer width="100%" height={310}>
-                <LineChart data={trendData} margin={{ top: 8, right: 16, bottom: 8, left: -16 }}>
+                <LineChart
+                  data={trendData}
+                  margin={{ top: 8, right: 16, bottom: 8, left: -16 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} reversed={isRtl} />
-                  <YAxis domain={[0, 100]} orientation={isRtl ? "right" : "left"} />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 11 }}
+                    reversed={isRtl}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    orientation={isRtl ? "right" : "left"}
+                  />
                   <RTooltip />
                   <Line
                     type="monotone"
@@ -335,50 +371,66 @@ export default function MaturityPage() {
           {t("maturity.assessments")}
         </Typography>
         {assessments.length ? (
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>{t("maturity.colTitle")}</TableCell>
-                <TableCell>{t("maturity.colDate")}</TableCell>
-                <TableCell>{t("maturity.colStatus")}</TableCell>
-                <TableCell align="right">{t("maturity.colScore")}</TableCell>
-                <TableCell align="right" />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {assessments.map((a) => (
-                <TableRow key={a.id} hover sx={{ cursor: "pointer" }}>
-                  <TableCell onClick={() => setOpenAssessment(a)}>{a.title}</TableCell>
-                  <TableCell onClick={() => setOpenAssessment(a)}>
-                    {a.assessment_date ?? "—"}
-                  </TableCell>
-                  <TableCell onClick={() => setOpenAssessment(a)}>
-                    <Chip
-                      size="small"
-                      label={t(`maturity.status.${a.status}`)}
-                      sx={{ bgcolor: statusColor(a.status), color: FORK_PALETTE.white }}
-                    />
-                  </TableCell>
-                  <TableCell align="right" onClick={() => setOpenAssessment(a)}>
-                    {a.overall_score != null ? `${a.overall_score}%` : "—"}
-                  </TableCell>
-                  <TableCell align="right">
-                    {canManage && a.status !== "approved" && (
-                      <Tooltip title={t("common:actions.delete", { defaultValue: "Delete" })}>
-                        <IconButton
-                          size="small"
-                          aria-label={t("common:actions.delete", { defaultValue: "Delete" })}
-                          onClick={() => void deleteAssessment(a.id)}
-                        >
-                          <MaterialSymbol icon="delete" />
-                        </IconButton>
-                      </Tooltip>
-                    )}
-                  </TableCell>
+          <Box sx={{ overflowX: "auto" }}>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>{t("maturity.colTitle")}</TableCell>
+                  <TableCell>{t("maturity.colDate")}</TableCell>
+                  <TableCell>{t("maturity.colStatus")}</TableCell>
+                  <TableCell align="right">{t("maturity.colScore")}</TableCell>
+                  <TableCell align="right" />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {assessments.map((a) => (
+                  <TableRow key={a.id} hover sx={{ cursor: "pointer" }}>
+                    <TableCell onClick={() => setOpenAssessment(a)}>
+                      {a.title}
+                    </TableCell>
+                    <TableCell onClick={() => setOpenAssessment(a)}>
+                      {a.assessment_date ?? "—"}
+                    </TableCell>
+                    <TableCell onClick={() => setOpenAssessment(a)}>
+                      <Chip
+                        size="small"
+                        label={t(`maturity.status.${a.status}`)}
+                        sx={{
+                          bgcolor: statusColor(a.status),
+                          color: FORK_PALETTE.white,
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell
+                      align="right"
+                      onClick={() => setOpenAssessment(a)}
+                    >
+                      {a.overall_score != null ? `${a.overall_score}%` : "—"}
+                    </TableCell>
+                    <TableCell align="right">
+                      {canManage && a.status !== "approved" && (
+                        <Tooltip
+                          title={t("common:actions.delete", {
+                            defaultValue: "Delete",
+                          })}
+                        >
+                          <IconButton
+                            size="small"
+                            aria-label={t("common:actions.delete", {
+                              defaultValue: "Delete",
+                            })}
+                            onClick={() => void deleteAssessment(a.id)}
+                          >
+                            <MaterialSymbol icon="delete" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Box>
         ) : (
           <EmptyHint text={t("maturity.noAssessments")} />
         )}
@@ -398,10 +450,18 @@ export default function MaturityPage() {
       )}
 
       {showDimensions && (
-        <DimensionsDialog canManage={canManage} onClose={() => setShowDimensions(false)} />
+        <DimensionsDialog
+          canManage={canManage}
+          onClose={() => setShowDimensions(false)}
+        />
       )}
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>{t("maturity.newAssessment")}</DialogTitle>
         <DialogContent>
           <TextField
@@ -414,7 +474,9 @@ export default function MaturityPage() {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCreateOpen(false)}>{t("common:actions.cancel")}</Button>
+          <Button onClick={() => setCreateOpen(false)}>
+            {t("common:actions.cancel")}
+          </Button>
           <Button variant="contained" onClick={() => void createAssessment()}>
             {t("common:actions.create")}
           </Button>
@@ -472,7 +534,14 @@ function MetricTile({
 
 function EmptyHint({ text }: { text: string }) {
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", height: 260 }}>
+    <Box
+      sx={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        height: 260,
+      }}
+    >
       <Typography variant="body2" color="text.secondary">
         {text}
       </Typography>
@@ -507,9 +576,10 @@ function AssessmentDialog({
 
   const loadHistory = useCallback(async () => {
     try {
-      const h = await api.get<{ recorded: boolean; transitions: MaturityTransition[] }>(
-        `/maturity/assessments/${assessmentId}/history`,
-      );
+      const h = await api.get<{
+        recorded: boolean;
+        transitions: MaturityTransition[];
+      }>(`/maturity/assessments/${assessmentId}/history`);
       setHistory(h.transitions);
     } catch {
       setHistory(null);
@@ -517,7 +587,11 @@ function AssessmentDialog({
   }, [assessmentId]);
 
   const load = useCallback(async () => {
-    setAssessment(await api.get<MaturityAssessment>(`/maturity/assessments/${assessmentId}`));
+    setAssessment(
+      await api.get<MaturityAssessment>(
+        `/maturity/assessments/${assessmentId}`,
+      ),
+    );
     await loadHistory();
   }, [assessmentId, loadHistory]);
 
@@ -532,7 +606,9 @@ function AssessmentDialog({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const a = await api.get<MaturityAssessment>(`/maturity/assessments/${assessmentId}`);
+      const a = await api.get<MaturityAssessment>(
+        `/maturity/assessments/${assessmentId}`,
+      );
       if (cancelled) return;
       if (a.status === "draft" && canManage) {
         try {
@@ -553,10 +629,16 @@ function AssessmentDialog({
     };
   }, [assessmentId, canManage]);
 
-  const patchScore = async (score: MaturityDimensionScore, patch: Partial<MaturityDimensionScore>) => {
+  const patchScore = async (
+    score: MaturityDimensionScore,
+    patch: Partial<MaturityDimensionScore>,
+  ) => {
     setActionError("");
     try {
-      await api.patch(`/maturity/assessments/${assessmentId}/scores/${score.id}`, patch);
+      await api.patch(
+        `/maturity/assessments/${assessmentId}/scores/${score.id}`,
+        patch,
+      );
     } catch (e) {
       setActionError(lifecycleMessage(e, t));
     }
@@ -589,10 +671,13 @@ function AssessmentDialog({
   };
 
   const promote = async (score: MaturityDimensionScore) => {
-    await api.post(`/maturity/assessments/${assessmentId}/scores/${score.id}/promote-opportunity`, {
-      domain: "BA",
-      priority: "medium",
-    });
+    await api.post(
+      `/maturity/assessments/${assessmentId}/scores/${score.id}/promote-opportunity`,
+      {
+        domain: "BA",
+        priority: "medium",
+      },
+    );
     setPromoted((p) => ({ ...p, [score.id]: true }));
   };
 
@@ -616,9 +701,12 @@ function AssessmentDialog({
     try {
       for (const s of assessment?.scores ?? []) {
         if ((s.suggested_level ?? 0) > 0 && s.level !== s.suggested_level) {
-          await api.patch(`/maturity/assessments/${assessmentId}/scores/${s.id}`, {
-            level: s.suggested_level,
-          });
+          await api.patch(
+            `/maturity/assessments/${assessmentId}/scores/${s.id}`,
+            {
+              level: s.suggested_level,
+            },
+          );
         }
       }
       await load();
@@ -631,38 +719,60 @@ function AssessmentDialog({
   const editable = canManage && assessment?.status === "draft";
   const coverage = assessment?.coverage;
   const complete = coverage?.complete ?? false;
-  const hasSuggestions = (assessment?.scores ?? []).some((s) => (s.suggested_level ?? 0) > 0);
+  const hasSuggestions = (assessment?.scores ?? []).some(
+    (s) => (s.suggested_level ?? 0) > 0,
+  );
 
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>
-        <Stack direction="row" alignItems="center" justifyContent="space-between">
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+        >
           <span>{assessment?.title ?? t("maturity.assessments")}</span>
           {assessment && (
             <Chip
               size="small"
               label={t(`maturity.status.${assessment.status}`)}
-              sx={{ bgcolor: statusColor(assessment.status), color: FORK_PALETTE.white }}
+              sx={{
+                bgcolor: statusColor(assessment.status),
+                color: FORK_PALETTE.white,
+              }}
             />
           )}
         </Stack>
       </DialogTitle>
       <DialogContent dividers>
         {actionError && (
-          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError("")}>
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            onClose={() => setActionError("")}
+          >
             {actionError}
           </Alert>
         )}
         {assessment && coverage && (
           <Alert severity={complete ? "success" : "info"} sx={{ mb: 2 }}>
-            {t(complete ? "maturity.coverageComplete" : "maturity.coveragePartial", {
-              assessed: coverage.assessed,
-              total: coverage.total,
-            })}
+            {t(
+              complete
+                ? "maturity.coverageComplete"
+                : "maturity.coveragePartial",
+              {
+                assessed: coverage.assessed,
+                total: coverage.total,
+              },
+            )}
           </Alert>
         )}
         {assessment?.status === "approved" && (
-          <Alert severity="info" icon={<MaterialSymbol icon="lock" />} sx={{ mb: 2 }}>
+          <Alert
+            severity="info"
+            icon={<MaterialSymbol icon="lock" />}
+            sx={{ mb: 2 }}
+          >
             {t("maturity.approvedLocked")}
           </Alert>
         )}
@@ -680,8 +790,12 @@ function AssessmentDialog({
                     <span>{t("maturity.suggested")}</span>
                   </Tooltip>
                 </TableCell>
-                <TableCell sx={{ width: 160 }}>{t("maturity.current")}</TableCell>
-                <TableCell sx={{ width: 120 }}>{t("maturity.target")}</TableCell>
+                <TableCell sx={{ width: 160 }}>
+                  {t("maturity.current")}
+                </TableCell>
+                <TableCell sx={{ width: 120 }}>
+                  {t("maturity.target")}
+                </TableCell>
                 <TableCell align="right" />
               </TableRow>
             </TableHead>
@@ -697,21 +811,43 @@ function AssessmentDialog({
                     </TableCell>
                     <TableCell>
                       {(s.suggested_level ?? 0) > 0 ? (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
-                          <Tooltip title={<EvidenceTooltip indicators={s.evidence ?? []} />}>
+                        <Stack
+                          direction="row"
+                          spacing={0.5}
+                          alignItems="center"
+                        >
+                          <Tooltip
+                            title={
+                              <EvidenceTooltip indicators={s.evidence ?? []} />
+                            }
+                          >
                             <Chip
                               size="small"
-                              icon={<MaterialSymbol icon="auto_awesome" size={14} />}
+                              icon={
+                                <MaterialSymbol icon="auto_awesome" size={14} />
+                              }
                               label={`${s.suggested_level} · ${levelLabel(s.suggested_level)}`}
-                              variant={s.level === s.suggested_level ? "filled" : "outlined"}
-                              color={s.level === s.suggested_level ? "success" : "default"}
+                              variant={
+                                s.level === s.suggested_level
+                                  ? "filled"
+                                  : "outlined"
+                              }
+                              color={
+                                s.level === s.suggested_level
+                                  ? "success"
+                                  : "default"
+                              }
                             />
                           </Tooltip>
                           {editable && s.level !== s.suggested_level && (
                             <Tooltip title={t("maturity.acceptSuggestion")}>
                               <IconButton
                                 size="small"
-                                onClick={() => void patchScore(s, { level: s.suggested_level })}
+                                onClick={() =>
+                                  void patchScore(s, {
+                                    level: s.suggested_level,
+                                  })
+                                }
                               >
                                 <MaterialSymbol icon="check" size={16} />
                               </IconButton>
@@ -731,7 +867,9 @@ function AssessmentDialog({
                         fullWidth
                         disabled={!editable}
                         value={s.level}
-                        onChange={(e) => void patchScore(s, { level: Number(e.target.value) })}
+                        onChange={(e) =>
+                          void patchScore(s, { level: Number(e.target.value) })
+                        }
                       >
                         {LEVELS.map((n) => (
                           <MenuItem key={n} value={n}>
@@ -748,7 +886,9 @@ function AssessmentDialog({
                         disabled={!editable}
                         value={s.target_level}
                         onChange={(e) =>
-                          void patchScore(s, { target_level: Number(e.target.value) })
+                          void patchScore(s, {
+                            target_level: Number(e.target.value),
+                          })
                         }
                       >
                         {LEVELS.map((n) => (
@@ -791,10 +931,14 @@ function AssessmentDialog({
               {history.map((h, i) => (
                 <Typography component="li" variant="body2" key={i}>
                   {t("maturity.historyEntry", {
-                    from: h.from_status ? t(`maturity.status.${h.from_status}`) : "—",
+                    from: h.from_status
+                      ? t(`maturity.status.${h.from_status}`)
+                      : "—",
                     to: t(`maturity.status.${h.to_status}`),
                     who: h.actor?.display_name ?? "—",
-                    when: h.occurred_at ? new Date(h.occurred_at).toLocaleString() : "—",
+                    when: h.occurred_at
+                      ? new Date(h.occurred_at).toLocaleString()
+                      : "—",
                   })}
                   {h.reason ? ` — ${h.reason}` : ""}
                 </Typography>
@@ -826,7 +970,11 @@ function AssessmentDialog({
           </>
         )}
         {assessment && canManage && assessment.status === "draft" && (
-          <Button variant="contained" disabled={busy} onClick={() => void setStatus("submitted")}>
+          <Button
+            variant="contained"
+            disabled={busy}
+            onClick={() => void setStatus("submitted")}
+          >
             {t("maturity.submit")}
           </Button>
         )}
@@ -875,11 +1023,15 @@ function AssessmentDialog({
             label={t("maturity.reopenReason")}
             value={reopenReason}
             onChange={(e) => setReopenReason(e.target.value)}
-            helperText={t("maturity.reopenReasonHint", { min: REOPEN_REASON_MIN })}
+            helperText={t("maturity.reopenReasonHint", {
+              min: REOPEN_REASON_MIN,
+            })}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setReopenOpen(false)}>{t("common:actions.cancel")}</Button>
+          <Button onClick={() => setReopenOpen(false)}>
+            {t("common:actions.cancel")}
+          </Button>
           <Button
             variant="contained"
             disabled={busy || reopenReason.trim().length < REOPEN_REASON_MIN}
@@ -907,8 +1059,11 @@ function EvidenceTooltip({ indicators }: { indicators: MaturityIndicator[] }) {
       </Typography>
       {indicators.map((i) => (
         <Typography key={i.key} variant="caption" display="block">
-          {t(`maturity.indicator.${i.key}`, { defaultValue: i.key })}: <b>{i.value}%</b>
-          {i.numerator != null && i.denominator != null && ` (${i.numerator}/${i.denominator})`}
+          {t(`maturity.indicator.${i.key}`, { defaultValue: i.key })}:{" "}
+          <b>{i.value}%</b>
+          {i.numerator != null &&
+            i.denominator != null &&
+            ` (${i.numerator}/${i.denominator})`}
         </Typography>
       ))}
     </Box>
@@ -930,7 +1085,11 @@ function DimensionsDialog({
   const [newName, setNewName] = useState("");
 
   const load = useCallback(async () => {
-    setDims(await api.get<MaturityDimension[]>("/maturity/dimensions?include_inactive=true"));
+    setDims(
+      await api.get<MaturityDimension[]>(
+        "/maturity/dimensions?include_inactive=true",
+      ),
+    );
   }, []);
 
   useEffect(() => {
@@ -945,7 +1104,9 @@ function DimensionsDialog({
   };
 
   const toggleActive = async (d: MaturityDimension) => {
-    await api.patch(`/maturity/dimensions/${d.id}`, { is_active: !d.is_active });
+    await api.patch(`/maturity/dimensions/${d.id}`, {
+      is_active: !d.is_active,
+    });
     await load();
   };
 
@@ -963,10 +1124,17 @@ function DimensionsDialog({
             {dims.map((d) => (
               <TableRow key={d.id}>
                 <TableCell>
-                  <Typography variant="body2" sx={{ opacity: d.is_active ? 1 : 0.5 }}>
+                  <Typography
+                    variant="body2"
+                    sx={{ opacity: d.is_active ? 1 : 0.5 }}
+                  >
                     {dimensionLabel(d.key, d.name, t)}
                     {!d.built_in && (
-                      <Chip label={t("maturity.custom")} size="small" sx={{ ml: 1 }} />
+                      <Chip
+                        label={t("maturity.custom")}
+                        size="small"
+                        sx={{ ml: 1 }}
+                      />
                     )}
                   </Typography>
                 </TableCell>

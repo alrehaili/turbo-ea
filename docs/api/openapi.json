@@ -2700,7 +2700,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2715,7 +2714,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2734,7 +2732,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2777,7 +2774,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2792,7 +2788,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2807,7 +2802,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2824,7 +2818,6 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
-                "format": "binary",
                 "type": "string"
               },
               {
@@ -2852,7 +2845,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2867,7 +2859,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2893,7 +2884,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2908,7 +2898,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2923,7 +2912,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2954,7 +2942,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -7105,6 +7092,19 @@
             "title": "Password",
             "type": "string"
           },
+          "sync_interval_days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Interval Days"
+          },
           "username": {
             "default": "",
             "title": "Username",
@@ -7166,6 +7166,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "sync_interval_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Interval Days"
           },
           "test_status": {
             "anyOf": [
@@ -7278,6 +7289,19 @@
               }
             ],
             "title": "Password"
+          },
+          "sync_interval_days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Interval Days"
           },
           "username": {
             "anyOf": [
@@ -7917,6 +7941,25 @@
           "card_id"
         ],
         "title": "DecisionCreate",
+        "type": "object"
+      },
+      "DecisionLink": {
+        "properties": {
+          "decision_id": {
+            "format": "uuid",
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "decision_kind": {
+            "title": "Decision Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_kind",
+          "decision_id"
+        ],
+        "title": "DecisionLink",
         "type": "object"
       },
       "DecisionUpdate": {
@@ -13636,6 +13679,53 @@
         "title": "PlateauIn",
         "type": "object"
       },
+      "PolicyCreate": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "rules"
+        ],
+        "title": "PolicyCreate",
+        "type": "object"
+      },
       "PortalSsoCallbackRequest": {
         "properties": {
           "code": {
@@ -18119,6 +18209,17 @@
             "title": "Card Ids",
             "type": "array"
           },
+          "decision_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Route"
+          },
           "description": {
             "anyOf": [
               {
@@ -18141,6 +18242,17 @@
             ],
             "title": "Domain"
           },
+          "expected_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Outcome"
+          },
           "source": {
             "anyOf": [
               {
@@ -18152,6 +18264,18 @@
               }
             ],
             "title": "Source"
+          },
+          "sponsor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sponsor Id"
           },
           "title": {
             "maxLength": 300,
@@ -18184,6 +18308,17 @@
             ],
             "title": "Card Ids"
           },
+          "decision_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Route"
+          },
           "description": {
             "anyOf": [
               {
@@ -18205,6 +18340,17 @@
               }
             ],
             "title": "Domain"
+          },
+          "expected_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Outcome"
           },
           "initiative_id": {
             "anyOf": [
@@ -18229,6 +18375,18 @@
               }
             ],
             "title": "Source"
+          },
+          "sponsor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sponsor Id"
           },
           "status": {
             "anyOf": [
@@ -39345,6 +39503,155 @@
         ]
       }
     },
+    "/api/v1/conformance/policies": {
+      "get": {
+        "description": "Every policy version, newest first.",
+        "operationId": "list_policies_api_v1_conformance_policies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Policies",
+        "tags": [
+          "conformance"
+        ]
+      },
+      "post": {
+        "description": "Add a new draft version. Versions are never edited once written.",
+        "operationId": "create_policy_api_v1_conformance_policies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Policy",
+        "tags": [
+          "conformance"
+        ]
+      }
+    },
+    "/api/v1/conformance/policies/{policy_id}/activate": {
+      "post": {
+        "description": "Make a draft the active version; the previous active version is retired.",
+        "operationId": "activate_policy_api_v1_conformance_policies__policy_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "policy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Policy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate Policy",
+        "tags": [
+          "conformance"
+        ]
+      }
+    },
+    "/api/v1/conformance/report": {
+      "get": {
+        "description": "Per-rule conformance of the active (or a named) policy version.",
+        "operationId": "conformance_report_api_v1_conformance_report_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "policy_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Policy Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conformance Report",
+        "tags": [
+          "conformance"
+        ]
+      }
+    },
     "/api/v1/custom-locales": {
       "get": {
         "description": "Every custom locale with its translation progress and AI job state.",
@@ -42245,6 +42552,188 @@
           }
         },
         "summary": "Update Requirement",
+        "tags": [
+          "ea-requirements"
+        ]
+      }
+    },
+    "/api/v1/ea-requirements/{requirement_id}/decisions": {
+      "post": {
+        "description": "Record that an existing ADR or ARB review decides this requirement.",
+        "operationId": "link_decision_api_v1_ea_requirements__requirement_id__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requirement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Decision",
+        "tags": [
+          "ea-requirements"
+        ]
+      }
+    },
+    "/api/v1/ea-requirements/{requirement_id}/decisions/{link_id}": {
+      "delete": {
+        "operationId": "unlink_decision_api_v1_ea_requirements__requirement_id__decisions__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requirement Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlink Decision",
+        "tags": [
+          "ea-requirements"
+        ]
+      }
+    },
+    "/api/v1/ea-requirements/{requirement_id}/journey": {
+      "get": {
+        "description": "One request followed end to end: requirement -> decision (+ implementation)\n-> initiative -> roadmap milestones -> benefits, with the next action.\n\nEach artefact keeps its own status; a section the reader may not view is\nreturned as ``null`` (withheld), never as empty.",
+        "operationId": "requirement_journey_api_v1_ea_requirements__requirement_id__journey_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requirement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Requirement Journey",
+        "tags": [
+          "ea-requirements"
+        ]
+      }
+    },
+    "/api/v1/ea-requirements/{requirement_id}/raise-review": {
+      "post": {
+        "description": "Open an ARB review from the requirement without rekeying it.\n\nThe review takes the requirement's title, its description and expected\noutcome as the summary, and its first readable linked card as the subject.\nThe review is then decided under the ARB's own rules.",
+        "operationId": "raise_review_api_v1_ea_requirements__requirement_id__raise_review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Requirement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Raise Review",
         "tags": [
           "ea-requirements"
         ]
@@ -45279,6 +45768,26 @@
           }
         },
         "summary": "Update Compliance Regulation",
+        "tags": [
+          "metamodel"
+        ]
+      }
+    },
+    "/api/v1/metamodel/legacy-reconciliation": {
+      "get": {
+        "description": "Read-only preview of cards of hidden card types and their native\nmapping candidates (fix plan Part 02). Nothing is converted.",
+        "operationId": "get_legacy_reconciliation_api_v1_metamodel_legacy_reconciliation_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Legacy Reconciliation",
         "tags": [
           "metamodel"
         ]
@@ -54722,6 +55231,19 @@
               ],
               "description": "Analysis date: only relations in effect on it are walked (default today, UTC)",
               "title": "As Of"
+            }
+          },
+          {
+            "description": "connected = every relation, either direction; directed = only relations whose type propagates impact, in that direction",
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "connected",
+              "description": "connected = every relation, either direction; directed = only relations whose type propagates impact, in that direction",
+              "pattern": "^(connected|directed)$",
+              "title": "Mode",
+              "type": "string"
             }
           }
         ],

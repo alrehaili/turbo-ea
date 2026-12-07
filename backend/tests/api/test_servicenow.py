@@ -651,3 +651,49 @@ class TestDefaultValueCoercion:
 
         assert _coerce_default_value("  hardware ", "single_select") == "hardware"
         assert _coerce_default_value(None, "text") is None
+
+
+class TestSyncInterval:
+    """Per-connection expected sync interval (fix plan Part 10)."""
+
+    async def _create(self, client, admin, **extra):
+        return await client.post(
+            "/api/v1/servicenow/connections",
+            json={
+                "name": "Cadence",
+                "instance_url": "https://cadence.service-now.com",
+                "auth_type": "basic",
+                "username": "u",
+                "password": "p",
+                **extra,
+            },
+            headers=auth_headers(admin),
+        )
+
+    async def test_set_on_create_and_cleared_on_update(self, client, db, snow_env):
+        admin = snow_env["admin"]
+        resp = await self._create(client, admin, sync_interval_days=30)
+        assert resp.status_code == 200
+        conn = resp.json()
+        assert conn["sync_interval_days"] == 30
+        resp = await client.patch(
+            f"/api/v1/servicenow/connections/{conn['id']}",
+            json={"sync_interval_days": None},
+            headers=auth_headers(admin),
+        )
+        assert resp.status_code == 200
+        assert resp.json()["sync_interval_days"] is None
+
+    @pytest.mark.parametrize("days", [0, 366])
+    async def test_rejects_out_of_range(self, client, db, snow_env, days):
+        resp = await self._create(client, snow_env["admin"], sync_interval_days=days)
+        assert resp.status_code == 422
+
+    async def test_status_report_uses_the_connection_cadence(self, client, db, snow_env):
+        admin = snow_env["admin"]
+        conn = (await self._create(client, admin, sync_interval_days=45)).json()
+        resp = await client.get("/api/v1/reports/integration-status", headers=auth_headers(admin))
+        assert resp.status_code == 200
+        (row,) = [r for r in resp.json()["connections"] if r["id"] == conn["id"]]
+        assert row["stale_after_days"] == 45
+        assert row["health"] == "never_synced"

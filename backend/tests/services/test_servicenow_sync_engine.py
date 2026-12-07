@@ -1222,3 +1222,37 @@ async def test_only_the_record_s_own_identity_row_is_stamped(db, env, monkeypatc
     assert own.last_synced_at is not None
     assert own.last_synced_at.tzinfo is not None
     assert (same_card.last_synced_at, same_sys_id.last_synced_at) == (None, None)
+
+
+# ---------------------------------------------------------------------------
+# Retries (fix plan Part 10): a failed run followed by a retry, or the same
+# pull run twice, never duplicates a card or an identity row.
+# ---------------------------------------------------------------------------
+
+
+class TestPullRetryIsIdempotent:
+    async def test_failed_run_then_retry_then_rerun(self, db, env, monkeypatch):
+        records = [_rec(S1, "Billing"), _rec(S2, "CRM")]
+        broken = snow_table_handler(fail_status=500)
+        healthy = snow_table_handler(records=records)
+        outage = {"on": True}
+
+        def handler(request):
+            return (broken if outage["on"] else healthy)(request)
+
+        engine, _ = _engine(db, monkeypatch, handler)
+        failed = await engine.pull_sync(env["mapping"], env["fms"], user_id=env["admin"].id)
+        assert failed.status == "failed"
+        assert (await db.execute(select(Card))).scalars().all() == []
+
+        outage["on"] = False
+        first = await engine.pull_sync(env["mapping"], env["fms"], user_id=env["admin"].id)
+        assert first.status == "completed"
+        assert first.stats == {**PULL_ZERO, "fetched": 2, "created": 2}
+
+        again = await engine.pull_sync(env["mapping"], env["fms"], user_id=env["admin"].id)
+        assert again.status == "completed"
+        assert again.stats == {**PULL_ZERO, "fetched": 2, "skipped": 2}
+        names = sorted(c.name for c in (await db.execute(select(Card))).scalars())
+        assert names == ["Billing", "CRM"]
+        assert set(await _identity_rows(db)) == {S1, S2}

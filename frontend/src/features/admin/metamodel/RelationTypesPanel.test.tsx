@@ -493,3 +493,53 @@ describe("RelationTypesPanel — Track lifecycle in the list", () => {
     );
   });
 });
+
+describe("RelationTypesPanel — impact propagation (fix plan Part 03)", () => {
+  it("shows a stored direction and saves a new one", async () => {
+    const user = userEvent.setup();
+    render(
+      <RelationTypesPanel
+        types={TYPES}
+        relationTypes={[{ ...(ORG_TO_APP as object), impact_propagation: "none" } as never]}
+        onRefresh={vi.fn()}
+        scopeTypeKey="Organization"
+      />,
+    );
+    await user.click(within(rowFor("uses")).getByRole("button", { name: /^edit$/i }));
+    const select = await screen.findByRole("combobox", { name: "Impact propagation" });
+    expect(select).toHaveTextContent("Context only — no impact");
+    await user.click(select);
+    await user.click(
+      await screen.findByRole("option", { name: "A change to the target affects the source" }),
+    );
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        "/metamodel/relation-types/relOrgToApp",
+        expect.objectContaining({ impact_propagation: "target_to_source" }),
+      ),
+    );
+  });
+
+  it("saves 'not assessed' as null", async () => {
+    const user = userEvent.setup();
+    render(
+      <RelationTypesPanel
+        types={TYPES}
+        relationTypes={[{ ...(ORG_TO_APP as object), impact_propagation: "both" } as never]}
+        onRefresh={vi.fn()}
+        scopeTypeKey="Organization"
+      />,
+    );
+    await user.click(within(rowFor("uses")).getByRole("button", { name: /^edit$/i }));
+    await user.click(await screen.findByRole("combobox", { name: "Impact propagation" }));
+    await user.click(await screen.findByRole("option", { name: "Not assessed" }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        "/metamodel/relation-types/relOrgToApp",
+        expect.objectContaining({ impact_propagation: null }),
+      ),
+    );
+  });
+});

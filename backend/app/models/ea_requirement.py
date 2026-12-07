@@ -17,7 +17,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -32,6 +32,9 @@ REQUIREMENT_DOMAINS = (
     "technology",
     "security",
 )
+# How the request is decided (fix plan Part 12): an ARB review, an
+# architecture decision record, or no architecture decision needed.
+DECISION_ROUTES = ("arb", "adr", "none")
 REQUIREMENT_STATUSES = ("proposed", "approved", "inCycle", "fulfilled", "rejected", "changed")
 
 
@@ -58,6 +61,12 @@ class EaRequirement(UUIDMixin, TimestampMixin, Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # Front-door fields (fix plan Part 12, migration 1187).
+    sponsor_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    expected_outcome: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decision_route: Mapped[str | None] = mapped_column(String(8), nullable=True)
 
     __table_args__ = (
         Index("ix_ea_requirements_status", "status"),
@@ -82,4 +91,31 @@ class EaRequirementCard(UUIDMixin, TimestampMixin, Base):
     __table_args__ = (
         Index("ix_ea_requirement_cards_req", "requirement_id"),
         Index("ix_ea_requirement_cards_card", "card_id"),
+    )
+
+
+class EaRequirementDecision(UUIDMixin, TimestampMixin, Base):
+    """A requirement decided by an ADR or an ARB review (fix plan Part 12).
+
+    ``decision_id`` names an ``architecture_decisions`` or ``arb_reviews`` row
+    by ``decision_kind`` (no FK, as in ``decision_implementations``); a link to
+    a deleted decision reads as gone and is never followed.
+    """
+
+    __tablename__ = "ea_requirement_decisions"
+
+    requirement_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("ea_requirements.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    decision_kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    decision_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("decision_kind IN ('adr', 'arb')", name="ck_ea_requirement_decisions_kind"),
+        UniqueConstraint(
+            "requirement_id", "decision_kind", "decision_id", name="uq_ea_requirement_decision"
+        ),
+        Index("ix_ea_requirement_decisions_req", "requirement_id"),
     )

@@ -51,7 +51,7 @@ from app.models.document import Document
 from app.models.document_comment import DocumentComment
 from app.models.document_history import DocumentHistoryEntry
 from app.models.document_image import DocumentImage
-from app.models.ea_requirement import EaRequirement, EaRequirementCard
+from app.models.ea_requirement import EaRequirement, EaRequirementCard, EaRequirementDecision
 from app.models.ea_review_applicability import EaReviewApplicability
 from app.models.file_attachment import FileAttachment
 from app.models.governance_transition import GovernanceTransition
@@ -459,7 +459,7 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         "EaRequirements",
         EaRequirement,
         card_fk_columns=("initiative_id",),
-        user_fk_columns=("created_by", "approved_by"),
+        user_fk_columns=("created_by", "approved_by", "sponsor_id"),
     ),
     EntitySection(
         "EaRequirementCards",
@@ -688,5 +688,11 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         asset_columns=(("strings", "json", "json"), ("meta", "json", "json")),
         natural_key=("locale_id", "namespace"),
         parent_columns=(("locale_id", "CustomLocales"),),
+    ),
+    # Requirement -> ADR / ARB links (fix plan Part 12). Last, so both the
+    # requirement and the decision it names (preserved ids) exist first.
+    EntitySection(
+        "EaRequirementDecisions",
+        EaRequirementDecision,
     ),
 )

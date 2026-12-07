@@ -45,6 +45,7 @@ from app.services import (
     card_type_delete,
     principle_service,
 )
+from app.services.card_read_scope import CardReadScope
 from app.services.extensions import contribution_guard, field_gate
 from app.services.extensions.registry import extension_registry
 from app.services.hierarchy import (
@@ -52,6 +53,8 @@ from app.services.hierarchy import (
     backfill_hierarchy_levels_for_type,
     hierarchy_level_field_def,
 )
+from app.services.impact_semantics import PROPAGATION_VALUES
+from app.services.legacy_reconciliation import legacy_reconciliation
 from app.services.permission_service import PermissionService
 from app.services.relation_orientation import side_key
 from app.services.seed import (
@@ -115,6 +118,7 @@ _RELATION_TYPE_AUDIT_SCALARS = (
     "target_visible",
     "target_mandatory",
     "lifecycle_enabled",
+    "impact_propagation",
 )
 _RELATION_TYPE_AUDIT_JSON = (
     "source_type_key",
@@ -653,7 +657,17 @@ def _serialize_relation_type(r: RelationType) -> dict:
         "target_visible": r.target_visible,
         "target_mandatory": r.target_mandatory,
         "lifecycle_enabled": bool(r.lifecycle_enabled),
+        "impact_propagation": r.impact_propagation,
     }
+
+
+def _validate_impact_propagation(body: dict) -> None:
+    """``impact_propagation`` is one of ``PROPAGATION_VALUES`` or null (not assessed)."""
+    if "impact_propagation" in body and body["impact_propagation"] not in (
+        None,
+        *PROPAGATION_VALUES,
+    ):
+        raise HTTPException(400, "impact_propagation is not a known value")
 
 
 def _validate_lifecycle_enabled(body: dict) -> None:
@@ -1874,6 +1888,7 @@ async def create_relation_type(
             raise HTTPException(400, f"Type '{type_key}' does not exist")
 
     _validate_lifecycle_enabled(body)
+    _validate_impact_propagation(body)
 
     max_order = await db.execute(select(func.max(RelationType.sort_order)))
     next_order = (max_order.scalar() or 0) + 1
@@ -1896,6 +1911,7 @@ async def create_relation_type(
         target_visible=body.get("target_visible", True),
         target_mandatory=body.get("target_mandatory", False),
         lifecycle_enabled=body.get("lifecycle_enabled", False),
+        impact_propagation=body.get("impact_propagation"),
     )
     db.add(rt)
     labels = await audit_labels.card_type_labels(db, (rt.source_type_key, rt.target_type_key))
@@ -1965,8 +1981,10 @@ async def update_relation_type(
         "target_visible",
         "target_mandatory",
         "lifecycle_enabled",
+        "impact_propagation",
     ]
     _validate_lifecycle_enabled(body)
+    _validate_impact_propagation(body)
     for field in updatable:
         if field not in body:
             continue
@@ -3165,3 +3183,14 @@ async def delete_card_type_category(
     )
     await db.delete(c)
     await db.commit()
+
+
+@router.get("/legacy-reconciliation")
+async def get_legacy_reconciliation(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Read-only preview of cards of hidden card types and their native
+    mapping candidates (fix plan Part 02). Nothing is converted."""
+    await PermissionService.require_permission(db, user, "admin.metamodel")
+    return await legacy_reconciliation(db, read_scope=await CardReadScope.load(db, user))

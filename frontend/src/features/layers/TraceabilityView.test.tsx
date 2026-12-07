@@ -141,4 +141,42 @@ describe("TraceabilityView", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("0 direct relationships")).not.toBeInTheDocument();
   });
+  it("counts every two-hop component and pages them with Show all", async () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({
+      id: `m${i}`, type: "reads", source: ref("p1", "Process", "Invoice"),
+      target: ref(`dx${i}`, "DataObject", `Extra ${String(i).padStart(2, "0")}`),
+    }));
+    mockApi.on("get", "/relations", [...RELS, ...many]);
+    const { user } = renderWithProviders(<TraceabilityView />);
+    await user.click(await screen.findByRole("button", { name: "pick Billing" }));
+    await screen.findByText("Bills customers");
+    // Customer, Outsider (via Ledger) + 14 extras = 16 two-hop components, 12 shown.
+    const showAll = await screen.findByRole("button", { name: "Show all 16" });
+    expect(screen.queryByText("Extra 13")).not.toBeInTheDocument();
+    await user.click(showAll);
+    expect(await screen.findByText("Extra 13")).toBeInTheDocument();
+  });
+
+  it("leaves out relations that are no longer in effect", async () => {
+    mockApi.on("get", "/relations", [
+      ...RELS,
+      { id: "old", type: "supports", source: ref("a1", "Application", "Billing"),
+        target: ref("p2", "Process", "Retired Flow"),
+        lifecycle: { active: "2000-01-01", endOfLife: "2001-01-01" } },
+    ]);
+    const { user } = renderWithProviders(<TraceabilityView />);
+    await user.click(await screen.findByRole("button", { name: "pick Billing" }));
+    await screen.findByText("Bills customers");
+    expect(screen.getAllByText("Invoice").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Retired Flow")).not.toBeInTheDocument();
+  });
+
+  it("retries a failed relation load", async () => {
+    mockApi.fail("get", "/relations", 500);
+    const { user } = renderWithProviders(<TraceabilityView />);
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    mockApi.on("get", "/relations", RELS);
+    await user.click(retry);
+    expect(await screen.findByText(/Pick a card above/)).toBeInTheDocument();
+  });
 });

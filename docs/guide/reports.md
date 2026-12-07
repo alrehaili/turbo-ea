@@ -214,10 +214,12 @@ The **Transformation Roadmap** plots each card of one type as a bar across its l
 **What the result means.** The workbench shows *connected context*: every card reachable from the chosen card within the depth, following relations in both directions. It tells you what to review before the change, not which cards will fail. A notice above the results states this, together with the analysis date and what was left out.
 
 - **Analysis date.** Only relations in effect on that date are followed: a relation that starts later or has reached its End of Life is skipped and counted in the notice. Leave the date empty for today; pick a future date to see a planned landscape, a past one to see how it was.
-- **Change type.** Retire, Replace and Modify label your analysis. They do not yet change which cards are listed: the workbench does not model how each relation type carries a change, so it does not claim to.
+- **Change type.** Retire, Replace and Modify label your analysis. They do not change which cards are listed. In *Connected context* mode every relation is followed; *Dependency impact* mode (below) follows relations by how their type carries a change.
 - **Paths.** Each row shows the path from the chosen card, so you can see why a card is listed.
 - **Criticality.** The **Mission- or business-critical** tile counts listed cards whose Business Criticality is Mission Critical or Business Critical. A card with a criticality option the report cannot classify (an option an administrator added) is not counted as critical, and a note says how many there are.
 - **What is left out.** Cards you may not read are never listed, and no path goes through them. Cards of hidden card types are not listed either; the notice says how many are connected. Linked risks are shown only to readers who may view risks; others see the tile marked *Not shown*.
+
+**Dependency impact mode.** Switch **Analysis mode** from *Connected context* to *Dependency impact* to follow only the relations whose type carries a change, in the direction it carries it. An administrator sets this per relation type (**Impact propagation** in the metamodel). Context-only relations — ownership, strategic alignment, categorisation — and relations of a type nobody has assessed are not followed; the notice counts both. For **Replace**, the notice says the successor is not assessed: what continues to work is not analysed.
 
 ## Cost Report
 

@@ -153,7 +153,11 @@ async def gather_integration_status(db: AsyncSession, *, read_scope: CardReadSco
         latest = last_run.get(c.id)
         success = last_ok.get(c.id)
         health, days_since_success = connection_health(
-            is_active=bool(c.is_active), latest=latest, last_success=success, now=now
+            is_active=bool(c.is_active),
+            latest=latest,
+            last_success=success,
+            now=now,
+            stale_after_days=c.sync_interval_days or STALE_AFTER_DAYS,
         )
         by_health[health] += 1
         attempt_at = _aware(latest.completed_at or latest.started_at) if latest else None
@@ -178,7 +182,11 @@ async def gather_integration_status(db: AsyncSession, *, read_scope: CardReadSco
                 # Staleness counts from the last SUCCESS, never a failed attempt.
                 "days_since_sync": days_since_success,
                 "is_stale": health != "disabled"
-                and (days_since_success is None or days_since_success > STALE_AFTER_DAYS),
+                and (
+                    days_since_success is None
+                    or days_since_success > (c.sync_interval_days or STALE_AFTER_DAYS)
+                ),
+                "stale_after_days": c.sync_interval_days or STALE_AFTER_DAYS,
                 "mapped_cards": coverage.get(c.id, 0),
                 "pending_changes": pending.get(c.id, 0),
             }

@@ -141,6 +141,7 @@ Navigate to **Admin > ServiceNow > Connections** tab.
 | Instance URL | `https://company.service-now.com` | Must use HTTPS |
 | Auth Type | Basic Auth or OAuth 2.0 | OAuth recommended for production |
 | Credentials | (per auth type) | Encrypted at rest via Fernet |
+| Expected sync interval (days) | `1` | Optional. The integration status view marks the source stale after this many days without a successful sync; empty means 7 |
 
 3. Click **Create**, then click the **test icon** (wifi symbol) to verify connectivity
 

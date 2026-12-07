@@ -21,6 +21,8 @@ import ReportShell from "./ReportShell";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import MetricCard from "./MetricCard";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { useCardTypeCategories } from "@/hooks/useCardTypeCategories";
+import { categoryDisplayName } from "@/lib/cardTypeOrder";
 import { useOptionLabel, useTypeLabel } from "@/hooks/useResolveLabel";
 import { api } from "@/api/client";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
@@ -96,9 +98,14 @@ interface ImpactResult {
   scope?: ImpactScope;
 }
 
+type ImpactMode = "connected" | "directed";
+
 interface ImpactScope {
-  meaning: "connected_context";
-  direction: "undirected";
+  meaning: "connected_context" | "assessed_dependency_impact";
+  mode?: ImpactMode;
+  direction: "undirected" | "per_relation_type";
+  relations_non_propagating?: number | null;
+  relations_unassessed?: number | null;
   as_of: string;
   depth: number;
   relations: "in_effect_on_as_of";
@@ -110,11 +117,18 @@ interface ImpactScope {
 }
 
 /** Query string for ``GET /reports/impact``; ``asOf`` empty means today. */
-function impactQuery(cardId: string, ct: string, depth: number, asOf: string): string {
+function impactQuery(
+  cardId: string,
+  ct: string,
+  depth: number,
+  asOf: string,
+  mode: ImpactMode = "connected",
+): string {
   const q = new URLSearchParams({
     card_id: cardId,
     change_type: ct,
     depth: String(depth),
+    mode,
   });
   if (asOf) q.set("as_of", asOf);
   return q.toString();
@@ -136,8 +150,9 @@ const LEVEL_COLOR: Record<string, "default" | "warning" | "error" | "success"> =
 };
 
 export default function ChangeImpactWorkbench() {
-  const { t } = useTranslation(["reports", "common"]);
+  const { t, i18n } = useTranslation(["reports", "common"]);
   const { types } = useMetamodel();
+  const { categories } = useCardTypeCategories();
   const resolveTypeLabel = useTypeLabel();
   const resolveOptionLabel = useOptionLabel();
   const typeLabel = useCallback(
@@ -171,6 +186,9 @@ export default function ChangeImpactWorkbench() {
   );
   const [depth, setDepth] = useState<number>(Number(params.get("depth")) || 2);
   const [asOf, setAsOf] = useState<string>(params.get("as_of") ?? "");
+  const [mode, setMode] = useState<ImpactMode>(
+    params.get("mode") === "directed" ? "directed" : "connected",
+  );
   const [result, setResult] = useState<ImpactResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -204,14 +222,14 @@ export default function ChangeImpactWorkbench() {
 
   const impactRequest = useLatestRequest();
   const runImpact = useCallback(
-    (cardId: string, ct: ChangeType, d: number, date: string) =>
+    (cardId: string, ct: ChangeType, d: number, date: string, m: ImpactMode) =>
       impactRequest
         .run(async ({ signal, isCurrent }) => {
           setLoading(true);
           setError(null);
           try {
             const res = await api.get<ImpactResult>(
-              `/reports/impact?${impactQuery(cardId, ct, d, date)}`,
+              `/reports/impact?${impactQuery(cardId, ct, d, date, m)}`,
               { signal },
             );
             if (isCurrent()) setResult(res);
@@ -234,11 +252,12 @@ export default function ChangeImpactWorkbench() {
       card_id: selected.id,
       change_type: changeType,
       depth: String(depth),
+      mode,
     };
     if (asOf) next.as_of = asOf;
     setParams(next, { replace: true });
-    runImpact(selected.id, changeType, depth, asOf);
-  }, [selected, changeType, depth, asOf, runImpact, setParams]);
+    runImpact(selected.id, changeType, depth, asOf, mode);
+  }, [selected, changeType, depth, asOf, mode, runImpact, setParams]);
 
   // Restore selection from URL on first load.
   useEffect(() => {
@@ -301,6 +320,16 @@ export default function ChangeImpactWorkbench() {
         <ToggleButton value="retire">{t("impact.retire")}</ToggleButton>
         <ToggleButton value="replace">{t("impact.replace")}</ToggleButton>
         <ToggleButton value="modify">{t("impact.modify")}</ToggleButton>
+      </ToggleButtonGroup>
+      <ToggleButtonGroup
+        size="small"
+        exclusive
+        value={mode}
+        aria-label={t("impact.mode")}
+        onChange={(_, v) => v && setMode(v)}
+      >
+        <ToggleButton value="connected">{t("impact.modeConnected")}</ToggleButton>
+        <ToggleButton value="directed">{t("impact.modeDirected")}</ToggleButton>
       </ToggleButtonGroup>
       <TextField
         select
@@ -408,7 +437,7 @@ export default function ChangeImpactWorkbench() {
 
           {/* Affected cards grouped by layer */}
           {result.by_layer.map((group) => (
-            <Paper key={group.layer} variant="outlined" sx={{ mb: 2, p: 0 }}>
+            <Paper key={group.layer} variant="outlined" sx={{ mb: 2, p: 0, overflowX: "auto" }}>
               <Box
                 sx={{
                   px: 2,
@@ -420,7 +449,7 @@ export default function ChangeImpactWorkbench() {
                 }}
               >
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
-                  {group.layer}
+                  {categoryDisplayName(group.layer, categories, i18n.language) ?? group.layer}
                 </Typography>
                 <Chip size="small" label={group.count} />
               </Box>
@@ -472,7 +501,7 @@ export default function ChangeImpactWorkbench() {
 
           {/* Linked risks */}
           {result.risks.length > 0 && (
-            <Paper variant="outlined" sx={{ mb: 2 }}>
+            <Paper variant="outlined" sx={{ mb: 2, overflowX: "auto" }}>
               <Box sx={{ px: 2, py: 1, bgcolor: "action.hover" }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                   {t("impact.risksHeader")}
@@ -531,6 +560,15 @@ function ImpactScopeNotice({ scope }: { scope: ImpactScope }) {
   if (scope.relations_not_in_effect > 0) {
     notes.push(t("impact.scopeNotInEffect", { count: scope.relations_not_in_effect }));
   }
+  if (scope.relations_non_propagating) {
+    notes.push(t("impact.scopeNonPropagating", { count: scope.relations_non_propagating }));
+  }
+  if (scope.relations_unassessed) {
+    notes.push(t("impact.scopeUnassessed", { count: scope.relations_unassessed }));
+  }
+  if (scope.limitations.includes("successor_not_assessed")) {
+    notes.push(t("impact.scopeSuccessor"));
+  }
   if (!scope.hidden_types_included && scope.hidden_type_neighbour_count > 0) {
     notes.push(
       t("impact.scopeHiddenTypes", {
@@ -541,7 +579,9 @@ function ImpactScopeNotice({ scope }: { scope: ImpactScope }) {
   return (
     <Alert severity="info" variant="outlined" sx={{ mb: 3 }} data-testid="impact-scope">
       <Typography variant="body2">
-        {t("impact.scopeMeaning", { date: scope.as_of, depth: scope.depth })}
+        {scope.meaning === "assessed_dependency_impact"
+          ? t("impact.scopeMeaningDirected", { date: scope.as_of, depth: scope.depth })
+          : t("impact.scopeMeaning", { date: scope.as_of, depth: scope.depth })}
       </Typography>
       {scope.limitations.includes("change_type_not_modelled") && (
         <Typography variant="body2" sx={{ mt: 0.5 }}>

@@ -105,6 +105,7 @@ RELATION_TYPE_COLUMNS = (
     "target_visible",
     "target_mandatory",
     "lifecycle_enabled",
+    "impact_propagation",
 )
 RELATION_TYPE_JSON = frozenset({"attributes_schema", "translations"})
 

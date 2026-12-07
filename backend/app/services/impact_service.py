@@ -8,6 +8,12 @@ This is the shared traversal that powers:
 
 so the three always agree for the same card, depth and date.
 
+**Two modes** (fix plan Part 03): ``connected`` (default) and ``directed``.
+In ``directed`` mode a relation is crossed only as its relation type's
+``impact_propagation`` allows (``services/impact_semantics.py``); context-only
+and unassessed relations are counted, not walked. The text below describes the
+default ``connected`` mode.
+
 **What the result means — connected context, not predicted failure.** The walk
 is a breadth-first search over relations in **both** directions from the
 centre card to ``depth`` hops. Every card it reaches is *connected* to the
@@ -53,6 +59,7 @@ from app.services.criticality import (
     criticality_value,
 )
 from app.services.graph_scope import hidden_card_type_keys
+from app.services.impact_semantics import propagates
 from app.services.lifecycle import lifecycle_in_effect_sql
 
 # Canonical EA-layer ordering used to sort grouped output. Layers not in this
@@ -68,7 +75,7 @@ LAYER_ORDER = [
 ]
 
 # What a result does not establish, as codes the UI translates (see the module
-# docstring). Every impact result carries all of them.
+# docstring). ``LIMITATIONS`` is the exploratory (connected-context) set.
 LIMITATIONS = (
     # Reached through any relation in either direction, whatever it means.
     "undirected_connectivity",
@@ -76,6 +83,21 @@ LIMITATIONS = (
     # is not assessed.
     "change_type_not_modelled",
 )
+
+# Directed mode: only relations whose type says a change crosses them, in the
+# direction it says (``relation_types.impact_propagation``,
+# services/impact_semantics.py). Unassessed types are not walked but counted.
+DIRECTED_LIMITATIONS = (
+    # Propagation is per relation type, not per relation or attribute.
+    "type_level_semantics",
+    # Relations of an unassessed type were not followed.
+    "unassessed_relation_types_skipped",
+)
+
+# A replacement is assessed without its successor: what continues is unknown.
+REPLACE_LIMITATION = "successor_not_assessed"
+
+MODES = ("connected", "directed")
 
 # Card-type keys treated as "initiatives / delivery" for the dedicated rollup.
 INITIATIVE_TYPE_KEYS = {"Initiative"}
@@ -95,6 +117,7 @@ async def gather_impact(
     read_scope: CardReadScope,
     as_of: date | None = None,
     include_risks: bool = True,
+    mode: str = "connected",
 ) -> dict:
     """Compute the blast radius of a change to ``center_id``.
 
@@ -104,7 +127,15 @@ async def gather_impact(
     the traversal, so a path through a hidden card is cut rather than revealed.
     ``include_risks=False`` (a reader without ``risks.view``) withholds the
     risk rows and their count.
+
+    ``mode="connected"`` (default) is the exploratory walk over every relation in
+    either direction. ``mode="directed"`` is assessed dependency impact: a
+    relation is crossed only in the direction its type's ``impact_propagation``
+    allows; ``none`` relations are context and unassessed ones are counted.
     """
+    if mode not in MODES:
+        raise ValueError("unknown impact mode")
+    directed = mode == "directed"
     analysis_date = as_of or datetime.now(timezone.utc).date()
 
     # --- Load the center card -------------------------------------------------
@@ -123,9 +154,20 @@ async def gather_impact(
     hidden_types = await hidden_card_type_keys(db)
 
     rt_res = await db.execute(
-        select(RelationType.key, RelationType.label, RelationType.reverse_label)
+        select(
+            RelationType.key,
+            RelationType.label,
+            RelationType.reverse_label,
+            RelationType.impact_propagation,
+        )
     )
-    rel_labels = {r[0]: {"label": r[1], "reverse_label": r[2]} for r in rt_res.all()}
+    rel_labels: dict[str, dict] = {}
+    propagation_by_type: dict[str, str | None] = {}
+    for key, label, reverse_label, propagation in rt_res.all():
+        rel_labels[key] = {"label": label, "reverse_label": reverse_label}
+        propagation_by_type[key] = propagation
+    non_propagating: set[uuid.UUID] = set()
+    unassessed: set[uuid.UUID] = set()
 
     # --- BFS hop by hop, recording hop distance + shortest name-path ---------
     # path holds the chain of card names from the center to the node (exclusive
@@ -174,6 +216,14 @@ async def gather_impact(
                     continue
                 if neighbor in visited or neighbor not in card_map:
                     continue
+                if directed:
+                    crosses = propagates(propagation_by_type.get(r.type), from_source=forward)
+                    if crosses is None:
+                        unassessed.add(r.id)
+                        continue
+                    if not crosses:
+                        non_propagating.add(r.id)
+                        continue
                 info = rel_labels.get(r.type, {})
                 fwd = info.get("label") or r.type
                 label = fwd if forward else (info.get("reverse_label") or fwd)
@@ -281,6 +331,13 @@ async def gather_impact(
         for layer, rows in sorted(by_layer_map.items(), key=lambda kv: _layer_sort_key(kv[0]))
     ]
 
+    if directed:
+        limitations = list(DIRECTED_LIMITATIONS)
+    else:
+        limitations = list(LIMITATIONS)
+    if change_type == "replace" and REPLACE_LIMITATION not in limitations:
+        limitations.append(REPLACE_LIMITATION)
+
     return {
         "center": {
             "id": str(center.id),
@@ -294,8 +351,12 @@ async def gather_impact(
         "change_type": change_type,
         "depth": depth,
         "scope": {
-            "meaning": "connected_context",
-            "direction": "undirected",
+            "meaning": "assessed_dependency_impact" if directed else "connected_context",
+            "mode": mode,
+            "direction": "per_relation_type" if directed else "undirected",
+            # Directed mode only: relations met but not crossed.
+            "relations_non_propagating": len(non_propagating) if directed else None,
+            "relations_unassessed": len(unassessed) if directed else None,
             "as_of": analysis_date.isoformat(),
             "depth": depth,
             "relations": "in_effect_on_as_of",
@@ -303,7 +364,7 @@ async def gather_impact(
             "hidden_types_included": False,
             "hidden_type_neighbour_count": len(hidden_neighbours),
             "risks_included": include_risks,
-            "limitations": list(LIMITATIONS),
+            "limitations": limitations,
         },
         "summary": {
             "total_affected": len(affected_ids),

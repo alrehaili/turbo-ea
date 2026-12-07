@@ -40,3 +40,7 @@ class RelationType(Base, UUIDMixin, TimestampMixin):
     lifecycle_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # How a change travels along this relation (migration 1185,
+    # services/impact_semantics.py): source_to_target / target_to_source /
+    # both / none, or NULL for "not assessed".
+    impact_propagation: Mapped[str | None] = mapped_column(String(20), nullable=True)

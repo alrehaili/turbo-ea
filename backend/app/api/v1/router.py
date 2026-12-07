@@ -19,6 +19,7 @@ from app.api.v1 import (
     card_logos,
     cards,
     comments,
+    conformance,
     custom_locales,
     dashboards,
     decision_actions,
@@ -175,4 +176,5 @@ api_router.include_router(benefits.router)
 api_router.include_router(scenarios.router)
 api_router.include_router(ops.router)
 api_router.include_router(viewpoints.router)
+api_router.include_router(conformance.router)
 api_router.include_router(custom_locales.router)
