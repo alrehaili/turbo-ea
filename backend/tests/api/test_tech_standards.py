@@ -189,17 +189,19 @@ class TestExceptions:
     async def test_expired_exception_surfaces_as_expired(self, client, db, std_env):
         admin = std_env["admin"]
         sid = (await _mk_standard(client, admin)).json()["id"]
+        # The author requests it: a requester may not approve their own (FR-03).
         eid = (
             await client.post(
                 f"/api/v1/tech-standards/{sid}/exceptions",
                 json={"expiry_date": "2000-01-01"},
-                headers=auth_headers(admin),
+                headers=auth_headers(std_env["author"]),
             )
         ).json()["id"]
-        await client.post(
+        resp = await client.post(
             f"/api/v1/tech-standards/exceptions/{eid}/decision?action=approve",
             headers=auth_headers(admin),
         )
+        assert resp.status_code == 200
         resp = await client.get("/api/v1/tech-standards/exceptions", headers=auth_headers(admin))
         match = next(e for e in resp.json() if e["id"] == eid)
         # Approved but past expiry -> reported as expired.

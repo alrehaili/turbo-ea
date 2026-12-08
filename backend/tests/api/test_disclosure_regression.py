@@ -82,8 +82,13 @@ async def world(db, client):
         await create_relation_type(
             db, key=key, label="uses", source_type_key=src, target_type_key=tgt
         )
+    # Holding a role is not enough to see a card's money: the role must grant
+    # ``card.view_costs`` (#1412). This one does, for the per-card bypass tests.
     await create_stakeholder_role_def(
-        db, card_type_key="Initiative", key="responsible", permissions={"card.view": True}
+        db,
+        card_type_key="Initiative",
+        key="responsible",
+        permissions={"card.view": True, "card.view_costs": True},
     )
 
     users = {

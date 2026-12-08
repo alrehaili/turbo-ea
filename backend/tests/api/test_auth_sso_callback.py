@@ -483,6 +483,8 @@ class TestDirectoryRoleMap:
     ):
         from app.models.sso_invitation import SsoInvitation
 
+        # [FORK] SSO never mints an account: the admin created this one.
+        await _admin_created(db, "invited@acme.com", role="member")
         db.add(SsoInvitation(email="invited@acme.com", role="member"))
         await db.flush()
         self._sign_in(
@@ -497,6 +499,8 @@ class TestDirectoryRoleMap:
     ):
         from app.models.sso_invitation import SsoInvitation
 
+        # [FORK] SSO never mints an account: the admin created this one.
+        await _admin_created(db, "invited@acme.com", role="viewer")
         db.add(SsoInvitation(email="invited@acme.com", role="viewer"))
         await db.flush()
         self._sign_in(monkeypatch, {"sub": "inv", "email": "invited@acme.com"})

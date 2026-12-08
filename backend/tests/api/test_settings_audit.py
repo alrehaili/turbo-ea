@@ -144,6 +144,7 @@ class TestSecretsAreMasked:
                 "provider_url": {"old": None, "new": "https://api.openai.com"},
                 "search_provider": {"old": None, "new": "duckduckgo"},
                 "search_url": {"old": None, "new": ""},
+                "web_search_enabled": {"old": None, "new": False},
             }
         }
         assert "sk-live-abc" not in str(row.details)

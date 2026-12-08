@@ -49,6 +49,9 @@ async def env(db):
     await create_card_type(db, key="Application", label="Application")
     await create_card_type(db, key="Secret", label="Secret")
     admin = await create_user(db, email="admin@test.com", role="admin")
+    # Whoever raises a review or requests an exception may not decide it
+    # (FR-03, administrators included), so decisions come from a second admin.
+    approver = await create_user(db, email="approver@test.com", role="admin")
     member = await create_user(db, email="member@test.com", role="member")
     nogov = await create_user(db, email="nogov@test.com", role="nogov")
     app = await create_card(db, card_type="Application", name="Billing", user_id=admin.id)
@@ -57,7 +60,14 @@ async def env(db):
     ct.role_permissions = {"member": {"inventory.view": False}}
     await db.flush()
     PermissionService.invalidate_type_permission_cache()
-    return {"admin": admin, "member": member, "nogov": nogov, "app": app, "secret": secret}
+    return {
+        "admin": admin,
+        "approver": approver,
+        "member": member,
+        "nogov": nogov,
+        "app": app,
+        "secret": secret,
+    }
 
 
 async def _rows(db, instrument, record_id):
@@ -82,12 +92,14 @@ async def test_arb_lifecycle_is_recorded_and_deferral_is_its_own_step(client, db
             f"{API}/arb", json={"title": "R", "subject_card_id": str(env["app"].id)}, headers=h
         )
     ).json()["id"]
-    for status in ("deferred", "approved"):
-        resp = await client.patch(f"{API}/arb/{rid}", json={"status": status}, headers=h)
+    # Deferral is scheduling, open to the raiser; the decision is the approver's.
+    d = auth_headers(env["approver"])
+    for status, headers in (("deferred", h), ("approved", d)):
+        resp = await client.patch(f"{API}/arb/{rid}", json={"status": status}, headers=headers)
         assert resp.status_code == 200
         assert resp.json()["status"] == status
     # A same-status save is not a transition.
-    await client.patch(f"{API}/arb/{rid}", json={"status": "approved"}, headers=h)
+    await client.patch(f"{API}/arb/{rid}", json={"status": "approved"}, headers=d)
     # A non-status edit is not one either.
     await client.patch(f"{API}/arb/{rid}", json={"decision_notes": "ok"}, headers=h)
 
@@ -100,7 +112,7 @@ async def test_arb_lifecycle_is_recorded_and_deferral_is_its_own_step(client, db
     assert body["recorded"] is True
     assert [t["to_status"] for t in body["transitions"]] == ["scheduled", "deferred", "approved"]
     actor = body["transitions"][-1]["actor"]
-    assert actor == {"id": str(env["admin"].id), "display_name": env["admin"].display_name}
+    assert actor == {"id": str(env["approver"].id), "display_name": env["approver"].display_name}
 
 
 async def test_arb_invalid_status_records_nothing(client, db, env):
@@ -153,10 +165,12 @@ async def test_exception_decision_is_dated_and_recorded(client, db, env):
     assert exc["decided_at"] is None
     eid = exc["id"]
     resp = await client.post(
-        f"{API}/tech-standards/exceptions/{eid}/decision?action=approve", headers=h
+        f"{API}/tech-standards/exceptions/{eid}/decision?action=approve",
+        headers=auth_headers(env["approver"]),
     )
     assert resp.status_code == 200
     assert resp.json()["decided_at"] is not None
+    # Withdrawing by rejection stays open to the requester.
     await client.post(f"{API}/tech-standards/exceptions/{eid}/decision?action=reject", headers=h)
     assert await _rows(db, "exception", eid) == [
         (None, "requested"),
@@ -267,11 +281,11 @@ async def lifecycle(db, env):
 
 
 async def _approved(client, env):
-    """An exception requested by the admin and approved by the admin."""
+    """An exception requested by the admin and approved by a second admin."""
     exc = await _exception(client, env["admin"], env["app"].id)
     resp = await client.post(
         f"{API}/tech-standards/exceptions/{exc['id']}/decision?action=approve",
-        headers=auth_headers(env["admin"]),
+        headers=auth_headers(env["approver"]),
     )
     assert resp.status_code == 200
     return exc["id"]
@@ -534,7 +548,11 @@ async def test_an_approval_records_its_expiry_on_the_transition(client, db, life
             headers=h,
         )
     ).json()["id"]
-    await client.post(f"{API}/tech-standards/exceptions/{eid}/decision?action=approve", headers=h)
+    resp = await client.post(
+        f"{API}/tech-standards/exceptions/{eid}/decision?action=approve",
+        headers=auth_headers(lifecycle["approver"]),
+    )
+    assert resp.status_code == 200
     # A later edit of the expiry does not touch the recorded approval (I-31).
     await client.patch(
         f"{API}/tech-standards/exceptions/{eid}", json={"expiry_date": "2027-06-30"}, headers=h

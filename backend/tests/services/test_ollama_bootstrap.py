@@ -297,6 +297,8 @@ class TestAutoConfigureExact:
                 "model": "gemma3:4b",
                 "searchProvider": "duckduckgo",
                 "searchUrl": "",
+                # [FORK] web search stays off until an admin turns it on.
+                "webSearchEnabled": False,
                 "enabledTypes": ["Application"],
                 "portfolioInsightsEnabled": True,
             },
