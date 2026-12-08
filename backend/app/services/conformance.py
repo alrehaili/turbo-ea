@@ -24,6 +24,7 @@ building block or an agency extension.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from typing import cast
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -71,7 +72,7 @@ def _field_def(card_type: CardType, key: str) -> dict | None:
     for section in card_type.fields_schema or []:
         for field in section.get("fields", []) or []:
             if field.get("key") == key:
-                return field
+                return cast(dict, field)
     return None
 
 
@@ -161,7 +162,7 @@ async def evaluate_policy(
             )
             ok_ids = {cid for (cid,) in res.all()}
         elif kind == "relation" and ids:
-            res = await db.execute(
+            rel_res = await db.execute(
                 select(Relation.source_id, Relation.target_id).where(
                     Relation.type == rule["relation_type"],
                     or_(Relation.source_id.in_(ids), Relation.target_id.in_(ids)),
@@ -169,7 +170,7 @@ async def evaluate_policy(
                 )
             )
             id_set = set(ids)
-            for src, tgt in res.all():
+            for src, tgt in rel_res.all():
                 ok_ids.update({src, tgt} & id_set)
 
         for card in cards:

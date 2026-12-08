@@ -418,6 +418,7 @@ def test_card_ref_escapes_every_segment():
 
 def test_card_record_carries_every_card_column():
     parent = _card("Sales/EMEA")
+    successor = _card("Billing NG")
     card = _card(
         "Billing",
         parent,
@@ -438,6 +439,7 @@ def test_card_record_carries_every_card_column():
         confidence="high",
         architecture_state="target",
         change_type="new",
+        successor_id=successor.id,
     )
     record = exp._card_record(card, {parent.id: parent, card.id: card})
     assert record == {
@@ -461,9 +463,11 @@ def test_card_record_carries_every_card_column():
         "architecture_state": "target",
         "change_type": "new",
         "source_id": str(card.id),
+        # The successor travels by its source id, never as a local UUID (WP2.1).
+        "successor_source_id": str(successor.id),
     }
     assert set(record) == set(exp.CARD_SHEET_COLUMNS)
-    assert set(exp.CARD_SHEET_COLUMNS) == {*exp.CARD_COLUMNS, "source_id"}
+    assert set(exp.CARD_SHEET_COLUMNS) == {*exp.CARD_COLUMNS, "source_id", "successor_source_id"}
 
 
 def test_card_record_writes_empty_dicts_for_missing_json():
@@ -486,6 +490,7 @@ def test_card_record_writes_empty_dicts_for_missing_json():
         confidence=None,
         architecture_state="current",
         change_type=None,
+        successor_id=None,
     )
     record = exp._card_record(card, {card.id: card})
     assert (
@@ -493,7 +498,8 @@ def test_card_record_writes_empty_dicts_for_missing_json():
         record["lifecycle"],
         record["attributes"],
         record["translations"],
-    ) == ("", {}, {}, {})
+        record["successor_source_id"],
+    ) == ("", {}, {}, {}, None)
 
 
 def test_a_card_matches_its_source_id_only_within_its_own_type():

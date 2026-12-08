@@ -502,7 +502,7 @@ async def requirement_journey(
     if can["reports.ea_dashboard"]:
         milestones = []
         if initiative:
-            rows = await db.execute(
+            ms_rows = await db.execute(
                 select(RoadmapMilestone)
                 .where(RoadmapMilestone.initiative_id == r.initiative_id)
                 .order_by(RoadmapMilestone.target_date)
@@ -514,7 +514,7 @@ async def requirement_journey(
                     "label": m.label,
                     "target_date": m.target_date.isoformat(),
                 }
-                for m in rows.scalars().all()
+                for m in ms_rows.scalars().all()
             ]
 
     benefits = None
