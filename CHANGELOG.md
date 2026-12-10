@@ -5,6 +5,14 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.62.0] - 2026-12-11
+
+### Changed
+- Merged upstream Turbo EA v2.231.0 → v2.241.2: approval requirements per card type (required fields and a minimum data quality score, set on the card type's Data quality tab), a dashboard **Map** chart for organizations by location, radar, stacked bar, area, bubble and calendar dashboard charts, ArchiMate notation for the dependency view and diagram shapes, previews of uploaded pictures, PDFs, text files and spreadsheets, AI tools reading uploaded files through the MCP server, Duplicate on SoAWs, extension UI SDK 1.45 and 1.46, and upstream's fixes. See the upstream changelog for the details.
+
+### Security
+- A workspace bundle no longer carries the instance's single sign-on, AI provider and e-mail settings, and an import no longer overwrites them on the target.
+
 ## [2.61.0] - 2026-12-08
 
 ### Added

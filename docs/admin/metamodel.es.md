@@ -41,6 +41,7 @@ Haga clic en **+ Nuevo Tipo** para crear un tipo de ficha personalizado. Configu
 | **Icono** | Nombre del icono de Google Material Symbols |
 | **Color** | Color de marca para el tipo (usado en inventario, informes y diagramas) |
 | **Categoría** | La capa de arquitectura en la que se agrupa el tipo: elija una categoría existente o escriba un nombre nuevo para crearla (consulte [Categorías](#categorias-capas-de-arquitectura)) |
+| **Elemento ArchiMate** | Opcional: el elemento ArchiMate con el que se dibujan las fichas de este tipo en los diagramas ArchiMate (véase [Asignación de ArchiMate®](#archimate-mapping)) |
 | **Tiene Jerarquía** | Si las fichas de este tipo pueden tener relaciones padre/hijo |
 | **Permitir logotipos personalizados** | Si los editores pueden subir un logotipo por tarjeta, que se muestra en lugar del icono del tipo (activado de origen para Aplicación y Componente de TI) |
 
@@ -50,7 +51,7 @@ Haga clic en cualquier tipo para abrir el **Panel de Detalle del Tipo**. Aquí p
 
 #### Color del tipo
 
-Cada tipo de tarjeta — incluidos los integrados — tiene un color personalizable que se usa en el inventario, los informes, las vistas de dependencias y los diagramas. Esto permite alinear Turbo EA con las convenciones visuales de su organización (por ejemplo, paletas TOGAF/ArchiMate: elementos de negocio en amarillo/naranja, aplicaciones en azul).
+Cada tipo de ficha —incluidos los integrados— tiene un color personalizable que se usa en el inventario, los informes, las vistas de dependencias y los diagramas. Esto permite alinear Turbo EA con las convenciones visuales de su organización. Para colorear todos los tipos de ficha asignados según su capa ArchiMate® en un solo paso, use **Aplicar colores de ArchiMate** (consulte [Colores de ArchiMate](#archimate-colours)).
 
 - Elija un color con la muestra de color del panel. Aparece un aviso cuando el color elegido tiene muy poco contraste sobre fondos claros u oscuros.
 - Los tipos integrados muestran un botón de **restablecer** junto a la muestra de color cuando el color difiere del predeterminado de Turbo EA, para poder volver siempre a la paleta estándar.
@@ -116,11 +117,29 @@ La importancia de cada factor se establece con un control deslizante simple de c
 
 El panel enumera los cinco **factores integrados** —**Descripción**, **Ciclo de vida** (si hay alguna fecha de ciclo de vida establecida), **Relaciones obligatorias** , **Etiquetas obligatorias** y **Roles de partes interesadas** (una sola casilla, que se cumple en cuanto se asigna a alguien a la tarjeta en un rol que cuenta para la calidad de datos)— seguidos de cada campo agrupado por su sección, todos con el mismo control deslizante. Por ejemplo, establezca el **Ciclo de vida** en *Ignorar* para un tipo cuyas tarjetas legítimamente nunca llevan fechas, para que no se penalicen.
 
-Una barra de **composición de la puntuación** en la parte superior del panel muestra la proporción de cada factor en la puntuación máxima posible, para ver de un vistazo qué factores dominan. En el diseño de la tarjeta de la pestaña **Main**, cada campo —y las secciones integradas Descripción, Ciclo de vida y Relaciones— muestra una pequeña insignia con su nivel actual, para ver la ponderación sin salir de esa pestaña.
+Una barra de **composición de la puntuación**, debajo de los [requisitos de aprobación](#approval-requirements), muestra la proporción de cada factor en la puntuación máxima posible, para ver de un vistazo qué factores dominan. En el diseño de la tarjeta de la pestaña **Main**, cada campo —y las secciones integradas Descripción, Ciclo de vida y Relaciones— muestra una pequeña insignia con su nivel actual, para ver la ponderación sin salir de esa pestaña.
 
 Los usuarios ven el resultado factor por factor en la propia ficha: al pasar el cursor por el aro de calidad de datos se listan los elementos que más aumentarían la puntuación, y al hacer clic se abre el desglose completo (véase [Detalle de la Ficha](../guide/card-details.md#encabezado-de-la-ficha)).
 
 Cambiar cualquier importancia vuelve a puntuar inmediatamente todas las tarjetas existentes de ese tipo. Los campos nuevos son *Normal* de forma predeterminada, por lo que cuentan para la puntuación en cuanto los agrega.
+
+#### Requisitos de aprobación { #approval-requirements }
+
+Una ficha solo puede aprobarse cuando sus **relaciones obligatorias** y sus **grupos de etiquetas obligatorios** están completos. Se pueden activar dos reglas más por tipo de ficha, en el bloque **Requisitos de aprobación** en la parte superior de la pestaña **Calidad de datos** del editor del tipo de ficha. Ambas están **desactivadas por defecto**. Cada cambio se guarda en cuanto se hace —un interruptor al activarlo o desactivarlo, la puntuación mínima al salir del campo o pulsar Intro—, así que no hay ningún botón **Guardar** que pulsar.
+
+- **Los campos obligatorios deben estar completos**: una ficha no puede aprobarse mientras alguno de sus campos obligatorios esté vacío. Obligatorio se refiere al ajuste **Obligatorio** del campo (consulte [Campos](#campos)); los campos ocultos para el subtipo de la ficha, los campos de sí/no y los campos de solo lectura nunca cuentan. Un campo obligatorio vacío ya fija la puntuación de calidad de datos de la ficha en **0**, por lo que tampoco alcanza ninguna puntuación mínima de las descritas a continuación.
+- **Calidad de datos mínima**: una ficha no puede aprobarse mientras su puntuación esté por debajo del porcentaje que defina en **Puntuación mínima** (1–100), el campo que aparece al activar el interruptor. La comparación usa la puntuación tal como la ven los usuarios en la ficha, redondeada a un porcentaje entero: con un mínimo de 70, una ficha que muestra 70 % pasa y una que muestra 69 % no.
+
+Las reglas se aplican **solo en el momento en que se aprueba una ficha**:
+
+- Las fichas ya aprobadas siguen aprobadas. Activar una regla, subir el mínimo o una puntuación que baje después no revoca ninguna aprobación. Editar una ficha aprobada sigue cambiándola a **Roto**, como antes, y entonces debe cumplir las reglas para volver a aprobarse.
+- **Rechazar** y **Restablecer a borrador** nunca se bloquean.
+- La misma comprobación se aplica en todos los lugares donde se puede aprobar una ficha: la acción **Aprobar** en la ficha, la aprobación de varias fichas con la [Edición masiva](../guide/inventory.md#mass-edit), la creación masiva de fichas mediante la API y el [servidor MCP](mcp.md). Cuando falta algo, los usuarios ven la acción **Aprobar** desactivada con una lista de lo que falta, y cada entrada les lleva a donde se completa (consulte [Flujo de aprobación](../guide/card-details.md#flujo-de-aprobacion)).
+
+**Cómo elegir entre las dos reglas.** Use los **campos obligatorios** para las pocas cosas que deben conocerse antes de que alguien dé el visto bueno: un responsable, una criticidad de negocio, un tipo de alojamiento. Use una **puntuación mínima** cuando lo importante sea que la ficha esté completa en conjunto, sin insistir en ningún campo concreto. Pueden combinarse. Un mínimo solo tiene sentido si todas las fichas del tipo pueden alcanzarlo: un elemento que no se aplica a algunas fichas no debería contar en su contra. Asígnele la importancia *Ignorar* (consulte [Puntuación de calidad de datos](#puntuacion-de-calidad-de-datos)), oculte el campo para los subtipos a los que no corresponde o marque una relación obligatoria como no requerida para un subtipo (consulte [Subtipos](#subtipos-sub-plantillas)).
+
+!!! warning "No haga obligatorio un campo que nadie pueda completar a mano"
+    Un campo que no es de solo lectura pero que solo establece una extensión instalada o el módulo PPM no puede completarse desde la ficha. Si un campo así está marcado como **Obligatorio** mientras **Los campos obligatorios deben estar completos** está activado, las fichas cuyo campo siga vacío no podrán aprobarse hasta que la extensión o PPM lo complete. Deje esos campos como opcionales.
 
 #### Subtipos (Sub-plantillas)
 
@@ -284,6 +303,65 @@ Los valores integrados (Propietario, Usuario, Parte interesada, los valores de d
 ## Cálculos
 
 Los campos calculados usan fórmulas definidas por el administrador para calcular automáticamente valores cuando se guardan fichas. Ver [Cálculos](calculations.es.md) para la guía completa.
+
+## Asignación de ArchiMate® {: #archimate-mapping }
+
+Turbo EA puede dibujar diagramas en [notación ArchiMate](../guide/diagrams.md#archimate-notation), y la vista de dependencias puede mostrarse en pantalla en [notación ArchiMate](../guide/reports.md#archimate-notation). Lo que decide cómo se dibuja allí una ficha o una relación es la **asignación** que mantiene en el metamodelo: cada tipo de ficha (y, si lo desea, cada subtipo) indica el elemento de ArchiMate 4 con el que se dibuja, y cada tipo de relación indica la relación de ArchiMate con la que se dibuja. Los tipos integrados vienen asignados; cualquier valor se puede cambiar o borrar, y los tipos personalizados se asignan de la misma manera. Un tipo sin asignar conserva la forma o la flecha estándar de Turbo EA en un diagrama ArchiMate.
+
+### Tipos de ficha y subtipos
+
+El elemento de un tipo de ficha se define dentro del propio tipo de ficha, en tres lugares, todos con el mismo selector **Elemento ArchiMate**. La lista está agrupada por capa de ArchiMate (Motivación, Estrategia, Negocio, Aplicación, Tecnología, Implementación y migración, Común) y permite buscar por nombre; junto a cada elemento, un pequeño dibujo muestra su aspecto en un diagrama ArchiMate, en el color de su capa. Borre el campo para dejar el tipo sin asignar.
+
+**Al crear el tipo.** El cuadro de diálogo **Crear tipo de ficha** que abre **+ Nuevo tipo** tiene un campo **Elemento ArchiMate** justo debajo del color. Es opcional: déjelo vacío y defínalo más tarde.
+**En el panel de detalle del tipo.** Abra un tipo de ficha: el campo **Elemento ArchiMate** está en **Propiedades del tipo**, justo debajo de **Color** y encima de **Soporta jerarquía (superior / subordinado)**, y se guarda junto con el resto del tipo.
+**Por subtipo.** Un subtipo puede dibujarse como un elemento distinto del de su tipo de ficha: un componente de TI *Hardware* como Dispositivo, uno *SaaS* como Servicio de tecnología. Al agregar un subtipo con **Agregar subtipo** en el panel, un campo **Elemento ArchiMate** bajo la clave y la etiqueta permite elegirlo de inmediato. Para un subtipo existente, haga clic en su etiqueta para abrir el cuadro de diálogo **Plantilla de subtipo** y elíjalo en el campo **Elemento ArchiMate** de la parte superior. Si se deja vacío (el campo indica *Igual que el tipo de ficha*), el subtipo se dibuja como el elemento del tipo de ficha.
+
+Si un valor llegó con un espacio de trabajo importado y esta versión de Turbo EA no lo conoce, el campo lo muestra en **No está en esta versión de ArchiMate**; se trata como sin asignar hasta que elija otro elemento.
+
+### Tipos de relación
+
+Los cuadros de diálogo de creación y edición de un tipo de relación tienen una lista **Relación ArchiMate** (elija **Sin asignar** para borrarla) y un interruptor **Va del destino al origen**.
+
+Una relación de ArchiMate tiene su propio sentido, que no siempre coincide con el sentido en que se lee el verbo de su relación. El interruptor indica cómo encajan: desactivado, la relación de ArchiMate va del tipo de ficha de origen de la relación a su destino; activado, va del destino al origen. La frase bajo el interruptor describe el resultado con sus propias palabras, para que pueda comprobarlo antes de guardar.
+
+Por ejemplo, la relación integrada **Organización *usa* Aplicación** está asignada a **Servicio** con el interruptor activado: en ArchiMate es la aplicación la que sirve a la organización, por lo que la línea se dibuja como *Aplicación sirve a Organización*: la punta de flecha del servicio apunta a la Organización. **Aplicación *soporta* Capacidad de negocio**, asignada a **Realización** con el interruptor desactivado, se dibuja como *Aplicación realiza Capacidad de negocio*.
+
+El interruptor solo tiene sentido cuando se ha elegido una relación; al borrar la relación también se borra.
+
+### La asignación predeterminada
+
+Los tipos de ficha integrados están asignados así. Un subtipo que no figura se dibuja como el elemento de su tipo de ficha.
+
+| Tipo de ficha | Elemento ArchiMate | Subtipos con elemento propio |
+|---------------|--------------------|------------------------------|
+| Objetivo | Objetivo | – |
+| Plataforma | Agrupación | – |
+| Iniciativa | Paquete de trabajo | – |
+| Organización | Actor de negocio | Región → Ubicación |
+| Capacidad de negocio | Capacidad | – |
+| Contexto de negocio | Función de negocio | Proceso → Proceso de negocio; Cadena de valor y Recorrido del cliente → Cadena de valor; Producto de negocio → Producto; Capacidad ESG → Capacidad |
+| Proceso de negocio | Proceso de negocio | – |
+| Aplicación | Componente de aplicación | – |
+| Interfaz | Interfaz de aplicación | – |
+| Objeto de datos | Objeto de datos | – |
+| Componente de TI | Nodo | Software → Software de sistema; Hardware → Dispositivo; SaaS, PaaS y Servicio → Servicio de tecnología; Modelo de IA → Artefacto |
+| Categoría técnica | Agrupación | – |
+| Proveedor | Actor de negocio | – |
+
+Los tipos de relación integrados también están asignados —a Realización, Servicio, Acceso, Asignación, Agregación, Flujo, Disparo, Influencia o Asociación, cada uno con su sentido definido—, al igual que los tipos de relación de linaje (predecesor / sucesor), dibujados como Disparo del predecesor al sucesor. Abra cualquier tipo de relación para ver o cambiar su asignación. Los cambios en la asignación se registran en el registro de Seguridad y administración.
+
+### Colores de ArchiMate {: #archimate-colours }
+
+Dos acciones del menú **Más acciones** (el botón **⋮** al final de la barra de la pestaña **Tipos de ficha**, después de **+ Nuevo tipo**) cambian los colores de los tipos de ficha en un solo paso:
+
+- **Aplicar colores de ArchiMate** da a cada tipo de ficha asignado a un elemento de ArchiMate el color de la capa de ese elemento: un color para los tipos de negocio, otro para los de aplicación, etc. Los tipos de ficha sin elemento conservan su color. Marque **Matizar los tipos que comparten capa** para dar a cada tipo de una capa su propio matiz, más claro u oscuro, del color de la capa, de modo que, por ejemplo, Organización y Proceso de negocio sigan siendo distinguibles.
+- **Restaurar colores predeterminados** devuelve cada tipo de ficha integrado al color con el que se entregó. Los tipos de ficha personalizados conservan su color; si lo necesita, restablezca uno a mano en su panel.
+
+Cada acción abre primero un cuadro de diálogo que lista cada tipo de ficha que cambiaría, con su color actual y el nuevo lado a lado, y no hace nada hasta que haga clic en **Aplicar a N tipos** (o **Restaurar N tipos**). Si todos los tipos ya tienen el color, el cuadro de diálogo indica que no hay nada que cambiar. Se incluyen los tipos de ficha ocultos.
+
+Estas acciones cambian los **propios colores de los tipos de ficha**, por lo que los nuevos colores aparecen en todos los lugares donde se usa el color de un tipo —el inventario, los informes, la Vista de Dependencias en Capas y los diagramas en notación estándar— para todos los usuarios. Los colores de capa son tonos distintos y más oscuros de los mismos matices que los rellenos pálidos que usan los diagramas de ArchiMate, para que los iconos y el texto sigan siendo legibles en una página blanca; los diagramas dibujados en notación ArchiMate usan siempre los rellenos de capa propios de la biblioteca ArchiMate 4 (los colores que la biblioteca ArchiMate 4 de DrawIO da a cada capa), sean cuales sean los colores de los tipos de ficha. Cada cambio de color se registra en el registro de Seguridad y administración, y un tipo integrado concreto puede restablecerse con el botón de restablecer junto a su muestra de color.
+
+ArchiMate® es una marca registrada de The Open Group.
 
 ## Etiquetas
 

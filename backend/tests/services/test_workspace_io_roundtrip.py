@@ -224,7 +224,8 @@ async def test_export_roundtrip_is_idempotent(db):
 
 
 async def test_export_excludes_secrets(db):
-    """Encrypted secrets must never appear anywhere in the exported bundle."""
+    """Encrypted secrets must never appear anywhere in the exported bundle, and
+    since #1507 neither do the settings they belong to."""
     row = AppSettings(
         id="default",
         general_settings={
@@ -232,11 +233,24 @@ async def test_export_excludes_secrets(db):
             "sso": {
                 "enabled": True,
                 "client_id": "pub",
+                "issuer_url": "https://idp.source.example",
                 "client_secret": encrypt_value("TOPSECRET"),
             },
-            "ai": {"enabled": True, "model": "gpt", "apiKey": encrypt_value("APIKEY123")},
+            "ai": {
+                "enabled": True,
+                "model": "gpt",
+                "providerUrl": "https://llm.source.example",
+                "apiKey": encrypt_value("APIKEY123"),
+                "enabledTypes": ["Application"],
+            },
+            "mcp": {"enabled": True},
+            "registrationEnabled": True,
         },
-        email_settings={"smtp_host": "mail", "smtp_password": encrypt_value("MAILPW")},
+        email_settings={
+            "smtp_host": "mail.source.example",
+            "app_base_url": "https://ea.source.example",
+            "smtp_password": encrypt_value("MAILPW"),
+        },
     )
     db.add(row)
     await db.flush()
@@ -255,17 +269,18 @@ async def test_export_excludes_secrets(db):
     assert "apiKey" not in haystack
     assert "smtp_password" not in haystack
     assert "enc:" not in haystack
+    # Nor does anything that says how the source signs in, reaches its AI
+    # provider or sends mail.
+    assert "source.example" not in haystack
 
-    # The non-secret settings still made it across.
+    # The Settings sheet holds the general settings that travel and the two
+    # branding MIME types: no row for the mail settings.
     settings_rows = {r["key"]: r["value"] for r in bundle.rows(schema.SHEET_SETTINGS)}
-    general = json.loads(settings_rows["general_settings"])
-    assert general["currency"] == "EUR"
-    assert general["sso"]["client_id"] == "pub"
-    assert "client_secret" not in general["sso"]
-    assert "apiKey" not in general["ai"]
-    email = json.loads(settings_rows["email_settings"])
-    assert email["smtp_host"] == "mail"
-    assert "smtp_password" not in email
+    assert set(settings_rows) == {"general_settings", "custom_logo_mime", "custom_favicon_mime"}
+    assert json.loads(settings_rows["general_settings"]) == {
+        "currency": "EUR",
+        "ai": {"enabledTypes": ["Application"]},
+    }
 
 
 async def test_the_relation_sweep_marker_is_instance_local(db):
@@ -306,44 +321,107 @@ async def test_the_relation_sweep_marker_is_instance_local(db):
     assert row.general_settings == {"currency": "CHF", MARKER_KEY: "2026-06-01"}
 
 
-async def test_the_sso_role_map_survives_export_and_import(db):
-    """The directory role map travels with the rest of ``sso.*`` (only the client
-    secret is stripped), so a cloned instance signs users in with the same roles."""
+async def test_the_sso_configuration_stays_on_its_instance(db):
+    """#1507: no part of ``sso.*`` travels, the directory role map included. It
+    names the source directory's groups, and an import skips the checks the
+    settings route runs on it, so a target keeps the one it was given there."""
     import json
 
     user = await create_user(db, email="rolemap@test.com", role="admin")
-    mapping = {
+    source = {
+        "enabled": True,
+        "provider": "okta",
+        "client_id": "source-client",
+        "domain": "source.okta.example",
         "role_claim": "groups",
-        "role_map": [
-            {"value": "EA-Admins", "role": "admin"},
-            {"value": "Readers", "role": "viewer"},
-        ],
+        "role_map": [{"value": "Everyone", "role": "admin"}],
         "extra_scopes": "groups offline_access",
     }
     db.add(
         AppSettings(
             id="default",
-            general_settings={
-                "sso": {"enabled": True, "provider": "okta", "client_id": "pub", **mapping}
-            },
-            email_settings={},
+            general_settings={"currency": "CHF", "sso": source},
+            email_settings={"smtp_host": "mail.source.example"},
         )
     )
     await db.flush()
 
     bundle = parse_bundle(await build_bundle(db))
     settings_rows = {r["key"]: r for r in bundle.rows(schema.SHEET_SETTINGS)}
-    exported = json.loads(settings_rows["general_settings"]["value"])["sso"]
-    assert {key: exported[key] for key in mapping} == mapping
+    assert json.loads(settings_rows["general_settings"]["value"]) == {"currency": "CHF"}
+    assert "email_settings" not in settings_rows
 
+    # The same database now plays the target, with a configuration of its own.
+    target = {
+        "enabled": False,
+        "provider": "microsoft",
+        "client_id": "target-client",
+        "client_secret": "enc:target",
+        "tenant_id": "target-tenant",
+        "role_claim": "roles",
+        "role_map": [{"value": "EA-Admins", "role": "admin"}],
+    }
     row = (await db.execute(select(AppSettings).where(AppSettings.id == "default"))).scalar_one()
-    row.general_settings = {"sso": {"enabled": True, "provider": "okta", "client_id": "pub"}}
+    row.general_settings = {"currency": "EUR", "sso": dict(target)}
+    row.email_settings = {"smtp_host": "mail.target.example"}
     await db.flush()
+
+    preview = await diff_bundle(db, bundle, user)
+    assert preview.total_failed == 0, preview.as_dict()
+    await db.refresh(row)
+    assert row.general_settings == {"currency": "EUR", "sso": target}  # a preview writes nothing
+
     result = await apply_bundle(db, bundle, user)
     assert result.total_failed == 0, result.as_dict()
     await db.refresh(row)
-    imported = row.general_settings["sso"]
-    assert {key: imported.get(key) for key in mapping} == mapping
+    assert row.general_settings == {"currency": "CHF", "sso": target}
+    assert row.email_settings == {"smtp_host": "mail.target.example"}
+
+
+async def test_previewing_an_older_bundle_leaves_the_running_mail_settings_alone(db, monkeypatch):
+    """A bundle from before #1507 carries an ``email_settings`` row. Applying
+    it pushed the source's mail server and public address onto the running
+    configuration, during the preview too, where no rollback took it back."""
+    import json
+
+    from app.config import settings as app_config
+
+    user = await create_user(db, email="mail-preview@test.com", role="admin")
+    monkeypatch.setattr(app_config, "SMTP_HOST", "mail.target.example")
+    monkeypatch.setattr(app_config, "_app_base_url", "https://ea.target.example")
+    target_email = {"smtp_host": "mail.target.example", "app_base_url": "https://ea.target.example"}
+    db.add(AppSettings(id="default", general_settings={}, email_settings=dict(target_email)))
+    await db.flush()
+
+    source_email = {"smtp_host": "mail.source.example", "app_base_url": "https://ea.source.example"}
+    raw = _make_bundle(
+        {
+            schema.SHEET_SETTINGS: (
+                ("key", "value"),
+                frozenset(),
+                [
+                    {"key": "general_settings", "value": json.dumps({"currency": "CHF"})},
+                    {"key": "email_settings", "value": json.dumps(source_email)},
+                ],
+            )
+        }
+    )
+    with parse_bundle(raw) as bundle:
+        await diff_bundle(db, bundle, user)
+        assert (app_config.SMTP_HOST, app_config._app_base_url) == (
+            "mail.target.example",
+            "https://ea.target.example",
+        )
+        result = await apply_bundle(db, bundle, user)
+    assert result.total_failed == 0, result.as_dict()
+    assert (app_config.SMTP_HOST, app_config._app_base_url) == (
+        "mail.target.example",
+        "https://ea.target.example",
+    )
+    row = (await db.execute(select(AppSettings).where(AppSettings.id == "default"))).scalar_one()
+    await db.refresh(row)
+    assert row.email_settings == target_email
+    assert row.general_settings == {"currency": "CHF"}
 
 
 async def test_module_entities_roundtrip_and_recreate(db):
@@ -4783,3 +4861,502 @@ async def test_a_bundle_older_than_the_switches_leaves_them_alone(db):
     assert result.total_failed == 0, result.as_dict()
     calc = await _calculation(db)
     assert (calc.blanks_as_zero, calc.recalculate_daily) == (True, True)
+
+
+async def test_archimate_mapping_round_trips(db):
+    """A card type's element, a subtype's own element and a relation type's
+    relationship + inverse flag are exported and land on the rows the import
+    creates."""
+    user = await create_user(db, email="am@test.com", role="admin")
+    await create_card_type(
+        db,
+        key="Gadget",
+        label="Gadget",
+        archimate_element="node",
+        subtypes=[
+            {"key": "box", "label": "Box", "archimate_element": "device"},
+            {"key": "plain", "label": "Plain"},
+        ],
+    )
+    db.add(
+        RelationType(
+            key="gadgetFeeds",
+            label="feeds",
+            source_type_key="Gadget",
+            target_type_key="Gadget",
+            built_in=False,
+            archimate_relationship="serving",
+            archimate_inverse=True,
+        )
+    )
+    await db.flush()
+
+    raw = await build_bundle(db)
+    exported = parse_bundle(raw)
+    [ct_row] = [r for r in exported.rows(schema.SHEET_CARD_TYPES) if r["key"] == "Gadget"]
+    assert ct_row["archimate_element"] == "node"
+    [rt_row] = [r for r in exported.rows(schema.SHEET_RELATION_TYPES) if r["key"] == "gadgetFeeds"]
+    assert rt_row["archimate_relationship"] == "serving"
+    assert rt_row["archimate_inverse"] is True
+
+    await db.execute(delete(RelationType).where(RelationType.key == "gadgetFeeds"))
+    await db.execute(delete(CardType).where(CardType.key == "Gadget"))
+    await db.flush()
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    ct = (await db.execute(select(CardType).where(CardType.key == "Gadget"))).scalar_one()
+    assert ct.archimate_element == "node"
+    subs = {s["key"]: s for s in ct.subtypes}
+    assert subs["box"]["archimate_element"] == "device"
+    assert "archimate_element" not in subs["plain"]
+    rt = (
+        await db.execute(select(RelationType).where(RelationType.key == "gadgetFeeds"))
+    ).scalar_one()
+    assert (rt.archimate_relationship, rt.archimate_inverse) == ("serving", True)
+
+
+async def test_a_bundle_without_archimate_columns_leaves_the_targets_mapping(db):
+    """A bundle older than the mapping carries none of the three columns (and
+    an empty ``archimate_inverse`` cell in a hand-built sheet): the target's
+    values stay as they are, and a type new to the target lands unmapped."""
+    user = await create_user(db, email="amold@test.com", role="admin")
+    await create_card_type(db, key="Gadget", label="Gadget", archimate_element="node")
+    db.add(
+        RelationType(
+            key="gadgetFeeds",
+            label="feeds",
+            source_type_key="Gadget",
+            target_type_key="Gadget",
+            built_in=False,
+            archimate_relationship="serving",
+            archimate_inverse=True,
+        )
+    )
+    await db.flush()
+
+    legacy_ct_columns = tuple(c for c in exp.CARD_TYPE_COLUMNS if c != "archimate_element")
+    legacy_rt_columns = tuple(
+        c for c in exp.RELATION_TYPE_COLUMNS if c not in ("archimate_relationship",)
+    )
+    card_type = {c: None for c in legacy_ct_columns} | {
+        "key": "Gadget",
+        "label": "Gadget renamed",
+        "icon": "widgets",
+        "color": "#123456",
+        "has_hierarchy": False,
+        "has_successors": False,
+        "allow_card_logo": False,
+        "subtypes": [],
+        "hierarchy_labels": [],
+        "fields_schema": [],
+        "stakeholder_roles": [],
+        "section_config": {},
+        "reference_config": {},
+        "role_permissions": {},
+        "built_in": False,
+        "is_hidden": False,
+        "sort_order": 0,
+        "translations": {},
+    }
+    new_type = card_type | {"key": "Fresh", "label": "Fresh"}
+    rel_type = {
+        "key": "gadgetFeeds",
+        "label": "feeds",
+        "reverse_label": None,
+        "description": None,
+        "source_type_key": "Gadget",
+        "target_type_key": "Gadget",
+        "cardinality": "n:m",
+        "attributes_schema": [],
+        "built_in": False,
+        "is_hidden": False,
+        "sort_order": 0,
+        "translations": {},
+        "source_visible": True,
+        "source_mandatory": False,
+        "target_visible": True,
+        "target_mandatory": False,
+        "lifecycle_enabled": False,
+        "archimate_inverse": None,
+    }
+    raw = _make_bundle(
+        {
+            schema.SHEET_CARD_TYPES: (legacy_ct_columns, exp.CARD_TYPE_JSON, [card_type, new_type]),
+            schema.SHEET_RELATION_TYPES: (
+                # The empty inverse cell first, so it is read back as present.
+                (
+                    "archimate_inverse",
+                    *(c for c in legacy_rt_columns if c != "archimate_inverse"),
+                ),
+                exp.RELATION_TYPE_JSON,
+                [rel_type],
+            ),
+        }
+    )
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    ct = (await db.execute(select(CardType).where(CardType.key == "Gadget"))).scalar_one()
+    await db.refresh(ct)
+    assert ct.label == "Gadget renamed"
+    assert ct.archimate_element == "node"
+    fresh = (await db.execute(select(CardType).where(CardType.key == "Fresh"))).scalar_one()
+    assert fresh.archimate_element is None
+    rt = (
+        await db.execute(select(RelationType).where(RelationType.key == "gadgetFeeds"))
+    ).scalar_one()
+    await db.refresh(rt)
+    assert (rt.archimate_relationship, rt.archimate_inverse) == ("serving", True)
+
+
+async def _gadget_with_subtype_elements(db):
+    await create_card_type(
+        db,
+        key="Gadget",
+        label="Gadget",
+        archimate_element="node",
+        subtypes=[
+            {"key": "box", "label": "Box", "archimate_element": "device"},
+            {"key": "plain", "label": "Plain"},
+        ],
+    )
+    await db.flush()
+
+
+def _decoded(row: dict, json_cols: frozenset[str]) -> dict:
+    return {c: bundle_io.from_cell(v, is_json=c in json_cols) for c, v in row.items()}
+
+
+async def _exported_gadget_row(db) -> dict:
+    [row] = [
+        r
+        for r in parse_bundle(await build_bundle(db)).rows(schema.SHEET_CARD_TYPES)
+        if r["key"] == "Gadget"
+    ]
+    return _decoded(row, exp.CARD_TYPE_JSON)
+
+
+async def test_a_bundle_older_than_the_mapping_keeps_the_targets_subtype_elements(db):
+    """A bundle without the ``archimate_element`` column carries subtypes
+    without the prop: the target's subtype elements survive the whole-list
+    replace, and the otherwise identical row is a skip, not an update."""
+    user = await create_user(db, email="amsub@test.com", role="admin")
+    await _gadget_with_subtype_elements(db)
+    row = await _exported_gadget_row(db)
+    legacy_columns = tuple(c for c in exp.CARD_TYPE_COLUMNS if c != "archimate_element")
+    row = {k: v for k, v in row.items() if k != "archimate_element"} | {
+        "subtypes": [
+            {k: v for k, v in st.items() if k != "archimate_element"} for st in row["subtypes"]
+        ]
+    }
+    raw = _make_bundle({schema.SHEET_CARD_TYPES: (legacy_columns, exp.CARD_TYPE_JSON, [row])})
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    sections = {s["sheet"]: s for s in result.as_dict()["sections"]}
+    assert sections[schema.SHEET_CARD_TYPES]["updated"] == 0, result.as_dict()
+    assert sections[schema.SHEET_CARD_TYPES]["skip_reasons"] == {"identical": 1}
+    ct = (await db.execute(select(CardType).where(CardType.key == "Gadget"))).scalar_one()
+    await db.refresh(ct)
+    subs = {s["key"]: s for s in ct.subtypes}
+    assert subs["box"]["archimate_element"] == "device"
+    assert "archimate_element" not in subs["plain"]
+
+
+async def test_a_bundle_older_than_the_mapping_keeps_a_subtype_element_it_carries(db):
+    """Without the type-level column, a subtype that carries its own element
+    keeps the bundle's value: the stored one fills only a subtype without it."""
+    user = await create_user(db, email="amsubown@test.com", role="admin")
+    await _gadget_with_subtype_elements(db)
+    row = await _exported_gadget_row(db)
+    legacy_columns = tuple(c for c in exp.CARD_TYPE_COLUMNS if c != "archimate_element")
+    row = {k: v for k, v in row.items() if k != "archimate_element"} | {
+        "subtypes": [
+            {k: v for k, v in st.items() if k != "archimate_element"}
+            | ({"archimate_element": "system-software"} if st["key"] == "box" else {})
+            for st in row["subtypes"]
+        ]
+    }
+    raw = _make_bundle({schema.SHEET_CARD_TYPES: (legacy_columns, exp.CARD_TYPE_JSON, [row])})
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    ct = (await db.execute(select(CardType).where(CardType.key == "Gadget"))).scalar_one()
+    await db.refresh(ct)
+    subs = {s["key"]: s for s in ct.subtypes}
+    assert subs["box"]["archimate_element"] == "system-software"
+    assert "archimate_element" not in subs["plain"]
+
+
+async def test_a_current_bundle_without_a_subtype_element_clears_it(db):
+    """A bundle that carries the column is the authority: a subtype without the
+    prop there inherits the type's element, so the stored one is dropped."""
+    user = await create_user(db, email="amsubnew@test.com", role="admin")
+    await _gadget_with_subtype_elements(db)
+    row = await _exported_gadget_row(db)
+    row = row | {
+        "subtypes": [
+            {k: v for k, v in st.items() if k != "archimate_element"} for st in row["subtypes"]
+        ]
+    }
+    raw = _make_bundle(
+        {schema.SHEET_CARD_TYPES: (exp.CARD_TYPE_COLUMNS, exp.CARD_TYPE_JSON, [row])}
+    )
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    ct = (await db.execute(select(CardType).where(CardType.key == "Gadget"))).scalar_one()
+    await db.refresh(ct)
+    assert ct.archimate_element == "node"
+    subs = {s["key"]: s for s in ct.subtypes}
+    assert "archimate_element" not in subs["box"]
+
+
+async def test_an_unknown_archimate_element_is_ignored_with_an_error_line(db):
+    """A hand-built sheet with an element id outside the vocabulary (here also
+    too long for the column) does not fail the import: the stored element is
+    left alone and the row says why."""
+    user = await create_user(db, email="ambad@test.com", role="admin")
+    await _gadget_with_subtype_elements(db)
+    bad = "not-an-archimate-element-" + "x" * 60
+    row = await _exported_gadget_row(db) | {"archimate_element": bad, "label": "Gadget 2"}
+    raw = _make_bundle(
+        {schema.SHEET_CARD_TYPES: (exp.CARD_TYPE_COLUMNS, exp.CARD_TYPE_JSON, [row])}
+    )
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    sections = {s["sheet"]: s for s in result.as_dict()["sections"]}
+    errors = sections[schema.SHEET_CARD_TYPES]["errors"]
+    assert any("'Gadget'" in e and bad in e for e in errors), errors
+    ct = (await db.execute(select(CardType).where(CardType.key == "Gadget"))).scalar_one()
+    await db.refresh(ct)
+    assert ct.label == "Gadget 2"
+    assert ct.archimate_element == "node"
+    # The bundle carries the column, so its subtypes are applied as written.
+    assert ct.subtypes[0]["archimate_element"] == "device"
+
+
+async def test_an_unknown_archimate_relationship_is_ignored_with_an_error_line(db):
+    user = await create_user(db, email="ambadrel@test.com", role="admin")
+    await create_card_type(db, key="Gadget", label="Gadget")
+    db.add(
+        RelationType(
+            key="gadgetFeeds",
+            label="feeds",
+            source_type_key="Gadget",
+            target_type_key="Gadget",
+            built_in=False,
+            archimate_relationship="serving",
+            archimate_inverse=True,
+        )
+    )
+    await db.flush()
+    [row] = [
+        r
+        for r in parse_bundle(await build_bundle(db)).rows(schema.SHEET_RELATION_TYPES)
+        if r["key"] == "gadgetFeeds"
+    ]
+    row = _decoded(row, exp.RELATION_TYPE_JSON)
+    bad = "not-a-relationship-" + "x" * 40
+    row = row | {"archimate_relationship": bad, "label": "feeds into"}
+    raw = _make_bundle(
+        {
+            schema.SHEET_RELATION_TYPES: (
+                exp.RELATION_TYPE_COLUMNS,
+                exp.RELATION_TYPE_JSON,
+                [row],
+            )
+        }
+    )
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    sections = {s["sheet"]: s for s in result.as_dict()["sections"]}
+    errors = sections[schema.SHEET_RELATION_TYPES]["errors"]
+    assert any("'gadgetFeeds'" in e and bad in e for e in errors), errors
+    rt = (
+        await db.execute(select(RelationType).where(RelationType.key == "gadgetFeeds"))
+    ).scalar_one()
+    await db.refresh(rt)
+    assert rt.label == "feeds into"
+    assert (rt.archimate_relationship, rt.archimate_inverse) == ("serving", True)
+
+
+# ---------------------------------------------------------------------------
+# Approval requirements per card type (#1494)
+# ---------------------------------------------------------------------------
+
+
+def _policy_type_row(columns, **overrides):
+    return {c: None for c in columns} | {
+        "key": "Widget",
+        "label": "Widget",
+        "icon": "widgets",
+        "color": "#123456",
+        "has_hierarchy": False,
+        "has_successors": False,
+        "allow_card_logo": False,
+        "subtypes": [],
+        "hierarchy_labels": [],
+        "fields_schema": [],
+        "stakeholder_roles": [],
+        "section_config": {},
+        "built_in": False,
+        "is_hidden": False,
+        "sort_order": 0,
+        "translations": {},
+        **overrides,
+    }
+
+
+def _card_type_errors(result) -> list[str]:
+    [section] = [s for s in result.sections if s.sheet == schema.SHEET_CARD_TYPES]
+    return section.errors
+
+
+async def test_the_approval_policy_roundtrips(db):
+    """Export → change on the target → re-import restores both columns; a
+    second import of the same bundle is all-skip."""
+    user = await create_user(db, email="policy@test.com", role="admin")
+    await create_card_type(
+        db,
+        key="Application",
+        label="Application",
+        approval_requires_fields=True,
+        approval_min_data_quality=70,
+    )
+    raw = await build_bundle(db)
+
+    ct = (await db.execute(select(CardType).where(CardType.key == "Application"))).scalar_one()
+    ct.approval_requires_fields = False
+    ct.approval_min_data_quality = None
+    await db.flush()
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    assert _card_type_errors(result) == []
+    await db.refresh(ct)
+    assert ct.approval_requires_fields is True
+    assert ct.approval_min_data_quality == 70
+
+    again = await apply_bundle(db, parse_bundle(raw), user)
+    [section] = [s for s in again.sections if s.sheet == schema.SHEET_CARD_TYPES]
+    assert section.updated == 0 and section.created == 0
+
+
+async def test_a_bundle_without_the_policy_columns_keeps_the_target_s(db):
+    """An export from before #1494 says nothing about approval: a new type is
+    off, an existing type keeps its policy."""
+    user = await create_user(db, email="legacy-policy@test.com", role="admin")
+    await create_card_type(
+        db,
+        key="Gadget",
+        label="Gadget",
+        approval_requires_fields=True,
+        approval_min_data_quality=55,
+    )
+    legacy = tuple(
+        c
+        for c in exp.CARD_TYPE_COLUMNS
+        if c not in ("approval_requires_fields", "approval_min_data_quality")
+    )
+    raw = _make_bundle(
+        {
+            schema.SHEET_CARD_TYPES: (
+                legacy,
+                exp.CARD_TYPE_JSON,
+                [_policy_type_row(legacy), _policy_type_row(legacy, key="Gadget", label="G")],
+            )
+        }
+    )
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    widget = (await db.execute(select(CardType).where(CardType.key == "Widget"))).scalar_one()
+    assert widget.approval_requires_fields is False
+    assert widget.approval_min_data_quality is None
+    gadget = (await db.execute(select(CardType).where(CardType.key == "Gadget"))).scalar_one()
+    await db.refresh(gadget)
+    assert gadget.label == "G"
+    assert gadget.approval_requires_fields is True
+    assert gadget.approval_min_data_quality == 55
+
+
+async def test_blank_policy_cells_never_write_null_into_the_switch(db):
+    user = await create_user(db, email="blank-policy@test.com", role="admin")
+    raw = _make_bundle(
+        {
+            schema.SHEET_CARD_TYPES: (
+                exp.CARD_TYPE_COLUMNS,
+                exp.CARD_TYPE_JSON,
+                [_policy_type_row(exp.CARD_TYPE_COLUMNS)],
+            )
+        }
+    )
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    assert _card_type_errors(result) == []
+    widget = (await db.execute(select(CardType).where(CardType.key == "Widget"))).scalar_one()
+    assert widget.approval_requires_fields is False
+    assert widget.approval_min_data_quality is None
+
+
+async def test_spreadsheet_spellings_of_the_policy_are_read(db):
+    user = await create_user(db, email="spelled-policy@test.com", role="admin")
+    raw = _make_bundle(
+        {
+            schema.SHEET_CARD_TYPES: (
+                exp.CARD_TYPE_COLUMNS,
+                exp.CARD_TYPE_JSON,
+                [
+                    _policy_type_row(
+                        exp.CARD_TYPE_COLUMNS,
+                        approval_requires_fields="TRUE",
+                        approval_min_data_quality=80.0,
+                    )
+                ],
+            )
+        }
+    )
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    widget = (await db.execute(select(CardType).where(CardType.key == "Widget"))).scalar_one()
+    assert widget.approval_requires_fields is True
+    assert widget.approval_min_data_quality == 80
+
+
+async def test_an_invalid_policy_value_is_dropped_with_a_report_line(db):
+    user = await create_user(db, email="bad-policy@test.com", role="admin")
+    await create_card_type(
+        db,
+        key="Widget",
+        label="Widget",
+        approval_requires_fields=True,
+        approval_min_data_quality=60,
+    )
+    raw = _make_bundle(
+        {
+            schema.SHEET_CARD_TYPES: (
+                exp.CARD_TYPE_COLUMNS,
+                exp.CARD_TYPE_JSON,
+                [
+                    _policy_type_row(
+                        exp.CARD_TYPE_COLUMNS,
+                        approval_requires_fields="perhaps",
+                        approval_min_data_quality=250,
+                    )
+                ],
+            )
+        }
+    )
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    assert _card_type_errors(result) == [
+        "card type 'Widget': approval_requires_fields 'perhaps' is not a boolean; ignored",
+        "card type 'Widget': approval_min_data_quality 250 is not a whole number "
+        "from 1 to 100; ignored",
+    ]
+    widget = (await db.execute(select(CardType).where(CardType.key == "Widget"))).scalar_one()
+    await db.refresh(widget)
+    assert widget.approval_requires_fields is True
+    assert widget.approval_min_data_quality == 60

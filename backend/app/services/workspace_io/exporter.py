@@ -43,7 +43,7 @@ from app.models.tag import CardTag, Tag, TagGroup
 from app.models.user import User
 from app.services.workspace_io import bundle as bundle_io
 from app.services.workspace_io import entities, schema
-from app.services.workspace_io.secrets import strip_secrets
+from app.services.workspace_io.secrets import portable_general_settings
 from app.services.workspace_io.sections import (
     ENTITY_SECTIONS,
     SHEET_BOOKMARK_SHARES,
@@ -62,6 +62,9 @@ CARD_TYPE_COLUMNS = (
     "has_hierarchy",
     "has_successors",
     "allow_card_logo",
+    "archimate_element",
+    "approval_requires_fields",
+    "approval_min_data_quality",
     "subtypes",
     "hierarchy_labels",
     "fields_schema",
@@ -106,6 +109,8 @@ RELATION_TYPE_COLUMNS = (
     "target_mandatory",
     "lifecycle_enabled",
     "impact_propagation",
+    "archimate_relationship",
+    "archimate_inverse",
 )
 RELATION_TYPE_JSON = frozenset({"attributes_schema", "translations"})
 
@@ -295,7 +300,8 @@ async def build_bundle(db: AsyncSession, *, include_archived: bool = False) -> b
         ],
     )
 
-    # --- Settings (secrets stripped) ------------------------------------
+    # --- Settings (what travels: see workspace_io/secrets.py) -----------
+    # No ``email_settings`` row: none of that blob leaves the instance (#1507).
     # The branding blobs are deferred on the model (they are up to 5 MB each and
     # every settings read would otherwise carry them); the bundle ships them as
     # assets, so this is one of the few places that genuinely wants the bytes.
@@ -306,13 +312,9 @@ async def build_bundle(db: AsyncSession, *, include_archived: bool = False) -> b
             .options(undefer(AppSettings.custom_logo), undefer(AppSettings.custom_favicon))
         )
     ).scalar_one_or_none()
-    general_clean, email_clean = strip_secrets(
-        settings_row.general_settings if settings_row else {},
-        settings_row.email_settings if settings_row else {},
-    )
+    general_clean = portable_general_settings(settings_row.general_settings if settings_row else {})
     settings_records: list[dict] = [
         {"key": "general_settings", "value": general_clean},
-        {"key": "email_settings", "value": email_clean},
         {
             "key": "custom_logo_mime",
             "value": settings_row.custom_logo_mime if settings_row else None,

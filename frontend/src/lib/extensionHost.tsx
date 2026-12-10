@@ -87,6 +87,17 @@
  * an optional `moves` (cards entering / leaving a view for another reason) —
  * plus `relationAtDate`, the planned / ended visibility rule. Every addition
  * is optional and omitting it reproduces the previous results exactly.
+ * Since SDK 1.45 an extension page reads the metamodel through the same cached
+ * `useMetamodel` hook core pages use, names card types, relation types and
+ * subtypes with core's translated labels (`useTypeLabel` / `typeLabel`,
+ * `useRelationLabel` / `relationLabel`, `useSubtypeLabel` / `subtypeLabel`,
+ * beside 1.19's field and option resolvers), and applies core's "in effect on
+ * a date" rule — `isAliveAtDate` on the UTC day `todayLifecycleMs` returns —
+ * plus `isPpmCostField`, which says whether a cost field is fed by PPM lines.
+ * Since SDK 1.46 an extension report can leave an opened saved report the way
+ * a core report does: `useSavedReport` also returns `resetSavedReport`, which
+ * drops `?saved_report_id` and returns the viewer to their own auto-saved
+ * layout without deleting it (what `ReportShell`'s `onResetSavedReport` takes).
  *
  * Since SDK 1.12 the preferred way to add a plug point is the GENERIC SLOT
  * registry, not a new named extension point. An extension declares
@@ -134,7 +145,26 @@ import * as tokens from "@/theme/tokens";
 // no code-split graph, and no cycle back through cardDetailUtils.
 import { OptionChip, SELECT_CHIP_BASE, chipWidthForField } from "@/components/OptionChip";
 import { readableTextColor } from "@/lib/color";
-import { fieldLabel, optionLabel, useFieldLabel, useOptionLabel } from "@/hooks/useResolveLabel";
+import {
+  fieldLabel,
+  optionLabel,
+  relationLabel,
+  subtypeLabel,
+  typeLabel,
+  useFieldLabel,
+  useOptionLabel,
+  useRelationLabel,
+  useSubtypeLabel,
+  useTypeLabel,
+} from "@/hooks/useResolveLabel";
+// SDK 1.45 — the metamodel hook, and the "in effect on a date" rule. Small
+// leaf modules (`useMetamodel` is already reached through CardPicker) that
+// import nothing back from here, so static imports close no cycle and pull no
+// code-split graph into the eager bundle.
+import { useMetamodel } from "@/hooks/useMetamodel";
+import { isAliveAtDate } from "@/lib/lifecycleAtDate";
+import { todayLifecycleMs } from "@/lib/relationLifecycle";
+import { isPpmCostField } from "@/lib/ppmCostFields";
 // SDK 1.20 - the workspace date format, and in-app navigation. Both are things
 // an extension can only otherwise approximate: a hand-rolled toLocaleDateString
 // ignores Admin -> Settings -> Date format, and an <a href> to a core route
@@ -301,6 +331,15 @@ export function ExtensionCreateCardDialog(props: {
  * `persistConfig(config)` on every change to auto-save, and `resetAll()` clears
  * both localStorage and the URL saved report. See any core report
  * (`CostReport.tsx`) for the canonical usage.
+ *
+ * SDK 1.46 additionally returns `resetSavedReport()`: it removes
+ * `?saved_report_id` from the URL and clears `config` / `savedReportId` /
+ * `name`, returning the report to the viewer's own auto-saved state — the
+ * localStorage auto-save is left untouched. It is what `ReportShell`'s
+ * `onResetSavedReport` (the banner shown while a saved report is open) should
+ * receive, as in every core report. `resetAll()` differs in that it ALSO
+ * deletes the auto-save, so it belongs on a report's own reset control, not on
+ * the leave-saved-report banner.
  */
 export function useExtensionSavedReport(reportType: string): {
   config: Record<string, unknown> | null;
@@ -308,6 +347,7 @@ export function useExtensionSavedReport(reportType: string): {
   name: string | null;
   consumeConfig: () => Record<string, unknown> | null;
   persistConfig: (config: Record<string, unknown>) => void;
+  resetSavedReport: () => void;
   resetAll: () => void;
 } {
   const saved = useCoreSavedReport(reportType);
@@ -317,6 +357,7 @@ export function useExtensionSavedReport(reportType: string): {
     name: saved.savedReportName,
     consumeConfig: saved.consumeConfig,
     persistConfig: saved.persistConfig,
+    resetSavedReport: saved.resetSavedReport,
     resetAll: saved.resetAll,
   };
 }
@@ -355,6 +396,19 @@ export function initExtensionHost(): void {
       useFieldLabel,
       optionLabel,
       fieldLabel,
+      // SDK 1.45 — the metamodel, the other metamodel label resolvers, and
+      // the rule that decides whether a card or relation is in effect on a
+      // date (with the UTC "today" it is read on).
+      useMetamodel,
+      useTypeLabel,
+      typeLabel,
+      useRelationLabel,
+      relationLabel,
+      useSubtypeLabel,
+      subtypeLabel,
+      isAliveAtDate,
+      todayLifecycleMs,
+      isPpmCostField,
       // SDK 1.6 — saved-report participation (see useExtensionSavedReport).
       useSavedReport: useExtensionSavedReport,
       SaveReportDialog,

@@ -72,6 +72,19 @@ Les fiches peuvent passer par un cycle d'approbation :
 
 Lorsqu'une fiche approuvée est modifiée, son statut passe automatiquement à **Cassé** pour indiquer qu'elle nécessite un réexamen. L'archivage d'une fiche parente produit le même effet sur les fiches enfants approuvées qu'il déplace dans la hiérarchie. Toutes les personnes ayant un rôle de partie prenante sur la fiche sont averties — sauf celle qui a fait la modification — et le changement est consigné dans l'onglet **Historique** de la fiche. Une action qui casse plusieurs fiches, comme une modification en masse, envoie à chacun un récapitulatif unique plutôt qu'une notification par fiche.
 
+#### Ce qui peut bloquer l'approbation { #what-can-block-approval }
+
+Une fiche ne peut être approuvée que lorsqu'elle est suffisamment complète pour son type de fiche :
+
+- Les **relations obligatoires** et les **groupes de tags obligatoires** doivent toujours être en place.
+- Lorsque votre administrateur les a activés pour le type de fiche (voir [Exigences d'approbation](../admin/metamodel.md#approval-requirements)), chaque **champ obligatoire** doit être rempli et le **score de qualité des données** doit atteindre un pourcentage minimal.
+
+Lorsqu'il manque quelque chose, l'action **Approuver** du menu du statut d'approbation est désactivée et le menu liste ce qui manque : une relation, un groupe de tags, un champ obligatoire, ou l'écart entre le score et le minimum. Chaque entrée vous mène à l'endroit où le compléter — le champ en mode édition, la boîte de dialogue **Ajouter une relation**, l'éditeur de tags ou le détail de la qualité des données. Une fois tout en place, **Approuver** est de nouveau disponible. **Rejeter** et **Remettre en brouillon** ne sont jamais bloqués.
+
+Lorsque le type de fiche a un score minimal et que la fiche est en dessous, le [détail de la qualité des données](#en-tete-de-la-fiche) affiche une ligne supplémentaire indiquant ce qu'exige l'approbation et combien de points manquent encore (par exemple *L'approbation exige 70 % (encore 12 points)*).
+
+Ces exigences ne sont vérifiées qu'au moment de l'approbation. Une fiche approuvée le reste si son score baisse ensuite ou si son administrateur durcit les exigences. Modifier une fiche approuvée la fait toujours passer à **Rompu**, comme décrit ci-dessus, et elle doit alors respecter les exigences pour être de nouveau approuvée.
+
 ## Onglet Détail (Principal)
 
 L'onglet détail est organisé en **sections** qui peuvent être réorganisées et configurées par un administrateur par type de fiche (voir [Éditeur de mise en page des fiches](../admin/metamodel.md#card-layout-editor)).
@@ -183,6 +196,17 @@ L'onglet **Ressources** regroupe tous les documents de support d'une fiche :
 - **Pièces jointes** -- Téléchargez et gérez des fichiers (documents, feuilles de calcul, présentations, fichiers OpenDocument et Office hérités, images, archives, messages Outlook et e-mails, CSV, Markdown, JSON et XML — jusqu'à 20 Mo). Lors du téléchargement, sélectionnez une **catégorie de document** parmi : Architecture, Sécurité, Conformité, Opérations, Notes de réunion, Design ou Autre. La catégorie s'affiche sous forme de puce à côté de chaque fichier. Utilisez l'icône de remplacement à côté d'un fichier pour téléverser une nouvelle version à sa place — l'entrée est alors datée et attribuée comme un nouvel envoi, et la version précédente ne subsiste que dans l'onglet Historique de la fiche — et l'icône crayon pour le renommer ou changer sa catégorie ; l'extension doit rester la même.
 - **Liens de documents** -- Références de documents basées sur des URL. Lors de l'ajout d'un lien, sélectionnez un **type de lien** parmi : Documentation, Sécurité, Conformité, Architecture, Opérations, Support ou Autre. Le type de lien s'affiche sous forme de puce à côté de chaque lien, et l'icône change en fonction du type sélectionné. Utilisez l'icône crayon à côté d'un lien pour modifier son nom, son URL ou son type de lien ; l'URL doit commencer par `http://`, `https://` ou `mailto:`, et chaque modification est consignée dans l'onglet Historique de la fiche.
 - **Diagrammes** -- Liez des [diagrammes](diagrams.fr.md) existants à cette fiche. Les diagrammes liés s'affichent sous forme de miniatures que vous pouvez cliquer pour ouvrir dans l'éditeur de diagrammes. Utilisez le bouton **Lier un diagramme** pour rechercher et attacher un diagramme existant, ou cliquez sur l'icône de déliaison pour supprimer l'association.
+
+#### Aperçu des fichiers {: #file-preview }
+
+Cliquez sur le nom d’un fichier, ou sur l’icône en forme d’œil à côté, pour le consulter sans le télécharger. L’aperçu s’ouvre dans une boîte de dialogue avec un bouton **Télécharger** :
+
+- **Images** — PNG, JPEG, GIF, WebP et SVG.
+- **PDF** — toutes les pages dans une vue défilante, avec zoom avant, zoom arrière et **Ajuster à la largeur**. Les PDF protégés par mot de passe ne peuvent pas être prévisualisés.
+- **Texte** — TXT, Markdown, JSON et XML, affichés tels qu’écrits (le Markdown n’est pas interprété ; le JSON est ré-indenté). Seul le premier mégaoctet d’un long fichier est affiché.
+- **Tableurs** — CSV, XLSX, XLS et ODS sous forme de grille en lecture seule, un onglet par feuille, limitée aux 1 000 premières lignes et 100 premières colonnes de chaque feuille.
+
+Tous les autres formats — Word, PowerPoint, texte OpenDocument, archives, messages e-mail — n’ont pas d’icône en forme d’œil, et un clic sur leur nom les télécharge. Un aperçu exige la même permission qu’un téléchargement, et le fichier ne quitte jamais Turbo EA : il est affiché dans votre navigateur.
 
 ### Section EOL
 

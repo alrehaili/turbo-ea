@@ -2,6 +2,8 @@ import { useState } from "react";
 import Chip from "@mui/material/Chip";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
+import ListSubheader from "@mui/material/ListSubheader";
+import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "./MaterialSymbol";
@@ -9,11 +11,32 @@ import { STATUS_COLORS } from "@/theme/tokens";
 
 export type ApprovalAction = "submit" | "approve" | "reject" | "reset";
 
+/** One thing standing between the card and its approval (#1494), shown in
+ * the menu under the Approve item. `onClick` takes the user to where it is
+ * fixed; the menu closes either way. */
+export interface ApprovalBlockedReason {
+  key: string;
+  label: string;
+  onClick?: () => void;
+}
+
+/** How many reasons the menu lists before it says "N more". */
+export const MAX_MENU_REASONS = 6;
+
 interface Props {
   status: string;
   size?: "small" | "medium";
   canChange?: boolean;
   onAction?: (action: ApprovalAction) => void;
+  /** Called every time the menu opens (to re-check what blocks approval). */
+  onMenuOpen?: () => void;
+  /** Disables Approve, on top of its being disabled for an approved card. */
+  approveDisabled?: boolean;
+  /** Why Approve is disabled; listed as menu items so they are reachable by
+   * keyboard and touch (a hover tooltip on a disabled item is neither). */
+  blockedReasons?: ApprovalBlockedReason[];
+  /** Runs when the "N more" item is chosen (show the full list elsewhere). */
+  onMoreReasons?: () => void;
   /** Multi-step review mode (NORA stage gates — [FORK] WP2.2): drafts are
    * submitted for review instead of approved directly; approve/reject decide
    * the current chain step. */
@@ -37,13 +60,25 @@ export default function ApprovalStatusBadge({
   canChange,
   onAction,
   governanceEnabled,
+  onMenuOpen,
+  approveDisabled = false,
+  blockedReasons,
+  onMoreReasons,
 }: Props) {
-  const { t } = useTranslation("common");
+  // Stryker disable next-line ArrayDeclaration,StringLiteral: equivalent, "common" is the default namespace and every cards key here is written "cards:…"; all namespaces are bundled at init
+  const { t } = useTranslation(["common", "cards"]);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const cfg = STATUS_CONFIG[status];
   if (!cfg) return null;
 
   const interactive = canChange && onAction;
+  const openMenu = (el: HTMLElement | null) => {
+    setAnchorEl(el);
+    onMenuOpen?.();
+  };
+  const reasons = blockedReasons ?? [];
+  const shown = reasons.slice(0, MAX_MENU_REASONS);
+  const hiddenCount = reasons.length - shown.length;
 
   const item = (
     action: ApprovalAction,
@@ -65,6 +100,64 @@ export default function ApprovalStatusBadge({
     </MenuItem>
   );
 
+  // What blocks approval (#1494), listed under the Approve item. An array,
+  // not a Fragment: MUI's Menu does not accept a Fragment child.
+  const reasonItems = [
+    ...(shown.length > 0
+      ? [
+          // Stryker disable next-line ObjectLiteral,StringLiteral: presentation only
+          <ListSubheader key="reasons-title" sx={{ lineHeight: 2, bgcolor: "transparent" }}>
+            {t("cards:approval.reasonsTitle")}
+          </ListSubheader>,
+        ]
+      : []),
+    ...shown.map((r) => (
+      <MenuItem
+        key={`reason-${r.key}`}
+        dense
+        onClick={() => {
+          setAnchorEl(null);
+          r.onClick?.();
+        }}
+        // Stryker disable next-line ObjectLiteral,StringLiteral: presentation only
+        sx={{ pl: 3, whiteSpace: "normal", maxWidth: 360 }}
+      >
+        <MaterialSymbol icon="error_outline" size={16} color={STATUS_COLORS.warning} />
+        <Typography
+          variant="body2"
+          // Stryker disable next-line ObjectLiteral: presentation only
+          sx={{ ml: 1 }}
+        >
+          {r.label}
+        </Typography>
+      </MenuItem>
+    )),
+    ...(hiddenCount > 0
+      ? [
+          <MenuItem
+            key="reasons-more"
+            dense
+            onClick={() => {
+              setAnchorEl(null);
+              onMoreReasons?.();
+            }}
+            // Stryker disable next-line ObjectLiteral: presentation only
+            sx={{ pl: 3 }}
+          >
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              // Stryker disable next-line ObjectLiteral: presentation only
+              sx={{ ml: 3 }}
+            >
+              {t("cards:approval.moreReasons", { count: hiddenCount })}
+            </Typography>
+          </MenuItem>,
+        ]
+      : []),
+    ...(shown.length > 0 ? [<Divider key="reasons-divider" />] : []),
+  ];
+
   const menuItems = governanceEnabled
     ? [
         item(
@@ -79,8 +172,9 @@ export default function ApprovalStatusBadge({
           "verified",
           STATUS_COLORS.success,
           t("actions.approveStep"),
-          status !== "IN_REVIEW",
+          status !== "IN_REVIEW" || approveDisabled,
         ),
+        ...reasonItems,
         item("reject", "cancel", STATUS_COLORS.error, t("actions.reject"), status !== "IN_REVIEW"),
         item(
           "reset",
@@ -96,8 +190,9 @@ export default function ApprovalStatusBadge({
           "verified",
           STATUS_COLORS.success,
           t("actions.approve"),
-          status === "APPROVED",
+          status === "APPROVED" || approveDisabled,
         ),
+        ...reasonItems,
         item("reject", "cancel", STATUS_COLORS.error, t("actions.reject"), status === "REJECTED"),
         item(
           "reset",
@@ -121,8 +216,12 @@ export default function ApprovalStatusBadge({
             <MaterialSymbol icon="arrow_drop_down" size={18} />
           ) : undefined
         }
-        onDelete={interactive ? (e) => setAnchorEl(e.currentTarget.closest(".MuiChip-root")) : undefined}
-        onClick={interactive ? (e) => setAnchorEl(e.currentTarget) : undefined}
+        onDelete={
+          interactive
+            ? (e) => openMenu(e.currentTarget.closest(".MuiChip-root") as HTMLElement | null)
+            : undefined
+        }
+        onClick={interactive ? (e) => openMenu(e.currentTarget) : undefined}
         sx={interactive ? { cursor: "pointer" } : undefined}
       />
       {interactive && (

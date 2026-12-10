@@ -72,6 +72,19 @@ Cards can go through an approval cycle:
 
 When an approved card is edited, its status automatically changes to **Broken** to indicate it needs re-review. Archiving a card's parent has the same effect on any approved children it moves in the hierarchy. Everyone with a stakeholder role on the card is notified — except whoever made the change — and the flip is recorded on the card's **History** tab. One action that breaks several cards, such as a mass edit, sends each person a single summary rather than one notification per card.
 
+#### What can block approval
+
+A card can only be approved once it is complete enough for its card type:
+
+- **Mandatory relations** and **mandatory tag groups** must always be in place.
+- Where your administrator has switched them on for the card type (see [Approval requirements](../admin/metamodel.md#approval-requirements)), every **required field** must be filled, and the **data quality score** must reach a minimum percentage.
+
+When something is missing, the **Approve** action in the approval status menu is disabled and the menu lists what is missing: a relation, a tag group, a required field, or how far the score is below the minimum. Each entry takes you to where it is filled — the field in edit mode, the **Add relation** dialog, the tag editor, or the data quality breakdown. Once everything is in place, **Approve** is available again. **Reject** and **Reset to Draft** are never blocked.
+
+When the card type has a minimum score and the card is below it, the [data quality breakdown](#card-header) shows one extra line saying what the approval needs and how many points are still missing (for example *Approval needs 70% (12 points to go)*).
+
+These requirements are checked only at the moment of approving. An approved card stays approved if its score later drops or its administrator tightens the requirements. Editing an approved card still changes it to **Broken**, as described above, and it must then meet the requirements to be approved again.
+
 ## Detail Tab (Main)
 
 The detail tab is organized into **sections** that can be reordered and configured by an administrator per card type (see [Card Layout Editor](../admin/metamodel.md#card-layout-editor)).
@@ -193,6 +206,17 @@ The **Resources** tab consolidates all supporting materials for a card:
 - **File Attachments** — Upload and manage files (documents, spreadsheets, presentations, OpenDocument and legacy Office files, images, archives, Outlook and e-mail messages, CSV, Markdown, JSON and XML — up to 20 MB). When uploading, select a **document category** from: Architecture, Security, Compliance, Operations, Meeting Notes, Design, or Other. The category appears as a chip next to each file. Use the replace icon next to a file to upload a new version in its place — the entry is then dated and attributed as a fresh upload, and the previous version remains only in the card's History tab — and the pencil icon to rename it or change its category; the extension must stay the same.
 - **Document Links** — URL-based document references. When adding a link, select a **link type** from: Documentation, Security, Compliance, Architecture, Operations, Support, or Other. The link type appears as a chip next to each link, and the icon changes based on the selected type. Use the pencil icon next to a link to change its name, URL or link type; the URL must start with `http://`, `https://` or `mailto:`, and every change is recorded in the card's History tab.
 - **Diagrams** — Link existing [diagrams](diagrams.md) to this card. Linked diagrams appear as thumbnail previews that you can click to open in the diagram editor. Use the **Link Diagram** button to search for and attach an existing diagram, or click the unlink icon to remove the association.
+
+#### Previewing files {: #file-preview }
+
+Click a file's name, or the eye icon next to it, to look at the file without downloading it. The preview opens in a dialog with a **Download** button:
+
+- **Pictures** — PNG, JPEG, GIF, WebP and SVG.
+- **PDF** — every page in one scrolling view, with zoom in, zoom out and **Fit to width**. Password-protected PDFs cannot be previewed.
+- **Text** — TXT, Markdown, JSON and XML, shown as written (Markdown is not rendered; JSON is re-indented). Only the first megabyte of a long file is shown.
+- **Spreadsheets** — CSV, XLSX, XLS and ODS as a read-only grid, one tab per sheet, limited to the first 1,000 rows and 100 columns of each sheet.
+
+Every other format — Word, PowerPoint, OpenDocument text, archives, e-mail messages — has no eye icon, and clicking its name downloads it. A preview needs the same permission as a download, and the file never leaves Turbo EA: it is drawn in your browser.
 
 ### EOL Section
 

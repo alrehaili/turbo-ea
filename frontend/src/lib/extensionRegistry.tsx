@@ -37,7 +37,15 @@ import type {
 // (what the Inventory grid filters, sorts and exports); and cell-menu callbacks
 // from `useCellContextMenu` receive `CellMenuContext.rawValue` next to
 // `filterValue` (the stored value vs the text shown).
-export const UI_SDK_VERSION = "1.44";
+// SDK 1.45 — metamodel reads and core's label and date rules for extension
+// pages: `useMetamodel`; `useTypeLabel` / `typeLabel`, `useRelationLabel` /
+// `relationLabel` (`reverse` for the reverse verb) and `useSubtypeLabel` /
+// `subtypeLabel`; `isAliveAtDate(lifecycle, dateMs)` (end of life inclusive)
+// with `todayLifecycleMs()`, the UTC day the server counts on; and
+// `isPpmCostField(typeKey, fieldKey)`.
+// SDK 1.46 — `useSavedReport` also returns `resetSavedReport`, which leaves an
+// opened saved report without deleting the viewer's localStorage auto-save.
+export const UI_SDK_VERSION = "1.46";
 
 /**
  * Core nav groups an extension route may request placement into (instead of the

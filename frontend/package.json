@@ -21,8 +21,10 @@
     "mutation": "stryker run",
     "test:e2e": "playwright test",
     "gen:diagram-icons": "node scripts/gen-diagram-icon-paths.mjs",
+    "gen:archimate-icons": "node scripts/gen-archimate-icons.mjs",
     "gen:brand-icons": "node scripts/gen-brand-icons.mjs",
-    "gen:demo-logos": "node scripts/gen-demo-logos.mjs"
+    "gen:demo-logos": "node scripts/gen-demo-logos.mjs",
+    "gen:gazetteer": "node scripts/gen-gazetteer.mjs"
   },
   "dependencies": {
     "@bpmn-io/properties-panel": "^3.55.0",
@@ -61,6 +63,7 @@
     "html-to-image": "^1.11.13",
     "i18next": "^26.7.2",
     "i18next-browser-languagedetector": "^8.2.1",
+    "pdfjs-dist": "^6.5.438",
     "pptxgenjs": "^3.12.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -70,6 +73,8 @@
     "react-simple-code-editor": "^0.14.1",
     "recharts": "^3.7.0",
     "stylis-plugin-rtl": "^2.1.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
     "xlsx": "file:xlsx-0.20.3.tgz"
   },
   "devDependencies": {
@@ -88,6 +93,7 @@
     "@types/react": "^19.2.13",
     "@types/react-dom": "^19.2.3",
     "@types/stylis": "^4.2.7",
+    "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^4.1.12",
     "ast-v8-to-istanbul": "^1.0.0",

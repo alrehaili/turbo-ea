@@ -89,6 +89,7 @@ import {
   applyViewToGraph,
   setRelationLabelsHidden,
   applyCardTypeIcons,
+  applyDiagramNotation,
   applyCardLogos,
   applyCardLabels,
   attachCardLabelEditListener,
@@ -97,9 +98,15 @@ import {
   logoLookupFor,
   readCardCellBoxes,
   readCardName,
+  readFlowDirection,
+  restyleRelationEdge,
+  readEdgeArchimate,
+  edgeDirectionFromMarkers,
+  withRelationLabelHidden,
 } from "./drawio-shapes";
 import type {
   CardLogoLookup,
+  CardLook,
   HierarchyChild,
   ParentChangeEvent,
   PendingParentChange,
@@ -109,13 +116,34 @@ import type {
   CardDetailLine,
   ChildLayout,
   ExpandChildData,
+  RelationEdgeArchimate,
   RelationFlowDirection,
   RemovedRelationTombstone,
 } from "./drawio-shapes";
-import { edgeIncoming, groupRelationsByOtherCard, relationsInEffect } from "./expandChildren";
-import { applyMemory, hasDeletions, recordCollapse, recordExpansion } from "./groupMemory";
+import {
+  drawnEdgeIncoming,
+  edgeIncoming,
+  groupRelationsByOtherCard,
+  relationsInEffect,
+} from "./expandChildren";
+import {
+  applyMemory,
+  forgetChildStyles,
+  hasDeletions,
+  recordCollapse,
+  recordExpansion,
+} from "./groupMemory";
 import type { GroupMemory } from "./groupMemory";
 import { relationCreatePayload } from "./relationSync";
+import {
+  cardTypeArchimateLook,
+  readDiagramNotation,
+  relationArchimate,
+  relationLabelHidden,
+  stripNotationLib,
+  withNotationLib,
+  type ArchimateCellLook,
+} from "./notation";
 import { cardCreatePayload } from "./cardSync";
 import ExpandMenu from "./ExpandMenu";
 import type { ExpandMenuPick, ExpandMenuTarget } from "./ExpandMenu";
@@ -156,7 +184,7 @@ import {
 import { useCardSubtypeLabel } from "@/hooks/useCardSubtypeLabel";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { isFromDrawioFrame } from "./drawioMessage";
-import type { Card, CardType, Relation, RelationType } from "@/types";
+import type { Card, CardType, DiagramNotation, Relation, RelationType } from "@/types";
 import {
   flowDirectionBadge,
   type RelationAttributes,
@@ -217,6 +245,30 @@ function buildDrawioUrlParams(libs: string): string {
 const EMPTY_DIAGRAM =
   '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel>';
 
+/**
+ * Is a relation line's verb hidden? The diagram's own choice, or always for a
+ * line DRAWN as an ArchiMate relationship (its stamp, `readEdgeArchimate`) on an
+ * ArchiMate diagram. Decided from how the line is drawn, never from its relation
+ * type's current mapping: a mapping changed since, or a line the notation action
+ * left as it was, would otherwise lose (or keep) its verb wrongly.
+ */
+function verbHiddenAsDrawn(diagramHides: boolean, notation: DiagramNotation, style: string): boolean {
+  return relationLabelHidden(
+    diagramHides,
+    notation === "archimate" && readEdgeArchimate(style) !== undefined,
+  );
+}
+
+/** Two drawings of a line: the same ArchiMate relationship and inverse flag,
+ *  or both the standard line (undefined). */
+function sameEdgeDrawing(a?: RelationEdgeArchimate, b?: RelationEdgeArchimate): boolean {
+  if (!a || !b) return !a && !b;
+  return a.relationship === b.relationship && !!a.inverse === !!b.inverse;
+}
+
+/** A More-menu item's explanation under its label: wraps (a MenuItem does not). */
+const MENU_HINT_SX = { whiteSpace: "normal", maxWidth: 320 } as const;
+
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
@@ -236,6 +288,10 @@ interface DiagramData {
      *  setRelationLabelsHidden). Rides with the diagram so the viewer
      *  and any published embed match what the author arranged. */
     hideRelationLabels?: boolean;
+    /** How cards are drawn: house style or ArchiMate shapes. Read as
+     *  `notation ?? "standard"` (`readDiagramNotation`); chosen in the New
+     *  Diagram dialog or changed by the editor's notation actions. */
+    notation?: DiagramNotation;
   };
 }
 
@@ -656,6 +712,13 @@ export default function DiagramEditor() {
   // Last value we persisted (or loaded), to skip redundant PATCHes when the
   // `librariesChanged` watcher re-fires with an unchanged set.
   const lastPersistedLibsRef = useRef<string>(libsParam);
+  // What the iframe actually opens with: the user's set plus the ArchiMate 4
+  // library on an ArchiMate-notation diagram. Fixed when the diagram loads (the
+  // iframe only mounts after that) so applying a notation later never reloads
+  // the editor, and never written back to the user's preference.
+  const [drawioLibs, setDrawioLibs] = useState(libsParam);
+  const drawioLibsRef = useRef(libsParam);
+  drawioLibsRef.current = drawioLibs;
   const canManage = useMemo(() => {
     const perms = user?.permissions;
     if (!perms) return false;
@@ -674,7 +737,15 @@ export default function DiagramEditor() {
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
   // Metamodel
-  const { types: fsTypes, relationTypes } = useMetamodel();
+  const { types: fsTypes, relationTypes, loading: metamodelLoading } = useMetamodel();
+  // The notation actions redraw from the card types: without them every card
+  // would read as unmapped and turn into a standard box. Built-in card types
+  // can be hidden, never deleted, so a finished load with none means it
+  // failed. Relation types are not required — every one may be hidden, and a
+  // line of a type that is not loaded follows its own rules.
+  const metamodelReady = !metamodelLoading && fsTypes.length > 0;
+  const metamodelReadyRef = useRef(metamodelReady);
+  metamodelReadyRef.current = metamodelReady;
   const typeLabel = useTypeLabel();
   const fieldLabel = useFieldLabel();
   const optionLabel = useOptionLabel();
@@ -865,12 +936,23 @@ export default function DiagramEditor() {
   const [hideRelationLabels, setHideRelationLabels] = useState(false);
   const hideRelationLabelsRef = useRef(false);
   hideRelationLabelsRef.current = hideRelationLabels;
+  // How cards are drawn on this diagram. A ref mirrors it for the same reason
+  // as `hideRelationLabelsRef`: the insert / sync / expand callbacks that build
+  // card cells are declared long before and would close over a stale value.
+  const [notation, setNotation] = useState<DiagramNotation>("standard");
+  const notationRef = useRef<DiagramNotation>("standard");
+  notationRef.current = notation;
+  // The notation change waiting on the user's confirmation.
+  const [notationConfirm, setNotationConfirm] = useState<DiagramNotation | null>(null);
   const [activeTypeKeys, setActiveTypeKeys] = useState<string[]>([]);
 
   // Local autosave restore prompt
   const [restoreBanner, setRestoreBanner] = useState<{
     xml: string;
     savedAt: string;
+    /** The notation the draft was drawn in; absent in a draft saved before
+     *  it was recorded, which then restores in the diagram's own. */
+    notation?: DiagramNotation;
   } | null>(null);
   const restoreCheckedRef = useRef(false);
   // True while DrawIO is mid-replace from a restored draft. CELLS_REMOVED
@@ -890,17 +972,33 @@ export default function DiagramEditor() {
         if (d.data?.view) setView(normaliseViewSource(d.data.view));
         if (d.data?.cardLabels) setCardLabels(d.data.cardLabels);
         setHideRelationLabels(Boolean(d.data?.hideRelationLabels));
+        const stored = readDiagramNotation(d.data);
+        setNotation(stored);
+        setDrawioLibs(withNotationLib(libsParam, stored));
         // Check for a newer locally-autosaved draft once per mount.
         if (!restoreCheckedRef.current) {
           restoreCheckedRef.current = true;
           try {
             const raw = localStorage.getItem(`turbo-ea-diagram-draft-${id}`);
             if (raw) {
-              const draft = JSON.parse(raw) as { xml: string; savedAt: string };
+              const draft = JSON.parse(raw) as {
+                xml: string;
+                savedAt: string;
+                notation?: unknown;
+              };
+              const draftNotation =
+                draft.notation === undefined ? undefined : readDiagramNotation(draft);
               // Only prompt when the autosave is non-trivially different from
               // what's already persisted on the server.
-              if (draft.xml && draft.xml !== d.data?.xml) {
-                setRestoreBanner({ xml: draft.xml, savedAt: draft.savedAt });
+              if (
+                draft.xml &&
+                (draft.xml !== d.data?.xml || (draftNotation && draftNotation !== stored))
+              ) {
+                setRestoreBanner({
+                  xml: draft.xml,
+                  savedAt: draft.savedAt,
+                  ...(draftNotation ? { notation: draftNotation } : {}),
+                });
               } else {
                 localStorage.removeItem(`turbo-ea-diagram-draft-${id}`);
               }
@@ -912,7 +1010,7 @@ export default function DiagramEditor() {
       })
       .catch(() => setSnackMsg(t("editor.errors.loadFailed")))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, libsParam]);
 
   const postToDrawIO = useCallback((msg: Record<string, unknown>) => {
     const frame = iframeRef.current;
@@ -934,6 +1032,7 @@ export default function DiagramEditor() {
             view,
             cardLabels,
             hideRelationLabels,
+            notation,
           },
         };
         await api.patch(`/diagrams/${diagram.id}`, payload);
@@ -948,6 +1047,7 @@ export default function DiagramEditor() {
                   view,
                   cardLabels,
                   hideRelationLabels,
+                  notation,
                 },
               }
             : prev,
@@ -966,7 +1066,7 @@ export default function DiagramEditor() {
         setSaving(false);
       }
     },
-    [diagram, view, cardLabels, hideRelationLabels],
+    [diagram, view, cardLabels, hideRelationLabels, notation],
   );
 
   /* ---------- Expand / collapse ---------- */
@@ -1062,6 +1162,40 @@ export default function DiagramEditor() {
     [],
   );
 
+  /** The ArchiMate relationship a relation of this type is drawn as on this
+   *  diagram — undefined in standard notation and for a relation type with no
+   *  (known) mapping, which then keeps the standard line. Resolved from the
+   *  type key the edge is stamped with and the metamodel; never stored on the
+   *  edge. The one resolver behind every relation edge the editor styles. */
+  const edgeArchimate = useCallback(
+    (
+      relationTypeKey: string | null | undefined,
+      target: DiagramNotation = notationRef.current,
+    ): RelationEdgeArchimate | undefined => {
+      if (target !== "archimate") return undefined;
+      return relationArchimate(relTypesRef.current, relationTypeKey);
+    },
+    [],
+  );
+
+  /** Is this relation type's verb drawn hidden? The diagram's own
+   *  `hideRelationLabels` choice, or always when the edge is drawn as an
+   *  ArchiMate relationship (ArchiMate notation, mapped type) — an unmapped
+   *  relation keeps the standard line and its verb (`relationLabelHidden`).
+   *  The stored choice is never overwritten, so returning to standard notation
+   *  shows exactly what the user had. */
+  const labelsHiddenFor = useCallback(
+    (
+      relationTypeKey: string | null | undefined,
+      target: DiagramNotation = notationRef.current,
+    ): boolean =>
+      relationLabelHidden(
+        hideRelationLabelsRef.current,
+        edgeArchimate(relationTypeKey, target) !== undefined,
+      ),
+    [edgeArchimate],
+  );
+
   /** Verb + direction for an edge inserted by an expansion.
    *
    *  The verb is **always the forward label**, never the reverse one. An edge
@@ -1085,13 +1219,15 @@ export default function DiagramEditor() {
   const relationEdgeMeta = useCallback(
     (rel: Relation, expandedCardId: string) => {
       const rt = relTypesRef.current.find((x) => x.key === rel.type);
+      const relationArchimate = edgeArchimate(rel.type);
       return {
         incoming: edgeIncoming(rel, expandedCardId, rt),
         flow: relationFlowFor(rt, rel.attributes as RelationAttributes | undefined),
         relationLabel: rt ? relationLabel(rt, i18n.language) : "",
+        ...(relationArchimate ? { relationArchimate } : {}),
       };
     },
-    [i18n.language],
+    [i18n.language, edgeArchimate],
   );
 
   /** Open the per-relation-type ExpandMenu for a card. Snapshots the
@@ -1116,16 +1252,40 @@ export default function DiagramEditor() {
     [openExpandMenu],
   );
 
-  /** Map a hierarchy reference to the metamodel-derived colour we use for
-   *  drill-down / roll-up child cells. */
-  const colorForType = useCallback((typeKey: string): string => {
-    return fsTypesRef.current.find((tp) => tp.key === typeKey)?.color || DEFAULT_LAYER_COLOR;
-  }, []);
+  /** The ArchiMate element a card of this type (and subtype) is drawn as on
+   *  this diagram — undefined in standard notation and for an unmapped type,
+   *  which then keeps its house look. */
+  const archimateFor = useCallback(
+    (
+      type: CardType | undefined,
+      subtype?: string | null,
+      target: DiagramNotation = notationRef.current,
+    ): { archimate?: ArchimateCellLook } => {
+      if (target !== "archimate") return {};
+      const archimate = cardTypeArchimateLook(type, subtype);
+      return archimate ? { archimate } : {};
+    },
+    [],
+  );
 
-  /** Card-type icon name for drill-down / roll-up child cells. */
-  const iconForType = useCallback((typeKey: string): string | undefined => {
-    return fsTypesRef.current.find((tp) => tp.key === typeKey)?.icon;
-  }, []);
+  /** How a card of this type (and subtype) is drawn: the card-type colour and
+   *  icon, plus the ArchiMate element on an ArchiMate-notation diagram. The one
+   *  resolver behind every card cell the editor builds. */
+  const lookForType = useCallback(
+    (
+      typeKey: string,
+      subtype?: string | null,
+      target: DiagramNotation = notationRef.current,
+    ): CardLook => {
+      const tp = fsTypesRef.current.find((x) => x.key === typeKey);
+      return {
+        color: tp?.color || DEFAULT_LAYER_COLOR,
+        icon: tp?.icon,
+        ...archimateFor(tp, subtype, target),
+      };
+    },
+    [archimateFor],
+  );
 
   /** Resolve a relation-type key (e.g. "appUsesItc") to its human-readable
    *  label (e.g. "uses") for the delete-confirmation dialog. Falls back
@@ -1204,8 +1364,7 @@ export default function DiagramEditor() {
             id: other.id,
             name: other.name,
             type: other.type,
-            color: colorForType(other.type),
-            icon: iconForType(other.type),
+            ...lookForType(other.type, other.subtype),
             relationType: primary.type,
             relationId: primary.id,
             ...relationEdgeMeta(primary, target.cardId),
@@ -1232,6 +1391,7 @@ export default function DiagramEditor() {
             target.cellId,
             visible,
             "right",
+            // The diagram's own choice; each mapped line hides its verb itself.
             hideRelationLabelsRef.current,
           );
           pristineChildLayoutRef.current.set(
@@ -1335,8 +1495,7 @@ export default function DiagramEditor() {
             id: c.id,
             name: c.name,
             type: c.type,
-            color: colorForType(c.type),
-            icon: iconForType(c.type),
+            ...lookForType(c.type, c.subtype),
           }));
         if (hChildren.length === 0) {
           setSnackMsg(t("editor.allChildrenAlreadyOnCanvas"));
@@ -1345,8 +1504,9 @@ export default function DiagramEditor() {
         // drillDownInto re-parents nothing (children are fresh
         // first-sight cells), but we wrap anyway so any future move
         // hooks DrawIO adds don't surprise us.
+        // The container takes the card type's colour, not a stencil's fill.
         const inserted = withSuppressedHierarchy(() =>
-          drillDownInto(frame, target.cellId, hChildren),
+          drillDownInto(frame, target.cellId, hChildren, (type) => lookForType(type).color),
         );
         if (inserted.length === 0) {
           setSnackMsg(t("editor.noChildren"));
@@ -1383,7 +1543,8 @@ export default function DiagramEditor() {
           setSnackMsg(t("editor.parentAlreadyOnCanvas"));
           return;
         }
-        const parentColor = colorForType(pick.parent.type);
+        // The container stays a swimlane in both notations: colour only.
+        const parentColor = lookForType(pick.parent.type).color;
         // Partition the parent's children into two buckets:
         //   - already on the canvas as a top-level cell → RE-PARENT the
         //     existing cell into the new container (keeps its identity so
@@ -1396,13 +1557,7 @@ export default function DiagramEditor() {
         const selectedIds = new Set(pick.siblings.map((s) => s.id));
         const siblings: Array<{
           cellId: string | null;
-          card: {
-            id: string;
-            name: string;
-            type: string;
-            color: string;
-            icon?: string;
-          };
+          card: HierarchyChild;
         }> = [];
         for (const s of pick.allSiblings) {
           const existingId = findExistingCardCellId(frame, s.id);
@@ -1410,8 +1565,7 @@ export default function DiagramEditor() {
             id: s.id,
             name: s.name,
             type: s.type,
-            color: colorForType(s.type),
-            icon: iconForType(s.type),
+            ...lookForType(s.type, s.subtype),
           };
           if (existingId) {
             // Only re-parent top-level cells. A sibling already nested in
@@ -1459,7 +1613,7 @@ export default function DiagramEditor() {
         applyViewRef.current();
       }
     },
-    [t, requestCollapseGroup, colorForType, registerCellId],
+    [t, requestCollapseGroup, lookForType, registerCellId, labelsHiddenFor],
   );
 
   /** The orange `!` on a group that leaves something out: forget what the user
@@ -1888,6 +2042,7 @@ export default function DiagramEditor() {
           name: card.name,
           color: ct.color,
           icon: ct.icon,
+          ...archimateFor(ct, card.subtype),
         });
         if (ok) {
           const targetCellId = relinkTargetCellId;
@@ -1936,6 +2091,7 @@ export default function DiagramEditor() {
           name: c.name,
           color: ct.color,
           icon: ct.icon,
+          ...archimateFor(ct, c.subtype),
           // Compose here rather than waiting for the next view pass, so a
           // freshly inserted card doesn't sit blank next to its neighbours.
           detailLines: detailLinesForCardRef.current(c),
@@ -1961,7 +2117,7 @@ export default function DiagramEditor() {
         setSnackMsg(t("editor.insertedMany", { count: insertedCount }));
       }
     },
-    [relinkTargetCellId],
+    [relinkTargetCellId, archimateFor],
   );
 
   /* ---------- Unlink / Convert handlers (Phase 2) ---------- */
@@ -2065,6 +2221,7 @@ export default function DiagramEditor() {
         frame,
         cellId,
         t("editor.container.defaultName"),
+        (type) => lookForType(type).color,
       );
       if (ok) {
         setSnackMsg(t("editor.containerized"));
@@ -2072,7 +2229,7 @@ export default function DiagramEditor() {
         setSnackMsg(t("editor.errors.editorNotReady"));
       }
     },
-    [t],
+    [t, lookForType],
   );
 
   /* ---------- Sync panel helpers ---------- */
@@ -2145,6 +2302,8 @@ export default function DiagramEditor() {
           description: data.description,
           color,
           icon: typeInfo?.icon,
+          // A card created on the canvas has no subtype yet: type-level element.
+          ...archimateFor(typeInfo),
         });
         if (ok) {
           // The shape was previously a plain DrawIO vertex with no cardId,
@@ -2177,6 +2336,7 @@ export default function DiagramEditor() {
         description: data.description,
         color,
         icon: typeInfo?.icon,
+        ...archimateFor(typeInfo),
         x,
         y,
       });
@@ -2188,7 +2348,7 @@ export default function DiagramEditor() {
       }
       setCreateOpen(false);
     },
-    [refreshSyncPanel, convertTargetCellId],
+    [refreshSyncPanel, convertTargetCellId, archimateFor],
   );
 
   /* ---------- Relation picker result ---------- */
@@ -2217,8 +2377,9 @@ export default function DiagramEditor() {
         verb,
         reversed,
         true,
-        hideRelationLabelsRef.current,
+        labelsHiddenFor(relType.key),
         relationFlowFor(relType, attributes),
+        edgeArchimate(relType.key),
       );
 
       if (attributes && Object.keys(attributes).length > 0) {
@@ -2262,7 +2423,16 @@ export default function DiagramEditor() {
         // The cell is the authority (it holds the description); the panel's
         // snapshot is the fallback should the cell have gone meanwhile.
         const resp = await api.post<Card>("/cards", cardCreatePayload(raw ?? item));
-        markCellSynced(frame, cellId, resp.id, item.typeColor);
+        markCellSynced(
+          frame,
+          cellId,
+          resp.id,
+          item.typeColor,
+          archimateFor(
+            fsTypesRef.current.find((tp) => tp.key === (raw?.type ?? item.type)),
+            resp.subtype,
+          ).archimate,
+        );
         // Attach chevron now that it has a real ID and the per-relation
         // expand menu can resolve its neighbours.
         addChevronOverlay(frame, cellId, (anchor) =>
@@ -2288,7 +2458,7 @@ export default function DiagramEditor() {
         setSyncing(false);
       }
     },
-    [pendingCards, refreshSyncPanel],
+    [pendingCards, refreshSyncPanel, archimateFor],
   );
 
   const handleSyncRel = useCallback(
@@ -2323,7 +2493,8 @@ export default function DiagramEditor() {
           edgeCellId,
           rel.reversed,
           created.id,
-          hideRelationLabelsRef.current,
+          labelsHiddenFor(rel.relationType),
+          edgeArchimate(rel.relationType),
         );
         // Mirror the new relation into the side-table so a later canvas
         // delete still reaches the confirm dialog. The endpoint cellIds,
@@ -2350,7 +2521,7 @@ export default function DiagramEditor() {
         setSyncing(false);
       }
     },
-    [refreshSyncPanel],
+    [refreshSyncPanel, edgeArchimate, labelsHiddenFor],
   );
 
   const handleSyncAll = useCallback(async () => {
@@ -2365,7 +2536,13 @@ export default function DiagramEditor() {
         const typeInfo = fsTypesRef.current.find((t) => t.key === p.type);
         try {
           const resp = await api.post<Card>("/cards", cardCreatePayload(p));
-          markCellSynced(frame, p.cellId, resp.id, typeInfo?.color || DEFAULT_LAYER_COLOR);
+          markCellSynced(
+            frame,
+            p.cellId,
+            resp.id,
+            typeInfo?.color || DEFAULT_LAYER_COLOR,
+            archimateFor(typeInfo, resp.subtype).archimate,
+          );
           const insertedCellId = p.cellId;
           const insertedCardId = resp.id;
           addChevronOverlay(frame, insertedCellId, (anchor) =>
@@ -2398,7 +2575,8 @@ export default function DiagramEditor() {
             r.edgeCellId,
             r.reversed,
             created.id,
-            hideRelationLabelsRef.current,
+            labelsHiddenFor(r.relationType),
+            edgeArchimate(r.relationType),
           );
           const endpoints = describeEdgeEndpoints(frame, r.edgeCellId);
           registerEdgeRelation(r.edgeCellId, {
@@ -2457,6 +2635,9 @@ export default function DiagramEditor() {
     }
   }, [
     refreshSyncPanel,
+    archimateFor,
+    edgeArchimate,
+    labelsHiddenFor,
     pendingRelRemovals,
     pendingParentChanges,
   ]);
@@ -2671,16 +2852,22 @@ export default function DiagramEditor() {
       const frame = iframeRef.current;
       const item = staleItems.find((s) => s.cellId === cellId);
       if (!frame || !item || item.kind !== "relationFlowChanged") return;
+      // The stale item names the edge, not its relation type: read the type
+      // off the edge so the restyle keeps an ArchiMate line an ArchiMate line.
+      const relationType = scanSyncedRelationEdges(frame).find(
+        (e) => e.edgeCellId === cellId,
+      )?.relationType;
       applyEdgeFlowDirection(
         frame,
         cellId,
         item.newFlow,
         item.incoming,
-        hideRelationLabelsRef.current,
+        labelsHiddenFor(relationType),
+        edgeArchimate(relationType),
       );
       setStaleItems((prev) => prev.filter((s) => s.cellId !== cellId));
     },
-    [staleItems],
+    [staleItems, edgeArchimate, labelsHiddenFor],
   );
 
   /** Resolve every stale item at once with its kind's default action. */
@@ -2739,13 +2926,8 @@ export default function DiagramEditor() {
                     handleChevron,
                   );
                   attachLifecycleListenersOnce(iframeRef.current);
-                  // Self-heal: the setting normally rides in the saved cell
-                  // styles, but re-asserting it here keeps the stored flag and
-                  // the canvas in step if they ever diverge. A no-op when they
-                  // already agree — the helper skips cells in the right state.
-                  if (hideRelationLabelsRef.current) {
-                    setRelationLabelsHidden(iframeRef.current, true);
-                  }
+                  // The verb self-heal runs once DrawIO is ready: see the
+                  // effect on `drawioReady` below.
                   setDrawioReady(true);
                 }
               }, 200);
@@ -2795,7 +2977,9 @@ export default function DiagramEditor() {
 
         case "librariesChanged":
           if (typeof msg.libraries === "string") {
-            const libs = msg.libraries;
+            // The library a diagram's notation added is display-only: never
+            // saved into the user's own preference.
+            const libs = stripNotationLib(msg.libraries, libsParam, drawioLibsRef.current);
             // Skip redundant writes when the watcher re-fires unchanged.
             if (libs !== lastPersistedLibsRef.current) {
               lastPersistedLibsRef.current = libs;
@@ -2874,6 +3058,7 @@ export default function DiagramEditor() {
   }, [
     diagram,
     postToDrawIO,
+    labelsHiddenFor,
     saveDiagram,
     navigate,
     handleUnlinkRequest,
@@ -2882,6 +3067,7 @@ export default function DiagramEditor() {
     handleContainerizeRequest,
     handleDetachRequest,
     refreshUser,
+    libsParam,
   ]);
 
   // Refresh sync panel counts whenever it opens
@@ -2960,7 +3146,9 @@ export default function DiagramEditor() {
         const node = enc.encode(win.__turboGraph.getModel());
         const xml = win.mxUtils.getXml(node);
         if (!xml) return;
-        const draft = { xml, savedAt: new Date().toISOString() };
+        // The notation is React state saved in `data`, not in the XML: it rides
+        // with the draft so a restored canvas is drawn and saved in it.
+        const draft = { xml, savedAt: new Date().toISOString(), notation: notationRef.current };
         localStorage.setItem(
           `turbo-ea-diagram-draft-${id}`,
           JSON.stringify(draft),
@@ -3291,6 +3479,12 @@ export default function DiagramEditor() {
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(
     null,
   );
+  /** Why the notation actions are unavailable, shown under each entry. */
+  const notationBlockedReason = metamodelReady
+    ? undefined
+    : metamodelLoading
+      ? t("editor.notation.needsMetamodel")
+      : t("editor.notation.metamodelFailed");
 
   /** Show / hide the relation verb on every relation edge. Display-only — the
    *  label value stays on the cell, so this is reversible and costs no data.
@@ -3300,7 +3494,11 @@ export default function DiagramEditor() {
     const frame = iframeRef.current;
     if (!frame) return;
     const next = !hideRelationLabelsRef.current;
-    const touched = setRelationLabelsHidden(frame, next);
+    // Per edge: on an ArchiMate diagram a line drawn as ArchiMate keeps its verb hidden.
+    const notationNow = notationRef.current;
+    const touched = setRelationLabelsHidden(frame, (_type, style) =>
+      verbHiddenAsDrawn(next, notationNow, style),
+    );
     setHideRelationLabels(next);
     setSnackMsg(
       next
@@ -3327,6 +3525,191 @@ export default function DiagramEditor() {
         : t("editor.toolbar.iconsNoneToApply"),
     );
   }, [t]);
+
+  /** Redraw the card cells and relation lines in `target` notation —
+   *  confirmed in the dialog first, one undo step on the canvas. The cards'
+   *  subtypes (a subtype may map to its own element) and the relations behind
+   *  the synced edges (which way each edge runs against its relation, the same
+   *  data and formula as the stale check) come from one `fetchInventoryState`
+   *  before the model update; when that fails nothing is changed, rather than
+   *  drawing a card as the wrong element or a line the wrong way round. */
+  const handleApplyNotation = useCallback(
+    async (target: DiagramNotation) => {
+      setNotationConfirm(null);
+      const frame = iframeRef.current;
+      if (!frame) return;
+      if (!metamodelReadyRef.current) {
+        setSnackMsg(t("editor.notation.metamodelMissing"));
+        return;
+      }
+      const snapshot = collectCanvasCards();
+      const syncedEdges = scanSyncedRelationEdges(frame);
+      const ids = Array.from(
+        new Set([
+          ...(snapshot?.ids ?? []),
+          ...syncedEdges.flatMap((e) => [e.sourceCardId, e.targetCardId]),
+        ]),
+      ).filter(Boolean);
+      const subtypeById = new Map<string, string | null | undefined>();
+      const incomingByEdge = new Map<string, boolean>();
+      const needCards = target === "archimate" && (snapshot?.ids.length ?? 0) > 0;
+      if ((needCards || syncedEdges.length > 0) && ids.length > 0) {
+        try {
+          const inventory = await fetchInventoryState(ids);
+          for (const c of inventory.cardById.values()) subtypeById.set(c.id, c.subtype);
+          for (const e of syncedEdges) {
+            const relation = inventory.relationById.get(e.relationId);
+            if (!relation) continue;
+            const runsAgainst = runsAgainstType(
+              relTypesRef.current.find((x) => x.key === relation.type),
+              relation.source?.type,
+              relation.target?.type,
+            );
+            incomingByEdge.set(e.edgeCellId, drawnEdgeIncoming(e, relation, runsAgainst));
+          }
+        } catch {
+          setSnackMsg(t("editor.notation.failed"));
+          return;
+        }
+      }
+      if (iframeRef.current !== frame) return;
+      if (!metamodelReadyRef.current) {
+        setSnackMsg(t("editor.notation.metamodelMissing"));
+        return;
+      }
+      const from = notationRef.current;
+      const reapplied = target === from;
+      // Unknown type: assume it may carry a flow, so a lone arrowhead stays ambiguous.
+      // A loaded type carries a flow when it declares the attribute. A type that
+      // is not loaded (hidden) is only read here for a stamped line going back
+      // to standard, and its stamp says it: a Flow line's markers may encode a
+      // flow (forward, reverse or both), any other relationship's do not.
+      const relationTypeHasFlow = (key: string | null, drawnAs?: RelationEdgeArchimate) => {
+        const rt = relTypesRef.current.find((x) => x.key === key);
+        if (!rt) return drawnAs?.relationship === "flow";
+        return (rt.attributes_schema ?? []).some((f) => f.key === "flowDirection");
+      };
+      // Lines left as drawn although the diagram changes notation under them:
+      // their type is not loaded, or which way they run cannot be read.
+      let linesLeft = 0;
+      const { converted, edges, leftUnloaded } = applyDiagramNotation(
+        frame,
+        target,
+        // A card type the loaded metamodel does not have (hidden by an admin)
+        // is not "unmapped": with no known colour or icon its cards are left
+        // exactly as drawn, in either direction, and the user is told.
+        ({ cardId, cardType }) =>
+          fsTypesRef.current.some((x) => x.key === cardType)
+            ? lookForType(cardType, subtypeById.get(cardId), target)
+            : null,
+        {
+          // The edge half: markers, dashes, the pending marker and the label
+          // visibility follow the notation; everything else on the edge stays.
+          edgeStyle: ({ cell, style }) => {
+            const value = cell.value;
+            const type = value.getAttribute("relationType");
+            // Toward ArchiMate a line of a relation type the metamodel did not
+            // load has no relationship to be drawn as: left as drawn, and the
+            // user is told. Toward standard its own stamp is all it needs.
+            if (target === "archimate" && !relTypesRef.current.some((x) => x.key === type)) {
+              if (!readEdgeArchimate(style)) linesLeft += 1;
+              return null;
+            }
+            const pending = value.getAttribute("pending") === "1";
+            const hides = hideRelationLabelsRef.current;
+            // How the line is drawn NOW is its own stamp, never the live
+            // mapping (an admin may have changed it since); how it is to be
+            // drawn is the mapping.
+            const drawnAs = readEdgeArchimate(style);
+            const archimate = edgeArchimate(type, target);
+            // A standard line staying standard (no relationship to draw it as)
+            // is the user's line: markers, dashes and all are left as they are,
+            // in every direction of the action; only the verb follows the rule.
+            if (!archimate && !drawnAs) return withRelationLabelHidden(style, hides);
+            const flow = readFlowDirection(value.getAttribute("flowDirection"));
+            // A pending edge says itself which way it runs (the picker stamps
+            // both), a synced one is read against its relation, and a
+            // `reversed` stamp is only ever written for an edge that runs
+            // against its relation.
+            const incoming = pending
+              ? value.getAttribute("reversed") === "1"
+              : (incomingByEdge.get(cell.id) ??
+                (value.getAttribute("reversed") === "1" ? true : undefined));
+            // Anything else — a Dependencies-report export, an expansion whose
+            // relation is gone — is read from the arrowheads it shows now, or
+            // left alone when they cannot say; then its verb follows how it is
+            // still drawn, on the diagram's new notation.
+            const direction =
+              incoming !== undefined
+                ? { incoming, flow }
+                : edgeDirectionFromMarkers(style, {
+                    drawnAs,
+                    next: archimate,
+                    flow,
+                    typeHasFlow: relationTypeHasFlow(type, drawnAs),
+                  });
+            if (!direction) {
+              // Counted when the drawing it wanted differs from the one it has.
+              if (!sameEdgeDrawing(archimate, drawnAs)) linesLeft += 1;
+              return withRelationLabelHidden(style, verbHiddenAsDrawn(hides, target, style));
+            }
+            return restyleRelationEdge(style, {
+              ...direction,
+              pending,
+              hideLabel: relationLabelHidden(hides, archimate !== undefined),
+              archimate,
+            });
+          },
+        },
+      );
+      notationRef.current = target;
+      setNotation(target);
+      // A child re-expanded later is drawn in the new notation, not restored in
+      // the style it had before; where the user put it is still remembered.
+      for (const [cellId, memory] of groupMemoryRef.current) {
+        groupMemoryRef.current.set(cellId, forgetChildStyles(memory));
+      }
+      // The notation rides in `data`, not the XML: tell DrawIO the diagram has
+      // unsaved changes even when no cell needed redrawing.
+      postToDrawIO({ action: "status", modified: true });
+      // One whole-sentence message per action, with or without the note on
+      // what was left as drawn: no translated fragments joined in code.
+      const left = (leftUnloaded ?? 0) + linesLeft;
+      const counts = { cards: converted, lines: edges, left };
+      const message =
+        target === "archimate"
+          ? reapplied
+            ? left > 0
+              ? t("editor.notation.updatedArchimateWithLeft", counts)
+              : t("editor.notation.updatedArchimate", counts)
+            : left > 0
+              ? t("editor.notation.appliedArchimateWithLeft", counts)
+              : t("editor.notation.appliedArchimate", counts)
+          : left > 0
+            ? t("editor.notation.appliedStandardWithLeft", counts)
+            : t("editor.notation.appliedStandard", counts);
+      setSnackMsg(message);
+      // Logos and view colours follow the new shapes (a stencil cell takes no logo).
+      applyViewRef.current();
+    },
+    [collectCanvasCards, lookForType, edgeArchimate, postToDrawIO, t],
+  );
+
+  /* Self-heal the relation verbs once DrawIO is ready: the setting normally
+     rides in the saved cell styles, but re-asserting it keeps the stored flag
+     and the canvas in step if they ever diverge (a no-op when they agree — the
+     helper skips cells in the right state). Decided per line from how it is
+     drawn (its ArchiMate stamp), so it needs no metamodel and cannot strip a
+     verb because the relation types have not arrived. */
+  useEffect(() => {
+    if (!drawioReady) return;
+    const frame = iframeRef.current;
+    if (!frame) return;
+    const hides = hideRelationLabelsRef.current;
+    const notationNow = notationRef.current;
+    if (!hides && notationNow !== "archimate") return;
+    setRelationLabelsHidden(frame, (_type, style) => verbHiddenAsDrawn(hides, notationNow, style));
+  }, [drawioReady]);
 
   // Re-apply the view when the diagram is first loaded or the user picks a new
   // perspective. Deliberately keyed on the diagram *id*, not the diagram object:
@@ -3386,6 +3769,10 @@ export default function DiagramEditor() {
     // CELLS_REMOVED for every old cell as it replaces the canvas, and
     // those aren't user-initiated deletes.
     restoreInProgressRef.current = true;
+    if (restoreBanner.notation) {
+      notationRef.current = restoreBanner.notation;
+      setNotation(restoreBanner.notation);
+    }
     postToDrawIO({ action: "load", xml: restoreBanner.xml, autosave: 0 });
     // 400 ms gives DrawIO enough time to complete the swap on slow
     // browsers while keeping the suppression tight enough that a real
@@ -3445,7 +3832,7 @@ export default function DiagramEditor() {
   if (!diagram)
     return <Typography color="error">{t("editor.notFound")}</Typography>;
 
-  const iframeSrc = `${DRAWIO_BASE_URL}?${buildDrawioUrlParams(libsParam)}`;
+  const iframeSrc = `${DRAWIO_BASE_URL}?${buildDrawioUrlParams(drawioLibs)}`;
 
   return (
     <Box
@@ -3506,12 +3893,61 @@ export default function DiagramEditor() {
           open={Boolean(moreMenuAnchor)}
           onClose={() => setMoreMenuAnchor(null)}
         >
-          <MenuItem onClick={handleApplyIcons}>
+          {/* Every direct child is a MenuItem, so MenuList's focus and arrow
+              keys reach them; a disabled item says why under its label (a
+              Tooltip would need a wrapper that takes the item's focus). */}
+          <MenuItem onClick={handleApplyIcons} disabled={notation === "archimate"}>
             <ListItemIcon>
               <MaterialSymbol icon="emoji_symbols" size={20} />
             </ListItemIcon>
-            <ListItemText>{t("editor.toolbar.applyIcons")}</ListItemText>
+            <ListItemText
+              primary={t("editor.toolbar.applyIcons")}
+              secondary={notation === "archimate" ? t("editor.notation.iconsDisabled") : undefined}
+              slotProps={{ secondary: { sx: MENU_HINT_SX } }}
+            />
           </MenuItem>
+          {/* Re-running the notation redraws mapped cards and lines to the
+              current mapping, after an admin changed it or a colour. */}
+          {notation === "archimate" && (
+            <MenuItem
+              disabled={!metamodelReady}
+              onClick={() => {
+                setMoreMenuAnchor(null);
+                setNotationConfirm("archimate");
+              }}
+            >
+              <ListItemIcon>
+                <MaterialSymbol icon="sync" size={20} />
+              </ListItemIcon>
+              <ListItemText
+                primary={t("editor.notation.updateArchimate")}
+                secondary={notationBlockedReason}
+                slotProps={{ secondary: { sx: MENU_HINT_SX } }}
+              />
+            </MenuItem>
+          )}
+          <MenuItem
+            disabled={!metamodelReady}
+            onClick={() => {
+              setMoreMenuAnchor(null);
+              setNotationConfirm(notation === "archimate" ? "standard" : "archimate");
+            }}
+          >
+            <ListItemIcon>
+              <MaterialSymbol icon="schema" size={20} />
+            </ListItemIcon>
+            <ListItemText
+              primary={
+                notation === "archimate"
+                  ? t("editor.notation.applyStandard")
+                  : t("editor.notation.applyArchimate")
+              }
+              secondary={notationBlockedReason}
+              slotProps={{ secondary: { sx: MENU_HINT_SX } }}
+            />
+          </MenuItem>
+          {/* In ArchiMate notation the control still governs the relations
+              without a mapping; a mapped relation never shows its verb. */}
           <MenuItem onClick={handleToggleRelationLabels}>
             <ListItemIcon>
               <MaterialSymbol
@@ -3519,11 +3955,17 @@ export default function DiagramEditor() {
                 size={20}
               />
             </ListItemIcon>
-            <ListItemText>
-              {hideRelationLabels
-                ? t("editor.toolbar.showRelationLabels")
-                : t("editor.toolbar.hideRelationLabels")}
-            </ListItemText>
+            <ListItemText
+              primary={
+                hideRelationLabels
+                  ? t("editor.toolbar.showRelationLabels")
+                  : t("editor.toolbar.hideRelationLabels")
+              }
+              secondary={
+                notation === "archimate" ? t("editor.notation.labelsMappedHidden") : undefined
+              }
+              slotProps={{ secondary: { sx: MENU_HINT_SX } }}
+            />
           </MenuItem>
         </Menu>
 
@@ -3825,6 +4267,45 @@ export default function DiagramEditor() {
             autoFocus
           >
             {t("editor.deleteRelation.yes")}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={notationConfirm !== null}
+        onClose={() => setNotationConfirm(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>
+          {notationConfirm === "archimate"
+            ? notation === "archimate"
+              ? t("editor.notation.confirmUpdateTitle")
+              : t("editor.notation.confirmArchimateTitle")
+            : t("editor.notation.confirmStandardTitle")}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {notationConfirm === "archimate"
+              ? notation === "archimate"
+                ? t("editor.notation.confirmUpdateBody")
+                : t("editor.notation.confirmArchimateBody")
+              : t("editor.notation.confirmStandardBody")}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setNotationConfirm(null)}>
+            {t("common:actions.cancel")}
+          </Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              if (notationConfirm) void handleApplyNotation(notationConfirm);
+            }}
+          >
+            {notationConfirm === "archimate" && notation === "archimate"
+              ? t("editor.notation.confirmUpdate")
+              : t("editor.notation.confirm")}
           </Button>
         </DialogActions>
       </Dialog>

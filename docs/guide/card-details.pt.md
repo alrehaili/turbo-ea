@@ -71,6 +71,19 @@ Os cards podem passar por um ciclo de aprovação:
 
 Quando um card aprovado é editado, seu status muda automaticamente para **Quebrado** para indicar que precisa de nova revisão. Arquivar o card pai tem o mesmo efeito sobre os cards filhos aprovados que são deslocados na hierarquia. Todas as pessoas com um papel de parte interessada no card são notificadas — exceto quem fez a alteração — e a mudança fica registada na aba **Histórico** do card. Uma ação que quebra vários cards, como uma edição em massa, envia a cada pessoa um único resumo em vez de uma notificação por card.
 
+#### O que pode bloquear a aprovação { #what-can-block-approval }
+
+Um card só pode ser aprovado quando está suficientemente completo para o seu tipo de card:
+
+- As **relações obrigatórias** e os **grupos de tags obrigatórios** têm de estar sempre presentes.
+- Quando o seu administrador as ativou para o tipo de card (ver [Requisitos de aprovação](../admin/metamodel.md#approval-requirements)), todos os **campos obrigatórios** têm de estar preenchidos e a **pontuação de qualidade dos dados** tem de atingir uma percentagem mínima.
+
+Quando falta algo, a ação **Aprovar** no menu do status de aprovação fica desativada e o menu lista o que falta: uma relação, um grupo de tags, um campo obrigatório, ou quanto a pontuação está abaixo do mínimo. Cada entrada leva-o ao sítio onde se preenche — o campo em modo de edição, a caixa de diálogo **Adicionar relação**, o editor de tags ou o detalhe da qualidade dos dados. Quando tudo estiver preenchido, **Aprovar** volta a estar disponível. **Rejeitar** e **Redefinir para rascunho** nunca são bloqueados.
+
+Quando o tipo de card tem uma pontuação mínima e o card está abaixo dela, o [detalhe da qualidade dos dados](#cabecalho-do-card) mostra uma linha adicional que indica o que a aprovação exige e quantos pontos ainda faltam (por exemplo *A aprovação exige 70% (faltam 12 pontos)*).
+
+Estes requisitos só são verificados no momento da aprovação. Um card aprovado continua aprovado se a sua pontuação descer mais tarde ou se o seu administrador tornar os requisitos mais exigentes. Editar um card aprovado continua a mudá-lo para **Quebrado**, como descrito acima, e ele tem então de cumprir os requisitos para voltar a ser aprovado.
+
 ## Aba de Detalhe (Principal)
 
 A aba de detalhe é organizada em **seções** que podem ser reordenadas e configuradas por um administrador por tipo de card (veja [Editor de Layout de Card](../admin/metamodel.md#card-layout-editor)).
@@ -182,6 +195,17 @@ A aba de **Recursos** consolida todos os materiais de apoio de um card:
 - **Anexos de Arquivos** — Carregue e gerencie arquivos (documentos, folhas de cálculo, apresentações, ficheiros OpenDocument e Office antigos, imagens, arquivos, mensagens do Outlook e e-mail, CSV, Markdown, JSON e XML — até 20 MB). Ao carregar, selecione uma **categoria de documento** entre: Arquitetura, Segurança, Conformidade, Operações, Notas de Reunião, Design ou Outro. A categoria aparece como um chip ao lado de cada arquivo. Use o ícone de substituição ao lado de um arquivo para carregar uma nova versão no seu lugar — a entrada passa a ser datada e atribuída como um novo envio, e a versão anterior permanece apenas na aba Histórico do card — e o ícone de lápis para renomeá-lo ou alterar a sua categoria; a extensão deve permanecer a mesma.
 - **Links de Documentos** — Referências de documentos baseadas em URL. Ao adicionar um link, selecione um **tipo de link** entre: Documentação, Segurança, Conformidade, Arquitetura, Operações, Suporte ou Outro. O tipo de link aparece como um chip ao lado de cada link, e o ícone muda de acordo com o tipo selecionado. Use o ícone de lápis ao lado de um link para alterar o seu nome, URL ou tipo de link; a URL deve começar por `http://`, `https://` ou `mailto:`, e cada alteração fica registada na aba Histórico do card.
 - **Diagramas** — Vincule [diagramas](diagrams.pt.md) existentes a este card. Os diagramas vinculados são exibidos como pré-visualizações em miniatura que você pode clicar para abrir no editor de diagramas. Use o botão **Vincular Diagrama** para pesquisar e anexar um diagrama existente, ou clique no ícone de desvincular para remover a associação.
+
+#### Pré-visualizar ficheiros {: #file-preview }
+
+Clique no nome de um ficheiro, ou no ícone de olho junto a ele, para o ver sem o transferir. A pré-visualização abre-se numa caixa de diálogo com um botão **Transferir**:
+
+- **Imagens** — PNG, JPEG, GIF, WebP e SVG.
+- **PDF** — todas as páginas numa só vista com deslocação, com ampliar, reduzir e **Ajustar à largura**. Os PDF protegidos por palavra-passe não podem ser pré-visualizados.
+- **Texto** — TXT, Markdown, JSON e XML, apresentados tal como estão escritos (o Markdown não é interpretado; o JSON é novamente indentado). De um ficheiro longo só é apresentado o primeiro megabyte.
+- **Folhas de cálculo** — CSV, XLSX, XLS e ODS como uma grelha só de leitura, um separador por folha, limitada às primeiras 1000 linhas e 100 colunas de cada folha.
+
+Qualquer outro formato — Word, PowerPoint, texto OpenDocument, arquivos comprimidos, mensagens de correio eletrónico — não tem ícone de olho, e clicar no seu nome transfere-o. Uma pré-visualização requer a mesma permissão que uma transferência, e o ficheiro nunca sai do Turbo EA: é desenhado no seu navegador.
 
 ### Seção EOL
 
