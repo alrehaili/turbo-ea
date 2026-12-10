@@ -48,6 +48,7 @@ from app.models.card_type import CardType
 from app.models.relation_type import RelationType
 from app.models.role import Role
 from app.models.stakeholder_role_definition import StakeholderRoleDefinition
+from app.services.archimate_nora import NORA_TYPE_ELEMENTS
 from app.services.nora_dga_fields import (
     NORA_DGA_SUBTYPES,
     NORA_DGA_TYPE_FIELDS,
@@ -8725,6 +8726,8 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
                 color=type_def.get("color", "#1976d2"),
                 category=type_def.get("category"),
                 has_hierarchy=type_def.get("has_hierarchy", False),
+                archimate_element=type_def.get("archimate_element")
+                or NORA_TYPE_ELEMENTS.get(type_def["key"]),
                 subtypes=deepcopy(type_def.get("subtypes", [])),
                 fields_schema=deepcopy(type_def.get("fields_schema", [])),
                 stakeholder_roles=deepcopy(type_def.get("stakeholder_roles", [])),

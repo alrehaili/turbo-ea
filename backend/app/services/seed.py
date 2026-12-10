@@ -6862,6 +6862,12 @@ from app.services.seed_nora_technology_attrs import apply_nora_attribute_backfil
 
 apply_nora_attribute_backfills(TYPES)
 
+# [FORK] The ArchiMate element of every fork type upstream's mapping does not
+# cover (services/archimate_nora.py; migration 1189 backfills existing installs).
+from app.services.archimate_nora import stamp_types as _stamp_nora_archimate  # noqa: E402
+
+_stamp_nora_archimate(TYPES)
+
 # Canonical default color per built-in card type, derived from TYPES so it can
 # never drift from the seed. Serialized as `default_color` on metamodel types to
 # power the admin "reset to default color" affordance (custom types have none).

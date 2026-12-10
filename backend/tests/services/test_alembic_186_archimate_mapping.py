@@ -90,11 +90,11 @@ def test_downgrade_drops_the_three_columns(monkeypatch):
 
 
 def test_inline_type_and_subtype_values_match_the_seed():
-    # [FORK] The fork's own built-in types (NORA) carry no ArchiMate mapping
-    # yet: they are compared on upstream's keys only, and stay unmapped.
+    # [FORK] The fork's own built-in types (NORA) are mapped by migration 1189
+    # (services/archimate_nora.py, tested in test_archimate_nora.py), so 186's
+    # values are compared on upstream's keys only.
     seeded = {t["key"]: t.get("archimate_element") for t in seed.TYPES}
     assert {k: v for k, v in seeded.items() if k in mig.TYPE_ELEMENTS} == mig.TYPE_ELEMENTS
-    assert all(v is None for k, v in seeded.items() if k not in mig.TYPE_ELEMENTS)
     seeded_subs = {
         t["key"]: {
             s["key"]: s["archimate_element"]
