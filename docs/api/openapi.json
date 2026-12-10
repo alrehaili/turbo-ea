@@ -1618,6 +1618,173 @@
         "title": "ApplyInstallIn",
         "type": "object"
       },
+      "ApprovalBlockers": {
+        "description": "What stops a card being approved (discussion #1494). All four keys are\nalways present; nothing blocks when every list is empty and\n``data_quality`` is null.",
+        "properties": {
+          "data_quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalScoreShortfall"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_relations": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMissingRelation"
+            },
+            "title": "Missing Relations",
+            "type": "array"
+          },
+          "missing_required_fields": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMissingField"
+            },
+            "title": "Missing Required Fields",
+            "type": "array"
+          },
+          "missing_tag_groups": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMissingTagGroup"
+            },
+            "title": "Missing Tag Groups",
+            "type": "array"
+          }
+        },
+        "title": "ApprovalBlockers",
+        "type": "object"
+      },
+      "ApprovalMissingField": {
+        "description": "A visible required field that is empty (the scorer's definition).",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ApprovalMissingField",
+        "type": "object"
+      },
+      "ApprovalMissingRelation": {
+        "description": "A mandatory relation side the card does not hold (metamodel keys only).",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "other_type_key": {
+            "title": "Other Type Key",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "source",
+              "target"
+            ],
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "side",
+          "other_type_key"
+        ],
+        "title": "ApprovalMissingRelation",
+        "type": "object"
+      },
+      "ApprovalMissingTagGroup": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ApprovalMissingTagGroup",
+        "type": "object"
+      },
+      "ApprovalReadiness": {
+        "description": "``GET /cards/{id}/approval-readiness``: whether the gate would let the\ncard be approved now. Says nothing about the caller's permission.",
+        "properties": {
+          "blockers": {
+            "$ref": "#/components/schemas/ApprovalBlockers"
+          },
+          "can_approve": {
+            "title": "Can Approve",
+            "type": "boolean"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "required": [
+          "can_approve",
+          "blockers"
+        ],
+        "title": "ApprovalReadiness",
+        "type": "object"
+      },
+      "ApprovalScoreShortfall": {
+        "description": "The card's displayed score is below its type's approval minimum.",
+        "properties": {
+          "minimum": {
+            "title": "Minimum",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "minimum"
+        ],
+        "title": "ApprovalScoreShortfall",
+        "type": "object"
+      },
       "ApproveRequest": {
         "properties": {
           "comment": {
@@ -2700,7 +2867,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2715,7 +2881,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2734,7 +2899,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2777,7 +2941,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2792,7 +2955,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2807,7 +2969,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2824,7 +2985,6 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
-                "format": "binary",
                 "type": "string"
               },
               {
@@ -2852,7 +3012,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2867,7 +3026,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2893,7 +3051,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2908,7 +3065,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2923,7 +3079,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2954,7 +3109,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -4185,6 +4339,62 @@
         "title": "CardBulkApprovalActionResponse",
         "type": "object"
       },
+      "CardBulkApprovalBlocked": {
+        "description": "Why a created card was stored as DRAFT instead of the status asked for:\n``approval_permission_missing`` (no approval permission on the type, the\nfour blocker keys empty) or an approval-gate code with its blockers.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "data_quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalScoreShortfall"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_relations": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMissingRelation"
+            },
+            "title": "Missing Relations",
+            "type": "array"
+          },
+          "missing_required_fields": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMissingField"
+            },
+            "title": "Missing Required Fields",
+            "type": "array"
+          },
+          "missing_tag_groups": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalMissingTagGroup"
+            },
+            "title": "Missing Tag Groups",
+            "type": "array"
+          },
+          "requested": {
+            "enum": [
+              "DRAFT",
+              "APPROVED",
+              "BROKEN",
+              "REJECTED"
+            ],
+            "title": "Requested",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested",
+          "code"
+        ],
+        "title": "CardBulkApprovalBlocked",
+        "type": "object"
+      },
       "CardBulkArchiveRequest": {
         "properties": {
           "card_ids": {
@@ -4290,6 +4500,12 @@
           "approval_status": {
             "anyOf": [
               {
+                "enum": [
+                  "DRAFT",
+                  "APPROVED",
+                  "BROKEN",
+                  "REJECTED"
+                ],
                 "type": "string"
               },
               {
@@ -4460,6 +4676,11 @@
       },
       "CardBulkCreateResponse": {
         "properties": {
+          "approval_downgraded": {
+            "default": 0,
+            "title": "Approval Downgraded",
+            "type": "integer"
+          },
           "created": {
             "title": "Created",
             "type": "integer"
@@ -4490,8 +4711,29 @@
         "type": "object"
       },
       "CardBulkCreateResult": {
-        "description": "Per-row outcome. `id` is set on success, `error` on failure.",
+        "description": "Per-row outcome. `id` is set on success, `error` on failure.\n\nOn a created row `approval_status` is the status the card was stored with\nand `approval_blocked` is set when that is not the one requested.",
         "properties": {
+          "approval_blocked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardBulkApprovalBlocked"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Status"
+          },
           "error": {
             "anyOf": [
               {
@@ -37172,6 +37414,50 @@
         ]
       }
     },
+    "/api/v1/cards/{card_id}/approval-readiness": {
+      "get": {
+        "description": "Whether the approval gate would let this card be approved now, and if\nnot, everything that blocks it (#1494) \u2014 the same verdict the approve\naction enforces, so the UI can say why before the click.\n\nGated like the data-quality breakdown: a card the caller may not read is\n404. It says nothing about whether the caller may approve; that stays the\ncard's ``can_approval_status`` permission. The payload names no other card.",
+        "operationId": "get_approval_readiness_api_v1_cards__card_id__approval_readiness_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalReadiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Approval Readiness",
+        "tags": [
+          "cards"
+        ]
+      }
+    },
     "/api/v1/cards/{card_id}/approval-status": {
       "post": {
         "operationId": "update_approval_status_api_v1_cards__card_id__approval_status_post",
@@ -40379,6 +40665,67 @@
         ]
       }
     },
+    "/api/v1/dashboards/calendar": {
+      "get": {
+        "description": "The calendar chart: how many distinct readable cards (of ``card_type``\nwhen given) had an event on each UTC day of the last ``days`` days \u2014\n``{dimension: \"date\", dimension_2: null, rows: [{key: \"YYYY-MM-DD\",\nvalue}], total, days}``, every day zero-filled, oldest first; ``total``\ncounts distinct cards over the whole window.",
+        "operationId": "dashboard_calendar_api_v1_dashboards_calendar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "card_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Card Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 92,
+              "maximum": 366,
+              "minimum": 7,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dashboard Calendar",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
     "/api/v1/dashboards/kpi": {
       "get": {
         "description": "One KPI value and, for an unrestricted reader, its trend; ``base`` for\na narrowed count, the fiscal year for a cost.",
@@ -40888,6 +41235,483 @@
           }
         },
         "summary": "Dashboard Leaderboard",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
+    "/api/v1/dashboards/places": {
+      "get": {
+        "description": "The map chart: the cards of ``card_type`` (``group_by=card``, counted)\nplaced by their ``location`` text field on the bundled gazetteer, one row\nper place \u2014 ``{places: [{key, name, country, lat, lng, precision, value,\ncount, cards: [{id, name}]}], unplaced: {count, samples}, no_location,\ntotal}``. ``value`` is the place's card count, or the sum of ``size``\nover its cards with no other placed card beneath them; ``beneath`` (a\nname or ``Root / Child`` path) keeps that card and its descendants. A\ncost ``size`` needs ``costs.view`` and adds ``fiscal_year`` /\n``fiscal_year_start``.",
+        "operationId": "dashboard_places_api_v1_dashboards_places_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Location",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Size"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beneath",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beneath"
+            }
+          },
+          {
+            "in": "query",
+            "name": "card_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Card Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by_2",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By 2"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "default": "count",
+              "maxLength": 10,
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric_field",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric Field"
+            }
+          },
+          {
+            "in": "query",
+            "name": "approval_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Approval Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lifecycle_phase",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lifecycle Phase"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subtype"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relation_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relation Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "flags",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Flags"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dashboard Places",
+        "tags": [
+          "dashboards"
+        ]
+      }
+    },
+    "/api/v1/dashboards/points": {
+      "get": {
+        "description": "The bubble chart: one point per card of ``card_type`` (``group_by=card``,\n``metric=sum``) with a number on the query's ``metric_field`` (``x``) and\non ``y``, an optional ``size`` measure and a colour key on ``group_by_2``.\n``{dimension_2, points: [{card, x, y, size, color}], labels, total}``,\nthe ``top`` largest kept (``folded`` \u2014 ``{top, cards}`` \u2014 when any was\ncut) and ``fiscal_year`` / ``fiscal_year_start`` when a measure is a cost,\nwhich needs ``costs.view``.",
+        "operationId": "dashboard_points_api_v1_dashboards_points_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "y",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Y",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Size"
+            }
+          },
+          {
+            "in": "query",
+            "name": "top",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Top",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "card_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Card Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by_2",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By 2"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "default": "count",
+              "maxLength": 10,
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric_field",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric Field"
+            }
+          },
+          {
+            "in": "query",
+            "name": "approval_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Approval Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lifecycle_phase",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lifecycle Phase"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subtype",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subtype"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relation_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relation Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "flags",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Flags"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dashboard Points",
         "tags": [
           "dashboards"
         ]
@@ -62964,6 +63788,47 @@
         "summary": "Resolve Soaw Thread",
         "tags": [
           "document-collaboration"
+        ]
+      }
+    },
+    "/api/v1/soaw/{soaw_id}/duplicate": {
+      "post": {
+        "description": "Duplicate a SoAW, whatever its status, as a new independent draft:\nrevision 1 with no parent, the same initiative, sections and document\ninformation, no version history, signatories or review outcome.",
+        "operationId": "duplicate_soaw_api_v1_soaw__soaw_id__duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "soaw_id",
+            "required": true,
+            "schema": {
+              "title": "Soaw Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Duplicate Soaw",
+        "tags": [
+          "soaw"
         ]
       }
     },

@@ -46,9 +46,12 @@ import RestoreDialog from "@/features/cards/RestoreDialog";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { usePageSubject } from "@/hooks/usePageTitle";
 import { useCardSubtypeLabel } from "@/hooks/useCardSubtypeLabel";
-import { useTypeLabel, useSubtypeLabel, useRelationLabel } from "@/hooks/useResolveLabel";
+import { useTypeLabel, useSubtypeLabel } from "@/hooks/useResolveLabel";
 import { useAiStatus, aiSuggestEnabledFor } from "@/hooks/useAiStatus";
 import { useArchiveRetentionDays } from "@/hooks/useArchiveRetentionDays";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { parseApprovalBlock } from "@/lib/approvalBlock";
+import { useApprovalReasons } from "@/features/cards/approvalReasons";
 import { api, ApiError } from "@/api/client";
 import { CardIdPill, DataQualityPill, SuccessorFieldSection } from "@/features/cards/sections";
 import type { DataQualityJumpTarget } from "@/features/cards/dataQualityJump";
@@ -76,6 +79,8 @@ import OriginChip from "@/components/OriginChip";
 import CardDetailContent from "@/features/cards/CardDetailContent";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import type {
+  ApprovalBlockers,
+  ApprovalReadiness,
   Card,
   CardEffectivePermissions,
   AiSuggestResponse,
@@ -118,11 +123,10 @@ export default function CardDetail() {
   const [searchParams, setSearchParams] = useSearchParams();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const { getType, relationTypes } = useMetamodel();
+  const { getType } = useMetamodel();
   const { archiveRetentionDays } = useArchiveRetentionDays();
   const typeLabel = useTypeLabel();
   const stLabel = useSubtypeLabel();
-  const relLabel = useRelationLabel();
   const resolveSubtypeLabel = useCardSubtypeLabel();
   const [card, setCard] = useState<Card | null>(null);
   // The card content's live-update handle: every write of the card this page
@@ -229,10 +233,28 @@ export default function CardDetail() {
   // Any other failed approve / reject / reset — the badge fires the action and
   // forgets it, so a failure nobody catches here would be shown to no one.
   const [approvalError, setApprovalError] = useState("");
-  const [approvalBlock, setApprovalBlock] = useState<{
-    missing_relations: { key: string; label: string; side: "source" | "target"; other_type_key: string }[];
-    missing_tag_groups: { id: string; name: string }[];
-  } | null>(null);
+  const [approvalBlock, setApprovalBlock] = useState<ApprovalBlockers | null>(null);
+  // What blocks approval before the click (#1494): asked afresh every time
+  // the approval menu opens, and tied to the card it was asked on, because
+  // this page stays mounted when the route moves to another card. Never on an
+  // approved card: it stays approved, and the requirements apply only at the
+  // moment of approving, so listing what it lacks would read as a doubt.
+  const [readinessAsk, setReadinessAsk] = useState<{ cardId: string; nonce: number } | null>(
+    null,
+  );
+  const readinessArmed =
+    !!card &&
+    card.approval_status !== "APPROVED" &&
+    readinessAsk?.cardId === card.id &&
+    perms.can_approval_status;
+  const readinessQuery = useApiQuery<ApprovalReadiness>(
+    readinessArmed ? `/cards/${card.id}/approval-readiness` : null,
+    { refetchKey: readinessAsk?.nonce, keepPreviousData: false },
+  );
+  // Only an answer for this card counts; while it loads, or if it failed,
+  // Approve stays enabled and the server decides.
+  const readiness = readinessArmed ? readinessQuery.data : undefined;
+  const approvalReasons = useApprovalReasons(card?.type);
 
   // Gamified data quality (admin toggle): the gain (or loss) each save plays,
   // flying between the section it came from and the score, and the sticky
@@ -488,22 +510,13 @@ export default function CardDetail() {
       setRejectDialogOpen(false);
       setRejectComment("");
       setApprovalError("");
+      // The answer was for the status before; the next open asks again.
+      setReadinessAsk(null);
     } catch (err) {
-      if (
-        err instanceof ApiError &&
-        err.status === 400 &&
-        typeof err.detail === "object" &&
-        err.detail !== null &&
-        (err.detail as { code?: string }).code === "approval_blocked_mandatory_missing"
-      ) {
-        const detail = err.detail as {
-          missing_relations: { key: string; label: string; side: "source" | "target"; other_type_key: string }[];
-          missing_tag_groups: { id: string; name: string }[];
-        };
-        setApprovalBlock({
-          missing_relations: detail.missing_relations,
-          missing_tag_groups: detail.missing_tag_groups,
-        });
+      const blockers =
+        err instanceof ApiError && err.status === 400 ? parseApprovalBlock(err.detail) : null;
+      if (blockers) {
+        setApprovalBlock(blockers);
         setApprovalError("");
         return;
       }
@@ -676,6 +689,18 @@ export default function CardDetail() {
   // the breakdown panel and drawer.
   const jumpTo = (target: DataQualityJumpTarget) =>
     setFocusTarget({ cardId: card.id, target, nonce: ++jumpNonce.current });
+
+  // Approve is disabled, with its reasons in the menu, only on a definite
+  // "no" from the server for this card.
+  const blockedReasons =
+    readiness && !readiness.can_approve
+      ? approvalReasons(readiness.blockers).map((r) => ({
+          key: r.key,
+          label: r.label,
+          onClick: () => (r.jump ? jumpTo(r.jump) : openBreakdown()),
+        }))
+      : undefined;
+  const shownBlock = approvalBlock ? approvalReasons(approvalBlock) : [];
 
   return (
     // The frame keeps the docked breakdown panel's width free, so the page
@@ -1009,6 +1034,13 @@ export default function CardDetail() {
                 canChange={perms.can_approval_status}
                 onAction={handleApprovalAction}
                 governanceEnabled={governanceMode}
+                onMenuOpen={() =>
+                  // Stryker disable next-line ArithmeticOperator: the nonce only has to differ from the last one, so counting down re-runs the readiness query identically
+                  setReadinessAsk((prev) => ({ cardId: card.id, nonce: (prev?.nonce ?? 0) + 1 }))
+                }
+                approveDisabled={!!blockedReasons}
+                blockedReasons={blockedReasons}
+                onMoreReasons={() => readiness && setApprovalBlock(readiness.blockers)}
               />
             </Box>
             <Tooltip title={t("detail.actions.moreActions")}>
@@ -1310,8 +1342,8 @@ export default function CardDetail() {
                 </Alert>
               )}
 
-              {/* Approval blocked: missing mandatory items */}
-              {approvalBlock && (approvalBlock.missing_relations.length > 0 || approvalBlock.missing_tag_groups.length > 0) && (
+              {/* Approval blocked: what the server says stands in the way */}
+              {shownBlock.length > 0 && (
                 <Alert
                   severity="warning"
                   sx={{ mb: 2 }}
@@ -1321,24 +1353,8 @@ export default function CardDetail() {
                     {t("approval.blockedTitle")}
                   </Typography>
                   <Box component="ul" sx={{ m: 0, pl: 2 }}>
-                    {approvalBlock.missing_relations.map((r) => (
-                      <li key={`rel-${r.key}-${r.side}`}>
-                        {t("approval.missingRelation", {
-                          // The backend's verb is the untranslated label; the
-                          // metamodel's type says it in the user's language.
-                          label:
-                            relLabel(
-                              relationTypes.find((rt) => rt.key === r.key),
-                              r.side === "target",
-                            ) || r.label,
-                          otherType: typeLabel(getType(r.other_type_key)) || r.other_type_key,
-                        })}
-                      </li>
-                    ))}
-                    {approvalBlock.missing_tag_groups.map((g) => (
-                      <li key={`tag-${g.id}`}>
-                        {t("approval.missingTagGroup", { name: g.name })}
-                      </li>
+                    {shownBlock.map((r) => (
+                      <li key={r.key}>{r.label}</li>
                     ))}
                   </Box>
                 </Alert>

@@ -409,6 +409,62 @@ export const LAYER_COLORS = {
   Security: "#c62828",
 } as const;
 
+// ── ArchiMate® 4 layers (`lib/archimate.ts`) ─────────────────────────────
+// Keyed by the layer id of `ArchimateLayer` (the `archiDomain` value the
+// DrawIO ArchiMate 4 stencils take).
+
+/**
+ * The ArchiMate 4 library's own fill per layer, copied from DrawIO v32.7.10
+ * `js/diagramly/sidebar/Sidebar-ArchiMate4.js` (the `fillColor=` of each
+ * palette's `am` prefix), so that a card drawn in ArchiMate notation matches a
+ * shape dragged from DrawIO's ArchiMate 4 library onto the same diagram. Pale
+ * by design and used only inside diagrams drawn in ArchiMate notation: too
+ * light for icons and text drawn on a white page, which is why a card type's
+ * own colour is the separate `ARCHIMATE_LAYER_ACCENT`.
+ */
+export const ARCHIMATE_LAYER_FILL = {
+  common: "#E5DFD3",
+  motivation: "#D1BADC",
+  strategy: "#EFBD5D",
+  business: "#EDD779",
+  application: "#B0D0D9",
+  technology: "#BCD9AE",
+  implementation: "#F1BBB7",
+} as const;
+
+/**
+ * A readable mid-tone of the same hue as the layer's fill: what "Apply
+ * ArchiMate colours" writes to `card_types.color`. Each has relative luminance
+ * ≤ 0.6 and clears the colour picker's low-contrast warning on both white and
+ * the dark theme's `#121212` (pinned by `archimateTokens.test.ts`).
+ */
+export const ARCHIMATE_LAYER_ACCENT = {
+  common: "#857660",
+  motivation: "#8f5aa8",
+  strategy: "#c27c12",
+  business: "#a99a1b",
+  application: "#2f8aa6",
+  technology: "#4f9132",
+  implementation: "#c4463e",
+} as const;
+
+/**
+ * The stroke of a card cell drawn in ArchiMate notation. Neutral and dark on
+ * purpose: the ArchiMate 4 stencil draws its corner icon in the stroke colour,
+ * so it must read on every layer fill. DrawIO's own default for the library.
+ */
+export const ARCHIMATE_STENCIL_STROKE = "#000000";
+
+/**
+ * The two backgrounds a card-type colour must stay visible on: white paper and
+ * the dark theme's page. The colour picker warns below 1.6:1 against either;
+ * the ArchiMate palette preset keeps every colour it writes above that.
+ */
+export const TYPE_COLOR_CONTRAST_BACKGROUNDS = {
+  light: "#ffffff",
+  dark: "#121212",
+} as const;
+
 /**
  * The colour of a layer that has none of its own: a custom category created
  * without one (the backend's default too, `card_type_categories.DEFAULT_COLOR`)
@@ -514,6 +570,15 @@ export const CHART_LABEL_ON_DARK_MUTED = "rgba(255,255,255,0.8)";
 export const CHART_SEQUENTIAL = {
   light: ["#e3f2fd", brand.primary],
   dark: ["#1e3a5f", brand.primaryLight],
+} as const;
+
+/** A map chart's ground, per mode: the land fill and the country borders,
+ *  both recessive so the dots carry the reading. Light: a pale grey land
+ *  (`#eef1f4`) with white-ish borders (`#cfd6dd`) on white paper. Dark: a
+ *  slate land (`#2b3440`) with darker borders (`#46515e`) on the dark paper. */
+export const CHART_MAP = {
+  light: { land: "#eef1f4", border: "#cfd6dd" },
+  dark: { land: "#2b3440", border: "#46515e" },
 } as const;
 
 /** A discrete ten-step heat scale (low → high count) per mode, for a grid of

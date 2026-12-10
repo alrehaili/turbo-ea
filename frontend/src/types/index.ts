@@ -1035,6 +1035,12 @@ export interface SubtypeDef {
    * side neither blocks approval nor counts against data quality.
    */
   optional_relations?: string[];
+  /**
+   * The ArchiMate element this subtype is drawn as (an id of
+   * `ARCHIMATE_ELEMENTS`, `lib/archimate.ts`). Absent or null = the card
+   * type's `archimate_element`.
+   */
+  archimate_element?: string | null;
   // Stamped `<extension key>` on a subtype an extension manifest contributed.
   ext?: string;
   // Transient, set by `GET /metamodel/types` (never stored): an active
@@ -1122,6 +1128,42 @@ export interface CardType {
   /** Seed default color for built-in types (null for custom types) — powers
    * the admin "reset to default color" affordance (discussion #740). */
   default_color?: string | null;
+  /** The ArchiMate element cards of this type are drawn as (an id of
+   *  `ARCHIMATE_ELEMENTS`, `lib/archimate.ts`); null = unmapped. A subtype may
+   *  override it. Absent on a backend older than the ArchiMate mapping. */
+  archimate_element?: string | null;
+  /** Approval requirement (#1494): approving a card of this type needs every
+   *  required field filled. Absent on a backend older than the setting. */
+  approval_requires_fields?: boolean;
+  /** Approval requirement (#1494): the data quality score, as displayed
+   *  (rounded), a card must reach to be approved; null = no minimum. */
+  approval_min_data_quality?: number | null;
+}
+
+/** What stands between a card and its approval (#1494): the backend's one
+ *  definition, carried by `GET /cards/{id}/approval-readiness` and by the
+ *  approve endpoint's 400. Every key is always present. */
+export interface ApprovalBlockers {
+  missing_relations: {
+    key: string;
+    label: string;
+    side: "source" | "target";
+    other_type_key: string;
+  }[];
+  missing_tag_groups: { id: string; name: string }[];
+  missing_required_fields: { key: string; label: string; section: string | null }[];
+  /** Only when the displayed score is below the type's minimum. */
+  data_quality: { score: number; minimum: number } | null;
+}
+
+/** The two refusal codes of an approval (#1494). */
+export type ApprovalBlockCode = "approval_blocked_mandatory_missing" | "approval_blocked_policy";
+
+/** `GET /cards/{id}/approval-readiness`. */
+export interface ApprovalReadiness {
+  can_approve: boolean;
+  code: ApprovalBlockCode | null;
+  blockers: ApprovalBlockers;
 }
 
 /** One row of the card-type permission matrix (`GET /metamodel/types/{key}/permissions`).
@@ -1183,7 +1225,20 @@ export interface RelationType {
    * (source_to_target / target_to_source / both / none); null = not assessed.
    */
   impact_propagation?: string | null;
+  /** The ArchiMate relationship relations of this type are drawn as (an id of
+   *  `ARCHIMATE_RELATIONSHIPS`, `lib/archimate.ts`); null = unmapped. */
+  archimate_relationship?: string | null;
+  /** True when the ArchiMate source is this relation's TARGET (the
+   *  relationship runs target → source). Not the diagram edge's `reversed`. */
+  archimate_inverse?: boolean;
 }
+
+/**
+ * How a diagram draws cards and relation lines: the house style, or ArchiMate
+ * shapes and relationship lines. Stored per diagram (`data.notation`, read as
+ * `"standard"` when absent).
+ */
+export type DiagramNotation = "standard" | "archimate";
 
 export interface TagRef {
   id: string;
@@ -1962,7 +2017,13 @@ export type DashboardChartKind =
   | "heatmap"
   | "treemap"
   | "sankey"
-  | "stacked_column";
+  | "stacked_column"
+  | "radar"
+  | "stacked_bar"
+  | "area"
+  | "bubble"
+  | "calendar"
+  | "map";
 
 export interface DashboardKeyRow {
   key: string;
@@ -1981,7 +2042,40 @@ export interface DashboardCellRow {
   value: number;
 }
 
-export type DashboardQueryRow = DashboardKeyRow | DashboardFlowRow | DashboardCellRow;
+/** One card of a bubble chart (`GET /dashboards/points`): its X and Y
+ *  measures, its size measure (null without one) and its colour key (null
+ *  without a colour dimension). `card` is an id, named through `labels`. */
+export interface DashboardPointRow {
+  card: string;
+  x: number;
+  y: number;
+  size: number | null;
+  color: string | null;
+}
+
+/** One dot of a map chart (`GET /dashboards/places`): a place — a city, or a
+ *  country's label point (`precision`) — and the cards whose location text
+ *  lands there. `value` is the card count, or the summed size measure of
+ *  the cards with nothing placed beneath them; `cards` names at most ten of
+ *  the `count` cards. */
+export interface DashboardPlaceRow {
+  place: string;
+  name: string;
+  country: string;
+  lat: number;
+  lng: number;
+  precision: "city" | "country";
+  value: number;
+  count: number;
+  cards: { id: string; name: string }[];
+}
+
+export type DashboardQueryRow =
+  | DashboardKeyRow
+  | DashboardFlowRow
+  | DashboardCellRow
+  | DashboardPointRow
+  | DashboardPlaceRow;
 
 export interface DashboardQueryResult {
   dimension: DashboardDimension | null;
@@ -1998,6 +2092,34 @@ export interface DashboardQueryResult {
    *  `cards` is how many more were folded into Other (a count or sum), or
    *  dropped (an average or share, where a merged Other would be wrong). */
   folded?: { top: number; cards: number };
+}
+
+/** `GET /dashboards/points`: one point per card the caller may read. */
+export interface DashboardPointsResult {
+  /** The colour dimension (`group_by_2`), or null. */
+  dimension_2: DashboardDimension | null;
+  points: DashboardPointRow[];
+  /** Card names by id, resolved through the caller's read scope. */
+  labels: Record<string, string>;
+  /** Cards with both measures, before `top` kept the largest. */
+  total: number;
+  /** Present when only the `top` largest cards were kept: `cards` were left out. */
+  folded?: { top: number; cards: number };
+  fiscal_year?: number;
+  fiscal_year_start?: number;
+}
+
+/** `GET /dashboards/places`: the readable cards of a map chart, one row per place. */
+export interface DashboardPlacesResult {
+  places: (Omit<DashboardPlaceRow, "place"> & { key: string })[];
+  /** Cards whose location text names no known place: how many, and up to ten distinct texts. */
+  unplaced: { count: number; samples: string[] };
+  /** Cards with no location text at all. */
+  no_location: number;
+  /** Every card the query kept, placed or not. */
+  total: number;
+  fiscal_year?: number;
+  fiscal_year_start?: number;
 }
 
 export interface DashboardKpiTrend {

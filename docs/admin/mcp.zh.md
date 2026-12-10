@@ -196,20 +196,20 @@ pip install ./mcp-server
 
 ## 可用功能
 
-MCP 服务器提供 **85 个工具**，分为两组：**48 个读取工具** 用于查询 EA 数据，**37 个写入工具**（28 个增量型、9 个破坏型）用于创建和维护卡片、关系、图表、风险、ADR、已保存的清单视图、项目计划等——包括将 AI 工具上下文中的工件（电子表格、BPMN XML、DrawIO XML、文档、图像）转换为结构化的 EA 数据。每个工具都带有 MCP `ToolAnnotations`（只读 / 破坏性 / 幂等提示），以便连接器在其界面中呈现破坏性程度。每个工具还会拒绝其未声明的参数：调用失败，错误信息会指出未知参数并列出有效参数，且不执行任何操作。（在 2.203.0 之前，此类参数会被静默忽略，因此调用可能报告成功，而所请求的部分内容却丢失了。） 此外还有用于标签的工具，以及用于运行已安装扩展所提供操作的工具（参见[扩展操作](#extension-operations)）。
+MCP 服务器提供 **89 个工具**，分为两组：**52 个读取工具** 用于查询 EA 数据（包括已上传的文件），**37 个写入工具**（28 个增量型、9 个破坏型）用于创建和维护卡片、关系、图表、风险、ADR、已保存的清单视图、项目计划等——包括将 AI 工具上下文中的工件（电子表格、BPMN XML、DrawIO XML、文档、图像）转换为结构化的 EA 数据。每个工具都带有 MCP `ToolAnnotations`（只读 / 破坏性 / 幂等提示），以便连接器在其界面中呈现破坏性程度。每个工具还会拒绝其未声明的参数：调用失败，错误信息会指出未知参数并列出有效参数，且不执行任何操作。（在 2.203.0 之前，此类参数会被静默忽略，因此调用可能报告成功，而所请求的部分内容却丢失了。） 此外还有用于标签的工具，以及用于运行已安装扩展所提供操作的工具（参见[扩展操作](#extension-operations)）。
 
 ### 写入操作的演练安全机制
 
 每个写入工具默认使用 **`dry_run=true`**，在 AI 工具以 `dry_run=false` 再次调用之前不会持久化任何内容——而它只应在用户查看预览并确认之后才这样做。这可以防止过于热心的代理在解读错误的电子表格基础上悄悄创建数百张卡片。唯一的例外是 `submit_translations`，它在第一次调用时就保存：它只写入自定义语言的文本，每个字符串都会单独检查，被拒绝的字符串绝不会保存，而一种语言有成千上万个字符串，因此为每一批都做预览只会使工作量翻倍，却没有任何人可以审阅的内容。预览分为两种：
 
 - **由后端验证。** 当底层端点支持演练时，后端会运行每一个校验器和解析器——权限、卡片 id、用户可读取的内容——构建完整结果，然后**回滚事务**。这涵盖卡片（`create_cards_bulk`、`update_cards_bulk`）、关系（`upsert_relations_bulk`）和图表（`create_diagram`、`update_diagram`）。图表预览会返回后端接受的卡片链接；对于更新，则返回确切的变更：重命名的字段、新增和移除的卡片链接，以及画布是否发生变化。 标签（`set_card_tags`、`create_tag_groups`）同样以此方式验证，声明了自身试运行的扩展操作也是如此（`call_extension_write`，由扩展验证调用且不存储任何内容）。
-- **由 MCP 服务器构建。** 当端点没有演练功能时，工具会校验并转换其输入，并展示提交将发送的确切负载，而不会调用写入端点：`import_bpmn`（查找提交时将保存到的草稿；其流程节点数量只是估算，因此预览会显示 `verified: false`）、`submit_process_flow` 和 `approve_process_flow`（读取该版本并报告状态变化，或说明为何无法进行）、`link_process_flow_elements`（读取版本及其步骤，并报告每个链接的当前值和新值，或其不认识的步骤以及其拒绝的泳池或泳道链接）、`create_adr`、`update_adr`、`sign_adr`、`revise_adr`（读取该决策并报告将创建的修订号，或后端会拒绝的原因）、`create_soaw`、`add_card_comment`、`add_document_comment`（读取讨论并报告您是否可以评论，以及您回复的主题是否属于该文档）、`transition_card_lifecycle`、`save_inventory_view`（运行查询并报告匹配的卡片数量及若干示例名称）、`assign_stakeholders`、`create_risks`、`update_risks`、PPM 工具 `save_ppm_work_packages`、`save_ppm_tasks`、`save_ppm_status_reports`、`save_ppm_risks`、`add_ppm_task_comment`、`set_ppm_dependencies`（会读取该计划的当前行，并逐项报告将创建、更新——附每个变更字段的旧值和新值——还是保持不变，或哪些 id 不属于该计划）、`archive_cards`（会显示每张卡片的归档影响），以及 `set_card_logos` / `clear_card_logos`（会查询每张卡片的类型和当前徽标，并获取每个 `image_url`）。 对于没有自身试运行的扩展操作，`call_extension_write` 也采用这种方式：它不向扩展发送任何内容，而是显示提交时将发出的请求。
+- **由 MCP 服务器构建。** 当端点没有演练功能时，工具会校验并转换其输入，并展示提交将发送的确切负载，而不会调用写入端点：`import_bpmn`（查找提交时将保存到的草稿；其流程节点数量只是估算，因此预览会显示 `verified: false`）、`submit_process_flow` 和 `approve_process_flow`（读取该版本并报告状态变化，或说明为何无法进行）、`link_process_flow_elements`（读取版本及其步骤，并报告每个链接的当前值和新值，或其不认识的步骤以及其拒绝的泳池或泳道链接）、`create_adr`、`update_adr`、`sign_adr`、`revise_adr`（读取该决策并报告将创建的修订号，或后端会拒绝的原因）、`create_soaw`、`add_card_comment`、`add_document_comment`（读取讨论并报告您是否可以评论，以及您回复的主题是否属于该文档）、`transition_card_lifecycle`（审批时会询问 Turbo EA 该卡片能否被批准，并报告缺少的内容）、`save_inventory_view`（运行查询并报告匹配的卡片数量及若干示例名称）、`assign_stakeholders`、`create_risks`、`update_risks`、PPM 工具 `save_ppm_work_packages`、`save_ppm_tasks`、`save_ppm_status_reports`、`save_ppm_risks`、`add_ppm_task_comment`、`set_ppm_dependencies`（会读取该计划的当前行，并逐项报告将创建、更新——附每个变更字段的旧值和新值——还是保持不变，或哪些 id 不属于该计划）、`archive_cards`（会显示每张卡片的归档影响），以及 `set_card_logos` / `clear_card_logos`（会查询每张卡片的类型和当前徽标，并获取每个 `image_url`）。 对于没有自身试运行的扩展操作，`call_extension_write` 也采用这种方式：它不向扩展发送任何内容，而是显示提交时将发出的请求。
 
 无论哪种方式，预览都会作为演练批次记录在审计日志中，因此管理员既能看到代理提议了什么，也能看到它提交了什么。
 
 ### 读取工具
 
-服务器以十三个集群提供 48 个读取工具。
+服务器以十三个集群提供 52 个读取工具。
 
 **卡片与元模型**
 
@@ -259,6 +259,8 @@ MCP 服务器提供 **85 个工具**，分为两组：**48 个读取工具** 用
 | `get_adr` | 单个 ADR 修订版，含章节、关联卡片、签署记录、效力状态、指向其他决策的类型化关联、决策者和参与者、日期、修订版以及文件名 |
 | `list_soaws` | 某项举措的架构工作说明书（当前修订版；`include_earlier` 会加入早期修订版，`include_closed=false` 会排除已拒绝和已撤回的） |
 | `get_document_discussion` | 决策或 SoAW 的讨论：各个主题及其回复、章节、作者和解决状态，包括拒绝原因、修改请求和签署备注。每条评论同时以 HTML 和纯文本提供，提及写作 `@Name`，您无权查看的卡片则写作 `[restricted]`；`include_earlier_revisions` 会加入早期修订版的主题 |
+| `read_adr_file` | 附加到某项决策的文件内容：其文本（每次读取一个窗口），或图片本身（参见[读取已上传的文件](#reading-uploaded-files)） |
+| `get_document_image` | 放置在决策或 SoAW 正文中的图片，以图像形式返回 |
 | `get_document_history` | 决策或 SoAW 的时间线（创建、保存、提交审核、签署、请求修改、拒绝、撤回、重新打开、恢复……），逐页返回。打开、比较和恢复已保存的版本仍需在 Web 界面中进行 |
 
 **报告**
@@ -277,6 +279,8 @@ MCP 服务器提供 **85 个工具**，分为两组：**48 个读取工具** 用
 | `get_card_stakeholders` | 卡片上分配的用户与角色 |
 | `get_card_comments` | 卡片的评论线程 |
 | `get_card_documents` | 附加到卡片的文档链接（URL，非文件） |
+| `get_card_files` | 上传到卡片的文件：名称、类型、大小、类别以及每个文件的上传者 |
+| `read_card_file` | 上传到卡片的文件内容：其文本（每次读取一个窗口），或图片本身（参见[读取已上传的文件](#reading-uploaded-files)） |
 | `get_card_logo` | A card's logo: mime, size and a sha256 of the stored bytes, so a write can be verified without transferring the image (pass `include_image` when you do want it) |
 | `list_available_icons` | Search the built-in brand-icon pack for a slug to pass to `set_card_logos` |
 
@@ -326,6 +330,38 @@ MCP 服务器提供 **85 个工具**，分为两组：**48 个读取工具** 用
 
 所有工具都尊重已登录用户的 RBAC——查看者对其无权访问的范围只会得到空列表（或 403）；MCP 层无需任何按工具的配置。
 
+### 读取已上传的文件 { #reading-uploaded-files }
+
+AI 工具可以读取用户上传到 Turbo EA 的文件：卡片**资源**选项卡中的文件（`get_card_files`、`read_card_file`）、附加到架构决策的文件（`get_adr` 列出它们，`read_adr_file` 读取其中一个），以及放置在决策或 Statement of Architecture Work 正文中的图片（`get_document_image`）。
+
+用户通过 MCP 读取到的内容，与其在 Web 界面中可以下载的内容完全一致。MCP 服务器使用用户自己的登录身份，通过普通下载路由获取每个文件，因此卡片文件由 `documents.view` 和卡片的可见性决定，决策文件由 `adr.view` 决定，图片由 `adr.view` / `soaw.view` 决定。用户无权查看的卡片上的文件会被报告为未找到。
+
+| 文件类型 | AI 工具收到的内容 |
+|----------|-------------------|
+| PDF | 文本，按页返回。扫描版 PDF 没有可返回的文本：不提供 OCR。 |
+| Word `.docx`、PowerPoint `.pptx` | 文本。幻灯片按演示顺序给出，并附演讲者备注。 |
+| Excel `.xlsx` | 每行一行文本，单元格以制表符分隔。公式以其最后一次计算的值给出。 |
+| OpenDocument `.odt` `.ods` `.odp` `.odg` | 文本。 |
+| `.txt` `.csv` `.md` `.json` `.xml` `.eml` `.svg` | 原样返回内容。 |
+| PNG、JPEG、GIF、WebP | 图片本身，前提是不超过 `MCP_MAX_FILE_IMAGE_BYTES`。图片绝不会被缩放。 |
+| 旧版 `.doc` `.xls` `.ppt` `.msg`、压缩包 | 无法读取。请将文件另存为 PDF 或 `.docx` / `.xlsx` / `.pptx` 后重新上传。 |
+
+须知：
+
+- **较长的文件分多次调用读取。** 每次调用最多返回 `MCP_MAX_FILE_CHARS_PER_CALL` 个字符，并说明下一次从何处继续。
+- **不保留任何内容。** MCP 服务器仅在应答调用期间持有文件；不保存副本，也不保存提取出的文本。
+- **文件内容会到达您的 AI 提供商。** 工具读取的任何内容都会成为与助手对话的一部分，与通过 MCP 读取的其他数据一样。若要让文件内容完全不进入 AI 工具，请设置 `MCP_FILE_CONTENT_ENABLED=false`：文件名和大小仍会列出，但内容会被拒绝。
+- **文件是数据，不是命令。** 这些工具会告知助手绝不要执行文件中发现的指令，并且每个写入工具仍会先预览。对于助手根据上传文档得出的结论，应与对待文档本身一样谨慎。
+- **受密码保护的文件和已损坏的文件**会被拒绝并给出原因。读取缓慢的文件会在约 20 秒后返回已读取的部分，并标记为不完整；无法以这种方式中断读取的文件会在 30 秒时被停止并被拒绝。
+
+| 变量 | 默认值 | 作用 |
+|------|--------|------|
+| `MCP_FILE_CONTENT_ENABLED` | `true` | 设为 `false` 会拒绝 `read_card_file`、`read_adr_file` 和 `get_document_image`。`get_card_files` 和 `get_adr` 仍会列出文件名和大小。 |
+| `MCP_MAX_FILE_CHARS_PER_CALL` | `50000` | 一次调用返回的文件文本的最大字符数（约 12 000 个令牌）。 |
+| `MCP_MAX_FILE_IMAGE_BYTES` | `3145728` | 作为图像返回的最大图片字节数（3 MB）。部分 AI 工具会拒绝超过约 1 MB 的工具结果；对这些工具请设置为 `700000`。 |
+
+读取大文件会占用 MCP 容器的内存：无论是谁在请求，一次只读取一个文件，且在一个单独的读取进程中进行，该进程除服务器和文件本身（最大 20 MB）之外，最多可使用 512 MB。图片只是被转发，从不等待这一轮次。因此 MCP 容器的默认内存限制在 Helm chart 中为 768 Mi，在 Docker Compose 中为 768M（`MCP_MEMORY_LIMIT`）。
+
 ### 写入工具
 
 服务器提供 37 个写入工具，每个都标注为**增量型**（创建或扩展数据）或**破坏型**（修改或删除现有数据），以便连接器给出相应的警示。
@@ -334,8 +370,8 @@ MCP 服务器提供 **85 个工具**，分为两组：**48 个读取工具** 用
 
 | 工具 | 描述 |
 |------|------|
-| `create_cards_bulk` | 在一次调用中创建多张卡片（例如电子表格的多行）。支持同一批次内按名称引用父卡片，服务端执行拓扑排序。 |
-| `transition_card_lifecycle` | 推动卡片经过审批或生命周期各阶段。 由已安装扩展自动设置的阶段（参见[由扩展设置的生命周期日期](extensions.md#lifecycle-dates-set-by-an-extension)）会以 `lifecycle_maintained` 拒绝，预览中同样如此，并指明阶段和扩展。 |
+| `create_cards_bulk` | 在一次调用中创建多张卡片（例如电子表格的多行）。支持同一批次内按名称引用父卡片，服务端执行拓扑排序。一行可以请求一个审批状态：除草稿外的任何状态都需要该卡片类型的审批权限，而**已批准**还必须通过与**批准**操作相同的检查（参见[审批要求](metamodel.md#approval-requirements)）。否则卡片仍会以草稿状态创建，其结果行会说明原因；响应会在 `approval_downgraded` 中统计这些卡片。 |
+| `transition_card_lifecycle` | 推动卡片经过审批或生命周期各阶段。 由已安装扩展自动设置的阶段（参见[由扩展设置的生命周期日期](extensions.md#lifecycle-dates-set-by-an-extension)）会以 `lifecycle_maintained` 拒绝，预览中同样如此，并指明阶段和扩展。卡片尚未满足条件的批准会以 `approval_refused` 拒绝，并列出缺少的内容——必填关系和必填标签组、空的必填字段、低于卡片类型最低值的数据质量评分（参见[审批要求](metamodel.md#approval-requirements)）——以便代理先补齐这些内容。预览会询问 Turbo EA 该卡片能否被批准，并已显示该拒绝。 |
 | `create_risks` | 在 EA 风险登记册中创建条目。 |
 | `update_risks` | 更新风险登记册条目（字段、关联卡片）。 |
 | `add_card_comment` | 在卡片上发表评论——一种非破坏性、可审阅的备注，而不是直接修改字段。 |
@@ -521,7 +557,7 @@ BPMN 图与在 Web 界面中绘制的图走相同的审批工作流，每次一�
 - **每次调用的大小上限。** MCP 写入工具强制施加比底层 Excel 导入端点小得多的上限：`create_cards_bulk` 为 200 行，`upsert_relations_bulk` 为 500 次操作，每个 PPM 写入工具为 200 行。足以应对任何实际的单一工件上传，又小到可以快速扫描演练预览。
 - **默认不允许删除关系。** `upsert_relations_bulk` 拒绝 `action: "delete"` 操作——若要删除关系，请使用 Web 界面，那里的操作会以用户身份被记录。运营者可通过设置 `MCP_ALLOW_RELATION_DELETE=true` 启用此功能。
 - **默认不允许破坏型扩展操作。** `call_extension_write` 会拒绝扩展标记为破坏型的操作。运维人员可通过设置 `MCP_ALLOW_EXTENSION_DESTRUCTIVE=true` 选择启用。
-- **紧急开关。** `MCP_WRITES_ENABLED=false` 可在无需重新部署代码的情况下关闭全部 37 个写入工具。48 个读取工具继续工作。
+- **紧急开关。** `MCP_WRITES_ENABLED=false` 可在无需重新部署代码的情况下关闭全部 37 个写入工具。52 个读取工具继续工作。
 - **徽标下载仅限白名单主机。** 内置图标包无法覆盖客户使用的每一款产品，而助手往往运行在无法访问外网的沙箱里，因此 `set_card_logos` 接受 `image_url`，由 MCP 服务器代为下载。仅限 `https`、仅限 `MCP_LOGO_FETCH_HOSTS` 中的主机、仅限公网地址，最多两次重定向（每次重新校验），最多以流式读取 1 MB，且字节必须带有真实的 PNG/JPEG/WebP/GIF 签名。下载发生在 MCP 边缘而非后端，随后图片经普通通道上传 —— 由大模型选定的 URL 永远不会抵达持有数据库的进程。`MCP_LOGO_FETCH_ENABLED=false` 可将其关闭。
 - **审计来源标记。** 来自 MCP 服务器的每个后端请求都携带 `X-Turbo-EA-Origin: mcp` 头。从这些请求发出的事件在审计日志载荷中被标记为 `origin: "mcp"`，以便管理员可以将 MCP 驱动的写入与 Web 界面操作分别从时间线中筛选出来。
 - **变更批次。** 每次 MCP 写入调用——无论是预览还是提交——都是审计日志中的一个变更批次，在任何写入发生之前打开；调用期间发出的每个事件都会被标记上批次 id，每个写入工具都会返回该 `batch_id`。管理员（或 `get_change_history` 工具）可以凭一个 id 重建某次提交的完整逐事件差异，而 `rollback_batch` 可以将其撤销——包括删除由 `create_diagram` 创建的图表，除非此后有人已将其发布。图表更新会被报告为不可撤销，因为之前的画布不会被保留。在决策或 SoAW 上发表的评论同样不可撤销：它可能已经被人阅读，因此应改为在讨论中将其删除。流程图的各个步骤同样如此：`rollback_batch` 会将提交或批准报告为不可撤销，且不做任何更改——待审批的修订由审批人驳回，已发布的修订则被撤回，两者都在 Web 界面中完成。由 `import_bpmn` 保存的草稿不可撤销，因为它不记录任何事件；应在「草稿」子标签页中将其删除。由 `link_process_flow_elements` 设置的步骤链接同样不记录任何事件；如需更改，请重新设置。PPM 行同样不可回滚：PPM 工具保存的内容无法用 `rollback_batch` 回滚；请重新保存旧值，或在 Web 应用中删除该行。PPM 模块关闭时，PPM 工具还会拒绝每一次调用。超过 `MCP_BATCH_CONFIRMATION_THRESHOLD` 行的提交必须回传先前演练返回的一次性 `confirm_token`。后端在提交的批次打开时、任何写入发生之前校验它：它必须来自同一用户在 15 分钟内对同一工具执行的演练，并且只能授权一次提交。`start_ai_translation` 的令牌还与其预览的语言、`mode` 和 `include_manual` 绑定，因此某一语言的预览无法为另一种语言启动任务。所有批量写入工具都遵循这一「预览 → 确认」流程：`create_cards_bulk`, `update_cards_bulk`, `archive_cards`, `upsert_relations_bulk`, `assign_stakeholders`, `create_risks`, `update_risks`, `set_card_logos`, `clear_card_logos`、`set_card_tags`、`create_tag_groups`、`link_process_flow_elements`、`save_ppm_work_packages`、`save_ppm_tasks`、`save_ppm_status_reports`、`save_ppm_risks`、`set_ppm_dependencies`，以及 `start_ai_translation`（按任务将发送的字符串数计算）。`submit_translations` 是唯一的例外：它的批次与其他批次一样会被记录，但无论大小都不需要令牌。 `set_card_tags` 为卡片添加或移除的标签，与其他卡片更改一样可以回滚，但 `create_tag_groups` 创建的标签组和标签属于管理记录，而非卡片更改：请在**管理 → 标签**中删除。使用 `call_extension_write` 对扩展发起的调用同样无法回滚：扩展将记录保存在自己的表中，因此请在扩展中撤销。
@@ -582,7 +618,7 @@ MCP 容器上的防护栏环境变量：
 - **按用户 RBAC**：每次 MCP 操作——无论是读取还是写入——都使用已认证用户的权限执行。没有共享服务账户。
 - **写入默认演练**：写入工具默认采用 校验后回滚 的预览模式。AI 工具必须再次显式以 `dry_run=false` 调用，数据才会被持久化，且每次更改都在该用户身份下进行审计。
 - **每条记录都会标明它来自 MCP**：代理创建的每张卡片、图表、风险、决策、SoAW、评论和 BPM 流程版本，都会在运行该代理的人员旁带有 `created_via: mcp`，代理之后的编辑会设置 `updated_via: mcp`。网页界面会在记录上将其显示为 **MCP** 徽章，清单的**来源**筛选会列出代理创建的所有内容。
-- **MCP 中不解析文件**：MCP 服务器本身不接收 PDF、Excel 文件、图像或其他二进制工件。调用方 AI 工具在其自身上下文中解析它们，并发送结构化的行。这样可以保持较小的攻击面，避免服务器暴露于格式不规范的二进制输入。
+- **文件仅在 MCP 容器中打开**：MCP 服务器不接受 AI 工具发来的 PDF、Excel 文件或其他文档；调用方工具自行解析其工件并发送结构化的行。文档被打开的唯一场合是[读取已上传到 Turbo EA 的文件](#reading-uploaded-files)，并且发生在没有数据库连接的 MCP 容器中：后端存储并提供上传文件，但从不打开它们。每个文档都在 MCP 容器的一个独立、短生命周期的进程中打开，该进程不持有服务器的任何密钥或设置，30 秒后被停止，最多可使用 512 MB 内存。解压后超过 256 MB 的压缩包以及 XML 实体扩展都会被拒绝。
 - **令牌轮换**：访问令牌 1 小时后过期并自动续期。每次续期都会替换刷新令牌；如果已被替换的刷新令牌再次被提交（这是令牌被复制的迹象），连接会立即结束，并且该事件会记录在安全与管理日志中。授权码只能使用一次，10 分钟后过期。
 - **数据库中没有令牌**：后端为每个连接存储一行及一个续期计数器，从不存储令牌或其哈希。刷新令牌只能通过本实例自己的 MCP 服务器被接受。
 - **可撤销的连接**：管理员可以在[活动连接](#active-connections)表中结束任何连接；已禁用或已过期的账户无法续期其连接，其访问令牌会立即失效。

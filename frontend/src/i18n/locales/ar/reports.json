@@ -2116,5 +2116,11 @@
   "integration.health.partial": "تمت المزامنة مع أخطاء",
   "integration.health.healthy": "سليم",
   "integration.staleHint": "يُعدّ المصدر قديمًا عندما تكون آخر مزامنة ناجحة له أقدم من فترة المزامنة المتوقعة ({{days}} يومًا ما لم يحدّد الاتصال فترة خاصة به)؛ ولا تُحسب المحاولة الفاشلة مزامنة.",
-  "integration.loadFailed": "تعذّر تحميل حالة التكامل."
+  "integration.loadFailed": "تعذّر تحميل حالة التكامل.",
+  "dependency.notation": "الترميز",
+  "dependency.notationHint": "يرسم ترميز ArchiMate كل بطاقة وعلاقة لنوعها تعيين في ArchiMate على هيئة عنصر ArchiMate أو علاقة ArchiMate المقابلة. ويبقى كل ما عدا ذلك كما هو.",
+  "dependency.lineStyleHintArchimate": "في ترميز ArchiMate ينطبق هذا النمط فقط على العلاقات التي ليس لها تعيين في ArchiMate: يحتفظ الخط المرسوم كعلاقة ArchiMate دائماً بخط تلك العلاقة الخاص. عند تمرير المؤشر يُرسم الخط غير المعيَّن متصلاً، وتحتفظ التبعية المقطوعة بتقطيعها الخاص.",
+  "dependency.createDiagramHintArchimate": "ينشئ في وحدة المخططات مخططًا قابلًا للتحرير بترميز ArchiMate. يبقى كل شكل مرتبطًا ببطاقته في المستودع؛ أما البطاقات والعلاقات التي ليس لها تعيين في ArchiMate فتحتفظ بالمظهر القياسي.",
+  "dependency.createDiagramStandard": "الترميز القياسي",
+  "dependency.createDiagramArchimate": "ترميز ArchiMate"
 }

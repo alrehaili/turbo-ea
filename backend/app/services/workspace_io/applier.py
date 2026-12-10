@@ -56,6 +56,8 @@ from app.models.standard import Standard, StandardPrinciple
 from app.models.tag import CardTag, Tag, TagGroup
 from app.models.user import User
 from app.services import (
+    approval_gate,
+    archimate,
     card_reference,
     card_type_categories,
     decision_links_legacy,
@@ -63,7 +65,6 @@ from app.services import (
 )
 from app.services.card_resolver import CardResolver
 from app.services.card_translations import normalize_translations
-from app.services.email_backends.runtime import apply_email_settings_to_runtime
 from app.services.lifecycle import normalize_relation_lifecycle
 from app.services.principle_service import ensure_principle_references
 from app.services.relation_orientation import oriented
@@ -73,9 +74,8 @@ from app.services.workspace_io import schema
 from app.services.workspace_io.bundle import WorkspaceBundle, from_cell
 from app.services.workspace_io.entities import _nullable, apply_entity_section
 from app.services.workspace_io.secrets import (
-    EMAIL_SECRET_PATHS,
     GENERAL_SECRET_PATHS,
-    strip_secrets,
+    portable_general_settings,
 )
 from app.services.workspace_io.sections import (
     ENTITY_SECTIONS,
@@ -861,6 +861,41 @@ async def _apply_card_types(db, bundle: WorkspaceBundle, sr: SectionResult, dry_
             sr.failed += 1
             continue
         current = existing.get(key)
+        # A bundle without the ``archimate_element`` column predates the
+        # ArchiMate mapping: it has nothing to say about a subtype's element
+        # either, so keep what the stored subtypes carry (matched by key)
+        # rather than letting the whole-list replace drop it.
+        if (
+            "archimate_element" not in data
+            and current is not None
+            and isinstance(data.get("subtypes"), list)
+        ):
+            stored_elements = {
+                st.get("key"): st.get("archimate_element")
+                for st in current.subtypes or []
+                if isinstance(st, dict) and st.get("archimate_element")
+            }
+            data["subtypes"] = [
+                {**st, "archimate_element": stored_elements[st.get("key")]}
+                if isinstance(st, dict)
+                and "archimate_element" not in st
+                and st.get("key") in stored_elements
+                else st
+                for st in data["subtypes"]
+            ]
+        # An element id outside the vocabulary (a hand-built sheet) would fail
+        # the flush on the String(60) column: leave the stored value alone.
+        element = data.get("archimate_element")
+        if element and element not in archimate.ARCHIMATE_ELEMENTS:
+            data.pop("archimate_element")
+            sr.errors.append(f"card type {key!r}: unknown ArchiMate element {element!r} ignored")
+        # The approval requirements (#1494) come from a spreadsheet: a whole
+        # number may read back as 70.0, a blank switch must not write NULL into
+        # the NOT NULL column, and a value the columns cannot hold is dropped
+        # with a line in the report (the stored value stays).
+        sr.errors.extend(
+            f"card type {key!r}: {message}" for message in approval_gate.clean_policy_row(data)
+        )
         # A type new here is guarded too, against nothing stored: the same
         # stamp rule as for a type this instance has (no forged stamps of an
         # extension installed here), and no transient read flags written.
@@ -977,10 +1012,21 @@ async def _apply_relation_types(
         # about the switch: it must not write NULL into a NOT NULL column.
         if data.get("lifecycle_enabled") is None:
             data.pop("lifecycle_enabled", None)
+        # The same for the NOT NULL ``archimate_inverse`` switch.
+        if data.get("archimate_inverse") is None:
+            data.pop("archimate_inverse", None)
         key = data.get("key")
         if not key:
             sr.failed += 1
             continue
+        # A relationship id outside the vocabulary (a hand-built sheet) would
+        # fail the flush on the String(30) column: leave the stored value alone.
+        relationship = data.get("archimate_relationship")
+        if relationship and relationship not in archimate.ARCHIMATE_RELATIONSHIPS:
+            data.pop("archimate_relationship")
+            sr.errors.append(
+                f"relation type {key!r}: unknown ArchiMate relationship {relationship!r} ignored"
+            )
         current = existing.get(key)
         if current is None:
             rt = RelationType(**{k: v for k, v in data.items()})
@@ -1203,7 +1249,7 @@ async def _apply_users(
 
 
 # ---------------------------------------------------------------------------
-# Settings (secrets never written; target's existing secrets preserved)
+# Settings (only what travels is written; the target keeps the rest)
 # ---------------------------------------------------------------------------
 
 
@@ -1215,37 +1261,32 @@ async def _apply_settings(db, bundle: WorkspaceBundle, sr: SectionResult, dry_ru
         row_obj = AppSettings()  # the singleton: its id and both blobs take their defaults
         db.add(row_obj)
 
-    # The exporter serialises every Settings ``value`` cell as JSON (dicts for
-    # general/email, plain strings for the MIME types), so parse them all the
-    # same way.
+    # The exporter serialises every Settings ``value`` cell as JSON (a dict for
+    # the general settings, plain strings for the MIME types), so parse them all
+    # the same way.
     incoming: dict[str, Any] = {}
     for row in bundle.rows(schema.SHEET_SETTINGS):
         key = row.get("key")
         if key:
             incoming[key] = from_cell(row.get("value"), is_json=True)
 
-    # Every secret goes before the merge — the exporter's own definition, so a
-    # hand-edited bundle cannot plant a credential in plain text or another
-    # instance's undecryptable ``enc:`` token. The target keeps its own.
+    # The incoming blob is cut down to what travels before the merge: the
+    # exporter's own definition, so a bundle written before the SSO, AI and
+    # access settings stayed behind, or edited by hand, cannot change them here
+    # or plant a credential. The merge only adds and replaces keys, so the
+    # target keeps its own.
+    #
+    # An ``email_settings`` row (older bundles carry one) is not read at all:
+    # how this instance sends mail, and the public address in the links it
+    # sends, is never the source's (#1507). Applying it also switched the
+    # running mail transport during the preview, which no rollback undid.
     if "general_settings" in incoming and isinstance(incoming["general_settings"], dict):
         general = dict(row_obj.general_settings or {})
-        clean_general, _ = strip_secrets(incoming["general_settings"], None)
+        clean_general = portable_general_settings(incoming["general_settings"])
         merged = _merge_settings(general, clean_general, GENERAL_SECRET_PATHS)
         if merged != (row_obj.general_settings or {}):
             row_obj.general_settings = merged
             sr.updated += 1
-        else:
-            sr.skip("identical")
-    if "email_settings" in incoming and isinstance(incoming["email_settings"], dict):
-        email = dict(row_obj.email_settings or {})
-        _, clean_email = strip_secrets(None, incoming["email_settings"])
-        merged_email = _merge_settings(email, clean_email, EMAIL_SECRET_PATHS)
-        if merged_email != (row_obj.email_settings or {}):
-            row_obj.email_settings = merged_email
-            sr.updated += 1
-            # Mirror the imported settings into the runtime singleton so the
-            # new method/transport takes effect without a restart.
-            apply_email_settings_to_runtime(merged_email)
         else:
             sr.skip("identical")
     if incoming.get("custom_logo_mime"):
