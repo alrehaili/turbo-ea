@@ -360,6 +360,62 @@ The built-in card types are mapped as follows. A subtype not listed is drawn as 
 | Tech Category | Grouping | – |
 | Provider | Business Actor | – |
 
+The card types this edition adds for the Saudi Government reference architecture (NORA) are mapped as follows. Their subtypes are drawn as their card type's element.
+
+| Card type | ArchiMate element |
+|-----------|-------------------|
+| Vision | Goal |
+| Mission | Goal |
+| Strategic Pillar | Goal |
+| KPI | Outcome |
+| Project | Work Package |
+| Mandate | Driver |
+| Policy | Principle |
+| Security Control | Requirement |
+| Processes Group | Business Function |
+| Activity | Business Process |
+| Organizational Unit | Business Actor |
+| Position | Business Role |
+| Role | Business Role |
+| Service Provider | Business Actor |
+| Government Service | Business Service |
+| Product | Product |
+| Model/Template | Business Object |
+| License | Business Object |
+| Beneficiary | Business Actor |
+| Persona | Business Role |
+| Beneficiary Persona | Business Role |
+| Beneficiary Journey | Value Stream |
+| Journey | Value Stream |
+| Phase | Value Stream |
+| Step | Business Process |
+| Channel | Business Interface |
+| Journey Improvement | Work Package |
+| Application Module | Application Component |
+| Application Function | Application Function |
+| Data Exchange | Application Process |
+| Data Attribute | Data Object |
+| Data Product | Product |
+| Data Domain | Grouping |
+| Data Term | Meaning |
+| Data Dictionary | Artifact |
+| Data Vault | Artifact |
+| Datacenter | Facility |
+| Location | Location |
+| Physical Host | Device |
+| Server | Node |
+| Storage | Device |
+| Network Device | Device |
+| Network Circuit | Communication Network |
+| Containerization Engine | System Software |
+| Infrastructure Service | Technology Service |
+| Infrastructure Management Tool | System Software |
+| Peripheral Device | Device |
+| Security Service | Technology Service |
+| Security Software | System Software |
+| Security Hardware | Device |
+| Security Function | Technology Function |
+
 The built-in relation types are mapped too — to Realization, Serving, Access, Assignment, Aggregation, Flow, Triggering, Influence or Association, each with its direction set — and so are the lineage (predecessor / successor) relation types, drawn as Triggering from the predecessor to the successor. Open any relation type to see or change its mapping. Changes to the mapping are recorded in the Security & admin log.
 
 ### ArchiMate colours

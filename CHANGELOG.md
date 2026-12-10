@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.63.0] - 2026-12-11
+
+### Added
+- The card types added for NORA (Vision, Mission, Government Service, Organizational Unit, Server, Datacenter, Security Control and the rest) are mapped to ArchiMate elements, so they are drawn as ArchiMate shapes in ArchiMate-notation diagrams and the dependency view. Existing installs get the mapping on upgrade; a mapping an administrator already chose is kept.
+
 ## [2.62.0] - 2026-12-11
 
 ### Changed
