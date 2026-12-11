@@ -27,7 +27,7 @@ from app.models.data_model import (
 )
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope
-from app.services.data_model import semantic, store
+from app.services.data_model import semantic, state_cache, store
 
 EXPORT_FORMAT = "turboea.data-model"
 EXPORT_FORMAT_VERSION = 1
@@ -176,7 +176,9 @@ async def execute_commands(
             expected_revision=expected_revision,
         )
 
-    before = await store.load_state(db, model.id, model.kind)
+    before = state_cache.get(model.id, model.created_at, model.revision)
+    if before is None:
+        before = await store.load_state(db, model.id, model.kind)
     try:
         after, created = semantic.apply_ops(before, ops)
     except semantic.CommandError as exc:
@@ -199,13 +201,14 @@ async def execute_commands(
         raise ServiceError(409, "DM_ID_EXISTS", "An id is already in use", ids=sorted(taken))
     await _check_trace_writes(db, scope, before, after)
 
-    counts = await store.persist(db, model.id, before, after)
     d = semantic.diff(before, after)
+    counts = await store.persist(db, model.id, before, after, d=d)
     removed_entities = set(d.deleted.get("entities", []))
     if removed_entities:
         await _drop_view_occurrences(db, model.id, removed_entities)
 
     model.revision += 1
+    state_cache.put_on_commit(db, model.id, model.created_at, model.revision, after)
     result = {
         "revision": model.revision,
         "counts": counts,

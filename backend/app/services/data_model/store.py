@@ -24,6 +24,7 @@ from app.models.data_model import (
 )
 from app.services.data_model.semantic import (
     Attribute,
+    Diff,
     Entity,
     FkPair,
     Key,
@@ -246,10 +247,19 @@ async def _delete_ids(db: AsyncSession, model, mid, ids: Iterable[str], col=None
 
 
 async def persist(
-    db: AsyncSession, model_id: uuid.UUID, before: ModelState, after: ModelState
+    db: AsyncSession,
+    model_id: uuid.UUID,
+    before: ModelState,
+    after: ModelState,
+    *,
+    d: Diff | None = None,
 ) -> dict[str, int]:
-    """Write the difference between ``before`` and ``after``. Returns counts."""
-    d = diff(before, after)
+    """Write the difference between ``before`` and ``after``. Returns counts.
+
+    Pass ``d`` when the caller already computed ``diff(before, after)``.
+    """
+    if d is None:
+        d = diff(before, after)
     mid = model_id
     c, u, x = d.created, d.updated, d.deleted
 

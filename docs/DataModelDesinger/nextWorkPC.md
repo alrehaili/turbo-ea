@@ -26,6 +26,7 @@ Read this first. It says where the work stands, which rules apply, how to rebuil
 | Migration (ISOLATED POC ONLY) | `backend/alembic/versions/1190_poc_data_models.py` (revision `1190`, down `1189`) |
 | Pure semantics: ops, validation, canonical hash, diff/inverse, copy plan | `backend/app/services/data_model/semantic.py` |
 | Load and persist a state | `backend/app/services/data_model/store.py` |
+| Per-process cache of the last committed state | `backend/app/services/data_model/state_cache.py` |
 | Service: commands, views, publish, export/import, read scope | `backend/app/services/data_model/service.py` |
 | Synthetic fixtures (`scaled_ops(..., seed=20261212)`) | `backend/app/services/data_model/fixtures.py` |
 | API `/api/v1/data-models` | `backend/app/api/v1/data_models.py` (registered in `router.py`) |
@@ -62,7 +63,7 @@ cd .claude/worktrees/DataModel
 
 # 1. A separate cluster on 55432. It does not use the system service.
 PGBIN="/c/Program Files/PostgreSQL/18/bin"
-POCDIR=/f/Dev/turbo-ea-datamodel-poc           # any folder outside the repo
+POCDIR=/d/dev/turbo-ea-datamodel-poc           # any folder outside the repo (was /f/Dev/... on the first machine)
 mkdir -p $POCDIR && echo poc_local_only_pw > $POCDIR/pwfile
 "$PGBIN/initdb" -D $POCDIR/pgdata -U poc_admin --pwfile=$POCDIR/pwfile -E UTF8
 "$PGBIN/pg_ctl" -D $POCDIR/pgdata -o "-p 55432 -c listen_addresses=127.0.0.1" -l $POCDIR/postgres.log start
@@ -111,7 +112,7 @@ Second POC gate, in order (report §10):
 1. **Re-run the POC suites** (42 semantic, 14 API, the guards above) against the current code. Two changes landed after the last green run and are **not verified**:
    - `inverse_ops` now re-emits attribute order only for entities the batch touched (`semantic.py`, helper `_rows_by_entity`). The 300-case undo/redo property test must pass again.
    - The request schemas were renamed (`DataModelCreate`, `DataModelCommandRequest`, `DataModelViewCreate`, `DataModelViewPatch`, `DataModelCopyPlanRequest`, `DataModelImportRequest`).
-2. **Fix the latency of command round-trips.** The budget is under 500 ms p95 locally at Large (500 × 25 / 750). The last measurement was 579 / 720 ms, before the `inverse_ops` fix. Re-measure first with `bench_backend.py large stress`. Then remove the full-model load per command: load only what the ops touch, or cache the state and check it against the revision. The full load costs 116 ms at Large and 408 ms at Stress.
+2. ~~**Fix the latency of command round-trips.**~~ **Done 2026-12-12**: a revision-checked state cache (`services/data_model/state_cache.py`). Large is 25 / 29 ms and Stress 60 / 72 ms. See report §5.1 for the limits (cold first command, read paths uncached, writers that bypass commands must invalidate).
 3. **Collect browser evidence** on a production build (`npm run build` + preview) against a backend on the isolated DB. Never point it at :8000. Record:
    - browser, OS, CPU, RAM and viewport
    - cold and warm time to interactive

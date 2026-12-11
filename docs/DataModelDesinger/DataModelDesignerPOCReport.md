@@ -117,6 +117,26 @@ Against the proposed budgets (local, large bounded view):
 
 Diagnosis of the miss: most of each command's time, by code inspection and not a profile, was an O(entities × attributes) scan inside `inverse_ops`. That scan is now fixed but **not re-measured**. The remaining cost is loading the whole model for every command (116 ms at Large, 408 ms at Stress). Meeting the budget at Stress will need command-scoped loading, or a cached state checked against the revision. Validation and hashing are already well inside budget.
 
+### 5.1 Command latency fix — revision-checked state cache (2026-12-12, second gate item 2)
+
+The command path now keeps each model's last committed semantic state in a small per-process cache (`services/data_model/state_cache.py`, up to 4 models). A command starts from the cached state only when the key `(model id, created_at, revision)` matches the model row it just locked. Otherwise it loads from the database as before. An entry is filled only by SQLAlchemy's `after_commit`, and a rollback drops it. `created_at` separates a model from a later import that reuses its id. The command also stopped computing the same diff twice.
+
+Profile before the fix (Stress, one single-field command): load 282 ms, validate 13, inverse 8, diff 7, apply under 1. The load was almost all of it.
+
+Re-measured on a different machine from the table above: i7-1365U, 15.7 GB RAM, Windows 11, Python 3.13.7, PostgreSQL 18.7. Same method (5 warm-ups + 30 runs, median / p95 ms):
+
+| Single-field command, HTTP | Large 500×25/750 | Stress 1000×30/1500 |
+|---|---|---|
+| Before the cache, with the `inverse_ops` fix | 143 / 266 | 415 / 462 |
+| With the cache | **25 / 29** | **60 / 72** |
+
+The budget (under 500 ms p95 at Large) is **met**, and Stress is met too. Limits:
+- The first command after a restart, an eviction, or a commit from another process still pays the full load (Large ≈ 80–210 ms, Stress ≈ 320–470 ms). Warm-ups hide that one cold command.
+- Read paths (content, validation, publish, export) still load from the database. They read without the row lock, so they would need their own revision check before using the cache.
+- In production, any future writer to the semantic tables that bypasses `execute_commands` must call `state_cache.invalidate`. Workspace-transfer restore is the known one.
+
+Correctness check (isolated DB, scratch script, not a committed test): after creates, attribute create, a rejected command (422), a stale-revision command (409), delete plus its undo, a rolled-back session and 40 chained edits, the cached state's semantic hash equalled a fresh database load every time, and a rolled-back revision was never cached. `test_data_model_semantic.py`: 42 passed. **Not run:** `tests/api/test_data_models.py` and the guard tests.
+
 **Not measured (no browser runs were done):** cold/warm time to interactive, pointer p95, pan/zoom FPS, long tasks, heap over 10 open/close cycles, and auto-layout. The POC has no auto-layout; new entities are placed on a grid.
 
 ## 6. Hard acceptance criteria — status
@@ -187,7 +207,7 @@ Changes are on evidence only. A, B and D were not rerun, so only the criteria th
 
 This is **not yet** a sign-off for production scope. Before asking for architecture and production approval, close these at a second POC gate:
 1. **Re-run the POC suites** (42 + 14 + guards) against the current code. Two changes landed after the last run: the `inverse_ops` optimisation and the schema renames.
-2. **Re-measure the command path**, and add command-scoped loading or a revision-checked state cache. The target is under 500 ms p95 at Large.
+2. ~~**Re-measure the command path**, and add command-scoped loading or a revision-checked state cache.~~ **Done 2026-12-12** (§5.1): a revision-checked state cache, 25 / 29 ms at Large and 60 / 72 ms at Stress.
 3. **Collect browser evidence** on a production build against the isolated backend. That means warm and cold time to interactive, pan/zoom FPS, pointer p95, heap over 10 cycles, rows staying aligned at 5/20/100 rows, Crow's Foot drawing, a keyboard-only relationship task, and an Arabic model.
 4. **Add Vitest tests** for `erdProjection` (handle ids, stubs, collapse, badges) and the workspace's command, conflict and undo flow.
 5. Optionally, **repair DrawIO and run the comparator** in the isolated environment, and evaluate **D** only after dependency approval.
