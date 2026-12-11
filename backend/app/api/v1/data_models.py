@@ -33,33 +33,33 @@ def _raise(exc: ServiceError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail=exc.as_detail())
 
 
-class ModelCreate(BaseModel):
+class DataModelCreate(BaseModel):
     name: str = Field(min_length=1, max_length=300)
     kind: Literal["conceptual", "logical", "physical"] = "logical"
     description: str | None = Field(default=None, max_length=10_000)
 
 
-class CommandRequest(BaseModel):
+class DataModelCommandRequest(BaseModel):
     expected_revision: int = Field(ge=0)
     idempotency_key: str = Field(min_length=8, max_length=100)
     ops: list[dict[str, Any]] = Field(max_length=service.MAX_OPS_PER_COMMAND)
 
 
-class ViewCreate(BaseModel):
+class DataModelViewCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
 
 
-class ViewPatch(BaseModel):
+class DataModelViewPatch(BaseModel):
     expected_view_revision: int = Field(ge=0)
     elements: dict[str, dict[str, Any] | None] = Field(default_factory=dict)
     name: str | None = Field(default=None, min_length=1, max_length=200)
 
 
-class CopyPlanRequest(BaseModel):
+class DataModelCopyPlanRequest(BaseModel):
     entity_ids: list[str] = Field(min_length=1, max_length=500)
 
 
-class ImportRequest(BaseModel):
+class DataModelImportRequest(BaseModel):
     bundle: dict[str, Any]
     card_map: dict[str, str] = Field(default_factory=dict)
 
@@ -94,7 +94,7 @@ async def list_models(
 
 @router.post("", status_code=201)
 async def create_model(
-    body: ModelCreate,
+    body: DataModelCreate,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("data_models.edit")),
 ):
@@ -179,7 +179,7 @@ async def search_model(
 @router.post("/{data_model_id}/commands")
 async def run_commands(
     data_model_id: uuid.UUID,
-    body: CommandRequest,
+    body: DataModelCommandRequest,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("data_models.edit")),
     scope: CardReadScope = Depends(get_card_read_scope),
@@ -249,7 +249,7 @@ async def get_revision(
 @router.post("/{data_model_id}/views", status_code=201)
 async def create_view(
     data_model_id: uuid.UUID,
-    body: ViewCreate,
+    body: DataModelViewCreate,
     db: AsyncSession = Depends(get_db),
     _user: User = Depends(require_permission("data_models.edit")),
 ):
@@ -264,7 +264,7 @@ async def create_view(
 async def patch_view(
     data_model_id: uuid.UUID,
     view_id: uuid.UUID,
-    body: ViewPatch,
+    body: DataModelViewPatch,
     db: AsyncSession = Depends(get_db),
     _user: User = Depends(require_permission("data_models.edit")),
 ):
@@ -287,7 +287,7 @@ async def patch_view(
 @router.post("/{data_model_id}/copy-plan")
 async def copy_plan(
     data_model_id: uuid.UUID,
-    body: CopyPlanRequest,
+    body: DataModelCopyPlanRequest,
     db: AsyncSession = Depends(get_db),
     _user: User = Depends(require_permission("data_models.edit")),
 ):
@@ -327,7 +327,7 @@ async def export_model(
 
 @router.post("/import", status_code=201)
 async def import_model(
-    body: ImportRequest,
+    body: DataModelImportRequest,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("data_models.import")),
     scope: CardReadScope = Depends(get_card_read_scope),
