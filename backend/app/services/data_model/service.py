@@ -1,0 +1,651 @@
+"""Data Model Designer POC service: commands, concurrency, publication, views, transfer.
+
+Every semantic write — an editor command, an undo, a paste, an import — goes
+through ``semantic.apply_ops`` + ``semantic.validate`` here, under a row lock
+on the model with an expected-revision precondition. Nothing is written when
+any step fails. The caller (route) owns the commit.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from typing import Any
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.card import Card
+from app.models.data_model import (
+    DataModel,
+    DataModelAttribute,
+    DataModelCommand,
+    DataModelEntity,
+    DataModelRevision,
+    DataModelView,
+)
+from app.models.user import User
+from app.services.card_read_scope import CardReadScope
+from app.services.data_model import semantic, store
+
+EXPORT_FORMAT = "turboea.data-model"
+EXPORT_FORMAT_VERSION = 1
+MAX_OPS_PER_COMMAND = 5000
+
+
+class ServiceError(Exception):
+    def __init__(self, status: int, code: str, message: str, **extra: Any):
+        super().__init__(message)
+        self.status = status
+        self.code = code
+        self.message = message
+        self.extra = extra
+
+    def as_detail(self) -> dict:
+        return {"code": self.code, "message": self.message, **self.extra}
+
+
+# ---------------------------------------------------------------------------
+# Model lookup
+# ---------------------------------------------------------------------------
+
+
+async def get_model(db: AsyncSession, model_id: uuid.UUID, *, lock: bool = False) -> DataModel:
+    q = select(DataModel).where(DataModel.id == model_id)
+    if lock:
+        q = q.with_for_update()
+    model = (await db.execute(q)).scalar_one_or_none()
+    if model is None:
+        raise ServiceError(404, "DM_MODEL_NOT_FOUND", "Data model not found")
+    return model
+
+
+async def create_model(
+    db: AsyncSession, user: User, *, name: str, kind: str, description: str | None
+) -> DataModel:
+    model = DataModel(name=name, kind=kind, description=description, created_by=user.id)
+    db.add(model)
+    await db.flush()
+    db.add(DataModelView(model_id=model.id, name="Main", elements={}))
+    await db.flush()
+    return model
+
+
+# ---------------------------------------------------------------------------
+# Card reference scope (EA trace mappings)
+# ---------------------------------------------------------------------------
+
+
+async def _readable(db: AsyncSession, scope: CardReadScope, card_ids: set[str]) -> set[str]:
+    ids = {uuid.UUID(c) for c in card_ids}
+    return {str(c) for c in await scope.readable_card_ids(db, ids, mode="module")}
+
+
+async def _card_labels(db: AsyncSession, card_ids: set[str]) -> dict[str, dict]:
+    if not card_ids:
+        return {}
+    rows = await db.execute(
+        select(Card.id, Card.type, Card.name).where(Card.id.in_([uuid.UUID(c) for c in card_ids]))
+    )
+    return {str(r.id): {"id": str(r.id), "type": r.type, "name": r.name} for r in rows}
+
+
+async def visible_traces(db: AsyncSession, scope: CardReadScope, traces: list[dict]) -> list[dict]:
+    """Traces naming a card the caller may read, with that card's label.
+
+    A trace to a hidden card does not exist for the caller: no row, no id.
+    """
+    card_ids = {t["card_id"] for t in traces}
+    readable = await _readable(db, scope, card_ids)
+    labels = await _card_labels(db, readable)
+    return [
+        {**t, "card": labels[t["card_id"]]}
+        for t in traces
+        if t["card_id"] in readable and t["card_id"] in labels
+    ]
+
+
+async def _check_trace_writes(
+    db: AsyncSession,
+    scope: CardReadScope,
+    before: semantic.ModelState,
+    after: semantic.ModelState,
+) -> None:
+    d = semantic.diff(before, after)
+    touched_before = {before.traces[t].card_id for t in d.updated.get("traces", [])} | {
+        before.traces[t].card_id for t in d.deleted.get("traces", [])
+    }
+    touched_after = {
+        after.traces[t].card_id for t in d.created.get("traces", []) + d.updated.get("traces", [])
+    }
+    wanted = touched_before | touched_after
+    if not wanted:
+        return
+    existing = await _card_labels(db, touched_after)
+    readable = await _readable(db, scope, wanted)
+    if (touched_after - set(existing)) or (wanted - readable):
+        # A hidden card is indistinguishable from a missing one.
+        raise ServiceError(404, "DM_CARD_NOT_FOUND", "Card not found")
+
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+
+def _request_hash(expected_revision: int, ops: list[dict]) -> str:
+    blob = json.dumps({"r": expected_revision, "ops": ops}, sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode()).hexdigest()
+
+
+async def execute_commands(
+    db: AsyncSession,
+    user: User,
+    scope: CardReadScope,
+    model_id: uuid.UUID,
+    *,
+    expected_revision: int,
+    idempotency_key: str,
+    ops: list[dict],
+) -> dict:
+    if not ops:
+        raise ServiceError(422, "DM_EMPTY_COMMAND", "A command needs at least one operation")
+    if len(ops) > MAX_OPS_PER_COMMAND:
+        raise ServiceError(413, "DM_COMMAND_TOO_LARGE", "Too many operations in one command")
+
+    model = await get_model(db, model_id, lock=True)
+    req_hash = _request_hash(expected_revision, ops)
+
+    prior = await db.get(DataModelCommand, (model.id, idempotency_key))
+    if prior is not None:
+        if prior.result.get("request_hash") != req_hash:
+            raise ServiceError(
+                422, "DM_IDEMPOTENCY_REUSED", "Idempotency key was used for a different command"
+            )
+        return {**prior.result, "replayed": True}
+
+    if model.status == "archived":
+        raise ServiceError(409, "DM_ARCHIVED", "An archived model cannot be edited")
+    if expected_revision != model.revision:
+        raise ServiceError(
+            409,
+            "DM_REVISION_CONFLICT",
+            "The model changed since you loaded it",
+            current_revision=model.revision,
+            expected_revision=expected_revision,
+        )
+
+    before = await store.load_state(db, model.id, model.kind)
+    try:
+        after, created = semantic.apply_ops(before, ops)
+    except semantic.CommandError as exc:
+        raise ServiceError(
+            422,
+            "DM_COMMAND_REJECTED",
+            str(exc),
+            findings=[f.as_dict() for f in exc.findings],
+        ) from None
+    errors = semantic.blocking(semantic.validate(after))
+    if errors:
+        raise ServiceError(
+            422,
+            "DM_VALIDATION_FAILED",
+            "The change would make the model structurally invalid",
+            findings=[f.as_dict() for f in errors],
+        )
+    taken = await store.ids_in_use(db, created)
+    if taken:
+        raise ServiceError(409, "DM_ID_EXISTS", "An id is already in use", ids=sorted(taken))
+    await _check_trace_writes(db, scope, before, after)
+
+    counts = await store.persist(db, model.id, before, after)
+    d = semantic.diff(before, after)
+    removed_entities = set(d.deleted.get("entities", []))
+    if removed_entities:
+        await _drop_view_occurrences(db, model.id, removed_entities)
+
+    model.revision += 1
+    result = {
+        "revision": model.revision,
+        "counts": counts,
+        "created_ids": created,
+        "inverse_ops": semantic.inverse_ops(before, after),
+        "request_hash": req_hash,
+    }
+    db.add(
+        DataModelCommand(
+            model_id=model.id,
+            idempotency_key=idempotency_key,
+            resulting_revision=model.revision,
+            result=result,
+        )
+    )
+    await db.flush()
+    return {**result, "replayed": False}
+
+
+async def _drop_view_occurrences(db: AsyncSession, model_id: uuid.UUID, entity_ids: set[str]):
+    views = (
+        (await db.execute(select(DataModelView).where(DataModelView.model_id == model_id)))
+        .scalars()
+        .all()
+    )
+    for v in views:
+        if entity_ids & set(v.elements):
+            v.elements = {k: val for k, val in v.elements.items() if k not in entity_ids}
+            v.view_revision += 1
+
+
+# ---------------------------------------------------------------------------
+# Reads
+# ---------------------------------------------------------------------------
+
+
+async def read_content(
+    db: AsyncSession,
+    scope: CardReadScope,
+    model: DataModel,
+    *,
+    view: DataModelView | None = None,
+) -> dict:
+    entity_ids = list(view.elements) if view is not None else None
+    state = await store.load_state(db, model.id, model.kind, entity_ids=entity_ids)
+    data = semantic.canonical(state)
+    data["traces"] = await visible_traces(db, scope, data["traces"])
+    data["revision"] = model.revision
+    data["descriptions"] = {
+        r.id: semantic.describe_relationship(state, r) for r in state.relationships.values()
+    }
+    return data
+
+
+async def search(db: AsyncSession, model_id: uuid.UUID, q: str, limit: int = 50) -> list[dict]:
+    pattern = f"%{q.strip()}%"
+    out: list[dict] = []
+    ents = await db.execute(
+        select(DataModelEntity.id, DataModelEntity.name)
+        .where(DataModelEntity.model_id == model_id, DataModelEntity.name.ilike(pattern))
+        .order_by(DataModelEntity.name)
+        .limit(limit)
+    )
+    out += [{"kind": "entity", "id": str(r.id), "name": r.name} for r in ents]
+    attrs = await db.execute(
+        select(
+            DataModelAttribute.id,
+            DataModelAttribute.name,
+            DataModelAttribute.entity_id,
+            DataModelEntity.name.label("entity_name"),
+        )
+        .join(
+            DataModelEntity,
+            (DataModelEntity.model_id == DataModelAttribute.model_id)
+            & (DataModelEntity.id == DataModelAttribute.entity_id),
+        )
+        .where(
+            DataModelAttribute.model_id == model_id,
+            or_(DataModelAttribute.name.ilike(pattern)),
+        )
+        .order_by(DataModelAttribute.name)
+        .limit(limit)
+    )
+    out += [
+        {
+            "kind": "attribute",
+            "id": str(r.id),
+            "name": r.name,
+            "entity_id": str(r.entity_id),
+            "entity_name": r.entity_name,
+        }
+        for r in attrs
+    ]
+    return out[:limit]
+
+
+async def full_validation(db: AsyncSession, model: DataModel) -> list[dict]:
+    state = await store.load_state(db, model.id, model.kind)
+    return [f.as_dict() for f in semantic.validate(state, for_publish=True)]
+
+
+# ---------------------------------------------------------------------------
+# Views (presentation only)
+# ---------------------------------------------------------------------------
+
+
+def view_dict(v: DataModelView) -> dict:
+    return {
+        "id": str(v.id),
+        "name": v.name,
+        "elements": v.elements,
+        "view_revision": v.view_revision,
+    }
+
+
+async def get_view(db: AsyncSession, model_id: uuid.UUID, view_id: uuid.UUID) -> DataModelView:
+    v = await db.get(DataModelView, view_id)
+    if v is None or v.model_id != model_id:
+        raise ServiceError(404, "DM_VIEW_NOT_FOUND", "View not found")
+    return v
+
+
+async def patch_view(
+    db: AsyncSession,
+    model_id: uuid.UUID,
+    view_id: uuid.UUID,
+    *,
+    expected_view_revision: int,
+    elements: dict[str, dict | None],
+    name: str | None = None,
+) -> DataModelView:
+    """Move/show/hide occurrences. ``None`` removes an occurrence from the view.
+
+    Never touches semantics: the model's revision is unchanged.
+    """
+    v = (
+        await db.execute(select(DataModelView).where(DataModelView.id == view_id).with_for_update())
+    ).scalar_one_or_none()
+    if v is None or v.model_id != model_id:
+        raise ServiceError(404, "DM_VIEW_NOT_FOUND", "View not found")
+    if v.view_revision != expected_view_revision:
+        raise ServiceError(
+            409,
+            "DM_VIEW_CONFLICT",
+            "The view changed since you loaded it",
+            current_view_revision=v.view_revision,
+        )
+    shown = [k for k, val in elements.items() if val is not None]
+    if shown:
+        try:
+            wanted = [uuid.UUID(k) for k in shown]
+        except ValueError:
+            raise ServiceError(422, "DM_ID_INVALID", "Element key is not a UUID") from None
+        found = {
+            str(i)
+            for (i,) in await db.execute(
+                select(DataModelEntity.id).where(
+                    DataModelEntity.model_id == model_id, DataModelEntity.id.in_(wanted)
+                )
+            )
+        }
+        missing = [k for k in shown if str(uuid.UUID(k)) not in found]
+        if missing:
+            raise ServiceError(
+                422, "DM_VIEW_UNKNOWN_ENTITY", "A view can only show this model's entities"
+            )
+    new = dict(v.elements)
+    for k, val in elements.items():
+        key = str(uuid.UUID(k))
+        if val is None:
+            new.pop(key, None)
+        else:
+            new[key] = {
+                "x": float(val.get("x", 0)),
+                "y": float(val.get("y", 0)),
+                "collapsed": bool(val.get("collapsed", False)),
+            }
+    v.elements = new
+    if name is not None:
+        v.name = name
+    v.view_revision += 1
+    await db.flush()
+    return v
+
+
+# ---------------------------------------------------------------------------
+# Publication
+# ---------------------------------------------------------------------------
+
+
+async def publish(db: AsyncSession, user: User, model_id: uuid.UUID) -> DataModelRevision:
+    model = await get_model(db, model_id, lock=True)
+    state = await store.load_state(db, model.id, model.kind)
+    findings = semantic.validate(state, for_publish=True)
+    errors = semantic.blocking(findings)
+    if errors:
+        raise ServiceError(
+            422,
+            "DM_PUBLISH_BLOCKED",
+            "Resolve blocking findings before publishing",
+            findings=[f.as_dict() for f in errors],
+        )
+    number = (
+        await db.execute(
+            select(func.coalesce(func.max(DataModelRevision.number), 0)).where(
+                DataModelRevision.model_id == model.id
+            )
+        )
+    ).scalar_one() + 1
+    views = (
+        (await db.execute(select(DataModelView).where(DataModelView.model_id == model.id)))
+        .scalars()
+        .all()
+    )
+    rev = DataModelRevision(
+        model_id=model.id,
+        number=number,
+        source_revision=model.revision,
+        schema_version=semantic.SCHEMA_VERSION,
+        semantic=semantic.canonical(state),
+        views=[view_dict(v) for v in sorted(views, key=lambda v: str(v.id))],
+        semantic_hash=semantic.semantic_hash(state),
+        published_by=user.id,
+    )
+    db.add(rev)
+    model.status = "published"
+    await db.flush()
+    return rev
+
+
+async def revision_payload(db: AsyncSession, scope: CardReadScope, rev: DataModelRevision) -> dict:
+    sem = dict(rev.semantic)
+    sem["traces"] = await visible_traces(db, scope, list(sem.get("traces", [])))
+    return {
+        "id": str(rev.id),
+        "number": rev.number,
+        "source_revision": rev.source_revision,
+        "schema_version": rev.schema_version,
+        "semantic_hash": rev.semantic_hash,
+        "published_at": rev.published_at.isoformat() if rev.published_at else None,
+        "semantic": sem,
+        "views": rev.views,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Transfer (versioned JSON export / import into another instance)
+# ---------------------------------------------------------------------------
+
+
+async def export_model(db: AsyncSession, scope: CardReadScope, model: DataModel) -> dict:
+    state = await store.load_state(db, model.id, model.kind)
+    sem = semantic.canonical(state)
+    sem["traces"] = await visible_traces(db, scope, sem["traces"])
+    views = (
+        (await db.execute(select(DataModelView).where(DataModelView.model_id == model.id)))
+        .scalars()
+        .all()
+    )
+    revs = (
+        (
+            await db.execute(
+                select(DataModelRevision)
+                .where(DataModelRevision.model_id == model.id)
+                .order_by(DataModelRevision.number)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    creator = await db.get(User, model.created_by) if model.created_by else None
+    return {
+        "format": EXPORT_FORMAT,
+        "format_version": EXPORT_FORMAT_VERSION,
+        "model": {
+            "id": str(model.id),
+            "name": model.name,
+            "kind": model.kind,
+            "status": model.status,
+            "description": model.description,
+            "created_by_email": creator.email if creator else None,
+        },
+        "semantic": sem,
+        "semantic_hash": semantic.semantic_hash(state),
+        "views": [view_dict(v) for v in views],
+        "revisions": [await revision_payload(db, scope, r) for r in revs],
+    }
+
+
+async def _resolve_cards(
+    db: AsyncSession,
+    scope: CardReadScope,
+    refs: dict[str, dict],
+    card_map: dict[str, str],
+) -> tuple[dict[str, str], list[dict]]:
+    """Source card id → target card id. Explicit map first, then (type, name).
+
+    Never keeps a source id: an unresolved or ambiguous card is reported and
+    its trace dropped, so no instance-local UUID survives into the target.
+    """
+    resolved: dict[str, str] = {}
+    unresolved: list[dict] = []
+    for src, ref in refs.items():
+        target = card_map.get(src)
+        if target is None:
+            rows = (
+                await db.execute(
+                    select(Card.id).where(
+                        Card.type == ref.get("type"),
+                        Card.name == ref.get("name"),
+                        Card.status == "ACTIVE",
+                    )
+                )
+            ).all()
+            if len(rows) == 1:
+                target = str(rows[0][0])
+        if target is None:
+            unresolved.append({"source_card_id": src, **ref})
+            continue
+        resolved[src] = target
+    readable = await _readable(db, scope, set(resolved.values()))
+    existing = await _card_labels(db, set(resolved.values()))
+    for src in list(resolved):
+        if resolved[src] not in readable or resolved[src] not in existing:
+            unresolved.append({"source_card_id": src, **refs[src]})
+            del resolved[src]
+    return resolved, unresolved
+
+
+def _remap_traces(traces: list[dict], resolved: dict[str, str]) -> list[dict]:
+    out = []
+    for t in traces:
+        if t["card_id"] in resolved:
+            clean = {k: v for k, v in t.items() if k != "card"}
+            out.append({**clean, "card_id": resolved[t["card_id"]]})
+    return out
+
+
+async def import_model(
+    db: AsyncSession,
+    user: User,
+    scope: CardReadScope,
+    bundle: dict,
+    *,
+    card_map: dict[str, str] | None = None,
+) -> dict:
+    if bundle.get("format") != EXPORT_FORMAT:
+        raise ServiceError(422, "DM_IMPORT_FORMAT", "Not a data-model export")
+    if bundle.get("format_version") != EXPORT_FORMAT_VERSION:
+        raise ServiceError(422, "DM_IMPORT_VERSION", "Unsupported export format version")
+    meta = bundle.get("model") or {}
+    sem = bundle.get("semantic") or {}
+    try:
+        model_id = uuid.UUID(str(meta.get("id")))
+        state = semantic.from_canonical({**sem, "traces": []})
+    except (TypeError, ValueError, KeyError) as exc:
+        raise ServiceError(422, "DM_IMPORT_MALFORMED", f"Malformed export: {exc}") from None
+    if meta.get("kind") not in ("conceptual", "logical", "physical"):
+        raise ServiceError(422, "DM_IMPORT_MALFORMED", "Unknown model kind")
+    state.kind = meta["kind"]
+    if semantic.semantic_hash(state) != bundle.get("semantic_hash"):
+        raise ServiceError(422, "DM_HASH_MISMATCH", "Semantic hash does not match the content")
+
+    # Module ids are retained; a collision is rejected, never merged.
+    if await db.get(DataModel, model_id) is not None:
+        raise ServiceError(409, "DM_ID_COLLISION", "The model already exists here")
+    all_ids = [
+        *state.entities,
+        *state.attributes,
+        *state.keys,
+        *state.relationships,
+        *(t["id"] for t in sem.get("traces", [])),
+    ]
+    taken = await store.ids_in_use(db, all_ids)
+    if taken:
+        raise ServiceError(409, "DM_ID_COLLISION", "Semantic ids already exist", ids=sorted(taken))
+
+    refs: dict[str, dict] = {}
+    for t in sem.get("traces", []):
+        refs[t["card_id"]] = t.get("card") or {}
+    for r in bundle.get("revisions", []):
+        for t in r.get("semantic", {}).get("traces", []):
+            refs.setdefault(t["card_id"], t.get("card") or {})
+    resolved, unresolved = await _resolve_cards(db, scope, refs, card_map or {})
+
+    for t in _remap_traces(sem.get("traces", []), resolved):
+        state.traces[t["id"]] = semantic.Trace(**t)
+    errors = semantic.blocking(semantic.validate(state))
+    if errors:
+        raise ServiceError(
+            422,
+            "DM_VALIDATION_FAILED",
+            "Imported model is structurally invalid",
+            findings=[f.as_dict() for f in errors],
+        )
+
+    model = DataModel(
+        id=model_id,
+        name=meta.get("name") or "Imported model",
+        kind=state.kind,
+        status=meta.get("status") or "draft",
+        description=meta.get("description"),
+        created_by=user.id,
+    )
+    db.add(model)
+    await db.flush()
+    await store.persist(db, model.id, semantic.ModelState(kind=state.kind), state)
+    for v in bundle.get("views", []):
+        elements = {k: val for k, val in (v.get("elements") or {}).items() if k in state.entities}
+        db.add(
+            DataModelView(
+                id=uuid.UUID(v["id"]),
+                model_id=model.id,
+                name=v.get("name") or "View",
+                elements=elements,
+            )
+        )
+    for r in bundle.get("revisions", []):
+        rsem = dict(r["semantic"])
+        rsem["traces"] = _remap_traces(rsem.get("traces", []), resolved)
+        rstate = semantic.from_canonical({**rsem, "traces": []})
+        if semantic.semantic_hash(rstate) != r.get("semantic_hash"):
+            raise ServiceError(422, "DM_HASH_MISMATCH", f"Revision {r.get('number')} hash differs")
+        db.add(
+            DataModelRevision(
+                id=uuid.UUID(r["id"]),
+                model_id=model.id,
+                number=r["number"],
+                source_revision=r.get("source_revision", 0),
+                schema_version=r.get("schema_version", 1),
+                semantic=rsem,
+                views=r.get("views", []),
+                semantic_hash=r["semantic_hash"],
+                published_by=user.id,
+            )
+        )
+    await db.flush()
+    return {
+        "model_id": str(model.id),
+        "semantic_hash": semantic.semantic_hash(state),
+        "traces_resolved": len(state.traces),
+        "unresolved_cards": unresolved,
+    }

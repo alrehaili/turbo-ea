@@ -2390,6 +2390,7 @@
   "securityLog.actionLabels.access_export_workspace": "تم تصدير مساحة العمل",
   "securityLog.actionLabels.access_export_migration": "تم التصدير إلى منصة EA أخرى",
   "securityLog.actionLabels.access_export_language_pack": "تم تصدير حزمة اللغة",
+  "securityLog.actionLabels.access_export_data_model": "تم تصدير نموذج البيانات (JSON)",
   "securityLog.actionLabels.admin_user_created": "تم إنشاء المستخدم",
   "securityLog.actionLabels.admin_user_updated": "تم تحديث المستخدم",
   "securityLog.actionLabels.admin_user_deleted": "تم حذف المستخدم",

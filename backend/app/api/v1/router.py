@@ -22,6 +22,7 @@ from app.api.v1 import (
     conformance,
     custom_locales,
     dashboards,
+    data_models,
     decision_actions,
     diagram_groups,
     diagrams,
@@ -111,6 +112,7 @@ api_router.include_router(kpi_measurements.router)
 api_router.include_router(reports.router)
 api_router.include_router(roadmaps.router)
 api_router.include_router(diagrams.router)
+api_router.include_router(data_models.router)
 api_router.include_router(diagram_groups.router)
 api_router.include_router(soaw.router)
 api_router.include_router(eol.router)
