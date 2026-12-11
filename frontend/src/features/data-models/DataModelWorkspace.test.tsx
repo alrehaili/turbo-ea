@@ -1,0 +1,470 @@
+/**
+ * DataModelWorkspace — the editor's command, conflict and undo/redo flow.
+ *
+ * React Flow cannot lay out under jsdom, so the fake below renders each node
+ * and edge through the workspace's own `nodeTypes` / `edgeTypes` and records
+ * the props it was given, so a test can fire a drag-stop or a connection the
+ * way React Flow would. The API is mocked per path; every command answer
+ * moves the content to the next revision, as the server does.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import type { Connection, Edge, Node } from "@xyflow/react";
+import { dmContent } from "@/test/fixtures/dataModel";
+import type { DmContent, DmModelDetail, DmView } from "@/types";
+
+const rf = vi.hoisted(() => ({
+  props: null as null | {
+    nodes: Node[];
+    edges: Edge[];
+    onNodeDragStop?: (e: unknown, n: Node) => void;
+    onConnect?: (c: Connection) => void;
+    onNodeClick?: (e: unknown, n: Node) => void;
+    onEdgeClick?: (e: unknown, ed: Edge) => void;
+    onPaneClick?: () => void;
+    nodesConnectable?: boolean;
+  },
+}));
+
+vi.mock("@xyflow/react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@xyflow/react")>();
+  type Comp = ComponentType<Record<string, unknown>>;
+  const ReactFlow = (props: ComponentProps<typeof actual.ReactFlow>) => {
+    rf.props = props as unknown as NonNullable<typeof rf.props>;
+    return (
+      <div data-testid="rf">
+        {(props.nodes ?? []).map((n) => {
+          const NodeComp = props.nodeTypes?.[n.type ?? ""] as Comp | undefined;
+          return <div key={n.id}>{NodeComp ? <NodeComp id={n.id} data={n.data} /> : null}</div>;
+        })}
+        <svg>
+          {(props.edges ?? []).map((e) => {
+            const EdgeComp = props.edgeTypes?.[e.type ?? ""] as Comp | undefined;
+            return EdgeComp ? (
+              <EdgeComp
+                key={e.id}
+                id={e.id}
+                sourceX={0}
+                sourceY={0}
+                targetX={300}
+                targetY={0}
+                sourcePosition={actual.Position.Right}
+                targetPosition={actual.Position.Left}
+                data={e.data}
+                selected={e.selected}
+              />
+            ) : null;
+          })}
+        </svg>
+      </div>
+    );
+  };
+  return {
+    ...actual,
+    ReactFlow,
+    ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+    useReactFlow: () => ({ screenToFlowPosition: (p: { x: number; y: number }) => p }),
+    Background: () => null,
+    Controls: () => null,
+    MiniMap: () => null,
+    Handle: ({ id, type }: { id: string; type: string }) => <span data-handle={`${type}:${id}`} />,
+    BaseEdge: ({ path }: { path: string }) => <path d={path} />,
+    EdgeLabelRenderer: ({ children }: { children: ReactNode }) => <foreignObject>{children}</foreignObject>,
+  };
+});
+
+const auth = vi.hoisted(() => ({ permissions: { "*": true } as Record<string, boolean> }));
+vi.mock("@/hooks/AuthContext", () => ({
+  useAuthContext: () => ({ user: { id: "u1", permissions: auth.permissions } }),
+}));
+
+vi.mock("@/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/client")>();
+  return { ...actual, api: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } };
+});
+
+import { api, ApiError } from "@/api/client";
+import DataModelWorkspace from "./DataModelWorkspace";
+
+const MODEL = "m1";
+let content: DmContent;
+let view: DmView;
+let status: DmModelDetail["status"];
+
+function detail(): DmModelDetail {
+  return {
+    id: MODEL,
+    name: "Orders",
+    kind: "logical",
+    status,
+    description: null,
+    revision: content.revision,
+    updated_at: null,
+    views: [view, { id: "v2", name: "Second", elements: {}, view_revision: 1 }],
+    revisions: [],
+  };
+}
+
+const get = vi.mocked(api.get);
+const post = vi.mocked(api.post);
+const patch = vi.mocked(api.patch);
+
+function commandResult(inverse: unknown[]) {
+  content = { ...content, revision: content.revision + 1 };
+  return { revision: content.revision, counts: { created: 0, updated: 0, deleted: 0 }, created_ids: [], inverse_ops: inverse, replayed: false };
+}
+
+function conflict() {
+  return new ApiError("conflict", 409, { code: "DM_REVISION_CONFLICT", message: "Revision moved" });
+}
+
+beforeEach(() => {
+  auth.permissions = { "*": true };
+  content = dmContent();
+  view = { id: "v1", name: "Main", elements: { cust: { x: 600, y: 0, collapsed: false }, ord: { x: 0, y: 0, collapsed: false } }, view_revision: 4 };
+  status = "draft";
+  rf.props = null;
+  get.mockReset();
+  post.mockReset();
+  patch.mockReset();
+  get.mockImplementation(async (path: string) => {
+    if (path === `/data-models/${MODEL}`) return detail();
+    if (path.startsWith(`/data-models/${MODEL}/content?view_id=`)) return content;
+    if (path.startsWith(`/data-models/${MODEL}/search?q=`)) return [{ kind: "entity", id: "far", name: "Supplier" }];
+    throw new Error(`unexpected GET ${path}`);
+  });
+  patch.mockImplementation(async (_path: string, body: unknown) => {
+    const { elements } = body as { elements: Record<string, DmView["elements"][string] | null> };
+    const next = { ...view.elements };
+    for (const [k, v] of Object.entries(elements)) {
+      if (v) next[k] = v;
+      else delete next[k];
+    }
+    view = { ...view, elements: next, view_revision: view.view_revision + 1 };
+    return view;
+  });
+});
+
+function renderWorkspace() {
+  return render(
+    <MemoryRouter initialEntries={[`/data-models/${MODEL}`]}>
+      <Routes>
+        <Route path="/data-models/:id" element={<DataModelWorkspace />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const undoButton = () => screen.getByRole("button", { name: "Undo" });
+const redoButton = () => screen.getByRole("button", { name: "Redo" });
+const revisionChip = (n: number) => screen.findByText(`Revision ${n}`);
+const commandBodies = () =>
+  post.mock.calls.filter(([p]) => p === `/data-models/${MODEL}/commands`).map(([, b]) => b as Record<string, unknown>);
+
+describe("DataModelWorkspace", () => {
+  it("shows the model, its entities sorted, and the canvas projection", async () => {
+    renderWorkspace();
+    expect(await screen.findByRole("heading", { name: "Orders" })).toBeInTheDocument();
+    expect(await revisionChip(3)).toBeInTheDocument();
+    const rail = screen.getByRole("list", { name: "Entities" });
+    expect([...rail.querySelectorAll(".MuiListItemText-primary")].map((el) => el.textContent)).toEqual([
+      "Customer",
+      "Order",
+    ]);
+    // Nodes render through the workspace's node type, rows and badges included.
+    expect(screen.getByLabelText("Entity Customer, 2 attributes")).toBeInTheDocument();
+    expect(screen.getAllByTitle("Primary key").length).toBeGreaterThan(0);
+    expect(screen.getByTitle("Foreign key")).toBeInTheDocument();
+    // The edge renders its accessible description and label.
+    expect(screen.getByRole("img", { name: "Each Order refers to exactly one Customer" })).toBeInTheDocument();
+    expect(rf.props!.edges[0]).toMatchObject({ sourceHandle: "o-cust:r", targetHandle: "c-id:l" });
+  });
+
+  it("sends a command at the current revision and undoes and redoes it with the server's inverses", async () => {
+    post.mockImplementation(async (_p: string, body: unknown) => {
+      const op = (body as { ops: { op: string }[] }).ops[0].op;
+      return commandResult([{ op: `inverse-of-${op}` }]);
+    });
+    vi.spyOn(crypto, "randomUUID").mockReturnValue("new-entity" as `${string}-${string}-${string}-${string}-${string}`);
+    renderWorkspace();
+    await revisionChip(3);
+    expect(undoButton()).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: /Add entity$/ }));
+    await revisionChip(4);
+    expect(commandBodies()[0]).toEqual({
+      expected_revision: 3,
+      idempotency_key: "new-entity",
+      ops: [{ op: "entity.create", id: "new-entity", name: "Entity 3" }],
+    });
+    // Placing it is a layout patch at the view's revision, never a command.
+    expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, {
+      expected_view_revision: 4,
+      // Centred on the canvas, nudged down past Order already sitting there.
+      elements: { "new-entity": { x: -130, y: 80, collapsed: false } },
+    });
+    await waitFor(() => expect(undoButton()).toBeEnabled());
+    expect(redoButton()).toBeDisabled();
+
+    await userEvent.click(undoButton());
+    await revisionChip(5);
+    expect(commandBodies()[1]).toMatchObject({ expected_revision: 4, ops: [{ op: "inverse-of-entity.create" }] });
+    await waitFor(() => expect(redoButton()).toBeEnabled());
+    expect(undoButton()).toBeDisabled();
+
+    await userEvent.click(redoButton());
+    await revisionChip(6);
+    expect(commandBodies()[2]).toMatchObject({ expected_revision: 5, ops: [{ op: "inverse-of-inverse-of-entity.create" }] });
+    await waitFor(() => expect(undoButton()).toBeEnabled());
+    expect(redoButton()).toBeDisabled();
+    vi.mocked(crypto.randomUUID).mockRestore();
+  });
+
+  it("a fresh command clears the redo stack", async () => {
+    post.mockImplementation(async () => commandResult([{ op: "inv" }]));
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getAllByRole("button", { name: "Delete relationship" })[0]);
+    await revisionChip(4);
+    await userEvent.click(undoButton());
+    await waitFor(() => expect(redoButton()).toBeEnabled());
+    await userEvent.click(screen.getAllByRole("button", { name: "Delete relationship" })[0]);
+    await revisionChip(6);
+    await waitFor(() => expect(redoButton()).toBeDisabled());
+  });
+
+  it("a revision conflict reloads, warns and clears the undo history", async () => {
+    post.mockImplementationOnce(async () => commandResult([{ op: "inv" }]));
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getAllByRole("button", { name: "Delete relationship" })[0]);
+    await revisionChip(4);
+    await waitFor(() => expect(undoButton()).toBeEnabled());
+
+    content = { ...content, revision: 9 }; // someone else edited
+    post.mockRejectedValueOnce(conflict());
+    const loadsBefore = get.mock.calls.length;
+    await userEvent.click(undoButton());
+    expect(await screen.findByText(/Someone else changed this model/)).toBeInTheDocument();
+    expect(await revisionChip(9)).toBeInTheDocument();
+    expect(get.mock.calls.length).toBeGreaterThan(loadsBefore);
+    expect(undoButton()).toBeDisabled();
+    expect(redoButton()).toBeDisabled();
+  });
+
+  it("a refused command shows the first blocking finding and keeps the history", async () => {
+    post.mockRejectedValueOnce(
+      new ApiError("bad", 422, {
+        code: "DM_VALIDATION",
+        message: "Command refused",
+        findings: [
+          { code: "W", severity: "warning", phase: "advisory", message: "just a warning", object_ids: [], path: null },
+          { code: "DM_NAME_DUPLICATE", severity: "error", phase: "structural", message: "Entity name 'Order' is used twice", object_ids: [], path: null },
+        ],
+      }),
+    );
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getAllByRole("button", { name: "Delete relationship" })[0]);
+    expect(await screen.findByText("Command refused — Entity name 'Order' is used twice")).toBeInTheDocument();
+    expect(screen.getByText("Revision 3")).toBeInTheDocument();
+  });
+
+  it("shows a plain error message from a failed command", async () => {
+    post.mockRejectedValueOnce(new Error("network down"));
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getAllByRole("button", { name: "Delete relationship" })[0]);
+    const alert = await screen.findByText("network down");
+    await userEvent.click(within(alert.closest(".MuiAlert-root") as HTMLElement).getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("network down")).not.toBeInTheDocument();
+  });
+
+  it("selecting an entity opens its editor and scopes the relationship list", async () => {
+    post.mockImplementation(async () => commandResult([]));
+    const c = dmContent();
+    c.entities.push({ id: "prod", name: "Product", definition: null });
+    c.relationships.push({ ...c.relationships[0], id: "rel2", name: "stocks", parent_entity_id: "prod", child_entity_id: "prod", fk: [] });
+    content = c;
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.getByText("Select an entity to edit its attributes and keys.")).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Relationships" });
+    expect(within(list).getByText("places")).toBeInTheDocument();
+    expect(within(list).getByText("stocks")).toBeInTheDocument();
+
+    await userEvent.click(within(screen.getByRole("list", { name: "Entities" })).getByText("Customer"));
+    expect(screen.getByText("Relationships of Customer")).toBeInTheDocument();
+    expect(within(list).getByText("places")).toBeInTheDocument();
+    expect(within(list).queryByText("stocks")).not.toBeInTheDocument();
+
+    // The editor's edits go through the same command path.
+    await userEvent.click(screen.getByRole("button", { name: /Add attribute$/ }));
+    await waitFor(() => expect(commandBodies()[0]).toMatchObject({ expected_revision: 3, ops: [{ op: "attribute.create", entity_id: "cust" }] }));
+  });
+
+  it("clicking a node, an edge and the pane drives the selection", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    act(() => rf.props!.onNodeClick!({}, rf.props!.nodes.find((n) => n.id === "ord")!));
+    expect(screen.getByText("Relationships of Order")).toBeInTheDocument();
+    act(() => rf.props!.onEdgeClick!({}, rf.props!.edges[0]));
+    await waitFor(() => expect(rf.props!.edges[0].selected).toBe(true));
+    act(() => rf.props!.onPaneClick!());
+    await waitFor(() => expect(rf.props!.edges[0].selected).toBe(false));
+  });
+
+  it("dragging a node saves its rounded position to the view, not as a command", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    const node = rf.props!.nodes.find((n) => n.id === "ord")!;
+    await act(async () => rf.props!.onNodeDragStop!({}, { ...node, position: { x: 10.6, y: 20.2 } }));
+    expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, {
+      expected_view_revision: 4,
+      elements: { ord: { x: 11, y: 20, collapsed: false } },
+    });
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("a view conflict warns and reloads the view", async () => {
+    patch.mockRejectedValueOnce(new ApiError("conflict", 409, { code: "DM_VIEW_CONFLICT" }));
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getAllByRole("button", { name: "Remove from this view" })[0]);
+    expect(await screen.findByText("This view was changed elsewhere. It has been reloaded.")).toBeInTheDocument();
+  });
+
+  it("removes an entity from the view and shows it again", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getAllByRole("button", { name: "Remove from this view" })[0]);
+    expect(patch).toHaveBeenLastCalledWith(`/data-models/${MODEL}/views/v1`, { expected_view_revision: 4, elements: { cust: null } });
+    await userEvent.click(await screen.findByRole("button", { name: "Show in this view" }));
+    expect(patch).toHaveBeenLastCalledWith(`/data-models/${MODEL}/views/v1`, {
+      expected_view_revision: 5,
+      elements: { cust: expect.objectContaining({ collapsed: false }) },
+    });
+  });
+
+  it("collapsing an entity is a view change", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(within(screen.getByLabelText("Entity Customer, 2 attributes")).getByRole("button", { name: "Hide attributes" }));
+    expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, {
+      expected_view_revision: 4,
+      elements: { cust: { x: 600, y: 0, collapsed: true } },
+    });
+    expect(await screen.findByText("2 rows hidden")).toBeInTheDocument();
+  });
+
+  it("a drawn connection opens the relationship sheet pre-filled, and Apply sends one command", async () => {
+    post.mockImplementation(async () => commandResult([]));
+    renderWorkspace();
+    await revisionChip(3);
+    act(() => rf.props!.onConnect!({ source: "ord", target: "cust", sourceHandle: "o-cust:r", targetHandle: "c-id:l" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("combobox", { name: /Column mapped to id/ })).toHaveTextContent("customer_id");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Relationship name" }), "again");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(commandBodies()[0].ops).toEqual([
+      expect.objectContaining({ op: "relationship.create", name: "again", fk: [{ child_attribute_id: "o-cust", parent_attribute_id: "c-id" }] }),
+    ]);
+  });
+
+  it("validate lists the findings, or says there are none", async () => {
+    post.mockResolvedValueOnce({ findings: [] });
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /Validate$/ }));
+    expect(await screen.findByText("No findings.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    post.mockResolvedValueOnce({
+      findings: [{ code: "DM_NO_PK", severity: "error", phase: "publish", message: "Order has no primary key", object_ids: [], path: null }],
+    });
+    await userEvent.click(screen.getByRole("button", { name: /Validate$/ }));
+    expect(await screen.findByText("ERROR · DM_NO_PK")).toBeInTheDocument();
+    expect(screen.getByText("Order has no primary key")).toBeInTheDocument();
+  });
+
+  it("a failed validate shows the error", async () => {
+    post.mockRejectedValueOnce(new Error("boom"));
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /Validate$/ }));
+    expect(await screen.findByText("boom")).toBeInTheDocument();
+  });
+
+  it("publishes, and shows the blocking findings when publishing is refused", async () => {
+    post.mockResolvedValueOnce({ number: 2 });
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
+    expect(await screen.findByText("Published as revision 2.")).toBeInTheDocument();
+
+    post.mockRejectedValueOnce(
+      new ApiError("refused", 422, {
+        message: "Cannot publish",
+        findings: [{ code: "DM_NO_PK", severity: "error", phase: "publish", message: "Order has no primary key", object_ids: [], path: null }],
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
+    expect(await screen.findByText("ERROR · DM_NO_PK")).toBeInTheDocument();
+    expect(screen.getByText("Cannot publish — Order has no primary key")).toBeInTheDocument();
+  });
+
+  it("finds entities locally and on the server", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.type(screen.getByRole("textbox", { name: "Find entity" }), "ord");
+    const rail = screen.getByRole("list", { name: "Entities" });
+    expect(within(rail).queryByText("Customer")).not.toBeInTheDocument();
+    expect(within(rail).getByText("Order")).toBeInTheDocument();
+    expect(await within(rail).findByText("Supplier")).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith(`/data-models/${MODEL}/search?q=ord`, expect.anything());
+  });
+
+  it("switches views", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("combobox", { name: "View" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Second" }));
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(`/data-models/${MODEL}/content?view_id=v2`, expect.anything()),
+    );
+  });
+
+  it("is read-only without the edit permission", async () => {
+    auth.permissions = { "data_models.view": true };
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.getByRole("button", { name: /Add entity$/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Publish$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete relationship" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove from this view" })).not.toBeInTheDocument();
+    expect(rf.props!.nodesConnectable).toBe(false);
+    const node = rf.props!.nodes[0];
+    await act(async () => rf.props!.onNodeDragStop!({}, node));
+    act(() => rf.props!.onConnect!({ source: "ord", target: "cust", sourceHandle: null, targetHandle: null }));
+    expect(patch).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("an archived model cannot be edited", async () => {
+    status = "archived";
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.getByRole("button", { name: /Add entity$/ })).toBeDisabled();
+  });
+
+  it("shows a load error", async () => {
+    get.mockRejectedValue(new ApiError("Not found", 404, { message: "Data model not found" }));
+    renderWorkspace();
+    expect(await screen.findByText("Data model not found")).toBeInTheDocument();
+  });
+});
