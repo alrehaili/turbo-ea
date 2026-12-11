@@ -136,6 +136,10 @@ class Settings:
     # sources catalog on its own — reference content, no sample cards, users or
     # portals, so it is safe on a production database. Runs once per database
     # (seed marker); deleting a catalog entry later never brings it back.
+    # [FORK] Install three sample data models (Customer orders, Human resources,
+    # government services in Arabic) for the Data Model Designer. Also runs with
+    # SEED_DEMO. Once per database (seed marker); a deleted sample stays deleted.
+    SEED_DATA_MODELS: bool = os.getenv("SEED_DATA_MODELS", "").lower() in ("1", "true", "yes")
     SEED_SAUDI_EA_CATALOG: bool = os.getenv("SEED_SAUDI_EA_CATALOG", "").lower() in (
         "1",
         "true",

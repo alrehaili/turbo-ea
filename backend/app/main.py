@@ -1059,6 +1059,22 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
         except Exception as exc:  # noqa: BLE001
             logger.exception("[seed_saudi_ea_catalog] FAILED: %s", exc)
 
+    # Sample data models for the Data Model Designer ([FORK]): SEED_DATA_MODELS=true,
+    # or any SEED_DEMO install. Runs once per database (seed marker).
+    if settings.SEED_DATA_MODELS or settings.SEED_DEMO:
+        from app.services.seed_data_models import seed_sample_data_models
+
+        try:
+            async with async_session() as db:
+                result = await seed_sample_data_models(db)
+                await db.commit()
+            if result.get("skipped"):
+                print(f"[seed_data_models] Skipped: {result.get('reason')}")
+            else:
+                print(f"[seed_data_models] Installed {len(result['created'])} sample data models")
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("[seed_data_models] FAILED: %s", exc)
+
     # Seed the NORA demo landscape ([FORK]): SEED_NORA=true.
     # RESET_NORA_DEMO=true clears the previously seeded rows first so the
     # enriched dataset can replace an already-seeded install (the marker check

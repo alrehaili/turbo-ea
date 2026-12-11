@@ -88,6 +88,7 @@ def boot(monkeypatch):
         "SEED_SECURITY",
         "SEED_NORA",
         "SEED_SAUDI_EA_CATALOG",
+        "SEED_DATA_MODELS",
         "RESET_NORA_DEMO",
     ):
         monkeypatch.setattr(main.settings, name, False)
@@ -127,6 +128,11 @@ def boot(monkeypatch):
     monkeypatch.setattr(
         "app.services.seed_demo_extended.seed_demo_extended",
         AsyncMock(return_value={"skipped": True}),
+    )
+    # The sample data models also run under SEED_DEMO; tested below and on their own.
+    monkeypatch.setattr(
+        "app.services.seed_data_models.seed_sample_data_models",
+        AsyncMock(return_value={"skipped": True, "reason": "stubbed"}),
     )
     init = AsyncMock(return_value=["job-task"])
     monkeypatch.setattr("app.services.extensions.startup.initialize_extensions", init)
@@ -339,6 +345,56 @@ class TestMigrateAndSeed:
         out = capsys.readouterr().out
         assert "[seed_saudi_ea_catalog] Skipped: already there\n" in out
         assert "Installed" not in out
+
+    @pytest.mark.parametrize("flag", ["SEED_DATA_MODELS", "SEED_DEMO"])
+    async def test_sample_data_models_install_on_the_boot_session(self, boot, capsys, flag):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, flag, True)
+        for target in (
+            "app.services.seed_demo.seed_demo_data",
+            "app.services.seed_demo_bpm.seed_bpm_demo_data",
+            "app.services.seed_demo_ppm.seed_ppm_demo_data",
+            "app.services.seed_demo_extras.seed_extras_demo_data",
+            "app.services.seed_demo_security.seed_security_demo_data",
+            "app.services.seed_demo_logos.seed_logo_demo_data",
+            "app.services.seed_demo_workspace.seed_workspace_demo_data",
+            "app.services.seed_demo_collab.seed_collab_demo_data",
+        ):
+            boot.mp.setattr(target, AsyncMock(return_value={"skipped": True, "reason": "done"}))
+        boot.session.rows = [None, "an-admin-id"]
+        seed = AsyncMock(return_value={"skipped": False, "created": ["A", "B", "C"]})
+        boot.mp.setattr("app.services.seed_data_models.seed_sample_data_models", seed)
+        commits = boot.session.commits
+        await main._migrate_and_seed(None)
+        assert seed.await_args.args == (boot.session,)
+        assert boot.session.commits > commits
+        assert "[seed_data_models] Installed 3 sample data models\n" in capsys.readouterr().out
+
+    async def test_sample_data_models_are_not_seeded_without_a_flag(self, boot):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        seed = AsyncMock(return_value={"skipped": False, "created": []})
+        boot.mp.setattr("app.services.seed_data_models.seed_sample_data_models", seed)
+        await main._migrate_and_seed(None)
+        assert seed.await_count == 0
+
+    async def test_seeded_data_models_say_they_skipped(self, boot, capsys):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_DATA_MODELS", True)
+        seed = AsyncMock(return_value={"skipped": True, "reason": "already seeded"})
+        boot.mp.setattr("app.services.seed_data_models.seed_sample_data_models", seed)
+        await main._migrate_and_seed(None)
+        out = capsys.readouterr().out
+        assert "[seed_data_models] Skipped: already seeded\n" in out
+        assert "Installed" not in out
+
+    async def test_failing_sample_data_models_do_not_stop_the_boot(self, boot, caplog):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_DATA_MODELS", True)
+        seed = AsyncMock(side_effect=RuntimeError("bad sample"))
+        boot.mp.setattr("app.services.seed_data_models.seed_sample_data_models", seed)
+        with caplog.at_level(logging.ERROR):
+            await main._migrate_and_seed(None)
+        assert "[seed_data_models] FAILED: bad sample" in caplog.text
 
     async def test_a_failing_saudi_catalog_does_not_stop_the_boot(self, boot, caplog):
         _engine(boot.mp, has_alembic=True, version="head123")
