@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.65.0] - 2026-12-12
+
+### Added
+- `SEED_DATA_MODELS=true` (and any `SEED_DEMO=true` install) adds three sample data models on the next start: **Customer orders**, **Human resources** and an Arabic **الخدمات الحكومية** model. They are installed once; a deleted sample is not brought back.
+
 ## [2.64.0] - 2026-12-12
 
 ### Added
