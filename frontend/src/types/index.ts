@@ -5681,3 +5681,119 @@ export type LiveListKey = "relations" | "hierarchy" | "successors";
  * or a local edit of the list.
  */
 export type ReportLiveList = (key: LiveListKey, signature: string, trigger?: number) => void;
+
+// ---------------------------------------------------------------------------
+// Data Model Designer (isolated POC) — mirrors backend/app/services/data_model
+// ---------------------------------------------------------------------------
+
+export interface DmEntity {
+  id: string;
+  name: string;
+  definition: string | null;
+}
+
+export interface DmAttribute {
+  id: string;
+  entity_id: string;
+  name: string;
+  logical_type: string;
+  nullable: boolean;
+  ordinal: number;
+  definition: string | null;
+}
+
+export interface DmKey {
+  id: string;
+  entity_id: string;
+  kind: "primary" | "alternate";
+  name: string;
+  members: string[];
+}
+
+export interface DmFkPair {
+  child_attribute_id: string;
+  parent_attribute_id: string;
+}
+
+export interface DmRelationship {
+  id: string;
+  name: string;
+  parent_entity_id: string;
+  child_entity_id: string;
+  parent_min: number;
+  parent_max: number | null;
+  child_min: number;
+  child_max: number | null;
+  identifying: boolean;
+  referenced_key_id: string | null;
+  fk_name: string | null;
+  fk: DmFkPair[];
+}
+
+export interface DmTrace {
+  id: string;
+  entity_id: string;
+  card_id: string;
+  mapping_kind: string;
+  rationale: string | null;
+  card?: { id: string; type: string; name: string };
+}
+
+export interface DmContent {
+  schema_version: number;
+  kind: "conceptual" | "logical" | "physical";
+  revision: number;
+  entities: DmEntity[];
+  attributes: DmAttribute[];
+  keys: DmKey[];
+  relationships: DmRelationship[];
+  traces: DmTrace[];
+  descriptions: Record<string, string>;
+}
+
+export interface DmViewElement {
+  x: number;
+  y: number;
+  collapsed: boolean;
+}
+
+export interface DmView {
+  id: string;
+  name: string;
+  elements: Record<string, DmViewElement>;
+  view_revision: number;
+}
+
+export interface DmModelSummary {
+  id: string;
+  name: string;
+  kind: "conceptual" | "logical" | "physical";
+  status: "draft" | "published" | "archived";
+  description: string | null;
+  revision: number;
+  updated_at: string | null;
+}
+
+export interface DmModelDetail extends DmModelSummary {
+  views: DmView[];
+  revisions: { number: number; semantic_hash: string; published_at: string | null }[];
+}
+
+export interface DmFinding {
+  code: string;
+  severity: "error" | "warning" | "info";
+  phase: "structural" | "publish" | "advisory";
+  message: string;
+  object_ids: string[];
+  path: string | null;
+}
+
+export type DmOp = { op: string } & Record<string, unknown>;
+
+export interface DmCommandResult {
+  revision: number;
+  counts: { created: number; updated: number; deleted: number };
+  created_ids: string[];
+  inverse_ops: DmOp[];
+  replayed: boolean;
+}

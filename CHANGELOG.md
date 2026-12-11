@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.64.0] - 2026-12-12
+
+### Added
+- **Data models (proof of concept)** at `/data-models`: design logical data models on a canvas with entities, ordered attributes, primary and alternate keys, and relationships drawn in Crow's Foot notation, with composite foreign keys, undo and redo, validation, published baselines, and JSON export and import. A relationship can create its foreign-key column for you. New permissions `data_models.view`, `edit`, `publish`, `export` and `import` control it. It is marked *Proof of concept*: there is no auto-layout yet, and data models are not included in workspace transfer.
+
 ## [2.63.0] - 2026-12-11
 
 ### Added

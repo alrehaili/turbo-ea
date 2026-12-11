@@ -328,6 +328,44 @@ async def world(db, client):
     # A custom language, so the ``/custom-locales/{code}/…`` reads are swept.
     db.add(CustomLocale(code="nl", name="Nederlands", english_name="Dutch", enabled=True))
 
+    # A data model (Data Model Designer POC) whose trace and published
+    # baseline both name the sentinel, so its content, search, export and
+    # revision reads are swept with the hidden card inside them.
+    dm = await post("/api/v1/data-models", {"name": "Sweep model"})
+    dm_entity, dm_attr = str(uuid.uuid4()), str(uuid.uuid4())
+    await post(
+        f"/api/v1/data-models/{dm['id']}/commands",
+        {
+            "expected_revision": 0,
+            "idempotency_key": "sweep-seed-0001",
+            "ops": [
+                {"op": "entity.create", "id": dm_entity, "name": "Sweep entity"},
+                {
+                    "op": "attribute.create",
+                    "id": dm_attr,
+                    "entity_id": dm_entity,
+                    "name": "id",
+                    "logical_type": "identifier",
+                    "nullable": False,
+                },
+                {
+                    "op": "key.set",
+                    "entity_id": dm_entity,
+                    "kind": "primary",
+                    "name": "pk",
+                    "members": [dm_attr],
+                },
+                {
+                    "op": "trace.create",
+                    "entity_id": dm_entity,
+                    "card_id": sentinel["id"],
+                    "mapping_kind": "realizes_concept",
+                },
+            ],
+        },
+    )
+    await post(f"/api/v1/data-models/{dm['id']}/publish", {})
+
     ct = (await db.execute(select(CardType).where(CardType.key == "Secret"))).scalar_one()
     ct.role_permissions = {"restricted": {"inventory.view": False}}
     await db.commit()
@@ -369,6 +407,8 @@ async def world(db, client):
             "benefit_id": benefit["id"],
             "requirement_id": requirement["id"],
             "model_id": str(rm.id),
+            "data_model_id": dm["id"],
+            "number": 1,
             "item_id": str(rm_item.id),
             "kind": "adr",
             "image_id": image["id"],

@@ -2316,6 +2316,7 @@
   "securityLog.actionLabels.access_export_workspace": "Workspace exported",
   "securityLog.actionLabels.access_export_migration": "Exported for another EA platform",
   "securityLog.actionLabels.access_export_language_pack": "Language pack exported",
+  "securityLog.actionLabels.access_export_data_model": "Data model exported (JSON)",
   "securityLog.actionLabels.admin_user_created": "User created",
   "securityLog.actionLabels.admin_user_updated": "User updated",
   "securityLog.actionLabels.admin_user_deleted": "User deleted",

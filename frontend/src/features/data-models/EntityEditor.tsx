@@ -1,0 +1,252 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
+import IconButton from "@mui/material/IconButton";
+import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
+import MaterialSymbol from "@/components/MaterialSymbol";
+import type { DmAttribute, DmContent, DmOp } from "@/types";
+
+/** The POC's logical type list — mirrors ``semantic.LOGICAL_TYPES``. */
+export const LOGICAL_TYPES = [
+  "identifier",
+  "text",
+  "integer",
+  "decimal",
+  "money",
+  "boolean",
+  "date",
+  "timestamp",
+  "uuid",
+  "binary",
+];
+
+interface Props {
+  content: DmContent;
+  entityId: string;
+  readOnly: boolean;
+  onRun: (ops: DmOp[]) => void;
+  onAddRelationship: (childEntityId: string) => void;
+}
+
+/** A text field that issues one command on blur/Enter, never per keystroke. */
+function CommitField({
+  value,
+  label,
+  disabled,
+  onCommit,
+}: {
+  value: string;
+  label: string;
+  disabled: boolean;
+  onCommit: (v: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => {
+    if (draft.trim() && draft.trim() !== value) onCommit(draft.trim());
+    else setDraft(value);
+  };
+  return (
+    <TextField
+      size="small"
+      variant="standard"
+      value={draft}
+      disabled={disabled}
+      slotProps={{ htmlInput: { "aria-label": label, dir: "auto" } }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") setDraft(value);
+      }}
+      fullWidth
+    />
+  );
+}
+
+/**
+ * Attribute grid + key editor for one entity. Every edit is a semantic command;
+ * the PK column toggles membership of the entity's primary key (ordered by
+ * attribute ordinal).
+ */
+export default function EntityEditor({ content, entityId, readOnly, onRun, onAddRelationship }: Props) {
+  const { t } = useTranslation("diagrams");
+  const entity = content.entities.find((e) => e.id === entityId);
+  if (!entity) return null;
+  const attrs: DmAttribute[] = content.attributes
+    .filter((a) => a.entity_id === entityId)
+    .sort((a, b) => a.ordinal - b.ordinal);
+  const pk = content.keys.find((k) => k.entity_id === entityId && k.kind === "primary");
+  const pkSet = new Set(pk?.members ?? []);
+
+  const togglePk = (aid: string) => {
+    const next = attrs.map((a) => a.id).filter((id) => (id === aid ? !pkSet.has(id) : pkSet.has(id)));
+    if (next.length === 0 && pk) onRun([{ op: "key.delete", id: pk.id }]);
+    else
+      onRun([
+        {
+          op: "key.set",
+          ...(pk ? { id: pk.id } : {}),
+          entity_id: entityId,
+          kind: "primary",
+          name: pk?.name ?? `PK_${entity.name}`,
+          members: next,
+        },
+      ]);
+  };
+
+  const addAttribute = () =>
+    onRun([
+      {
+        op: "attribute.create",
+        entity_id: entityId,
+        name: t("dataModels.newAttributeName", { n: attrs.length + 1 }),
+        logical_type: "text",
+        nullable: true,
+      },
+    ]);
+
+  const move = (a: DmAttribute, delta: number) =>
+    onRun([{ op: "attribute.move", id: a.id, ordinal: a.ordinal + delta }]);
+
+  const traces = content.traces.filter((tr) => tr.entity_id === entityId);
+  return (
+    <Stack spacing={1.5} sx={{ p: 1.5 }}>
+      <CommitField
+        value={entity.name}
+        label={t("dataModels.entityName")}
+        disabled={readOnly}
+        onCommit={(name) => onRun([{ op: "entity.update", id: entityId, name }])}
+      />
+      {/* Fixed layout so the table fits the side panel; the name column takes the rest. */}
+      <Table
+        size="small"
+        aria-label={t("dataModels.attributesOf", { name: entity.name })}
+        sx={{ tableLayout: "fixed", "& th, & td": { px: 0.5 } }}
+      >
+        <TableHead>
+          <TableRow>
+            <TableCell align="center" sx={{ width: 48 }}>
+              {/* Same abbreviation as the canvas badge; the full name is the tooltip. */}
+              <abbr title={t("dataModels.badge.PK")}>PK</abbr>
+            </TableCell>
+            <TableCell>{t("dataModels.attribute")}</TableCell>
+            <TableCell sx={{ width: 104 }}>{t("dataModels.type")}</TableCell>
+            <TableCell align="center" sx={{ width: 48 }}>
+              {t("dataModels.nullable")}
+            </TableCell>
+            <TableCell sx={{ width: 92 }} />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {attrs.map((a, i) => (
+            <TableRow key={a.id}>
+              <TableCell align="center">
+                <Checkbox
+                  size="small"
+                  checked={pkSet.has(a.id)}
+                  disabled={readOnly}
+                  onChange={() => togglePk(a.id)}
+                  slotProps={{ input: { "aria-label": t("dataModels.inPrimaryKey", { name: a.name }) } }}
+                />
+              </TableCell>
+              <TableCell>
+                <CommitField
+                  value={a.name}
+                  label={t("dataModels.attributeName")}
+                  disabled={readOnly}
+                  onCommit={(name) => onRun([{ op: "attribute.update", id: a.id, name }])}
+                />
+              </TableCell>
+              <TableCell>
+                <TextField
+                  select
+                  fullWidth
+                  variant="standard"
+                  size="small"
+                  value={a.logical_type}
+                  disabled={readOnly}
+                  slotProps={{ htmlInput: { "aria-label": t("dataModels.type") } }}
+                  onChange={(e) => onRun([{ op: "attribute.update", id: a.id, logical_type: e.target.value }])}
+                >
+                  {LOGICAL_TYPES.map((lt) => (
+                    <MenuItem key={lt} value={lt} dir="ltr">
+                      {lt}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </TableCell>
+              <TableCell align="center">
+                <Checkbox
+                  size="small"
+                  checked={a.nullable}
+                  disabled={readOnly}
+                  onChange={(e) => onRun([{ op: "attribute.update", id: a.id, nullable: e.target.checked }])}
+                  slotProps={{ input: { "aria-label": t("dataModels.nullableOf", { name: a.name }) } }}
+                />
+              </TableCell>
+              <TableCell sx={{ whiteSpace: "nowrap", "& .MuiIconButton-root": { p: 0.5 } }}>
+                <IconButton size="small" disabled={readOnly || i === 0} aria-label={t("dataModels.moveUp")} onClick={() => move(a, -1)}>
+                  <MaterialSymbol icon="arrow_upward" size={16} />
+                </IconButton>
+                <IconButton
+                  size="small"
+                  disabled={readOnly || i === attrs.length - 1}
+                  aria-label={t("dataModels.moveDown")}
+                  onClick={() => move(a, 1)}
+                >
+                  <MaterialSymbol icon="arrow_downward" size={16} />
+                </IconButton>
+                <IconButton size="small" disabled={readOnly} aria-label={t("dataModels.deleteAttribute")} onClick={() => onRun([{ op: "attribute.delete", id: a.id }])}>
+                  <MaterialSymbol icon="delete" size={16} />
+                </IconButton>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Stack direction="row" spacing={1}>
+        <Button size="small" disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={16} />} onClick={addAttribute}>
+          {t("dataModels.addAttribute")}
+        </Button>
+        <Button size="small" disabled={readOnly} startIcon={<MaterialSymbol icon="link" size={16} />} onClick={() => onAddRelationship(entityId)}>
+          {t("dataModels.addRelationship")}
+        </Button>
+      </Stack>
+      {traces.length > 0 && (
+        <Box>
+          <Typography variant="overline">{t("dataModels.traces")}</Typography>
+          {traces.map((tr) => (
+            <Typography key={tr.id} variant="body2" dir="auto">
+              {tr.card?.name} · {tr.mapping_kind}
+            </Typography>
+          ))}
+        </Box>
+      )}
+      <Tooltip title={t("dataModels.deleteEntityHint")}>
+        <span>
+          <Button
+            size="small"
+            color="error"
+            disabled={readOnly}
+            startIcon={<MaterialSymbol icon="delete" size={16} />}
+            onClick={() => onRun([{ op: "entity.delete", id: entityId, cascade: true }])}
+          >
+            {t("dataModels.deleteEntity")}
+          </Button>
+        </span>
+      </Tooltip>
+    </Stack>
+  );
+}
