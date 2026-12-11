@@ -48,10 +48,32 @@ export interface RelationshipEdgeData extends Record<string, unknown> {
   columns: number;
 }
 
+/** Drawn width of an entity box; the projection needs it to pick edge sides. */
+export const ENTITY_WIDTH = 260;
+
+export type Side = "l" | "r";
+
 export const SUMMARY_HANDLE = "entity";
 
-export function rowHandleId(attributeId: string, side: "l" | "r"): string {
+export function rowHandleId(attributeId: string, side: Side): string {
   return `${attributeId}:${side}`;
+}
+
+/** The summary anchor on one side of the entity header. */
+export function summaryHandleId(side: Side): string {
+  return `${SUMMARY_HANDLE}:${side}`;
+}
+
+/**
+ * Which sides a relationship leaves the child and enters the parent from, so
+ * the line runs through the gap between the boxes instead of behind them.
+ * Boxes that overlap horizontally (stacked, or a self-relationship) both use
+ * the right side, which draws a loop beside them.
+ */
+export function edgeSides(childX: number, parentX: number, width = ENTITY_WIDTH): [Side, Side] {
+  if (childX + width <= parentX) return ["r", "l"];
+  if (parentX + width <= childX) return ["l", "r"];
+  return ["r", "r"];
 }
 
 function badgesFor(content: DmContent): Map<string, RowBadge[]> {
@@ -70,12 +92,8 @@ function badgesFor(content: DmContent): Map<string, RowBadge[]> {
 }
 
 /** Where a relationship meets an entity: its first mapped row, or the summary. */
-function endpoint(
-  attributeId: string | undefined,
-  visibleRows: Set<string>,
-  side: "l" | "r",
-): string {
-  return attributeId && visibleRows.has(attributeId) ? rowHandleId(attributeId, side) : SUMMARY_HANDLE;
+function endpoint(attributeId: string | undefined, visibleRows: Set<string>, side: Side): string {
+  return attributeId && visibleRows.has(attributeId) ? rowHandleId(attributeId, side) : summaryHandleId(side);
 }
 
 export interface Projection {
@@ -131,18 +149,23 @@ export function project(
     });
   }
 
+  const positions = new Map(nodes.map((n) => [n.id, n.position]));
   const edges: Edge<RelationshipEdgeData>[] = content.relationships
     .filter((r) => placed.has(r.parent_entity_id) || placed.has(r.child_entity_id))
     .map((r: DmRelationship) => {
       const first = r.fk[0];
+      const [childSide, parentSide] = edgeSides(
+        positions.get(r.child_entity_id)?.x ?? 0,
+        positions.get(r.parent_entity_id)?.x ?? 0,
+      );
       return {
         id: r.id,
         type: "dmRelationship",
         // Child (FK holder) → parent (referenced key). Direction is semantic.
         source: r.child_entity_id,
         target: r.parent_entity_id,
-        sourceHandle: endpoint(first?.child_attribute_id, visibleRows, "r"),
-        targetHandle: endpoint(first?.parent_attribute_id, visibleRows, "l"),
+        sourceHandle: endpoint(first?.child_attribute_id, visibleRows, childSide),
+        targetHandle: endpoint(first?.parent_attribute_id, visibleRows, parentSide),
         selected: r.id === opts.selectedRelationshipId,
         data: {
           relationshipId: r.id,

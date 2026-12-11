@@ -416,6 +416,8 @@
     "referencedKey": "المفتاح المرجَع إليه",
     "noKeyOnParent": "لا يملك الكيان المرجَع إليه مفتاحًا بعد. عرّف مفتاحًا أساسيًا أو بديلًا أولًا.",
     "mapsTo": "العمود المقابل لـ {{attribute}} (الموضع {{position}})",
+    "newFkColumn": "عمود جديد «{{name}}»",
+    "relationshipsOf": "علاقات {{name}}",
     "parentsPerChild": "{{child}} يشير إلى",
     "childrenPerParent": "لكل {{parent}}",
     "end": {

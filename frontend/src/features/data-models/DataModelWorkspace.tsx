@@ -7,7 +7,7 @@
  * carrying ``expected_revision`` and an idempotency key, and its server-built
  * inverse feeds undo.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
@@ -37,6 +37,7 @@ import {
   ReactFlowProvider,
   useEdgesState,
   useNodesState,
+  useReactFlow,
   type Connection,
   type Node,
 } from "@xyflow/react";
@@ -51,7 +52,7 @@ import CrowsFootEdge from "./CrowsFootEdge";
 import EntityEditor from "./EntityEditor";
 import EntityNode, { entityNodeCallbacks } from "./EntityNode";
 import RelationshipDialog, { type RelationshipDraft } from "./RelationshipDialog";
-import { project, type EntityNodeData } from "./erdProjection";
+import { ENTITY_WIDTH, project, type EntityNodeData } from "./erdProjection";
 
 const nodeTypes = { dmEntity: EntityNode };
 const edgeTypes = { dmRelationship: CrowsFootEdge };
@@ -110,6 +111,26 @@ function Workspace({ modelId }: { modelId: string }) {
   const [selectedRel, setSelectedRel] = useState<string | null>(null);
   const [relDraft, setRelDraft] = useState<RelationshipDraft | null>(null);
   const [findings, setFindings] = useState<DmFinding[] | null>(null);
+
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const flow = useReactFlow();
+
+  /**
+   * Where a newly placed entity goes: the middle of what the canvas shows now,
+   * nudged down past any box already there, so it appears where you look.
+   */
+  const freeSpot = useCallback(() => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const centre = rect
+      ? flow.screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 3 })
+      : { x: 0, y: 0 };
+    const pos = { x: Math.round(centre.x - ENTITY_WIDTH / 2), y: Math.round(centre.y) };
+    const taken = Object.values(view?.elements ?? {});
+    while (taken.some((el) => Math.abs(el.x - pos.x) < ENTITY_WIDTH && Math.abs(el.y - pos.y) < 60)) {
+      pos.y += 80;
+    }
+    return pos;
+  }, [flow, view]);
 
   const readOnly = !canEdit || detail.data?.status === "archived" || busy;
 
@@ -223,7 +244,7 @@ function Workspace({ modelId }: { modelId: string }) {
     const n = (content.data?.entities.length ?? 0) + 1;
     const res = await run([{ op: "entity.create", id, name: t("dataModels.newEntityName", { n }) }]);
     if (res) {
-      await patchView({ [id]: { x: 80 + (n % 6) * 300, y: 80 + Math.floor(n / 6) * 260, collapsed: false } });
+      await patchView({ [id]: { ...freeSpot(), collapsed: false } });
       setSelectedEntity(id);
     }
   };
@@ -261,16 +282,32 @@ function Workspace({ modelId }: { modelId: string }) {
     const filtered = needle ? local.filter((e) => e.name.toLowerCase().includes(needle)) : local;
     const seen = new Set(filtered.map((e) => e.id));
     const remote = (search.data ?? []).filter((r) => r.kind === "entity" && !seen.has(r.id));
-    return [...filtered, ...remote.map((r) => ({ id: r.id, name: r.name }))];
+    const byName = (a: { name: string }, b: { name: string }) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+    return [...filtered.sort(byName), ...remote.map((r) => ({ id: r.id, name: r.name })).sort(byName)];
   }, [content.data, q, search.data]);
 
-  const relationships = content.data?.relationships ?? [];
+  // With an entity selected, list only the relationships it takes part in.
+  const focusEntity = content.data?.entities.find((e) => e.id === selectedEntity) ?? null;
+  const relationships = (content.data?.relationships ?? []).filter(
+    (r) => !focusEntity || r.parent_entity_id === focusEntity.id || r.child_entity_id === focusEntity.id,
+  );
   if (detail.error) return <Alert severity="error">{errorText(detail.error)}</Alert>;
   if (!detail.data || !content.data || !view) return <LinearProgress />;
   const placed = view.elements;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "calc(100vh - 64px)" }}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        // Fill the window under the app bar; cancel the page padding like the diagram editor.
+        height: "calc(100vh - 64px)",
+        "@supports (height: 100dvh)": { height: "calc(100dvh - 64px)" },
+        m: { xs: -1.5, sm: -3 },
+        overflow: "hidden",
+      }}
+    >
       <Stack direction="row" spacing={1} alignItems="center" sx={{ px: 2, py: 1, borderBottom: 1, borderColor: "divider" }}>
         <MaterialSymbol icon="schema" size={22} />
         <Typography variant="h6" dir="auto" noWrap sx={{ maxWidth: 360 }}>
@@ -327,7 +364,7 @@ function Workspace({ modelId }: { modelId: string }) {
         </Alert>
       )}
       <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <Box sx={{ width: 260, borderInlineEnd: 1, borderColor: "divider", display: "flex", flexDirection: "column" }}>
+        <Box sx={{ width: 220, flexShrink: 0, borderInlineEnd: 1, borderColor: "divider", display: "flex", flexDirection: "column" }}>
           <TextField
             size="small"
             sx={{ m: 1 }}
@@ -347,7 +384,7 @@ function Workspace({ modelId }: { modelId: string }) {
                       aria-label={placed[e.id] ? t("dataModels.removeFromView") : t("dataModels.showInView")}
                       onClick={(ev) => {
                         ev.stopPropagation();
-                        void patchView({ [e.id]: placed[e.id] ? null : { x: 0, y: 0, collapsed: false } });
+                        void patchView({ [e.id]: placed[e.id] ? null : { ...freeSpot(), collapsed: false } });
                       }}
                     >
                       <MaterialSymbol icon={placed[e.id] ? "visibility_off" : "visibility"} size={16} />
@@ -359,7 +396,7 @@ function Workspace({ modelId }: { modelId: string }) {
           </List>
         </Box>
         {/* The canvas is a geometric surface: keep it LTR; text inside nodes uses dir="auto". */}
-        <Box sx={{ flex: 1, minWidth: 0 }} dir="ltr">
+        <Box ref={canvasRef} sx={{ flex: 1, minWidth: 0 }} dir="ltr">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -386,7 +423,7 @@ function Workspace({ modelId }: { modelId: string }) {
             <MiniMap pannable zoomable />
           </ReactFlow>
         </Box>
-        <Box sx={{ width: 420, borderInlineStart: 1, borderColor: "divider", overflow: "auto" }}>
+        <Box sx={{ width: 420, flexShrink: 0, borderInlineStart: 1, borderColor: "divider", overflow: "auto" }}>
           {selectedEntity && content.data.entities.some((e) => e.id === selectedEntity) ? (
             <EntityEditor
               content={content.data}
@@ -403,7 +440,7 @@ function Workspace({ modelId }: { modelId: string }) {
           <Divider />
           {/* Accessible alternative to the drawn notation: every relationship in words. */}
           <Typography variant="overline" sx={{ px: 1.5 }}>
-            {t("dataModels.relationships")}
+            {focusEntity ? t("dataModels.relationshipsOf", { name: focusEntity.name }) : t("dataModels.relationships")}
           </Typography>
           <List dense aria-label={t("dataModels.relationships")}>
             {relationships.map((r) => (

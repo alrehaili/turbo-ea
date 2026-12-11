@@ -6,12 +6,33 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { rowHandleId, SUMMARY_HANDLE, type EntityNodeData } from "./erdProjection";
+import {
+  ENTITY_WIDTH,
+  rowHandleId,
+  summaryHandleId,
+  type EntityNodeData,
+  type Side,
+} from "./erdProjection";
 
-export const ENTITY_WIDTH = 260;
 export const ROW_HEIGHT = 24;
 
 const handleStyle = { width: 7, height: 7, minWidth: 7, minHeight: 7, opacity: 0.6 };
+
+/**
+ * Each anchor exists on both sides and as both handle types, so the projection
+ * can route a line out of whichever side faces the other box. Only the
+ * original pair (target on the left, source on the right) starts a drag.
+ */
+function Anchors({ id }: { id: (side: Side) => string }) {
+  return (
+    <>
+      <Handle type="target" position={Position.Left} id={id("l")} style={handleStyle} />
+      <Handle type="source" position={Position.Right} id={id("r")} style={handleStyle} />
+      <Handle type="source" position={Position.Left} id={id("l")} style={handleStyle} isConnectable={false} />
+      <Handle type="target" position={Position.Right} id={id("r")} style={handleStyle} isConnectable={false} />
+    </>
+  );
+}
 
 interface Callbacks {
   onToggleCollapse?: (entityId: string) => void;
@@ -73,8 +94,7 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
           </Tooltip>
         )}
         {/* Summary anchors for collapsed/filtered rows and conceptual links. */}
-        <Handle type="target" position={Position.Left} id={SUMMARY_HANDLE} style={handleStyle} isConnectable={false} />
-        <Handle type="source" position={Position.Right} id={SUMMARY_HANDLE} style={handleStyle} isConnectable={false} />
+        <Anchors id={summaryHandleId} />
       </Box>
       {!data.collapsed &&
         data.rows.map(({ attribute, badges }) => {
@@ -129,8 +149,7 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
                 {attribute.logical_type}
                 {attribute.nullable ? "?" : ""}
               </Typography>
-              <Handle type="target" position={Position.Left} id={rowHandleId(attribute.id, "l")} style={handleStyle} />
-              <Handle type="source" position={Position.Right} id={rowHandleId(attribute.id, "r")} style={handleStyle} />
+              <Anchors id={(side) => rowHandleId(attribute.id, side)} />
             </Box>
           );
         })}
