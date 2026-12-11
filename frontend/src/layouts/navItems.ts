@@ -86,6 +86,7 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       })),
       { labelKey: "viewLibrary", icon: "travel_explore", path: "/view-library", dividerLabel: "architecture.groupModelling" },
       { labelKey: "diagrams", icon: "draw", path: "/diagrams", permission: "diagrams.view" },
+      { labelKey: "dataModels", icon: "table_view", path: "/data-models", permission: "data_models.view" },
       { labelKey: "bpm", icon: "route", path: "/bpm", permission: "bpm.view" },
       // Reference Models browse (RMPlan Phase 1) — NORA-only, filtered in
       // AppLayout. Per-domain entries are injected right after this one from

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `SEED_DATA_MODELS=true` (and any `SEED_DEMO=true` install) adds three sample data models on the next start: **Customer orders**, **Human resources** and an Arabic **الخدمات الحكومية** model. They are installed once; a deleted sample is not brought back.
+- **Architecture → Data Models** opens the Data Model Designer from the menu, for users who may view data models.
 
 ## [2.64.0] - 2026-12-12
 

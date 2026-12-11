@@ -37,7 +37,7 @@ describe("NAV_ITEM_DEFS — the grouped bar", () => {
 
   it("puts the modelling workspaces under Architecture and the programmes under Governance", () => {
     expect(childPaths("architecture")).toEqual(
-      expect.arrayContaining(["/view-library", "/diagrams", "/bpm", "/reference-models"]),
+      expect.arrayContaining(["/view-library", "/diagrams", "/data-models", "/bpm", "/reference-models"]),
     );
     expect(childPaths("governance")).toEqual(
       expect.arrayContaining(["/ea-delivery/adm", "/grc", "/nora-program"]),
