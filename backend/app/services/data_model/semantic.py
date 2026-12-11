@@ -894,12 +894,32 @@ def inverse_ops(before: ModelState, after: ModelState) -> list[dict]:
             getattr(before, name)[oid] for oid in d.deleted.get(name, []) + d.updated.get(name, [])
         ]
         ops.extend(_put_op(name, r) for r in recs)
-    # Positions: one exact order per entity whose attribute sequence moved.
-    for eid in before.entities:
-        order = [a.id for a in before.attributes_of(eid)]
-        if eid not in after.entities or order != [a.id for a in after.attributes_of(eid)]:
-            ops.append({"op": "entity.reorder", "id": eid, "attribute_ids": order})
+    # Positions: one exact order per entity whose attribute sequence may have
+    # moved. Only entities owning an attribute the batch touched can qualify,
+    # so this stays proportional to the batch, not to the model.
+    touched: set[str] = set()
+    for aid in d.created.get("attributes", []) + d.updated.get("attributes", []):
+        touched.add(after.attributes[aid].entity_id)
+    for aid in d.deleted.get("attributes", []) + d.updated.get("attributes", []):
+        touched.add(before.attributes[aid].entity_id)
+    touched &= set(before.entities)
+    if touched:
+        before_rows = _rows_by_entity(before, touched)
+        after_rows = _rows_by_entity(after, touched)
+        for eid in sorted(touched):
+            order = before_rows.get(eid, [])
+            if eid not in after.entities or order != after_rows.get(eid, []):
+                ops.append({"op": "entity.reorder", "id": eid, "attribute_ids": order})
     return ops
+
+
+def _rows_by_entity(state: ModelState, entity_ids: set[str]) -> dict[str, list[str]]:
+    """Attribute ids per entity in display order, for ``entity_ids`` only (one pass)."""
+    grouped: dict[str, list[Attribute]] = {}
+    for a in state.attributes.values():
+        if a.entity_id in entity_ids:
+            grouped.setdefault(a.entity_id, []).append(a)
+    return {e: [a.id for a in sorted(rows, key=lambda x: x.ordinal)] for e, rows in grouped.items()}
 
 
 def plan_copy(

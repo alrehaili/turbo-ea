@@ -182,6 +182,10 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   { path: "/diagrams/:id", permission: "diagrams.view" },
   { path: "/diagrams/:id/edit", permission: "diagrams.manage" },
 
+  // --- Data Model Designer (isolated POC) ---------------------------------
+  { path: "/data-models", permission: "data_models.view" },
+  { path: "/data-models/:id", permission: "data_models.view" },
+
   // --- Surveys ------------------------------------------------------------
   { path: "/surveys/:surveyId/respond/:cardId", permission: "surveys.respond" },
 

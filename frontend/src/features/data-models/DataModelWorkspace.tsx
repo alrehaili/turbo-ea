@@ -1,0 +1,481 @@
+/**
+ * Data Model Designer — isolated POC workspace.
+ *
+ * Semantics come from the server's command API; the canvas is a React Flow
+ * projection of (semantic content + one view's layout). Layout edits go to the
+ * view endpoint and never touch semantics; every semantic edit is a command
+ * carrying ``expected_revision`` and an idempotency key, and its server-built
+ * inverse feeds undo.
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router";
+import { useTranslation } from "react-i18next";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
+import LinearProgress from "@mui/material/LinearProgress";
+import List from "@mui/material/List";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemText from "@mui/material/ListItemText";
+import MenuItem from "@mui/material/MenuItem";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
+import {
+  Background,
+  Controls,
+  MiniMap,
+  ReactFlow,
+  ReactFlowProvider,
+  useEdgesState,
+  useNodesState,
+  type Connection,
+  type Node,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import MaterialSymbol from "@/components/MaterialSymbol";
+import { api, ApiError } from "@/api/client";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { useAuthContext } from "@/hooks/AuthContext";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import type { DmCommandResult, DmContent, DmFinding, DmModelDetail, DmOp, DmView } from "@/types";
+import CrowsFootEdge from "./CrowsFootEdge";
+import EntityEditor from "./EntityEditor";
+import EntityNode, { entityNodeCallbacks } from "./EntityNode";
+import RelationshipDialog, { type RelationshipDraft } from "./RelationshipDialog";
+import { project, type EntityNodeData } from "./erdProjection";
+
+const nodeTypes = { dmEntity: EntityNode };
+const edgeTypes = { dmRelationship: CrowsFootEdge };
+const UNDO_LIMIT = 100;
+
+function errorCode(err: unknown): string | undefined {
+  if (err instanceof ApiError && err.detail && typeof err.detail === "object") {
+    return (err.detail as { code?: string }).code;
+  }
+  return undefined;
+}
+
+function errorText(err: unknown): string {
+  if (err instanceof ApiError && err.detail && typeof err.detail === "object") {
+    const d = err.detail as { message?: string; findings?: DmFinding[] };
+    const first = d.findings?.find((f) => f.severity === "error");
+    return first ? `${d.message ?? ""} — ${first.message}` : (d.message ?? err.message);
+  }
+  return err instanceof Error ? err.message : String(err);
+}
+
+function Workspace({ modelId }: { modelId: string }) {
+  const { t } = useTranslation("diagrams");
+  const { user } = useAuthContext();
+  const perms = user?.permissions ?? {};
+  const canEdit = !!(perms["*"] || perms["data_models.edit"]);
+  const canPublish = !!(perms["*"] || perms["data_models.publish"]);
+
+  const [detailKey, setDetailKey] = useState(0);
+  const detail = useApiQuery<DmModelDetail>(`/data-models/${modelId}`, { refetchKey: detailKey });
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [view, setView] = useState<DmView | null>(null);
+  useEffect(() => {
+    const views = detail.data?.views ?? [];
+    const v = views.find((x) => x.id === viewId) ?? views[0];
+    if (v) {
+      setViewId(v.id);
+      setView(v);
+    }
+  }, [detail.data, viewId]);
+
+  const [contentKey, setContentKey] = useState(0);
+  const content = useApiQuery<DmContent>(viewId ? `/data-models/${modelId}/content?view_id=${viewId}` : null, {
+    refetchKey: contentKey,
+  });
+  const reload = useCallback(() => {
+    setContentKey((k) => k + 1);
+    setDetailKey((k) => k + 1);
+  }, []);
+
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ severity: "error" | "warning" | "success"; text: string } | null>(null);
+  const [undo, setUndo] = useState<DmOp[][]>([]);
+  const [redo, setRedo] = useState<DmOp[][]>([]);
+  const [selectedEntity, setSelectedEntity] = useState<string | null>(null);
+  const [selectedRel, setSelectedRel] = useState<string | null>(null);
+  const [relDraft, setRelDraft] = useState<RelationshipDraft | null>(null);
+  const [findings, setFindings] = useState<DmFinding[] | null>(null);
+
+  const readOnly = !canEdit || detail.data?.status === "archived" || busy;
+
+  /** Send one command. ``record`` says which stack receives the inverse. */
+  const run = useCallback(
+    async (ops: DmOp[], record: "undo" | "redo" | "fresh" = "fresh"): Promise<DmCommandResult | null> => {
+      if (!content.data || ops.length === 0) return null;
+      setBusy(true);
+      try {
+        const res = await api.post<DmCommandResult>(`/data-models/${modelId}/commands`, {
+          expected_revision: content.data.revision,
+          idempotency_key: crypto.randomUUID(),
+          ops,
+        });
+        if (record === "redo") setRedo((r) => [...r, res.inverse_ops].slice(-UNDO_LIMIT));
+        else {
+          setUndo((u) => [...u, res.inverse_ops].slice(-UNDO_LIMIT));
+          if (record === "fresh") setRedo([]);
+        }
+        setMessage(null);
+        reload();
+        return res;
+      } catch (err) {
+        if (errorCode(err) === "DM_REVISION_CONFLICT") {
+          // Someone else changed the model: our inverses no longer apply.
+          setUndo([]);
+          setRedo([]);
+          setMessage({ severity: "warning", text: t("dataModels.conflict") });
+          reload();
+        } else setMessage({ severity: "error", text: errorText(err) });
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [content.data, modelId, reload, t],
+  );
+
+  const doUndo = () => {
+    const ops = undo[undo.length - 1];
+    if (!ops) return;
+    setUndo((u) => u.slice(0, -1));
+    void run(ops, "redo");
+  };
+  const doRedo = () => {
+    const ops = redo[redo.length - 1];
+    if (!ops) return;
+    setRedo((r) => r.slice(0, -1));
+    void run(ops, "undo");
+  };
+
+  /** Layout-only change: never a semantic command, never in the undo stack. */
+  const patchView = useCallback(
+    async (elements: Record<string, { x: number; y: number; collapsed: boolean } | null>) => {
+      if (!view) return;
+      try {
+        const next = await api.patch<DmView>(`/data-models/${modelId}/views/${view.id}`, {
+          expected_view_revision: view.view_revision,
+          elements,
+        });
+        setView(next);
+      } catch (err) {
+        setMessage({ severity: "warning", text: errorCode(err) === "DM_VIEW_CONFLICT" ? t("dataModels.viewConflict") : errorText(err) });
+        setDetailKey((k) => k + 1);
+      }
+    },
+    [modelId, t, view],
+  );
+
+  const projection = useMemo(
+    () => (content.data && view ? project(content.data, view, { selectedRelationshipId: selectedRel }) : null),
+    [content.data, view, selectedRel],
+  );
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node<EntityNodeData>>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(projection?.edges ?? []);
+  useEffect(() => {
+    if (!projection) return;
+    setNodes(projection.nodes);
+    setEdges(projection.edges);
+  }, [projection, setNodes, setEdges]);
+
+  useEffect(() => {
+    entityNodeCallbacks.onToggleCollapse = (entityId) => {
+      const el = view?.elements[entityId];
+      if (el && canEdit) void patchView({ [entityId]: { ...el, collapsed: !el.collapsed } });
+    };
+    return () => {
+      entityNodeCallbacks.onToggleCollapse = undefined;
+    };
+  }, [view, patchView, canEdit]);
+
+  const onNodeDragStop = (_: unknown, node: Node<EntityNodeData>) => {
+    if (!canEdit) return;
+    const prev = view?.elements[node.id];
+    const pos = { x: Math.round(node.position.x), y: Math.round(node.position.y) };
+    // Dragging a stub places the far-end entity in this view.
+    void patchView({ [node.id]: { ...pos, collapsed: prev?.collapsed ?? false } });
+  };
+
+  const onConnect = (c: Connection) => {
+    if (!canEdit || !c.source) return;
+    setRelDraft({
+      childEntityId: c.source,
+      parentEntityId: c.target ?? undefined,
+      childAttributeId: c.sourceHandle?.split(":")[0],
+    });
+  };
+
+  const addEntity = async () => {
+    const id = crypto.randomUUID();
+    const n = (content.data?.entities.length ?? 0) + 1;
+    const res = await run([{ op: "entity.create", id, name: t("dataModels.newEntityName", { n }) }]);
+    if (res) {
+      await patchView({ [id]: { x: 80 + (n % 6) * 300, y: 80 + Math.floor(n / 6) * 260, collapsed: false } });
+      setSelectedEntity(id);
+    }
+  };
+
+  const validate = async () => {
+    try {
+      const res = await api.post<{ findings: DmFinding[] }>(`/data-models/${modelId}/validate`, {});
+      setFindings(res.findings);
+    } catch (err) {
+      setMessage({ severity: "error", text: errorText(err) });
+    }
+  };
+
+  const publish = async () => {
+    try {
+      const res = await api.post<{ number: number }>(`/data-models/${modelId}/publish`, {});
+      setMessage({ severity: "success", text: t("dataModels.published", { number: res.number }) });
+      setDetailKey((k) => k + 1);
+    } catch (err) {
+      const d = err instanceof ApiError ? (err.detail as { findings?: DmFinding[] }) : undefined;
+      if (d?.findings) setFindings(d.findings);
+      setMessage({ severity: "error", text: errorText(err) });
+    }
+  };
+
+  // Entity rail: placed + stub entities from the view slice, plus server search.
+  const [q, setQ] = useState("");
+  const [debouncedQ] = useDebouncedValue(q, 300);
+  const search = useApiQuery<{ kind: string; id: string; name: string }[]>(
+    debouncedQ.trim() ? `/data-models/${modelId}/search?q=${encodeURIComponent(debouncedQ.trim())}` : null,
+  );
+  const railEntities = useMemo(() => {
+    const local = (content.data?.entities ?? []).map((e) => ({ id: e.id, name: e.name }));
+    const needle = q.trim().toLowerCase();
+    const filtered = needle ? local.filter((e) => e.name.toLowerCase().includes(needle)) : local;
+    const seen = new Set(filtered.map((e) => e.id));
+    const remote = (search.data ?? []).filter((r) => r.kind === "entity" && !seen.has(r.id));
+    return [...filtered, ...remote.map((r) => ({ id: r.id, name: r.name }))];
+  }, [content.data, q, search.data]);
+
+  const relationships = content.data?.relationships ?? [];
+  if (detail.error) return <Alert severity="error">{errorText(detail.error)}</Alert>;
+  if (!detail.data || !content.data || !view) return <LinearProgress />;
+  const placed = view.elements;
+
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", height: "calc(100vh - 64px)" }}>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ px: 2, py: 1, borderBottom: 1, borderColor: "divider" }}>
+        <MaterialSymbol icon="schema" size={22} />
+        <Typography variant="h6" dir="auto" noWrap sx={{ maxWidth: 360 }}>
+          {detail.data.name}
+        </Typography>
+        <Chip size="small" label={t(`dataModels.kind.${detail.data.kind}`)} />
+        <Chip size="small" variant="outlined" label={t("dataModels.revision", { n: content.data.revision })} />
+        <Chip size="small" color="warning" variant="outlined" label={t("dataModels.pocBadge")} />
+        <Box sx={{ flex: 1 }} />
+        <TextField
+          select
+          size="small"
+          label={t("dataModels.view")}
+          value={view.id}
+          onChange={(e) => setViewId(e.target.value)}
+          sx={{ minWidth: 160 }}
+        >
+          {detail.data.views.map((v) => (
+            <MenuItem key={v.id} value={v.id}>
+              {v.name}
+            </MenuItem>
+          ))}
+        </TextField>
+        <Tooltip title={t("dataModels.undo")}>
+          <span>
+            <IconButton aria-label={t("dataModels.undo")} disabled={readOnly || undo.length === 0} onClick={doUndo}>
+              <MaterialSymbol icon="undo" size={20} />
+            </IconButton>
+          </span>
+        </Tooltip>
+        <Tooltip title={t("dataModels.redo")}>
+          <span>
+            <IconButton aria-label={t("dataModels.redo")} disabled={readOnly || redo.length === 0} onClick={doRedo}>
+              <MaterialSymbol icon="redo" size={20} />
+            </IconButton>
+          </span>
+        </Tooltip>
+        <Button disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={18} />} onClick={addEntity}>
+          {t("dataModels.addEntity")}
+        </Button>
+        <Button onClick={validate} startIcon={<MaterialSymbol icon="rule" size={18} />}>
+          {t("dataModels.validate")}
+        </Button>
+        {canPublish && (
+          <Button variant="contained" onClick={publish} startIcon={<MaterialSymbol icon="publish" size={18} />}>
+            {t("dataModels.publish")}
+          </Button>
+        )}
+      </Stack>
+      {busy && <LinearProgress />}
+      {message && (
+        <Alert severity={message.severity} onClose={() => setMessage(null)} sx={{ borderRadius: 0 }}>
+          {message.text}
+        </Alert>
+      )}
+      <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
+        <Box sx={{ width: 260, borderInlineEnd: 1, borderColor: "divider", display: "flex", flexDirection: "column" }}>
+          <TextField
+            size="small"
+            sx={{ m: 1 }}
+            label={t("dataModels.findEntity")}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <List dense sx={{ overflow: "auto", flex: 1 }} aria-label={t("dataModels.entities")}>
+            {railEntities.map((e) => (
+              <ListItemButton key={e.id} selected={e.id === selectedEntity} onClick={() => setSelectedEntity(e.id)}>
+                <ListItemText primary={e.name} slotProps={{ primary: { dir: "auto", noWrap: true } }} />
+                {canEdit && (
+                  <Tooltip title={placed[e.id] ? t("dataModels.removeFromView") : t("dataModels.showInView")}>
+                    <IconButton
+                      size="small"
+                      edge="end"
+                      aria-label={placed[e.id] ? t("dataModels.removeFromView") : t("dataModels.showInView")}
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        void patchView({ [e.id]: placed[e.id] ? null : { x: 0, y: 0, collapsed: false } });
+                      }}
+                    >
+                      <MaterialSymbol icon={placed[e.id] ? "visibility_off" : "visibility"} size={16} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+              </ListItemButton>
+            ))}
+          </List>
+        </Box>
+        {/* The canvas is a geometric surface: keep it LTR; text inside nodes uses dir="auto". */}
+        <Box sx={{ flex: 1, minWidth: 0 }} dir="ltr">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onNodeDragStop={onNodeDragStop}
+            onConnect={onConnect}
+            onNodeClick={(_, n) => {
+              setSelectedEntity(n.id);
+              setSelectedRel(null);
+            }}
+            onEdgeClick={(_, e) => setSelectedRel(e.id)}
+            onPaneClick={() => setSelectedRel(null)}
+            nodesConnectable={canEdit}
+            nodesDraggable={canEdit}
+            onlyRenderVisibleElements
+            minZoom={0.1}
+            fitView
+          >
+            <Background />
+            <Controls />
+            <MiniMap pannable zoomable />
+          </ReactFlow>
+        </Box>
+        <Box sx={{ width: 420, borderInlineStart: 1, borderColor: "divider", overflow: "auto" }}>
+          {selectedEntity && content.data.entities.some((e) => e.id === selectedEntity) ? (
+            <EntityEditor
+              content={content.data}
+              entityId={selectedEntity}
+              readOnly={readOnly}
+              onRun={(ops) => void run(ops)}
+              onAddRelationship={(childEntityId) => setRelDraft({ childEntityId })}
+            />
+          ) : (
+            <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+              {t("dataModels.selectEntity")}
+            </Typography>
+          )}
+          <Divider />
+          {/* Accessible alternative to the drawn notation: every relationship in words. */}
+          <Typography variant="overline" sx={{ px: 1.5 }}>
+            {t("dataModels.relationships")}
+          </Typography>
+          <List dense aria-label={t("dataModels.relationships")}>
+            {relationships.map((r) => (
+              <ListItemButton key={r.id} selected={r.id === selectedRel} onClick={() => setSelectedRel(r.id)}>
+                <ListItemText
+                  primary={r.name}
+                  secondary={content.data!.descriptions[r.id]}
+                  slotProps={{ primary: { dir: "auto" }, secondary: { dir: "auto" } }}
+                />
+                {canEdit && (
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    disabled={readOnly}
+                    aria-label={t("dataModels.deleteRelationship")}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      void run([{ op: "relationship.delete", id: r.id }]);
+                    }}
+                  >
+                    <MaterialSymbol icon="delete" size={16} />
+                  </IconButton>
+                )}
+              </ListItemButton>
+            ))}
+          </List>
+        </Box>
+      </Box>
+
+      {relDraft && (
+        <RelationshipDialog
+          key={`${relDraft.childEntityId}:${relDraft.parentEntityId ?? ""}:${relDraft.childAttributeId ?? ""}`}
+          open
+          content={content.data}
+          draft={relDraft}
+          onClose={() => setRelDraft(null)}
+          onApply={async (ops) => {
+            const res = await run(ops);
+            if (res) setRelDraft(null);
+          }}
+        />
+      )}
+
+      <Dialog open={findings !== null} onClose={() => setFindings(null)} maxWidth="md" fullWidth>
+        <DialogTitle>{t("dataModels.findings")}</DialogTitle>
+        <DialogContent>
+          {findings?.length === 0 && <Alert severity="success">{t("dataModels.noFindings")}</Alert>}
+          <List dense>
+            {findings?.map((f, i) => (
+              <ListItemText
+                key={`${f.code}-${i}`}
+                primary={`${f.severity.toUpperCase()} · ${f.code}`}
+                secondary={f.message}
+                slotProps={{ primary: { color: f.severity === "error" ? "error" : "text.primary" } }}
+              />
+            ))}
+          </List>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setFindings(null)}>{t("dataModels.close")}</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  );
+}
+
+export default function DataModelWorkspace() {
+  const { id } = useParams<{ id: string }>();
+  if (!id) return null;
+  return (
+    <ReactFlowProvider>
+      <Workspace key={id} modelId={id} />
+    </ReactFlowProvider>
+  );
+}
