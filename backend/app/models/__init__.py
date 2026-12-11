@@ -30,6 +30,19 @@ from app.models.compliance_regulation import ComplianceRegulation
 from app.models.conformance_policy import ConformancePolicy
 from app.models.custom_locale import CustomLocale, CustomLocaleString
 from app.models.dashboard import Dashboard, DashboardKpiSnapshot
+from app.models.data_model import (
+    DataModel,
+    DataModelAttribute,
+    DataModelCommand,
+    DataModelEntity,
+    DataModelFkMember,
+    DataModelKey,
+    DataModelKeyMember,
+    DataModelRelationship,
+    DataModelRevision,
+    DataModelTrace,
+    DataModelView,
+)
 from app.models.decision_implementation import DecisionImplementation
 from app.models.diagram import Diagram
 from app.models.diagram_favorite import DiagramFavorite
@@ -208,6 +221,17 @@ __all__ = [
     "Bookmark",
     "BusinessCalendarYear",
     "Calculation",
+    "DataModel",
+    "DataModelAttribute",
+    "DataModelCommand",
+    "DataModelEntity",
+    "DataModelFkMember",
+    "DataModelKey",
+    "DataModelKeyMember",
+    "DataModelRelationship",
+    "DataModelRevision",
+    "DataModelTrace",
+    "DataModelView",
     "Diagram",
     "DiagramFavorite",
     "DiagramGroup",
