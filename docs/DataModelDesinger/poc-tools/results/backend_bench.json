@@ -1,0 +1,308 @@
+{
+  "small": {
+    "entities": 25,
+    "attributes_per_entity": 15,
+    "relationships": 35,
+    "ops": 495,
+    "seed_command_ms": 106.3,
+    "seed_request_bytes": 105381,
+    "seed_response_bytes": 60839,
+    "attributes_total": 410,
+    "service_load_full_state": {
+      "median": 8.2,
+      "p95": 8.5,
+      "max": 8.7,
+      "n": 30
+    },
+    "validate_structural_pure": {
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.4,
+      "n": 30
+    },
+    "validate_publish_pure": {
+      "median": 0.3,
+      "p95": 0.4,
+      "max": 0.4,
+      "n": 30
+    },
+    "semantic_hash_pure": {
+      "median": 2.4,
+      "p95": 2.6,
+      "max": 3.1,
+      "n": 30
+    },
+    "edit_request_bytes": 201,
+    "edit_response_bytes": 423,
+    "http_single_field_command": {
+      "median": 19.1,
+      "p95": 19.9,
+      "max": 22.0,
+      "n": 30
+    },
+    "view_content_bytes": 106254,
+    "view_entities_returned": 25,
+    "http_view_content_100": {
+      "median": 26.7,
+      "p95": 29.2,
+      "max": 136.4,
+      "n": 30
+    },
+    "full_content_bytes": 106254,
+    "http_full_content": {
+      "median": 22.7,
+      "p95": 24.0,
+      "max": 24.8,
+      "n": 30
+    },
+    "http_search": {
+      "median": 7.7,
+      "p95": 9.3,
+      "max": 9.4,
+      "n": 30
+    },
+    "http_full_validation": {
+      "median": 14.9,
+      "p95": 15.9,
+      "max": 16.5,
+      "n": 30
+    },
+    "export_bytes": 104063,
+    "http_export": {
+      "median": 29.1,
+      "p95": 32.5,
+      "max": 32.5,
+      "n": 10
+    }
+  },
+  "medium": {
+    "entities": 100,
+    "attributes_per_entity": 20,
+    "relationships": 150,
+    "ops": 2500,
+    "seed_command_ms": 407.0,
+    "seed_request_bytes": 525987,
+    "seed_response_bytes": 306245,
+    "attributes_total": 2150,
+    "service_load_full_state": {
+      "median": 23.5,
+      "p95": 26.5,
+      "max": 136.7,
+      "n": 30
+    },
+    "validate_structural_pure": {
+      "median": 1.4,
+      "p95": 1.8,
+      "max": 2.0,
+      "n": 30
+    },
+    "validate_publish_pure": {
+      "median": 1.6,
+      "p95": 1.6,
+      "max": 2.3,
+      "n": 30
+    },
+    "semantic_hash_pure": {
+      "median": 12.2,
+      "p95": 13.3,
+      "max": 15.1,
+      "n": 30
+    },
+    "edit_request_bytes": 200,
+    "edit_response_bytes": 404,
+    "http_single_field_command": {
+      "median": 51.7,
+      "p95": 57.1,
+      "max": 167.1,
+      "n": 30
+    },
+    "view_content_bytes": 526237,
+    "view_entities_returned": 100,
+    "http_view_content_100": {
+      "median": 86.6,
+      "p95": 88.8,
+      "max": 202.9,
+      "n": 30
+    },
+    "full_content_bytes": 526237,
+    "http_full_content": {
+      "median": 73.2,
+      "p95": 77.8,
+      "max": 187.3,
+      "n": 30
+    },
+    "http_search": {
+      "median": 8.6,
+      "p95": 19.0,
+      "max": 19.2,
+      "n": 30
+    },
+    "http_full_validation": {
+      "median": 33.9,
+      "p95": 35.6,
+      "max": 40.0,
+      "n": 30
+    },
+    "export_bytes": 515125,
+    "http_export": {
+      "median": 90.1,
+      "p95": 205.7,
+      "max": 205.7,
+      "n": 10
+    }
+  },
+  "large": {
+    "entities": 500,
+    "attributes_per_entity": 25,
+    "relationships": 750,
+    "ops": 15000,
+    "seed_commands": 4,
+    "seed_command_ms": 3770.1,
+    "seed_request_bytes": 3120011,
+    "seed_response_bytes": 2142969,
+    "attributes_total": 13250,
+    "service_load_full_state": {
+      "median": 79.9,
+      "p95": 211.5,
+      "max": 215.8,
+      "n": 30
+    },
+    "validate_structural_pure": {
+      "median": 5.7,
+      "p95": 6.9,
+      "max": 7.1,
+      "n": 30
+    },
+    "validate_publish_pure": {
+      "median": 6.3,
+      "p95": 7.0,
+      "max": 7.4,
+      "n": 30
+    },
+    "semantic_hash_pure": {
+      "median": 53.9,
+      "p95": 56.1,
+      "max": 57.2,
+      "n": 30
+    },
+    "edit_request_bytes": 201,
+    "edit_response_bytes": 405,
+    "http_single_field_command": {
+      "median": 24.8,
+      "p95": 28.5,
+      "max": 30.3,
+      "n": 30
+    },
+    "view_content_bytes": 778138,
+    "view_entities_returned": 270,
+    "http_view_content_100": {
+      "median": 81.3,
+      "p95": 206.5,
+      "max": 208.7,
+      "n": 30
+    },
+    "full_content_bytes": 3105882,
+    "http_full_content": {
+      "median": 307.9,
+      "p95": 430.8,
+      "max": 450.8,
+      "n": 30
+    },
+    "http_search": {
+      "median": 11.8,
+      "p95": 15.1,
+      "max": 15.3,
+      "n": 30
+    },
+    "http_full_validation": {
+      "median": 108.1,
+      "p95": 237.0,
+      "max": 251.7,
+      "n": 30
+    },
+    "export_bytes": 3016769,
+    "http_export": {
+      "median": 452.0,
+      "p95": 522.4,
+      "max": 522.4,
+      "n": 10
+    }
+  },
+  "stress": {
+    "entities": 1000,
+    "attributes_per_entity": 30,
+    "relationships": 1500,
+    "ops": 35000,
+    "seed_commands": 8,
+    "seed_command_ms": 16518.4,
+    "seed_request_bytes": 7219209,
+    "seed_response_bytes": 5229074,
+    "attributes_total": 31500,
+    "service_load_full_state": {
+      "median": 425.8,
+      "p95": 470.6,
+      "max": 484.0,
+      "n": 30
+    },
+    "validate_structural_pure": {
+      "median": 16.7,
+      "p95": 19.9,
+      "max": 21.4,
+      "n": 30
+    },
+    "validate_publish_pure": {
+      "median": 20.6,
+      "p95": 26.5,
+      "max": 27.0,
+      "n": 30
+    },
+    "semantic_hash_pure": {
+      "median": 170.4,
+      "p95": 186.2,
+      "max": 194.4,
+      "n": 30
+    },
+    "edit_request_bytes": 200,
+    "edit_response_bytes": 405,
+    "http_single_field_command": {
+      "median": 59.6,
+      "p95": 72.4,
+      "max": 76.9,
+      "n": 30
+    },
+    "view_content_bytes": 898456,
+    "view_entities_returned": 317,
+    "http_view_content_100": {
+      "median": 105.0,
+      "p95": 245.8,
+      "max": 254.2,
+      "n": 30
+    },
+    "full_content_bytes": 7165208,
+    "http_full_content": {
+      "median": 799.1,
+      "p95": 986.2,
+      "max": 1084.2,
+      "n": 30
+    },
+    "http_search": {
+      "median": 23.4,
+      "p95": 29.0,
+      "max": 29.1,
+      "n": 30
+    },
+    "http_full_validation": {
+      "median": 393.4,
+      "p95": 430.9,
+      "max": 469.8,
+      "n": 30
+    },
+    "export_bytes": 6978596,
+    "http_export": {
+      "median": 983.3,
+      "p95": 1215.1,
+      "max": 1215.1,
+      "n": 10
+    }
+  }
+}
