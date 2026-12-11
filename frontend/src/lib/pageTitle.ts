@@ -67,6 +67,8 @@ export const ROUTE_TITLES: RouteTitle[] = [
   { path: "/diagrams", titleKey: "diagrams" },
   { path: "/diagrams/:id", titleKey: "diagrams" },
   { path: "/diagrams/:id/edit", titleKey: "diagrams" },
+  { path: "/data-models", titleKey: "dataModels" },
+  { path: "/data-models/:id", titleKey: "dataModels" },
 
   // --- Personal -----------------------------------------------------------
   { path: "/todos", titleKey: "todos" },

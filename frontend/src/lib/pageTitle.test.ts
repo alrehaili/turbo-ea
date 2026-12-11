@@ -37,6 +37,8 @@ describe("titleKeyForPath", () => {
   it("prefers the more specific pattern", () => {
     expect(titleKeyForPath("/diagrams/abc")).toBe("diagrams");
     expect(titleKeyForPath("/diagrams/abc/edit")).toBe("diagrams");
+    expect(titleKeyForPath("/data-models")).toBe("dataModels");
+    expect(titleKeyForPath("/data-models/abc")).toBe("dataModels");
     expect(titleKeyForPath("/ea-delivery/soaw/abc")).toBe("pageTitles.soaw");
     expect(titleKeyForPath("/ea-delivery/adr/abc/preview")).toBe("pageTitles.decision");
     expect(titleKeyForPath("/turbolens/assessments/abc")).toBe("turbolens.assessments");
