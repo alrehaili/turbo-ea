@@ -22,6 +22,9 @@ const ENDS: { key: string; min: number; max: number | null }[] = [
   { key: "one-many", min: 1, max: null },
 ];
 
+/** Mapping value meaning "add a new column to the child for this key member". */
+export const NEW_COLUMN = "__new__";
+
 export interface RelationshipDraft {
   childEntityId: string;
   parentEntityId?: string;
@@ -65,11 +68,47 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
   const attrName = (id: string) => content.attributes.find((a) => a.id === id)?.name ?? "";
   const pe = ENDS.find((e) => e.key === parentEnd)!;
   const ce = ENDS.find((e) => e.key === childEnd)!;
-  const complete = !!key && key.members.every((_, i) => !!mapping[i]) && !!name.trim();
+
+  /** The column a new FK member would get: the key member's name, unless taken. */
+  const newColumnName = (memberId: string) => {
+    const base = attrName(memberId);
+    const taken = new Set(childAttrs.map((a) => a.name.toLowerCase()));
+    if (!taken.has(base.toLowerCase())) return base;
+    const prefixed = `${entityName(parentId)}_${base}`.toLowerCase().replace(/\s+/g, "_");
+    let candidate = prefixed;
+    for (let n = 2; taken.has(candidate.toLowerCase()); n++) candidate = `${prefixed}_${n}`;
+    return candidate;
+  };
+  /** Picked column, else a same-named child column, else a new column. */
+  const mappedTo = (i: number, memberId: string) =>
+    mapping[i] ??
+    childAttrs.find((a) => a.name.toLowerCase() === attrName(memberId).toLowerCase())?.id ??
+    NEW_COLUMN;
+  const complete = !!key && !!name.trim();
 
   const apply = () => {
     if (!key) return;
+    const created: DmOp[] = [];
+    const fk = key.members.map((m, i) => {
+      let child = mappedTo(i, m);
+      if (child === NEW_COLUMN) {
+        const parentAttr = content.attributes.find((a) => a.id === m);
+        child = crypto.randomUUID();
+        created.push({
+          op: "attribute.create",
+          id: child,
+          entity_id: childId,
+          name: newColumnName(m),
+          logical_type: parentAttr?.logical_type ?? "text",
+          // A mandatory parent needs a mandatory column (DM_FK_MANDATORY_NULLABLE).
+          nullable: pe.min === 0,
+        });
+      }
+      return { child_attribute_id: child, parent_attribute_id: m };
+    });
+    // One command: the new columns and the relationship land together or not at all.
     onApply([
+      ...created,
       {
         op: "relationship.create",
         name: name.trim(),
@@ -81,7 +120,7 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
         child_max: ce.max,
         identifying,
         referenced_key_id: key.id,
-        fk: key.members.map((m, i) => ({ child_attribute_id: mapping[i], parent_attribute_id: m })),
+        fk,
       },
     ]);
   };
@@ -124,9 +163,12 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
               key={m}
               select
               label={t("dataModels.mapsTo", { attribute: attrName(m), position: i + 1 })}
-              value={mapping[i] ?? ""}
+              value={mappedTo(i, m)}
               onChange={(e) => setMapping({ ...mapping, [i]: e.target.value })}
             >
+              <MenuItem value={NEW_COLUMN} dir="auto">
+                {t("dataModels.newFkColumn", { name: newColumnName(m) })}
+              </MenuItem>
               {childAttrs.map((a) => (
                 <MenuItem key={a.id} value={a.id} dir="auto">
                   {a.name} · {a.logical_type}

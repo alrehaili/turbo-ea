@@ -332,6 +332,8 @@
     "referencedKey": "Referenced key",
     "noKeyOnParent": "The referenced entity has no key yet. Define a primary or alternate key first.",
     "mapsTo": "Column mapped to {{attribute}} (position {{position}})",
+    "newFkColumn": "New column «{{name}}»",
+    "relationshipsOf": "Relationships of {{name}}",
     "parentsPerChild": "{{child}} refers to",
     "childrenPerParent": "Each {{parent}} has",
     "end": {

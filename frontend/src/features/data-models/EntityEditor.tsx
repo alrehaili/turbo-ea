@@ -129,20 +129,30 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
         disabled={readOnly}
         onCommit={(name) => onRun([{ op: "entity.update", id: entityId, name }])}
       />
-      <Table size="small" aria-label={t("dataModels.attributesOf", { name: entity.name })}>
+      {/* Fixed layout so the table fits the side panel; the name column takes the rest. */}
+      <Table
+        size="small"
+        aria-label={t("dataModels.attributesOf", { name: entity.name })}
+        sx={{ tableLayout: "fixed", "& th, & td": { px: 0.5 } }}
+      >
         <TableHead>
           <TableRow>
-            <TableCell padding="checkbox">{t("dataModels.badge.PK")}</TableCell>
+            <TableCell align="center" sx={{ width: 48 }}>
+              {/* Same abbreviation as the canvas badge; the full name is the tooltip. */}
+              <abbr title={t("dataModels.badge.PK")}>PK</abbr>
+            </TableCell>
             <TableCell>{t("dataModels.attribute")}</TableCell>
-            <TableCell>{t("dataModels.type")}</TableCell>
-            <TableCell padding="checkbox">{t("dataModels.nullable")}</TableCell>
-            <TableCell />
+            <TableCell sx={{ width: 104 }}>{t("dataModels.type")}</TableCell>
+            <TableCell align="center" sx={{ width: 48 }}>
+              {t("dataModels.nullable")}
+            </TableCell>
+            <TableCell sx={{ width: 92 }} />
           </TableRow>
         </TableHead>
         <TableBody>
           {attrs.map((a, i) => (
             <TableRow key={a.id}>
-              <TableCell padding="checkbox">
+              <TableCell align="center">
                 <Checkbox
                   size="small"
                   checked={pkSet.has(a.id)}
@@ -162,6 +172,7 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
               <TableCell>
                 <TextField
                   select
+                  fullWidth
                   variant="standard"
                   size="small"
                   value={a.logical_type}
@@ -176,7 +187,7 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
                   ))}
                 </TextField>
               </TableCell>
-              <TableCell padding="checkbox">
+              <TableCell align="center">
                 <Checkbox
                   size="small"
                   checked={a.nullable}
@@ -185,7 +196,7 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
                   slotProps={{ input: { "aria-label": t("dataModels.nullableOf", { name: a.name }) } }}
                 />
               </TableCell>
-              <TableCell sx={{ whiteSpace: "nowrap" }}>
+              <TableCell sx={{ whiteSpace: "nowrap", "& .MuiIconButton-root": { p: 0.5 } }}>
                 <IconButton size="small" disabled={readOnly || i === 0} aria-label={t("dataModels.moveUp")} onClick={() => move(a, -1)}>
                   <MaterialSymbol icon="arrow_upward" size={16} />
                 </IconButton>
