@@ -1,0 +1,168 @@
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { dmContent } from "@/test/fixtures/dataModel";
+import type { DmContent } from "@/types";
+import EntityEditor from "./EntityEditor";
+
+function setup(over: { content?: DmContent; entityId?: string; readOnly?: boolean } = {}) {
+  const onRun = vi.fn();
+  const onAddRelationship = vi.fn();
+  render(
+    <EntityEditor
+      content={over.content ?? dmContent()}
+      entityId={over.entityId ?? "cust"}
+      readOnly={over.readOnly ?? false}
+      onRun={onRun}
+      onAddRelationship={onAddRelationship}
+    />,
+  );
+  return { onRun, onAddRelationship };
+}
+
+describe("EntityEditor", () => {
+  it("renders nothing for an entity that is not in the model", () => {
+    const { container } = render(
+      <EntityEditor content={dmContent()} entityId="gone" readOnly={false} onRun={vi.fn()} onAddRelationship={vi.fn()} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("lists the attributes in ordinal order with their key and null flags", () => {
+    setup();
+    const table = screen.getByRole("table", { name: "Attributes of Customer" });
+    const names = within(table)
+      .getAllByRole("textbox", { name: "Attribute name" })
+      .map((el) => (el as HTMLInputElement).value);
+    expect(names).toEqual(["id", "email"]);
+    expect(screen.getByRole("checkbox", { name: "id is part of the primary key" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "email is part of the primary key" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "id may be empty" })).not.toBeChecked();
+  });
+
+  it("renames the entity once, on Enter, with the trimmed name", async () => {
+    const { onRun } = setup();
+    const field = screen.getByRole("textbox", { name: "Entity name" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "  Client {Enter}");
+    expect(onRun).toHaveBeenCalledTimes(1);
+    expect(onRun).toHaveBeenCalledWith([{ op: "entity.update", id: "cust", name: "Client" }]);
+  });
+
+  it("sends nothing for an unchanged or empty name, and restores the old one", async () => {
+    const { onRun } = setup();
+    const field = screen.getByRole("textbox", { name: "Entity name" }) as HTMLInputElement;
+    fireEvent.blur(field);
+    await userEvent.clear(field);
+    fireEvent.blur(field);
+    expect(onRun).not.toHaveBeenCalled();
+    expect(field.value).toBe("Customer");
+  });
+
+  it("Escape discards a draft name", async () => {
+    const { onRun } = setup();
+    const field = screen.getAllByRole("textbox", { name: "Attribute name" })[1] as HTMLInputElement;
+    await userEvent.type(field, "_x");
+    await userEvent.keyboard("{Escape}");
+    expect(field.value).toBe("email");
+    fireEvent.blur(field);
+    expect(onRun).not.toHaveBeenCalled();
+  });
+
+  it("renames an attribute on blur", async () => {
+    const { onRun } = setup();
+    const field = screen.getAllByRole("textbox", { name: "Attribute name" })[1];
+    await userEvent.type(field, "_address");
+    fireEvent.blur(field);
+    expect(onRun).toHaveBeenCalledWith([{ op: "attribute.update", id: "c-email", name: "email_address" }]);
+  });
+
+  it("adds a column to the existing primary key, keeping ordinal order", async () => {
+    const { onRun } = setup();
+    await userEvent.click(screen.getByRole("checkbox", { name: "email is part of the primary key" }));
+    expect(onRun).toHaveBeenCalledWith([
+      { op: "key.set", id: "pk-c", entity_id: "cust", kind: "primary", name: "PK_Customer", members: ["c-id", "c-email"] },
+    ]);
+  });
+
+  it("deletes the primary key when its last column is unticked", async () => {
+    const { onRun } = setup();
+    await userEvent.click(screen.getByRole("checkbox", { name: "id is part of the primary key" }));
+    expect(onRun).toHaveBeenCalledWith([{ op: "key.delete", id: "pk-c" }]);
+  });
+
+  it("creates a primary key named after the entity when there is none", async () => {
+    const c = dmContent();
+    c.keys = c.keys.filter((k) => k.id !== "pk-c");
+    const { onRun } = setup({ content: c });
+    await userEvent.click(screen.getByRole("checkbox", { name: "email is part of the primary key" }));
+    expect(onRun).toHaveBeenCalledWith([
+      { op: "key.set", entity_id: "cust", kind: "primary", name: "PK_Customer", members: ["c-email"] },
+    ]);
+  });
+
+  it("toggles nullability", async () => {
+    const { onRun } = setup();
+    await userEvent.click(screen.getByRole("checkbox", { name: "email may be empty" }));
+    expect(onRun).toHaveBeenCalledWith([{ op: "attribute.update", id: "c-email", nullable: true }]);
+  });
+
+  it("changes the logical type", async () => {
+    const { onRun } = setup();
+    const select = screen.getAllByRole("combobox")[1];
+    await userEvent.click(select);
+    await userEvent.click(await screen.findByRole("option", { name: "money" }));
+    expect(onRun).toHaveBeenCalledWith([{ op: "attribute.update", id: "c-email", logical_type: "money" }]);
+  });
+
+  it("moves attributes, but not past either end", async () => {
+    const { onRun } = setup();
+    const ups = screen.getAllByRole("button", { name: "Move up" });
+    const downs = screen.getAllByRole("button", { name: "Move down" });
+    expect(ups[0]).toBeDisabled();
+    expect(downs[1]).toBeDisabled();
+    await userEvent.click(downs[0]);
+    await userEvent.click(ups[1]);
+    expect(onRun.mock.calls).toEqual([
+      [[{ op: "attribute.move", id: "c-id", ordinal: 2 }]],
+      [[{ op: "attribute.move", id: "c-email", ordinal: 1 }]],
+    ]);
+  });
+
+  it("adds, deletes and relates", async () => {
+    const { onRun, onAddRelationship } = setup();
+    await userEvent.click(screen.getByRole("button", { name: /Add attribute$/ }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Delete attribute" })[0]);
+    await userEvent.click(screen.getByRole("button", { name: /Delete entity$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Add relationship$/ }));
+    expect(onRun.mock.calls).toEqual([
+      [[{ op: "attribute.create", entity_id: "cust", name: "attribute_3", logical_type: "text", nullable: true }]],
+      [[{ op: "attribute.delete", id: "c-id" }]],
+      [[{ op: "entity.delete", id: "cust", cascade: true }]],
+    ]);
+    expect(onAddRelationship).toHaveBeenCalledWith("cust");
+  });
+
+  it("lists the entity's traces to cards", () => {
+    const c = dmContent({
+      traces: [
+        { id: "t1", entity_id: "cust", card_id: "k1", mapping_kind: "realizes_concept", rationale: null, card: { id: "k1", type: "DataObject", name: "Customer data" } },
+        { id: "t2", entity_id: "ord", card_id: "k2", mapping_kind: "stored_in", rationale: null },
+      ],
+    });
+    setup({ content: c });
+    expect(screen.getByText("Traces to EA cards")).toBeInTheDocument();
+    expect(screen.getByText("Customer data · realizes_concept")).toBeInTheDocument();
+    expect(screen.queryByText(/stored_in/)).not.toBeInTheDocument();
+  });
+
+  it("disables every control when read-only", () => {
+    setup({ readOnly: true });
+    for (const name of [/Add attribute$/, /Add relationship$/, /Delete entity$/]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
+    expect(screen.getByRole("textbox", { name: "Entity name" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "id is part of the primary key" })).toBeDisabled();
+    expect(screen.queryByText("Traces to EA cards")).not.toBeInTheDocument();
+  });
+});
