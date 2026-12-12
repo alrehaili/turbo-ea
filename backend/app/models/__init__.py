@@ -40,6 +40,7 @@ from app.models.data_model import (
     DataModelKeyMember,
     DataModelRelationship,
     DataModelRevision,
+    DataModelShare,
     DataModelTrace,
     DataModelView,
 )
@@ -230,6 +231,7 @@ __all__ = [
     "DataModelKeyMember",
     "DataModelRelationship",
     "DataModelRevision",
+    "DataModelShare",
     "DataModelTrace",
     "DataModelView",
     "Diagram",

@@ -52,6 +52,7 @@ from app.models.data_model import (
     DataModelKeyMember,
     DataModelRelationship,
     DataModelRevision,
+    DataModelShare,
     DataModelTrace,
     DataModelView,
 )
@@ -713,7 +714,16 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     # recorded result), its results hold this instance's card ids, and undo /
     # redo history lives in the browser, not in it. ``revision`` travels, so
     # a client's next command is checked against the imported counter.
-    EntitySection("DataModels", DataModel, user_fk_columns=("created_by",)),
+    EntitySection("DataModels", DataModel, user_fk_columns=("created_by", "owner_id")),
+    # Who a restricted model is shared with, by email; a person the target
+    # does not have is refused (the column is NOT NULL), never shared blindly.
+    EntitySection(
+        "DataModelShares",
+        DataModelShare,
+        user_fk_columns=("user_id",),
+        natural_key=("model_id", "user_id"),
+        parent_columns=(("model_id", "DataModels"),),
+    ),
     EntitySection("DataModelEntities", DataModelEntity),
     EntitySection("DataModelAttributes", DataModelAttribute),
     EntitySection("DataModelKeys", DataModelKey),

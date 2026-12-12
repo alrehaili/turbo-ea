@@ -5778,6 +5778,22 @@ export interface DmModelSummary {
   description: string | null;
   revision: number;
   updated_at: string | null;
+  /** Open: every data-models role; restricted: owner, shared people, admins. */
+  access: DmAccessMode;
+  /** The caller's own level on this model. */
+  my_access: DmAccessLevel | null;
+}
+
+export type DmAccessMode = "open" | "restricted";
+export type DmShareLevel = "view" | "edit";
+export type DmAccessLevel = DmShareLevel | "manage";
+
+/** `GET /data-models/{id}/access` — the model's owner and administrators only. */
+export interface DmAccess {
+  access: DmAccessMode;
+  owner: { id: string; display_name: string } | null;
+  shares: { user_id: string; display_name: string; level: DmShareLevel }[];
+  can_change_owner: boolean;
 }
 
 export interface DmModelDetail extends DmModelSummary {

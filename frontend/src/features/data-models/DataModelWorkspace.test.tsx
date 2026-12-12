@@ -123,6 +123,7 @@ const MODEL = "m1";
 let content: DmContent;
 let view: DmView;
 let status: DmModelDetail["status"];
+let myAccess: DmModelDetail["my_access"];
 
 function detail(): DmModelDetail {
   return {
@@ -133,6 +134,8 @@ function detail(): DmModelDetail {
     description: null,
     revision: content.revision,
     updated_at: null,
+    access: "open",
+    my_access: myAccess,
     views: [view, { id: "v2", name: "Second", elements: {}, view_revision: 1 }],
     revisions: [],
   };
@@ -156,6 +159,7 @@ beforeEach(() => {
   content = dmContent();
   view = { id: "v1", name: "Main", elements: { cust: { x: 600, y: 0, collapsed: false }, ord: { x: 0, y: 0, collapsed: false } }, view_revision: 4 };
   status = "draft";
+  myAccess = "edit";
   rf.props = null;
   rf.updateNodeInternals.mockReset();
   rf.fitView.mockReset();
@@ -1451,5 +1455,36 @@ describe("DataModelWorkspace — editing a relationship", () => {
     const props = rf.props as unknown as { onEdgeDoubleClick: (e: unknown, ed: Edge) => void };
     await act(async () => props.onEdgeDoubleClick(null, { id: "rel" } as Edge));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("DataModelWorkspace sharing", () => {
+  it("opens read-only when the model is shared to view, whatever the role allows", async () => {
+    myAccess = "view";
+    renderWorkspace();
+    expect(await screen.findByText("This model is shared with you to view only.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Publish/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share…" })).not.toBeInTheDocument();
+    await waitFor(() => expect(rf.props?.nodesConnectable).toBe(false));
+  });
+
+  it("offers Share to the owner and opens the dialog", async () => {
+    myAccess = "manage";
+    const base = get.getMockImplementation()!;
+    get.mockImplementation(async (path: string, opts?: unknown) =>
+      path === `/data-models/${MODEL}/access`
+        ? { access: "open", owner: { id: "u1", display_name: "Me" }, shares: [], can_change_owner: true }
+        : base(path, opts as never),
+    );
+    renderWorkspace();
+    await userEvent.click(await screen.findByRole("button", { name: "Share…" }));
+    expect(await screen.findByRole("dialog", { name: /Share data model/ })).toBeInTheDocument();
+    expect(screen.queryByText("This model is shared with you to view only.")).not.toBeInTheDocument();
+  });
+
+  it("hides Share from someone who only edits", async () => {
+    renderWorkspace();
+    expect(await screen.findByRole("button", { name: /Publish/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share…" })).not.toBeInTheDocument();
   });
 });

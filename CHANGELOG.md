@@ -5,6 +5,16 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.72.0] - 2026-12-13
+
+### Added
+- Data Model Designer: a model's owner can restrict it so only they, the people they share it with (View or Edit) and administrators can see it; Share sits in the designer toolbar and in the model's menu on the list, and restricted models carry a Restricted badge.
+- Data Model Designer: a model shared with you to view only opens read-only, whatever your role allows.
+- Administrators can hand a data model to a new owner; every sharing change is recorded in the Security & admin log.
+
+### Changed
+- Data models now have an owner, starting as the person who created them; existing models stay open to everyone whose role can use data models.
+
 ## [2.71.0] - 2026-12-13
 
 ### Added

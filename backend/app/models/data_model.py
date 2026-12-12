@@ -59,10 +59,40 @@ class DataModel(Base, TimestampMixin):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Per-model access (``services/data_model/access.py``): ``open`` leaves the
+    # model to the ``data_models.*`` permissions; ``restricted`` limits it to
+    # its owner, the people in ``data_model_shares`` and administrators.
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    access: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="open", server_default="open"
+    )
 
     __table_args__ = (
         CheckConstraint("kind IN ('conceptual','logical','physical')", name="ck_dm_kind"),
         CheckConstraint("status IN ('draft','published','archived')", name="ck_dm_status"),
+        CheckConstraint("access IN ('open','restricted')", name="ck_dm_access"),
+    )
+
+
+class DataModelShare(Base, TimestampMixin):
+    """One person a restricted model is shared with, at View or Edit."""
+
+    __tablename__ = "data_model_shares"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("data_models.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    level: Mapped[str] = mapped_column(String(10), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("level IN ('view','edit')", name="ck_dm_share_level"),
+        UniqueConstraint("model_id", "user_id", name="uq_dm_share_user"),
     )
 
 

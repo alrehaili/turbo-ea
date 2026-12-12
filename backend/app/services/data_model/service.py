@@ -65,7 +65,9 @@ async def get_model(db: AsyncSession, model_id: uuid.UUID, *, lock: bool = False
 async def create_model(
     db: AsyncSession, user: User, *, name: str, kind: str, description: str | None
 ) -> DataModel:
-    model = DataModel(name=name, kind=kind, description=description, created_by=user.id)
+    model = DataModel(
+        name=name, kind=kind, description=description, created_by=user.id, owner_id=user.id
+    )
     db.add(model)
     await db.flush()
     db.add(DataModelView(model_id=model.id, name="Main", elements={}))
@@ -619,6 +621,9 @@ async def import_model(
         status=meta.get("status") or "draft",
         description=meta.get("description"),
         created_by=user.id,
+        # The importer owns it here, open as every new model; who it was shared
+        # with on the source instance does not travel in a model export.
+        owner_id=user.id,
     )
     db.add(model)
     await db.flush()

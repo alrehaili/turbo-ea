@@ -98,6 +98,10 @@ AUDIT_ITEM_KINDS: frozenset[str] = frozenset(
         "data_relationship.changed",
         "data_trace.added",
         "data_trace.removed",
+        # Who a restricted data model is shared with (``data_model/access.py``).
+        "data_share.added",
+        "data_share.removed",
+        "data_share.changed",
         # Settings, users, misc.
         "locale.enabled",
         "locale.disabled",
