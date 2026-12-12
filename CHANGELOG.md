@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.70.1] - 2026-12-13
+
+### Fixed
+- On a Windows server whose console is not UTF-8, the NORA demo seeders no longer log themselves as FAILED after seeding successfully, and a character the console cannot show (a check mark, an Arabic name) is written as an escape instead of stopping a startup message.
+
 ## [2.70.0] - 2026-12-12
 
 ### Added
