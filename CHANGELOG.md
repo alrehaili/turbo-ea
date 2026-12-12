@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.65.1] - 2026-12-12
+
+### Fixed
+- Data Model Designer: Import from inventory now opens its preview after you pick data objects, instead of closing the dialog and showing that stale preview the next time it opens.
+
 ## [2.65.0] - 2026-12-12
 
 ### Added
