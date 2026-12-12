@@ -8,7 +8,7 @@
  * moves the content to the next revision, as the server does.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -19,6 +19,8 @@ import type { DmContent, DmModelDetail, DmView } from "@/types";
 const rf = vi.hoisted(() => ({
   updateNodeInternals: vi.fn(),
   fitView: vi.fn(),
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
   props: null as null | {
     nodes: Node[];
     edges: Edge[];
@@ -28,6 +30,11 @@ const rf = vi.hoisted(() => ({
     onEdgeClick?: (e: unknown, ed: Edge) => void;
     onPaneClick?: () => void;
     nodesConnectable?: boolean;
+    deleteKeyCode?: unknown;
+    onConnectStart?: (e: unknown, p: { nodeId: string | null }) => void;
+    onConnectEnd?: () => void;
+    className?: string;
+    connectionLineStyle?: Record<string, unknown>;
     connectionMode?: string;
   },
 }));
@@ -73,12 +80,16 @@ vi.mock("@xyflow/react", async (importOriginal) => {
       screenToFlowPosition: (p: { x: number; y: number }) => p,
       getNode: () => undefined,
       fitView: rf.fitView,
+      zoomIn: rf.zoomIn,
+      zoomOut: rf.zoomOut,
     }),
     useUpdateNodeInternals: () => rf.updateNodeInternals,
     Background: () => null,
     Controls: () => null,
     MiniMap: () => null,
-    Handle: ({ id, type }: { id: string; type: string }) => <span data-handle={`${type}:${id}`} />,
+    Handle: ({ id, type, title, className }: { id: string; type: string; title?: string; className?: string }) => (
+      <span data-handle={`${type}:${id}`} title={title} className={className} />
+    ),
     BaseEdge: ({ path }: { path: string }) => <path d={path} />,
     EdgeLabelRenderer: ({ children }: { children: ReactNode }) => <foreignObject>{children}</foreignObject>,
   };
@@ -147,6 +158,8 @@ beforeEach(() => {
   rf.props = null;
   rf.updateNodeInternals.mockReset();
   rf.fitView.mockReset();
+  rf.zoomIn.mockReset();
+  rf.zoomOut.mockReset();
   localStorage.clear();
   get.mockReset();
   post.mockReset();
@@ -666,6 +679,151 @@ describe("DataModelWorkspace", () => {
     await userEvent.keyboard("{End}");
     expect(screen.getByTestId("dm-side-panel")).toHaveStyle({ width: "760px" });
     expect(localStorage.getItem("turboea.dataModels.panelWidth")).toBe("760");
+  });
+
+  it("has a BPM-style toolbar: back to the list, zoom and fit, and no proof-of-concept badge", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.getByRole("link", { name: "Back to data models" })).toHaveAttribute("href", "/data-models");
+    await userEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    await userEvent.click(screen.getByRole("button", { name: "Fit to screen" }));
+    expect(rf.zoomIn).toHaveBeenCalledTimes(1);
+    expect(rf.zoomOut).toHaveBeenCalledTimes(1);
+    expect(rf.fitView).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Proof of concept")).toBeNull();
+  });
+
+  it("an entity dragged from the palette is created where it is dropped", async () => {
+    // jsdom has no DragEvent, so fireEvent.drop would drop clientX / clientY.
+    if (!("DragEvent" in window)) {
+      Object.defineProperty(window, "DragEvent", { value: class extends MouseEvent {}, configurable: true });
+    }
+    vi.spyOn(crypto, "randomUUID").mockReturnValue("dropped" as `${string}-${string}-${string}-${string}-${string}`);
+    post.mockImplementation(async () => commandResult([]));
+    renderWorkspace();
+    await revisionChip(3);
+    const palette = screen.getByRole("toolbar", { name: "Create" });
+    const canvas = palette.parentElement!;
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (k: string, v: string) => data.set(k, v),
+      get types() {
+        return [...data.keys()];
+      },
+      effectAllowed: "",
+      dropEffect: "",
+    };
+    fireEvent.dragStart(within(palette).getByRole("button", { name: "Add entity" }), { dataTransfer });
+    // Something else dragged in (a file, say) is not taken.
+    expect(fireEvent.dragOver(canvas, { dataTransfer: { types: ["Files"] } })).toBe(true);
+    expect(fireEvent.dragOver(canvas, { dataTransfer })).toBe(false); // accepted: default prevented
+    fireEvent.drop(canvas, { dataTransfer, clientX: 1500, clientY: 900 });
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(commandBodies()[0].ops).toEqual([expect.objectContaining({ op: "entity.create", id: "dropped" })]);
+    // Centred on the drop point (boxes are 260 wide), clear of the other boxes.
+    expect(patch.mock.calls[0][1]).toMatchObject({ elements: { dropped: { x: 1370, y: 900, collapsed: false } } });
+    vi.mocked(crypto.randomUUID).mockRestore();
+  });
+
+  it("nothing can be dropped on a read-only model", async () => {
+    auth.permissions = { "data_models.view": true };
+    renderWorkspace();
+    await revisionChip(3);
+    const canvas = screen.getByRole("toolbar", { name: "Create" }).parentElement!;
+    const dataTransfer = { types: ["application/x-turboea-dm-entity"], dropEffect: "" };
+    expect(fireEvent.dragOver(canvas, { dataTransfer })).toBe(true);
+    fireEvent.drop(canvas, { dataTransfer, clientX: 10, clientY: 10 });
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("keyboard shortcuts: Ctrl+Z / Ctrl+Y undo and redo, Delete removes the selected relationship, F fits", async () => {
+    post.mockImplementation(async (_p: string, body: unknown) => {
+      const op = (body as { ops: { op: string }[] }).ops[0].op;
+      return commandResult([{ op: `inverse-of-${op}` }]);
+    });
+    renderWorkspace();
+    await revisionChip(3);
+    // React Flow's own Delete key is off: it would only drop the line from the screen.
+    expect(rf.props!.deleteKeyCode).toBeNull();
+    await userEvent.keyboard("f");
+    expect(rf.fitView).toHaveBeenCalledTimes(1);
+    // Nothing selected, nothing to undo: these keys do nothing.
+    await userEvent.keyboard("{Delete}{Control>}z{/Control}");
+    expect(post).not.toHaveBeenCalled();
+    act(() => rf.props!.onEdgeClick!({}, rf.props!.edges[0]));
+    await userEvent.keyboard("{Delete}");
+    await revisionChip(4);
+    expect(commandBodies()[0].ops).toEqual([{ op: "relationship.delete", id: "rel" }]);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await revisionChip(5);
+    expect(commandBodies()[1].ops).toEqual([{ op: "inverse-of-relationship.delete" }]);
+    await userEvent.keyboard("{Control>}y{/Control}");
+    await revisionChip(6);
+    expect(commandBodies()[2].ops).toEqual([{ op: "inverse-of-inverse-of-relationship.delete" }]);
+  });
+
+  it("shortcuts leave typing alone", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    act(() => rf.props!.onEdgeClick!({}, rf.props!.edges[0]));
+    await userEvent.type(screen.getByRole("textbox", { name: "Find entity" }), "f{Backspace}{Delete}");
+    expect(rf.fitView).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("every dot says what dragging it does", async () => {
+    const { container } = renderWorkspace();
+    await revisionChip(3);
+    const dots = [...container.querySelectorAll("[data-handle]")];
+    expect(dots.length).toBeGreaterThan(0);
+    for (const d of dots) {
+      expect(d).toHaveAttribute("title", "Drag to another entity to create a relationship");
+      expect(d).toHaveClass("dm-anchor");
+    }
+  });
+
+  it("while a connection is drawn the canvas is marked, so other boxes show as drop targets", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    expect(rf.props!.className).toBeUndefined();
+    expect(rf.props!.connectionLineStyle).toMatchObject({ strokeWidth: 2, strokeDasharray: "6 4" });
+    act(() => rf.props!.onConnectStart!({}, { nodeId: "ord" }));
+    expect(rf.props!.className).toBe("dm-connecting");
+    act(() => rf.props!.onConnectEnd!());
+    expect(rf.props!.className).toBeUndefined();
+  });
+
+  it("shows the connect hint once: two boxes and no relationship, until it is closed", async () => {
+    content = { ...content, relationships: [] };
+    const { unmount } = renderWorkspace();
+    await revisionChip(3);
+    const hint = screen.getByTestId("dm-connect-hint");
+    expect(hint).toHaveTextContent("drag from one of its dots to the other box");
+    await userEvent.click(within(hint).getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("dm-connect-hint")).toBeNull();
+    unmount();
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.queryByTestId("dm-connect-hint")).toBeNull();
+  });
+
+  it("shows no connect hint with a relationship, with one box, or to a reader", async () => {
+    const { unmount } = renderWorkspace(); // the fixture has a relationship
+    await revisionChip(3);
+    expect(screen.queryByTestId("dm-connect-hint")).toBeNull();
+    unmount();
+    content = { ...content, relationships: [] };
+    view = { ...view, elements: { cust: { x: 0, y: 0, collapsed: false } } };
+    const second = renderWorkspace();
+    await revisionChip(3);
+    expect(screen.queryByTestId("dm-connect-hint")).toBeNull();
+    second.unmount();
+    view = { ...view, elements: { cust: { x: 0, y: 0, collapsed: false }, ord: { x: 600, y: 0, collapsed: false } } };
+    auth.permissions = { "data_models.view": true };
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.queryByTestId("dm-connect-hint")).toBeNull();
   });
 
   it("validate lists the findings, or says there are none", async () => {

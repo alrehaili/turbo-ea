@@ -75,7 +75,10 @@ export default defineConfig({
     },
   },
   build: {
-    sourcemap: true,
+    // Source maps serve CI's e2e coverage (`npm run build` there). The Docker
+    // image sets TURBO_EA_SOURCEMAP=false: maps are most of what Vite writes
+    // and much of its time, and a production image should not ship them.
+    sourcemap: process.env.TURBO_EA_SOURCEMAP !== "false",
   },
   // pdf.js starts its worker as a module and imports its decoders from it.
   worker: {

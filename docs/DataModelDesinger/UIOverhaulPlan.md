@@ -1,6 +1,7 @@
 # Data Model Designer — UI/UX overhaul plan
 
-Status: plan only, nothing built. Written 2026-12-12 from the code on `main` (v2.67.1).
+Status: all six steps built on 2026-12-12 (v2.67.2 → v2.69.0). Written 2026-12-12 from the code on `main` (v2.67.1).
+The live import bug turned out to be a second race: the content read (which only returns entities placed on the view) ran before the boxes were saved; fixed in v2.68.0.
 Goal (user decision): make the designer look and work like the BPM process editor (`features/bpm/BpmnModeler.tsx`), and fix the four problems seen live.
 
 ## 1. What the code shows today

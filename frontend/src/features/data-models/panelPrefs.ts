@@ -1,10 +1,12 @@
 /**
- * The designer's side panel: open or closed, and how wide, remembered per
- * browser like the BPM editor's properties panel. A stored value that is
+ * The designer's per-browser preferences: the side panel open or closed and
+ * how wide (like the BPM editor's properties panel), and whether the
+ * connect hint was closed. A stored value that is
  * missing, unreadable or out of range falls back to the default.
  */
 const OPEN_KEY = "turboea.dataModels.panelOpen";
 const WIDTH_KEY = "turboea.dataModels.panelWidth";
+const CONNECT_HINT_KEY = "turboea.dataModels.connectHintSeen";
 
 export const PANEL_MIN_WIDTH = 380;
 export const PANEL_MAX_WIDTH = 760;
@@ -43,6 +45,23 @@ export function readPanelWidth(): number {
 export function writePanelWidth(width: number): void {
   try {
     localStorage.setItem(WIDTH_KEY, String(clampPanelWidth(width)));
+  } catch {
+    // As above.
+  }
+}
+
+/** Whether the "drag between the dots" hint was closed in this browser. */
+export function readConnectHintSeen(): boolean {
+  try {
+    return localStorage.getItem(CONNECT_HINT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeConnectHintSeen(): void {
+  try {
+    localStorage.setItem(CONNECT_HINT_KEY, "1");
   } catch {
     // As above.
   }
