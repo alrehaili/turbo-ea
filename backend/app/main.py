@@ -1075,24 +1075,6 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
         except Exception as exc:  # noqa: BLE001
             logger.exception("[seed_data_models] FAILED: %s", exc)
 
-        # Data Attribute cards on the demo Data Objects, so the designer's
-        # Import from inventory has columns to propose. Once per database.
-        from app.services.seed_data_attributes import seed_demo_data_attributes
-
-        try:
-            async with async_session() as db:
-                result = await seed_demo_data_attributes(db)
-                await db.commit()
-            if result.get("skipped"):
-                print(f"[seed_data_attributes] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_data_attributes] Added {result['cards_created']} data attributes, "
-                    f"{result['links_created']} links to {result['objects']} data objects"
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_data_attributes] FAILED: %s", exc)
-
     # Seed the NORA demo landscape ([FORK]): SEED_NORA=true.
     # RESET_NORA_DEMO=true clears the previously seeded rows first so the
     # enriched dataset can replace an already-seeded install (the marker check
@@ -1281,6 +1263,26 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 )
             else:
                 print(f"[seed_demo] Skipped: {result.get('reason', 'unknown')}")
+
+    if settings.SEED_DATA_MODELS or settings.SEED_DEMO:
+        # Data Attribute cards on the demo Data Objects ([FORK]), so the designer's
+        # Import from inventory has columns to propose. Once per database. It runs
+        # AFTER seed_demo: on a fresh database the Data Objects only exist from here.
+        from app.services.seed_data_attributes import seed_demo_data_attributes
+
+        try:
+            async with async_session() as db:
+                result = await seed_demo_data_attributes(db)
+                await db.commit()
+            if result.get("skipped"):
+                print(f"[seed_data_attributes] Skipped: {result.get('reason')}")
+            else:
+                print(
+                    f"[seed_data_attributes] Added {result['cards_created']} data attributes, "
+                    f"{result['links_created']} links to {result['objects']} data objects"
+                )
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("[seed_data_attributes] FAILED: %s", exc)
 
     # Ensure a demo admin user exists before BPM/PPM seed (needed for assessments/reports).
     if settings.SEED_DEMO or settings.SEED_BPM or settings.SEED_PPM:

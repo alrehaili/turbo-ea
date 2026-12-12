@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.66.2] - 2026-12-12
+
+### Fixed
+- Demo data: the Data Attribute cards are now added on a fresh install too. They were seeded before the demo Data Objects existed, so a new database got none and Import from inventory found no columns.
+
 ## [2.66.1] - 2026-12-12
 
 ### Fixed
