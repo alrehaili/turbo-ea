@@ -12,7 +12,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import type { DmContent, DmOp } from "@/types";
+import type { DmContent, DmOp, DmRelationship } from "@/types";
 
 /** The four Crow's Foot ends as (min, max). ``max`` null = many. */
 const ENDS: { key: string; min: number; max: number | null }[] = [
@@ -22,6 +22,13 @@ const ENDS: { key: string; min: number; max: number | null }[] = [
   { key: "one-many", min: 1, max: null },
 ];
 
+/** One end as a select value: ``min:max`` with ``n`` for many. */
+const endValue = (min: number, max: number | null) => `${min}:${max ?? "n"}`;
+const parseEnd = (value: string): { min: number; max: number | null } => {
+  const [min, max] = value.split(":");
+  return { min: Number(min), max: max === "n" ? null : Number(max) };
+};
+
 /** Mapping value meaning "add a new column to the child for this key member". */
 export const NEW_COLUMN = "__new__";
 
@@ -29,6 +36,8 @@ export interface RelationshipDraft {
   childEntityId: string;
   parentEntityId?: string;
   childAttributeId?: string;
+  /** Set to edit this existing relationship instead of creating one. */
+  relationshipId?: string;
 }
 
 interface Props {
@@ -37,6 +46,21 @@ interface Props {
   draft: RelationshipDraft | null;
   onClose: () => void;
   onApply: (ops: DmOp[]) => void;
+  /** Nothing can be applied (no permission, an archived model, an edit on its way). */
+  readOnly?: boolean;
+}
+
+/** The FK mapping of an existing relationship, by position in its key. */
+function initialMapping(content: DmContent, rel: DmRelationship | undefined): Record<number, string> {
+  if (!rel) return {};
+  const key = content.keys.find((k) => k.id === rel.referenced_key_id);
+  if (!key) return Object.fromEntries(rel.fk.map((p, i) => [i, p.child_attribute_id]));
+  const out: Record<number, string> = {};
+  key.members.forEach((m, i) => {
+    const pair = rel.fk.find((p) => p.parent_attribute_id === m);
+    if (pair) out[i] = pair.child_attribute_id;
+  });
+  return out;
 }
 
 /**
@@ -45,19 +69,27 @@ interface Props {
  * ordered mapping has one row per member of the chosen key, so a composite FK
  * is never invented from a single drag.
  */
-export default function RelationshipDialog({ open, content, draft, onClose, onApply }: Props) {
+export default function RelationshipDialog({ open, content, draft, onClose, onApply, readOnly = false }: Props) {
   const { t } = useTranslation("diagrams");
-  const [parentId, setParentId] = useState(draft?.parentEntityId ?? "");
-  const [keyId, setKeyId] = useState("");
-  const [mapping, setMapping] = useState<Record<number, string>>(
-    draft?.childAttributeId ? { 0: draft.childAttributeId } : {},
+  // Editing: every field starts from the relationship as it is.
+  const existing = draft?.relationshipId ? content.relationships.find((r) => r.id === draft.relationshipId) : undefined;
+  const [parentId, setParentId] = useState(existing?.parent_entity_id ?? draft?.parentEntityId ?? "");
+  const [keyId, setKeyId] = useState(existing?.referenced_key_id ?? "");
+  const [mapping, setMapping] = useState<Record<number, string>>(() =>
+    existing ? initialMapping(content, existing) : draft?.childAttributeId ? { 0: draft.childAttributeId } : {},
   );
-  const [name, setName] = useState("");
-  const [parentEnd, setParentEnd] = useState("one-one");
-  const [childEnd, setChildEnd] = useState("zero-many");
-  const [identifying, setIdentifying] = useState(false);
+  const [name, setName] = useState(existing?.name ?? "");
+  const [parentEnd, setParentEnd] = useState(existing ? endValue(existing.parent_min, existing.parent_max) : "1:1");
+  const [childEnd, setChildEnd] = useState(existing ? endValue(existing.child_min, existing.child_max) : "0:n");
+  const [identifying, setIdentifying] = useState(existing?.identifying ?? false);
+  // An end outside the four Crow's Foot shapes (min 2, say) is kept as it is.
+  const endOptions = useMemo(() => {
+    const out = ENDS.map((e) => ({ value: endValue(e.min, e.max), key: e.key as string | null }));
+    for (const v of [parentEnd, childEnd]) if (!out.some((o) => o.value === v)) out.push({ value: v, key: null });
+    return out;
+  }, [parentEnd, childEnd]);
 
-  const childId = draft?.childEntityId ?? "";
+  const childId = existing?.child_entity_id ?? draft?.childEntityId ?? "";
   const entityName = (id: string) => content.entities.find((e) => e.id === id)?.name ?? "";
   const keys = content.keys.filter((k) => k.entity_id === parentId);
   const key = keys.find((k) => k.id === keyId) ?? keys.find((k) => k.kind === "primary");
@@ -66,8 +98,8 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
     [content.attributes, childId],
   );
   const attrName = (id: string) => content.attributes.find((a) => a.id === id)?.name ?? "";
-  const pe = ENDS.find((e) => e.key === parentEnd)!;
-  const ce = ENDS.find((e) => e.key === childEnd)!;
+  const pe = parseEnd(parentEnd);
+  const ce = parseEnd(childEnd);
 
   /** The column a new FK member would get: the key member's name, unless taken. */
   const newColumnName = (memberId: string) => {
@@ -104,7 +136,7 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
       NEW_COLUMN
     );
   };
-  const complete = !!key && !!name.trim();
+  const complete = !!key && !!name.trim() && !readOnly;
 
   const apply = () => {
     if (!key) return;
@@ -130,7 +162,7 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
     onApply([
       ...created,
       {
-        op: "relationship.create",
+        ...(existing ? { op: "relationship.update", id: existing.id } : { op: "relationship.create" }),
         name: name.trim(),
         parent_entity_id: parentId,
         child_entity_id: childId,
@@ -145,10 +177,15 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
     ]);
   };
 
-  const endLabel = (k: string) => t(`dataModels.end.${k}`);
+  const endLabel = (value: string) => {
+    const known = endOptions.find((o) => o.value === value)?.key;
+    if (known) return t(`dataModels.end.${known}`);
+    const { min, max } = parseEnd(value);
+    return t("dataModels.end.custom", { min, max: max ?? "*" });
+  };
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{t("dataModels.addRelationship")}</DialogTitle>
+      <DialogTitle>{existing ? t("dataModels.editRelationship") : t("dataModels.addRelationship")}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           <TextField label={t("dataModels.relationshipName")} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -160,6 +197,7 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
             onChange={(e) => {
               setParentId(e.target.value);
               setKeyId("");
+              setMapping({});
             }}
           >
             {content.entities.map((e) => (
@@ -170,10 +208,19 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
           </TextField>
           {parentId && keys.length === 0 && <Alert severity="warning">{t("dataModels.noKeyOnParent")}</Alert>}
           {keys.length > 0 && (
-            <TextField select label={t("dataModels.referencedKey")} value={key?.id ?? ""} onChange={(e) => setKeyId(e.target.value)}>
+            <TextField
+              select
+              label={t("dataModels.referencedKey")}
+              value={key?.id ?? ""}
+              onChange={(e) => {
+                setKeyId(e.target.value);
+                // The mapping is one row per member of the key: a new key starts it over.
+                setMapping({});
+              }}
+            >
               {keys.map((k) => (
-                <MenuItem key={k.id} value={k.id}>
-                  {k.name} ({k.members.map(attrName).join(", ")})
+                <MenuItem key={k.id} value={k.id} dir="auto">
+                  {k.name} · {t(`dataModels.keyKind.${k.kind}`)} ({k.members.map(attrName).join(", ")})
                 </MenuItem>
               ))}
             </TextField>
@@ -198,16 +245,16 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
           ))}
           <Stack direction="row" spacing={2}>
             <TextField select fullWidth label={t("dataModels.parentsPerChild", { child: entityName(childId) })} value={parentEnd} onChange={(e) => setParentEnd(e.target.value)}>
-              {ENDS.map((e) => (
-                <MenuItem key={e.key} value={e.key}>
-                  {endLabel(e.key)}
+              {endOptions.map((o) => (
+                <MenuItem key={o.value} value={o.value}>
+                  {endLabel(o.value)}
                 </MenuItem>
               ))}
             </TextField>
             <TextField select fullWidth label={t("dataModels.childrenPerParent", { parent: entityName(parentId) })} value={childEnd} onChange={(e) => setChildEnd(e.target.value)}>
-              {ENDS.map((e) => (
-                <MenuItem key={e.key} value={e.key}>
-                  {endLabel(e.key)}
+              {endOptions.map((o) => (
+                <MenuItem key={o.value} value={o.value}>
+                  {endLabel(o.value)}
                 </MenuItem>
               ))}
             </TextField>

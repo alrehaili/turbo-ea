@@ -212,4 +212,44 @@ describe("EntityEditor", () => {
     expect(screen.getByRole("checkbox", { name: "id is part of the primary key" })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Link to card$/ })).toBeDisabled();
   });
+
+  it("lists the entity's alternate keys with their members, and adds one through the key sheet", async () => {
+    const { onRun } = setup();
+    const list = screen.getByRole("list", { name: "Alternate keys" });
+    expect(within(list).getByText("AK_email (email)")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Add alternate key$/ }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "Add an attribute" }));
+    await userEvent.click(await screen.findByRole("option", { name: /^id ·/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    expect(onRun).toHaveBeenCalledWith([
+      expect.objectContaining({ op: "key.set", entity_id: "cust", kind: "alternate", members: ["c-id"] }),
+    ]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("edits and deletes an alternate key no relationship uses", async () => {
+    const { onRun } = setup();
+    await userEvent.click(screen.getByRole("button", { name: "Edit key AK_email" }));
+    expect(await screen.findByRole("heading", { name: "Edit alternate key" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete key AK_email" }));
+    expect(onRun).toHaveBeenCalledWith([{ op: "key.delete", id: "ak-c" }]);
+  });
+
+  it("a key a relationship references cannot be deleted, and says which one uses it", async () => {
+    const c = dmContent();
+    c.relationships[0] = { ...c.relationships[0], name: "emails", referenced_key_id: "ak-c" };
+    setup({ content: c });
+    expect(screen.getByRole("button", { name: "Delete key AK_email" })).toBeDisabled();
+    await userEvent.hover(screen.getByRole("button", { name: "Delete key AK_email" }).parentElement!);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Used by emails");
+  });
+
+  it("says when there are no alternate keys, and read-only offers no key edits", () => {
+    const c = dmContent({ keys: dmContent().keys.filter((k) => k.kind === "primary") });
+    setup({ content: c, readOnly: true });
+    expect(screen.getByText("No alternate keys.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Add alternate key$/ })).toBeDisabled();
+  });
 });

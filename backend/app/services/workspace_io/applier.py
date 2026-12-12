@@ -65,6 +65,7 @@ from app.services import (
 )
 from app.services.card_resolver import CardResolver
 from app.services.card_translations import normalize_translations
+from app.services.data_model import state_cache as data_model_state_cache
 from app.services.lifecycle import normalize_relation_lifecycle
 from app.services.principle_service import ensure_principle_references
 from app.services.relation_orientation import oriented
@@ -346,6 +347,9 @@ async def _run(
             )
         if adr_ids_before is not None:
             await _apply_legacy_decisions(db, bundle, result, adr_ids_before)
+        # The designer caches a model's state by (id, created_at, revision);
+        # rows added under a model that was already here move none of those.
+        data_model_state_cache.clear()
 
         if _wanted(SHEET_DIAGRAM_CARDS):
             sr = SectionResult(sheet=SHEET_DIAGRAM_CARDS)

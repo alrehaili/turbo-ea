@@ -6,6 +6,7 @@ import {
   clampPanelWidth,
   readConnectHintSeen,
   readPanelOpen,
+  readPanelOpenChoice,
   readPanelWidth,
   writeConnectHintSeen,
   writePanelOpen,
@@ -73,5 +74,24 @@ describe("when storage is unavailable", () => {
     expect(() => writePanelWidth(500)).not.toThrow();
     expect(readConnectHintSeen()).toBe(false);
     expect(() => writeConnectHintSeen()).not.toThrow();
+  });
+});
+
+describe("readPanelOpenChoice", () => {
+  it("is null until the person chooses, then their choice", () => {
+    expect(readPanelOpenChoice()).toBeNull();
+    writePanelOpen(false);
+    expect(readPanelOpenChoice()).toBe(false);
+    writePanelOpen(true);
+    expect(readPanelOpenChoice()).toBe(true);
+    localStorage.setItem("turboea.dataModels.panelOpen", "garbage");
+    expect(readPanelOpenChoice()).toBeNull();
+  });
+
+  it("is null when storage cannot be read", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    expect(readPanelOpenChoice()).toBeNull();
   });
 });

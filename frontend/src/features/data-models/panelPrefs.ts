@@ -25,6 +25,19 @@ export function readPanelOpen(): boolean {
   }
 }
 
+/**
+ * The person's own open / closed choice, or ``null`` when they never made one:
+ * then the layout decides (open where it docks, closed where it would float).
+ */
+export function readPanelOpenChoice(): boolean | null {
+  try {
+    const raw = localStorage.getItem(OPEN_KEY);
+    return raw === "open" ? true : raw === "closed" ? false : null;
+  } catch {
+    return null;
+  }
+}
+
 export function writePanelOpen(open: boolean): void {
   try {
     localStorage.setItem(OPEN_KEY, open ? "open" : "closed");

@@ -299,6 +299,7 @@
     "attributeActions": "Actions for {{name}}",
     "validate": "Validate",
     "publish": "Publish",
+    "publishing": "Publishing…",
     "published": "Published as revision {{number}}.",
     "conflict": "Someone else changed this model. It has been reloaded; undo history was cleared.",
     "viewConflict": "This view was changed elsewhere. It has been reloaded.",
@@ -357,7 +358,8 @@
       "zero-one": "zero or one",
       "one-one": "exactly one",
       "zero-many": "zero or more",
-      "one-many": "one or more"
+      "one-many": "one or more",
+      "custom": "{{min}} to {{max}}"
     },
     "identifying": "Identifying (the foreign key is part of the child's primary key)",
     "reading": "Each {{child}} refers to {{parentEnd}} {{parent}}; each {{parent}} has {{childEnd}} {{child}}.",
@@ -384,6 +386,36 @@
       "realizes_concept": "realizes",
       "described_by": "described by",
       "stored_in": "stored in"
-    }
+    },
+    "retry": "Retry",
+    "contentLoadFailed": "The model's content could not be loaded.",
+    "contentStale": "The latest changes could not be loaded. What you see may be out of date, so editing is paused until it reloads.",
+    "showEntityList": "Show the entity list",
+    "hideEntityList": "Hide the entity list",
+    "editRelationship": "Edit relationship",
+    "editRelationshipNamed": "Edit relationship {{name}}",
+    "keyKind": {
+      "primary": "primary key",
+      "alternate": "alternate key"
+    },
+    "alternateKeys": "Alternate keys",
+    "noAlternateKeys": "No alternate keys.",
+    "addAlternateKey": "Add alternate key",
+    "editAlternateKey": "Edit alternate key",
+    "editKey": "Edit key {{name}}",
+    "deleteKey": "Delete key {{name}}",
+    "keyInUse": "Used by {{names}}: point those relationships at another key before deleting it.",
+    "keyName": "Key name",
+    "keyMembers": "Members, in order",
+    "keyNoMembers": "Add at least one attribute.",
+    "addKeyMember": "Add an attribute",
+    "moveMemberUp": "Move {{name}} up",
+    "moveMemberDown": "Move {{name}} down",
+    "removeMember": "Remove {{name}} from the key",
+    "keyMembersLocked": "Used by {{names}}. Their foreign keys map onto these members in this order, so only the name can change here.",
+    "modelOptions": "Options for {{name}}",
+    "openModel": "Open",
+    "openInNewTab": "Open in a new tab",
+    "exportJson": "Export as JSON"
   }
 }

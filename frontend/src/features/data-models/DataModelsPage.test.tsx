@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 
@@ -44,10 +44,29 @@ describe("DataModelsPage", () => {
   it("lists the models with kind, status and revision, and opens one", async () => {
     renderPage();
     expect(await screen.findByText("Customer orders")).toBeInTheDocument();
-    expect(screen.getByText("Logical · Draft · Revision 4")).toBeInTheDocument();
-    expect(screen.getByText("Conceptual · Published · Revision 1")).toBeInTheDocument();
+    const cards = within(screen.getByRole("list", { name: "Data models" })).getAllByRole("listitem");
+    expect(cards).toHaveLength(2);
+    expect(within(cards[0]).getByText("Logical")).toBeInTheDocument();
+    expect(within(cards[0]).getByText("Draft")).toBeInTheDocument();
+    expect(within(cards[0]).getByText("Revision 4")).toBeInTheDocument();
+    expect(within(cards[1]).getByText("Conceptual")).toBeInTheDocument();
+    expect(within(cards[1]).getByText("Published")).toBeInTheDocument();
+    // Each model is a bordered (outlined) card.
+    expect(cards[0]).toHaveClass("MuiPaper-outlined");
     await userEvent.click(screen.getByText("الخدمات الحكومية"));
     expect(navigate).toHaveBeenCalledWith("/data-models/m2");
+  });
+
+  it("lays the models out as a grid of cards that fills the page, descriptions included", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce([{ ...MODELS[0], description: "Orders and their lines" }, MODELS[1]]);
+    renderPage();
+    const list = await screen.findByRole("list", { name: "Data models" });
+    expect(list).toHaveStyle({ display: "grid" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(await within(list).findByText("Orders and their lines")).toBeInTheDocument();
+    // The options button sits on the card, outside the area that opens the model.
+    const first = within(list).getAllByRole("listitem")[0];
+    expect(within(first).getByRole("button", { name: "Options for Customer orders" })).toBeInTheDocument();
   });
 
   it("says when there are no models", async () => {
@@ -93,5 +112,70 @@ describe("DataModelsPage", () => {
     renderPage();
     await screen.findByText("Customer orders");
     expect(screen.queryByRole("button", { name: /New data model/ })).not.toBeInTheDocument();
+  });
+
+  it("each card has an options menu: open, open in a new tab, export", async () => {
+    auth.permissions = { "*": true };
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Customer orders" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+      "open_in_fullOpen",
+      "open_in_newOpen in a new tab",
+      "downloadExport as JSON",
+    ]);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: /Open in a new tab/ }));
+    expect(open).toHaveBeenCalledWith("/data-models/m1", "_blank", "noopener");
+    await userEvent.click(screen.getByRole("button", { name: "Options for Customer orders" }));
+    await userEvent.click((await screen.findAllByRole("menuitem"))[0]);
+    expect(navigate).toHaveBeenCalledWith("/data-models/m1");
+    open.mockRestore();
+  });
+
+  it("Export as JSON downloads the model's export, named after it", async () => {
+    auth.permissions = { "*": true };
+    const bundle = { format: "turboea-data-model", semantic: { entities: [] } };
+    vi.mocked(api.get).mockImplementation(async (path: string) => (path === "/data-models/m1/export" ? bundle : MODELS));
+    const created = vi.fn(() => "blob:x");
+    const revoked = vi.fn();
+    Object.assign(URL, { createObjectURL: created, revokeObjectURL: revoked });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe("Customer orders.json");
+      expect(this.href).toBe("blob:x");
+    });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Customer orders" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Export as JSON/ }));
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    const blob = (created.mock.calls[0] as unknown as [Blob])[0];
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob);
+    });
+    expect(JSON.parse(text)).toEqual(bundle);
+    expect(revoked).toHaveBeenCalledWith("blob:x");
+    click.mockRestore();
+  });
+
+  it("a failed export says why", async () => {
+    auth.permissions = { "*": true };
+    vi.mocked(api.get).mockImplementation(async (path: string) => {
+      if (path.endsWith("/export")) throw new Error("Export refused");
+      return MODELS;
+    });
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Customer orders" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Export as JSON/ }));
+    expect(await screen.findByText("Export refused")).toBeInTheDocument();
+  });
+
+  it("without the export permission the menu offers no export", async () => {
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Customer orders" }));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitem", { name: /Export as JSON/ })).not.toBeInTheDocument();
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(2);
   });
 });

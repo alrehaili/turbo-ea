@@ -375,6 +375,7 @@
     "attributeActions": "إجراءات {{name}}",
     "validate": "تحقق",
     "publish": "نشر",
+    "publishing": "جارٍ النشر…",
     "published": "نُشر بوصفه المراجعة {{number}}.",
     "conflict": "عدّل شخص آخر هذا النموذج. أُعيد تحميله ومُسح سجل التراجع.",
     "viewConflict": "تغيّر هذا العرض في مكان آخر. أُعيد تحميله.",
@@ -441,7 +442,8 @@
       "zero-one": "صفر أو واحد",
       "one-one": "واحد بالضبط",
       "zero-many": "صفر أو أكثر",
-      "one-many": "واحد أو أكثر"
+      "one-many": "واحد أو أكثر",
+      "custom": "من {{min}} إلى {{max}}"
     },
     "identifying": "مُعرِّفة (المفتاح الأجنبي جزء من المفتاح الأساسي للكيان الفرعي)",
     "reading": "كل {{child}} يشير إلى {{parentEnd}} من {{parent}}؛ ولكل {{parent}} {{childEnd}} من {{child}}.",
@@ -472,6 +474,36 @@
       "realizes_concept": "يحقق",
       "described_by": "موصوف في",
       "stored_in": "مخزن في"
-    }
+    },
+    "retry": "إعادة المحاولة",
+    "contentLoadFailed": "تعذّر تحميل محتوى النموذج.",
+    "contentStale": "تعذّر تحميل آخر التغييرات. قد يكون ما تراه قديمًا، لذا أُوقف التحرير مؤقتًا حتى تتم إعادة التحميل.",
+    "showEntityList": "إظهار قائمة الكيانات",
+    "hideEntityList": "إخفاء قائمة الكيانات",
+    "editRelationship": "تعديل العلاقة",
+    "editRelationshipNamed": "تعديل العلاقة {{name}}",
+    "keyKind": {
+      "primary": "مفتاح أساسي",
+      "alternate": "مفتاح بديل"
+    },
+    "alternateKeys": "المفاتيح البديلة",
+    "noAlternateKeys": "لا توجد مفاتيح بديلة.",
+    "addAlternateKey": "إضافة مفتاح بديل",
+    "editAlternateKey": "تعديل المفتاح البديل",
+    "editKey": "تعديل المفتاح {{name}}",
+    "deleteKey": "حذف المفتاح {{name}}",
+    "keyInUse": "مستخدم في {{names}}: اربط تلك العلاقات بمفتاح آخر قبل حذفه.",
+    "keyName": "اسم المفتاح",
+    "keyMembers": "الأعضاء بالترتيب",
+    "keyNoMembers": "أضف سمة واحدة على الأقل.",
+    "addKeyMember": "إضافة سمة",
+    "moveMemberUp": "نقل {{name}} لأعلى",
+    "moveMemberDown": "نقل {{name}} لأسفل",
+    "removeMember": "إزالة {{name}} من المفتاح",
+    "keyMembersLocked": "مستخدم في {{names}}. مفاتيحها الخارجية مرتبطة بهؤلاء الأعضاء بهذا الترتيب، لذا يمكن تغيير الاسم فقط هنا.",
+    "modelOptions": "خيارات {{name}}",
+    "openModel": "فتح",
+    "openInNewTab": "فتح في علامة تبويب جديدة",
+    "exportJson": "تصدير بصيغة JSON"
   }
 }

@@ -43,6 +43,18 @@ from app.models.bookmark import Bookmark
 from app.models.card_logo import CardLogo
 from app.models.comment import Comment
 from app.models.custom_locale import CustomLocale, CustomLocaleString
+from app.models.data_model import (
+    DataModel,
+    DataModelAttribute,
+    DataModelEntity,
+    DataModelFkMember,
+    DataModelKey,
+    DataModelKeyMember,
+    DataModelRelationship,
+    DataModelRevision,
+    DataModelTrace,
+    DataModelView,
+)
 from app.models.decision_implementation import DecisionImplementation
 from app.models.diagram import Diagram
 from app.models.diagram_favorite import DiagramFavorite
@@ -688,6 +700,35 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         asset_columns=(("strings", "json", "json"), ("meta", "json", "json")),
         natural_key=("locale_id", "namespace"),
         parent_columns=(("locale_id", "CustomLocales"),),
+    ),
+    # --- Data Model Designer (model, then its semantic rows in FK order) --
+    # Every row keeps its id, so keys, key members, a relationship's
+    # referenced key and its ordered FK members resolve verbatim; ``ordinal``
+    # is part of the member tables' primary key, so order travels exactly.
+    # A trace is the one card FK. Views map entity ids (module PKs) to layout.
+    # A published revision is an immutable snapshot: inserted when missing,
+    # its trace card ids translated, never rewritten afterwards.
+    # ``data_model_commands`` stays behind on purpose: it is the idempotency
+    # log of requests this instance answered (a retried request returns its
+    # recorded result), its results hold this instance's card ids, and undo /
+    # redo history lives in the browser, not in it. ``revision`` travels, so
+    # a client's next command is checked against the imported counter.
+    EntitySection("DataModels", DataModel, user_fk_columns=("created_by",)),
+    EntitySection("DataModelEntities", DataModelEntity),
+    EntitySection("DataModelAttributes", DataModelAttribute),
+    EntitySection("DataModelKeys", DataModelKey),
+    EntitySection("DataModelKeyMembers", DataModelKeyMember),
+    EntitySection("DataModelRelationships", DataModelRelationship),
+    EntitySection("DataModelFkMembers", DataModelFkMember),
+    EntitySection("DataModelTraces", DataModelTrace, card_fk_columns=("card_id",)),
+    EntitySection("DataModelViews", DataModelView),
+    EntitySection(
+        "DataModelRevisions",
+        DataModelRevision,
+        user_fk_columns=("published_by",),
+        rewrite=remap.rewrite_data_model_revision_row,
+        id_bearing_columns=("semantic",),
+        immutable=True,
     ),
     # Requirement -> ADR / ARB links (fix plan Part 12). Last, so both the
     # requirement and the decision it names (preserved ids) exist first.

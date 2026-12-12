@@ -506,3 +506,115 @@ def test_records_are_immutable(model):
     with pytest.raises(AttributeError):
         e.name = "x"  # type: ignore[misc]
     assert replace(e, name="x").id == e.id
+
+
+# ── Alternate keys and the relationships that reference them (the designer's
+#    key sheet and relationship edit sheet rely on these rules) ─────────────
+
+
+def _point_places_at_email(model):
+    """``places`` moved from Customer's PK to its email alternate key, with
+    Order gaining the matching column: one atomic batch, as the sheet sends."""
+    return sm.apply_ops(
+        model,
+        [
+            {
+                "op": "attribute.create",
+                "id": sid("Order", "customer_email"),
+                "entity_id": sid("Order"),
+                "name": "customer_email",
+                "logical_type": "text",
+                "nullable": False,
+            },
+            {
+                "op": "relationship.update",
+                "id": sid("rel", "places"),
+                "referenced_key_id": sid("Customer", "key", "ak_customer_email"),
+                "fk": [
+                    {
+                        "child_attribute_id": sid("Order", "customer_email"),
+                        "parent_attribute_id": sid("Customer", "email"),
+                    }
+                ],
+            },
+        ],
+    )
+
+
+def test_a_relationship_can_be_repointed_at_an_alternate_key_and_undone(model):
+    after, _ = _point_places_at_email(model)
+    assert sm.blocking(sm.validate(after)) == []
+    rel = after.relationships[sid("rel", "places")]
+    assert rel.referenced_key_id == sid("Customer", "key", "ak_customer_email")
+    # The server-built inverse restores the original exactly.
+    restored, _ = sm.apply_ops(after, sm.inverse_ops(model, after))
+    assert sm.canonical(restored) == sm.canonical(model)
+
+
+def test_a_referenced_alternate_key_cannot_be_deleted(model):
+    after, _ = _point_places_at_email(model)
+    with pytest.raises(sm.CommandError) as exc:
+        sm.apply_ops(
+            after, [{"op": "key.delete", "id": sid("Customer", "key", "ak_customer_email")}]
+        )
+    assert {f.code for f in exc.value.findings} == {"DM_KEY_REFERENCED"}
+    # An unreferenced alternate key goes.
+    gone, _ = sm.apply_ops(
+        after, [{"op": "key.delete", "id": sid("Customer", "key", "ak_customer_number")}]
+    )
+    assert sid("Customer", "key", "ak_customer_number") not in gone.keys
+
+
+def test_changing_a_referenced_keys_members_breaks_its_fk_and_is_blocked(model):
+    after, _ = _point_places_at_email(model)
+    widened, _ = sm.apply_ops(
+        after,
+        [
+            {
+                "op": "key.set",
+                "id": sid("Customer", "key", "ak_customer_email"),
+                "entity_id": sid("Customer"),
+                "kind": "alternate",
+                "name": "ak_customer_email",
+                "members": [sid("Customer", "email"), sid("Customer", "customer_number")],
+            }
+        ],
+    )
+    assert "DM_FK_ARITY" in _codes(sm.blocking(sm.validate(widened)))
+
+
+def test_a_composite_alternate_key_keeps_its_member_order(model):
+    key_id = sid("Customer", "key", "ak_name")
+    after, created = sm.apply_ops(
+        model,
+        [
+            {
+                "op": "key.set",
+                "id": key_id,
+                "entity_id": sid("Customer"),
+                "kind": "alternate",
+                "name": "ak_name",
+                "members": [sid("Customer", "last_name"), sid("Customer", "first_name")],
+            }
+        ],
+    )
+    assert created == [key_id]
+    assert after.keys[key_id].members == (
+        sid("Customer", "last_name"),
+        sid("Customer", "first_name"),
+    )
+    assert sm.blocking(sm.validate(after)) == []
+    reordered, _ = sm.apply_ops(
+        after,
+        [
+            {
+                "op": "key.set",
+                "id": key_id,
+                "entity_id": sid("Customer"),
+                "kind": "alternate",
+                "name": "ak_name",
+                "members": [sid("Customer", "first_name"), sid("Customer", "last_name")],
+            }
+        ],
+    )
+    assert reordered.keys[key_id].members[0] == sid("Customer", "first_name")

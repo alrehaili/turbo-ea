@@ -8,6 +8,7 @@ import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import { PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, clampPanelWidth } from "./panelPrefs";
+import { RESIZER_WIDTH } from "./workspaceLayout";
 
 const KEY_STEP = 20;
 
@@ -17,17 +18,22 @@ interface Props {
   onResize: (width: number) => void;
   /** Once, when a drag ends or after a key press: the width to remember. */
   onCommit: (width: number) => void;
+  /** The widest the panel may be here (the room the canvas leaves). */
+  max?: number;
 }
 
-export default function PanelResizer({ width, onResize, onCommit }: Props) {
+export default function PanelResizer({ width, onResize, onCommit, max = PANEL_MAX_WIDTH }: Props) {
   const { t, i18n } = useTranslation("diagrams");
   const rtl = i18n.dir() === "rtl";
   const drag = useRef<{ startX: number; startWidth: number; last: number } | null>(null);
+  const upper = Math.min(PANEL_MAX_WIDTH, max);
+  const lower = Math.min(PANEL_MIN_WIDTH, upper);
+  const clamp = (w: number) => Math.min(upper, Math.max(lower, clampPanelWidth(w)));
 
   const widthAt = (clientX: number) => {
     const d = drag.current!;
     const moved = clientX - d.startX;
-    return clampPanelWidth(d.startWidth + (rtl ? moved : -moved));
+    return clamp(d.startWidth + (rtl ? moved : -moved));
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -55,11 +61,11 @@ export default function PanelResizer({ width, onResize, onCommit }: Props) {
     let next: number | null = null;
     if (e.key === wider) next = width + KEY_STEP;
     else if (e.key === narrower) next = width - KEY_STEP;
-    else if (e.key === "Home") next = PANEL_MIN_WIDTH;
-    else if (e.key === "End") next = PANEL_MAX_WIDTH;
+    else if (e.key === "Home") next = lower;
+    else if (e.key === "End") next = upper;
     if (next === null) return;
     e.preventDefault();
-    const clamped = clampPanelWidth(next);
+    const clamped = clamp(next);
     onResize(clamped);
     onCommit(clamped);
   };
@@ -71,14 +77,14 @@ export default function PanelResizer({ width, onResize, onCommit }: Props) {
       aria-orientation="vertical"
       aria-label={t("dataModels.resizePanel")}
       aria-valuenow={width}
-      aria-valuemin={PANEL_MIN_WIDTH}
-      aria-valuemax={PANEL_MAX_WIDTH}
+      aria-valuemin={lower}
+      aria-valuemax={upper}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onKeyDown={onKeyDown}
       sx={{
-        width: 6,
+        width: RESIZER_WIDTH,
         flexShrink: 0,
         cursor: "col-resize",
         borderInlineStart: 1,
