@@ -1,0 +1,153 @@
+# Data Model Designer
+
+The **Data Model Designer** is where you draw the data behind your landscape as an entity–relationship diagram: entities with their columns, primary and alternate keys, and the relationships between entities, drawn in Crow's Foot notation. A model can start from the **Data Objects** in your inventory, and each entity can stay linked to the card it describes.
+
+Open it from **Architecture → Modelling → Data Models**.
+
+## The list of models
+
+The page shows every model you may open as a card, with its kind, status (**Draft** or **Published**), its revision and the start of its description. A **Restricted** badge marks a model that is not open to everyone, and **View only** a model shared with you to read only (see [Sharing a model](#sharing-a-model)).
+
+Click a card to open the model. Its **⋮** menu offers **Open in a new tab**, **Share…** (on a model you own, or as an administrator) and **Export as JSON**.
+
+To create a model, click **New data model** and give it a name and a kind:
+
+| Kind | Use it for |
+|---|---|
+| **Conceptual** | The main things the business talks about and how they relate, without columns or keys |
+| **Logical** | Entities with typed columns, keys and foreign keys, independent of any database product |
+| **Physical** | The design as a particular database will hold it |
+
+A logical model must give every entity a primary key before it can be published.
+
+## The designer
+
+The designer has three parts: the **entity list** on the left, the **canvas** in the middle and the **side panel** on the right.
+
+The toolbar, from left to right:
+
+- the back arrow to the list of models, the model's name, its revision and the view it shows;
+- **Undo** and **Redo**;
+- **Zoom in**, **Zoom out**, **Fit to screen** and **Auto-arrange**;
+- **Validate**, to list the model's problems;
+- the button that hides or shows the side panel;
+- **Share…** (to its owner and administrators: a lock when the model is restricted);
+- **Publish** (when your role may publish).
+
+Every change is saved as you make it. There is no Save button.
+
+### Adding entities
+
+Two ways:
+
+- **Add entity** on the palette at the canvas's left edge: click it to place a new entity near what you are looking at, or drag it onto the canvas to place it where you drop it.
+- **Import from inventory**, beside it. Pick one or more Data Object cards. Each becomes an entity named after the card, and the **Data Attribute** cards related to it become its columns. You can rename each entity, choose each column's type, leave a card out, and have an identifier column added as the primary key, all before anything is created. Each imported entity stays linked to its card.
+
+An empty model offers both on the canvas itself.
+
+New entities never land on top of each other. **Auto-arrange** lays out every entity on the view so none overlaps, parents to the left of their children and unrelated entities in a grid below.
+
+### Editing an entity
+
+Select an entity on the canvas or in the entity list to open it in the side panel. There you:
+
+- rename it and write its **definition**;
+- add, rename and reorder its **attributes** (columns), and set each one's **type** and whether it may be empty (**Null**);
+- choose which attributes form the **primary key**;
+- add **alternate keys** — each a named, ordered set of attributes;
+- see and edit its **relationships**;
+- link it to inventory cards (**Traces to EA cards**);
+- delete it, with its keys and relationships (**Undo** restores them).
+
+The attribute types are identifier, text, integer, decimal, boolean, date, timestamp, uuid, binary and money.
+
+On the canvas, a key icon marks primary-key columns and a link icon foreign-key columns. **Hide attributes** on an entity collapses it to its header.
+
+### Relationships
+
+To relate two entities, point at the entity that holds the foreign key, drag from one of its dots and drop on the other entity. While you drag, every entity you can drop on is outlined. You can also use **Add relationship** in the side panel.
+
+The relationship dialog asks for:
+
+- the **relationship name**;
+- the **referencing entity** (it holds the foreign key) and the **referenced entity**;
+- the **referenced key**: the referenced entity's primary key or one of its alternate keys;
+- how its columns map onto the key, in order. A column that does not exist yet is created for you;
+- the cardinality at both ends: *zero or one*, *exactly one*, *zero or more* or *one or more*;
+- whether it is **identifying** (the foreign key is part of the child's primary key).
+
+The dialog reads the result back in a sentence, for example *Each Order refers to exactly one Customer; each Customer has zero or more Order*. The canvas draws it with Crow's Foot ends.
+
+Double-click a relationship's line, or pick it in the side panel's list, to edit it. Select it and press **Delete** to remove it.
+
+A key that a relationship uses cannot be deleted, and its members keep their order; point those relationships at another key first.
+
+### Links to inventory cards
+
+An entity can be linked to one or more cards of the inventory, each with a link type:
+
+| Link type | Meaning |
+|---|---|
+| **realizes** | The entity is how this model represents the card's concept |
+| **described by** | The card describes the entity |
+| **stored in** | The entity's data is held in the card (an application or a database, for example) |
+
+Linking never changes the card. You only see links to cards you may read.
+
+### Views
+
+A model can have several views of the same entities. A view decides only which entities are shown and where; entities, columns, keys and relationships are shared by every view, so a change made in one view is in all of them. Pick the view in the toolbar. **Show in this view** and **Remove from this view** in the entity list add an entity to the current view or take it out of it, without deleting it.
+
+### Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| Ctrl+Z | Undo |
+| Ctrl+Y or Ctrl+Shift+Z | Redo |
+| Delete | Delete the selected relationship |
+| F | Fit the model to the screen |
+
+### Working with others
+
+Several people can edit the same model. When someone else saves a change first, your designer reloads the model, says so, and clears your undo history. Moving entities on the canvas changes only the view's layout and never conflicts with someone's edit of the model.
+
+## Validating and publishing
+
+**Validate** lists the model's findings. A structural problem — a duplicate name, a key with no members, a relationship whose columns do not match its key — is refused when you make the change, so a saved model is always structurally sound. Publishing adds its own checks: in a logical model every entity needs a primary key, and an entity without a definition is pointed out.
+
+**Publish** saves the model as it is now as a numbered, read-only revision (*Published as revision 1*). Editing continues on the draft; each publish adds the next revision, and a published revision never changes.
+
+## Sharing a model
+
+A model has an **owner**: the person who created it. It is either:
+
+- **Open** — everyone whose role can use data models can open it, and edit it if their role allows. This is how every model starts.
+- **Restricted** — only its owner, the people it is shared with and administrators can see it. Everyone else does not see it in the list, and a link to it says it does not exist.
+
+To change this, click **Share…** in the designer's toolbar or in the model's **⋮** menu on the list. Only the owner and administrators see it. In the dialog:
+
+1. Choose **Open** or **Restricted**.
+2. Under **Add people**, pick the people to share it with. Each starts at **View**; switch them to **Edit** where they should change it.
+3. Click **Save**.
+
+A person's role is still the limit: **Edit** lets someone change the model only if their role can edit data models, and someone at **View** opens it read-only, with a note saying so. The list is kept while the model is open, so you can prepare it before restricting.
+
+Only an administrator can give a model a new owner, so a model is never locked away when its owner leaves.
+
+## Export and import
+
+**Export as JSON** downloads the model with its views and published revisions in a versioned format. Links to cards travel by card type and name, so another instance can link them to its own cards. Importing such a file is done through the [API](../admin/api.md) (`POST /api/v1/data-models/import`) by someone whose role has `data_models.import`. Who a model is shared with does not travel in this export; the person importing it becomes its owner.
+
+A [workspace transfer](../admin/workspace-transfer.md) carries every model, owners and sharing included.
+
+## Permissions
+
+| Permission | Allows |
+|---|---|
+| `data_models.view` | Open the models you may see |
+| `data_models.edit` | Create models and edit drafts and views |
+| `data_models.publish` | Publish a revision |
+| `data_models.export` | Export a model as JSON |
+| `data_models.import` | Import a model from JSON |
+
+Administrators set these per role under [Users & Roles](../admin/users.md). Creating, editing, publishing, importing and sharing a model are recorded in the [Security & admin log](../admin/audit-log.md).

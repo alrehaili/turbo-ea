@@ -144,7 +144,7 @@ The designer is merged into the fork's `main` and running live. The user set thi
 2. Workspace transfer for the 11 data-model tables (see the gaps below).
 3. ~~Audit events for semantic commands.~~ **Done in v2.71.0** (`admin.data_model.created/edited/published/imported`, items from `services/data_model/audit.py`).
 4. ~~Per-model access control.~~ **Done in v2.72.0**: owner + Open/Restricted + per-person View/Edit shares, admins override (`services/data_model/access.py`, migration `1191`).
-5. User manual page.
+5. ~~User manual page.~~ **Done**: `docs/guide/data-models.md` and its Arabic sibling (no screenshots yet).
 
 ### Gaps a production implementation would have to close (not POC work)
 
