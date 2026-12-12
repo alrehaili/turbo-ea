@@ -537,6 +537,31 @@ describe("DataModelWorkspace", () => {
     expect(screen.getByRole("button", { name: /Add entity$/ })).toBeDisabled();
   });
 
+  it("offers Import from inventory on an empty model", async () => {
+    content = dmContent({ entities: [], attributes: [], keys: [], relationships: [], traces: [] });
+    renderWorkspace();
+    const panel = await screen.findByTestId("dm-empty-model");
+    expect(within(panel).getByText("This model is empty")).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: /Import from inventory$/ }));
+    expect(await screen.findByTestId("card-multi-picker")).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: /Add entity$/ })).toBeEnabled();
+  });
+
+  it("tells a reader an empty model has no entities, with no edit buttons", async () => {
+    auth.permissions = { "data_models.view": true };
+    content = dmContent({ entities: [], attributes: [], keys: [], relationships: [], traces: [] });
+    renderWorkspace();
+    const panel = await screen.findByTestId("dm-empty-model");
+    expect(within(panel).getByText("Nobody has added an entity to this model yet.")).toBeInTheDocument();
+    expect(within(panel).queryByRole("button")).toBeNull();
+  });
+
+  it("shows no empty-model panel once the model has entities", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.queryByTestId("dm-empty-model")).toBeNull();
+  });
+
   it("says a missing model is gone and links back to the list", async () => {
     get.mockRejectedValue(
       new ApiError("Not found", 404, { code: "DM_MODEL_NOT_FOUND", message: "Data model not found" }),

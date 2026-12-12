@@ -77,7 +77,7 @@ function errorText(err: unknown): string {
 }
 
 function Workspace({ modelId }: { modelId: string }) {
-  const { t } = useTranslation("diagrams");
+  const { t, i18n } = useTranslation("diagrams");
   const { user } = useAuthContext();
   const perms = user?.permissions ?? {};
   const canEdit = !!(perms["*"] || perms["data_models.edit"]);
@@ -432,7 +432,47 @@ function Workspace({ modelId }: { modelId: string }) {
           </List>
         </Box>
         {/* The canvas is a geometric surface: keep it LTR; text inside nodes uses dir="auto". */}
-        <Box ref={canvasRef} sx={{ flex: 1, minWidth: 0 }} dir="ltr">
+        <Box ref={canvasRef} sx={{ flex: 1, minWidth: 0, position: "relative" }} dir="ltr">
+          {content.data.entities.length === 0 && (
+            // An empty model starts from the inventory: offer the import here,
+            // not only in the toolbar. The panel follows the page's direction.
+            <Box
+              dir={i18n.dir()}
+              data-testid="dm-empty-model"
+              sx={{
+                position: "absolute",
+                inset: 0,
+                zIndex: 5,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                pointerEvents: "none",
+              }}
+            >
+              <Stack spacing={1.5} alignItems="center" sx={{ maxWidth: 420, textAlign: "center", pointerEvents: "auto" }}>
+                <MaterialSymbol icon="table_view" size={40} />
+                <Typography variant="h6">{t("dataModels.emptyModelTitle")}</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {canEdit ? t("dataModels.emptyModelHint") : t("dataModels.emptyModelReadOnly")}
+                </Typography>
+                {canEdit && (
+                  <Stack direction="row" spacing={1}>
+                    <Button
+                      variant="contained"
+                      disabled={readOnly}
+                      startIcon={<MaterialSymbol icon="input" size={18} />}
+                      onClick={() => setImporting(true)}
+                    >
+                      {t("dataModels.importFromInventory")}
+                    </Button>
+                    <Button disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={18} />} onClick={addEntity}>
+                      {t("dataModels.addEntity")}
+                    </Button>
+                  </Stack>
+                )}
+              </Stack>
+            </Box>
+          )}
           <ReactFlow
             nodes={nodes}
             edges={edges}
