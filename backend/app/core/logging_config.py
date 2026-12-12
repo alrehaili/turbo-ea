@@ -31,6 +31,29 @@ class JSONFormatter(logging.Formatter):
         return json.dumps(log_entry, default=str)
 
 
+def make_console_streams_safe(streams=None) -> None:
+    """Never let a character the console cannot show raise.
+
+    A Windows console that is not UTF-8 (cp1252, or cp720 on an Arabic system)
+    cannot encode a check mark, an em dash or an Arabic card name. ``print``
+    then raises ``UnicodeEncodeError``, and a seeder whose data is already
+    committed is logged as FAILED. Such a stream keeps its encoding but writes
+    what it cannot encode as an escape (``\\u2713``) instead of raising. A
+    UTF-8 stream, or one that cannot be reconfigured, is left as it is.
+    """
+    for stream in streams if streams is not None else (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+        if encoding in ("utf8", "utf8sig"):
+            continue
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="backslashreplace")
+        except (ValueError, OSError):  # a closed or detached stream
+            continue
+
+
 _DEV_FORMAT = "%(asctime)s %(levelname)-8s %(name)s — %(message)s"
 
 
@@ -39,6 +62,7 @@ def configure_logging(environment: str = "development", level: str = "INFO") -> 
 
     Call once at application startup, before any log messages are emitted.
     """
+    make_console_streams_safe()
     root = logging.getLogger()
     root.setLevel(getattr(logging, level.upper(), logging.INFO))
 

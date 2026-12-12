@@ -1117,7 +1117,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 print(f"[seed_nora_validated] Skipped: {result.get('reason')}")
             else:
                 print(
-                    f"[seed_nora_validated] ✓ Seeded {result['cards']} cards across "
+                    f"[seed_nora_validated] Seeded {result['cards']} cards across "
                     f"{result['layers_complete']} layers, {result['relations']} validated relations"
                 )
         except Exception as exc:  # noqa: BLE001
@@ -1133,7 +1133,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 print(f"[seed_strategic_house] Skipped: {result.get('reason')}")
             else:
                 print(
-                    f"[seed_strategic_house] ✓ Seeded {result['pillars']} pillars, "
+                    f"[seed_strategic_house] Seeded {result['pillars']} pillars, "
                     f"{result['objectives']} objectives ({result['objective_pillar_relations']} "
                     f"pillar links), {result['initiatives']} initiatives; "
                     f"{result['maturity_assessments']} maturity assessments with "
@@ -1152,7 +1152,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 print(f"[seed_reference_models] Skipped: {result.get('reason')}")
             else:
                 print(
-                    f"[seed_reference_models] ✓ Seeded {result['reference_models']} RMs, "
+                    f"[seed_reference_models] Seeded {result['reference_models']} RMs, "
                     f"{result['reference_model_items']} items; "
                     f"domains: {', '.join(result['domains'])}, status: {result['status']}"
                 )
@@ -1169,7 +1169,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 print(f"[seed_nora_grc] Skipped: {result.get('reason')}")
             else:
                 print(
-                    f"[seed_nora_grc] ✓ Seeded {result['risks']} risks, "
+                    f"[seed_nora_grc] Seeded {result['risks']} risks, "
                     f"{result['compliance_findings']} compliance findings, "
                     f"{result['decisions']} decisions"
                 )
@@ -1186,7 +1186,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 print(f"[seed_saudi_ea_catalog] Skipped: {result.get('reason')}")
             else:
                 print(
-                    f"[seed_saudi_ea_catalog] ✓ Seeded {result['principles']} principles, "
+                    f"[seed_saudi_ea_catalog] Seeded {result['principles']} principles, "
                     f"{result['standards']} standards, "
                     f"{result['principle_standard_links']} principle links"
                 )
@@ -1205,7 +1205,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 print(f"[seed_nora_landscape_fill] Skipped: {result.get('reason')}")
             else:
                 print(
-                    f"[seed_nora_landscape_fill] ✓ Seeded {result['cards']} cards, "
+                    f"[seed_nora_landscape_fill] Seeded {result['cards']} cards, "
                     f"{result['process_flows']} process flows, "
                     f"{result['relations']} relations"
                 )
@@ -1225,9 +1225,6 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
             if result.get("skipped"):
                 print(f"[seed_nora_viewpoint_fill] Skipped: {result.get('reason')}")
             else:
-                # ASCII-only — a "✓" here raises UnicodeEncodeError on Windows
-                # cp1252 consoles, which the except below would then mislabel
-                # as a seed failure even though the commit already succeeded.
                 print(
                     f"[seed_nora_viewpoint_fill] Seeded {result['cards']} cards, "
                     f"{result['relations']} relations"
@@ -1245,7 +1242,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
             if result.get("skipped"):
                 print(f"[seed_nora_portals] Skipped: {result.get('reason')}")
             else:
-                print(f"[seed_nora_portals] ✓ Seeded {result['portals']} web portals")
+                print(f"[seed_nora_portals] Seeded {result['portals']} web portals")
         except Exception as exc:  # noqa: BLE001
             logger.exception("[seed_nora_portals] FAILED: %s", exc)
 

@@ -18,10 +18,9 @@ These need a database: run them only with the owner's go-ahead (no Docker).
 
 ## 2. Demo seeding on Windows
 
-- [ ] The NORA seeders print `✓`; on a Windows console that is not UTF-8 the print raises and the
-      seeder logs itself as **FAILED**, so a fresh Windows install can miss NORA demo data. Make the
-      output encoding-safe (or drop the glyph). Workaround meanwhile: run the backend with
-      `PYTHONUTF8=1`.
+- [x] The NORA seeders print `✓`; on a Windows console that is not UTF-8 the print raised and the
+      seeder logged itself as **FAILED**. Fixed in v2.70.1: the glyphs are gone and
+      `configure_logging` makes stdout/stderr escape what the console cannot encode.
 
 ## 3. Pilot gates (operations, not code) — report 09
 
