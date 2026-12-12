@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   buildImportOps,
-  gridPosition,
   initialChoices,
   keyColumnName,
   nameClashes,
@@ -120,18 +119,5 @@ describe("buildImportOps", () => {
     const plan = buildImportOps(initialChoices(PROPOSAL).slice(1), { addKey: false });
     expect(plan.entityIds[0]).toMatch(/^[0-9a-f-]{36}$/);
     expect(plan.ops[1].id).not.toBe(plan.entityIds[0]);
-  });
-});
-
-describe("gridPosition", () => {
-  it("lays entities out three to a row", () => {
-    const at = (n: number) => gridPosition({ x: 10, y: 20 }, n, 260);
-    expect([0, 1, 2, 3, 5].map(at)).toEqual([
-      { x: 10, y: 20 },
-      { x: 350, y: 20 },
-      { x: 690, y: 20 },
-      { x: 10, y: 280 },
-      { x: 690, y: 280 },
-    ]);
   });
 });

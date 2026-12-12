@@ -120,8 +120,3 @@ export function buildImportOps(
   }
   return { ops, entityIds };
 }
-
-/** Where the n-th imported entity goes: a grid of three columns from `origin`. */
-export function gridPosition(origin: { x: number; y: number }, n: number, width: number) {
-  return { x: origin.x + (n % 3) * (width + 80), y: origin.y + Math.floor(n / 3) * 260 };
-}

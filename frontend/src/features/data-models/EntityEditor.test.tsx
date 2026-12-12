@@ -121,24 +121,42 @@ describe("EntityEditor", () => {
     expect(onRun).toHaveBeenCalledWith([{ op: "attribute.update", id: "c-email", logical_type: "money" }]);
   });
 
-  it("moves attributes, but not past either end", async () => {
+  it("moves attributes from each row's menu, but not past either end", async () => {
     const { onRun } = setup();
-    const ups = screen.getAllByRole("button", { name: "Move up" });
-    const downs = screen.getAllByRole("button", { name: "Move down" });
-    expect(ups[0]).toBeDisabled();
-    expect(downs[1]).toBeDisabled();
-    await userEvent.click(downs[0]);
-    await userEvent.click(ups[1]);
+    const openMenu = async (name: string) => {
+      await userEvent.click(screen.getByRole("button", { name: `Actions for ${name}` }));
+      return screen.findByRole("menu");
+    };
+    let menu = await openMenu("id");
+    expect(within(menu).getByRole("menuitem", { name: /Move up$/ })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(within(menu).getByRole("menuitem", { name: /Move down$/ }));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    menu = await openMenu("email");
+    expect(within(menu).getByRole("menuitem", { name: /Move down$/ })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(within(menu).getByRole("menuitem", { name: /Move up$/ }));
     expect(onRun.mock.calls).toEqual([
       [[{ op: "attribute.move", id: "c-id", ordinal: 2 }]],
       [[{ op: "attribute.move", id: "c-email", ordinal: 1 }]],
     ]);
   });
 
+  it("shows an attribute's whole name on hover, since the column may cut it", () => {
+    setup();
+    const names = screen.getAllByRole("textbox", { name: "Attribute name" });
+    expect(names.map((n) => n.getAttribute("title"))).toEqual(["id", "email"]);
+  });
+
+  it("offers no row menu when read-only", () => {
+    setup({ readOnly: true });
+    expect(screen.getByRole("button", { name: "Actions for id" })).toBeDisabled();
+  });
+
   it("adds, deletes and relates", async () => {
     const { onRun, onAddRelationship } = setup();
     await userEvent.click(screen.getByRole("button", { name: /Add attribute$/ }));
-    await userEvent.click(screen.getAllByRole("button", { name: "Delete attribute" })[0]);
+    await userEvent.click(screen.getByRole("button", { name: "Actions for id" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Delete attribute$/ }));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     await userEvent.click(screen.getByRole("button", { name: /Delete entity$/ }));
     await userEvent.click(screen.getByRole("button", { name: /Add relationship$/ }));
     expect(onRun.mock.calls).toEqual([
