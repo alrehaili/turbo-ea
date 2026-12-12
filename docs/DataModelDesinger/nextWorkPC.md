@@ -142,14 +142,14 @@ The designer is merged into the fork's `main` and running live. The user set thi
    - After Apply in the relationship dialog the canvas didn't show the new relationship until a page reload (seen once on live; cause not found).
    Agreed not to fix now; it is the first fix later.
 2. Workspace transfer for the 11 data-model tables (see the gaps below).
-3. Audit events for semantic commands.
+3. ~~Audit events for semantic commands.~~ **Done in v2.71.0** (`admin.data_model.created/edited/published/imported`, items from `services/data_model/audit.py`).
 4. Per-model access control.
 5. User manual page.
 
 ### Gaps a production implementation would have to close (not POC work)
 
 - Register the 11 tables with `workspace_io` transfer. Read `.claude/rules/workspace-transfer.md`.
-- Audit or card events for semantic commands (only export is audited today).
+- ~~Audit or card events for semantic commands.~~ Done in v2.71.0.
 - A per-model object ACL (the permissions apply to every model today).
 - Typed Pydantic op schemas instead of `dict` ops.
 - A bulk-create or import path past the 5,000-op cap, and smaller inverse payloads for very large creates.

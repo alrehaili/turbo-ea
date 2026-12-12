@@ -21,7 +21,7 @@ from app.api.deps import get_card_read_scope, require_permission
 from app.database import get_db
 from app.models.data_model import DataModel, DataModelRevision, DataModelView
 from app.models.user import User
-from app.services import audit_log
+from app.services import audit_changes, audit_log
 from app.services.card_read_scope import CardReadScope
 from app.services.data_model import inventory, semantic, service
 from app.services.data_model.service import ServiceError
@@ -68,6 +68,29 @@ class DataModelImportRequest(BaseModel):
     card_map: dict[str, str] = Field(default_factory=dict)
 
 
+async def _record(
+    db: AsyncSession,
+    user: User,
+    model: DataModel,
+    verb: str,
+    *,
+    items: list[dict] | None = None,
+    context: dict[str, Any] | None = None,
+) -> None:
+    """One ``admin.data_model.<verb>`` row on the Security & admin log, before
+    the route's commit. A batch's items are capped so a 5,000-op import cannot
+    make the row arbitrarily large."""
+    await audit_log.record(
+        db,
+        action=f"admin.data_model.{verb}",
+        category="admin",
+        actor=user,
+        target=("data_model", str(model.id), model.name),
+        items=audit_changes.cap_items(items or []),
+        context={"kind": model.kind, "revision": model.revision, **(context or {})},
+    )
+
+
 def _summary(m: DataModel) -> dict:
     return {
         "id": str(m.id),
@@ -105,6 +128,7 @@ async def create_model(
     model = await service.create_model(
         db, user, name=body.name, kind=body.kind, description=body.description
     )
+    await _record(db, user, model, "created")
     await db.commit()
     return _summary(model)
 
@@ -205,6 +229,7 @@ async def run_commands(
     user: User = Depends(require_permission("data_models.edit")),
     scope: CardReadScope = Depends(get_card_read_scope),
 ):
+    items: list[dict] = []
     try:
         result = await service.execute_commands(
             db,
@@ -214,10 +239,14 @@ async def run_commands(
             expected_revision=body.expected_revision,
             idempotency_key=body.idempotency_key,
             ops=body.ops,
+            audit_items=items,
         )
     except ServiceError as exc:
         await db.rollback()
         raise _raise(exc) from None
+    if not result["replayed"]:
+        model = await _model(db, data_model_id)
+        await _record(db, user, model, "edited", items=items, context={"operations": len(body.ops)})
     await db.commit()
     return result
 
@@ -243,6 +272,8 @@ async def publish_model(
     except ServiceError as exc:
         await db.rollback()
         raise _raise(exc) from None
+    model = await _model(db, data_model_id)
+    await _record(db, user, model, "published", context={"published_revision": rev.number})
     await db.commit()
     return {"number": rev.number, "semantic_hash": rev.semantic_hash}
 
@@ -358,5 +389,17 @@ async def import_model(
     except ServiceError as exc:
         await db.rollback()
         raise _raise(exc) from None
+    model = await _model(db, uuid.UUID(result["model_id"]))
+    await _record(
+        db,
+        user,
+        model,
+        "imported",
+        context={
+            "entities": len((body.bundle.get("semantic") or {}).get("entities") or []),
+            "card_links": result["traces_resolved"],
+            "unresolved_cards": len(result["unresolved_cards"]),
+        },
+    )
     await db.commit()
     return result

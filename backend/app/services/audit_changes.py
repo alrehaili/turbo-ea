@@ -81,6 +81,23 @@ AUDIT_ITEM_KINDS: frozenset[str] = frozenset(
         # Homepage dashboards (``dashboards.widgets``).
         "dashboard_widget.added",
         "dashboard_widget.removed",
+        # Data Model Designer edits (``services/data_model/audit.py``).
+        "data_entity.added",
+        "data_entity.removed",
+        "data_entity.renamed",
+        "data_entity.changed",
+        "data_attribute.added",
+        "data_attribute.removed",
+        "data_attribute.renamed",
+        "data_attribute.changed",
+        "data_key.added",
+        "data_key.removed",
+        "data_key.changed",
+        "data_relationship.added",
+        "data_relationship.removed",
+        "data_relationship.changed",
+        "data_trace.added",
+        "data_trace.removed",
         # Settings, users, misc.
         "locale.enabled",
         "locale.disabled",
