@@ -7,7 +7,7 @@
  * carrying ``expected_revision`` and an idempotency key, and its server-built
  * inverse feeds undo.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link as RouterLink, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
@@ -29,6 +29,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import { useTheme } from "@mui/material/styles";
 import {
   Background,
   Controls,
@@ -55,8 +56,16 @@ import EntityEditor from "./EntityEditor";
 import EntityNode, { entityNodeCallbacks } from "./EntityNode";
 import ImportFromInventoryDialog from "./ImportFromInventoryDialog";
 import { type ImportPlan } from "./inventoryImport";
+import CanvasPalette, { NEW_ENTITY_DRAG_TYPE } from "./CanvasPalette";
 import PanelResizer from "./PanelResizer";
-import { readPanelOpen, readPanelWidth, writePanelOpen, writePanelWidth } from "./panelPrefs";
+import {
+  readConnectHintSeen,
+  readPanelOpen,
+  readPanelWidth,
+  writeConnectHintSeen,
+  writePanelOpen,
+  writePanelWidth,
+} from "./panelPrefs";
 import { autoLayout, estimateSize, freeSpot as findFreeSpot, placeBeside, type Rect, type Size } from "./erdLayout";
 import RelationshipDialog, { type RelationshipDraft } from "./RelationshipDialog";
 import { ENTITY_WIDTH, project, type EntityNodeData } from "./erdProjection";
@@ -81,8 +90,41 @@ function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+function ToolbarDivider() {
+  return <Divider orientation="vertical" flexItem sx={{ mx: 0.5, my: 0.5 }} />;
+}
+
+/** An icon button whose name is its label; the tooltip adds the hint and shortcut. */
+function ToolButton({
+  label,
+  icon,
+  onClick,
+  disabled = false,
+  hint,
+  shortcut,
+}: {
+  label: string;
+  icon: string;
+  onClick: () => void;
+  disabled?: boolean;
+  hint?: string;
+  shortcut?: string;
+}) {
+  const tip = [hint ?? label, shortcut ? `(${shortcut})` : ""].filter(Boolean).join(" ");
+  return (
+    <Tooltip title={tip}>
+      <span>
+        <IconButton size="small" aria-label={label} disabled={disabled} onClick={onClick}>
+          <MaterialSymbol icon={icon} size={20} />
+        </IconButton>
+      </span>
+    </Tooltip>
+  );
+}
+
 function Workspace({ modelId }: { modelId: string }) {
   const { t, i18n } = useTranslation("diagrams");
+  const theme = useTheme();
   const { user } = useAuthContext();
   const perms = user?.permissions ?? {};
   const canEdit = !!(perms["*"] || perms["data_models.edit"]);
@@ -167,6 +209,8 @@ function Workspace({ modelId }: { modelId: string }) {
     (entityId: string) => findFreeSpot(placedRects(), sizeOf(entityId), viewCentre()),
     [placedRects, sizeOf, viewCentre],
   );
+
+  const fitNow = useCallback(() => void flow.fitView({ padding: 0.15, duration: 300 }), [flow]);
 
   /** Show the whole view once React Flow has drawn the boxes just placed. */
   const fitSoon = useCallback(() => {
@@ -300,6 +344,14 @@ function Workspace({ modelId }: { modelId: string }) {
     void patchView({ [node.id]: { ...pos, collapsed: prev?.collapsed ?? false } });
   };
 
+  /** The box a connection is being drawn from, while the drag lasts. */
+  const [connectingFrom, setConnectingFrom] = useState<string | null>(null);
+  const [hintSeen, setHintSeen] = useState(readConnectHintSeen);
+  const dismissHint = () => {
+    writeConnectHintSeen();
+    setHintSeen(true);
+  };
+
   const onConnect = (c: Connection) => {
     if (!canEdit || !c.source || c.source === c.target) return;
     setRelDraft({
@@ -309,14 +361,33 @@ function Workspace({ modelId }: { modelId: string }) {
     });
   };
 
-  const addEntity = async () => {
+  /**
+   * Create an entity and place it: at `dropAt` (a flow point, from a palette
+   * drag) or where you are looking, moved down past any box in the way.
+   */
+  const addEntity = async (dropAt?: { x: number; y: number }) => {
     const id = crypto.randomUUID();
     const n = (content.data?.entities.length ?? 0) + 1;
     const res = await run([{ op: "entity.create", id, name: t("dataModels.newEntityName", { n }) }]);
     if (res) {
-      await patchView({ [id]: { ...freeSpot(id), collapsed: false } });
+      const spot = dropAt
+        ? findFreeSpot(placedRects(), sizeOf(id), { x: Math.round(dropAt.x - ENTITY_WIDTH / 2), y: Math.round(dropAt.y) })
+        : freeSpot(id);
+      await patchView({ [id]: { ...spot, collapsed: false } });
       setSelectedEntity(id);
     }
+  };
+
+  /** The canvas takes a palette entity dropped on it. */
+  const onCanvasDragOver = (e: DragEvent) => {
+    if (readOnly || !e.dataTransfer.types.includes(NEW_ENTITY_DRAG_TYPE)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  };
+  const onCanvasDrop = (e: DragEvent) => {
+    if (readOnly || !e.dataTransfer.types.includes(NEW_ENTITY_DRAG_TYPE)) return;
+    e.preventDefault();
+    void addEntity(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
   };
 
   /**
@@ -396,6 +467,44 @@ function Workspace({ modelId }: { modelId: string }) {
   const relationships = (content.data?.relationships ?? []).filter(
     (r) => !focusEntity || r.parent_entity_id === focusEntity.id || r.child_entity_id === focusEntity.id,
   );
+  // Keyboard shortcuts, as in the BPM editor. Latest handlers through a ref so
+  // the listener is added once. Typing in a field or a dialog is left alone.
+  const shortcuts = useRef({ doUndo, doRedo, fitNow, deleteRel: () => {}, canUndo: false, canRedo: false, canDelete: false });
+  shortcuts.current = {
+    doUndo,
+    doRedo,
+    fitNow,
+    deleteRel: () => selectedRel && void run([{ op: "relationship.delete", id: selectedRel }]),
+    canUndo: !readOnly && undo.length > 0,
+    canRedo: !readOnly && redo.length > 0,
+    canDelete: !readOnly && !!selectedRel,
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], [role='menu'], [role='listbox']")) return;
+      const k = shortcuts.current;
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        if (k.canUndo) k.doUndo();
+      } else if (mod && (key === "y" || (key === "z" && e.shiftKey))) {
+        e.preventDefault();
+        if (k.canRedo) k.doRedo();
+      } else if (!mod && (e.key === "Delete" || e.key === "Backspace")) {
+        if (k.canDelete) {
+          e.preventDefault();
+          k.deleteRel();
+        }
+      } else if (!mod && !e.altKey && key === "f") {
+        k.fitNow();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   if (detail.error) {
     // A model id that no longer exists (deleted, or a reset database behind a
     // bookmarked or restored link) gets a way back, not a bare error.
@@ -428,14 +537,40 @@ function Workspace({ modelId }: { modelId: string }) {
         overflow: "hidden",
       }}
     >
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ px: 2, py: 1, borderBottom: 1, borderColor: "divider" }}>
-        <MaterialSymbol icon="schema" size={22} />
-        <Typography variant="h6" dir="auto" noWrap sx={{ maxWidth: 360 }}>
+      {/* Toolbar, laid out like the BPM process editor's: icon groups split by dividers. */}
+      <Stack
+        direction="row"
+        spacing={0.5}
+        alignItems="center"
+        sx={{ px: 1.5, py: 0.75, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", flexWrap: "wrap" }}
+      >
+        <Tooltip title={t("dataModels.backToList")}>
+          <IconButton component={RouterLink} to="/data-models" size="small" aria-label={t("dataModels.backToList")}>
+            <MaterialSymbol icon="arrow_back" size={20} />
+          </IconButton>
+        </Tooltip>
+        <MaterialSymbol icon="schema" size={20} />
+        <Typography variant="subtitle1" component="h1" dir="auto" noWrap sx={{ maxWidth: 320, fontWeight: 600 }}>
           {detail.data.name}
         </Typography>
         <Chip size="small" label={t(`dataModels.kind.${detail.data.kind}`)} />
         <Chip size="small" variant="outlined" label={t("dataModels.revision", { n: content.data.revision })} />
-        <Chip size="small" color="warning" variant="outlined" label={t("dataModels.pocBadge")} />
+        <ToolbarDivider />
+        <ToolButton label={t("dataModels.undo")} shortcut="Ctrl+Z" icon="undo" disabled={readOnly || undo.length === 0} onClick={doUndo} />
+        <ToolButton label={t("dataModels.redo")} shortcut="Ctrl+Y" icon="redo" disabled={readOnly || redo.length === 0} onClick={doRedo} />
+        <ToolbarDivider />
+        <ToolButton label={t("dataModels.zoomIn")} icon="zoom_in" onClick={() => void flow.zoomIn({ duration: 200 })} />
+        <ToolButton label={t("dataModels.zoomOut")} icon="zoom_out" onClick={() => void flow.zoomOut({ duration: 200 })} />
+        <ToolButton label={t("dataModels.fitView")} shortcut="F" icon="fit_screen" onClick={fitNow} />
+        <ToolButton
+          label={t("dataModels.autoArrange")}
+          hint={t("dataModels.autoArrangeHint")}
+          icon="auto_awesome_mosaic"
+          disabled={readOnly || Object.keys(placed).length < 2}
+          onClick={autoArrange}
+        />
+        <ToolbarDivider />
+        <ToolButton label={t("dataModels.validate")} icon="rule" onClick={validate} />
         <Box sx={{ flex: 1 }} />
         <TextField
           select
@@ -443,7 +578,7 @@ function Workspace({ modelId }: { modelId: string }) {
           label={t("dataModels.view")}
           value={view.id}
           onChange={(e) => setViewId(e.target.value)}
-          sx={{ minWidth: 160 }}
+          sx={{ minWidth: 150 }}
         >
           {detail.data.views.map((v) => (
             <MenuItem key={v.id} value={v.id}>
@@ -451,42 +586,9 @@ function Workspace({ modelId }: { modelId: string }) {
             </MenuItem>
           ))}
         </TextField>
-        <Tooltip title={t("dataModels.undo")}>
-          <span>
-            <IconButton aria-label={t("dataModels.undo")} disabled={readOnly || undo.length === 0} onClick={doUndo}>
-              <MaterialSymbol icon="undo" size={20} />
-            </IconButton>
-          </span>
-        </Tooltip>
-        <Tooltip title={t("dataModels.redo")}>
-          <span>
-            <IconButton aria-label={t("dataModels.redo")} disabled={readOnly || redo.length === 0} onClick={doRedo}>
-              <MaterialSymbol icon="redo" size={20} />
-            </IconButton>
-          </span>
-        </Tooltip>
-        <Tooltip title={t("dataModels.autoArrangeHint")}>
-          <span>
-            <Button
-              disabled={readOnly || Object.keys(placed).length < 2}
-              startIcon={<MaterialSymbol icon="auto_awesome_mosaic" size={18} />}
-              onClick={autoArrange}
-            >
-              {t("dataModels.autoArrange")}
-            </Button>
-          </span>
-        </Tooltip>
-        <Button disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={18} />} onClick={addEntity}>
-          {t("dataModels.addEntity")}
-        </Button>
-        <Button disabled={readOnly} startIcon={<MaterialSymbol icon="input" size={18} />} onClick={() => setImporting(true)}>
-          {t("dataModels.importFromInventory")}
-        </Button>
-        <Button onClick={validate} startIcon={<MaterialSymbol icon="rule" size={18} />}>
-          {t("dataModels.validate")}
-        </Button>
         <Tooltip title={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}>
           <IconButton
+            size="small"
             aria-label={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}
             aria-pressed={panelOpen}
             color={panelOpen ? "primary" : "default"}
@@ -496,7 +598,13 @@ function Workspace({ modelId }: { modelId: string }) {
           </IconButton>
         </Tooltip>
         {canPublish && (
-          <Button variant="contained" onClick={publish} startIcon={<MaterialSymbol icon="publish" size={18} />}>
+          <Button
+            variant="contained"
+            size="small"
+            onClick={publish}
+            startIcon={<MaterialSymbol icon="publish" size={18} />}
+            sx={{ ml: 1 }}
+          >
             {t("dataModels.publish")}
           </Button>
         )}
@@ -540,7 +648,42 @@ function Workspace({ modelId }: { modelId: string }) {
           </List>
         </Box>
         {/* The canvas is a geometric surface: keep it LTR; text inside nodes uses dir="auto". */}
-        <Box ref={canvasRef} sx={{ flex: 1, minWidth: 0, position: "relative" }} dir="ltr">
+        <Box
+          ref={canvasRef}
+          sx={{
+            flex: 1,
+            minWidth: 0,
+            position: "relative",
+            // While a connection is drawn every dot shows, and every other box
+            // is outlined as a place it can be dropped.
+            "& .dm-connecting .dm-anchor": { opacity: 1 },
+            ...(connectingFrom && {
+              [`& .dm-connecting .react-flow__node:not([data-id="${connectingFrom}"]) .dm-entity`]: {
+                outline: 2,
+                outlineStyle: "dashed",
+                outlineColor: "primary.main",
+                outlineOffset: 3,
+              },
+            }),
+          }}
+          dir="ltr"
+          onDragOver={onCanvasDragOver}
+          onDrop={onCanvasDrop}
+        >
+          <CanvasPalette disabled={readOnly} onAddEntity={() => void addEntity()} onImport={() => setImporting(true)} />
+          {canEdit && !hintSeen && Object.keys(placed).length >= 2 && content.data.relationships.length === 0 && (
+            // Shown once per browser: two boxes and no line yet is when people get stuck.
+            <Alert
+              dir={i18n.dir()}
+              severity="info"
+              icon={<MaterialSymbol icon="conversion_path" size={20} />}
+              onClose={dismissHint}
+              data-testid="dm-connect-hint"
+              sx={{ position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)", zIndex: 6, boxShadow: 2 }}
+            >
+              {t("dataModels.connectHintFirst")}
+            </Alert>
+          )}
           {content.data.entities.length === 0 && (
             // An empty model starts from the inventory: offer the import here,
             // not only in the toolbar. The panel follows the page's direction.
@@ -573,7 +716,7 @@ function Workspace({ modelId }: { modelId: string }) {
                     >
                       {t("dataModels.importFromInventory")}
                     </Button>
-                    <Button disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={18} />} onClick={addEntity}>
+                    <Button disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={18} />} onClick={() => void addEntity()}>
                       {t("dataModels.addEntity")}
                     </Button>
                   </Stack>
@@ -590,12 +733,19 @@ function Workspace({ modelId }: { modelId: string }) {
             onEdgesChange={onEdgesChange}
             onNodeDragStop={onNodeDragStop}
             onConnect={onConnect}
+            onConnectStart={(_, p) => setConnectingFrom(p.nodeId ?? null)}
+            onConnectEnd={() => setConnectingFrom(null)}
+            className={connectingFrom ? "dm-connecting" : undefined}
+            connectionLineStyle={{ stroke: theme.palette.primary.main, strokeWidth: 2, strokeDasharray: "6 4" }}
             onNodeClick={(_, n) => {
               setSelectedEntity(n.id);
               setSelectedRel(null);
             }}
             onEdgeClick={(_, e) => setSelectedRel(e.id)}
             onPaneClick={() => setSelectedRel(null)}
+            // Deleting is a command (the Delete shortcut above); React Flow's own
+            // key would only drop the line from the screen.
+            deleteKeyCode={null}
             nodesConnectable={canEdit}
             connectionMode={ConnectionMode.Loose}
             nodesDraggable={canEdit}

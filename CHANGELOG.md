@@ -5,6 +5,19 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.69.0] - 2026-12-12
+
+### Added
+- Data Model Designer: a palette on the canvas's left edge creates entities: click Add entity, or drag it onto the canvas to place the entity where you drop it; Import from inventory sits beside it.
+- Data Model Designer: keyboard shortcuts: Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) undo and redo, Delete removes the selected relationship, and F fits the model to the screen.
+- Data Model Designer: connecting is easier to find: an entity's dots appear when you point at it and say what dragging them does, every other entity is outlined as a drop target while you drag, and a one-time hint explains it when a model has entities but no relationship yet.
+
+### Changed
+- Docker images build faster: the frontend image runs the Vite build without the type check (CI still runs it) and no longer ships source maps, and npm and pip downloads are reused between builds on the same host.
+- Data Model Designer: the toolbar now matches the BPM process editor: a back arrow to the list, then icon groups for undo and redo, zoom, fit and Auto-arrange, and Validate.
+- Data Model Designer: the "Proof of concept" badge is gone from the list and the designer.
+- Data Model Designer: entity boxes have a new look: a header in the data layer's colour, a key icon for primary keys and a link icon for foreign keys, rounded corners, and a clear ring around the selected box, in light and dark mode.
+
 ## [2.68.0] - 2026-12-12
 
 ### Added

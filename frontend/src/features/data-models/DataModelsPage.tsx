@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -51,7 +50,6 @@ export default function DataModelsPage() {
         <Typography variant="h5" sx={{ flex: 1 }}>
           {t("dataModels.title")}
         </Typography>
-        <Chip size="small" color="warning" variant="outlined" label={t("dataModels.pocBadge")} />
         {canEdit && (
           <Button variant="contained" startIcon={<MaterialSymbol icon="add" size={18} />} onClick={() => setOpen(true)}>
             {t("dataModels.create")}

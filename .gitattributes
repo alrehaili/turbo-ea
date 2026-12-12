@@ -1,0 +1,6 @@
+# Files that run inside Linux images or shells keep LF line endings even in a
+# Windows checkout with core.autocrlf=true. The Dockerfile writes the gateway's
+# entrypoint script from a heredoc, so a CRLF Dockerfile produced
+# "#!/bin/sh\r" and the gateway container could not start ("not found").
+Dockerfile text eol=lf
+*.sh text eol=lf

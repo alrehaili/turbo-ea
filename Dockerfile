@@ -8,8 +8,12 @@ RUN apk add --no-cache gcc musl-dev
 WORKDIR /app
 
 COPY backend/pyproject.toml ./
-RUN mkdir -p app && touch app/__init__.py && \
-    pip install --no-cache-dir --prefix=/install . && \
+# [FORK] pip's download cache survives between builds on the same host, so a
+# pyproject.toml change re-downloads only what changed. The cache is a mount,
+# never part of the image.
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    mkdir -p app && touch app/__init__.py && \
+    pip install --prefix=/install . && \
     rm -rf app
 
 COPY VERSION ./VERSION
@@ -124,10 +128,17 @@ FROM --platform=$BUILDPLATFORM node:24-alpine AS frontend-build
 WORKDIR /app
 
 COPY frontend/package.json frontend/package-lock.json frontend/xlsx-0.20.3.tgz ./
-RUN npm ci
+# [FORK] The npm cache survives between builds on the same host (Coolify's
+# VPS), so a lockfile change re-downloads only what changed.
+RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --prefer-offline --no-audit --no-fund
 COPY VERSION ./VERSION
 COPY frontend/ ./
-RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
+# [FORK] Vite only: `npm run build` also runs `tsc -b`, a type check that CI
+# already runs on every push and that took about half of this step; it adds
+# nothing to the bundle. No source maps either (TURBO_EA_SOURCEMAP=false):
+# they were 54 of the 74 MB Vite wrote, and a production image should not
+# serve them. CI's own `npm run build` keeps both.
+RUN NODE_OPTIONS=--max-old-space-size=4096 TURBO_EA_SOURCEMAP=false npx vite build
 
 
 # Same for the DrawIO checkout: static files, cloned once natively.

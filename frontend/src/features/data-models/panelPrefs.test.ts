@@ -4,8 +4,10 @@ import {
   PANEL_MAX_WIDTH,
   PANEL_MIN_WIDTH,
   clampPanelWidth,
+  readConnectHintSeen,
   readPanelOpen,
   readPanelWidth,
+  writeConnectHintSeen,
   writePanelOpen,
   writePanelWidth,
 } from "./panelPrefs";
@@ -49,6 +51,14 @@ describe("panel width", () => {
   });
 });
 
+describe("connect hint", () => {
+  it("is unseen until it is closed", () => {
+    expect(readConnectHintSeen()).toBe(false);
+    writeConnectHintSeen();
+    expect(readConnectHintSeen()).toBe(true);
+  });
+});
+
 describe("when storage is unavailable", () => {
   it("falls back to the defaults and never throws", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
@@ -61,5 +71,7 @@ describe("when storage is unavailable", () => {
     expect(readPanelWidth()).toBe(PANEL_DEFAULT_WIDTH);
     expect(() => writePanelOpen(false)).not.toThrow();
     expect(() => writePanelWidth(500)).not.toThrow();
+    expect(readConnectHintSeen()).toBe(false);
+    expect(() => writeConnectHintSeen()).not.toThrow();
   });
 });
