@@ -5,6 +5,12 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.67.2] - 2026-12-12
+
+### Fixed
+- Data Model Designer: a new relationship now shows on the canvas straight away when it adds a foreign-key column; before, its line only appeared after reloading the page.
+- Data Model Designer: entities just imported from the inventory or added no longer leave the canvas empty; a slow model reload could undo their placement until the model was opened again.
+
 ## [2.67.1] - 2026-12-12
 
 ### Fixed

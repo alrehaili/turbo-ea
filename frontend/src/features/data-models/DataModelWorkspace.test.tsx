@@ -17,6 +17,7 @@ import { dmContent } from "@/test/fixtures/dataModel";
 import type { DmContent, DmModelDetail, DmView } from "@/types";
 
 const rf = vi.hoisted(() => ({
+  updateNodeInternals: vi.fn(),
   props: null as null | {
     nodes: Node[];
     edges: Edge[];
@@ -68,6 +69,7 @@ vi.mock("@xyflow/react", async (importOriginal) => {
     ReactFlow,
     ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
     useReactFlow: () => ({ screenToFlowPosition: (p: { x: number; y: number }) => p }),
+    useUpdateNodeInternals: () => rf.updateNodeInternals,
     Background: () => null,
     Controls: () => null,
     MiniMap: () => null,
@@ -138,6 +140,7 @@ beforeEach(() => {
   view = { id: "v1", name: "Main", elements: { cust: { x: 600, y: 0, collapsed: false }, ord: { x: 0, y: 0, collapsed: false } }, view_revision: 4 };
   status = "draft";
   rf.props = null;
+  rf.updateNodeInternals.mockReset();
   get.mockReset();
   post.mockReset();
   patch.mockReset();
@@ -396,6 +399,74 @@ describe("DataModelWorkspace", () => {
     expect(commandBodies()[0].ops).toEqual([
       expect.objectContaining({ op: "relationship.create", name: "again", fk: [{ child_attribute_id: "o-cust", parent_attribute_id: "c-id" }] }),
     ]);
+  });
+
+  it("re-measures a box whose rows changed, so a new relationship's line shows without a reload", async () => {
+    // Regression: the line of a new relationship ends on a dot of a row the
+    // same command created. React Flow drops a line whose dot it has not
+    // measured yet, so the workspace must ask it to re-measure that box.
+    post.mockImplementation(async () => {
+      const res = commandResult([]);
+      content = {
+        ...content,
+        attributes: [
+          ...content.attributes,
+          { id: "o-cust2", entity_id: "ord", name: "customer_id_2", logical_type: "identifier", nullable: false, ordinal: 3, definition: null },
+        ],
+        relationships: [
+          ...content.relationships,
+          { ...content.relationships[0], id: "rel2", name: "again", fk: [{ child_attribute_id: "o-cust2", parent_attribute_id: "c-id" }] },
+        ],
+      };
+      return res;
+    });
+    renderWorkspace();
+    await revisionChip(3);
+    rf.updateNodeInternals.mockClear();
+    act(() => rf.props!.onConnect!({ source: "ord", target: "cust", sourceHandle: "o-cust:r", targetHandle: "c-id:l" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Relationship name" }), "again");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    await revisionChip(4);
+    await waitFor(() => expect(rf.props!.edges.map((e) => e.id)).toContain("rel2"));
+    await waitFor(() => expect(rf.updateNodeInternals).toHaveBeenCalledWith(["ord"]));
+    // Boxes whose rows did not change are left alone.
+    expect(rf.updateNodeInternals.mock.calls.flat(2)).not.toContain("cust");
+  });
+
+  it("a model reload that answers after the box was placed does not take the box off the view", async () => {
+    // Regression: Add entity / Import reloads the model and then saves the new
+    // boxes' places. When the reload answered last, its older copy of the view
+    // replaced the saved one, the new box became an unplaced stub off-screen,
+    // and the canvas looked empty until the page was opened again.
+    let beforePlacing: DmModelDetail | null = null;
+    post.mockImplementation(async () => {
+      content = { ...content, entities: [...content.entities, { id: "new", name: "Entity 3", definition: null }] };
+      const res = commandResult([]);
+      beforePlacing = detail(); // what the server would read while the save is still in flight
+      return res;
+    });
+    vi.spyOn(crypto, "randomUUID").mockReturnValue("new" as `${string}-${string}-${string}-${string}-${string}`);
+    renderWorkspace();
+    await revisionChip(3);
+    let releaseSlowReload: () => void = () => {};
+    const slowReload = new Promise<void>((r) => (releaseSlowReload = r));
+    get.mockImplementation(async (path: string) => {
+      if (path === `/data-models/${MODEL}`) {
+        await slowReload;
+        return beforePlacing ?? detail();
+      }
+      if (path.startsWith(`/data-models/${MODEL}/content?view_id=`)) return content;
+      throw new Error(`unexpected GET ${path}`);
+    });
+    await userEvent.click(screen.getByRole("button", { name: /Add entity$/ }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    await waitFor(() => expect(rf.props!.nodes.find((n) => n.id === "new")?.data).toMatchObject({ stub: false }));
+    await act(async () => releaseSlowReload());
+    await revisionChip(4);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(rf.props!.nodes.find((n) => n.id === "new")?.data).toMatchObject({ stub: false });
+    vi.mocked(crypto.randomUUID).mockRestore();
   });
 
   it("imports picked inventory cards in one command and lays them out in a grid", async () => {
