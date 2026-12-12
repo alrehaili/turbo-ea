@@ -73,6 +73,9 @@ MIXED_MODULES = {
     # Recording a decision as already decided skips the signatures, so who did
     # it is on the log (``admin.adr.recorded``).
     "adr.py": ("record_adr",),
+    # Data Model Designer: who created, edited, published or imported a model
+    # (``admin.data_model.*``); layout-only view changes are not recorded.
+    "data_models.py": ("create_model", "run_commands", "publish_model", "import_model"),
 }
 
 # ``<module>::<handler>`` → why it writes nothing to the audit log.

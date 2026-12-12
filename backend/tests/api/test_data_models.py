@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.permissions import MEMBER_PERMISSIONS, VIEWER_PERMISSIONS
+from app.models.audit_log import AuditLogEntry
 from app.models.base import Base
 from app.models.card import Card
 from app.models.card_type import CardType
@@ -678,3 +679,135 @@ async def test_import_collision_in_the_same_instance_is_explicit(client, env):
     # Same semantic ids already exist in this instance → collision is reported first.
     r = await client.post(f"{API}/import", json={"bundle": bundle}, headers=h)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "DM_ID_COLLISION"
+
+
+# --- Security & admin log ------------------------------------------------------------
+
+
+async def _audit(db, action: str, model_id: str) -> list[AuditLogEntry]:
+    rows = await db.execute(
+        select(AuditLogEntry)
+        .where(AuditLogEntry.action == action, AuditLogEntry.target_id == model_id)
+        .order_by(AuditLogEntry.created_at, AuditLogEntry.id)
+    )
+    return list(rows.scalars().all())
+
+
+async def test_create_and_edit_are_on_the_security_log(client, env, db):
+    h = env["h"]["member"]
+    m = await _new_model(client, h, name="Audited design")
+    (created,) = await _audit(db, "admin.data_model.created", m["id"])
+    assert created.category == "admin"
+    assert created.actor_email == "dm-member@test.example"
+    assert (created.target_type, created.target_label) == ("data_model", "Audited design")
+    assert created.details == {"context": {"kind": "logical", "revision": 0}}
+
+    ops = fx.customer_order_ops()
+    assert (await _command(client, h, m["id"], 0, ops)).status_code == 200
+    (seeded,) = await _audit(db, "admin.data_model.edited", m["id"])
+    items = seeded.details["items"]
+    # Seven entities, then their relationships; the entities' own columns and
+    # keys are folded into the entity lines.
+    assert items[0] == {"kind": "data_entity.added", "entity": "Customer"}
+    assert sum(i["kind"] == "data_entity.added" for i in items) == 7
+    assert not any(i["kind"] in ("data_attribute.added", "data_key.added") for i in items)
+    assert {"kind": "data_relationship.added", "relationship": "places"}.items() <= next(
+        i for i in items if i.get("relationship") == "places"
+    ).items()
+    assert seeded.details["context"] == {
+        "kind": "logical",
+        "revision": 1,
+        "operations": len(ops),
+    }
+
+    rename = [{"op": "entity.update", "id": sid("Customer"), "name": "Client"}]
+    assert (await _command(client, h, m["id"], 1, rename, key="audit-rename-1")).status_code == 200
+    rows = await _audit(db, "admin.data_model.edited", m["id"])
+    assert rows[-1].details["items"] == [
+        {"kind": "data_entity.renamed", "old": "Customer", "new": "Client"}
+    ]
+    assert rows[-1].details["context"]["revision"] == 2
+
+    # A replayed batch changes nothing and records nothing; nor does a rejected one.
+    replay = await _command(client, h, m["id"], 1, rename, key="audit-rename-1")
+    assert replay.json()["replayed"] is True
+    bad = [{"op": "attribute.delete", "id": sid("Client", "nope")}]
+    assert (await _command(client, h, m["id"], 2, bad)).status_code == 422
+    assert len(await _audit(db, "admin.data_model.edited", m["id"])) == 2
+
+
+async def test_a_large_batch_is_capped_on_the_log(client, env, db):
+    h = env["h"]["admin"]
+    m = await _new_model(client, h)
+    ops = [{"op": "entity.create", "id": sid("Bulk", n), "name": f"E{n:03}"} for n in range(230)]
+    assert (await _command(client, h, m["id"], 0, ops)).status_code == 200
+    (row,) = await _audit(db, "admin.data_model.edited", m["id"])
+    items = row.details["items"]
+    assert len(items) == 201
+    assert items[-1] == {"kind": "more", "count": 30}
+
+
+async def test_viewer_edit_is_refused_and_not_logged(client, env, db):
+    mid = await _seeded(client, env["h"]["admin"])
+    op = [{"op": "entity.update", "id": sid("Order"), "definition": "x"}]
+    assert (await _command(client, env["h"]["viewer"], mid, 1, op)).status_code == 403
+    assert len(await _audit(db, "admin.data_model.edited", mid)) == 1
+
+
+async def test_publish_is_on_the_security_log(client, env, db):
+    h = env["h"]["admin"]
+    mid = await _seeded(client, h)
+    # A member may not publish; a blocked publish records nothing either.
+    assert (
+        await client.post(f"{API}/{mid}/publish", headers=env["h"]["member"])
+    ).status_code == 403
+    await _command(
+        client, h, mid, 1, [{"op": "entity.create", "id": sid("Loose"), "name": "Loose"}]
+    )
+    assert (await client.post(f"{API}/{mid}/publish", headers=h)).status_code == 422
+    assert await _audit(db, "admin.data_model.published", mid) == []
+
+    await _command(client, h, mid, 2, [{"op": "entity.delete", "id": sid("Loose")}])
+    assert (await client.post(f"{API}/{mid}/publish", headers=h)).status_code == 201
+    (row,) = await _audit(db, "admin.data_model.published", mid)
+    assert row.actor_email == "dm-admin@test.example"
+    assert row.details == {"context": {"kind": "logical", "revision": 3, "published_revision": 1}}
+
+
+async def test_import_is_on_the_security_log(client, env, db):
+    h = env["h"]["admin"]
+    state, _ = sm.apply_ops(
+        sm.ModelState(kind="conceptual"),
+        [
+            {"op": "entity.create", "id": sid("Imp", "a"), "name": "Imported A"},
+            {"op": "entity.create", "id": sid("Imp", "b"), "name": "Imported B"},
+        ],
+    )
+    model_id = str(uuid.uuid4())
+    bundle = {
+        "format": service.EXPORT_FORMAT,
+        "format_version": service.EXPORT_FORMAT_VERSION,
+        "model": {"id": model_id, "name": "From elsewhere", "kind": "conceptual"},
+        "semantic": sm.canonical(state),
+        "semantic_hash": sm.semantic_hash(state),
+        "views": [],
+        "revisions": [],
+    }
+    # Refused for a member, and nothing recorded.
+    r = await client.post(f"{API}/import", json={"bundle": bundle}, headers=env["h"]["member"])
+    assert r.status_code == 403
+    r = await client.post(f"{API}/import", json={"bundle": bundle}, headers=h)
+    assert r.status_code == 201, r.text
+    (row,) = await _audit(db, "admin.data_model.imported", model_id)
+    assert row.target_label == "From elsewhere"
+    assert row.details["context"] == {
+        "kind": "conceptual",
+        "revision": 0,
+        "entities": 2,
+        "card_links": 0,
+        "unresolved_cards": 0,
+    }
+    # A malformed bundle is refused and leaves no row.
+    r = await client.post(f"{API}/import", json={"bundle": {**bundle, "format": "x"}}, headers=h)
+    assert r.status_code == 422
+    assert len(await _audit(db, "admin.data_model.imported", model_id)) == 1

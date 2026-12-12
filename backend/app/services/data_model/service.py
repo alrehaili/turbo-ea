@@ -27,6 +27,7 @@ from app.models.data_model import (
 )
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope
+from app.services.data_model import audit as dm_audit
 from app.services.data_model import semantic, state_cache, store
 
 EXPORT_FORMAT = "turboea.data-model"
@@ -148,7 +149,11 @@ async def execute_commands(
     expected_revision: int,
     idempotency_key: str,
     ops: list[dict],
+    audit_items: list[dict] | None = None,
 ) -> dict:
+    """Apply one command batch. When ``audit_items`` is given, the Security &
+    admin log items describing what changed are appended to it (nothing for a
+    replayed batch, which changes nothing)."""
     if not ops:
         raise ServiceError(422, "DM_EMPTY_COMMAND", "A command needs at least one operation")
     if len(ops) > MAX_OPS_PER_COMMAND:
@@ -202,6 +207,8 @@ async def execute_commands(
     await _check_trace_writes(db, scope, before, after)
 
     d = semantic.diff(before, after)
+    if audit_items is not None:
+        audit_items.extend(dm_audit.command_items(before, after, d))
     counts = await store.persist(db, model.id, before, after, d=d)
     removed_entities = set(d.deleted.get("entities", []))
     if removed_entities:
