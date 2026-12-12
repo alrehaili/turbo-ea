@@ -259,6 +259,8 @@
   "editor.toolbar.relationLabelsShown_one": "Showing the label on {{count}} relation",
   "editor.toolbar.relationLabelsShown_other": "Showing the labels on {{count}} relations",
   "dataModels": {
+    "modelGone": "This data model does not exist any more. It may have been deleted, or the link is from before the database was reset.",
+    "backToList": "Back to data models",
     "title": "Data models",
     "pocBadge": "Proof of concept",
     "create": "New data model",

@@ -537,9 +537,20 @@ describe("DataModelWorkspace", () => {
     expect(screen.getByRole("button", { name: /Add entity$/ })).toBeDisabled();
   });
 
-  it("shows a load error", async () => {
-    get.mockRejectedValue(new ApiError("Not found", 404, { message: "Data model not found" }));
+  it("says a missing model is gone and links back to the list", async () => {
+    get.mockRejectedValue(
+      new ApiError("Not found", 404, { code: "DM_MODEL_NOT_FOUND", message: "Data model not found" }),
+    );
     renderWorkspace();
-    expect(await screen.findByText("Data model not found")).toBeInTheDocument();
+    expect(await screen.findByText(/This data model does not exist any more/)).toBeInTheDocument();
+    expect(screen.queryByText("Data model not found")).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to data models" })).toHaveAttribute("href", "/data-models");
+  });
+
+  it("shows any other load error as it came", async () => {
+    get.mockRejectedValue(new ApiError("Server error", 500, { message: "Something broke" }));
+    renderWorkspace();
+    expect(await screen.findByText("Something broke")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to data models" })).toBeInTheDocument();
   });
 });

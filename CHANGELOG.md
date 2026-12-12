@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.66.1] - 2026-12-12
+
+### Fixed
+- Data Model Designer: opening a data model that no longer exists (deleted, or a link from before the database was reset) now says so and offers a way back to the list, instead of a bare "Data model not found" error.
+
 ## [2.66.0] - 2026-12-12
 
 ### Added
