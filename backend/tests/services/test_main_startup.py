@@ -416,6 +416,42 @@ class TestMigrateAndSeed:
             in capsys.readouterr().out
         )
 
+    async def test_data_attributes_are_seeded_after_the_demo_cards(self, boot):
+        # On a fresh database the demo Data Objects only exist once seed_demo
+        # has run: an attribute seeder ahead of it found none and skipped.
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_DEMO", True)
+        order: list[str] = []
+
+        def recorder(name, result):
+            async def _call(*_a, **_k):
+                order.append(name)
+                return result
+
+            return _call
+
+        boot.mp.setattr(
+            "app.services.seed_demo.seed_demo_data",
+            recorder("demo", {"skipped": True, "reason": "done"}),
+        )
+        for target in (
+            "app.services.seed_demo_bpm.seed_bpm_demo_data",
+            "app.services.seed_demo_ppm.seed_ppm_demo_data",
+            "app.services.seed_demo_extras.seed_extras_demo_data",
+            "app.services.seed_demo_security.seed_security_demo_data",
+            "app.services.seed_demo_logos.seed_logo_demo_data",
+            "app.services.seed_demo_workspace.seed_workspace_demo_data",
+            "app.services.seed_demo_collab.seed_collab_demo_data",
+        ):
+            boot.mp.setattr(target, AsyncMock(return_value={"skipped": True, "reason": "done"}))
+        boot.session.rows = [None, "an-admin-id"]
+        boot.mp.setattr(
+            "app.services.seed_data_attributes.seed_demo_data_attributes",
+            recorder("attributes", {"skipped": True, "reason": "x"}),
+        )
+        await main._migrate_and_seed(None)
+        assert order == ["demo", "attributes"]
+
     async def test_data_attributes_are_not_seeded_without_a_flag(self, boot):
         _engine(boot.mp, has_alembic=True, version="head123")
         seed = AsyncMock(return_value={"skipped": True, "reason": "x"})
