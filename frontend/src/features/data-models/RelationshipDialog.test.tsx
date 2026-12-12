@@ -159,4 +159,143 @@ describe("RelationshipDialog", () => {
     expect(onClose).toHaveBeenCalled();
     expect(onApply).not.toHaveBeenCalled();
   });
+
+  // ── editing an existing relationship ─────────────────────────────────
+
+  /** Order's PK is composite (id, customer_id); Line references it with two columns. */
+  function withLine(): DmContent {
+    const c = dmContent();
+    c.entities.push({ id: "line", name: "Line", definition: null });
+    c.attributes.push(
+      { id: "l-order", entity_id: "line", name: "order_id", logical_type: "identifier", nullable: false, ordinal: 1, definition: null },
+      { id: "l-cust", entity_id: "line", name: "order_customer", logical_type: "identifier", nullable: false, ordinal: 2, definition: null },
+      { id: "l-other", entity_id: "line", name: "other", logical_type: "identifier", nullable: true, ordinal: 3, definition: null },
+    );
+    c.relationships.push({
+      id: "contains",
+      name: "contains",
+      parent_entity_id: "ord",
+      child_entity_id: "line",
+      parent_min: 1,
+      parent_max: 1,
+      child_min: 2,
+      child_max: 5,
+      identifying: false,
+      referenced_key_id: "pk-o",
+      fk_name: "fk_contains",
+      // Stored in key order: o-id first, then o-cust.
+      fk: [
+        { child_attribute_id: "l-order", parent_attribute_id: "o-id" },
+        { child_attribute_id: "l-cust", parent_attribute_id: "o-cust" },
+      ],
+    });
+    return c;
+  }
+
+  it("editing starts from the relationship as it is, composite mapping in key order", async () => {
+    setup({ childEntityId: "line", relationshipId: "contains" }, withLine());
+    expect(screen.getByRole("heading", { name: "Edit relationship" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Relationship name" })).toHaveValue("contains");
+    expect(screen.getByRole("combobox", { name: "Referenced entity" })).toHaveTextContent("Order");
+    expect(screen.getByRole("combobox", { name: "Referenced key" })).toHaveTextContent(/PK_Order/);
+    expect(screen.getByRole("combobox", { name: /mapped to id \(position 1\)/ })).toHaveTextContent("order_id");
+    expect(screen.getByRole("combobox", { name: /customer_id \(position 2\)/ })).toHaveTextContent("order_customer");
+    // A 2..5 end is not one of the four shapes: it is shown and kept.
+    expect(screen.getByRole("combobox", { name: "Each Order has" })).toHaveTextContent("2 to 5");
+    expect(screen.getByRole("checkbox", { name: /Identifying/ })).not.toBeChecked();
+  });
+
+  it("applying an unchanged edit sends one update that keeps every value", async () => {
+    const { onApply } = setup({ childEntityId: "line", relationshipId: "contains" }, withLine());
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply).toHaveBeenCalledWith([
+      {
+        op: "relationship.update",
+        id: "contains",
+        name: "contains",
+        parent_entity_id: "ord",
+        child_entity_id: "line",
+        parent_min: 1,
+        parent_max: 1,
+        child_min: 2,
+        child_max: 5,
+        identifying: false,
+        referenced_key_id: "pk-o",
+        fk: [
+          { child_attribute_id: "l-order", parent_attribute_id: "o-id" },
+          { child_attribute_id: "l-cust", parent_attribute_id: "o-cust" },
+        ],
+      },
+    ]);
+  });
+
+  it("an edit can remap one member of a composite FK, change the ends and make it identifying", async () => {
+    const { onApply } = setup({ childEntityId: "line", relationshipId: "contains" }, withLine());
+    await pick(/customer_id \(position 2\)/, /^other/);
+    await pick("Each Order has", "one or more");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Identifying/ }));
+    await userEvent.clear(screen.getByRole("textbox", { name: "Relationship name" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Relationship name" }), "holds");
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    const [ops] = onApply.mock.calls[0];
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({
+      op: "relationship.update",
+      id: "contains",
+      name: "holds",
+      child_min: 1,
+      child_max: null,
+      identifying: true,
+      fk: [
+        { child_attribute_id: "l-order", parent_attribute_id: "o-id" },
+        { child_attribute_id: "l-other", parent_attribute_id: "o-cust" },
+      ],
+    });
+  });
+
+  it("pointing an edit at another key starts the mapping over, one row per member of that key", async () => {
+    const c = withLine();
+    c.keys.push({ id: "ak-o", entity_id: "ord", kind: "alternate", name: "AK_Order_id", members: ["o-id"] });
+    const { onApply } = setup({ childEntityId: "line", relationshipId: "contains" }, c);
+    await pick("Referenced key", /AK_Order_id/);
+    expect(screen.queryByRole("combobox", { name: /customer_id \(position 2\)/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /mapped to id \(position 1\)/ })).toBeInTheDocument();
+    await pick(/mapped to id \(position 1\)/, /^order_id/);
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply.mock.calls[0][0][0]).toMatchObject({
+      referenced_key_id: "ak-o",
+      fk: [{ child_attribute_id: "l-order", parent_attribute_id: "o-id" }],
+    });
+  });
+
+  it("an edit that needs a new FK column creates it in the same command", async () => {
+    const c = withLine();
+    const { onApply } = setup({ childEntityId: "line", relationshipId: "contains" }, c);
+    vi.spyOn(crypto, "randomUUID").mockReturnValue("new-col" as `${string}-${string}-${string}-${string}-${string}`);
+    await pick(/customer_id \(position 2\)/, /New column/);
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    const [ops] = onApply.mock.calls[0];
+    expect(ops.map((o) => o.op)).toEqual(["attribute.create", "relationship.update"]);
+    expect(ops[0]).toMatchObject({ id: "new-col", entity_id: "line", name: "customer_id" });
+    expect(ops[1].fk).toEqual([
+      { child_attribute_id: "l-order", parent_attribute_id: "o-id" },
+      { child_attribute_id: "new-col", parent_attribute_id: "o-cust" },
+    ]);
+    vi.mocked(crypto.randomUUID).mockRestore();
+  });
+
+  it("read-only: the sheet shows the relationship but cannot apply", () => {
+    const onApply = vi.fn();
+    render(
+      <RelationshipDialog
+        open
+        content={withLine()}
+        draft={{ childEntityId: "line", relationshipId: "contains" }}
+        onClose={vi.fn()}
+        onApply={onApply}
+        readOnly
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+  });
 });

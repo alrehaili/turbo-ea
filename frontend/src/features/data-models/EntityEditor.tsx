@@ -20,7 +20,9 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import type { DmAttribute, DmContent, DmOp } from "@/types";
+import type { DmAttribute, DmContent, DmKey, DmOp } from "@/types";
+import KeyDialog from "./KeyDialog";
+import { relationshipsReferencing } from "./keyRefs";
 import LinkCardDialog from "./LinkCardDialog";
 
 /** The POC's logical type list — mirrors ``semantic.LOGICAL_TYPES``. */
@@ -94,6 +96,8 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
   const [linking, setLinking] = useState(false);
   /** The row whose ⋮ menu is open. */
   const [rowMenu, setRowMenu] = useState<{ anchor: HTMLElement; attribute: DmAttribute; index: number } | null>(null);
+  /** The alternate key being created (``"new"``) or edited. */
+  const [keyEditing, setKeyEditing] = useState<DmKey | "new" | null>(null);
   const entity = content.entities.find((e) => e.id === entityId);
   if (!entity) return null;
   const attrs: DmAttribute[] = content.attributes
@@ -138,6 +142,8 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
   };
 
   const traces = content.traces.filter((tr) => tr.entity_id === entityId);
+  const attrName = (id: string) => content.attributes.find((a) => a.id === id)?.name ?? "";
+  const alternateKeys = content.keys.filter((k) => k.entity_id === entityId && k.kind === "alternate");
   return (
     <Stack spacing={1.5} sx={{ p: 1.5 }}>
       <CommitField
@@ -274,6 +280,78 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
           {t("dataModels.addRelationship")}
         </Button>
       </Stack>
+      <Box>
+        <Stack direction="row" alignItems="center">
+          <Typography variant="overline" sx={{ flex: 1 }} id={`dm-ak-${entityId}`}>
+            {t("dataModels.alternateKeys")}
+          </Typography>
+          <Button
+            size="small"
+            disabled={readOnly || attrs.length === 0}
+            startIcon={<MaterialSymbol icon="add" size={16} />}
+            onClick={() => setKeyEditing("new")}
+          >
+            {t("dataModels.addAlternateKey")}
+          </Button>
+        </Stack>
+        {alternateKeys.length === 0 && (
+          <Typography variant="body2" color="text.secondary">
+            {t("dataModels.noAlternateKeys")}
+          </Typography>
+        )}
+        <Stack component="ul" aria-labelledby={`dm-ak-${entityId}`} sx={{ listStyle: "none", m: 0, p: 0 }}>
+          {alternateKeys.map((k) => {
+            const usedBy = relationshipsReferencing(content, k.id);
+            return (
+              <Stack component="li" key={k.id} direction="row" alignItems="center" spacing={0.5}>
+                <MaterialSymbol icon="key" size={16} />
+                <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap dir="auto">
+                  {k.name} ({k.members.map(attrName).join(", ")})
+                </Typography>
+                <IconButton
+                  size="small"
+                  disabled={readOnly}
+                  aria-label={t("dataModels.editKey", { name: k.name })}
+                  onClick={() => setKeyEditing(k)}
+                >
+                  <MaterialSymbol icon="edit" size={16} />
+                </IconButton>
+                <Tooltip
+                  title={
+                    usedBy.length
+                      ? t("dataModels.keyInUse", { names: usedBy.map((r) => r.name).join(", ") })
+                      : t("dataModels.deleteKey", { name: k.name })
+                  }
+                >
+                  <span>
+                    <IconButton
+                      size="small"
+                      disabled={readOnly || usedBy.length > 0}
+                      aria-label={t("dataModels.deleteKey", { name: k.name })}
+                      onClick={() => onRun([{ op: "key.delete", id: k.id }])}
+                    >
+                      <MaterialSymbol icon="delete" size={16} />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              </Stack>
+            );
+          })}
+        </Stack>
+      </Box>
+      {keyEditing && (
+        <KeyDialog
+          content={content}
+          entityId={entityId}
+          keyToEdit={keyEditing === "new" ? undefined : keyEditing}
+          readOnly={readOnly}
+          onClose={() => setKeyEditing(null)}
+          onApply={(ops) => {
+            onRun(ops);
+            setKeyEditing(null);
+          }}
+        />
+      )}
       <Box>
         <Stack direction="row" alignItems="center">
           <Typography variant="overline" sx={{ flex: 1 }}>

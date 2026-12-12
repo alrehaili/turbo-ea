@@ -9,10 +9,15 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import LinearProgress from "@mui/material/LinearProgress";
-import List from "@mui/material/List";
-import ListItemButton from "@mui/material/ListItemButton";
+import Card from "@mui/material/Card";
+import CardActionArea from "@mui/material/CardActionArea";
+import Chip from "@mui/material/Chip";
+import IconButton from "@mui/material/IconButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
+import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
+import Tooltip from "@mui/material/Tooltip";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -22,12 +27,36 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import { useAuthContext } from "@/hooks/AuthContext";
 import type { DmModelSummary } from "@/types";
 
-/** Data Model Designer POC — list and create. */
+/** Save a JSON document as a file, named after the model. */
+function downloadJson(data: unknown, name: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name.trim().replace(/[\\/:*?"<>|]+/g, "_") || "data-model"}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Data Model Designer — list and create. Each model is a bordered card with an options menu. */
 export default function DataModelsPage() {
   const { t } = useTranslation("diagrams");
   const navigate = useNavigate();
   const { user } = useAuthContext();
   const canEdit = !!(user?.permissions?.["*"] || user?.permissions?.["data_models.edit"]);
+  const canExport = !!(user?.permissions?.["*"] || user?.permissions?.["data_models.export"]);
+  /** The model whose options menu is open. */
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; model: DmModelSummary } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const exportModel = async (m: DmModelSummary) => {
+    setMenu(null);
+    try {
+      downloadJson(await api.get(`/data-models/${m.id}/export`), m.name);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    }
+  };
   const { data, loading, error } = useApiQuery<DmModelSummary[]>("/data-models");
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -44,7 +73,7 @@ export default function DataModelsPage() {
   };
 
   return (
-    <Box sx={{ p: 3, maxWidth: 960 }}>
+    <Box sx={{ p: 3 }}>
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
         <MaterialSymbol icon="schema" size={28} />
         <Typography variant="h5" sx={{ flex: 1 }}>
@@ -59,17 +88,115 @@ export default function DataModelsPage() {
       {loading && <LinearProgress />}
       {error && <Alert severity="error">{error.message}</Alert>}
       {data?.length === 0 && <Typography color="text.secondary">{t("dataModels.empty")}</Typography>}
-      <List>
+      {actionError && (
+        <Alert severity="error" onClose={() => setActionError(null)} sx={{ mb: 2 }}>
+          {actionError}
+        </Alert>
+      )}
+      {/* A grid of cards that fills the page: as many columns as fit, each at least 300 px. */}
+      <Box
+        component="ul"
+        aria-label={t("dataModels.title")}
+        sx={{
+          listStyle: "none",
+          m: 0,
+          p: 0,
+          display: "grid",
+          gap: 2,
+          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+        }}
+      >
         {data?.map((m) => (
-          <ListItemButton key={m.id} onClick={() => navigate(`/data-models/${m.id}`)}>
-            <ListItemText
-              primary={m.name}
-              secondary={`${t(`dataModels.kind.${m.kind}`)} · ${t(`dataModels.status.${m.status}`)} · ${t("dataModels.revision", { n: m.revision })}`}
-              slotProps={{ primary: { dir: "auto" } }}
-            />
-          </ListItemButton>
+          <Card
+            component="li"
+            key={m.id}
+            variant="outlined"
+            sx={{ display: "flex", flexDirection: "column", position: "relative", "&:hover": { borderColor: "primary.main" } }}
+          >
+            <CardActionArea
+              onClick={() => navigate(`/data-models/${m.id}`)}
+              sx={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "stretch", p: 2, pe: 6 }}
+            >
+              <Stack direction="row" spacing={1.5} alignItems="center">
+                <MaterialSymbol icon="schema" size={24} />
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, minWidth: 0 }} noWrap dir="auto">
+                  {m.name}
+                </Typography>
+              </Stack>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                dir="auto"
+                sx={{
+                  mt: 1,
+                  flex: 1,
+                  minHeight: "2.86em",
+                  display: "-webkit-box",
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                }}
+              >
+                {m.description ?? ""}
+              </Typography>
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5, flexWrap: "wrap", rowGap: 1 }}>
+                <Chip size="small" label={t(`dataModels.kind.${m.kind}`)} />
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  color={m.status === "published" ? "success" : "default"}
+                  label={t(`dataModels.status.${m.status}`)}
+                />
+                <Box sx={{ flex: 1 }} />
+                <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
+                  {t("dataModels.revision", { n: m.revision })}
+                </Typography>
+              </Stack>
+            </CardActionArea>
+            <Tooltip title={t("dataModels.modelOptions", { name: m.name })}>
+              <IconButton
+                size="small"
+                sx={{ position: "absolute", top: 10, insetInlineEnd: 8 }}
+                aria-label={t("dataModels.modelOptions", { name: m.name })}
+                aria-haspopup="menu"
+                onClick={(e) => setMenu({ anchor: e.currentTarget, model: m })}
+              >
+                <MaterialSymbol icon="more_vert" size={20} />
+              </IconButton>
+            </Tooltip>
+          </Card>
         ))}
-      </List>
+      </Box>
+      <Menu open={menu !== null} anchorEl={menu?.anchor} onClose={() => setMenu(null)} slotProps={{ list: { dense: true } }}>
+        {menu && [
+          <MenuItem key="open" onClick={() => navigate(`/data-models/${menu.model.id}`)}>
+            <ListItemIcon>
+              <MaterialSymbol icon="open_in_full" size={18} />
+            </ListItemIcon>
+            <ListItemText>{t("dataModels.openModel")}</ListItemText>
+          </MenuItem>,
+          <MenuItem
+            key="tab"
+            onClick={() => {
+              setMenu(null);
+              window.open(`/data-models/${menu.model.id}`, "_blank", "noopener");
+            }}
+          >
+            <ListItemIcon>
+              <MaterialSymbol icon="open_in_new" size={18} />
+            </ListItemIcon>
+            <ListItemText>{t("dataModels.openInNewTab")}</ListItemText>
+          </MenuItem>,
+          canExport && (
+            <MenuItem key="export" onClick={() => void exportModel(menu.model)}>
+              <ListItemIcon>
+                <MaterialSymbol icon="download" size={18} />
+              </ListItemIcon>
+              <ListItemText>{t("dataModels.exportJson")}</ListItemText>
+            </MenuItem>
+          ),
+        ]}
+      </Menu>
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>{t("dataModels.create")}</DialogTitle>
         <DialogContent>

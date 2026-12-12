@@ -27,6 +27,14 @@ MODULE_IDS = "ids of module rows, which keep their primary keys on import"
 ENUM = "a fixed status / category value stored as text"
 
 ID_FREE_COLUMNS: dict[tuple[str, str], str] = {
+    # Data Model Designer: definitions are prose; a view's elements and a
+    # revision's view snapshots map entity ids (module rows, kept on import).
+    ("DataModels", "description"): PROSE,
+    ("DataModelEntities", "definition"): PROSE,
+    ("DataModelAttributes", "definition"): PROSE,
+    ("DataModelTraces", "rationale"): PROSE,
+    ("DataModelViews", "elements"): MODULE_IDS,
+    ("DataModelRevisions", "views"): MODULE_IDS,
     # Fork blob audit (2026-10-25): prose stays prose, including evidence URLs.
     # Structured executable/scoping fields are declared on their sections.
     ("AdmWorkspaces", "description"): PROSE,
@@ -262,4 +270,5 @@ def test_the_sections_that_hold_ids_are_the_known_ones():
         "WebPortals": ("filters", "tiles"),
         "Surveys": ("target_filters",),
         "SurveyResponses": ("responses",),
+        "DataModelRevisions": ("semantic",),
     }

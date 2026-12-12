@@ -14,6 +14,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
+import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -60,7 +61,7 @@ import CanvasPalette, { NEW_ENTITY_DRAG_TYPE } from "./CanvasPalette";
 import PanelResizer from "./PanelResizer";
 import {
   readConnectHintSeen,
-  readPanelOpen,
+  readPanelOpenChoice,
   readPanelWidth,
   writeConnectHintSeen,
   writePanelOpen,
@@ -69,10 +70,23 @@ import {
 import { autoLayout, estimateSize, freeSpot as findFreeSpot, placeBeside, type Rect, type Size } from "./erdLayout";
 import RelationshipDialog, { type RelationshipDraft } from "./RelationshipDialog";
 import { ENTITY_WIDTH, project, type EntityNodeData } from "./erdProjection";
+import { useElementWidth } from "./useElementWidth";
+import { workspaceLayout } from "./workspaceLayout";
 
 const nodeTypes = { dmEntity: EntityNode };
 const edgeTypes = { dmRelationship: CrowsFootEdge };
 const UNDO_LIMIT = 100;
+
+/**
+ * One undo or redo step: the operations and the idempotency key they are sent
+ * with. The key stays with the step until the server accepts it, so a retry
+ * after a lost response is answered from the server's record, not applied twice.
+ */
+interface HistoryStep {
+  ops: DmOp[];
+  key: string;
+}
+const historyStep = (ops: DmOp[]): HistoryStep => ({ ops, key: crypto.randomUUID() });
 
 function errorCode(err: unknown): string | undefined {
   if (err instanceof ApiError && err.detail && typeof err.detail === "object") {
@@ -156,20 +170,82 @@ function Workspace({ modelId }: { modelId: string }) {
     setDetailKey((k) => k + 1);
   }, []);
 
+  // One command at a time: the ref answers at once (a double click, a held
+  // shortcut), the state drives the UI.
+  const pendingRef = useRef(false);
   const [busy, setBusy] = useState(false);
+  // Publishing snapshots the model and this view: while it is on its way no
+  // edit, undo, redo or layout change may start. Ref for a double click, state
+  // for the UI.
+  const publishingRef = useRef(false);
+  const [publishing, setPublishing] = useState(false);
+  // The newest semantic revision this page knows the server holds: from the
+  // last command it ran, or the content, whichever is newer. Every command is
+  // sent against it, never against content that may not have refreshed yet.
+  const revisionRef = useRef<number | null>(null);
+  if (content.data && (revisionRef.current === null || content.data.revision > revisionRef.current)) {
+    revisionRef.current = content.data.revision;
+  }
+  // Edits wait until the content shows at least this revision: an editor that
+  // builds its next command from content one command behind would undo it.
+  const [awaitRevision, setAwaitRevision] = useState(0);
+  const syncing = !!content.data && content.data.revision < awaitRevision;
   const [message, setMessage] = useState<{ severity: "error" | "warning" | "success"; text: string } | null>(null);
-  const [undo, setUndo] = useState<DmOp[][]>([]);
-  const [redo, setRedo] = useState<DmOp[][]>([]);
+  const [undo, setUndo] = useState<HistoryStep[]>([]);
+  const [redo, setRedo] = useState<HistoryStep[]>([]);
   const [selectedEntity, setSelectedEntity] = useState<string | null>(null);
   const [selectedRel, setSelectedRel] = useState<string | null>(null);
   const [relDraft, setRelDraft] = useState<RelationshipDraft | null>(null);
   const [findings, setFindings] = useState<DmFinding[] | null>(null);
   const [importing, setImporting] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(readPanelOpen);
+  // The columns beside the canvas take what the measured width allows
+  // (workspaceLayout): docked while the canvas keeps its minimum, floating
+  // over it past that. The panel follows the person's choice if they made
+  // one, else it is open where it docks and closed where it would float.
+  const [panelChoice, setPanelChoice] = useState(readPanelOpenChoice);
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
+  const [panelCommitted, setPanelCommitted] = useState(panelWidth);
+  const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null);
+  const layout = workspaceLayout(useElementWidth(bodyEl), panelWidth);
+  const panelOpen = panelChoice ?? layout.panel.mode === "docked";
+  const panelFloats = layout.panel.mode === "overlay";
+  const [railOpen, setRailOpen] = useState(false);
+  const railFloats = layout.rail.mode === "overlay";
+  const railShown = !railFloats || railOpen;
+  const panelToggleRef = useRef<HTMLButtonElement>(null);
+  const railToggleRef = useRef<HTMLButtonElement>(null);
   const togglePanel = () => {
     writePanelOpen(!panelOpen);
-    setPanelOpen(!panelOpen);
+    setPanelChoice(!panelOpen);
+    // Two floating columns would cover each other: opening one closes the other.
+    if (!panelOpen && panelFloats && railFloats) setRailOpen(false);
+  };
+  const toggleRail = () => {
+    if (!railOpen && railFloats && panelFloats && panelOpen) setPanelChoice(false);
+    setRailOpen(!railOpen);
+  };
+  // Where the panel floats, picking an entity brings its properties forward:
+  // the floating list closes and the panel opens (not remembered as a choice).
+  // Where it docks, nothing else moves.
+  const focusPanelSoon = useRef(false);
+  const selectEntity = (id: string, from: "rail" | "canvas") => {
+    setSelectedEntity(id);
+    if (!panelFloats) return;
+    if (railFloats) setRailOpen(false);
+    setPanelChoice(true);
+    // From the list (often by keyboard) focus follows into the panel; a canvas
+    // click keeps its focus on the canvas.
+    if (from === "rail") focusPanelSoon.current = true;
+  };
+  const sidePanelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusPanelSoon.current || !panelOpen) return;
+    focusPanelSoon.current = false;
+    sidePanelRef.current?.focus();
+  });
+  const commitPanelWidth = (width: number) => {
+    writePanelWidth(width);
+    setPanelCommitted(width);
   };
 
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -217,23 +293,57 @@ function Workspace({ modelId }: { modelId: string }) {
     window.setTimeout(() => void flow.fitView({ padding: 0.15, duration: 300 }), 50);
   }, [flow]);
 
-  const readOnly = !canEdit || detail.data?.status === "archived" || busy;
+  // The content could not be read: what is shown may be behind the server,
+  // so nothing is edited from it until a reload succeeds.
+  const contentStale = !!content.error;
+  // The canvas changed width (a column opened, closed, docked, floated or was
+  // resized): show the whole diagram again once the change has settled.
+  const canvasInsets = `${railFloats ? 0 : layout.rail.width}|${
+    panelOpen && !panelFloats ? Math.min(panelCommitted, layout.panel.maxWidth) : 0
+  }`;
+  const lastInsets = useRef(canvasInsets);
+  useEffect(() => {
+    if (lastInsets.current === canvasInsets) return;
+    lastInsets.current = canvasInsets;
+    const timer = window.setTimeout(() => void flow.fitView({ padding: 0.15, duration: 300 }), 150);
+    return () => window.clearTimeout(timer);
+  }, [canvasInsets, flow]);
 
-  /** Send one command. ``record`` says which stack receives the inverse. */
+  const readOnly = !canEdit || detail.data?.status === "archived" || busy || syncing || contentStale || publishing;
+  /** Layout may change: allowed to edit, and no publication snapshot in flight. */
+  const canLayout = canEdit && !publishing;
+
+  /**
+   * Send one command. ``kind`` says what it is: a new edit (its inverse goes on
+   * the undo stack and clears redo), or the top undo / redo step, which moves
+   * to the other stack only once the server has accepted it. A failure leaves
+   * both stacks as they were, except a revision conflict: then someone else
+   * changed the model and no stored inverse applies any more.
+   */
   const run = useCallback(
-    async (ops: DmOp[], record: "undo" | "redo" | "fresh" = "fresh"): Promise<DmCommandResult | null> => {
-      if (!content.data || ops.length === 0) return null;
+    async (ops: DmOp[], kind: "fresh" | "undo" | "redo" = "fresh", key?: string): Promise<DmCommandResult | null> => {
+      const expected = revisionRef.current;
+      if (expected === null || ops.length === 0 || pendingRef.current || publishingRef.current) return null;
+      pendingRef.current = true;
       setBusy(true);
       try {
         const res = await api.post<DmCommandResult>(`/data-models/${modelId}/commands`, {
-          expected_revision: content.data.revision,
-          idempotency_key: crypto.randomUUID(),
+          expected_revision: expected,
+          idempotency_key: key ?? crypto.randomUUID(),
           ops,
         });
-        if (record === "redo") setRedo((r) => [...r, res.inverse_ops].slice(-UNDO_LIMIT));
-        else {
-          setUndo((u) => [...u, res.inverse_ops].slice(-UNDO_LIMIT));
-          if (record === "fresh") setRedo([]);
+        revisionRef.current = Math.max(revisionRef.current ?? 0, res.revision);
+        setAwaitRevision((r) => Math.max(r, res.revision));
+        const inverse = historyStep(res.inverse_ops);
+        if (kind === "undo") {
+          setUndo((u) => u.slice(0, -1));
+          setRedo((r) => [...r, inverse].slice(-UNDO_LIMIT));
+        } else if (kind === "redo") {
+          setRedo((r) => r.slice(0, -1));
+          setUndo((u) => [...u, inverse].slice(-UNDO_LIMIT));
+        } else {
+          setUndo((u) => [...u, inverse].slice(-UNDO_LIMIT));
+          setRedo([]);
         }
         setMessage(null);
         reload();
@@ -243,43 +353,53 @@ function Workspace({ modelId }: { modelId: string }) {
           // Someone else changed the model: our inverses no longer apply.
           setUndo([]);
           setRedo([]);
+          const current = (err as ApiError).detail as { current_revision?: number } | undefined;
+          if (typeof current?.current_revision === "number") {
+            const latest = current.current_revision;
+            setAwaitRevision((r) => Math.max(r, latest));
+          }
           setMessage({ severity: "warning", text: t("dataModels.conflict") });
           reload();
         } else setMessage({ severity: "error", text: errorText(err) });
         return null;
       } finally {
+        pendingRef.current = false;
         setBusy(false);
       }
     },
-    [content.data, modelId, reload, t],
+    [modelId, reload, t],
   );
 
   const doUndo = () => {
-    const ops = undo[undo.length - 1];
-    if (!ops) return;
-    setUndo((u) => u.slice(0, -1));
-    void run(ops, "redo");
+    const step = undo[undo.length - 1];
+    if (step) void run(step.ops, "undo", step.key);
   };
   const doRedo = () => {
-    const ops = redo[redo.length - 1];
-    if (!ops) return;
-    setRedo((r) => r.slice(0, -1));
-    void run(ops, "undo");
+    const step = redo[redo.length - 1];
+    if (step) void run(step.ops, "redo", step.key);
   };
 
   const contentRef = useRef(content.data);
   contentRef.current = content.data;
 
+  // Layout saves go one after another, each against the view the last one
+  // returned: two quick drags used to send the same revision and conflict.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const viewSaves = useRef<Promise<void>>(Promise.resolve());
+
   /** Layout-only change: never a semantic command, never in the undo stack. */
-  const patchView = useCallback(
+  const savePatch = useCallback(
     async (elements: Record<string, { x: number; y: number; collapsed: boolean } | null>) => {
-      if (!view) return;
+      const current = viewRef.current;
+      if (!current) return;
       try {
-        const next = await api.patch<DmView>(`/data-models/${modelId}/views/${view.id}`, {
-          expected_view_revision: view.view_revision,
+        const next = await api.patch<DmView>(`/data-models/${modelId}/views/${current.id}`, {
+          expected_view_revision: current.view_revision,
           elements,
         });
-        setView(next);
+        viewRef.current = next;
+        setView((cur) => (cur && cur.id === next.id && cur.view_revision > next.view_revision ? cur : next));
         // The server sends only the entities placed on the view. A box just
         // placed for an entity the loaded content does not hold (a new one from
         // an import or Add entity, read before it was placed; one shown from a
@@ -291,7 +411,17 @@ function Workspace({ modelId }: { modelId: string }) {
         setDetailKey((k) => k + 1);
       }
     },
-    [modelId, t, view],
+    [modelId, t],
+  );
+  const patchView = useCallback(
+    (elements: Record<string, { x: number; y: number; collapsed: boolean } | null>) => {
+      // A layout change after the snapshot started would not be in it.
+      if (publishingRef.current) return viewSaves.current;
+      const next = viewSaves.current.then(() => savePatch(elements));
+      viewSaves.current = next;
+      return next;
+    },
+    [savePatch],
   );
 
   const projection = useMemo(
@@ -329,15 +459,15 @@ function Workspace({ modelId }: { modelId: string }) {
   useEffect(() => {
     entityNodeCallbacks.onToggleCollapse = (entityId) => {
       const el = view?.elements[entityId];
-      if (el && canEdit) void patchView({ [entityId]: { ...el, collapsed: !el.collapsed } });
+      if (el && canLayout) void patchView({ [entityId]: { ...el, collapsed: !el.collapsed } });
     };
     return () => {
       entityNodeCallbacks.onToggleCollapse = undefined;
     };
-  }, [view, patchView, canEdit]);
+  }, [view, patchView, canLayout]);
 
   const onNodeDragStop = (_: unknown, node: Node<EntityNodeData>) => {
-    if (!canEdit) return;
+    if (!canLayout) return;
     const prev = view?.elements[node.id];
     const pos = { x: Math.round(node.position.x), y: Math.round(node.position.y) };
     // Dragging a stub places the far-end entity in this view.
@@ -350,6 +480,12 @@ function Workspace({ modelId }: { modelId: string }) {
   const dismissHint = () => {
     writeConnectHintSeen();
     setHintSeen(true);
+  };
+
+  /** Open the relationship sheet on an existing relationship. */
+  const editRelationship = (id: string) => {
+    const rel = content.data?.relationships.find((r) => r.id === id);
+    if (rel) setRelDraft({ childEntityId: rel.child_entity_id, relationshipId: rel.id });
   };
 
   const onConnect = (c: Connection) => {
@@ -434,7 +570,19 @@ function Workspace({ modelId }: { modelId: string }) {
   };
 
   const publish = async () => {
+    // Publishing while an edit is on its way would snapshot the revision before
+    // it; a second click while one is on its way would publish twice.
+    if (publishingRef.current || pendingRef.current || syncing) return;
+    publishingRef.current = true;
+    setPublishing(true);
     try {
+      // Layout saves already queued go first, so the snapshot holds the boxes
+      // where they were last put. New ones are refused until this is done.
+      let queued: Promise<void>;
+      do {
+        queued = viewSaves.current;
+        await queued;
+      } while (queued !== viewSaves.current);
       const res = await api.post<{ number: number }>(`/data-models/${modelId}/publish`, {});
       setMessage({ severity: "success", text: t("dataModels.published", { number: res.number }) });
       setDetailKey((k) => k + 1);
@@ -442,6 +590,9 @@ function Workspace({ modelId }: { modelId: string }) {
       const d = err instanceof ApiError ? (err.detail as { findings?: DmFinding[] }) : undefined;
       if (d?.findings) setFindings(d.findings);
       setMessage({ severity: "error", text: errorText(err) });
+    } finally {
+      publishingRef.current = false;
+      setPublishing(false);
     }
   };
 
@@ -481,7 +632,7 @@ function Workspace({ modelId }: { modelId: string }) {
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
+      const el = e.target instanceof Element ? e.target : null;
       if (el?.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], [role='menu'], [role='listbox']")) return;
       const k = shortcuts.current;
       const mod = e.ctrlKey || e.metaKey;
@@ -519,6 +670,21 @@ function Workspace({ modelId }: { modelId: string }) {
         }
       >
         {gone ? t("dataModels.modelGone") : errorText(detail.error)}
+      </Alert>
+    );
+  }
+  if (content.error && !content.data) {
+    return (
+      <Alert
+        severity="error"
+        data-testid="dm-content-error"
+        action={
+          <Button color="inherit" size="small" onClick={() => setContentKey((k) => k + 1)} disabled={content.loading}>
+            {t("dataModels.retry")}
+          </Button>
+        }
+      >
+        {t("dataModels.contentLoadFailed")} {errorText(content.error)}
       </Alert>
     );
   }
@@ -586,10 +752,27 @@ function Workspace({ modelId }: { modelId: string }) {
             </MenuItem>
           ))}
         </TextField>
+        {railFloats && (
+          <Tooltip title={railOpen ? t("dataModels.hideEntityList") : t("dataModels.showEntityList")}>
+            <IconButton
+              ref={railToggleRef}
+              size="small"
+              aria-label={railOpen ? t("dataModels.hideEntityList") : t("dataModels.showEntityList")}
+              aria-pressed={railOpen}
+              aria-controls="dm-entity-rail"
+              color={railOpen ? "primary" : "default"}
+              onClick={toggleRail}
+            >
+              <MaterialSymbol icon="list" size={20} />
+            </IconButton>
+          </Tooltip>
+        )}
         <Tooltip title={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}>
           <IconButton
+            ref={panelToggleRef}
             size="small"
             aria-label={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}
+            aria-controls="dm-side-panel"
             aria-pressed={panelOpen}
             color={panelOpen ? "primary" : "default"}
             onClick={togglePanel}
@@ -602,21 +785,57 @@ function Workspace({ modelId }: { modelId: string }) {
             variant="contained"
             size="small"
             onClick={publish}
-            startIcon={<MaterialSymbol icon="publish" size={18} />}
+            disabled={busy || syncing || contentStale || publishing}
+            aria-busy={publishing}
+            startIcon={publishing ? <CircularProgress size={16} color="inherit" /> : <MaterialSymbol icon="publish" size={18} />}
             sx={{ ml: 1 }}
           >
-            {t("dataModels.publish")}
+            {publishing ? t("dataModels.publishing") : t("dataModels.publish")}
           </Button>
         )}
       </Stack>
-      {busy && <LinearProgress />}
+      {(busy || syncing || publishing) && <LinearProgress />}
+      {contentStale && (
+        <Alert
+          severity="warning"
+          data-testid="dm-content-stale"
+          sx={{ borderRadius: 0 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => setContentKey((k) => k + 1)} disabled={content.loading}>
+              {t("dataModels.retry")}
+            </Button>
+          }
+        >
+          {t("dataModels.contentStale")}
+        </Alert>
+      )}
       {message && (
         <Alert severity={message.severity} onClose={() => setMessage(null)} sx={{ borderRadius: 0 }}>
           {message.text}
         </Alert>
       )}
-      <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <Box sx={{ width: 220, flexShrink: 0, borderInlineEnd: 1, borderColor: "divider", display: "flex", flexDirection: "column" }}>
+      <Box ref={setBodyEl} data-testid="dm-body" sx={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
+        <Box
+          id="dm-entity-rail"
+          data-testid="dm-entity-rail"
+          data-mode={layout.rail.mode}
+          onKeyDown={(e) => {
+            if (railFloats && e.key === "Escape") {
+              setRailOpen(false);
+              railToggleRef.current?.focus();
+            }
+          }}
+          sx={{
+            width: layout.rail.width,
+            flexShrink: 0,
+            borderInlineEnd: 1,
+            borderColor: "divider",
+            display: railShown ? "flex" : "none",
+            flexDirection: "column",
+            bgcolor: "background.paper",
+            ...(railFloats && { position: "absolute", insetInlineStart: 0, top: 0, bottom: 0, zIndex: 8, boxShadow: 8 }),
+          }}
+        >
           <TextField
             size="small"
             sx={{ m: 1 }}
@@ -626,13 +845,14 @@ function Workspace({ modelId }: { modelId: string }) {
           />
           <List dense sx={{ overflow: "auto", flex: 1 }} aria-label={t("dataModels.entities")}>
             {railEntities.map((e) => (
-              <ListItemButton key={e.id} selected={e.id === selectedEntity} onClick={() => setSelectedEntity(e.id)}>
+              <ListItemButton key={e.id} selected={e.id === selectedEntity} onClick={() => selectEntity(e.id, "rail")}>
                 <ListItemText primary={e.name} slotProps={{ primary: { dir: "auto", noWrap: true } }} />
                 {canEdit && (
                   <Tooltip title={placed[e.id] ? t("dataModels.removeFromView") : t("dataModels.showInView")}>
                     <IconButton
                       size="small"
                       edge="end"
+                      disabled={!canLayout}
                       aria-label={placed[e.id] ? t("dataModels.removeFromView") : t("dataModels.showInView")}
                       onClick={(ev) => {
                         ev.stopPropagation();
@@ -738,17 +958,21 @@ function Workspace({ modelId }: { modelId: string }) {
             className={connectingFrom ? "dm-connecting" : undefined}
             connectionLineStyle={{ stroke: theme.palette.primary.main, strokeWidth: 2, strokeDasharray: "6 4" }}
             onNodeClick={(_, n) => {
-              setSelectedEntity(n.id);
+              selectEntity(n.id, "canvas");
               setSelectedRel(null);
             }}
             onEdgeClick={(_, e) => setSelectedRel(e.id)}
+            onEdgeDoubleClick={(_, e) => {
+              setSelectedRel(e.id);
+              if (!readOnly) editRelationship(e.id);
+            }}
             onPaneClick={() => setSelectedRel(null)}
             // Deleting is a command (the Delete shortcut above); React Flow's own
             // key would only drop the line from the screen.
             deleteKeyCode={null}
             nodesConnectable={canEdit}
             connectionMode={ConnectionMode.Loose}
-            nodesDraggable={canEdit}
+            nodesDraggable={canLayout}
             onlyRenderVisibleElements
             minZoom={0.1}
             fitView
@@ -758,10 +982,34 @@ function Workspace({ modelId }: { modelId: string }) {
             <MiniMap pannable zoomable />
           </ReactFlow>
         </Box>
-        {panelOpen && <PanelResizer width={panelWidth} onResize={setPanelWidth} onCommit={writePanelWidth} />}
         <Box
+          data-testid="dm-side-column"
+          data-mode={layout.panel.mode}
+          onKeyDown={(e) => {
+            if (panelFloats && e.key === "Escape" && !(e.target instanceof Element && e.target.closest("[role='dialog'], [role='menu'], [role='listbox']"))) {
+              setPanelChoice(false);
+              panelToggleRef.current?.focus();
+            }
+          }}
+          sx={{
+            display: panelOpen ? "flex" : "none",
+            flexShrink: 0,
+            bgcolor: "background.paper",
+            ...(panelFloats && { position: "absolute", insetInlineEnd: 0, top: 0, bottom: 0, zIndex: 8, boxShadow: 8 }),
+          }}
+        >
+        <PanelResizer
+          width={layout.panel.width}
+          max={layout.panel.maxWidth}
+          onResize={setPanelWidth}
+          onCommit={commitPanelWidth}
+        />
+        <Box
+          id="dm-side-panel"
           data-testid="dm-side-panel"
-          sx={{ width: panelWidth, flexShrink: 0, overflow: "auto", display: panelOpen ? "block" : "none" }}
+          ref={sidePanelRef}
+          tabIndex={-1}
+          sx={{ width: layout.panel.width, flexShrink: 0, overflow: "auto" }}
         >
           {selectedEntity && content.data.entities.some((e) => e.id === selectedEntity) ? (
             <EntityEditor
@@ -792,6 +1040,20 @@ function Workspace({ modelId }: { modelId: string }) {
                 {canEdit && (
                   <IconButton
                     size="small"
+                    disabled={readOnly}
+                    aria-label={t("dataModels.editRelationshipNamed", { name: r.name })}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      setSelectedRel(r.id);
+                      editRelationship(r.id);
+                    }}
+                  >
+                    <MaterialSymbol icon="edit" size={16} />
+                  </IconButton>
+                )}
+                {canEdit && (
+                  <IconButton
+                    size="small"
                     edge="end"
                     disabled={readOnly}
                     aria-label={t("dataModels.deleteRelationship")}
@@ -807,14 +1069,16 @@ function Workspace({ modelId }: { modelId: string }) {
             ))}
           </List>
         </Box>
+        </Box>
       </Box>
 
       {relDraft && (
         <RelationshipDialog
-          key={`${relDraft.childEntityId}:${relDraft.parentEntityId ?? ""}:${relDraft.childAttributeId ?? ""}`}
+          key={`${relDraft.relationshipId ?? ""}:${relDraft.childEntityId}:${relDraft.parentEntityId ?? ""}:${relDraft.childAttributeId ?? ""}`}
           open
           content={content.data}
           draft={relDraft}
+          readOnly={readOnly}
           onClose={() => setRelDraft(null)}
           onApply={async (ops) => {
             const res = await run(ops);

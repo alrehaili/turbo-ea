@@ -5,6 +5,25 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.70.0] - 2026-12-12
+
+### Added
+- Workspace transfer now carries Data Model Designer models: entities, attributes, ordered keys and foreign-key mappings, card links, views and published revisions.
+- Data Model Designer: an existing relationship can be edited (name, referenced key, ordered column mapping, cardinalities, identifying) from the relationship list or by double-clicking its line.
+- Data Model Designer: entities get named alternate keys, created, edited and deleted from the entity panel with their members in order; a key a relationship uses keeps its members and cannot be deleted.
+
+### Changed
+- Data models list: models are shown as a grid of cards that fills the page, each with its kind, status, revision and up to two lines of description, and an options menu (open, open in a new tab, export as JSON).
+- Data Model Designer: the entity list and the properties panel fit the window, so the canvas keeps a usable width; on a narrow window they float over the canvas, and the diagram is refitted when the panel opens or closes.
+
+### Fixed
+- Data Model Designer: a failed undo or redo no longer loses its step; it can be retried, and only a conflicting edit by someone else clears the history.
+- Data Model Designer: a second edit made right after the first no longer reports a conflict and clears the history; edits wait until the first change has loaded.
+- Data Model Designer: quick successive layout changes no longer conflict with each other.
+- Data Model Designer: a model whose content cannot be loaded shows the error and a Retry button instead of loading forever; a failed refresh keeps the last content visible and pauses editing until it reloads.
+- Data Model Designer: Publish sends one request however often it is clicked, shows that it is publishing, waits for layout saves already on their way, and pauses edits and layout changes until it answers.
+- Data Model Designer: on a narrow window, picking an entity from the floating list or the canvas closes the list and opens its properties; the two floating columns no longer cover each other.
+
 ## [2.69.0] - 2026-12-12
 
 ### Added

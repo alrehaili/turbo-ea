@@ -87,4 +87,34 @@ describe("PanelResizer", () => {
     fireEvent.keyDown(handle, { key: "ArrowLeft" });
     expect(onResize.mock.calls).toEqual([[550], [520], [480]]);
   });
+
+  it("a tight window caps it: never wider than the room the canvas leaves", () => {
+    const onResize = vi.fn();
+    const onCommit = vi.fn();
+    render(<PanelResizer width={330} max={354} onResize={onResize} onCommit={onCommit} />);
+    const handle = screen.getByRole("separator");
+    expect(handle).toHaveAttribute("aria-valuemax", "354");
+    expect(handle).toHaveAttribute("aria-valuemin", "354");
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    fireEvent.keyDown(handle, { key: "End" });
+    expect(onResize.mock.calls).toEqual([[354], [354]]);
+  });
+
+  it("a room narrower than the usual minimum lowers the minimum to it", () => {
+    const onResize = vi.fn();
+    render(<PanelResizer width={300} max={300} onResize={onResize} onCommit={vi.fn()} />);
+    const handle = screen.getByRole("separator");
+    expect(handle).toHaveAttribute("aria-valuemin", "300");
+    fireEvent.keyDown(handle, { key: "Home" });
+    fireEvent.pointerDown(handle, { clientX: 800, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 0, pointerId: 1 });
+    expect(onResize.mock.calls).toEqual([[300], [300]]);
+  });
+
+  it("a cap above the usual maximum changes nothing", () => {
+    const onResize = vi.fn();
+    render(<PanelResizer width={500} max={2000} onResize={onResize} onCommit={vi.fn()} />);
+    fireEvent.keyDown(screen.getByRole("separator"), { key: "End" });
+    expect(onResize).toHaveBeenCalledWith(PANEL_MAX_WIDTH);
+  });
 });

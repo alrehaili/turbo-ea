@@ -120,6 +120,10 @@ class EntitySection:
     # Refuses a row (``reason``) that must not land, whatever the bundle says
     # (a custom language under a built-in code). Runs on the import kwargs.
     refuse: Callable[[dict[str, Any]], str | None] | None = None
+    # Rows the database refuses to change once written (a published data-model
+    # revision). An existing row is only ever skipped, never healed: its
+    # embedded ids are translated on insert and nowhere else.
+    immutable: bool = False
 
     def value_columns(self) -> list[str]:
         managed = (
@@ -556,7 +560,7 @@ async def apply_entity_section(
             if current is not None and len(pk_vals) == 1:
                 own_matches[pk_vals[0]] = getattr(current, pk_cols[0])
         if current is not None:
-            if rewrite is not None and remap is not None:
+            if rewrite is not None and remap is not None and not section.immutable:
                 original = {c: copy.deepcopy(kwargs.get(c)) for c in section.id_bearing_columns}
                 tally = rewrite(kwargs, remap)
                 if heal_row(current, original, kwargs, section.id_bearing_columns, tally):

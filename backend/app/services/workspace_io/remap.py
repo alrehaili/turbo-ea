@@ -1236,3 +1236,21 @@ def rewrite_document_history_row(kwargs: dict[str, Any], ctx: RemapContext) -> R
     if "signatories" in kwargs:
         kwargs["signatories"] = rewrite_signatories(kwargs["signatories"], ctx.ids, tally)
     return tally
+
+
+def rewrite_data_model_revision_row(kwargs: dict[str, Any], ctx: RemapContext) -> RewriteTally:
+    """A published data-model revision names EA cards only in its snapshot's
+    trace mappings (``semantic.traces[*].card_id``). Entity, attribute, key and
+    relationship ids are module PKs and stay; ``semantic_hash`` leaves traces
+    out, so translating them keeps the stored hash valid."""
+    tally = RewriteTally()
+    semantic = kwargs.get("semantic")
+    if not isinstance(semantic, dict) or not isinstance(semantic.get("traces"), list):
+        return tally
+    traces = []
+    for trace in semantic["traces"]:
+        if isinstance(trace, dict) and "card_id" in trace:
+            trace = {**trace, "card_id": map_id(trace["card_id"], ctx.ids.cards, tally)}
+        traces.append(trace)
+    kwargs["semantic"] = {**semantic, "traces": traces}
+    return tally
