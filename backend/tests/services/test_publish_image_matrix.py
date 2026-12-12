@@ -34,7 +34,8 @@ _MATRIX_WORKFLOWS = (
 _MATRIX_RE = re.compile(r"^\s*image:\s*\[([^\]]+)\]\s*$", re.MULTILINE)
 _COMPOSE_IMAGE_RE = re.compile(r"ghcr\.io/alrehaili/turbo-ea/([a-z-]+):\$\{TURBO_EA_TAG")
 _COMPOSE_ANY_IMAGE_RE = re.compile(r"^\s*image:\s*(\S+)\s*$", re.MULTILINE)
-_FROM_RE = re.compile(r"^FROM\s+(\S+)\s+AS\s+(\S+)\s*$", re.MULTILINE)
+# An optional `--platform=...` flag sits between FROM and the image.
+_FROM_RE = re.compile(r"^FROM\s+(?:--platform=\S+\s+)?(\S+)\s+AS\s+(\S+)\s*$", re.MULTILINE)
 
 
 def _matrix_of(name: str) -> set[str]:
@@ -92,6 +93,16 @@ class TestDockerfileBasesArePinned:
             f"{floating}: a moving tag is invisible to Dependabot's docker entry and cannot be "
             "reproduced from a signature; pin a release tag"
         )
+
+    def test_the_platform_free_stages_build_natively(self):
+        # [FORK] The frontend bundle and the DrawIO checkout are the same on
+        # every architecture: built under QEMU for arm64 they cost ~20 minutes.
+        text = (_ROOT / "Dockerfile").read_text(encoding="utf-8")
+        for stage in ("frontend-build", "drawio"):
+            assert re.search(
+                rf"^FROM --platform=\$BUILDPLATFORM \S+ AS {stage}$", text, re.MULTILINE
+            ), f"stage {stage} should build on $BUILDPLATFORM"
+        assert {"frontend-build", "drawio"} <= {name for _, name in _FROM_RE.findall(text)}
 
     def test_no_ollama_stage_is_built_here(self):
         text = (_ROOT / "Dockerfile").read_text(encoding="utf-8")
