@@ -23,7 +23,7 @@ from app.models.data_model import DataModel, DataModelRevision, DataModelView
 from app.models.user import User
 from app.services import audit_log
 from app.services.card_read_scope import CardReadScope
-from app.services.data_model import semantic, service
+from app.services.data_model import inventory, semantic, service
 from app.services.data_model.service import ServiceError
 
 router = APIRouter(prefix="/data-models", tags=["data-models"])
@@ -57,6 +57,10 @@ class DataModelViewPatch(BaseModel):
 
 class DataModelCopyPlanRequest(BaseModel):
     entity_ids: list[str] = Field(min_length=1, max_length=500)
+
+
+class DataModelInventoryProposalRequest(BaseModel):
+    card_ids: list[uuid.UUID] = Field(min_length=1, max_length=inventory.MAX_CARDS)
 
 
 class DataModelImportRequest(BaseModel):
@@ -174,6 +178,23 @@ async def search_model(
 ):
     model = await _model(db, data_model_id)
     return await service.search(db, model.id, q, limit)
+
+
+@router.post("/{data_model_id}/inventory-proposal")
+async def inventory_proposal(
+    data_model_id: uuid.UUID,
+    body: DataModelInventoryProposalRequest,
+    db: AsyncSession = Depends(get_db),
+    _user: User = Depends(require_permission("data_models.edit")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """What importing these inventory cards would create: each card with the
+    attribute cards related to it. Reads only; the import itself is a command."""
+    await _model(db, data_model_id)
+    try:
+        return await inventory.inventory_proposal(db, scope, body.card_ids)
+    except ServiceError as exc:
+        raise _raise(exc) from None
 
 
 @router.post("/{data_model_id}/commands")

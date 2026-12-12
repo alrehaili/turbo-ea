@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { dmContent } from "@/test/fixtures/dataModel";
+
+// The real picker browses the inventory; the link dialog's own test covers it.
+vi.mock("@/components/CardPicker", () => ({ default: () => <div data-testid="card-picker" /> }));
 import type { DmContent } from "@/types";
 import EntityEditor from "./EntityEditor";
 
@@ -9,13 +13,15 @@ function setup(over: { content?: DmContent; entityId?: string; readOnly?: boolea
   const onRun = vi.fn();
   const onAddRelationship = vi.fn();
   render(
-    <EntityEditor
-      content={over.content ?? dmContent()}
-      entityId={over.entityId ?? "cust"}
-      readOnly={over.readOnly ?? false}
-      onRun={onRun}
-      onAddRelationship={onAddRelationship}
-    />,
+    <MemoryRouter>
+      <EntityEditor
+        content={over.content ?? dmContent()}
+        entityId={over.entityId ?? "cust"}
+        readOnly={over.readOnly ?? false}
+        onRun={onRun}
+        onAddRelationship={onAddRelationship}
+      />
+    </MemoryRouter>,
   );
   return { onRun, onAddRelationship };
 }
@@ -151,9 +157,32 @@ describe("EntityEditor", () => {
       ],
     });
     setup({ content: c });
-    expect(screen.getByText("Traces to EA cards")).toBeInTheDocument();
-    expect(screen.getByText("Customer data · realizes_concept")).toBeInTheDocument();
-    expect(screen.queryByText(/stored_in/)).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Customer data" });
+    expect(link).toHaveAttribute("href", "/cards/k1");
+    expect(link.parentElement).toHaveTextContent("Customer data · realizes");
+    expect(screen.queryByText(/stored in/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Not linked to any inventory card.")).not.toBeInTheDocument();
+  });
+
+  it("removes a link, and says when there is none", async () => {
+    const c = dmContent({
+      traces: [{ id: "t1", entity_id: "cust", card_id: "k1", mapping_kind: "described_by", rationale: null, card: { id: "k1", type: "DataObject", name: "Customer data" } }],
+    });
+    const { onRun } = setup({ content: c });
+    expect(screen.getByText(/described by/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove the link to Customer data" }));
+    expect(onRun).toHaveBeenCalledWith([{ op: "trace.delete", id: "t1" }]);
+  });
+
+  it("links to a card through the link dialog", async () => {
+    const { onRun } = setup();
+    expect(screen.getByText("Not linked to any inventory card.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Link to card$/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Link to card" });
+    expect(dialog).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(onRun).not.toHaveBeenCalled();
   });
 
   it("disables every control when read-only", () => {
@@ -163,6 +192,6 @@ describe("EntityEditor", () => {
     }
     expect(screen.getByRole("textbox", { name: "Entity name" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "id is part of the primary key" })).toBeDisabled();
-    expect(screen.queryByText("Traces to EA cards")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Link to card$/ })).toBeDisabled();
   });
 });

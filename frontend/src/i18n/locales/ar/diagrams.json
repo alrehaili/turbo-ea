@@ -427,6 +427,34 @@
       "one-many": "واحد أو أكثر"
     },
     "identifying": "مُعرِّفة (المفتاح الأجنبي جزء من المفتاح الأساسي للكيان الفرعي)",
-    "reading": "كل {{child}} يشير إلى {{parentEnd}} من {{parent}}؛ ولكل {{parent}} {{childEnd}} من {{child}}."
+    "reading": "كل {{child}} يشير إلى {{parentEnd}} من {{parent}}؛ ولكل {{parent}} {{childEnd}} من {{child}}.",
+    "importFromInventory": "استيراد من المخزون",
+    "importTitle": "استيراد من المخزون",
+    "importPickHelp": "اختر كائنات البيانات المراد تصميمها. يصبح كل منها كيانًا، وتصبح سمات البيانات المرتبطة به أعمدة يمكنك مراجعتها قبل إنشاء أي شيء.",
+    "importAddKey": "أضف إلى كل كيان عمود معرّف ليكون مفتاحه الأساسي",
+    "importEntityName": "اسم الكيان",
+    "importNameTaken": "هذا الاسم مستخدم في النموذج أو في هذا الاستيراد.",
+    "importAlreadyLinked": "هذه البطاقة مرتبطة بالفعل بالكيان «{{name}}».",
+    "importNoAttributes": "لا توجد سمات بيانات مرتبطة بهذه البطاقة. سيبدأ الكيان بلا أعمدة.",
+    "importKeep": "استيراد {{name}}",
+    "typeOf": "نوع {{name}}",
+    "importApply_zero": "استيراد {{count}} كيان",
+    "importApply_one": "استيراد كيان واحد",
+    "importApply_two": "استيراد كيانين",
+    "importApply_few": "استيراد {{count}} كيانات",
+    "importApply_many": "استيراد {{count}} كيانًا",
+    "importApply_other": "استيراد {{count}} كيان",
+    "linkToCard": "ربط ببطاقة",
+    "noTraces": "غير مرتبط بأي بطاقة في المخزون.",
+    "unlinkCard": "إزالة الربط مع {{name}}",
+    "card": "البطاقة",
+    "mappingKind": "نوع الربط",
+    "rationale": "السبب (اختياري)",
+    "link": "ربط",
+    "traceKind": {
+      "realizes_concept": "يحقق",
+      "described_by": "موصوف في",
+      "stored_in": "مخزن في"
+    }
   }
 }

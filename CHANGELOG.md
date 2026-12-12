@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - `SEED_DATA_MODELS=true` (and any `SEED_DEMO=true` install) adds three sample data models on the next start: **Customer orders**, **Human resources** and an Arabic **الخدمات الحكومية** model. They are installed once; a deleted sample is not brought back.
 - **Architecture → Data Models** opens the Data Model Designer from the menu, for users who may view data models.
+- **Import from inventory** in the Data Model Designer: pick data objects, review the entity and the columns each would become (rename, drop, choose types, add an identifier key), then create them all in one step that a single Undo reverses. Each new entity stays linked to its card.
+- **Link to card** on an entity links it to any inventory card you can see (realizes, described by, stored in), and the entity's links open the card.
 
 ## [2.64.0] - 2026-12-12
 
