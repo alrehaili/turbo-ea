@@ -30,6 +30,8 @@ from app.models.data_model import (
     PublishedRevisionImmutableError,
 )
 from app.models.relation import Relation
+from app.models.role import Role
+from app.models.user import User
 from app.services.card_read_scope import CardReadScope
 from app.services.data_model import fixtures as fx
 from app.services.data_model import semantic as sm
@@ -151,7 +153,7 @@ async def test_concurrent_writers_one_wins_one_conflicts(test_engine):
     """Two real transactions on separate connections race on the same token."""
     tag = uuid.uuid4().hex[:8]
     async with AsyncSession(test_engine, expire_on_commit=False) as s:
-        await create_role(s, key=f"r{tag}", label="R", permissions={"*": True})
+        role = await create_role(s, key=f"r{tag}", label="R", permissions={"*": True})
         user = await create_user(s, email=f"race-{tag}@test.example", role=f"r{tag}")
         model = await service.create_model(
             s, user, name=f"race {tag}", kind="logical", description=None
@@ -192,8 +194,14 @@ async def test_concurrent_writers_one_wins_one_conflicts(test_engine):
         outcomes = sorted(map(str, await asyncio.gather(writer(1), writer(2))))
         assert outcomes == ["2", "DM_REVISION_CONFLICT"]
     finally:
+        # These rows were really committed: leave none behind, or the user (who
+        # holds every permission) reads as an extra admin to later tests.
         async with AsyncSession(test_engine) as s:
             await s.delete(await s.get(DataModel, model.id))
+            await s.flush()
+            await s.delete(await s.get(User, user.id))
+            await s.flush()
+            await s.delete(await s.get(Role, role.id))
             await s.commit()
 
 
