@@ -67,6 +67,9 @@ describe("DataModelsPage", () => {
     // The options button sits on the card, outside the area that opens the model.
     const first = within(list).getAllByRole("listitem")[0];
     expect(within(first).getByRole("button", { name: "Options for Customer orders" })).toBeInTheDocument();
+    // Each card shows its kind's icon: logical and conceptual here.
+    expect(within(first).getByTestId("dm-kind-icon-logical")).toHaveTextContent("account_tree");
+    expect(within(within(list).getAllByRole("listitem")[1]).getByTestId("dm-kind-icon-conceptual")).toHaveTextContent("bubble_chart");
   });
 
   it("says when there are no models", async () => {

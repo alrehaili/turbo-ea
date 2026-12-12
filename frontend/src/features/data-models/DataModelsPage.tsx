@@ -26,6 +26,8 @@ import { api } from "@/api/client";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useAuthContext } from "@/hooks/AuthContext";
 import type { DmModelSummary } from "@/types";
+import { alpha } from "@mui/material/styles";
+import { MODEL_KIND_ICON, MODEL_KIND_PALETTE, MODEL_KINDS } from "./modelKind";
 
 /** Save a JSON document as a file, named after the model. */
 function downloadJson(data: unknown, name: string) {
@@ -118,7 +120,23 @@ export default function DataModelsPage() {
               sx={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "stretch", p: 2, pe: 6 }}
             >
               <Stack direction="row" spacing={1.5} alignItems="center">
-                <MaterialSymbol icon="schema" size={24} />
+                <Box
+                  data-testid={`dm-kind-icon-${m.kind}`}
+                  aria-hidden
+                  sx={(th) => ({
+                    width: 36,
+                    height: 36,
+                    flexShrink: 0,
+                    borderRadius: 1.5,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: th.palette[MODEL_KIND_PALETTE[m.kind]].main,
+                    bgcolor: alpha(th.palette[MODEL_KIND_PALETTE[m.kind]].main, 0.12),
+                  })}
+                >
+                  <MaterialSymbol icon={MODEL_KIND_ICON[m.kind]} size={22} />
+                </Box>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600, minWidth: 0 }} noWrap dir="auto">
                   {m.name}
                 </Typography>
@@ -204,9 +222,14 @@ export default function DataModelsPage() {
             {createError && <Alert severity="error">{createError}</Alert>}
             <TextField label={t("dataModels.name")} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
             <TextField select label={t("dataModels.kindLabel")} value={kind} onChange={(e) => setKind(e.target.value)}>
-              {["conceptual", "logical", "physical"].map((k) => (
+              {MODEL_KINDS.map((k) => (
                 <MenuItem key={k} value={k}>
-                  {t(`dataModels.kind.${k}`)}
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <Box component="span" sx={{ display: "flex", color: `${MODEL_KIND_PALETTE[k]}.main` }} aria-hidden>
+                      <MaterialSymbol icon={MODEL_KIND_ICON[k]} size={18} />
+                    </Box>
+                    <span>{t(`dataModels.kind.${k}`)}</span>
+                  </Stack>
                 </MenuItem>
               ))}
             </TextField>
