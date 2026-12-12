@@ -134,6 +134,10 @@ def boot(monkeypatch):
         "app.services.seed_data_models.seed_sample_data_models",
         AsyncMock(return_value={"skipped": True, "reason": "stubbed"}),
     )
+    monkeypatch.setattr(
+        "app.services.seed_data_attributes.seed_demo_data_attributes",
+        AsyncMock(return_value={"skipped": True, "reason": "stubbed"}),
+    )
     init = AsyncMock(return_value=["job-task"])
     monkeypatch.setattr("app.services.extensions.startup.initialize_extensions", init)
     return SimpleNamespace(
@@ -395,6 +399,49 @@ class TestMigrateAndSeed:
         with caplog.at_level(logging.ERROR):
             await main._migrate_and_seed(None)
         assert "[seed_data_models] FAILED: bad sample" in caplog.text
+
+    async def test_data_attributes_are_seeded_beside_the_data_models(self, boot, capsys):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_DATA_MODELS", True)
+        seed = AsyncMock(
+            return_value={"skipped": False, "cards_created": 76, "links_created": 76, "objects": 15}
+        )
+        boot.mp.setattr("app.services.seed_data_attributes.seed_demo_data_attributes", seed)
+        commits = boot.session.commits
+        await main._migrate_and_seed(None)
+        assert seed.await_args.args == (boot.session,)
+        assert boot.session.commits > commits
+        assert (
+            "[seed_data_attributes] Added 76 data attributes, 76 links to 15 data objects\n"
+            in capsys.readouterr().out
+        )
+
+    async def test_data_attributes_are_not_seeded_without_a_flag(self, boot):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        seed = AsyncMock(return_value={"skipped": True, "reason": "x"})
+        boot.mp.setattr("app.services.seed_data_attributes.seed_demo_data_attributes", seed)
+        await main._migrate_and_seed(None)
+        assert seed.await_count == 0
+
+    async def test_seeded_data_attributes_say_they_skipped(self, boot, capsys):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_DATA_MODELS", True)
+        seed = AsyncMock(return_value={"skipped": True, "reason": "already seeded"})
+        boot.mp.setattr("app.services.seed_data_attributes.seed_demo_data_attributes", seed)
+        await main._migrate_and_seed(None)
+        out = capsys.readouterr().out
+        assert "[seed_data_attributes] Skipped: already seeded\n" in out
+        assert "Added" not in out
+
+    async def test_failing_data_attributes_do_not_stop_the_boot(self, boot, caplog):
+        _engine(boot.mp, has_alembic=True, version="head123")
+        boot.mp.setattr(main.settings, "SEED_DATA_MODELS", True)
+        seed = AsyncMock(side_effect=RuntimeError("bad attribute"))
+        boot.mp.setattr("app.services.seed_data_attributes.seed_demo_data_attributes", seed)
+        with caplog.at_level(logging.ERROR):
+            await main._migrate_and_seed(None)
+        assert "[seed_data_attributes] FAILED: bad attribute" in caplog.text
+        assert boot.init.await_count == 1
 
     async def test_a_failing_saudi_catalog_does_not_stop_the_boot(self, boot, caplog):
         _engine(boot.mp, has_alembic=True, version="head123")
