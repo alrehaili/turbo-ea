@@ -259,6 +259,9 @@
   "editor.toolbar.relationLabelsShown_one": "Showing the label on {{count}} relation",
   "editor.toolbar.relationLabelsShown_other": "Showing the labels on {{count}} relations",
   "dataModels": {
+    "emptyModelTitle": "This model is empty",
+    "emptyModelHint": "Start from the data objects in your inventory: each becomes an entity, with its data attributes as columns. Or add an entity by hand.",
+    "emptyModelReadOnly": "Nobody has added an entity to this model yet.",
     "modelGone": "This data model does not exist any more. It may have been deleted, or the link is from before the database was reset.",
     "backToList": "Back to data models",
     "title": "Data models",

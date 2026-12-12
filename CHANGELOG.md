@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.67.0] - 2026-12-12
+
+### Added
+- Data Model Designer: an empty model now offers Import from inventory (and Add entity) in the middle of the canvas, so a new model can start from the inventory's data objects straight away.
+
 ## [2.66.2] - 2026-12-12
 
 ### Fixed
