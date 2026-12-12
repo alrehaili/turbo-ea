@@ -95,7 +95,7 @@ async def load_state(
         )
 
     entity_scope = scope
-    attr_extra: list[uuid.UUID] = []
+    attr_extra: list[uuid.UUID | None] = []
     if scope is not None:
         far = {r.parent_entity_id for r in rel_rows} | {r.child_entity_id for r in rel_rows}
         entity_scope = list(set(scope) | far)
@@ -103,25 +103,25 @@ async def load_state(
             _u(p.parent_attribute_id) for v in fks.values() for p in v
         ]
 
-    for row in await db.execute(
+    for erow in await db.execute(
         select(e_.id, e_.name, e_.definition).where(e_.model_id == mid, *_in(e_.id, entity_scope))
     ):
-        s.entities[str(row.id)] = Entity(str(row.id), row.name, row.definition)
+        s.entities[str(erow.id)] = Entity(str(erow.id), erow.name, erow.definition)
 
     attr_q = select(
         a_.id, a_.entity_id, a_.name, a_.logical_type, a_.nullable, a_.ordinal, a_.definition
     ).where(a_.model_id == mid)
     if scope is not None:
         attr_q = attr_q.where(a_.entity_id.in_(scope) | a_.id.in_(attr_extra))
-    for row in await db.execute(attr_q):
-        s.attributes[str(row.id)] = Attribute(
-            str(row.id),
-            str(row.entity_id),
-            row.name,
-            row.logical_type,
-            row.nullable,
-            row.ordinal,
-            row.definition,
+    for arow in await db.execute(attr_q):
+        s.attributes[str(arow.id)] = Attribute(
+            str(arow.id),
+            str(arow.entity_id),
+            arow.name,
+            arow.logical_type,
+            arow.nullable,
+            arow.ordinal,
+            arow.definition,
         )
 
     key_rows = (
@@ -135,11 +135,13 @@ async def load_state(
     km_q = select(km.key_id, km.attribute_id).where(
         km.model_id == mid, *_in(km.key_id, None if scope is None else [k.id for k in key_rows])
     )
-    for row in await db.execute(km_q.order_by(km.key_id, km.ordinal)):
-        members.setdefault(str(row.key_id), []).append(str(row.attribute_id))
-    for row in key_rows:
-        kid = str(row.id)
-        s.keys[kid] = Key(kid, str(row.entity_id), row.kind, row.name, tuple(members.get(kid, [])))
+    for mrow in await db.execute(km_q.order_by(km.key_id, km.ordinal)):
+        members.setdefault(str(mrow.key_id), []).append(str(mrow.attribute_id))
+    for krow in key_rows:
+        kid = str(krow.id)
+        s.keys[kid] = Key(
+            kid, str(krow.entity_id), krow.kind, krow.name, tuple(members.get(kid, []))
+        )
 
     for r in rel_rows:
         rid = str(r.id)
@@ -158,13 +160,13 @@ async def load_state(
             tuple(fks.get(rid, [])),
         )
 
-    for row in await db.execute(
+    for trow in await db.execute(
         select(t_.id, t_.entity_id, t_.card_id, t_.mapping_kind, t_.rationale).where(
             t_.model_id == mid, *_in(t_.entity_id, scope)
         )
     ):
-        s.traces[str(row.id)] = Trace(
-            str(row.id), str(row.entity_id), str(row.card_id), row.mapping_kind, row.rationale
+        s.traces[str(trow.id)] = Trace(
+            str(trow.id), str(trow.entity_id), str(trow.card_id), trow.mapping_kind, trow.rationale
         )
     return s
 
@@ -239,11 +241,11 @@ async def _update(db: AsyncSession, model, rows: list[dict]) -> None:
 
 
 async def _delete_ids(db: AsyncSession, model, mid, ids: Iterable[str], col=None) -> None:
-    ids = [_u(i) for i in ids]
-    if not ids:
+    uids = [_u(i) for i in ids]
+    if not uids:
         return
     column = col if col is not None else model.id
-    await db.execute(delete(model).where(model.model_id == mid, column.in_(ids)))
+    await db.execute(delete(model).where(model.model_id == mid, column.in_(uids)))
 
 
 async def persist(

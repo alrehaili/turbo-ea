@@ -184,7 +184,14 @@ function renderEditor() {
 
 function post(msg: Record<string, unknown>) {
   act(() => {
-    window.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(msg) }));
+    // [FORK] The editor only hears its own DrawIO frame (drawioMessage.ts).
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: JSON.stringify(msg),
+        origin: window.location.origin,
+        source: document.querySelector("iframe")!.contentWindow,
+      }),
+    );
   });
 }
 

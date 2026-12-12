@@ -946,7 +946,9 @@ describe("LayeredDependencyView ArchiMate notation", () => {
     fireEvent.click(notationButton(T.archimateNotation));
     await waitFor(() => expect(updateNodeInternals).toHaveBeenCalledTimes(1));
     // The unmapped IT Component keeps its house look, so its handles stay put.
-    expect(updateNodeInternals).toHaveBeenCalledWith(["bc-1", "app-1"]);
+    // [FORK] Which cards, not their order: the fork's layer order differs.
+    expect(updateNodeInternals).toHaveBeenCalledWith(expect.arrayContaining(["bc-1", "app-1"]));
+    expect(vi.mocked(updateNodeInternals).mock.calls[0][0]).toHaveLength(2);
     // Called after the cards carry their elements, not before.
     expect(dataOf("app-1").archimateElement).toBe("application-service");
     // A drag is not a notation change.

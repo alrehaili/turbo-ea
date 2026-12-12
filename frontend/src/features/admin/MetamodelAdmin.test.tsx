@@ -684,12 +684,14 @@ describe("MetamodelAdmin — colour presets", () => {
     vi.mocked(api.patch).mockResolvedValue({});
   });
 
-  it("keeps the bar to Manage categories, New Type and a more-actions button", async () => {
+  // [FORK] Legacy assets (v2.60.0) sits first in the bar.
+  it("keeps the bar to Legacy assets, Manage categories, New Type and a more-actions button", async () => {
     renderMetamodel();
     await screen.findByText("Objective");
     const newType = screen.getByRole("button", { name: /new type/i });
     const bar = newType.parentElement as HTMLElement;
     expect(within(bar).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim())).toEqual([
+      "inventoryLegacy assets",
       "layersManage categories",
       "addNew Type",
       "More actions",

@@ -66,6 +66,9 @@ test("a layer box's left edge follows a card dragged out of it and back", async 
   await gotoApp(page, `/reports/dependencies?center=${demo.sapId}`);
   const centre = page.locator(`.react-flow__node[data-id="${demo.sapId}"]`);
   await expect(centre).toBeVisible();
+  // [FORK] The fork's demo landscape is taller than the window once fitted,
+  // so bring the card on screen: a mouse press below the fold reaches nothing.
+  await centre.scrollIntoViewIfNeeded();
 
   // The layer box a card sits in, found by geometry: the DOM does not carry
   // React Flow's parentId, but a card is always drawn inside its box.
@@ -162,6 +165,7 @@ test("draws mapped cards and lines in ArchiMate notation from View options, and 
   await expect(stencils).toHaveCount(0);
   await expect(markers).toHaveCount(0);
   await expect.poll(() => verbs.count()).toBeGreaterThan(0);
+  const standardVerbs = await verbs.count();
 
   const notation = async (label: string) => {
     await page.getByRole("button", { name: t("reports:dependency.viewSettings") }).click();
@@ -176,10 +180,12 @@ test("draws mapped cards and lines in ArchiMate notation from View options, and 
   // The centred card is its ArchiMate element, without the card-type icon.
   await expect(centre.locator(`svg[data-archimate-element="${element}"]`)).toHaveCount(1);
   await expect(centre.locator(".ldv-type-icon")).toHaveCount(0);
-  // Mapped lines carry their relationship's ends and no verb: the demo
-  // metamodel maps every relation type, so no line keeps one.
+  // Mapped lines carry their relationship's ends and no verb.
+  // [FORK] Upstream's demo maps every relation type, so no verb is left; the
+  // fork's NORA relation types are unmapped and keep theirs, so only the
+  // mapped lines' verbs go.
   await expect.poll(() => markers.count()).toBeGreaterThan(0);
-  await expect(verbs).toHaveCount(0);
+  await expect.poll(() => verbs.count()).toBeLessThan(standardVerbs);
   // A stencil card draws no handle dot to bridge the 2.5px React Flow leaves
   // between a handle's outer edge and the card, so every drawn line is carried
   // on to the outline itself: each path end sits ON the nearest card's box, in

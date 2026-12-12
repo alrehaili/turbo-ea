@@ -267,7 +267,7 @@ def apply_ops(
         elif kind == "entity.update":
             oid = _norm_id(op.get("id"), i, "id")
             ent = _require(s.entities, oid, "DM_ENTITY_MISSING", "entity", i)
-            changes = {f: op[f] for f in _ENTITY_FIELDS if f in op}
+            changes: dict[str, Any] = {f: op[f] for f in _ENTITY_FIELDS if f in op}
             if "name" in changes:
                 changes["name"] = str(changes["name"]).strip()
             s.entities[oid] = replace(ent, **changes)
@@ -420,7 +420,7 @@ def apply_ops(
         elif kind == "relationship.update":
             oid = _norm_id(op.get("id"), i, "id")
             rel = _require(s.relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
-            changes: dict[str, Any] = {f: op[f] for f in _REL_FIELDS if f in op}
+            changes = {f: op[f] for f in _REL_FIELDS if f in op}
             for f in ("parent_entity_id", "child_entity_id"):
                 if f in changes:
                     changes[f] = _norm_id(changes[f], i, f)
