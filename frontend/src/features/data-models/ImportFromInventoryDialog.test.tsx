@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { dmContent } from "@/test/fixtures/dataModel";
 import type { DmContent } from "@/types";
@@ -42,7 +42,12 @@ function setup(content: DmContent = dmContent(), applied = true) {
 
 async function pickCards(ids = ["k-prod", "k-cust"]) {
   await waitFor(() => expect(picker.props).not.toBeNull());
-  picker.props!.onChange(ids, ids.map((id) => ({ id, name: id, type: "DataObject" })));
+  // As the real picker does on Apply: report the picks, then close itself.
+  const { onChange, onClose } = picker.props!;
+  act(() => {
+    onChange(ids, ids.map((id) => ({ id, name: id, type: "DataObject" })));
+    onClose();
+  });
   return screen.findByRole("dialog", { name: "Import from inventory" });
 }
 
@@ -65,14 +70,46 @@ describe("ImportFromInventoryDialog", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("closing the picker, or picking nothing, closes without asking the server", async () => {
+  it("cancelling the picker closes without asking the server", async () => {
     const { onClose } = setup();
     await waitFor(() => expect(picker.props).not.toBeNull());
-    picker.props!.onChange([], []);
+    act(() => picker.props!.onClose());
     expect(onClose).toHaveBeenCalledTimes(1);
-    picker.props!.onClose();
-    expect(onClose).toHaveBeenCalledTimes(2);
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("applying an empty pick closes once, without asking the server", async () => {
+    const { onClose } = setup();
+    await waitFor(() => expect(picker.props).not.toBeNull());
+    const { onChange, onClose: pickerClose } = picker.props!;
+    act(() => {
+      onChange([], []);
+      pickerClose();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("stays open on the preview after the picker closes itself on Apply", async () => {
+    const { onClose } = setup();
+    const dialog = await pickCards(["k-prod"]);
+    const names = await within(dialog).findAllByRole("textbox", { name: "Entity name" });
+    expect(names[0]).toHaveValue("Product");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("drops a proposal that arrives after the dialog was closed", async () => {
+    let answer: (v: unknown) => void = () => {};
+    vi.mocked(api.post).mockReturnValueOnce(new Promise((r) => (answer = r)) as never);
+    const { onClose, view } = setup();
+    const dialog = await pickCards(["k-prod"]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await act(async () => answer(PROPOSAL));
+    // Opened again: the picker, not the stale preview.
+    view.rerender(<ImportFromInventoryDialog open modelId="m1" content={dmContent()} onClose={onClose} onApply={vi.fn()} />);
+    expect(screen.queryByRole("dialog", { name: "Import from inventory" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "card picker" })).toBeInTheDocument();
   });
 
   it("previews the picked cards, flags a taken name, and imports the reviewed choices", async () => {

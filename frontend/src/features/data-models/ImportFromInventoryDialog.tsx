@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -47,26 +47,36 @@ export default function ImportFromInventoryDialog({ open, modelId, content, onCl
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Bumped on every load and close, so a proposal that lands late is dropped. */
+  const generation = useRef(0);
+  /**
+   * The picker calls `onClose` right after `onChange` on Apply. That close
+   * ends the picking step, not the import, so it is swallowed once.
+   */
+  const picking = useRef(false);
 
   const close = () => {
+    generation.current += 1;
     setChoices(null);
     setError(null);
+    setLoading(false);
     onClose();
   };
 
   const load = async (picked: PickedCard[]) => {
     if (picked.length === 0) return close();
+    const mine = ++generation.current;
     setLoading(true);
     setChoices([]);
     try {
       const proposal = await api.post<DmInventoryProposal[]>(`/data-models/${modelId}/inventory-proposal`, {
         card_ids: picked.map((c) => c.id),
       });
-      setChoices(initialChoices(proposal));
+      if (generation.current === mine) setChoices(initialChoices(proposal));
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (generation.current === mine) setError(err instanceof Error ? err.message : String(err));
     } finally {
-      setLoading(false);
+      if (generation.current === mine) setLoading(false);
     }
   };
 
@@ -79,8 +89,17 @@ export default function ImportFromInventoryDialog({ open, modelId, content, onCl
         value={[]}
         title={t("dataModels.importTitle")}
         helperText={t("dataModels.importPickHelp")}
-        onClose={close}
-        onChange={(_ids, picked) => void load(picked)}
+        onClose={() => {
+          if (picking.current) {
+            picking.current = false;
+            return;
+          }
+          close();
+        }}
+        onChange={(_ids, picked) => {
+          picking.current = true;
+          void load(picked);
+        }}
       />
     );
   }
