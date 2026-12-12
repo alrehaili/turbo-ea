@@ -75,14 +75,34 @@ describe("RelationshipDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("defaults to a same-named child column", async () => {
+  it("never maps the key onto the child's own primary key, but onto the column named for the parent", async () => {
     const { onApply } = setup({ childEntityId: "ord", parentEntityId: "cust" });
-    // Order already has an "id" column, the name of Customer's key member.
-    expect(screen.getByRole("combobox", { name: /Column mapped to id/ })).toHaveTextContent("id · identifier");
+    // Order's "id" shares the name of Customer's key member, but it is Order's
+    // own identity; "customer_id" is the foreign key.
+    expect(screen.getByRole("combobox", { name: /Column mapped to id/ })).toHaveTextContent("customer_id · identifier");
     await userEvent.type(screen.getByRole("textbox", { name: "Relationship name" }), "r");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(onApply.mock.calls[0][0]).toHaveLength(1);
-    expect(onApply.mock.calls[0][0][0].fk).toEqual([{ child_attribute_id: "o-id", parent_attribute_id: "c-id" }]);
+    expect(onApply.mock.calls[0][0][0].fk).toEqual([{ child_attribute_id: "o-cust", parent_attribute_id: "c-id" }]);
+  });
+
+  it("creates a parent-named column instead of reusing the child's own id (live: Bill of Materials → Employee)", async () => {
+    // Invoice has only its own "id" PK: the FK must be a new "customer_id".
+    const c = withInvoice();
+    c.keys.push({ id: "pk-i", entity_id: "inv", kind: "primary", name: "PK_Invoice", members: ["i-id"] });
+    const { onApply } = setup({ childEntityId: "inv", parentEntityId: "cust" }, c);
+    expect(screen.getByRole("combobox", { name: /Column mapped to id/ })).toHaveTextContent("New column «customer_id»");
+    await userEvent.type(screen.getByRole("textbox", { name: "Relationship name" }), "r");
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply.mock.calls[0][0][0]).toMatchObject({ op: "attribute.create", entity_id: "inv", name: "customer_id" });
+  });
+
+  it("lets an identifying relationship reuse the child's same-named PK column", async () => {
+    const c = withInvoice();
+    c.keys.push({ id: "pk-i", entity_id: "inv", kind: "primary", name: "PK_Invoice", members: ["i-id"] });
+    setup({ childEntityId: "inv", parentEntityId: "cust" }, c);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Identifying/ }));
+    expect(screen.getByRole("combobox", { name: /Column mapped to id/ })).toHaveTextContent("id · identifier");
   });
 
   it("creates the missing FK column in the same command, mandatory for a mandatory parent", async () => {

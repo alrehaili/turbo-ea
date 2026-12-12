@@ -26,6 +26,7 @@ const rf = vi.hoisted(() => ({
     onEdgeClick?: (e: unknown, ed: Edge) => void;
     onPaneClick?: () => void;
     nodesConnectable?: boolean;
+    connectionMode?: string;
   },
 }));
 
@@ -368,6 +369,18 @@ describe("DataModelWorkspace", () => {
       elements: { cust: { x: 600, y: 0, collapsed: true } },
     });
     expect(await screen.findByText("2 rows hidden")).toBeInTheDocument();
+  });
+
+  it("connects from any dot to any dot, never a box to itself", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    // Strict mode only let a right-hand dot reach a left-hand one: on live the
+    // drag never started, so relationships could not be drawn at all.
+    expect(rf.props!.connectionMode).toBe("loose");
+    act(() => rf.props!.onConnect!({ source: "ord", target: "ord", sourceHandle: "o-id:l", targetHandle: "o-cust:r" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => rf.props!.onConnect!({ source: "ord", target: "cust", sourceHandle: "o-cust:l", targetHandle: "c-id:r" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("a drawn connection opens the relationship sheet pre-filled, and Apply sends one command", async () => {
