@@ -81,6 +81,16 @@ vi.mock("@/hooks/AuthContext", () => ({
   useAuthContext: () => ({ user: { id: "u1", permissions: auth.permissions } }),
 }));
 
+const picker = vi.hoisted(() => ({
+  onChange: null as null | ((ids: string[], picked: { id: string; name: string; type: string }[]) => void),
+}));
+vi.mock("@/components/CardMultiPicker", () => ({
+  default: (props: { onChange: NonNullable<typeof picker.onChange> }) => {
+    picker.onChange = props.onChange;
+    return <div data-testid="card-multi-picker" />;
+  },
+}));
+
 vi.mock("@/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/client")>();
   return { ...actual, api: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } };
@@ -373,6 +383,71 @@ describe("DataModelWorkspace", () => {
     expect(commandBodies()[0].ops).toEqual([
       expect.objectContaining({ op: "relationship.create", name: "again", fk: [{ child_attribute_id: "o-cust", parent_attribute_id: "c-id" }] }),
     ]);
+  });
+
+  it("imports picked inventory cards in one command and lays them out in a grid", async () => {
+    let n = 0;
+    vi.spyOn(crypto, "randomUUID").mockImplementation(() => `id-${++n}` as `${string}-${string}-${string}-${string}-${string}`);
+    post.mockImplementation(async (path: string) => {
+      if (path.endsWith("/inventory-proposal")) {
+        return ["Product", "Supplier"].map((name) => ({
+          card: { id: `k-${name}`, type: "DataObject", name, description: null },
+          attributes: [],
+        }));
+      }
+      return commandResult([{ op: "inv" }]);
+    });
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /Import from inventory$/ }));
+    act(() =>
+      picker.onChange!(
+        ["k-Product", "k-Supplier"],
+        ["k-Product", "k-Supplier"].map((id) => ({ id, name: id, type: "DataObject" })),
+      ),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Import from inventory" });
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Import 2 entities" }));
+    await revisionChip(4);
+    expect(commandBodies()).toHaveLength(1);
+    expect(commandBodies()[0].ops).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ op: "trace.create", card_id: "k-Product", mapping_kind: "realizes_concept" }),
+        expect.objectContaining({ op: "trace.create", card_id: "k-Supplier" }),
+      ]),
+    );
+    const entities = (commandBodies()[0].ops as { op: string; id: string }[]).filter((o) => o.op === "entity.create");
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, {
+        expected_view_revision: 4,
+        elements: {
+          [entities[0].id]: { x: -130, y: 80, collapsed: false },
+          [entities[1].id]: { x: 210, y: 80, collapsed: false },
+        },
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // One undo takes the whole import back.
+    await waitFor(() => expect(undoButton()).toBeEnabled());
+    vi.mocked(crypto.randomUUID).mockRestore();
+  });
+
+  it("a refused import keeps the dialog open and places nothing", async () => {
+    post.mockImplementation(async (path: string) => {
+      if (path.endsWith("/inventory-proposal")) {
+        return [{ card: { id: "k-x", type: "DataObject", name: "X", description: null }, attributes: [] }];
+      }
+      throw new Error("refused");
+    });
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /Import from inventory$/ }));
+    act(() => picker.onChange!(["k-x"], [{ id: "k-x", name: "X", type: "DataObject" }]));
+    const dialog = await screen.findByRole("dialog", { name: "Import from inventory" });
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Import 1 entity" }));
+    expect(await screen.findByText("refused")).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Import from inventory" })).toBeInTheDocument();
   });
 
   it("validate lists the findings, or says there are none", async () => {

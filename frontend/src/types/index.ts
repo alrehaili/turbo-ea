@@ -5739,6 +5739,12 @@ export interface DmTrace {
   card?: { id: string; type: string; name: string };
 }
 
+/** One picked inventory card and the attribute cards related to it. */
+export interface DmInventoryProposal {
+  card: { id: string; type: string; name: string; description: string | null };
+  attributes: { card_id: string; name: string; description: string | null }[];
+}
+
 export interface DmContent {
   schema_version: number;
   kind: "conceptual" | "logical" | "physical";

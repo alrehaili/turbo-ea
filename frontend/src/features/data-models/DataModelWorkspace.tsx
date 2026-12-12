@@ -51,6 +51,8 @@ import type { DmCommandResult, DmContent, DmFinding, DmModelDetail, DmOp, DmView
 import CrowsFootEdge from "./CrowsFootEdge";
 import EntityEditor from "./EntityEditor";
 import EntityNode, { entityNodeCallbacks } from "./EntityNode";
+import ImportFromInventoryDialog from "./ImportFromInventoryDialog";
+import { gridPosition, type ImportPlan } from "./inventoryImport";
 import RelationshipDialog, { type RelationshipDraft } from "./RelationshipDialog";
 import { ENTITY_WIDTH, project, type EntityNodeData } from "./erdProjection";
 
@@ -111,6 +113,7 @@ function Workspace({ modelId }: { modelId: string }) {
   const [selectedRel, setSelectedRel] = useState<string | null>(null);
   const [relDraft, setRelDraft] = useState<RelationshipDraft | null>(null);
   const [findings, setFindings] = useState<DmFinding[] | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow();
@@ -249,6 +252,20 @@ function Workspace({ modelId }: { modelId: string }) {
     }
   };
 
+  /** One command for the whole import, then place the new entities in a grid. */
+  const importCards = async (plan: ImportPlan) => {
+    const res = await run(plan.ops);
+    if (!res) return false;
+    const origin = freeSpot();
+    await patchView(
+      Object.fromEntries(
+        plan.entityIds.map((id, n) => [id, { ...gridPosition(origin, n, ENTITY_WIDTH), collapsed: false }]),
+      ),
+    );
+    if (plan.entityIds[0]) setSelectedEntity(plan.entityIds[0]);
+    return true;
+  };
+
   const validate = async () => {
     try {
       const res = await api.post<{ findings: DmFinding[] }>(`/data-models/${modelId}/validate`, {});
@@ -347,6 +364,9 @@ function Workspace({ modelId }: { modelId: string }) {
         </Tooltip>
         <Button disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={18} />} onClick={addEntity}>
           {t("dataModels.addEntity")}
+        </Button>
+        <Button disabled={readOnly} startIcon={<MaterialSymbol icon="input" size={18} />} onClick={() => setImporting(true)}>
+          {t("dataModels.importFromInventory")}
         </Button>
         <Button onClick={validate} startIcon={<MaterialSymbol icon="rule" size={18} />}>
           {t("dataModels.validate")}
@@ -483,6 +503,14 @@ function Workspace({ modelId }: { modelId: string }) {
           }}
         />
       )}
+
+      <ImportFromInventoryDialog
+        open={importing}
+        modelId={modelId}
+        content={content.data}
+        onClose={() => setImporting(false)}
+        onApply={importCards}
+      />
 
       <Dialog open={findings !== null} onClose={() => setFindings(null)} maxWidth="md" fullWidth>
         <DialogTitle>{t("dataModels.findings")}</DialogTitle>

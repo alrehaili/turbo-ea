@@ -343,6 +343,30 @@
       "one-many": "one or more"
     },
     "identifying": "Identifying (the foreign key is part of the child's primary key)",
-    "reading": "Each {{child}} refers to {{parentEnd}} {{parent}}; each {{parent}} has {{childEnd}} {{child}}."
+    "reading": "Each {{child}} refers to {{parentEnd}} {{parent}}; each {{parent}} has {{childEnd}} {{child}}.",
+    "importFromInventory": "Import from inventory",
+    "importTitle": "Import from inventory",
+    "importPickHelp": "Pick the data objects to design. Each becomes an entity, and its data attributes become columns you can review before anything is created.",
+    "importAddKey": "Give each entity an identifier column as its primary key",
+    "importEntityName": "Entity name",
+    "importNameTaken": "This name is already used in the model or in this import.",
+    "importAlreadyLinked": "This card is already linked to the entity «{{name}}».",
+    "importNoAttributes": "No data attributes are linked to this card. The entity starts without columns.",
+    "importKeep": "Import {{name}}",
+    "typeOf": "Type of {{name}}",
+    "importApply_one": "Import {{count}} entity",
+    "importApply_other": "Import {{count}} entities",
+    "linkToCard": "Link to card",
+    "noTraces": "Not linked to any inventory card.",
+    "unlinkCard": "Remove the link to {{name}}",
+    "card": "Card",
+    "mappingKind": "Link type",
+    "rationale": "Why (optional)",
+    "link": "Link",
+    "traceKind": {
+      "realizes_concept": "realizes",
+      "described_by": "described by",
+      "stored_in": "stored in"
+    }
   }
 }

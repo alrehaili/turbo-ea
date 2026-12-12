@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link as RouterLink } from "react-router";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import IconButton from "@mui/material/IconButton";
+import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
@@ -16,6 +18,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import type { DmAttribute, DmContent, DmOp } from "@/types";
+import LinkCardDialog from "./LinkCardDialog";
 
 /** The POC's logical type list — mirrors ``semantic.LOGICAL_TYPES``. */
 export const LOGICAL_TYPES = [
@@ -82,6 +85,7 @@ function CommitField({
  */
 export default function EntityEditor({ content, entityId, readOnly, onRun, onAddRelationship }: Props) {
   const { t } = useTranslation("diagrams");
+  const [linking, setLinking] = useState(false);
   const entity = content.entities.find((e) => e.id === entityId);
   if (!entity) return null;
   const attrs: DmAttribute[] = content.attributes
@@ -224,15 +228,52 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
           {t("dataModels.addRelationship")}
         </Button>
       </Stack>
-      {traces.length > 0 && (
-        <Box>
-          <Typography variant="overline">{t("dataModels.traces")}</Typography>
-          {traces.map((tr) => (
-            <Typography key={tr.id} variant="body2" dir="auto">
-              {tr.card?.name} · {tr.mapping_kind}
+      <Box>
+        <Stack direction="row" alignItems="center">
+          <Typography variant="overline" sx={{ flex: 1 }}>
+            {t("dataModels.traces")}
+          </Typography>
+          <Button size="small" disabled={readOnly} startIcon={<MaterialSymbol icon="add_link" size={16} />} onClick={() => setLinking(true)}>
+            {t("dataModels.linkToCard")}
+          </Button>
+        </Stack>
+        {traces.length === 0 && (
+          <Typography variant="body2" color="text.secondary">
+            {t("dataModels.noTraces")}
+          </Typography>
+        )}
+        {traces.map((tr) => (
+          <Stack key={tr.id} direction="row" alignItems="center" spacing={0.5}>
+            <MaterialSymbol icon="link" size={16} />
+            <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap>
+              <Link component={RouterLink} to={`/cards/${tr.card_id}`} dir="auto">
+                {tr.card?.name}
+              </Link>
+              {" · "}
+              {t(`dataModels.traceKind.${tr.mapping_kind}`, { defaultValue: tr.mapping_kind })}
             </Typography>
-          ))}
-        </Box>
+            <IconButton
+              size="small"
+              disabled={readOnly}
+              aria-label={t("dataModels.unlinkCard", { name: tr.card?.name ?? "" })}
+              onClick={() => onRun([{ op: "trace.delete", id: tr.id }])}
+            >
+              <MaterialSymbol icon="link_off" size={16} />
+            </IconButton>
+          </Stack>
+        ))}
+      </Box>
+      {linking && (
+        <LinkCardDialog
+          open
+          entityId={entityId}
+          linkedCardIds={traces.map((tr) => tr.card_id)}
+          onClose={() => setLinking(false)}
+          onApply={(ops) => {
+            onRun(ops);
+            setLinking(false);
+          }}
+        />
       )}
       <Tooltip title={t("dataModels.deleteEntityHint")}>
         <span>
