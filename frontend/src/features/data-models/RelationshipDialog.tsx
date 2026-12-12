@@ -79,11 +79,31 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
     for (let n = 2; taken.has(candidate.toLowerCase()); n++) candidate = `${prefixed}_${n}`;
     return candidate;
   };
-  /** Picked column, else a same-named child column, else a new column. */
-  const mappedTo = (i: number, memberId: string) =>
-    mapping[i] ??
-    childAttrs.find((a) => a.name.toLowerCase() === attrName(memberId).toLowerCase())?.id ??
-    NEW_COLUMN;
+  /**
+   * The child's own primary-key columns. A same-named one is not a foreign key
+   * (every entity has an `id`): mapping onto it would make the child's identity
+   * the parent's, so only an identifying relationship may take it.
+   */
+  const childPk = useMemo(
+    () => new Set(content.keys.find((k) => k.entity_id === childId && k.kind === "primary")?.members ?? []),
+    [content.keys, childId],
+  );
+  /**
+   * Picked column, else a child column named like the key member (`id`) that
+   * is not the child's own PK, else one named for the parent (`customer_id`),
+   * else a new column.
+   */
+  const mappedTo = (i: number, memberId: string) => {
+    if (mapping[i]) return mapping[i];
+    const base = attrName(memberId).toLowerCase();
+    const prefixed = `${entityName(parentId)}_${base}`.toLowerCase().replace(/\s+/g, "_");
+    const free = childAttrs.filter((a) => identifying || !childPk.has(a.id));
+    return (
+      free.find((a) => a.name.toLowerCase() === base)?.id ??
+      childAttrs.find((a) => a.name.toLowerCase().replace(/\s+/g, "_") === prefixed)?.id ??
+      NEW_COLUMN
+    );
+  };
   const complete = !!key && !!name.trim();
 
   const apply = () => {

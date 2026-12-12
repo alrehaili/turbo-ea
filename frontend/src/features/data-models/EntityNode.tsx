@@ -20,16 +20,17 @@ const handleStyle = { width: 7, height: 7, minWidth: 7, minHeight: 7, opacity: 0
 
 /**
  * Each anchor exists on both sides and as both handle types, so the projection
- * can route a line out of whichever side faces the other box. Only the
- * original pair (target on the left, source on the right) starts a drag.
+ * can route a line out of whichever side faces the other box. Every dot
+ * starts and ends a drag: the canvas connects in loose mode, and the box you
+ * drag from is always the one that holds the foreign key.
  */
 function Anchors({ id }: { id: (side: Side) => string }) {
   return (
     <>
       <Handle type="target" position={Position.Left} id={id("l")} style={handleStyle} />
       <Handle type="source" position={Position.Right} id={id("r")} style={handleStyle} />
-      <Handle type="source" position={Position.Left} id={id("l")} style={handleStyle} isConnectable={false} />
-      <Handle type="target" position={Position.Right} id={id("r")} style={handleStyle} isConnectable={false} />
+      <Handle type="source" position={Position.Left} id={id("l")} style={handleStyle} />
+      <Handle type="target" position={Position.Right} id={id("r")} style={handleStyle} />
     </>
   );
 }

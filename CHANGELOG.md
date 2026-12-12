@@ -5,6 +5,12 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.67.1] - 2026-12-12
+
+### Fixed
+- Data Model Designer: relationships can be drawn by dragging from any dot on an entity to any dot on another; before, the drag never started.
+- Data Model Designer: a new relationship no longer maps the foreign key onto the child entity's own `id`; it uses a column named for the parent (e.g. `employee_data_id`), creating it when missing.
+
 ## [2.67.0] - 2026-12-12
 
 ### Added

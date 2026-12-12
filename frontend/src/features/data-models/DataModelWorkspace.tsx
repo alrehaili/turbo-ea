@@ -40,6 +40,7 @@ import {
   useReactFlow,
   type Connection,
   type Node,
+  ConnectionMode,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import MaterialSymbol from "@/components/MaterialSymbol";
@@ -234,7 +235,7 @@ function Workspace({ modelId }: { modelId: string }) {
   };
 
   const onConnect = (c: Connection) => {
-    if (!canEdit || !c.source) return;
+    if (!canEdit || !c.source || c.source === c.target) return;
     setRelDraft({
       childEntityId: c.source,
       parentEntityId: c.target ?? undefined,
@@ -489,6 +490,7 @@ function Workspace({ modelId }: { modelId: string }) {
             onEdgeClick={(_, e) => setSelectedRel(e.id)}
             onPaneClick={() => setSelectedRel(null)}
             nodesConnectable={canEdit}
+            connectionMode={ConnectionMode.Loose}
             nodesDraggable={canEdit}
             onlyRenderVisibleElements
             minZoom={0.1}
