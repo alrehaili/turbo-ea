@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.66.0] - 2026-12-12
+
+### Added
+- Demo data: the NexaTech Data Objects now have Data Attribute cards (with `SEED_DEMO` or `SEED_DATA_MODELS`, added once), so the Data Model Designer's Import from inventory brings in real columns.
+
 ## [2.65.1] - 2026-12-12
 
 ### Fixed
