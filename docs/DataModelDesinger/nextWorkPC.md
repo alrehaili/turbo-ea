@@ -131,6 +131,21 @@ Second POC gate, in order (report §10):
 
 Then update the report, re-score the matrix, and stop at the gate again.
 
+### Production follow-up order (user decision, 12 December 2026)
+
+The designer is merged into the fork's `main` and running live. The user set this order for what comes next:
+
+1. **UI/UX overhaul of the designer: first, before anything else.** The user finds the general UI weak and compares it with the BPM process editor (BPMN), which they consider much better: match its look, toolbar, panels and editing feel. Known problems seen live:
+   - Entity boxes overlap: imported or added entities land on top of each other (Customer Data hidden behind Employee Data and Bill of Materials). Needs automatic layout and non-overlapping placement.
+   - Attribute names are cut off in the side panel's attribute table ("BOM Comp…"): the name column is far too narrow.
+   - The connection dots on the boxes don't say what they are for (dragging between them creates a relationship).
+   - After Apply in the relationship dialog the canvas didn't show the new relationship until a page reload (seen once on live; cause not found).
+   Agreed not to fix now; it is the first fix later.
+2. Workspace transfer for the 11 data-model tables (see the gaps below).
+3. Audit events for semantic commands.
+4. Per-model access control.
+5. User manual page.
+
 ### Gaps a production implementation would have to close (not POC work)
 
 - Register the 11 tables with `workspace_io` transfer. Read `.claude/rules/workspace-transfer.md`.
