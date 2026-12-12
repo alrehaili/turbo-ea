@@ -694,6 +694,7 @@ plugins:
             Benefits Register: سجل المنافع
             EA Maturity: نضج البنية المؤسسية
             Reference Models: النماذج المرجعية
+            Data Model Designer: مصمم نماذج البيانات
             GRC: GRC
             Risk Register: سجل المخاطر
             Tasks & Surveys: المهام والاستبيانات
@@ -795,6 +796,7 @@ nav:
           - Benefits Register: guide/benefits.md
           - EA Maturity: guide/maturity.md
           - Reference Models: guide/reference-models.md
+          - Data Model Designer: guide/data-models.md
           - GRC:
               - Overview: guide/grc.md
               - Risk Register: guide/risks.md
