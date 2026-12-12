@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Data Model Designer: entities get named alternate keys, created, edited and deleted from the entity panel with their members in order; a key a relationship uses keeps its members and cannot be deleted.
 
 ### Changed
-- Data models list: models are shown as a grid of cards that fills the page, each with its kind, status, revision and up to two lines of description, and an options menu (open, open in a new tab, export as JSON).
+- Data models list: models are shown as a grid of cards that fills the page, each with an icon for its kind (conceptual, logical, physical), its kind, status, revision and up to two lines of description, and an options menu (open, open in a new tab, export as JSON).
 - Data Model Designer: the entity list and the properties panel fit the window, so the canvas keeps a usable width; on a narrow window they float over the canvas, and the diagram is refitted when the panel opens or closes.
 
 ### Fixed
