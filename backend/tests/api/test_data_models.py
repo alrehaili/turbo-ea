@@ -13,6 +13,7 @@ import uuid
 
 import pytest
 from sqlalchemy import func, select
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -514,6 +515,31 @@ def _import_db_url() -> str:
     return f"postgresql+asyncpg://{u}:{p}@{host}:{port}/{name}"
 
 
+async def _ensure_import_db() -> None:
+    """Create the second, empty database the transfer test imports into.
+
+    CI's Postgres service starts with the test database only, so the test
+    makes its own target rather than depending on a pre-provisioned one.
+    """
+    from sqlalchemy import text
+
+    name = make_url(_import_db_url()).database
+    admin = create_async_engine(
+        _import_db_url().rsplit("/", 1)[0] + "/" + os.getenv("TEST_POSTGRES_DB", "turboea_test"),
+        poolclass=NullPool,
+        isolation_level="AUTOCOMMIT",
+    )
+    try:
+        async with admin.connect() as conn:
+            exists = await conn.scalar(
+                text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": name}
+            )
+            if not exists:
+                await conn.execute(text(f'CREATE DATABASE "{name}"'))
+    finally:
+        await admin.dispose()
+
+
 async def test_export_import_into_a_fresh_instance(client, env):
     h = env["h"]["admin"]
     mid = await _seeded(client, h)
@@ -554,6 +580,7 @@ async def test_export_import_into_a_fresh_instance(client, env):
     bundle = (await client.get(f"{API}/{mid}/export", headers=h)).json()
     assert bundle["format"] == "turboea.data-model" and bundle["format_version"] == 1
 
+    await _ensure_import_db()
     engine = create_async_engine(_import_db_url(), poolclass=NullPool)
     try:
         async with engine.begin() as conn:

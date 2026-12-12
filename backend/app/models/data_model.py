@@ -303,10 +303,10 @@ class PublishedRevisionImmutableError(RuntimeError):
 
 
 @event.listens_for(DataModelRevision, "before_update")
-def _refuse_revision_update(mapper, connection, target):  # noqa: ARG001
+def _refuse_revision_update(_mapper, _connection, _target):
     raise PublishedRevisionImmutableError("A published data-model revision is immutable")
 
 
 @event.listens_for(DataModelRevision, "before_delete")
-def _refuse_revision_delete(mapper, connection, target):  # noqa: ARG001
+def _refuse_revision_delete(_mapper, _connection, _target):
     raise PublishedRevisionImmutableError("A published data-model revision is immutable")
