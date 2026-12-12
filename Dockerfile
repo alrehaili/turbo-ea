@@ -115,7 +115,11 @@ RUN apk upgrade --no-cache && \
 USER ${APP_UID}:${APP_GID}
 
 
-FROM node:24-alpine AS frontend-build
+# [FORK] Built once on the build machine's own platform: the bundle in
+# /app/dist is plain HTML/JS/CSS, the same for every architecture, so the
+# arm64 image needs no second `npm ci` + Vite build under QEMU emulation
+# (that emulated build took most of the publish's 24 minutes).
+FROM --platform=$BUILDPLATFORM node:24-alpine AS frontend-build
 
 WORKDIR /app
 
@@ -126,7 +130,8 @@ COPY frontend/ ./
 RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
 
 
-FROM alpine/git:v2.54.1 AS drawio
+# Same for the DrawIO checkout: static files, cloned once natively.
+FROM --platform=$BUILDPLATFORM alpine/git:v2.54.1 AS drawio
 
 RUN git clone --depth 1 --branch v32.7.10 https://github.com/jgraph/drawio.git /drawio
 
