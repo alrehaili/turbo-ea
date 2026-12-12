@@ -28,6 +28,7 @@ import { useAuthContext } from "@/hooks/AuthContext";
 import type { DmModelSummary } from "@/types";
 import { alpha } from "@mui/material/styles";
 import { MODEL_KIND_ICON, MODEL_KIND_PALETTE, MODEL_KINDS } from "./modelKind";
+import ShareModelDialog from "./ShareModelDialog";
 
 /** Save a JSON document as a file, named after the model. */
 function downloadJson(data: unknown, name: string) {
@@ -49,6 +50,9 @@ export default function DataModelsPage() {
   const canExport = !!(user?.permissions?.["*"] || user?.permissions?.["data_models.export"]);
   /** The model whose options menu is open. */
   const [menu, setMenu] = useState<{ anchor: HTMLElement; model: DmModelSummary } | null>(null);
+  /** The model whose Share dialog is open. */
+  const [sharing, setSharing] = useState<DmModelSummary | null>(null);
+  const [listKey, setListKey] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const exportModel = async (m: DmModelSummary) => {
@@ -59,7 +63,7 @@ export default function DataModelsPage() {
       setActionError(err instanceof Error ? err.message : String(err));
     }
   };
-  const { data, loading, error } = useApiQuery<DmModelSummary[]>("/data-models");
+  const { data, loading, error } = useApiQuery<DmModelSummary[]>("/data-models", { refetchKey: listKey });
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState("logical");
@@ -165,6 +169,17 @@ export default function DataModelsPage() {
                   color={m.status === "published" ? "success" : "default"}
                   label={t(`dataModels.status.${m.status}`)}
                 />
+                {m.access === "restricted" && (
+                  <Chip
+                    size="small"
+                    variant="outlined"
+                    icon={<MaterialSymbol icon="lock" size={14} />}
+                    label={t("dataModels.share.restricted")}
+                  />
+                )}
+                {m.my_access === "view" && (
+                  <Chip size="small" variant="outlined" label={t("dataModels.share.viewOnly")} />
+                )}
                 <Box sx={{ flex: 1 }} />
                 <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
                   {t("dataModels.revision", { n: m.revision })}
@@ -205,6 +220,20 @@ export default function DataModelsPage() {
             </ListItemIcon>
             <ListItemText>{t("dataModels.openInNewTab")}</ListItemText>
           </MenuItem>,
+          menu.model.my_access === "manage" && (
+            <MenuItem
+              key="share"
+              onClick={() => {
+                setSharing(menu.model);
+                setMenu(null);
+              }}
+            >
+              <ListItemIcon>
+                <MaterialSymbol icon="share" size={18} />
+              </ListItemIcon>
+              <ListItemText>{t("dataModels.share.menu")}</ListItemText>
+            </MenuItem>
+          ),
           canExport && (
             <MenuItem key="export" onClick={() => void exportModel(menu.model)}>
               <ListItemIcon>
@@ -215,6 +244,15 @@ export default function DataModelsPage() {
           ),
         ]}
       </Menu>
+      {sharing && (
+        <ShareModelDialog
+          open
+          modelId={sharing.id}
+          modelName={sharing.name}
+          onClose={() => setSharing(null)}
+          onSaved={() => setListKey((k) => k + 1)}
+        />
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>{t("dataModels.create")}</DialogTitle>
         <DialogContent>

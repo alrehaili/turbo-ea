@@ -143,14 +143,14 @@ The designer is merged into the fork's `main` and running live. The user set thi
    Agreed not to fix now; it is the first fix later.
 2. Workspace transfer for the 11 data-model tables (see the gaps below).
 3. ~~Audit events for semantic commands.~~ **Done in v2.71.0** (`admin.data_model.created/edited/published/imported`, items from `services/data_model/audit.py`).
-4. Per-model access control.
+4. ~~Per-model access control.~~ **Done in v2.72.0**: owner + Open/Restricted + per-person View/Edit shares, admins override (`services/data_model/access.py`, migration `1191`).
 5. User manual page.
 
 ### Gaps a production implementation would have to close (not POC work)
 
 - Register the 11 tables with `workspace_io` transfer. Read `.claude/rules/workspace-transfer.md`.
 - ~~Audit or card events for semantic commands.~~ Done in v2.71.0.
-- A per-model object ACL (the permissions apply to every model today).
+- ~~A per-model object ACL.~~ Done in v2.72.0.
 - Typed Pydantic op schemas instead of `dict` ops.
 - A bulk-create or import path past the 5,000-op cap, and smaller inverse payloads for very large creates.
 - A production migration renumbered after the fork's head at that time.

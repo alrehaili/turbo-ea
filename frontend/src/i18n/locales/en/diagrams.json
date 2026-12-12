@@ -416,6 +416,33 @@
     "modelOptions": "Options for {{name}}",
     "openModel": "Open",
     "openInNewTab": "Open in a new tab",
-    "exportJson": "Export as JSON"
+    "exportJson": "Export as JSON",
+    "share": {
+      "title": "Share data model",
+      "menu": "Share…",
+      "loading": "Loading who it is shared with",
+      "accessLabel": "Who can open it",
+      "open": "Open",
+      "openHelp": "Everyone whose role can use data models can open it, and edit it if their role allows.",
+      "restricted": "Restricted",
+      "restrictedHelp": "Only its owner, the people below and administrators can see it.",
+      "owner": "Owner",
+      "ownerIs": "Owner: {{name}}",
+      "noOwner": "nobody (administrators manage it)",
+      "people": "Shared with",
+      "addPeople": "Add people",
+      "nobody": "Not shared with anyone yet.",
+      "openKeepsList": "The model is open, so this list has no effect until you restrict it. It is kept for then.",
+      "levelFor": "Access for {{name}}",
+      "remove": "Remove {{name}}",
+      "ceiling": "Edit only lets someone change the model if their role can edit data models.",
+      "save": "Save",
+      "viewOnly": "View only",
+      "viewOnlyBanner": "This model is shared with you to view only.",
+      "level": {
+        "view": "View",
+        "edit": "Edit"
+      }
+    }
   }
 }

@@ -24,6 +24,7 @@ from app.models.data_model import (
     DataModelKeyMember,
     DataModelRelationship,
     DataModelRevision,
+    DataModelShare,
     DataModelTrace,
     DataModelView,
 )
@@ -40,6 +41,7 @@ pytestmark = pytest.mark.asyncio
 
 _SHEETS = (
     "DataModels",
+    "DataModelShares",
     "DataModelEntities",
     "DataModelAttributes",
     "DataModelKeys",
@@ -101,6 +103,10 @@ async def _seed(db):
             }
         ],
     )
+    # Restricted, and shared with a second person at View.
+    reader = await create_user(db, email="dm-reader@test.com", role="admin")
+    model.access = "restricted"
+    db.add(DataModelShare(model_id=model.id, user_id=reader.id, level="view"))
     await db.flush()
     return user, card, model
 
@@ -120,8 +126,24 @@ async def _snapshot(db, model_id):
         .scalars()
         .all()
     )
+    shares = (
+        await db.execute(
+            select(DataModelShare.id, DataModelShare.user_id, DataModelShare.level).where(
+                DataModelShare.model_id == model_id
+            )
+        )
+    ).all()
     return {
-        "model": (model.name, model.kind, model.status, model.description, model.revision),
+        "model": (
+            model.name,
+            model.kind,
+            model.status,
+            model.description,
+            model.revision,
+            model.access,
+            model.owner_id,
+        ),
+        "shares": sorted(tuple(map(str, row)) for row in shares),
         "semantic": canonical,
         "views": sorted((str(v.id), v.name, v.elements, v.view_revision) for v in views),
     }
@@ -212,8 +234,10 @@ async def test_a_model_transfers_to_an_empty_instance_with_every_row(db):
     assert sm.semantic_hash(sm.from_canonical(new_rev.semantic)) == new_rev.semantic_hash
     assert _section(result, "DataModelRevisions").references == {"remapped": 1}
 
-    # Owners follow their users by e-mail.
-    assert (await db.get(DataModel, model.id)).created_by == user.id
+    # Owners and shares follow their users by e-mail.
+    moved = await db.get(DataModel, model.id)
+    assert (moved.created_by, moved.owner_id, moved.access) == (user.id, user.id, "restricted")
+    assert len(before["shares"]) == 1
     assert new_rev.published_by == user.id
     # The idempotency log stays behind.
     assert (await db.execute(select(func.count()).select_from(DataModelCommand))).scalar_one() == 0

@@ -69,6 +69,7 @@ import {
 } from "./panelPrefs";
 import { autoLayout, estimateSize, freeSpot as findFreeSpot, placeBeside, type Rect, type Size } from "./erdLayout";
 import RelationshipDialog, { type RelationshipDraft } from "./RelationshipDialog";
+import ShareModelDialog from "./ShareModelDialog";
 import { ENTITY_WIDTH, project, type EntityNodeData } from "./erdProjection";
 import { useElementWidth } from "./useElementWidth";
 import { workspaceLayout } from "./workspaceLayout";
@@ -141,11 +142,14 @@ function Workspace({ modelId }: { modelId: string }) {
   const theme = useTheme();
   const { user } = useAuthContext();
   const perms = user?.permissions ?? {};
-  const canEdit = !!(perms["*"] || perms["data_models.edit"]);
-  const canPublish = !!(perms["*"] || perms["data_models.publish"]);
-
   const [detailKey, setDetailKey] = useState(0);
   const detail = useApiQuery<DmModelDetail>(`/data-models/${modelId}`, { refetchKey: detailKey });
+  // The role permission is the ceiling; a model shared at View narrows it.
+  const sharedToView = detail.data?.my_access === "view";
+  const canEdit = !!(perms["*"] || perms["data_models.edit"]) && !sharedToView;
+  const canPublish = !!(perms["*"] || perms["data_models.publish"]) && !sharedToView;
+  const canManage = detail.data?.my_access === "manage";
+  const [shareOpen, setShareOpen] = useState(false);
   const [viewId, setViewId] = useState<string | null>(null);
   const [view, setView] = useState<DmView | null>(null);
   useEffect(() => {
@@ -780,6 +784,18 @@ function Workspace({ modelId }: { modelId: string }) {
             <MaterialSymbol icon="view_sidebar" size={20} />
           </IconButton>
         </Tooltip>
+        {canManage && (
+          <Tooltip title={t("dataModels.share.menu")}>
+            <IconButton
+              size="small"
+              aria-label={t("dataModels.share.menu")}
+              color={detail.data?.access === "restricted" ? "primary" : "default"}
+              onClick={() => setShareOpen(true)}
+            >
+              <MaterialSymbol icon={detail.data?.access === "restricted" ? "lock" : "share"} size={20} />
+            </IconButton>
+          </Tooltip>
+        )}
         {canPublish && (
           <Button
             variant="contained"
@@ -795,6 +811,20 @@ function Workspace({ modelId }: { modelId: string }) {
         )}
       </Stack>
       {(busy || syncing || publishing) && <LinearProgress />}
+      {canManage && (
+        <ShareModelDialog
+          open={shareOpen}
+          modelId={modelId}
+          modelName={detail.data?.name ?? ""}
+          onClose={() => setShareOpen(false)}
+          onSaved={() => setDetailKey((k) => k + 1)}
+        />
+      )}
+      {sharedToView && (
+        <Alert severity="info" sx={{ borderRadius: 0 }}>
+          {t("dataModels.share.viewOnlyBanner")}
+        </Alert>
+      )}
       {contentStale && (
         <Alert
           severity="warning"

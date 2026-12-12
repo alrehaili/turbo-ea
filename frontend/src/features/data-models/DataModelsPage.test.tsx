@@ -182,3 +182,38 @@ describe("DataModelsPage", () => {
     expect(within(menu).getAllByRole("menuitem")).toHaveLength(2);
   });
 });
+
+describe("DataModelsPage sharing", () => {
+  it("marks a restricted model and one shared to view only", async () => {
+    vi.mocked(api.get).mockResolvedValue([
+      { ...MODELS[0], access: "restricted", my_access: "manage" },
+      { ...MODELS[1], access: "restricted", my_access: "view" },
+    ]);
+    renderPage();
+    const list = await screen.findByRole("list", { name: "Data models" });
+    const [mine, theirs] = within(list).getAllByRole("listitem");
+    expect(within(mine).getByText("Restricted")).toBeInTheDocument();
+    expect(within(mine).queryByText("View only")).not.toBeInTheDocument();
+    expect(within(theirs).getByText("View only")).toBeInTheDocument();
+  });
+
+  it("offers Share only on a model the user manages, and opens the dialog", async () => {
+    vi.mocked(api.get).mockImplementation(async (path: string) =>
+      path.endsWith("/access")
+        ? { access: "open", owner: { id: "u1", display_name: "Me" }, shares: [], can_change_owner: false }
+        : [
+            { ...MODELS[0], access: "open", my_access: "manage" },
+            { ...MODELS[1], access: "open", my_access: "edit" },
+          ],
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "Options for الخدمات الحكومية" }));
+    expect(screen.queryByRole("menuitem", { name: /Share…/ })).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Options for Customer orders" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Share…/ }));
+    const dialog = await screen.findByRole("dialog", { name: /Share data model/ });
+    expect(await within(dialog).findByText("Owner: Me")).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith("/data-models/m1/access", expect.anything());
+  });
+});

@@ -75,7 +75,13 @@ MIXED_MODULES = {
     "adr.py": ("record_adr",),
     # Data Model Designer: who created, edited, published or imported a model
     # (``admin.data_model.*``); layout-only view changes are not recorded.
-    "data_models.py": ("create_model", "run_commands", "publish_model", "import_model"),
+    "data_models.py": (
+        "create_model",
+        "run_commands",
+        "publish_model",
+        "import_model",
+        "update_access",
+    ),
 }
 
 # ``<module>::<handler>`` → why it writes nothing to the audit log.

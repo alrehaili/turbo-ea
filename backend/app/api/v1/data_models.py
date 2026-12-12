@@ -1,6 +1,9 @@
 """Data Model Designer — isolated POC API.
 
-Every route takes a ``data_models.*`` permission; trace mappings to EA cards
+Every route takes a ``data_models.*`` permission, and then the caller's level
+on the one model (``services/data_model/access.py``): a restricted model is
+hidden (404) from anyone it is not shared with, and only its owner or an
+administrator changes who it is shared with. Trace mappings to EA cards
 are shaped by the caller's ``CardReadScope`` (module mode): a hidden card's
 trace is omitted from content, revisions and exports, and a command naming a
 hidden card answers 404. Handlers stay thin — logic lives in
@@ -23,6 +26,7 @@ from app.models.data_model import DataModel, DataModelRevision, DataModelView
 from app.models.user import User
 from app.services import audit_changes, audit_log
 from app.services.card_read_scope import CardReadScope
+from app.services.data_model import access as dm_access
 from app.services.data_model import inventory, semantic, service
 from app.services.data_model.service import ServiceError
 
@@ -63,6 +67,19 @@ class DataModelInventoryProposalRequest(BaseModel):
     card_ids: list[uuid.UUID] = Field(min_length=1, max_length=inventory.MAX_CARDS)
 
 
+class DataModelShareIn(BaseModel):
+    user_id: uuid.UUID
+    level: Literal["view", "edit"]
+
+
+class DataModelAccessUpdate(BaseModel):
+    access: Literal["open", "restricted"]
+    shares: list[DataModelShareIn] = Field(default_factory=list, max_length=500)
+    # Sent only to change the owner (administrators only); ``null`` clears it.
+    owner_id: uuid.UUID | None = None
+    change_owner: bool = False
+
+
 class DataModelImportRequest(BaseModel):
     bundle: dict[str, Any]
     card_map: dict[str, str] = Field(default_factory=dict)
@@ -91,7 +108,7 @@ async def _record(
     )
 
 
-def _summary(m: DataModel) -> dict:
+def _summary(m: DataModel, level: str | None = None) -> dict:
     return {
         "id": str(m.id),
         "name": m.name,
@@ -100,23 +117,39 @@ def _summary(m: DataModel) -> dict:
         "description": m.description,
         "revision": m.revision,
         "updated_at": m.updated_at.isoformat() if m.updated_at else None,
+        "access": m.access,
+        # The caller's own level on this model: view, edit or manage.
+        "my_access": level,
     }
 
 
-async def _model(db: AsyncSession, data_model_id: uuid.UUID) -> DataModel:
+async def _model(
+    db: AsyncSession, data_model_id: uuid.UUID, user: User, need: dm_access.Level
+) -> tuple[DataModel, str]:
+    """The model and the caller's level on it — 404 when it is missing or
+    hidden from them, 403 when they see it but ``need`` is more than they hold."""
     try:
-        return await service.get_model(db, data_model_id)
+        model = await service.get_model(db, data_model_id)
+        level = await dm_access.require(db, user, model, need)
     except ServiceError as exc:
         raise _raise(exc) from None
+    except dm_access.AccessDeniedError as exc:
+        raise HTTPException(exc.status, {"code": exc.code, "message": exc.message}) from None
+    return model, level
 
 
 @router.get("")
 async def list_models(
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.view")),
+    user: User = Depends(require_permission("data_models.view")),
 ):
-    rows = (await db.execute(select(DataModel).order_by(DataModel.name))).scalars().all()
-    return [_summary(m) for m in rows]
+    q = select(DataModel).order_by(DataModel.name)
+    visible = await dm_access.visible_filter(db, user)
+    if visible is not None:
+        q = q.where(visible)
+    rows = list((await db.execute(q)).scalars().all())
+    levels = await dm_access.levels_for(db, user, rows)
+    return [_summary(m, levels[m.id]) for m in rows]
 
 
 @router.post("", status_code=201)
@@ -130,16 +163,16 @@ async def create_model(
     )
     await _record(db, user, model, "created")
     await db.commit()
-    return _summary(model)
+    return _summary(model, "manage")
 
 
 @router.get("/{data_model_id}")
 async def get_model(
     data_model_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.view")),
+    user: User = Depends(require_permission("data_models.view")),
 ):
-    model = await _model(db, data_model_id)
+    model, level = await _model(db, data_model_id, user, "view")
     views = (
         (
             await db.execute(
@@ -163,7 +196,7 @@ async def get_model(
         )
     ).all()
     return {
-        **_summary(model),
+        **_summary(model, level),
         "views": [service.view_dict(v) for v in views],
         "revisions": [
             {
@@ -181,10 +214,10 @@ async def get_content(
     data_model_id: uuid.UUID,
     view_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.view")),
+    user: User = Depends(require_permission("data_models.view")),
     scope: CardReadScope = Depends(get_card_read_scope),
 ):
-    model = await _model(db, data_model_id)
+    model, _level = await _model(db, data_model_id, user, "view")
     try:
         view = await service.get_view(db, model.id, view_id) if view_id else None
     except ServiceError as exc:
@@ -198,9 +231,9 @@ async def search_model(
     q: str = Query(min_length=1, max_length=200),
     limit: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.view")),
+    user: User = Depends(require_permission("data_models.view")),
 ):
-    model = await _model(db, data_model_id)
+    model, _level = await _model(db, data_model_id, user, "view")
     return await service.search(db, model.id, q, limit)
 
 
@@ -209,12 +242,12 @@ async def inventory_proposal(
     data_model_id: uuid.UUID,
     body: DataModelInventoryProposalRequest,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.edit")),
+    user: User = Depends(require_permission("data_models.edit")),
     scope: CardReadScope = Depends(get_card_read_scope),
 ):
     """What importing these inventory cards would create: each card with the
     attribute cards related to it. Reads only; the import itself is a command."""
-    await _model(db, data_model_id)
+    await _model(db, data_model_id, user, "edit")
     try:
         return await inventory.inventory_proposal(db, scope, body.card_ids)
     except ServiceError as exc:
@@ -229,6 +262,7 @@ async def run_commands(
     user: User = Depends(require_permission("data_models.edit")),
     scope: CardReadScope = Depends(get_card_read_scope),
 ):
+    await _model(db, data_model_id, user, "edit")
     items: list[dict] = []
     try:
         result = await service.execute_commands(
@@ -245,7 +279,7 @@ async def run_commands(
         await db.rollback()
         raise _raise(exc) from None
     if not result["replayed"]:
-        model = await _model(db, data_model_id)
+        model, _level = await _model(db, data_model_id, user, "edit")
         await _record(db, user, model, "edited", items=items, context={"operations": len(body.ops)})
     await db.commit()
     return result
@@ -255,9 +289,9 @@ async def run_commands(
 async def validate_model(
     data_model_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.view")),
+    user: User = Depends(require_permission("data_models.view")),
 ):
-    model = await _model(db, data_model_id)
+    model, _level = await _model(db, data_model_id, user, "view")
     return {"revision": model.revision, "findings": await service.full_validation(db, model)}
 
 
@@ -267,12 +301,13 @@ async def publish_model(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("data_models.publish")),
 ):
+    await _model(db, data_model_id, user, "edit")
     try:
         rev = await service.publish(db, user, data_model_id)
     except ServiceError as exc:
         await db.rollback()
         raise _raise(exc) from None
-    model = await _model(db, data_model_id)
+    model, _level = await _model(db, data_model_id, user, "edit")
     await _record(db, user, model, "published", context={"published_revision": rev.number})
     await db.commit()
     return {"number": rev.number, "semantic_hash": rev.semantic_hash}
@@ -283,9 +318,10 @@ async def get_revision(
     data_model_id: uuid.UUID,
     number: int,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.view")),
+    user: User = Depends(require_permission("data_models.view")),
     scope: CardReadScope = Depends(get_card_read_scope),
 ):
+    await _model(db, data_model_id, user, "view")
     rev = (
         await db.execute(
             select(DataModelRevision).where(
@@ -303,9 +339,9 @@ async def create_view(
     data_model_id: uuid.UUID,
     body: DataModelViewCreate,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.edit")),
+    user: User = Depends(require_permission("data_models.edit")),
 ):
-    model = await _model(db, data_model_id)
+    model, _level = await _model(db, data_model_id, user, "edit")
     view = DataModelView(model_id=model.id, name=body.name, elements={})
     db.add(view)
     await db.commit()
@@ -318,8 +354,9 @@ async def patch_view(
     view_id: uuid.UUID,
     body: DataModelViewPatch,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.edit")),
+    user: User = Depends(require_permission("data_models.edit")),
 ):
+    await _model(db, data_model_id, user, "edit")
     try:
         view = await service.patch_view(
             db,
@@ -341,12 +378,12 @@ async def copy_plan(
     data_model_id: uuid.UUID,
     body: DataModelCopyPlanRequest,
     db: AsyncSession = Depends(get_db),
-    _user: User = Depends(require_permission("data_models.edit")),
+    user: User = Depends(require_permission("data_models.edit")),
 ):
     """Ops that duplicate entities with fresh ids — not applied until posted."""
     from app.services.data_model import store
 
-    model = await _model(db, data_model_id)
+    model, _level = await _model(db, data_model_id, user, "edit")
     state = await store.load_state(db, model.id, model.kind)
     ops, _idmap, external = semantic.plan_copy(state, body.entity_ids)
     return {"ops": ops, "external_relationship_ids": external}
@@ -359,7 +396,7 @@ async def export_model(
     user: User = Depends(require_permission("data_models.export")),
     scope: CardReadScope = Depends(get_card_read_scope),
 ):
-    model = await _model(db, data_model_id)
+    model, _level = await _model(db, data_model_id, user, "view")
     bundle = await service.export_model(db, scope, model)
     await audit_log.record(
         db,
@@ -389,7 +426,7 @@ async def import_model(
     except ServiceError as exc:
         await db.rollback()
         raise _raise(exc) from None
-    model = await _model(db, uuid.UUID(result["model_id"]))
+    model, _level = await _model(db, uuid.UUID(result["model_id"]), user, "manage")
     await _record(
         db,
         user,
@@ -403,3 +440,55 @@ async def import_model(
     )
     await db.commit()
     return result
+
+
+@router.get("/{data_model_id}/access")
+async def get_access(
+    data_model_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+):
+    """Who the model is shared with. Its owner and administrators only: the
+    list names people, which no one else who can open the model needs."""
+    model, _level = await _model(db, data_model_id, user, "manage")
+    return await dm_access.access_payload(db, user, model)
+
+
+@router.put("/{data_model_id}/access")
+async def update_access(
+    data_model_id: uuid.UUID,
+    body: DataModelAccessUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+):
+    model, _level = await _model(db, data_model_id, user, "manage")
+    shares = {s.user_id: s.level for s in body.shares}
+    if len(shares) != len(body.shares):
+        raise HTTPException(
+            422, {"code": "DM_SHARE_DUPLICATE", "message": "A person is listed twice"}
+        )
+    try:
+        changes, items = await dm_access.update_access(
+            db,
+            user,
+            model,
+            access=body.access,
+            shares=shares,
+            owner_id=body.owner_id,
+            change_owner=body.change_owner,
+        )
+    except dm_access.AccessDeniedError as exc:
+        await db.rollback()
+        raise HTTPException(exc.status, {"code": exc.code, "message": exc.message}) from None
+    if changes or items:
+        await audit_log.record(
+            db,
+            action="admin.data_model.access_changed",
+            category="admin",
+            actor=user,
+            target=("data_model", str(model.id), model.name),
+            changes=changes,
+            items=audit_changes.cap_items(items),
+        )
+    await db.commit()
+    return await dm_access.access_payload(db, user, model)

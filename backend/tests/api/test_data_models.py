@@ -811,3 +811,187 @@ async def test_import_is_on_the_security_log(client, env, db):
     r = await client.post(f"{API}/import", json={"bundle": {**bundle, "format": "x"}}, headers=h)
     assert r.status_code == 422
     assert len(await _audit(db, "admin.data_model.imported", model_id)) == 1
+
+
+# --- per-model access ------------------------------------------------------------------
+
+
+async def _restrict(client, h, mid, shares=(), **extra):
+    return await client.put(
+        f"{API}/{mid}/access",
+        json={"access": "restricted", "shares": list(shares), **extra},
+        headers=h,
+    )
+
+
+async def test_new_model_is_open_and_owned_by_its_creator(client, env):
+    h = env["h"]
+    m = await _new_model(client, h["member"], name="Mine")
+    assert (m["access"], m["my_access"]) == ("open", "manage")
+    listed = (await client.get(API, headers=h["viewer"])).json()
+    assert [(x["name"], x["my_access"]) for x in listed] == [("Mine", "edit")]
+    access = (await client.get(f"{API}/{m['id']}/access", headers=h["member"])).json()
+    assert access["owner"]["display_name"] == env["users"]["member"].display_name
+    assert access["shares"] == [] and access["can_change_owner"] is False
+
+
+async def test_restricted_model_is_hidden_from_anyone_not_shared(client, env, db):
+    h = env["h"]
+    m = await _new_model(client, h["member"], name="Secret design")
+    mid = m["id"]
+    r = await _restrict(client, h["member"], mid)
+    assert r.status_code == 200, r.text
+    assert r.json()["access"] == "restricted"
+
+    # The viewer no longer sees it anywhere: list, detail, content, revisions, export.
+    assert (await client.get(API, headers=h["viewer"])).json() == []
+    for url in ("", "/content", "/search?q=x", "/revisions/1", "/access"):
+        r = await client.get(f"{API}/{mid}{url}", headers=h["viewer"])
+        assert r.status_code == 404, url
+        assert "Secret design" not in r.text
+    op = [{"op": "entity.create", "id": sid("Hidden"), "name": "Hidden"}]
+    assert (await _command(client, h["admin"], mid, 0, op)).status_code == 200
+    other = await create_user(db, email="dm-member2@test.example", role="member")
+    await db.commit()
+    h2 = auth_headers(other)
+    assert (await _command(client, h2, mid, 1, op)).status_code == 404
+    assert (await client.post(f"{API}/{mid}/publish", headers=h2)).status_code in (403, 404)
+    # The owner and an administrator still see it.
+    assert (await client.get(f"{API}/{mid}", headers=h["member"])).status_code == 200
+    admin_list = (await client.get(API, headers=h["admin"])).json()
+    assert [(x["name"], x["my_access"]) for x in admin_list] == [("Secret design", "manage")]
+
+
+async def test_view_share_reads_but_cannot_edit(client, env, db):
+    h = env["h"]
+    mid = await _seeded(client, h["admin"])
+    other = await create_user(db, email="dm-share-view@test.example", role="member")
+    await db.commit()
+    h2 = auth_headers(other)
+    r = await _restrict(client, h["admin"], mid, [{"user_id": str(other.id), "level": "view"}])
+    assert r.status_code == 200
+    assert [s["level"] for s in r.json()["shares"]] == ["view"]
+
+    detail = (await client.get(f"{API}/{mid}", headers=h2)).json()
+    assert detail["my_access"] == "view"
+    assert (await client.get(f"{API}/{mid}/content", headers=h2)).status_code == 200
+    op = [{"op": "entity.update", "id": sid("Order"), "definition": "x"}]
+    r = await _command(client, h2, mid, 1, op)
+    assert r.status_code == 403
+    assert r.json()["detail"]["code"] == "DM_ACCESS_DENIED"
+    view = detail["views"][0]
+    r = await client.patch(
+        f"{API}/{mid}/views/{view['id']}",
+        json={"expected_view_revision": 0, "elements": {}},
+        headers=h2,
+    )
+    assert r.status_code == 403
+    # Not the owner: may not read or change who it is shared with.
+    assert (await client.get(f"{API}/{mid}/access", headers=h2)).status_code == 403
+    assert (await _restrict(client, h2, mid)).status_code == 403
+
+
+async def test_edit_share_edits_within_the_role_ceiling(client, env, db):
+    h = env["h"]
+    mid = await _seeded(client, h["admin"])
+    editor = await create_user(db, email="dm-share-edit@test.example", role="member")
+    await db.commit()
+    shares = [
+        {"user_id": str(editor.id), "level": "edit"},
+        # The viewer's role has no data_models.edit: an Edit share cannot lift it.
+        {"user_id": str(env["users"]["viewer"].id), "level": "edit"},
+    ]
+    assert (await _restrict(client, h["admin"], mid, shares)).status_code == 200
+    op = [{"op": "entity.update", "id": sid("Order"), "definition": "x"}]
+    assert (await _command(client, auth_headers(editor), mid, 1, op)).status_code == 200
+    assert (await _command(client, h["viewer"], mid, 2, op)).status_code == 403
+    listed = (await client.get(API, headers=h["viewer"])).json()
+    assert [x["my_access"] for x in listed] == ["edit"]
+
+
+async def test_only_an_admin_changes_the_owner(client, env, db):
+    h = env["h"]
+    m = await _new_model(client, h["member"], name="Handover")
+    mid = m["id"]
+    heir = await create_user(db, email="dm-heir@test.example", role="member")
+    await db.commit()
+    r = await _restrict(client, h["member"], mid, change_owner=True, owner_id=str(heir.id))
+    assert r.status_code == 403
+    assert r.json()["detail"]["code"] == "DM_OWNER_ADMIN_ONLY"
+
+    r = await _restrict(
+        client,
+        h["admin"],
+        mid,
+        # The new owner listed as a share is dropped: they hold the model already.
+        [{"user_id": str(heir.id), "level": "view"}],
+        change_owner=True,
+        owner_id=str(heir.id),
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["owner"]["id"] == str(heir.id) and body["shares"] == []
+    assert (await client.get(f"{API}/{mid}", headers=h["member"])).status_code == 404
+    heir_view = (await client.get(f"{API}/{mid}", headers=auth_headers(heir))).json()
+    assert heir_view["my_access"] == "manage"
+
+    rows = await _audit(db, "admin.data_model.access_changed", mid)
+    assert rows[-1].details["changes"] == {
+        "access": {"old": "open", "new": "restricted"},
+        "owner": {
+            "old": env["users"]["member"].display_name,
+            "new": heir.display_name,
+        },
+    }
+
+
+async def test_sharing_changes_are_on_the_security_log(client, env, db):
+    h = env["h"]
+    m = await _new_model(client, h["member"], name="Logged sharing")
+    mid = m["id"]
+    a = await create_user(db, email="dm-a@test.example", role="member")
+    b = await create_user(db, email="dm-b@test.example", role="member")
+    await db.commit()
+    await _restrict(client, h["member"], mid, [{"user_id": str(a.id), "level": "view"}])
+    await _restrict(
+        client,
+        h["member"],
+        mid,
+        [{"user_id": str(a.id), "level": "edit"}, {"user_id": str(b.id), "level": "view"}],
+    )
+    # Saving the same list again changes nothing and records nothing.
+    await _restrict(
+        client,
+        h["member"],
+        mid,
+        [{"user_id": str(a.id), "level": "edit"}, {"user_id": str(b.id), "level": "view"}],
+    )
+    rows = await _audit(db, "admin.data_model.access_changed", mid)
+    assert len(rows) == 2
+    assert rows[0].details["items"] == [
+        {"kind": "data_share.added", "user": a.display_name, "level": "view"}
+    ]
+    assert rows[1].details["items"] == [
+        {"kind": "data_share.added", "user": b.display_name, "level": "view"},
+        {"kind": "data_share.changed", "user": a.display_name, "old": "view", "new": "edit"},
+    ]
+    assert "changes" not in rows[1].details
+
+
+async def test_access_update_rejects_bad_input(client, env, db):
+    h = env["h"]["admin"]
+    mid = (await _new_model(client, h))["id"]
+    ghost = str(uuid.uuid4())
+    r = await _restrict(client, h, mid, [{"user_id": ghost, "level": "view"}])
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "DM_SHARE_USER_UNKNOWN"
+    member = str(env["users"]["member"].id)
+    r = await _restrict(
+        client, h, mid, [{"user_id": member, "level": "view"}, {"user_id": member, "level": "edit"}]
+    )
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "DM_SHARE_DUPLICATE"
+    r = await _restrict(client, h, mid, [{"user_id": member, "level": "owner"}])
+    assert r.status_code == 422
+    r = await client.put(f"{API}/{mid}/access", json={"access": "secret"}, headers=h)
+    assert r.status_code == 422
+    access = (await client.get(f"{API}/{mid}/access", headers=h)).json()
+    assert (access["access"], access["shares"]) == ("open", [])
