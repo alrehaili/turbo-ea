@@ -38,6 +38,7 @@ import {
   useEdgesState,
   useNodesState,
   useReactFlow,
+  useUpdateNodeInternals,
   type Connection,
   type Node,
   ConnectionMode,
@@ -93,7 +94,11 @@ function Workspace({ modelId }: { modelId: string }) {
     const v = views.find((x) => x.id === viewId) ?? views[0];
     if (v) {
       setViewId(v.id);
-      setView(v);
+      // A model reload sent before a layout save can answer after it. Its copy
+      // of the view is then older than the one the save returned; taking it
+      // would drop the boxes just placed (an import showed an empty canvas)
+      // and make the next save conflict. Keep whichever copy is newer.
+      setView((cur) => (cur && cur.id === v.id && cur.view_revision > v.view_revision ? cur : v));
     }
   }, [detail.data, viewId]);
 
@@ -215,6 +220,26 @@ function Workspace({ modelId }: { modelId: string }) {
     setNodes(projection.nodes);
     setEdges(projection.edges);
   }, [projection, setNodes, setEdges]);
+
+  // A box's connection dots belong to its rows. When a command adds, removes
+  // or reorders rows (a new FK column from a relationship, say), React Flow
+  // still holds the old dot positions and drops any line that ends on a dot
+  // it has not measured: the new relationship stayed invisible until a
+  // reload. Re-measure exactly the boxes whose rows changed, after they render.
+  const updateNodeInternals = useUpdateNodeInternals();
+  const handleLayout = useRef(new Map<string, string>());
+  useEffect(() => {
+    const changed: string[] = [];
+    const seen = new Map<string, string>();
+    for (const n of nodes) {
+      const key = n.data.collapsed ? "collapsed" : n.data.rows.map((r) => r.attribute.id).join(",");
+      seen.set(n.id, key);
+      const before = handleLayout.current.get(n.id);
+      if (before !== undefined && before !== key) changed.push(n.id);
+    }
+    handleLayout.current = seen;
+    if (changed.length) updateNodeInternals(changed);
+  }, [nodes, updateNodeInternals]);
 
   useEffect(() => {
     entityNodeCallbacks.onToggleCollapse = (entityId) => {
