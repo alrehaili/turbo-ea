@@ -8039,6 +8039,25 @@
         "title": "DataModelImportRequest",
         "type": "object"
       },
+      "DataModelInventoryProposalRequest": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Card Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "card_ids"
+        ],
+        "title": "DataModelInventoryProposalRequest",
+        "type": "object"
+      },
       "DataModelViewCreate": {
         "properties": {
           "name": {
@@ -42619,6 +42638,58 @@
           }
         },
         "summary": "Export Model",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/inventory-proposal": {
+      "post": {
+        "description": "What importing these inventory cards would create: each card with the\nattribute cards related to it. Reads only; the import itself is a command.",
+        "operationId": "inventory_proposal_api_v1_data_models__data_model_id__inventory_proposal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataModelInventoryProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inventory Proposal",
         "tags": [
           "data-models"
         ]
