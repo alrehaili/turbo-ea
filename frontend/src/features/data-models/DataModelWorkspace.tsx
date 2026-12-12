@@ -54,7 +54,10 @@ import CrowsFootEdge from "./CrowsFootEdge";
 import EntityEditor from "./EntityEditor";
 import EntityNode, { entityNodeCallbacks } from "./EntityNode";
 import ImportFromInventoryDialog from "./ImportFromInventoryDialog";
-import { gridPosition, type ImportPlan } from "./inventoryImport";
+import { type ImportPlan } from "./inventoryImport";
+import PanelResizer from "./PanelResizer";
+import { readPanelOpen, readPanelWidth, writePanelOpen, writePanelWidth } from "./panelPrefs";
+import { autoLayout, estimateSize, freeSpot as findFreeSpot, placeBeside, type Rect, type Size } from "./erdLayout";
 import RelationshipDialog, { type RelationshipDraft } from "./RelationshipDialog";
 import { ENTITY_WIDTH, project, type EntityNodeData } from "./erdProjection";
 
@@ -120,26 +123,55 @@ function Workspace({ modelId }: { modelId: string }) {
   const [relDraft, setRelDraft] = useState<RelationshipDraft | null>(null);
   const [findings, setFindings] = useState<DmFinding[] | null>(null);
   const [importing, setImporting] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(readPanelOpen);
+  const [panelWidth, setPanelWidth] = useState(readPanelWidth);
+  const togglePanel = () => {
+    writePanelOpen(!panelOpen);
+    setPanelOpen(!panelOpen);
+  };
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow();
 
-  /**
-   * Where a newly placed entity goes: the middle of what the canvas shows now,
-   * nudged down past any box already there, so it appears where you look.
-   */
-  const freeSpot = useCallback(() => {
+  /** A box's size: as React Flow measured it, else estimated from its rows. */
+  const sizeOf = useCallback(
+    (entityId: string): Size => {
+      const measured = flow.getNode(entityId)?.measured;
+      if (measured?.width && measured.height) return { width: measured.width, height: measured.height };
+      const rows = (content.data?.attributes ?? []).filter((a) => a.entity_id === entityId).length;
+      return estimateSize(rows, view?.elements[entityId]?.collapsed ?? false);
+    },
+    [flow, content.data, view],
+  );
+
+  /** Every box placed on the view, as a rectangle. */
+  const placedRects = useCallback(
+    (): Rect[] => Object.entries(view?.elements ?? {}).map(([id, el]) => ({ x: el.x, y: el.y, ...sizeOf(id) })),
+    [view, sizeOf],
+  );
+
+  /** The point in the middle of what the canvas shows now, a third of the way down. */
+  const viewCentre = useCallback(() => {
     const rect = canvasRef.current?.getBoundingClientRect();
     const centre = rect
       ? flow.screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 3 })
       : { x: 0, y: 0 };
-    const pos = { x: Math.round(centre.x - ENTITY_WIDTH / 2), y: Math.round(centre.y) };
-    const taken = Object.values(view?.elements ?? {});
-    while (taken.some((el) => Math.abs(el.x - pos.x) < ENTITY_WIDTH && Math.abs(el.y - pos.y) < 60)) {
-      pos.y += 80;
-    }
-    return pos;
-  }, [flow, view]);
+    return { x: Math.round(centre.x - ENTITY_WIDTH / 2), y: Math.round(centre.y) };
+  }, [flow]);
+
+  /**
+   * Where one newly placed entity goes: where you are looking, moved down past
+   * any box in the way by that box's real height, so it never lands on top.
+   */
+  const freeSpot = useCallback(
+    (entityId: string) => findFreeSpot(placedRects(), sizeOf(entityId), viewCentre()),
+    [placedRects, sizeOf, viewCentre],
+  );
+
+  /** Show the whole view once React Flow has drawn the boxes just placed. */
+  const fitSoon = useCallback(() => {
+    window.setTimeout(() => void flow.fitView({ padding: 0.15, duration: 300 }), 50);
+  }, [flow]);
 
   const readOnly = !canEdit || detail.data?.status === "archived" || busy;
 
@@ -191,6 +223,9 @@ function Workspace({ modelId }: { modelId: string }) {
     void run(ops, "undo");
   };
 
+  const contentRef = useRef(content.data);
+  contentRef.current = content.data;
+
   /** Layout-only change: never a semantic command, never in the undo stack. */
   const patchView = useCallback(
     async (elements: Record<string, { x: number; y: number; collapsed: boolean } | null>) => {
@@ -201,6 +236,12 @@ function Workspace({ modelId }: { modelId: string }) {
           elements,
         });
         setView(next);
+        // The server sends only the entities placed on the view. A box just
+        // placed for an entity the loaded content does not hold (a new one from
+        // an import or Add entity, read before it was placed; one shown from a
+        // search) has nothing to draw until the content is read again.
+        const known = new Set((contentRef.current?.entities ?? []).map((e) => e.id));
+        if (Object.entries(elements).some(([id, el]) => el && !known.has(id))) setContentKey((k) => k + 1);
       } catch (err) {
         setMessage({ severity: "warning", text: errorCode(err) === "DM_VIEW_CONFLICT" ? t("dataModels.viewConflict") : errorText(err) });
         setDetailKey((k) => k + 1);
@@ -273,23 +314,43 @@ function Workspace({ modelId }: { modelId: string }) {
     const n = (content.data?.entities.length ?? 0) + 1;
     const res = await run([{ op: "entity.create", id, name: t("dataModels.newEntityName", { n }) }]);
     if (res) {
-      await patchView({ [id]: { ...freeSpot(), collapsed: false } });
+      await patchView({ [id]: { ...freeSpot(id), collapsed: false } });
       setSelectedEntity(id);
     }
   };
 
-  /** One command for the whole import, then place the new entities in a grid. */
+  /**
+   * One command for the whole import, then place the new entities beside the
+   * boxes already there, each row of the grid as tall as its tallest box.
+   */
   const importCards = async (plan: ImportPlan) => {
     const res = await run(plan.ops);
     if (!res) return false;
-    const origin = freeSpot();
+    // The new entities are not in `content` yet: size them from the plan.
+    const sizes = plan.entityIds.map((id) =>
+      estimateSize(plan.ops.filter((o) => o.op === "attribute.create" && o.entity_id === id).length, false),
+    );
+    const spots = placeBeside(placedRects(), sizes, viewCentre());
+    await patchView(Object.fromEntries(plan.entityIds.map((id, n) => [id, { ...spots[n], collapsed: false }])));
+    if (plan.entityIds[0]) setSelectedEntity(plan.entityIds[0]);
+    fitSoon();
+    return true;
+  };
+
+  /** Re-arrange every box on this view so none overlaps. Layout only: not undoable as a command. */
+  const autoArrange = async () => {
+    const placedIds = Object.keys(view?.elements ?? {});
+    const positions = autoLayout(
+      placedIds.map((id) => ({ id, size: sizeOf(id) })),
+      (content.data?.relationships ?? []).map((r) => ({ parent: r.parent_entity_id, child: r.child_entity_id })),
+      { x: 0, y: 0 },
+    );
     await patchView(
       Object.fromEntries(
-        plan.entityIds.map((id, n) => [id, { ...gridPosition(origin, n, ENTITY_WIDTH), collapsed: false }]),
+        placedIds.map((id) => [id, { ...positions[id], collapsed: view?.elements[id]?.collapsed ?? false }]),
       ),
     );
-    if (plan.entityIds[0]) setSelectedEntity(plan.entityIds[0]);
-    return true;
+    fitSoon();
   };
 
   const validate = async () => {
@@ -404,6 +465,17 @@ function Workspace({ modelId }: { modelId: string }) {
             </IconButton>
           </span>
         </Tooltip>
+        <Tooltip title={t("dataModels.autoArrangeHint")}>
+          <span>
+            <Button
+              disabled={readOnly || Object.keys(placed).length < 2}
+              startIcon={<MaterialSymbol icon="auto_awesome_mosaic" size={18} />}
+              onClick={autoArrange}
+            >
+              {t("dataModels.autoArrange")}
+            </Button>
+          </span>
+        </Tooltip>
         <Button disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={18} />} onClick={addEntity}>
           {t("dataModels.addEntity")}
         </Button>
@@ -413,6 +485,16 @@ function Workspace({ modelId }: { modelId: string }) {
         <Button onClick={validate} startIcon={<MaterialSymbol icon="rule" size={18} />}>
           {t("dataModels.validate")}
         </Button>
+        <Tooltip title={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}>
+          <IconButton
+            aria-label={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}
+            aria-pressed={panelOpen}
+            color={panelOpen ? "primary" : "default"}
+            onClick={togglePanel}
+          >
+            <MaterialSymbol icon="view_sidebar" size={20} />
+          </IconButton>
+        </Tooltip>
         {canPublish && (
           <Button variant="contained" onClick={publish} startIcon={<MaterialSymbol icon="publish" size={18} />}>
             {t("dataModels.publish")}
@@ -446,7 +528,7 @@ function Workspace({ modelId }: { modelId: string }) {
                       aria-label={placed[e.id] ? t("dataModels.removeFromView") : t("dataModels.showInView")}
                       onClick={(ev) => {
                         ev.stopPropagation();
-                        void patchView({ [e.id]: placed[e.id] ? null : { ...freeSpot(), collapsed: false } });
+                        void patchView({ [e.id]: placed[e.id] ? null : { ...freeSpot(e.id), collapsed: false } });
                       }}
                     >
                       <MaterialSymbol icon={placed[e.id] ? "visibility_off" : "visibility"} size={16} />
@@ -526,7 +608,11 @@ function Workspace({ modelId }: { modelId: string }) {
             <MiniMap pannable zoomable />
           </ReactFlow>
         </Box>
-        <Box sx={{ width: 420, flexShrink: 0, borderInlineStart: 1, borderColor: "divider", overflow: "auto" }}>
+        {panelOpen && <PanelResizer width={panelWidth} onResize={setPanelWidth} onCommit={writePanelWidth} />}
+        <Box
+          data-testid="dm-side-panel"
+          sx={{ width: panelWidth, flexShrink: 0, overflow: "auto", display: panelOpen ? "block" : "none" }}
+        >
           {selectedEntity && content.data.entities.some((e) => e.id === selectedEntity) ? (
             <EntityEditor
               content={content.data}

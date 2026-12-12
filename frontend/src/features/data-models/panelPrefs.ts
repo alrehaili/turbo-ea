@@ -1,0 +1,49 @@
+/**
+ * The designer's side panel: open or closed, and how wide, remembered per
+ * browser like the BPM editor's properties panel. A stored value that is
+ * missing, unreadable or out of range falls back to the default.
+ */
+const OPEN_KEY = "turboea.dataModels.panelOpen";
+const WIDTH_KEY = "turboea.dataModels.panelWidth";
+
+export const PANEL_MIN_WIDTH = 380;
+export const PANEL_MAX_WIDTH = 760;
+export const PANEL_DEFAULT_WIDTH = 460;
+
+export function clampPanelWidth(width: number): number {
+  if (!Number.isFinite(width)) return PANEL_DEFAULT_WIDTH;
+  return Math.round(Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, width)));
+}
+
+export function readPanelOpen(): boolean {
+  try {
+    return localStorage.getItem(OPEN_KEY) !== "closed";
+  } catch {
+    return true;
+  }
+}
+
+export function writePanelOpen(open: boolean): void {
+  try {
+    localStorage.setItem(OPEN_KEY, open ? "open" : "closed");
+  } catch {
+    // Private mode or a full store: the panel still toggles for this visit.
+  }
+}
+
+export function readPanelWidth(): number {
+  try {
+    const raw = localStorage.getItem(WIDTH_KEY);
+    return raw === null ? PANEL_DEFAULT_WIDTH : clampPanelWidth(Number(raw));
+  } catch {
+    return PANEL_DEFAULT_WIDTH;
+  }
+}
+
+export function writePanelWidth(width: number): void {
+  try {
+    localStorage.setItem(WIDTH_KEY, String(clampPanelWidth(width)));
+  } catch {
+    // As above.
+  }
+}

@@ -6,6 +6,9 @@ import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
@@ -48,11 +51,14 @@ function CommitField({
   label,
   disabled,
   onCommit,
+  showFullValue = false,
 }: {
   value: string;
   label: string;
   disabled: boolean;
   onCommit: (v: string) => void;
+  /** Show the whole value on hover, for a narrow column that may cut it. */
+  showFullValue?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
@@ -66,7 +72,7 @@ function CommitField({
       variant="standard"
       value={draft}
       disabled={disabled}
-      slotProps={{ htmlInput: { "aria-label": label, dir: "auto" } }}
+      slotProps={{ htmlInput: { "aria-label": label, dir: "auto", title: showFullValue ? value : undefined } }}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
@@ -86,6 +92,8 @@ function CommitField({
 export default function EntityEditor({ content, entityId, readOnly, onRun, onAddRelationship }: Props) {
   const { t } = useTranslation("diagrams");
   const [linking, setLinking] = useState(false);
+  /** The row whose ⋮ menu is open. */
+  const [rowMenu, setRowMenu] = useState<{ anchor: HTMLElement; attribute: DmAttribute; index: number } | null>(null);
   const entity = content.entities.find((e) => e.id === entityId);
   if (!entity) return null;
   const attrs: DmAttribute[] = content.attributes
@@ -124,6 +132,11 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
   const move = (a: DmAttribute, delta: number) =>
     onRun([{ op: "attribute.move", id: a.id, ordinal: a.ordinal + delta }]);
 
+  const rowAction = (act: () => void) => {
+    setRowMenu(null);
+    act();
+  };
+
   const traces = content.traces.filter((tr) => tr.entity_id === entityId);
   return (
     <Stack spacing={1.5} sx={{ p: 1.5 }}>
@@ -141,16 +154,17 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
       >
         <TableHead>
           <TableRow>
-            <TableCell align="center" sx={{ width: 48 }}>
+            <TableCell align="center" sx={{ width: 40 }}>
               {/* Same abbreviation as the canvas badge; the full name is the tooltip. */}
               <abbr title={t("dataModels.badge.PK")}>PK</abbr>
             </TableCell>
             <TableCell>{t("dataModels.attribute")}</TableCell>
-            <TableCell sx={{ width: 104 }}>{t("dataModels.type")}</TableCell>
-            <TableCell align="center" sx={{ width: 48 }}>
+            <TableCell sx={{ width: 96 }}>{t("dataModels.type")}</TableCell>
+            <TableCell align="center" sx={{ width: 44 }}>
               {t("dataModels.nullable")}
             </TableCell>
-            <TableCell sx={{ width: 92 }} />
+            {/* One menu button per row: the name column keeps the width. */}
+            <TableCell sx={{ width: 36 }} />
           </TableRow>
         </TableHead>
         <TableBody>
@@ -169,6 +183,7 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
                 <CommitField
                   value={a.name}
                   label={t("dataModels.attributeName")}
+                  showFullValue
                   disabled={readOnly}
                   onCommit={(name) => onRun([{ op: "attribute.update", id: a.id, name }])}
                 />
@@ -200,26 +215,57 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
                   slotProps={{ input: { "aria-label": t("dataModels.nullableOf", { name: a.name }) } }}
                 />
               </TableCell>
-              <TableCell sx={{ whiteSpace: "nowrap", "& .MuiIconButton-root": { p: 0.5 } }}>
-                <IconButton size="small" disabled={readOnly || i === 0} aria-label={t("dataModels.moveUp")} onClick={() => move(a, -1)}>
-                  <MaterialSymbol icon="arrow_upward" size={16} />
-                </IconButton>
+              <TableCell align="center">
                 <IconButton
                   size="small"
-                  disabled={readOnly || i === attrs.length - 1}
-                  aria-label={t("dataModels.moveDown")}
-                  onClick={() => move(a, 1)}
+                  sx={{ p: 0.5 }}
+                  disabled={readOnly}
+                  aria-label={t("dataModels.attributeActions", { name: a.name })}
+                  aria-haspopup="menu"
+                  onClick={(e) => setRowMenu({ anchor: e.currentTarget, attribute: a, index: i })}
                 >
-                  <MaterialSymbol icon="arrow_downward" size={16} />
-                </IconButton>
-                <IconButton size="small" disabled={readOnly} aria-label={t("dataModels.deleteAttribute")} onClick={() => onRun([{ op: "attribute.delete", id: a.id }])}>
-                  <MaterialSymbol icon="delete" size={16} />
+                  <MaterialSymbol icon="more_vert" size={16} />
                 </IconButton>
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
+      <Menu
+        open={rowMenu !== null}
+        anchorEl={rowMenu?.anchor}
+        onClose={() => setRowMenu(null)}
+        slotProps={{ list: { dense: true } }}
+      >
+        {rowMenu && [
+          <MenuItem key="up" disabled={rowMenu.index === 0} onClick={() => rowAction(() => move(rowMenu.attribute, -1))}>
+            <ListItemIcon>
+              <MaterialSymbol icon="arrow_upward" size={18} />
+            </ListItemIcon>
+            <ListItemText>{t("dataModels.moveUp")}</ListItemText>
+          </MenuItem>,
+          <MenuItem
+            key="down"
+            disabled={rowMenu.index === attrs.length - 1}
+            onClick={() => rowAction(() => move(rowMenu.attribute, 1))}
+          >
+            <ListItemIcon>
+              <MaterialSymbol icon="arrow_downward" size={18} />
+            </ListItemIcon>
+            <ListItemText>{t("dataModels.moveDown")}</ListItemText>
+          </MenuItem>,
+          <MenuItem
+            key="delete"
+            sx={{ color: "error.main" }}
+            onClick={() => rowAction(() => onRun([{ op: "attribute.delete", id: rowMenu.attribute.id }]))}
+          >
+            <ListItemIcon sx={{ color: "inherit" }}>
+              <MaterialSymbol icon="delete" size={18} />
+            </ListItemIcon>
+            <ListItemText>{t("dataModels.deleteAttribute")}</ListItemText>
+          </MenuItem>,
+        ]}
+      </Menu>
       <Stack direction="row" spacing={1}>
         <Button size="small" disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={16} />} onClick={addAttribute}>
           {t("dataModels.addAttribute")}

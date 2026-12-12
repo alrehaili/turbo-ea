@@ -18,6 +18,7 @@ import type { DmContent, DmModelDetail, DmView } from "@/types";
 
 const rf = vi.hoisted(() => ({
   updateNodeInternals: vi.fn(),
+  fitView: vi.fn(),
   props: null as null | {
     nodes: Node[];
     edges: Edge[];
@@ -68,7 +69,11 @@ vi.mock("@xyflow/react", async (importOriginal) => {
     ...actual,
     ReactFlow,
     ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-    useReactFlow: () => ({ screenToFlowPosition: (p: { x: number; y: number }) => p }),
+    useReactFlow: () => ({
+      screenToFlowPosition: (p: { x: number; y: number }) => p,
+      getNode: () => undefined,
+      fitView: rf.fitView,
+    }),
     useUpdateNodeInternals: () => rf.updateNodeInternals,
     Background: () => null,
     Controls: () => null,
@@ -141,6 +146,8 @@ beforeEach(() => {
   status = "draft";
   rf.props = null;
   rf.updateNodeInternals.mockReset();
+  rf.fitView.mockReset();
+  localStorage.clear();
   get.mockReset();
   post.mockReset();
   patch.mockReset();
@@ -217,8 +224,8 @@ describe("DataModelWorkspace", () => {
     // Placing it is a layout patch at the view's revision, never a command.
     expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, {
       expected_view_revision: 4,
-      // Centred on the canvas, nudged down past Order already sitting there.
-      elements: { "new-entity": { x: -130, y: 80, collapsed: false } },
+      // Centred on the canvas, below Order (2 rows: 90 px tall) plus a gap.
+      elements: { "new-entity": { x: -130, y: 138, collapsed: false } },
     });
     await waitFor(() => expect(undoButton()).toBeEnabled());
     expect(redoButton()).toBeDisabled();
@@ -469,7 +476,54 @@ describe("DataModelWorkspace", () => {
     vi.mocked(crypto.randomUUID).mockRestore();
   });
 
-  it("imports picked inventory cards in one command and lays them out in a grid", async () => {
+  it("an imported entity shows without a reload, though the content read before it was placed", async () => {
+    // Regression, seen live: the server returns only the entities placed on the
+    // view. The reload after the import's command was read before the import
+    // placed its boxes, so it came back without them, and nothing reloaded the
+    // content after the placing: the canvas stayed empty until a page refresh.
+    const viewSlice = (v: DmView): DmContent => ({
+      ...content,
+      entities: content.entities.filter((e) => e.id in v.elements),
+    });
+    let staleView: DmView | null = null;
+    post.mockImplementation(async (path: string) => {
+      if (path.endsWith("/inventory-proposal")) {
+        return [{ card: { id: "k-Product", type: "DataObject", name: "Product", description: null }, attributes: [] }];
+      }
+      const ops = (post.mock.calls.at(-1)![1] as { ops: { op: string; id?: string; name?: string }[] }).ops;
+      const created = ops.filter((o) => o.op === "entity.create").map((o) => ({ id: o.id!, name: o.name!, definition: null }));
+      content = { ...content, entities: [...content.entities, ...created] };
+      staleView = view; // the view as the server reads it before the boxes are saved
+      return commandResult([]);
+    });
+    get.mockImplementation(async (path: string) => {
+      if (path === `/data-models/${MODEL}`) return detail();
+      if (path.startsWith(`/data-models/${MODEL}/content?view_id=`)) {
+        const v = staleView ?? view;
+        staleView = null; // only the reload right after the command reads stale
+        return viewSlice(v);
+      }
+      throw new Error(`unexpected GET ${path}`);
+    });
+    // As in the live log, the save answers after the reload has gone out.
+    const savePlacement = patch.getMockImplementation()!;
+    patch.mockImplementation(async (...args: Parameters<typeof savePlacement>) => {
+      await new Promise((r) => setTimeout(r, 30));
+      return savePlacement(...args);
+    });
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /Import from inventory$/ }));
+    act(() => picker.onChange!(["k-Product"], [{ id: "k-Product", name: "Product", type: "DataObject" }]));
+    const dialog = await screen.findByRole("dialog", { name: "Import from inventory" });
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Import 1 entity" }));
+    await revisionChip(4);
+    await waitFor(() => expect(screen.getByLabelText(/^Entity Product,/)).toBeInTheDocument());
+    const rail = screen.getByRole("list", { name: "Entities" });
+    expect(within(rail).getByText("Product")).toBeInTheDocument();
+  });
+
+  it("imports picked inventory cards in one command and places them beside the boxes there", async () => {
     let n = 0;
     vi.spyOn(crypto, "randomUUID").mockImplementation(() => `id-${++n}` as `${string}-${string}-${string}-${string}-${string}`);
     post.mockImplementation(async (path: string) => {
@@ -501,18 +555,69 @@ describe("DataModelWorkspace", () => {
       ]),
     );
     const entities = (commandBodies()[0].ops as { op: string; id: string }[]).filter((o) => o.op === "entity.create");
+    // Right of the rightmost box (Customer at x 600, 260 wide), top-aligned, one gap apart.
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, {
         expected_view_revision: 4,
         elements: {
-          [entities[0].id]: { x: -130, y: 80, collapsed: false },
-          [entities[1].id]: { x: 210, y: 80, collapsed: false },
+          [entities[0].id]: { x: 956, y: 0, collapsed: false },
+          [entities[1].id]: { x: 1264, y: 0, collapsed: false },
         },
       }),
     );
+    await waitFor(() => expect(rf.fitView).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     // One undo takes the whole import back.
     await waitFor(() => expect(undoButton()).toBeEnabled());
+    vi.mocked(crypto.randomUUID).mockRestore();
+  });
+
+  it("Auto-arrange lays every placed box out with no overlap, as one view change", async () => {
+    // Pile both boxes on the same spot, the way an old import could leave them.
+    view = { ...view, elements: { cust: { x: 0, y: 0, collapsed: false }, ord: { x: 10, y: 10, collapsed: true } } };
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /Auto-arrange$/ }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    const { elements } = patch.mock.calls[0][1] as { elements: Record<string, { x: number; y: number; collapsed: boolean }> };
+    // Customer is Order's parent, so it goes left; Order keeps its collapsed state.
+    expect(elements.cust.x).toBeLessThan(elements.ord.x);
+    expect(elements.ord.collapsed).toBe(true);
+    expect(elements.cust.x + 260).toBeLessThanOrEqual(elements.ord.x);
+    expect(commandBodies()).toHaveLength(0);
+    await waitFor(() => expect(rf.fitView).toHaveBeenCalled());
+  });
+
+  it("Auto-arrange needs two boxes on the view and the edit permission", async () => {
+    view = { ...view, elements: { cust: { x: 0, y: 0, collapsed: false } } };
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.getByRole("button", { name: /Auto-arrange$/ })).toBeDisabled();
+  });
+
+  it("a new entity lands below a tall box in its way, not on top of it", async () => {
+    let n = 0;
+    vi.spyOn(crypto, "randomUUID").mockImplementation(() => `id-${++n}` as `${string}-${string}-${string}-${string}-${string}`);
+    // A tall box exactly where a new one would go (the view centre is 0,0 here).
+    content = {
+      ...content,
+      attributes: [
+        ...content.attributes,
+        ...Array.from({ length: 20 }, (_, i) => ({
+          id: `o-x${i}`, entity_id: "ord", name: `col_${i}`, logical_type: "text", nullable: true, ordinal: 10 + i, definition: null,
+        })),
+      ],
+    };
+    view = { ...view, elements: { ...view.elements, ord: { x: -130, y: 0, collapsed: false } } };
+    post.mockImplementation(async () => commandResult([]));
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /Add entity$/ }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    const { elements } = patch.mock.calls[0][1] as { elements: Record<string, { x: number; y: number }> };
+    const spot = Object.values(elements)[0];
+    // Order: 22 rows of 25 px under a 40 px header; the new box starts below it plus a gap.
+    expect(spot.y).toBeGreaterThanOrEqual(40 + 22 * 25 + 48);
     vi.mocked(crypto.randomUUID).mockRestore();
   });
 
@@ -532,6 +637,35 @@ describe("DataModelWorkspace", () => {
     expect(await screen.findByText("refused")).toBeInTheDocument();
     expect(patch).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "Import from inventory" })).toBeInTheDocument();
+  });
+
+  it("hides and shows the side panel, and remembers it", async () => {
+    const { unmount } = renderWorkspace();
+    await revisionChip(3);
+    const panel = screen.getByTestId("dm-side-panel");
+    expect(panel).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Hide the side panel" }));
+    expect(panel).not.toBeVisible();
+    expect(screen.queryByRole("separator", { name: "Resize the side panel" })).toBeNull();
+    unmount();
+    // Opened again later, the panel is still hidden.
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.getByTestId("dm-side-panel")).not.toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show the side panel" }));
+    expect(screen.getByTestId("dm-side-panel")).toBeVisible();
+  });
+
+  it("resizing the side panel changes its width and remembers it", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    const handle = screen.getByRole("separator", { name: "Resize the side panel" });
+    act(() => {
+      handle.focus();
+    });
+    await userEvent.keyboard("{End}");
+    expect(screen.getByTestId("dm-side-panel")).toHaveStyle({ width: "760px" });
+    expect(localStorage.getItem("turboea.dataModels.panelWidth")).toBe("760");
   });
 
   it("validate lists the findings, or says there are none", async () => {

@@ -5,6 +5,18 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.68.0] - 2026-12-12
+
+### Added
+- Data Model Designer: an Auto-arrange button lays out every entity on the view so none overlaps, parents to the left of their children and unrelated entities in a grid below.
+- Data Model Designer: the side panel can be hidden from the toolbar and resized by dragging its edge (or with the arrow keys); both choices are remembered in this browser.
+
+### Fixed
+- Data Model Designer: entities imported from the inventory or added now show on the canvas straight away; the content was read before they were placed, so they only appeared after refreshing the page.
+- Data Model Designer: entities imported from the inventory no longer land on top of each other; they are placed beside the entities already on the view, each by its real height.
+- Data Model Designer: attribute names in the side panel are no longer cut off; the name column takes the room the row buttons used (now in a ⋮ menu), and hovering a name shows it in full.
+- Data Model Designer: a newly added entity no longer lands on top of a tall entity where you are looking; it goes just below it.
+
 ## [2.67.2] - 2026-12-12
 
 ### Fixed
