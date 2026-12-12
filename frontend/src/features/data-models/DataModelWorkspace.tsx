@@ -8,7 +8,7 @@
  * inverse feeds undo.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { Link as RouterLink, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -309,7 +309,23 @@ function Workspace({ modelId }: { modelId: string }) {
   const relationships = (content.data?.relationships ?? []).filter(
     (r) => !focusEntity || r.parent_entity_id === focusEntity.id || r.child_entity_id === focusEntity.id,
   );
-  if (detail.error) return <Alert severity="error">{errorText(detail.error)}</Alert>;
+  if (detail.error) {
+    // A model id that no longer exists (deleted, or a reset database behind a
+    // bookmarked or restored link) gets a way back, not a bare error.
+    const gone = detail.error instanceof ApiError && detail.error.status === 404;
+    return (
+      <Alert
+        severity={gone ? "warning" : "error"}
+        action={
+          <Button component={RouterLink} to="/data-models" color="inherit" size="small">
+            {t("dataModels.backToList")}
+          </Button>
+        }
+      >
+        {gone ? t("dataModels.modelGone") : errorText(detail.error)}
+      </Alert>
+    );
+  }
   if (!detail.data || !content.data || !view) return <LinearProgress />;
   const placed = view.elements;
 

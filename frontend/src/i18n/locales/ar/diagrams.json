@@ -335,6 +335,8 @@
   "editor.toolbar.relationLabelsShown_many": "يتم إظهار تسميات {{count}} علاقة",
   "editor.toolbar.relationLabelsShown_other": "يتم إظهار تسميات {{count}} علاقات",
   "dataModels": {
+    "modelGone": "نموذج البيانات هذا لم يعد موجودًا. ربما حُذف، أو أن الرابط يعود إلى ما قبل إعادة تهيئة قاعدة البيانات.",
+    "backToList": "العودة إلى نماذج البيانات",
     "title": "نماذج البيانات",
     "pocBadge": "إثبات مفهوم",
     "create": "نموذج بيانات جديد",
