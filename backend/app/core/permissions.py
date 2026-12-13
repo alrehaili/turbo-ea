@@ -67,6 +67,13 @@ APP_PERMISSIONS: dict[str, dict] = {
             "data_models.import": "Import a data model from versioned JSON",
         },
     },
+    "catalog": {
+        "label": "Metadata Catalog",
+        "permissions": {
+            "catalog.view": "Browse approved catalog metadata and open read-only diagrams",
+            "catalog.manage": "Configure catalog connections, their credential and scope",
+        },
+    },
     "bpm": {
         "label": "BPM",
         "permissions": {
@@ -800,6 +807,8 @@ BPM_ADMIN_PERMISSIONS: dict[str, bool] = {
     "web_portals.manage": False,
     "servicenow.view": False,
     "servicenow.manage": False,
+    "catalog.view": False,
+    "catalog.manage": False,
     "turbolens.view": True,
     "turbolens.manage": False,
     "compliance.view": True,
@@ -924,6 +933,8 @@ MEMBER_PERMISSIONS: dict[str, bool] = {
     "web_portals.manage": False,
     "servicenow.view": False,
     "servicenow.manage": False,
+    "catalog.view": False,
+    "catalog.manage": False,
     "turbolens.view": True,
     "turbolens.manage": False,
     "compliance.view": True,
@@ -1048,6 +1059,8 @@ VIEWER_PERMISSIONS: dict[str, bool] = {
     "web_portals.manage": False,
     "servicenow.view": False,
     "servicenow.manage": False,
+    "catalog.view": False,
+    "catalog.manage": False,
     "turbolens.view": False,
     "turbolens.manage": False,
     "compliance.view": True,

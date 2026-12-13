@@ -59,6 +59,7 @@ PURE_ADMIN_MODULES = (
     "workspace.py",
     "migration.py",
     "servicenow.py",
+    "catalog_admin.py",
     "web_portals.py",
     "principles_catalogue.py",
     "dashboards.py",
@@ -111,6 +112,9 @@ NOT_AN_ADMIN_ACTION = {
         "probe: checks connectivity to the stored ServiceNow instance, changes nothing"
     ),
     "servicenow.py::preview_mapping": ("probe: previews what a mapping would pull, writes nothing"),
+    "catalog_admin.py::test_connection": (
+        "probe: reads the catalog's version and one scoped schema; stores only the health line"
+    ),
     "tags.py::assign_tags": (
         "content write on a card: recorded as a tag.added card event in its History"
     ),

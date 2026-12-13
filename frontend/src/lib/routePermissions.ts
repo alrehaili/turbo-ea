@@ -1,6 +1,6 @@
 import { matchRoutes } from "react-router";
 
-import { hasPermission } from "@/components/RequirePermission";
+import { hasPermission, type PermissionRequirement } from "@/components/RequirePermission";
 
 /**
  * The single source of truth for "which permission does this URL need?".
@@ -23,8 +23,8 @@ import { hasPermission } from "@/components/RequirePermission";
 export interface RoutePermission {
   /** react-router path pattern — must match the one in `App.tsx` exactly. */
   path: string;
-  /** Permission key, or a list any one of which grants access. */
-  permission: string | string[];
+  /** Permission key, a list any one of which grants access, or `{ allOf }` (every key). */
+  permission: PermissionRequirement;
 }
 
 export const ROUTE_PERMISSIONS: RoutePermission[] = [
@@ -184,6 +184,10 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
 
   // --- Data Model Designer (isolated POC) ---------------------------------
   { path: "/data-models", permission: "data_models.view" },
+  // The read-only catalog explorer needs both rights; the backend checks both
+  // too, plus the connection's scope. Matched before `/data-models/:id`
+  // because react-router ranks a static segment above a parameter.
+  { path: "/data-models/explore", permission: { allOf: ["catalog.view", "data_models.view"] } },
   { path: "/data-models/:id", permission: "data_models.view" },
 
   // --- Surveys ------------------------------------------------------------
@@ -248,7 +252,7 @@ export const INTENTIONALLY_UNGATED: string[] = [
  * `<Routes>` — `/admin/surveys/:id/results` wins over `/admin/surveys/:id`
  * without the table having to be hand-ordered.
  */
-export function permissionForPath(pathname: string): string | string[] | undefined {
+export function permissionForPath(pathname: string): PermissionRequirement | undefined {
   // The table entries are route objects themselves, so the match hands back
   // the entry it matched; null when nothing does.
   const matches = matchRoutes(ROUTE_PERMISSIONS, pathname);

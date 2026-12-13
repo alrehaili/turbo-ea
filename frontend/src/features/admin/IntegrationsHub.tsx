@@ -9,9 +9,12 @@ import { useAuthContext } from "@/hooks/AuthContext";
 import { ExtensionBoundary, useExtensionIntegrationPanels } from "@/lib/extensionRegistry";
 
 const ServiceNowAdmin = lazy(() => import("./ServiceNowAdmin"));
+const OpenMetadataAdmin = lazy(() => import("./OpenMetadataAdmin"));
 
 const STORAGE_KEY = "turboea.settings.integration";
 const SERVICENOW_KEY = "servicenow";
+/** Built-in: the read-only OpenMetadata catalog connection, behind `catalog.manage`. */
+const OPENMETADATA_KEY = "openmetadata";
 
 /** Stable, URL-safe key for an extension panel: `<extension>.<panel id>`. */
 function panelKey(extKey: string, id: string): string {
@@ -66,6 +69,11 @@ export default function IntegrationsHub() {
     [panels, user?.permissions],
   );
 
+  // Built-in tabs first (ServiceNow always; OpenMetadata with catalog.manage),
+  // then the extension panels.
+  const showOpenMetadata = hasPermission(user?.permissions, "catalog.manage");
+  const builtIns = showOpenMetadata ? [SERVICENOW_KEY, OPENMETADATA_KEY] : [SERVICENOW_KEY];
+
   const paramKey = params.get("integration");
   // localStorage is read once, in the lazy initializer, so it can never fight a
   // later sub-tab click.
@@ -84,14 +92,16 @@ export default function IntegrationsHub() {
   const requestedIndex = visiblePanels.findIndex(
     ({ extKey, contribution }) => panelKey(extKey, contribution.id) === selected,
   );
-  const activeTab = requestedIndex >= 0 ? requestedIndex + 1 : 0;
+  const builtInIndex = builtIns.indexOf(selected ?? "");
+  const activeTab =
+    requestedIndex >= 0 ? requestedIndex + builtIns.length : Math.max(builtInIndex, 0);
 
   // Remember the last integration across visits — but only once the selection
   // has actually resolved to a live panel (or is an explicit ServiceNow pick).
   // A key that resolves to nothing is left alone rather than flattened to
   // ServiceNow: an extension bundle that registers its panel after first paint
   // would otherwise have the user's stored choice overwritten in the gap.
-  const resolved = requestedIndex >= 0 || selected === SERVICENOW_KEY;
+  const resolved = requestedIndex >= 0 || builtInIndex >= 0;
   useEffect(() => {
     if (!resolved || !selected) return;
     try {
@@ -102,12 +112,13 @@ export default function IntegrationsHub() {
   }, [resolved, selected]);
 
   const handleChange = (_e: unknown, value: number) => {
-    const entry = value > 0 ? visiblePanels[value - 1] : undefined;
-    setSelected(entry ? panelKey(entry.extKey, entry.contribution.id) : SERVICENOW_KEY);
+    const entry = value >= builtIns.length ? visiblePanels[value - builtIns.length] : undefined;
+    const key = entry ? panelKey(entry.extKey, entry.contribution.id) : builtIns[value] ?? SERVICENOW_KEY;
+    setSelected(key);
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (entry) next.set("integration", panelKey(entry.extKey, entry.contribution.id));
+        if (key !== SERVICENOW_KEY) next.set("integration", key);
         else next.delete("integration");
         return next;
       },
@@ -125,10 +136,11 @@ export default function IntegrationsHub() {
         sx={{ mb: 3, borderBottom: 1, borderColor: "divider" }}
       >
         <Tab label={t("settings.tabs.servicenow")} value={0} />
+        {showOpenMetadata && <Tab label={t("settings.tabs.openmetadata")} value={1} />}
         {visiblePanels.map(({ extKey, contribution }, i) => (
           <Tab
             key={panelKey(extKey, contribution.id)}
-            value={i + 1}
+            value={i + builtIns.length}
             label={contribution.label}
             icon={
               contribution.icon ? (
@@ -146,9 +158,14 @@ export default function IntegrationsHub() {
           <ServiceNowAdmin />
         </Suspense>
       )}
-      {activeTab > 0 &&
+      {showOpenMetadata && activeTab === 1 && (
+        <Suspense fallback={null}>
+          <OpenMetadataAdmin />
+        </Suspense>
+      )}
+      {activeTab >= builtIns.length &&
         (() => {
-          const entry = visiblePanels[activeTab - 1];
+          const entry = visiblePanels[activeTab - builtIns.length];
           if (!entry) return null;
           const Panel = entry.contribution.component;
           return (

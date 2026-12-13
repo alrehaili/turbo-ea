@@ -1,0 +1,102 @@
+/**
+ * A foreign key on the read-only explorer canvas, in Crow's Foot notation.
+ *
+ * The child end: the source's child maximum (bar = one, foot = many) and a
+ * zero minimum (a foreign key never forces a parent row to have children).
+ * The parent end: maximum one; its minimum is what the child columns'
+ * nullability says — bar (mandatory), circle (optional) or a "?" when the
+ * source does not say. Parallel keys between the same tables take apart.
+ */
+import { memo } from "react";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "@mui/material/styles";
+import { BaseEdge, getSmoothStepPath, Position, type Edge, type EdgeProps } from "@xyflow/react";
+import type { CatalogGraphRelationship } from "@/types";
+import { markerPath } from "../CrowsFootEdge";
+import type { PhysicalEdgeData } from "./catalogGraphAdapter";
+
+function outward(pos: Position): [number, number] {
+  if (pos === Position.Left) return [-1, 0];
+  if (pos === Position.Right) return [1, 0];
+  if (pos === Position.Top) return [0, -1];
+  return [0, 1];
+}
+
+/** The sentence a screen reader hears and the inspector shows. */
+export function describeFk(
+  r: CatalogGraphRelationship,
+  childName: string,
+  parentName: string,
+  t: (k: string, o?: Record<string, unknown>) => string,
+): string {
+  const optionality = t(`dataModels.catalog.optionality.${r.parent_optionality}`);
+  const childMax = t(`dataModels.catalog.childMax.${r.child_max}`);
+  return t("dataModels.catalog.fkSentence", {
+    child: childName,
+    childColumns: r.child_columns.join(", "),
+    parent: parentName,
+    parentColumns: r.parent_columns.join(", "),
+    optionality,
+    childMax,
+  });
+}
+
+function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
+  const { t } = useTranslation("diagrams");
+  const theme = useTheme();
+  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected } = props;
+  if (!data) return null;
+  const r = data.relationship;
+  const [path] = getSmoothStepPath({
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+    sourcePosition,
+    targetPosition,
+    offset: 24 + r.parallel_index * 10,
+  });
+  const color = selected ? theme.palette.primary.main : theme.palette.text.secondary;
+  const width = selected ? 2.25 : 1.5;
+  const child = markerPath(sourceX, sourceY, sourcePosition, r.child_max === "many" ? "zero-many" : "zero-one");
+  const parentKnown = r.parent_optionality !== "unknown";
+  const parent = markerPath(
+    targetX,
+    targetY,
+    targetPosition,
+    r.parent_optionality === "mandatory" ? "one-one" : "zero-one", // unknown: max bar only, "?" instead of a circle
+  );
+  const [dx, dy] = outward(targetPosition);
+  const description = describeFk(r, data.childName, data.parentName, t);
+  return (
+    <g role="img" aria-label={description} data-relationship-id={r.id} data-parent-optionality={r.parent_optionality}>
+      <title>{description}</title>
+      <BaseEdge id={id} path={path} style={{ stroke: color, strokeWidth: width }} />
+      <g stroke={color} strokeWidth={width} fill="none">
+        <path d={child.d} />
+        {child.circle && <circle cx={child.circle[0]} cy={child.circle[1]} r={4} fill={theme.palette.background.paper} />}
+      </g>
+      <g stroke={color} strokeWidth={width} fill="none">
+        <path d={parent.d} />
+        {parentKnown && parent.circle && (
+          <circle cx={parent.circle[0]} cy={parent.circle[1]} r={4} fill={theme.palette.background.paper} />
+        )}
+      </g>
+      {!parentKnown && (
+        <text
+          x={targetX + dx * 22}
+          y={targetY + dy * 22 + 4}
+          textAnchor="middle"
+          fontSize={12}
+          fontWeight={700}
+          fill={theme.palette.warning.main}
+          data-testid="fk-unknown-optionality"
+        >
+          ?
+        </text>
+      )}
+    </g>
+  );
+}
+
+export default memo(PhysicalFkEdge);

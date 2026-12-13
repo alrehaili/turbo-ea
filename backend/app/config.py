@@ -356,6 +356,23 @@ class Settings:
         "LANGUAGE_CATALOGUE_URL", DEFAULT_LANGUAGE_CATALOGUE_URL
     ).strip()
 
+    # ------------------------------------------------------------------
+    # Metadata catalog (OpenMetadata) egress — operator-controlled.
+    #
+    # A catalog connection's base URL must equal one of these exact origins
+    # (scheme://host:port); an administrator's connection settings can never
+    # widen the list. Plain http needs the origin in CATALOG_DEV_HTTP_ORIGINS
+    # too, and a host that resolves to a loopback / private / link-local
+    # address needs it in CATALOG_PRIVATE_ORIGINS. Empty = no catalog egress.
+    # Read at call time (app.services.catalog.egress) so a removed origin
+    # stops a stored connection at once.
+    # ------------------------------------------------------------------
+    CATALOG_ALLOWED_ORIGINS: str = os.getenv("CATALOG_ALLOWED_ORIGINS", "")
+    CATALOG_DEV_HTTP_ORIGINS: str = os.getenv("CATALOG_DEV_HTTP_ORIGINS", "")
+    CATALOG_PRIVATE_ORIGINS: str = os.getenv("CATALOG_PRIVATE_ORIGINS", "")
+    CATALOG_GRAPH_DEFAULT_TABLES: int = int(os.getenv("CATALOG_GRAPH_DEFAULT_TABLES", "50"))
+    CATALOG_GRAPH_MAX_TABLES: int = int(os.getenv("CATALOG_GRAPH_MAX_TABLES", "150"))
+
     @property
     def database_url(self) -> str:
         # Percent-encode the credentials: managed-database consoles generate

@@ -72,7 +72,7 @@ import {
   type NavChildDef,
   type NavItemDef,
 } from "@/layouts/navItems";
-import { hasPermission, routePermissionsFor } from "@/components/RequirePermission";
+import { hasPermission, routePermissionsFor, type PermissionRequirement } from "@/components/RequirePermission";
 import { canAccessPath, permissionForPath } from "@/lib/routePermissions";
 import type { BadgeCounts, Card } from "@/types";
 
@@ -296,13 +296,13 @@ export default function AppLayout({ children, user, onLogout }: Props) {
     // `routePermissionsFor` widens `inventory.view` to "may read some card
     // type", matching what RouteGuard enforces for the Inventory route.
     const routePerms = routePermissionsFor(user);
-    const hasPerm = (perm?: string | string[]) => !perm || hasPermission(routePerms, perm);
+    const hasPerm = (perm?: PermissionRequirement) => !perm || hasPermission(routePerms, perm);
 
     // A nav entry that points at a route inherits that route's permission from
     // ROUTE_PERMISSIONS, so the menu and the router can never disagree. An
     // explicit `permission` still wins — that is how the pathless Reports group
     // and extension-contributed entries carry their own.
-    const hasNavPerm = (def: { path?: string; permission?: string | string[] }) => {
+    const hasNavPerm = (def: { path?: string; permission?: PermissionRequirement }) => {
       if (def.permission) return hasPerm(def.permission);
       if (def.path) return hasPerm(permissionForPath(def.path));
       return true;
