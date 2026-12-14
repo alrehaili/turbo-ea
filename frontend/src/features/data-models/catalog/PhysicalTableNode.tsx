@@ -5,6 +5,9 @@
  * on a composite key, a dashed boundary stub for a referenced table outside
  * the selection, and a count (never a name) of foreign keys into tables
  * outside the authorized scope. Identifiers and native types stay LTR.
+ *
+ * Key badges are text (PK, FK, UQ, UQ+) rather than icons so they read the
+ * same in an exported picture; the diagram legend explains each one.
  */
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,7 +20,10 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { LAYER_COLORS } from "@/theme";
 import type { CatalogGraphColumn } from "@/types";
+import { BADGE_COLOR, columnBadges, compositePartners, nullText, type ColumnBadge } from "./catalogColumns";
 import {
+  PHYSICAL_FOOTER,
+  PHYSICAL_HEADER,
   PHYSICAL_ROW,
   PHYSICAL_WIDTH,
   columnHandleId,
@@ -42,61 +48,136 @@ function Anchors({ id }: { id: (side: "l" | "r") => string }) {
   );
 }
 
-function nullText(c: CatalogGraphColumn, t: (k: string) => string): string {
-  if (c.nullable === null) return t("dataModels.catalog.nullUnknown");
-  return c.nullable ? t("dataModels.catalog.nullable") : t("dataModels.catalog.notNull");
+export function KeyBadge({ kind, title }: { kind: ColumnBadge; title?: string }) {
+  const { t } = useTranslation("diagrams");
+  const label =
+    title ??
+    (kind === "PK"
+      ? t("dataModels.badge.PK")
+      : kind === "FK"
+        ? t("dataModels.badge.FK")
+        : kind === "UQ"
+          ? t("dataModels.catalog.unique")
+          : t("dataModels.catalog.compositeUnique"));
+  const color = BADGE_COLOR[kind];
+  return (
+    <Box
+      component="span"
+      title={label}
+      aria-label={label}
+      sx={(theme) => ({
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minWidth: 24,
+        height: 16,
+        px: 0.4,
+        borderRadius: 0.5,
+        fontSize: 10,
+        fontWeight: 700,
+        lineHeight: 1,
+        letterSpacing: 0.2,
+        color: theme.palette[color].main,
+        bgcolor: kind === "UQ+" ? "transparent" : alpha(theme.palette[color].main, 0.14),
+        border: 1,
+        borderStyle: kind === "UQ+" ? "dashed" : "solid",
+        borderColor: alpha(theme.palette[color].main, 0.6),
+        flexShrink: 0,
+      })}
+    >
+      {kind}
+    </Box>
+  );
+}
+
+/** ● not null, ○ nullable, ? not reported. */
+export function NullMark({ c }: { c: CatalogGraphColumn }) {
+  const { t } = useTranslation("diagrams");
+  const text = nullText(c, t);
+  return (
+    <Box
+      component="span"
+      title={text}
+      aria-label={text}
+      sx={{
+        width: 14,
+        flexShrink: 0,
+        textAlign: "center",
+        fontSize: 12,
+        fontWeight: 700,
+        color: c.nullable === null ? "warning.main" : "text.secondary",
+      }}
+    >
+      {c.nullable === null ? "?" : c.nullable ? "○" : "●"}
+    </Box>
+  );
 }
 
 function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>) {
   const { t } = useTranslation("diagrams");
   const theme = useTheme();
   const dark = theme.palette.mode === "dark";
-  const { table, collapsed } = data;
+  const { table, collapsed, columns, hiddenColumns } = data;
   const boundary = table.role === "boundary";
   const unverified = new Set(
     table.keys.filter((k) => !k.order_verified && k.column_ids.length > 1).flatMap((k) => k.column_ids),
+  );
+  const emphasis = selected || data.related;
+  // Wide enough for the most markers any drawn column carries, so badges never cover a name.
+  const badgeWidth = Math.max(
+    30,
+    ...columns.map((c) => columnBadges(table, c).length * 28 + (unverified.has(c.id) ? 18 : 0)),
   );
   return (
     <Box
       className={selected ? "dm-entity dm-selected" : "dm-entity"}
       data-testid="catalog-table-node"
       data-role={table.role}
+      data-related={data.related ? "true" : undefined}
+      data-dimmed={data.dimmed ? "true" : undefined}
       aria-label={t("dataModels.catalog.tableAria", { name: table.name, count: table.column_count })}
       sx={{
         width: PHYSICAL_WIDTH,
         bgcolor: "background.paper",
         border: 1,
         borderStyle: boundary ? "dashed" : "solid",
-        borderColor: selected ? "primary.main" : alpha(COLOR, dark ? 0.6 : 0.45),
+        borderColor: selected ? "primary.main" : data.related ? alpha(theme.palette.primary.main, 0.6) : alpha(COLOR, dark ? 0.6 : 0.45),
         borderRadius: "8px",
-        boxShadow: selected ? `0 0 0 2px ${theme.palette.primary.main}, ${theme.shadows[4]}` : theme.shadows[1],
-        opacity: boundary ? 0.85 : 1,
-        fontSize: 12,
+        boxShadow: selected ? `0 0 0 2px ${theme.palette.primary.main}, 0 0 0 6px ${alpha(theme.palette.primary.main, 0.2)}, ${theme.shadows[6]}` : emphasis ? theme.shadows[3] : theme.shadows[1],
+        opacity: data.dimmed ? 0.45 : boundary ? 0.85 : 1,
+        transition: "opacity 120ms, box-shadow 120ms",
+        overflow: "hidden",
       }}
     >
       <Box
         sx={{
           position: "relative",
-          px: 1,
-          pt: "2px",
+          px: 1.25,
+          pt: 0.5,
           pb: 0.5,
-          minHeight: 49,
-          borderTop: `3px solid ${COLOR}`,
-          borderRadius: "7px 7px 0 0",
+          height: PHYSICAL_HEADER,
+          boxSizing: "border-box",
+          borderTop: `4px solid ${COLOR}`,
           bgcolor: alpha(COLOR, dark ? 0.24 : 0.1),
-          borderBottom: collapsed ? 0 : 1,
+          borderBottom: columns.length || hiddenColumns ? 1 : 0,
           borderBottomColor: alpha(COLOR, dark ? 0.5 : 0.3),
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <MaterialSymbol icon={boundary ? "table_chart" : "table"} size={16} />
-          <Typography variant="subtitle2" noWrap dir="ltr" sx={{ flex: 1, fontSize: 13, textAlign: "start" }}>
-            {table.name}
-          </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+          <MaterialSymbol icon={boundary ? "table_chart" : "table"} size={18} />
+          <Tooltip title={<span dir="ltr">{table.fqn}</span>} placement="top" enterDelay={400}>
+            <Typography
+              noWrap
+              dir="ltr"
+              sx={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 700, lineHeight: 1.3, textAlign: "start" }}
+            >
+              {table.name}
+            </Typography>
+          </Tooltip>
           {!table.constraints_reported && (
             <Tooltip title={t("dataModels.catalog.constraintsNotReported")}>
               <Box component="span" aria-label={t("dataModels.catalog.constraintsNotReported")} sx={{ display: "flex", color: "info.main" }}>
-                <MaterialSymbol icon="info" size={15} />
+                <MaterialSymbol icon="info" size={16} />
               </Box>
             </Tooltip>
           )}
@@ -105,9 +186,9 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
               <Box
                 component="span"
                 aria-label={t("dataModels.catalog.outOfScopeFks", { count: table.foreign_keys_out_of_scope })}
-                sx={{ display: "flex", alignItems: "center", color: "text.secondary", fontSize: 11 }}
+                sx={{ display: "flex", alignItems: "center", color: "text.secondary", fontSize: 12 }}
               >
-                <MaterialSymbol icon="lock" size={14} />
+                <MaterialSymbol icon="lock" size={15} />
                 {table.foreign_keys_out_of_scope}
               </Box>
             </Tooltip>
@@ -117,14 +198,19 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
               size="small"
               className="nodrag"
               aria-label={collapsed ? t("dataModels.expand") : t("dataModels.collapse")}
-              onClick={() => physicalNodeCallbacks.onToggleCollapse?.(table.id)}
+              onClick={(e) => {
+                e.stopPropagation();
+                physicalNodeCallbacks.onToggleCollapse?.(table.id);
+              }}
+              sx={{ p: 0.25 }}
             >
-              <MaterialSymbol icon={collapsed ? "unfold_more" : "unfold_less"} size={16} />
+              <MaterialSymbol icon={collapsed ? "unfold_more" : "unfold_less"} size={18} />
             </IconButton>
           </Tooltip>
         </Box>
-        <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ display: "flex", gap: 1 }}>
+        <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ display: "flex", gap: 1, fontSize: 12 }}>
           <span dir="ltr">{table.namespace}</span>
+          <span>·</span>
           {boundary ? (
             <span>
               {t("dataModels.catalog.boundaryColumns", {
@@ -133,51 +219,57 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
               })}
             </span>
           ) : (
-            table.catalog_version && <span dir="ltr">v{table.catalog_version}</span>
+            <>
+              <span>{t("dataModels.catalog.columnsCount", { count: table.column_count })}</span>
+              {table.catalog_version && <span dir="ltr">v{table.catalog_version}</span>}
+            </>
           )}
         </Typography>
         <Anchors id={tableHandleId} />
       </Box>
-      {!collapsed &&
-        table.columns.map((c) => {
-          const highlighted = data.highlightedColumnIds.includes(c.id);
-          const nulls = nullText(c, t);
-          return (
+      {columns.map((c) => {
+        const highlighted = data.highlightedColumnIds.includes(c.id);
+        const badges = columnBadges(table, c);
+        const partners = compositePartners(table, c);
+        const type = c.native_type ?? t("dataModels.catalog.typeMissing");
+        const tip = (
+          <Box dir="ltr" sx={{ textAlign: "start" }}>
+            <strong>{c.name}</strong>
+            <br />
+            {type}
+            {!c.type_mapped && ` — ${t("dataModels.catalog.typeUnmapped")}`}
+            <br />
+            {nullText(c, t)}
+            {partners.map((p) => (
+              <Box key={p}>{t("dataModels.catalog.compositeUniqueOf", { columns: p })}</Box>
+            ))}
+          </Box>
+        );
+        return (
+          <Tooltip key={c.id} title={tip} placement="right" enterDelay={500} disableInteractive>
             <Box
-              key={c.id}
               data-column-id={c.id}
-              aria-label={`${c.name}, ${c.native_type ?? t("dataModels.catalog.typeMissing")}, ${nulls}`}
+              aria-label={`${c.name}, ${type}, ${nullText(c, t)}`}
               sx={{
                 position: "relative",
                 display: "flex",
                 alignItems: "center",
                 gap: 0.75,
-                height: PHYSICAL_ROW - 1,
-                px: 1,
-                bgcolor: highlighted ? "action.selected" : undefined,
+                height: PHYSICAL_ROW,
+                boxSizing: "border-box",
+                px: 1.25,
+                bgcolor: highlighted ? alpha(theme.palette.primary.main, 0.16) : undefined,
                 "&:not(:last-of-type)": { borderBottom: 1, borderColor: "divider" },
               }}
             >
-              <Box sx={{ width: 44, display: "flex", alignItems: "center", gap: 0.25, flexShrink: 0 }}>
-                {c.primary_key && (
-                  <Box component="span" title={t("dataModels.badge.PK")} aria-label={t("dataModels.badge.PK")} sx={{ display: "flex", color: "warning.main" }}>
-                    <MaterialSymbol icon="key" size={15} />
-                  </Box>
-                )}
-                {c.foreign_key && (
-                  <Box component="span" title={t("dataModels.badge.FK")} aria-label={t("dataModels.badge.FK")} sx={{ display: "flex", color: "info.main" }}>
-                    <MaterialSymbol icon="link" size={15} />
-                  </Box>
-                )}
-                {c.unique && !c.primary_key && (
-                  <Box
-                    component="span"
-                    title={t("dataModels.catalog.unique")}
-                    sx={{ fontSize: 9, fontWeight: 700, px: 0.25, borderRadius: 0.5, border: 1, borderColor: "divider" }}
-                  >
-                    U
-                  </Box>
-                )}
+              <Box sx={{ width: badgeWidth, display: "flex", alignItems: "center", gap: 0.4, flexShrink: 0 }}>
+                {badges.map((b) => (
+                  <KeyBadge
+                    key={b}
+                    kind={b}
+                    title={b === "UQ+" ? t("dataModels.catalog.compositeUniqueOf", { columns: partners.join(" / ") }) : undefined}
+                  />
+                ))}
                 {unverified.has(c.id) && (
                   <Box
                     component="span"
@@ -189,7 +281,12 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
                   </Box>
                 )}
               </Box>
-              <Typography dir="ltr" noWrap sx={{ flex: 1, fontSize: 12, fontWeight: c.primary_key ? 600 : 400, textAlign: "start" }}>
+              <Typography
+                dir="ltr"
+                noWrap
+                // The name keeps its room; the type gives way first (its tooltip has it whole).
+                sx={{ flex: "1 0 auto", maxWidth: 190, minWidth: 0, fontSize: 13, fontWeight: c.primary_key ? 700 : 400, textAlign: "start" }}
+              >
                 {c.name}
               </Typography>
               <Typography
@@ -197,28 +294,34 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
                 dir="ltr"
                 noWrap
                 title={c.type_mapped ? undefined : t("dataModels.catalog.typeUnmapped")}
-                sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace", maxWidth: 130 }}
+                sx={{
+                  fontSize: 12,
+                  color: c.native_type ? "text.secondary" : "warning.main",
+                  fontFamily: "monospace",
+                  flex: "0 1 auto",
+                  minWidth: 0,
+                  marginInlineStart: "auto",
+                }}
               >
                 {c.native_type ?? "—"}
                 {!c.type_mapped && "*"}
               </Typography>
-              <Box
-                component="span"
-                title={nulls}
-                sx={{
-                  width: 14,
-                  textAlign: "center",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: c.nullable === null ? "warning.main" : "text.secondary",
-                }}
-              >
-                {c.nullable === null ? "?" : c.nullable ? "○" : "●"}
-              </Box>
+              <NullMark c={c} />
               <Anchors id={(side) => columnHandleId(c.id, side)} />
             </Box>
-          );
-        })}
+          </Tooltip>
+        );
+      })}
+      {hiddenColumns > 0 && (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          component="div"
+          sx={{ height: PHYSICAL_FOOTER, display: "flex", alignItems: "center", px: 1.25, fontStyle: "italic" }}
+        >
+          {t("dataModels.catalog.moreColumns", { count: hiddenColumns })}
+        </Typography>
+      )}
     </Box>
   );
 }

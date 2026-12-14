@@ -55,15 +55,24 @@ export function packGrid(sizes: Size[], origin: Point, columns = GRID_COLUMNS): 
   return out;
 }
 
+export interface AutoLayoutOptions {
+  /** Rank direction of the connected boxes: left to right (default) or top to bottom. */
+  rankdir?: "LR" | "TB";
+  /** Boxes per row in the grid of unconnected boxes (default 3). */
+  columns?: number;
+}
+
 /**
- * Arrange a whole view. Connected boxes are laid out left to right, parent
- * before child; boxes with no relationship are packed in a grid underneath.
- * The result starts at `origin` and is the same for the same input.
+ * Arrange a whole view. Connected boxes are laid out left to right (or top to
+ * bottom), parent before child; boxes with no relationship are packed in a
+ * grid underneath. The result starts at `origin` and is the same for the same
+ * input.
  */
 export function autoLayout(
   boxes: { id: string; size: Size }[],
   links: { parent: string; child: string }[],
   origin: Point = { x: 0, y: 0 },
+  { rankdir = "LR", columns = GRID_COLUMNS }: AutoLayoutOptions = {},
 ): Record<string, Point> {
   const ids = new Set(boxes.map((b) => b.id));
   const usable = links.filter((l) => l.parent !== l.child && ids.has(l.parent) && ids.has(l.child));
@@ -74,7 +83,7 @@ export function autoLayout(
   const connected = boxes.filter((b) => linked.has(b.id));
   if (connected.length) {
     const g = new dagre.graphlib.Graph();
-    g.setGraph({ rankdir: "LR", nodesep: GAP, ranksep: RANK_GAP, marginx: 0, marginy: 0 });
+    g.setGraph({ rankdir, nodesep: GAP, ranksep: RANK_GAP, marginx: 0, marginy: 0 });
     g.setDefaultEdgeLabel(() => ({}));
     for (const b of connected) g.setNode(b.id, { width: b.size.width, height: b.size.height });
     for (const l of usable) g.setEdge(l.parent, l.child);
@@ -96,6 +105,7 @@ export function autoLayout(
   packGrid(
     loose.map((b) => b.size),
     { x: origin.x, y: bottom },
+    columns,
   ).forEach((p, i) => (out[loose[i].id] = p));
   return out;
 }

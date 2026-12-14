@@ -1,61 +1,51 @@
 /**
  * Data Models → Explore catalog: a read-only physical ERD of tables an
- * administrator connected from OpenMetadata.
+ * administrator connected from OpenMetadata, in a three-panel workspace —
+ * the catalog tree on the left, the diagram in the middle, the inspector on
+ * the right. The workspace fills the window under the app bar; each side
+ * panel scrolls on its own, can be resized and folded away.
  *
- * The page only reads. It writes nothing to Turbo EA, keeps nothing in
- * browser storage, and draws exactly what the backend projection says:
- * unknown nullability stays unknown, a composite key's order stays
- * unverified, a referenced table outside the selection is a boundary stub
- * and one outside the authorized scope is a count, never a name. The one
- * write is "Save as physical draft" (`SaveDraftDialog`), which a person with
- * `data_models.edit` and `data_models.import` confirms after a preview.
+ * The page only reads. It writes nothing to Turbo EA and keeps only view
+ * preferences in browser storage (panel widths, display mode); it draws
+ * exactly what the backend projection says: unknown nullability stays
+ * unknown, a composite key's order stays unverified, a referenced table
+ * outside the selection is a boundary stub and one outside the authorized
+ * scope is a count, never a name. The one write is "Save as physical draft"
+ * (`SaveDraftDialog`), which a person with `data_models.edit` and
+ * `data_models.import` confirms after a preview.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useSearchParams } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Breadcrumbs from "@mui/material/Breadcrumbs";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
-import Divider from "@mui/material/Divider";
-import FormControlLabel from "@mui/material/FormControlLabel";
+import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
 import Link from "@mui/material/Link";
-import List from "@mui/material/List";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
-import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { ReactFlowProvider, type EdgeTypes, type NodeTypes } from "@xyflow/react";
+import { ReactFlowProvider } from "@xyflow/react";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { hasPermission } from "@/components/RequirePermission";
 import { ApiError } from "@/api/client";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import type {
-  CatalogConnectionSummary,
-  CatalogGraph,
-  CatalogLineageStatus,
-  CatalogTablePage,
-  CatalogTableRow,
-  DmReverseSource,
-} from "@/types";
-import ErdCanvas from "../ErdCanvas";
-import { layoutTables, toFlow } from "./catalogGraphAdapter";
-import PhysicalFkEdge, { describeFk } from "./PhysicalFkEdge";
-import PhysicalTableNode, { physicalNodeCallbacks } from "./PhysicalTableNode";
+import type { CatalogConnectionSummary, CatalogGraph, DmReverseSource } from "@/types";
+import type { Point } from "../erdLayout";
+import CatalogDiagram from "./CatalogDiagram";
+import CatalogInspector from "./CatalogInspector";
+import CatalogTreePanel from "./CatalogTreePanel";
+import { PANEL_LIMITS, readOpen, readWidth, writeOpen, writeWidth, type PanelSide } from "./catalogPrefs";
+import { referencedTables, selectionChanged, type SelectedTable } from "./catalogTree";
 import SaveDraftDialog from "./SaveDraftDialog";
-
-const NODE_TYPES: NodeTypes = { catalogTable: PhysicalTableNode };
-const EDGE_TYPES: EdgeTypes = { catalogFk: PhysicalFkEdge };
+import SideResizer from "./SideResizer";
 
 function apiErrorCode(err: Error | null): { status?: number; code?: string; message?: string } {
   if (err instanceof ApiError) {
@@ -65,265 +55,100 @@ function apiErrorCode(err: Error | null): { status?: number; code?: string; mess
   return { message: err?.message };
 }
 
-function Inspector({
-  graph,
-  tableId,
-  relationshipId,
-  connectionId,
-  schemaId,
-}: {
-  graph: CatalogGraph;
-  tableId: string | null;
-  relationshipId: string | null;
-  connectionId: string;
-  schemaId: string;
-}) {
-  const { t } = useTranslation("diagrams");
-  const table = graph.tables.find((x) => x.id === tableId) ?? null;
-  const rel = graph.relationships.find((r) => r.id === relationshipId) ?? null;
-  const lineagePath =
-    table && table.role !== "boundary"
-      ? `/catalog/connections/${connectionId}/tables/${table.source_id}/lineage?schema=${schemaId}`
-      : null;
-  const lineage = useApiQuery<CatalogLineageStatus>(lineagePath, { keepPreviousData: false });
-  const byId = new Map(graph.tables.map((x) => [x.id, x]));
+/** Fill the window under the app bar, cancelling the layout's padding like the model designer. */
+const FILL = {
+  display: "flex",
+  flexDirection: "column",
+  height: "calc(100vh - 64px)",
+  "@supports (height: 100dvh)": { height: "calc(100dvh - 64px)" },
+  m: { xs: -1.5, sm: -3 },
+  overflow: "hidden",
+} as const;
 
-  if (rel) {
-    const child = byId.get(rel.child_table_id);
-    const parent = byId.get(rel.parent_table_id);
-    return (
-      <Stack spacing={1} data-testid="catalog-inspector-fk">
-        <Typography variant="subtitle2">{t("dataModels.catalog.foreignKey")}</Typography>
-        <Typography variant="body2">{describeFk(rel, child?.name ?? "", parent?.name ?? "", t)}</Typography>
-        <Typography variant="caption" color="text.secondary">
-          {t(`dataModels.catalog.childMaxBasis.${rel.child_max_basis}`)}
-        </Typography>
-        {rel.parent_optionality === "unknown" && (
-          <Alert severity="warning" variant="outlined">
-            {t("dataModels.catalog.optionalityUnknownHelp")}
-          </Alert>
-        )}
-        {rel.relationship_type && (
-          <Typography variant="caption" color="text.secondary">
-            {t("dataModels.catalog.sourceRelationshipType")}: <span dir="ltr">{rel.relationship_type}</span>
-          </Typography>
-        )}
-      </Stack>
-    );
-  }
-  if (!table) {
-    return (
-      <Stack spacing={1}>
-        <Typography variant="subtitle2">{t("dataModels.catalog.findings")}</Typography>
-        {graph.findings.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            {t("dataModels.catalog.noFindings")}
-          </Typography>
-        ) : (
-          graph.findings.map((f) => (
-            <Alert key={f.code} severity={f.severity === "warning" ? "warning" : "info"} variant="outlined" data-finding={f.code}>
-              {t(`dataModels.catalog.finding.${f.code}`, { count: f.count, of: f.of })}
-            </Alert>
-          ))
-        )}
-        {graph.unsupported.length > 0 && (
-          <>
-            <Typography variant="subtitle2" sx={{ pt: 1 }}>
-              {t("dataModels.catalog.unsupported")}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {t("dataModels.catalog.unsupportedHelp")}
-            </Typography>
-            <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", gap: 0.5 }}>
-              {graph.unsupported.map((u) => (
-                <Chip key={u} size="small" variant="outlined" label={<span dir="ltr">{u}</span>} />
-              ))}
-            </Stack>
-          </>
-        )}
-      </Stack>
-    );
-  }
+function usePanel(side: PanelSide) {
+  const [open, setOpenState] = useState(() => readOpen(side));
+  const [width, setWidth] = useState(() => readWidth(side));
+  return {
+    open,
+    width,
+    setOpen: (v: boolean) => {
+      setOpenState(v);
+      writeOpen(side, v);
+    },
+    setWidth,
+    commitWidth: (w: number) => {
+      setWidth(w);
+      writeWidth(side, w);
+    },
+  };
+}
+
+/** A folded side panel: a narrow rail with the button that opens it again. */
+function Rail({ label, icon, onOpen, side }: { label: string; icon: string; onOpen: () => void; side: "start" | "end" }) {
   return (
-    <Stack spacing={1} data-testid="catalog-inspector-table">
-      <Typography variant="subtitle2" dir="ltr" sx={{ textAlign: "start" }}>
-        {table.name}
+    <Box
+      sx={{
+        width: 40,
+        flexShrink: 0,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        pt: 1,
+        gap: 1,
+        bgcolor: "background.paper",
+        borderInlineEnd: side === "start" ? 1 : 0,
+        borderInlineStart: side === "end" ? 1 : 0,
+        borderColor: "divider",
+      }}
+    >
+      <Tooltip title={label} placement={side === "start" ? "right" : "left"}>
+        <IconButton size="small" aria-label={label} onClick={onOpen} data-testid={`rail-${side}`}>
+          <MaterialSymbol icon={icon} size={20} />
+        </IconButton>
+      </Tooltip>
+    </Box>
+  );
+}
+
+function PanelHeader({ title, onClose, closeLabel, closeIcon }: { title: string; onClose: () => void; closeLabel: string; closeIcon: string }) {
+  return (
+    <Stack direction="row" alignItems="center" sx={{ px: 1.5, minHeight: 40, borderBottom: 1, borderColor: "divider", flexShrink: 0 }}>
+      <Typography variant="overline" sx={{ flex: 1, fontWeight: 700, letterSpacing: 1 }}>
+        {title}
       </Typography>
-      <Typography variant="caption" dir="ltr" color="text.secondary" sx={{ wordBreak: "break-all", textAlign: "start" }}>
-        {table.fqn}
-      </Typography>
-      <Typography variant="body2">
-        {t(`dataModels.catalog.role.${table.role}`)} · {t("dataModels.catalog.columnsCount", { count: table.column_count })}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {t("dataModels.catalog.catalogVersion", { version: table.catalog_version ?? "—" })}
-        {table.catalog_updated_at ? ` · ${new Date(table.catalog_updated_at).toLocaleString()}` : ""}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {t("dataModels.catalog.fetchedAt", { when: new Date(graph.fetched_at).toLocaleString() })}
-      </Typography>
-      {!table.constraints_reported && <Alert severity="info">{t("dataModels.catalog.constraintsNotReported")}</Alert>}
-      {table.foreign_keys_out_of_scope > 0 && (
-        <Alert severity="info" icon={<MaterialSymbol icon="lock" size={20} />}>
-          {t("dataModels.catalog.outOfScopeFks", { count: table.foreign_keys_out_of_scope })}
-        </Alert>
-      )}
-      {table.foreign_keys_parent_missing > 0 && (
-        <Alert severity="warning">{t("dataModels.catalog.parentMissing", { count: table.foreign_keys_parent_missing })}</Alert>
-      )}
-      {table.source_link && (
-        <Link href={table.source_link} target="_blank" rel="noopener noreferrer" variant="body2">
-          {t("dataModels.catalog.openInCatalog")}
-        </Link>
-      )}
-      <Divider />
-      <Typography variant="subtitle2">{t("dataModels.catalog.lineage")}</Typography>
-      {lineagePath === null && (
-        <Typography variant="body2" color="text.secondary">
-          {t("dataModels.catalog.lineageBoundary")}
-        </Typography>
-      )}
-      {lineage.loading && <LinearProgress />}
-      {lineage.error && <Alert severity="warning">{t("dataModels.catalog.lineageState.unavailable")}</Alert>}
-      {lineage.data && (
-        <Box data-testid="catalog-lineage" data-state={lineage.data.state}>
-          <Typography variant="body2">{t(`dataModels.catalog.lineageState.${lineage.data.state}`)}</Typography>
-          {lineage.data.state === "edges" && (
-            <>
-              {lineage.data.upstream.map((n) => (
-                <Typography key={`u-${n.fqn}`} variant="caption" display="block" dir="ltr" sx={{ textAlign: "start" }}>
-                  ↑ {n.name}
-                </Typography>
-              ))}
-              {lineage.data.downstream.map((n) => (
-                <Typography key={`d-${n.fqn}`} variant="caption" display="block" dir="ltr" sx={{ textAlign: "start" }}>
-                  ↓ {n.name}
-                </Typography>
-              ))}
-            </>
-          )}
-          {lineage.data.filtered_out > 0 && (
-            <Typography variant="caption" color="text.secondary" display="block">
-              {t("dataModels.catalog.lineageFiltered", { count: lineage.data.filtered_out })}
-            </Typography>
-          )}
-        </Box>
-      )}
+      <Tooltip title={closeLabel}>
+        <IconButton size="small" aria-label={closeLabel} onClick={onClose}>
+          <MaterialSymbol icon={closeIcon} size={18} />
+        </IconButton>
+      </Tooltip>
     </Stack>
   );
 }
 
-function ExplorerCanvas({
-  graph,
-  connectionId,
-  schemaId,
-  source,
-  canSave,
-}: {
-  graph: CatalogGraph;
-  connectionId: string;
-  schemaId: string;
-  /** What was opened; `null` while nothing is. */
-  source: DmReverseSource | null;
-  canSave: boolean;
-}) {
+function StatusChip({ status }: { status: string | null }) {
   const { t } = useTranslation("diagrams");
-  const [saving, setSaving] = useState(false);
-  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const [selTable, setSelTable] = useState<string | null>(null);
-  const [selRel, setSelRel] = useState<string | null>(null);
-  const [layoutKey, setLayoutKey] = useState(0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const positions = useMemo(() => layoutTables(graph, collapsed), [graph, layoutKey]);
-  const flow = useMemo(
-    () => toFlow(graph, positions, collapsed, { tableId: selTable, relationshipId: selRel }),
-    [graph, positions, collapsed, selTable, selRel],
-  );
-  const [nodes, setNodes] = useState(flow.nodes);
-  useEffect(() => setNodes(flow.nodes), [flow.nodes]);
-
-  useEffect(() => {
-    physicalNodeCallbacks.onToggleCollapse = (id) =>
-      setCollapsed((prev) => {
-        const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
-    return () => {
-      physicalNodeCallbacks.onToggleCollapse = undefined;
-    };
-  }, []);
-
+  const ok = status === "ok";
+  const failed = status === "failed";
   return (
-    <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
-      <Box sx={{ flex: 1, position: "relative", minWidth: 0 }} data-testid="catalog-canvas" dir="ltr">
-        <ErdCanvas
-          nodes={nodes}
-          edges={flow.edges}
-          nodeTypes={NODE_TYPES}
-          edgeTypes={EDGE_TYPES}
-          onNodesChange={(changes) =>
-            // Local, session-only arrangement: positions are never saved.
-            setNodes((prev) =>
-              prev.map((n) => {
-                const c = changes.find((x) => x.type === "position" && x.id === n.id);
-                return c && c.type === "position" && c.position ? { ...n, position: c.position } : n;
-              }),
-            )
-          }
-          nodesConnectable={false}
-          edgesFocusable
-          elementsSelectable
-          deleteKeyCode={null}
-          onNodeClick={(_e, n) => {
-            setSelTable(n.id);
-            setSelRel(null);
-          }}
-          onEdgeClick={(_e, e) => {
-            setSelRel(e.id);
-            setSelTable(null);
-          }}
-          onPaneClick={() => {
-            setSelTable(null);
-            setSelRel(null);
-          }}
-        />
-        <Stack direction="row" spacing={1} sx={{ position: "absolute", top: 8, insetInlineEnd: 8, zIndex: 5 }}>
-          <Button size="small" variant="outlined" sx={{ bgcolor: "background.paper" }} onClick={() => setLayoutKey((k) => k + 1)}>
-            {t("dataModels.catalog.rearrange")}
-          </Button>
-          <Tooltip title={canSave ? "" : t("dataModels.reverse.needsPermission")}>
-            <span>
-              <Button
-                size="small"
-                variant="contained"
-                disabled={!canSave || !source}
-                onClick={() => setSaving(true)}
-                data-testid="catalog-save-draft"
-              >
-                {t("dataModels.catalog.saveDraft")}
-              </Button>
-            </span>
-          </Tooltip>
-        </Stack>
-      </Box>
-      <Paper
-        variant="outlined"
-        square
-        sx={{ width: 320, flexShrink: 0, p: 2, overflow: "auto", borderTop: 0, borderBottom: 0, borderInlineEnd: 0 }}
-      >
-        <Inspector graph={graph} tableId={selTable} relationshipId={selRel} connectionId={connectionId} schemaId={schemaId} />
-      </Paper>
-      {source && (
-        <SaveDraftDialog
-          open={saving}
-          onClose={() => setSaving(false)}
-          source={source}
-          defaultName={t("dataModels.reverse.defaultName", { schema: graph.schema.fqn.split(".").pop() })}
-          layout={() => Object.fromEntries(nodes.map((n) => [n.id, { x: n.position.x, y: n.position.y }]))}
-        />
-      )}
+    <Chip
+      size="small"
+      variant="outlined"
+      data-testid="catalog-connection-status"
+      color={ok ? "success" : failed ? "warning" : "default"}
+      icon={
+        <Box component="span" sx={{ display: "flex", paddingInlineStart: "4px", fontSize: 10, color: ok ? "success.main" : failed ? "warning.main" : "text.disabled" }}>
+          ●
+        </Box>
+      }
+      label={t(ok ? "dataModels.catalog.status.ok" : failed ? "dataModels.catalog.status.failed" : "dataModels.catalog.status.unchecked")}
+    />
+  );
+}
+
+function EmptyDiagram({ children }: { children: ReactNode }) {
+  return (
+    <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", p: 4, minHeight: 0, overflow: "auto" }} data-testid="catalog-empty">
+      {children}
     </Box>
   );
 }
@@ -335,14 +160,17 @@ export default function CatalogExplorerPage() {
   const connections = useApiQuery<CatalogConnectionSummary[]>("/catalog/connections");
   const connectionId = params.get("connection") ?? "";
   const schemaId = params.get("schema") ?? "";
-  const [search, setSearch] = useState("");
-  const [q, pending] = useDebouncedValue(search, 300);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [rows, setRows] = useState<CatalogTableRow[]>([]);
-  const [chosen, setChosen] = useState<Map<string, CatalogTableRow>>(() => new Map());
+  // Picks per schema: changing schema keeps each schema's own selection.
+  const [selections, setSelections] = useState<Map<string, Map<string, SelectedTable>>>(() => new Map());
   const [parents, setParents] = useState(true);
   const [graphRequest, setGraphRequest] = useState<string | null>(null);
   const [graphSource, setGraphSource] = useState<DmReverseSource | null>(null);
+  const [selTable, setSelTable] = useState<string | null>(null);
+  const [selRel, setSelRel] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const positionsRef = useRef<() => Record<string, Point>>(() => ({}));
+  const left = usePanel("catalog");
+  const right = usePanel("inspector");
 
   const usable = (connections.data ?? []).filter((c) => c.enabled && c.configured);
   const connection = usable.find((c) => c.id === connectionId) ?? null;
@@ -367,53 +195,50 @@ export default function CatalogExplorerPage() {
     }
   }, [connections.data, connectionId, schemaId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A new connection, schema or search starts the list again.
+  // Another connection is another catalog: nothing carries over.
   useEffect(() => {
-    setCursor(null);
-    setRows([]);
-  }, [connectionId, schemaId, q]);
-  useEffect(() => {
-    setChosen(new Map());
+    setSelections(new Map());
     setGraphRequest(null);
     setGraphSource(null);
-  }, [connectionId, schemaId]);
-
-  const listPath =
-    connection && schema
-      ? `/catalog/connections/${connection.id}/tables?schema=${schema.id}&limit=50` +
-        (q ? `&q=${encodeURIComponent(q)}` : "") +
-        (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "")
-      : null;
-  const page = useApiQuery<CatalogTablePage>(listPath, { keepPreviousData: false });
-  useEffect(() => {
-    if (!page.data) return;
-    setRows((prev) => (cursor ? [...prev, ...page.data!.items.filter((i) => !prev.some((p) => p.id === i.id))] : page.data!.items));
-  }, [page.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [connectionId]);
 
   const graph = useApiQuery<CatalogGraph>(graphRequest, { keepPreviousData: true });
   const max = connection?.max_tables ?? 50;
+  const chosen = selections.get(schemaId) ?? new Map<string, SelectedTable>();
+  // The open diagram belongs to the schema it was opened in.
+  const graphData = graph.data && graph.data.schema.id === schemaId ? graph.data : null;
+  // What is open is what the server returned, not what was last asked for: a
+  // refused update (over the limit, out of scope) leaves the previous diagram.
+  const openedIds = useMemo(
+    () => (graphData ? graphData.tables.filter((x) => x.role === "selected").map((x) => x.source_id) : null),
+    [graphData],
+  );
+  const openedSource: DmReverseSource | null = useMemo(() => {
+    if (!graphData || !openedIds) return null;
+    const asked = graphSource;
+    if (asked && asked.closure === graphData.closure && !selectionChanged(asked.table_ids, openedIds)) return asked;
+    return { connection_id: graphData.connection.id, schema_id: graphData.schema.id, table_ids: openedIds, closure: graphData.closure };
+  }, [graphData, openedIds, graphSource]);
+  const stale =
+    selectionChanged(chosen.keys(), openedIds) || (graphData ? graphData.closure !== (parents ? "parents" : "none") : true);
+  const diagramIds = useMemo(() => new Set((graphData?.tables ?? []).map((x) => x.source_id)), [graphData]);
+  const referenced = useMemo(() => (graphData && schema ? referencedTables(graphData, schema.fqn) : []), [graphData, schema]);
 
-  const toggle = (row: CatalogTableRow) =>
-    setChosen((prev) => {
-      const next = new Map(prev);
-      if (next.has(row.id)) next.delete(row.id);
-      else if (next.size < max) next.set(row.id, row);
-      return next;
-    });
+  useEffect(() => {
+    setSelTable(null);
+    setSelRel(null);
+  }, [graph.data?.content_hash]);
 
   const open = () => {
     if (!connection || !schema || chosen.size === 0) return;
-    setGraphSource({
-      connection_id: connection.id,
-      schema_id: schema.id,
-      table_ids: [...chosen.keys()],
-      closure: parents ? "parents" : "none",
-    });
+    const ids = [...chosen.keys()];
+    setGraphSource({ connection_id: connection.id, schema_id: schema.id, table_ids: ids, closure: parents ? "parents" : "none" });
     setGraphRequest(
-      `/catalog/connections/${connection.id}/graph?schema=${schema.id}&tables=${[...chosen.keys()].join(",")}` +
+      `/catalog/connections/${connection.id}/graph?schema=${schema.id}&tables=${ids.join(",")}` +
         `&closure=${parents ? "parents" : "none"}`,
     );
   };
+  const openLabel = graphData ? (stale ? t("dataModels.catalog.updateDiagram") : t("dataModels.catalog.diagramUpToDate")) : t("dataModels.catalog.open");
 
   const canManage = hasPermission(user?.permissions, "catalog.manage");
   const canSaveDraft =
@@ -447,136 +272,207 @@ export default function CatalogExplorerPage() {
   }
 
   const graphErr = graph.error ? apiErrorCode(graph.error) : null;
-  const listErr = page.error ? apiErrorCode(page.error) : null;
+  const findings = graphData?.findings ?? [];
+  const warnings = findings.filter((f) => f.severity === "warning").length;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "calc(100vh - 64px)" }}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1, borderBottom: 1, borderColor: "divider", flexWrap: "wrap", gap: 1 }}>
-        <Button component={RouterLink} to="/data-models" size="small" startIcon={<MaterialSymbol icon="arrow_back" size={18} />}>
-          {t("dataModels.title")}
-        </Button>
-        <Typography variant="h6" sx={{ mr: 2 }}>
-          {t("dataModels.catalog.title")}
-        </Typography>
-        <Chip size="small" icon={<MaterialSymbol icon="visibility" size={16} />} label={t("dataModels.catalog.readOnly")} />
+    <Box sx={FILL} data-testid="catalog-workspace">
+      {/* Header: where we are, which catalog, that it is read-only. */}
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={1.5}
+        sx={{ px: 2, py: 1, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", flexWrap: "wrap", rowGap: 1, flexShrink: 0 }}
+      >
+        <Box sx={{ minWidth: 0 }}>
+          <Breadcrumbs sx={{ "& .MuiBreadcrumbs-li": { fontSize: 13 } }}>
+            <Typography variant="body2" color="text.secondary">
+              {t("dataModels.catalog.architecture")}
+            </Typography>
+            <Link component={RouterLink} to="/data-models" variant="body2" underline="hover" color="text.secondary">
+              {t("dataModels.title")}
+            </Link>
+            <Typography variant="body2" color="text.primary">
+              {t("dataModels.catalog.title")}
+            </Typography>
+          </Breadcrumbs>
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 0.25 }}>
+            <Typography variant="h6" sx={{ lineHeight: 1.3 }}>
+              {t("dataModels.catalog.title")}
+            </Typography>
+            <Chip size="small" icon={<MaterialSymbol icon="visibility" size={16} />} label={t("dataModels.catalog.readOnly")} />
+          </Stack>
+        </Box>
         <Box sx={{ flex: 1 }} />
-        <TextField
-          select
-          size="small"
-          label={t("dataModels.catalog.connection")}
-          value={connection?.id ?? ""}
-          onChange={(e) => setParams({ connection: e.target.value }, { replace: true })}
-          sx={{ minWidth: 200 }}
-        >
-          {usable.map((c) => (
-            <MenuItem key={c.id} value={c.id}>
-              {c.name}
-              {c.last_check_status === "failed" ? ` — ${t("dataModels.catalog.unhealthy")}` : ""}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          size="small"
-          label={t("dataModels.catalog.schema")}
-          value={schema?.id ?? ""}
-          onChange={(e) => setParams({ connection: connectionId, schema: e.target.value }, { replace: true })}
-          sx={{ minWidth: 220 }}
-        >
-          {(connection?.schemas ?? []).map((s) => (
-            <MenuItem key={s.id} value={s.id} dir="ltr">
-              {s.fqn}
-            </MenuItem>
-          ))}
-        </TextField>
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <MaterialSymbol icon="hub" size={18} />
+          {usable.length > 1 ? (
+            <TextField
+              select
+              size="small"
+              label={t("dataModels.catalog.connection")}
+              value={connection?.id ?? ""}
+              onChange={(e) => setParams({ connection: e.target.value }, { replace: true })}
+              sx={{ minWidth: 200 }}
+            >
+              {usable.map((c) => (
+                <MenuItem key={c.id} value={c.id}>
+                  {c.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          ) : (
+            <Typography variant="body2" sx={{ fontWeight: 600 }} dir="ltr">
+              {connection?.name}
+            </Typography>
+          )}
+          <Tooltip
+            title={
+              connection?.last_check_at
+                ? t("dataModels.catalog.status.checkedAt", { when: new Date(connection.last_check_at).toLocaleString() })
+                : ""
+            }
+          >
+            <span>
+              <StatusChip status={connection?.last_check_status ?? null} />
+            </span>
+          </Tooltip>
+        </Stack>
       </Stack>
+
+      {/* Summary bar: what the diagram holds, and the one write. */}
+      <Stack
+        direction="row"
+        alignItems="center"
+        spacing={1.5}
+        sx={{ px: 2, minHeight: 44, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", flexShrink: 0, flexWrap: "wrap", rowGap: 0.5 }}
+        data-testid="catalog-counts"
+      >
+        {graphData ? (
+          <>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              {t("dataModels.catalog.summaryCounts", {
+                tables: graphData.tables.length,
+                columns: graphData.counts.columns,
+                relationships: graphData.relationships.length,
+              })}
+            </Typography>
+            {graphData.counts.boundary > 0 && (
+              <Typography variant="body2" color="text.secondary">
+                {t("dataModels.catalog.boundaryCount", { count: graphData.counts.boundary })}
+              </Typography>
+            )}
+            {findings.length > 0 && (
+              <Chip
+                size="small"
+                variant="outlined"
+                color={warnings ? "warning" : "info"}
+                icon={<MaterialSymbol icon={warnings ? "warning" : "info"} size={16} />}
+                label={t("dataModels.catalog.findingsInDiagram", { count: findings.length })}
+                onClick={() => {
+                  setSelTable(null);
+                  setSelRel(null);
+                  right.setOpen(true);
+                }}
+                data-testid="catalog-findings-chip"
+              />
+            )}
+            <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
+              {t("dataModels.catalog.fetchedAt", { when: new Date(graphData.fetched_at).toLocaleString() })}
+            </Typography>
+          </>
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            {t("dataModels.catalog.noDiagramYet")}
+          </Typography>
+        )}
+        <Box sx={{ flex: 1 }} />
+        {graphData && (
+          <Tooltip title={t("dataModels.catalog.refreshHelp")}>
+            <Button size="small" onClick={graph.refetch} startIcon={<MaterialSymbol icon="refresh" size={16} />} disabled={graph.loading}>
+              {t("dataModels.catalog.refresh")}
+            </Button>
+          </Tooltip>
+        )}
+        <Tooltip title={canSaveDraft ? t("dataModels.catalog.saveDraftHelp") : t("dataModels.reverse.needsPermission")}>
+          <span>
+            <Button
+              size="small"
+              variant="contained"
+              disabled={!canSaveDraft || !openedSource}
+              onClick={() => setSaving(true)}
+              startIcon={<MaterialSymbol icon="save" size={16} />}
+              sx={{ whiteSpace: "nowrap" }}
+              data-testid="catalog-save-draft"
+            >
+              {t("dataModels.catalog.saveDraft")}
+            </Button>
+          </span>
+        </Tooltip>
+      </Stack>
+
       {connection?.last_check_status === "failed" && (
-        <Alert severity="warning" square>
+        <Alert severity="warning" square sx={{ py: 0, flexShrink: 0 }}>
           {t("dataModels.catalog.healthFailed")}
         </Alert>
       )}
       {connection && connection.schemas.length === 0 && (
-        <Alert severity="info" square>
+        <Alert severity="info" square sx={{ flexShrink: 0 }}>
           {t("dataModels.catalog.noSchemas")}
         </Alert>
       )}
+
       <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <Paper
-          variant="outlined"
-          square
-          sx={{ width: 300, flexShrink: 0, display: "flex", flexDirection: "column", borderTop: 0, borderBottom: 0, borderInlineStart: 0 }}
-        >
-          <Box sx={{ p: 1.5 }}>
-            <TextField
-              size="small"
-              fullWidth
-              label={t("dataModels.catalog.searchTables")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <FormControlLabel
-              control={<Switch size="small" checked={parents} onChange={(e) => setParents(e.target.checked)} />}
-              label={<Typography variant="body2">{t("dataModels.catalog.includeParents")}</Typography>}
-              sx={{ mt: 1 }}
-            />
-            <Typography variant="caption" color="text.secondary" display="block">
-              {t("dataModels.catalog.selectedOf", { count: chosen.size, max })}
-              {page.data ? ` · ${t("dataModels.catalog.tablesInSchema", { count: page.data.total })}` : ""}
-            </Typography>
-            <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-              <Button variant="contained" size="small" disabled={chosen.size === 0} onClick={open} data-testid="catalog-open">
-                {t("dataModels.catalog.open")}
-              </Button>
-              <Button size="small" disabled={chosen.size === 0} onClick={() => setChosen(new Map())}>
-                {t("dataModels.catalog.clear")}
-              </Button>
-              {graphRequest && (
-                <Button size="small" onClick={graph.refetch} startIcon={<MaterialSymbol icon="refresh" size={16} />}>
-                  {t("dataModels.catalog.refresh")}
-                </Button>
-              )}
-            </Stack>
-          </Box>
-          {(page.loading || pending) && <LinearProgress />}
-          {listErr && (
-            <Alert severity="error" sx={{ m: 1 }}>
-              {listErr.status === 403 ? t("dataModels.catalog.scopeDenied") : listErr.message ?? t("dataModels.catalog.loadFailed")}
-            </Alert>
-          )}
-          <List dense sx={{ overflow: "auto", flex: 1 }} data-testid="catalog-table-list">
-            {rows.map((r) => (
-              <ListItemButton key={r.id} onClick={() => toggle(r)} disabled={!chosen.has(r.id) && chosen.size >= max}>
-                <ListItemIcon sx={{ minWidth: 32 }}>
-                  <Checkbox edge="start" size="small" checked={chosen.has(r.id)} tabIndex={-1} disableRipple />
-                </ListItemIcon>
-                <ListItemText
-                  primary={<span dir="ltr">{r.name}</span>}
-                  secondary={t("dataModels.catalog.rowSummary", { columns: r.column_count, fks: r.foreign_key_count })}
+        {/* Left: the catalog. */}
+        {left.open && connection ? (
+          <>
+            <Paper square elevation={0} sx={{ width: left.width, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0 }}>
+              <PanelHeader
+                title={t("dataModels.catalog.catalogPanel")}
+                onClose={() => left.setOpen(false)}
+                closeLabel={t("dataModels.catalog.hideCatalog")}
+                closeIcon="left_panel_close"
+              />
+              <Box sx={{ flex: 1, minHeight: 0 }}>
+                <CatalogTreePanel
+                  connection={connection}
+                  activeSchemaId={schemaId}
+                  onActivateSchema={(id) => setParams({ connection: connectionId, schema: id }, { replace: true })}
+                  selections={selections}
+                  onSelectionChange={(sid, update) =>
+                    setSelections((prev) => {
+                      const m = new Map(prev);
+                      m.set(sid, update(prev.get(sid) ?? new Map()));
+                      return m;
+                    })
+                  }
+                  max={max}
+                  diagramIds={diagramIds}
+                  referenced={referenced}
+                  includeParents={parents}
+                  onIncludeParents={setParents}
+                  onOpen={open}
+                  openLabel={openLabel}
+                  stale={stale}
                 />
-                {!r.constraints_reported && (
-                  <Tooltip title={t("dataModels.catalog.constraintsNotReported")}>
-                    <Box component="span" sx={{ display: "flex", color: "info.main" }}>
-                      <MaterialSymbol icon="info" size={16} />
-                    </Box>
-                  </Tooltip>
-                )}
-              </ListItemButton>
-            ))}
-            {page.data && rows.length === 0 && (
-              <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
-                {t("dataModels.catalog.noTables")}
-              </Typography>
-            )}
-            {page.data?.next_cursor && (
-              <Box sx={{ p: 1, textAlign: "center" }}>
-                <Button size="small" onClick={() => setCursor(page.data!.next_cursor)}>
-                  {t("dataModels.catalog.loadMore")}
-                </Button>
               </Box>
-            )}
-          </List>
-        </Paper>
-        <Box sx={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+            </Paper>
+            <SideResizer
+              side="start"
+              width={left.width}
+              min={PANEL_LIMITS.catalog.min}
+              max={PANEL_LIMITS.catalog.max}
+              label={t("dataModels.catalog.resizeCatalog")}
+              onResize={left.setWidth}
+              onCommit={left.commitWidth}
+            />
+          </>
+        ) : (
+          <Rail side="start" icon="left_panel_open" label={t("dataModels.catalog.showCatalog")} onOpen={() => left.setOpen(true)} />
+        )}
+
+        {/* Middle: the diagram. */}
+        <Box sx={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
           {graph.loading && <LinearProgress />}
           {graphErr && (
             <Alert severity={graphErr.status === 403 ? "warning" : "error"} square data-testid="catalog-graph-error">
@@ -587,41 +483,122 @@ export default function CatalogExplorerPage() {
                   : graphErr.message ?? t("dataModels.catalog.loadFailed")}
             </Alert>
           )}
-          {graph.data && (
-            <Stack direction="row" spacing={2} sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: "divider" }} data-testid="catalog-counts">
-              <Typography variant="caption">
-                {t("dataModels.catalog.counts", {
-                  tables: graph.data.tables.length,
-                  relationships: graph.data.relationships.length,
-                  boundary: graph.data.counts.boundary,
-                })}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t("dataModels.catalog.fetchedAt", { when: new Date(graph.data.fetched_at).toLocaleString() })}
-              </Typography>
-            </Stack>
-          )}
-          {graph.data && connection && schema ? (
-            <ReactFlowProvider key={graph.data.content_hash}>
-              <ExplorerCanvas
-                graph={graph.data}
-                connectionId={connection.id}
-                schemaId={schema.id}
-                source={graphSource}
-                canSave={canSaveDraft}
+          {graphData && connection && schema ? (
+            <ReactFlowProvider key={graphData.content_hash}>
+              <CatalogDiagram
+                graph={graphData}
+                selTable={selTable}
+                selRel={selRel}
+                onSelectTable={(id) => {
+                  setSelTable(id);
+                  setSelRel(null);
+                }}
+                onSelectRelationship={(id) => {
+                  setSelRel(id);
+                  if (id) setSelTable(null);
+                }}
+                onOpen={open}
+                openLabel={openLabel}
+                canOpen={chosen.size > 0}
+                stale={stale}
+                positionsRef={positionsRef}
               />
             </ReactFlowProvider>
           ) : (
             !graph.loading && (
-              <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", p: 4 }}>
-                <Typography color="text.secondary" data-testid="catalog-empty">
-                  {t("dataModels.catalog.pickTables")}
-                </Typography>
-              </Box>
+              <EmptyDiagram>
+                <Stack spacing={1.5} alignItems="center" sx={{ maxWidth: 460, textAlign: "center" }}>
+                  <Box sx={{ color: "text.disabled" }}>
+                    <MaterialSymbol icon="schema" size={56} />
+                  </Box>
+                  <Typography variant="h6">{t("dataModels.catalog.emptyTitle")}</Typography>
+                  <Box component="ol" sx={{ textAlign: "start", m: 0, paddingInlineStart: "20px", color: "text.secondary", "& li": { py: 0.25 } }}>
+                    <li>{t("dataModels.catalog.emptyStep1")}</li>
+                    <li>{t("dataModels.catalog.emptyStep2")}</li>
+                    <li>{t("dataModels.catalog.emptyStep3")}</li>
+                  </Box>
+                  <Typography variant="caption" color="text.secondary">
+                    {t("dataModels.catalog.emptyReadOnly")}
+                  </Typography>
+                  <Button
+                    variant="contained"
+                    disabled={chosen.size === 0}
+                    onClick={open}
+                    startIcon={<MaterialSymbol icon="schema" size={18} />}
+                    sx={{ whiteSpace: "nowrap" }}
+                  >
+                    {chosen.size > 0 ? t("dataModels.catalog.openCount", { count: chosen.size }) : t("dataModels.catalog.open")}
+                  </Button>
+                  {!left.open && (
+                    <Button size="small" onClick={() => left.setOpen(true)}>
+                      {t("dataModels.catalog.showCatalog")}
+                    </Button>
+                  )}
+                </Stack>
+              </EmptyDiagram>
             )
           )}
         </Box>
+
+        {/* Right: the inspector. */}
+        {right.open ? (
+          <>
+            <SideResizer
+              side="end"
+              width={right.width}
+              min={PANEL_LIMITS.inspector.min}
+              max={PANEL_LIMITS.inspector.max}
+              label={t("dataModels.catalog.resizeInspector")}
+              onResize={right.setWidth}
+              onCommit={right.commitWidth}
+            />
+            <Paper square elevation={0} sx={{ width: right.width, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0 }}>
+              <PanelHeader
+                title={t("dataModels.catalog.inspector")}
+                onClose={() => right.setOpen(false)}
+                closeLabel={t("dataModels.catalog.hideInspector")}
+                closeIcon="right_panel_close"
+              />
+              <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }} data-testid="catalog-inspector-scroll">
+                {graphData && connection && schema ? (
+                  <CatalogInspector
+                    graph={graphData}
+                    tableId={selTable}
+                    relationshipId={selRel}
+                    connectionId={connection.id}
+                    schemaId={schema.id}
+                    selectedCount={chosen.size}
+                    onSelectTable={(id) => {
+                      setSelTable(id);
+                      setSelRel(null);
+                    }}
+                    onSelectRelationship={(id) => {
+                      setSelRel(id);
+                      setSelTable(null);
+                    }}
+                  />
+                ) : (
+                  <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+                    {t("dataModels.catalog.inspectorEmpty")}
+                  </Typography>
+                )}
+              </Box>
+            </Paper>
+          </>
+        ) : (
+          <Rail side="end" icon="right_panel_open" label={t("dataModels.catalog.showInspector")} onOpen={() => right.setOpen(true)} />
+        )}
       </Box>
+
+      {openedSource && graphData && (
+        <SaveDraftDialog
+          open={saving}
+          onClose={() => setSaving(false)}
+          source={openedSource}
+          defaultName={t("dataModels.reverse.defaultName", { schema: graphData.schema.fqn.split(".").pop() })}
+          layout={() => positionsRef.current()}
+        />
+      )}
     </Box>
   );
 }

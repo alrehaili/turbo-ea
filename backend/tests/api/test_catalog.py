@@ -133,6 +133,7 @@ class TestAdminConnections:
     async def test_origins_list_is_the_operator_list(self, client, env, fake):
         resp = await client.get(f"{ADMIN}/origins", headers=auth_headers(env["admin"]))
         assert resp.json()["origins"] == [ORIGIN]
+        assert resp.json()["locked"] is True
 
     async def test_max_tables_cannot_exceed_the_hard_cap(self, client, env, fake):
         resp = await _create(client, env["admin"], max_tables=settings.CATALOG_GRAPH_MAX_TABLES + 1)
@@ -202,6 +203,92 @@ class TestAdminConnections:
         assert (await client.get(f"{ADMIN}/origins", headers=h)).status_code == 403
 
 
+# ---------------------------------------------------------------- runtime address
+
+
+@pytest.fixture
+def open_mode(fake, monkeypatch):
+    """No operator list: the administrator types the address at runtime."""
+    monkeypatch.setattr(settings, "CATALOG_ALLOWED_ORIGINS", "")
+    return fake
+
+
+class TestRuntimeAddress:
+    async def test_origins_says_unlocked(self, client, env, open_mode):
+        resp = await client.get(f"{ADMIN}/origins", headers=auth_headers(env["admin"]))
+        assert resp.status_code == 200
+        assert resp.json()["locked"] is False and resp.json()["origins"] == []
+
+    async def test_any_address_is_saved_http_or_https(self, client, db, env, open_mode):
+        resp = await _create(client, env["admin"], base_url="https://om.anywhere.example/")
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["base_url"] == "https://om.anywhere.example:443"
+        assert resp.json()["origin_allowed"] is True
+        resp = await _create(client, env["admin"], base_url="http://host.docker.internal:8585")
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["base_url"] == "http://host.docker.internal:8585"
+
+    async def test_an_address_change_is_audited(self, client, db, env, open_mode):
+        resp = await _create(client, env["admin"], base_url="https://om.example")
+        cid = resp.json()["id"]
+        resp = await client.patch(
+            f"{ADMIN}/{cid}",
+            json={"base_url": "http://10.0.0.5:8585"},
+            headers=auth_headers(env["admin"]),
+        )
+        assert resp.status_code == 200 and resp.json()["base_url"] == "http://10.0.0.5:8585"
+        updated = (
+            await db.execute(
+                select(AuditLogEntry).where(
+                    AuditLogEntry.action == "admin.catalog.connection.updated"
+                )
+            )
+        ).scalar_one()
+        assert updated.details["changes"]["base_url"] == {
+            "old": "https://om.example:443",
+            "new": "http://10.0.0.5:8585",
+        }
+
+    @pytest.mark.parametrize(
+        "url",
+        ["https://om.example/api/v1", "https://u:p@om.example", "ftp://om.example", "om"],
+    )
+    async def test_only_a_bare_origin_is_taken(self, client, env, open_mode, url):
+        resp = await _create(client, env["admin"], base_url=url)
+        assert resp.status_code == 422
+        assert resp.json()["detail"]["code"] == "CATALOG_BAD_REQUEST"
+
+    async def test_a_local_server_is_reached(self, client, env, open_mode, monkeypatch):
+        async def local(host, port):
+            return ["192.168.65.254"]
+
+        monkeypatch.setattr(egress, "resolver", local)
+        resp = await _create(client, env["admin"], base_url="http://host.docker.internal:8585")
+        cid = resp.json()["id"]
+        probe = await client.post(f"{ADMIN}/{cid}/test", headers=auth_headers(env["admin"]))
+        assert probe.json()["api_version"] == "2.1.1"
+        assert open_mode.requests
+
+    async def test_metadata_addresses_stay_blocked(self, client, env, open_mode, monkeypatch):
+        async def metadata(host, port):
+            return ["169.254.169.254"]
+
+        monkeypatch.setattr(egress, "resolver", metadata)
+        resp = await _create(client, env["admin"], base_url="http://metadata.internal")
+        cid = resp.json()["id"]
+        probe = await client.post(f"{ADMIN}/{cid}/test", headers=auth_headers(env["admin"]))
+        assert probe.json()["ok"] is False
+        assert probe.json()["error"]["code"] == "CATALOG_EGRESS_DENIED"
+        assert open_mode.requests == []
+
+    @pytest.mark.parametrize("who", ["member", "viewer", "explorer"])
+    async def test_non_admins_cannot_set_an_address(self, client, env, open_mode, who):
+        resp = await _create(client, env[who], base_url="http://om.local:8585")
+        assert resp.status_code == 403
+        resp = await client.get(f"{ADMIN}/origins", headers=auth_headers(env[who]))
+        assert resp.status_code == 403
+
+
 # ---------------------------------------------------------------- explorer (read-only)
 
 
@@ -212,7 +299,15 @@ class TestExplorer:
         assert resp.status_code == 200
         (c,) = resp.json()
         assert "base_url" not in c and TOKEN not in resp.text and ORIGIN not in resp.text
-        assert c["schemas"] == [{"id": fx.SCHEMA["id"], "fqn": fx.SCHEMA["fqn"], "name": "app"}]
+        assert c["schemas"] == [
+            {
+                "id": fx.SCHEMA["id"],
+                "fqn": fx.SCHEMA["fqn"],
+                "name": "app",
+                "service": "demo_svc",
+                "database": "demo_db",
+            }
+        ]
 
     @pytest.mark.parametrize("who", ["member", "viewer"])
     async def test_without_catalog_view_403(self, client, env, fake, who):
@@ -297,7 +392,7 @@ class TestExplorer:
         cid = await _scoped(client, env, fake)
         h = auth_headers(env["explorer"])
         url = f"{USER}/{cid}/graph?schema={fx.SCHEMA['id']}&tables={fx.tid('reviews')}"
-        monkeypatch.setattr(settings, "CATALOG_ALLOWED_ORIGINS", "")
+        monkeypatch.setattr(settings, "CATALOG_ALLOWED_ORIGINS", "https://other.example")
         resp = await client.get(url, headers=h)
         assert resp.status_code == 403
         assert resp.json()["detail"]["code"] == "CATALOG_EGRESS_DENIED"
