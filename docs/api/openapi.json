@@ -28629,7 +28629,7 @@
     },
     "/api/v1/admin/catalog-connections/origins": {
       "get": {
-        "description": "The servers the operator allows, for the form's server dropdown.",
+        "description": "Whether the operator locked the servers, and which, for the connection form.\n\n``locked`` false: the form takes any address it is typed. ``locked`` true:\nthe form offers ``origins`` only.",
         "operationId": "list_origins_api_v1_admin_catalog_connections_origins_get",
         "responses": {
           "200": {
