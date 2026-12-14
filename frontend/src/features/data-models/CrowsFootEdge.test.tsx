@@ -64,6 +64,9 @@ describe("CrowsFootEdge", () => {
     known.remove();
     const { container } = setup({ parentEnd: "one-one", parentUnknown: true });
     expect(screen.getByTestId("dm-unknown-optionality")).toHaveTextContent("?");
+    expect(screen.getByTestId("dm-unknown-optionality").querySelector("title")).toHaveTextContent(
+      "Whether the parent is mandatory is unknown",
+    );
     expect(screen.getByRole("img")).toHaveAttribute("data-parent-unknown", "true");
     // Only the child's circle is drawn.
     expect(container.querySelectorAll("circle")).toHaveLength(1);

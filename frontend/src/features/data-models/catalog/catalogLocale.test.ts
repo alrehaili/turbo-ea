@@ -47,4 +47,29 @@ describe("catalog explorer Arabic plurals", () => {
     expect(text).toContain("50");
     expect(text).not.toMatch(/tables in schema/);
   });
+
+  // Save as physical draft: "2 columns", "3 columns" and "14 columns" are
+  // three different Arabic forms (dual, plural, singular accusative).
+  const reverseKeys = (["count", "open"] as const).flatMap((group) =>
+    Object.keys(enDiagrams.dataModels.reverse[group])
+      .filter((k) => k.endsWith("_other"))
+      .map((k) => `dataModels.reverse.${group}.${k.slice(0, -"_other".length)}`),
+  );
+
+  it("counts the physical draft in Arabic with its own dual, plural and many forms", async () => {
+    const { ar, en } = await translators();
+    expect(reverseKeys).toContain("dataModels.reverse.count.columns");
+    expect(reverseKeys.length).toBeGreaterThanOrEqual(11);
+    for (const key of reverseKeys) {
+      for (const count of [1, 2, 3, 11, 100]) {
+        expect(ar(key, { count }), `${key} (${count})`).not.toBe(en(key, { count }));
+      }
+      if (key.endsWith(".boundary")) continue;
+      const forms = new Set([2, 3, 11].map((count) => ar(key, { count }).replace(String(count), "#")));
+      expect(forms.size, key).toBe(3);
+    }
+    expect(ar("dataModels.reverse.count.columns", { count: 14 })).toBe("14 عمودًا");
+    expect(ar("dataModels.reverse.count.tables", { count: 2 })).toBe("جدولان");
+  });
 });
+

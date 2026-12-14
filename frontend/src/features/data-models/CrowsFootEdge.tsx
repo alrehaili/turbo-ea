@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "@mui/material/styles";
 import {
   BaseEdge,
@@ -54,6 +55,7 @@ export function markerPath(x: number, y: number, pos: Position, end: CrowsFootEn
 }
 
 function CrowsFootEdge(props: EdgeProps<Edge<RelationshipEdgeData>>) {
+  const { t } = useTranslation("diagrams");
   const theme = useTheme();
   const {
     id,
@@ -120,7 +122,7 @@ function CrowsFootEdge(props: EdgeProps<Edge<RelationshipEdgeData>>) {
           fill={theme.palette.warning.main}
           data-testid="dm-unknown-optionality"
         >
-          ?
+          <title>{t("dataModels.physical.optionalityUnknown")}</title>?
         </text>
       )}
       <EdgeLabelRenderer>
