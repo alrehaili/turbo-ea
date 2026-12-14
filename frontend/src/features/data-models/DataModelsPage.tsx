@@ -179,6 +179,18 @@ export default function DataModelsPage() {
                   color={m.status === "published" ? "success" : "default"}
                   label={t(`dataModels.status.${m.status}`)}
                 />
+                {m.architecture_state === "observed" && (
+                  <Tooltip title={t("dataModels.reverse.observedHelp")}>
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      color="info"
+                      icon={<MaterialSymbol icon="travel_explore" size={14} />}
+                      label={t("dataModels.reverse.observed")}
+                      data-testid="dm-observed"
+                    />
+                  </Tooltip>
+                )}
                 {m.access === "restricted" && (
                   <Chip
                     size="small"

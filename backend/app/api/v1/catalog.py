@@ -36,6 +36,11 @@ router = APIRouter(prefix="/catalog", tags=["catalog"])
 _UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 
+def valid_id(value: str) -> bool:
+    """A catalog id as the explorer sends it: a UUID, nothing else."""
+    return bool(_UUID.match(value))
+
+
 def http_error(exc: CatalogError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail=exc.detail())
 

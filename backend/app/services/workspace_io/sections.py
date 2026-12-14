@@ -50,6 +50,7 @@ from app.models.data_model import (
     DataModelFkMember,
     DataModelKey,
     DataModelKeyMember,
+    DataModelObservation,
     DataModelRelationship,
     DataModelRevision,
     DataModelShare,
@@ -738,6 +739,15 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         user_fk_columns=("published_by",),
         rewrite=remap.rewrite_data_model_revision_row,
         id_bearing_columns=("semantic",),
+        immutable=True,
+    ),
+    # The catalog read a reverse-engineered model was built from (NDMO C):
+    # catalog names, versions and ids only, so it travels verbatim with its
+    # model and is never rewritten.
+    EntitySection(
+        "DataModelObservations",
+        DataModelObservation,
+        user_fk_columns=("created_by",),
         immutable=True,
     ),
     # Requirement -> ADR / ARB links (fix plan Part 12). Last, so both the

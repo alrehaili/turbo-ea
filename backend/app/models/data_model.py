@@ -68,11 +68,20 @@ class DataModel(Base, TimestampMixin):
     access: Mapped[str] = mapped_column(
         String(20), nullable=False, default="open", server_default="open"
     )
+    # ``observed``: reverse-engineered from a catalog (``data_model_observations``),
+    # not yet declared current or target. ``none`` for every hand-made model.
+    architecture_state: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="none", server_default="none"
+    )
 
     __table_args__ = (
         CheckConstraint("kind IN ('conceptual','logical','physical')", name="ck_dm_kind"),
         CheckConstraint("status IN ('draft','published','archived')", name="ck_dm_status"),
         CheckConstraint("access IN ('open','restricted')", name="ck_dm_access"),
+        CheckConstraint(
+            "architecture_state IN ('none','observed','current','target','transition')",
+            name="ck_dm_architecture_state",
+        ),
     )
 
 
@@ -105,6 +114,9 @@ class DataModelEntity(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     definition: Mapped[str | None] = mapped_column(Text)
+    # Physical models: the schema the table lives in, and where it came from.
+    namespace: Mapped[str | None] = mapped_column(String(300))
+    source_ref: Mapped[dict | None] = mapped_column(JSONB)
 
     __table_args__ = (UniqueConstraint("id", name="uq_dm_entity_id"),)
 
@@ -122,6 +134,12 @@ class DataModelAttribute(Base):
     nullable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
     definition: Mapped[str | None] = mapped_column(Text)
+    native_type: Mapped[str | None] = mapped_column(String(200))
+    # False: the source did not report nullability; ``nullable`` is a placeholder.
+    nullable_known: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    physical: Mapped[dict | None] = mapped_column(JSONB)
 
     __table_args__ = (
         ForeignKeyConstraint(
@@ -144,6 +162,10 @@ class DataModelKey(Base):
     entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
+    order_verified: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    source_ref: Mapped[dict | None] = mapped_column(JSONB)
 
     __table_args__ = (
         ForeignKeyConstraint(
@@ -198,6 +220,11 @@ class DataModelRelationship(Base):
     identifying: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     referenced_key_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     fk_name: Mapped[str | None] = mapped_column(String(200))
+    # False: the source did not say whether the parent is mandatory.
+    parent_min_known: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    source_ref: Mapped[dict | None] = mapped_column(JSONB)
 
     __table_args__ = (
         ForeignKeyConstraint(
@@ -328,6 +355,41 @@ class DataModelCommand(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class DataModelObservation(Base):
+    """One catalog read a model was built from; immutable once written."""
+
+    __tablename__ = "data_model_observations"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("data_models.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    provider: Mapped[str] = mapped_column(String(40), nullable=False)
+    connection_label: Mapped[str] = mapped_column(String(200), nullable=False)
+    scope: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    source_versions: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    findings: Mapped[list] = mapped_column(JSONB, nullable=False)
+    unsupported: Mapped[list] = mapped_column(JSONB, nullable=False)
+    # The client's Idempotency-Key: a repeated apply returns this model.
+    request_key: Mapped[str | None] = mapped_column(String(100))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("created_by", "request_key", name="uq_dm_observation_request"),
+    )
+
+
 class PublishedRevisionImmutableError(RuntimeError):
     pass
 
@@ -340,3 +402,13 @@ def _refuse_revision_update(_mapper, _connection, _target):
 @event.listens_for(DataModelRevision, "before_delete")
 def _refuse_revision_delete(_mapper, _connection, _target):
     raise PublishedRevisionImmutableError("A published data-model revision is immutable")
+
+
+@event.listens_for(DataModelObservation, "before_update")
+def _refuse_observation_update(_mapper, _connection, _target):
+    raise PublishedRevisionImmutableError("A data-model observation is immutable")
+
+
+@event.listens_for(DataModelObservation, "before_delete")
+def _refuse_observation_delete(_mapper, _connection, _target):
+    raise PublishedRevisionImmutableError("A data-model observation is immutable")

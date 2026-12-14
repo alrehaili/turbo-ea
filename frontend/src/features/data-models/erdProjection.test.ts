@@ -94,6 +94,7 @@ describe("project", () => {
       identifying: true,
       description: "Each Order refers to exactly one Customer",
       columns: 1,
+      parentUnknown: false,
     });
   });
 
@@ -169,4 +170,20 @@ describe("project", () => {
     const { nodes } = project(c, view({ empty: { x: 0, y: 0, collapsed: false } }));
     expect(nodes.find((n) => n.id === "empty")!.data.rows).toEqual([]);
   });
+
+  it("marks a boundary table and a relationship whose parent optionality is unknown", () => {
+    const c = content();
+    const [first, second] = c.entities;
+    c.entities = c.entities.map((e) =>
+      e.id === second.id ? { ...e, source_ref: { role: "boundary", boundary: true } } : e,
+    );
+    c.relationships = c.relationships.map((r, i) => (i === 0 ? { ...r, parent_min_known: false } : r));
+    const placed = Object.fromEntries(c.entities.map((e, i) => [e.id, { x: i * 400, y: 0, collapsed: false }]));
+    const { nodes, edges } = project(c, view(placed));
+    expect(nodes.find((n) => n.id === second.id)!.data.boundary).toBe(true);
+    expect(nodes.find((n) => n.id === first.id)!.data.boundary).toBe(false);
+    expect(edges.find((e) => e.id === c.relationships[0].id)!.data!.parentUnknown).toBe(true);
+    expect(edges.filter((e) => e.data!.parentUnknown)).toHaveLength(1);
+  });
 });
+

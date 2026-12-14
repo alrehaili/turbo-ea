@@ -210,12 +210,21 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
                       {lt}
                     </MenuItem>
                   ))}
+                  {/* A reverse-engineered column keeps "unmapped" until someone picks a type. */}
+                  {a.logical_type === "unmapped" && (
+                    <MenuItem value="unmapped" disabled dir="ltr">
+                      {a.native_type ? `unmapped (${a.native_type})` : "unmapped"}
+                    </MenuItem>
+                  )}
                 </TextField>
               </TableCell>
               <TableCell align="center">
                 <Checkbox
                   size="small"
-                  checked={a.nullable}
+                  // Not reported by the source: neither ticked nor clear. A click decides it.
+                  checked={a.nullable_known !== false && a.nullable}
+                  indeterminate={a.nullable_known === false}
+                  title={a.nullable_known === false ? t("dataModels.physical.nullUnknown") : undefined}
                   disabled={readOnly}
                   onChange={(e) => onRun([{ op: "attribute.update", id: a.id, nullable: e.target.checked }])}
                   slotProps={{ input: { "aria-label": t("dataModels.nullableOf", { name: a.name }) } }}

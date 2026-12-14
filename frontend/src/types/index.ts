@@ -5686,10 +5686,18 @@ export type ReportLiveList = (key: LiveListKey, signature: string, trigger?: num
 // Data Model Designer (isolated POC) — mirrors backend/app/services/data_model
 // ---------------------------------------------------------------------------
 
+/**
+ * Physical (reverse-engineered) fields are present only when set: a missing
+ * one means its default (known, verified, no source).
+ */
 export interface DmEntity {
   id: string;
   name: string;
   definition: string | null;
+  /** Physical models: the schema the table lives in. */
+  namespace?: string | null;
+  /** Where a reverse-engineered table came from; `boundary` marks a referenced stub. */
+  source_ref?: { fqn?: string; role?: "selected" | "closure" | "boundary"; boundary?: boolean } | null;
 }
 
 export interface DmAttribute {
@@ -5700,6 +5708,10 @@ export interface DmAttribute {
   nullable: boolean;
   ordinal: number;
   definition: string | null;
+  native_type?: string | null;
+  /** `false`: the source did not say; `nullable` is then only a placeholder. */
+  nullable_known?: boolean;
+  physical?: Record<string, unknown> | null;
 }
 
 export interface DmKey {
@@ -5708,6 +5720,8 @@ export interface DmKey {
   kind: "primary" | "alternate";
   name: string;
   members: string[];
+  /** `false`: the catalog did not confirm the column order of this key. */
+  order_verified?: boolean;
 }
 
 export interface DmFkPair {
@@ -5728,6 +5742,9 @@ export interface DmRelationship {
   referenced_key_id: string | null;
   fk_name: string | null;
   fk: DmFkPair[];
+  /** `false`: the source did not say whether the parent is mandatory. */
+  parent_min_known?: boolean;
+  source_ref?: Record<string, unknown> | null;
 }
 
 export interface DmTrace {
@@ -5774,6 +5791,8 @@ export interface DmModelSummary {
   id: string;
   name: string;
   kind: "conceptual" | "logical" | "physical";
+  /** `observed`: reverse-engineered from a catalog. */
+  architecture_state?: "none" | "observed" | "current" | "target" | "transition";
   status: "draft" | "published" | "archived";
   description: string | null;
   revision: number;
@@ -5977,6 +5996,43 @@ export interface CatalogGraph {
   counts: { selected: number; closure: number; boundary: number; relationships: number; columns: number };
   upstream: { calls: number; seconds: number; malformed_tables: number };
   limits: { max_tables: number };
+}
+
+/** The explorer's selection, as preview and apply take it. */
+export interface DmReverseSource {
+  connection_id: string;
+  schema_id: string;
+  table_ids: string[];
+  closure: "none" | "parents";
+}
+
+/** `POST /data-models/reverse-engineering/preview`: what a physical draft would hold. */
+export interface DmReversePreview {
+  content_hash: string;
+  fetched_at: string | null;
+  counts: {
+    tables: number;
+    selected: number;
+    closure: number;
+    boundary: number;
+    columns: number;
+    primary_keys: number;
+    alternate_keys: number;
+    relationships: number;
+    relationships_without_key: number;
+    nullability_unknown: number;
+    optionality_unknown: number;
+    key_order_unverified: number;
+    types_unmapped: number;
+  };
+  source_findings: CatalogFinding[];
+  unsupported: string[];
+  blocking: DmFinding[];
+  advisories: DmFinding[];
+}
+
+export interface DmReverseApplied extends DmModelSummary {
+  replayed: boolean;
 }
 
 export interface CatalogLineageStatus {

@@ -78,6 +78,8 @@ async def load_state(
         r_.identifying,
         r_.referenced_key_id,
         r_.fk_name,
+        r_.parent_min_known,
+        r_.source_ref,
     )
     rel_q = select(*rel_cols).where(r_.model_id == mid)
     if scope is not None:
@@ -104,12 +106,25 @@ async def load_state(
         ]
 
     for erow in await db.execute(
-        select(e_.id, e_.name, e_.definition).where(e_.model_id == mid, *_in(e_.id, entity_scope))
+        select(e_.id, e_.name, e_.definition, e_.namespace, e_.source_ref).where(
+            e_.model_id == mid, *_in(e_.id, entity_scope)
+        )
     ):
-        s.entities[str(erow.id)] = Entity(str(erow.id), erow.name, erow.definition)
+        s.entities[str(erow.id)] = Entity(
+            str(erow.id), erow.name, erow.definition, erow.namespace, erow.source_ref
+        )
 
     attr_q = select(
-        a_.id, a_.entity_id, a_.name, a_.logical_type, a_.nullable, a_.ordinal, a_.definition
+        a_.id,
+        a_.entity_id,
+        a_.name,
+        a_.logical_type,
+        a_.nullable,
+        a_.ordinal,
+        a_.definition,
+        a_.native_type,
+        a_.nullable_known,
+        a_.physical,
     ).where(a_.model_id == mid)
     if scope is not None:
         attr_q = attr_q.where(a_.entity_id.in_(scope) | a_.id.in_(attr_extra))
@@ -122,11 +137,14 @@ async def load_state(
             arow.nullable,
             arow.ordinal,
             arow.definition,
+            arow.native_type,
+            arow.nullable_known,
+            arow.physical,
         )
 
     key_rows = (
         await db.execute(
-            select(k_.id, k_.entity_id, k_.kind, k_.name).where(
+            select(k_.id, k_.entity_id, k_.kind, k_.name, k_.order_verified, k_.source_ref).where(
                 k_.model_id == mid, *_in(k_.entity_id, entity_scope)
             )
         )
@@ -140,7 +158,13 @@ async def load_state(
     for krow in key_rows:
         kid = str(krow.id)
         s.keys[kid] = Key(
-            kid, str(krow.entity_id), krow.kind, krow.name, tuple(members.get(kid, []))
+            kid,
+            str(krow.entity_id),
+            krow.kind,
+            krow.name,
+            tuple(members.get(kid, [])),
+            krow.order_verified,
+            krow.source_ref,
         )
 
     for r in rel_rows:
@@ -158,6 +182,8 @@ async def load_state(
             _s(r.referenced_key_id),
             r.fk_name,
             tuple(fks.get(rid, [])),
+            r.parent_min_known,
+            r.source_ref,
         )
 
     for trow in await db.execute(
@@ -175,7 +201,14 @@ async def load_state(
 
 
 def _entity_row(mid, e: Entity) -> dict:
-    return {"model_id": mid, "id": _u(e.id), "name": e.name, "definition": e.definition}
+    return {
+        "model_id": mid,
+        "id": _u(e.id),
+        "name": e.name,
+        "definition": e.definition,
+        "namespace": e.namespace,
+        "source_ref": e.source_ref,
+    }
 
 
 def _attr_row(mid, a: Attribute) -> dict:
@@ -188,6 +221,9 @@ def _attr_row(mid, a: Attribute) -> dict:
         "nullable": a.nullable,
         "ordinal": a.ordinal,
         "definition": a.definition,
+        "native_type": a.native_type,
+        "nullable_known": a.nullable_known,
+        "physical": a.physical,
     }
 
 
@@ -198,6 +234,8 @@ def _key_row(mid, k: Key) -> dict:
         "entity_id": _u(k.entity_id),
         "kind": k.kind,
         "name": k.name,
+        "order_verified": k.order_verified,
+        "source_ref": k.source_ref,
     }
 
 
@@ -215,6 +253,8 @@ def _rel_row(mid, r: Relationship) -> dict:
         "identifying": r.identifying,
         "referenced_key_id": _u(r.referenced_key_id),
         "fk_name": r.fk_name,
+        "parent_min_known": r.parent_min_known,
+        "source_ref": r.source_ref,
     }
 
 

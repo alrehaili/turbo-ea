@@ -476,7 +476,6 @@
       "catalogVersion": "Catalog version {{version}}",
       "rearrange": "Rearrange",
       "saveDraft": "Save as physical draft",
-      "saveDraftLater": "Coming in a later release",
       "tableAria_one": "Table {{name}}, {{count}} column",
       "tableAria_other": "Table {{name}}, {{count}} columns",
       "boundaryColumns": "referenced only · {{shown}} of {{total}} columns",
@@ -546,6 +545,61 @@
       },
       "lineageFiltered_one": "{{count}} lineage node outside your schemas is not shown",
       "lineageFiltered_other": "{{count}} lineage nodes outside your schemas are not shown"
+    },
+    "reverse": {
+      "title": "Save as physical draft",
+      "intro": "A new physical data model is created from what the catalog reports for these tables. The catalog is read again when you save, and nothing in the catalog changes.",
+      "defaultName": "{{schema}} (observed)",
+      "willCreate": "The draft will hold",
+      "count": {
+        "tables_one": "{{count}} table",
+        "tables_other": "{{count}} tables",
+        "boundary_one": "{{count}} of them only referenced (shown with its key columns)",
+        "boundary_other": "{{count}} of them only referenced (shown with their key columns)",
+        "columns_one": "{{count}} column",
+        "columns_other": "{{count}} columns",
+        "primary_keys_one": "{{count}} primary key",
+        "primary_keys_other": "{{count}} primary keys",
+        "alternate_keys_one": "{{count}} unique key",
+        "alternate_keys_other": "{{count}} unique keys",
+        "relationships_one": "{{count}} foreign key",
+        "relationships_other": "{{count}} foreign keys"
+      },
+      "stillOpen": "What the catalog did not say (kept as unknown, never guessed)",
+      "open": {
+        "nullability_unknown_one": "{{count}} column: nullability not reported",
+        "nullability_unknown_other": "{{count}} columns: nullability not reported",
+        "optionality_unknown_one": "{{count}} foreign key: whether the parent is mandatory is unknown",
+        "optionality_unknown_other": "{{count}} foreign keys: whether the parent is mandatory is unknown",
+        "key_order_unverified_one": "{{count}} key: column order not verified",
+        "key_order_unverified_other": "{{count}} keys: column order not verified",
+        "types_unmapped_one": "{{count}} column: native type with no logical type",
+        "types_unmapped_other": "{{count}} columns: native type with no logical type",
+        "relationships_without_key_one": "{{count}} foreign key: the parent's key was not reported, so its columns are not mapped",
+        "relationships_without_key_other": "{{count}} foreign keys: the parent's key was not reported, so their columns are not mapped"
+      },
+      "blocked": "This selection cannot be saved as a model:",
+      "unsupported": "The catalog does not report defaults, check constraints, constraint names or referential actions, so the draft has none of them.",
+      "name": "Model name",
+      "description": "Description",
+      "confirm": "I understand the draft shows unknown values as unknown until someone checks them.",
+      "save": "Create draft",
+      "retry": "Try again",
+      "stale": "The catalog changed since this preview. Nothing was saved: review the updated preview and save again.",
+      "previewFailed": "The preview could not be loaded.",
+      "saveFailed": "The draft could not be saved.",
+      "noPermission": "You may not create a data model from the catalog.",
+      "needsPermission": "Needs permission to edit and import data models",
+      "observed": "Observed",
+      "observedHelp": "Reverse-engineered from a catalog: it shows what the database reported, not an approved design."
+    },
+    "physical": {
+      "nullUnknown": "Nullability not reported by the source",
+      "nullable": "Nullable",
+      "notNull": "Not null",
+      "unmapped": "Native type with no logical type",
+      "boundary": "Referenced table: only its key columns are shown",
+      "optionalityUnknown": "Whether the parent is mandatory is unknown"
     }
   }
 }

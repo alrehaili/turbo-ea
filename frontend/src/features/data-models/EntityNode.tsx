@@ -8,6 +8,7 @@ import { alpha, useTheme } from "@mui/material/styles";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { LAYER_COLORS } from "@/theme";
+import type { DmAttribute } from "@/types";
 import {
   ENTITY_WIDTH,
   rowHandleId,
@@ -68,6 +69,51 @@ interface Callbacks {
   onToggleCollapse?: (entityId: string) => void;
 }
 
+/**
+ * A physical column, as the catalog explorer draws it: the native type (with
+ * `*` when it has no logical type) and a nullability mark — ● not null,
+ * ○ nullable, ? not reported by the source.
+ */
+function PhysicalType({ attribute }: { attribute: DmAttribute }) {
+  const { t } = useTranslation("diagrams");
+  const unknown = attribute.nullable_known === false;
+  const unmapped = attribute.logical_type === "unmapped";
+  const nulls = unknown
+    ? t("dataModels.physical.nullUnknown")
+    : attribute.nullable
+      ? t("dataModels.physical.nullable")
+      : t("dataModels.physical.notNull");
+  return (
+    <>
+      <Typography
+        component="span"
+        dir="ltr"
+        noWrap
+        title={unmapped ? t("dataModels.physical.unmapped") : undefined}
+        sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace", maxWidth: 110 }}
+      >
+        {attribute.native_type}
+        {unmapped && "*"}
+      </Typography>
+      <Box
+        component="span"
+        title={nulls}
+        aria-label={nulls}
+        data-nullability={unknown ? "unknown" : attribute.nullable ? "nullable" : "not-null"}
+        sx={{
+          width: 12,
+          textAlign: "center",
+          fontSize: 11,
+          fontWeight: 700,
+          color: unknown ? "warning.main" : "text.secondary",
+        }}
+      >
+        {unknown ? "?" : attribute.nullable ? "○" : "●"}
+      </Box>
+    </>
+  );
+}
+
 /** Callbacks are injected once by the workspace; nodes stay pure data. */
 export const entityNodeCallbacks: Callbacks = {};
 
@@ -86,7 +132,7 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
         bgcolor: "background.paper",
         border: 1,
         borderColor: selected ? "primary.main" : alpha(ENTITY_COLOR, dark ? 0.6 : 0.45),
-        borderStyle: data.stub ? "dashed" : "solid",
+        borderStyle: data.stub || data.boundary ? "dashed" : "solid",
         borderRadius: `${RADIUS}px`,
         // A selected box is ringed (no change in size, so nothing shifts).
         boxShadow: selected
@@ -117,9 +163,15 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
         }}
       >
         <Box component="span" sx={{ color: dark ? alpha(ENTITY_COLOR, 0.9) : ENTITY_COLOR, display: "flex" }}>
-          <MaterialSymbol icon="table" size={16} />
+          <MaterialSymbol icon={data.boundary ? "table_chart" : "table"} size={16} />
         </Box>
-        <Typography variant="subtitle2" noWrap dir="auto" sx={{ flex: 1, fontSize: 13 }}>
+        <Typography
+          variant="subtitle2"
+          noWrap
+          dir="auto"
+          sx={{ flex: 1, fontSize: 13 }}
+          title={data.boundary ? t("dataModels.physical.boundary") : undefined}
+        >
           {data.name}
         </Typography>
         {data.collapsed && hidden > 0 && (
@@ -190,15 +242,19 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
               >
                 {attribute.name}
               </Typography>
-              <Typography
-                component="span"
-                dir="ltr"
-                noWrap
-                sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace" }}
-              >
-                {attribute.logical_type}
-                {attribute.nullable ? "?" : ""}
-              </Typography>
+              {attribute.native_type ? (
+                <PhysicalType attribute={attribute} />
+              ) : (
+                <Typography
+                  component="span"
+                  dir="ltr"
+                  noWrap
+                  sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace" }}
+                >
+                  {attribute.logical_type}
+                  {attribute.nullable ? "?" : ""}
+                </Typography>
+              )}
               <Anchors id={(side) => rowHandleId(attribute.id, side)} title={connectHint} />
             </Box>
           );
