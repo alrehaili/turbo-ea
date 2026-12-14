@@ -5819,3 +5819,172 @@ export interface DmCommandResult {
   inverse_ops: DmOp[];
   replayed: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Metadata catalog (OpenMetadata) — read-only explorer and S01 administration
+// ---------------------------------------------------------------------------
+
+export interface CatalogSchemaRef {
+  id: string;
+  fqn: string;
+  name: string;
+}
+
+/** What a catalog viewer sees of a connection: no address, never a credential. */
+export interface CatalogConnectionSummary {
+  id: string;
+  name: string;
+  provider: string;
+  enabled: boolean;
+  configured: boolean;
+  last_check_status: string | null;
+  last_check_at: string | null;
+  max_tables: number;
+  schemas: CatalogSchemaRef[];
+}
+
+export interface CatalogScopedSchema extends CatalogSchemaRef {
+  database_id: string;
+  database_fqn: string;
+  service_id: string;
+  service_fqn: string;
+}
+
+/** The admin view of a connection (S01). The token is never returned. */
+export interface CatalogConnectionAdmin {
+  id: string;
+  provider: string;
+  name: string;
+  base_url: string;
+  origin_allowed: boolean;
+  has_credentials: boolean;
+  scope: CatalogScopedSchema[];
+  timeout_seconds: number;
+  max_tables: number;
+  hard_max_tables: number;
+  enabled: boolean;
+  last_check_at: string | null;
+  last_check_status: string | null;
+  last_check_error: string | null;
+  api_version: string | null;
+}
+
+export interface CatalogDiscovery {
+  databases: {
+    database: { id: string; fqn: string; name: string };
+    service: { id: string; fqn: string };
+    schemas: CatalogSchemaRef[];
+  }[];
+}
+
+export interface CatalogTableRow {
+  id: string;
+  name: string;
+  fqn: string;
+  table_type: string | null;
+  column_count: number;
+  foreign_key_count: number;
+  constraints_reported: boolean;
+  catalog_version: string | null;
+  catalog_updated_at: number | null;
+}
+
+export interface CatalogTablePage {
+  schema: { id: string; fqn: string };
+  total: number;
+  items: CatalogTableRow[];
+  next_cursor: string | null;
+  malformed: number;
+  fetched_at: string;
+}
+
+export interface CatalogGraphColumn {
+  id: string;
+  name: string;
+  ordinal: number;
+  ordinal_basis: "source" | "array_order";
+  native_type: string | null;
+  data_type: string | null;
+  logical_hint: string | null;
+  type_mapped: boolean;
+  length: number | null;
+  precision: number | null;
+  scale: number | null;
+  /** null = the source does not say. */
+  nullable: boolean | null;
+  nullable_basis: "source" | "pk_rule" | "unknown";
+  primary_key: boolean;
+  unique: boolean;
+  foreign_key: boolean;
+}
+
+export interface CatalogGraphTable {
+  id: string;
+  role: "selected" | "closure" | "boundary";
+  source_id: string;
+  fqn: string;
+  name: string;
+  namespace: string;
+  table_type: string | null;
+  catalog_version: string | null;
+  catalog_updated_at: number | null;
+  constraints_reported: boolean;
+  columns: CatalogGraphColumn[];
+  column_count: number;
+  keys: { id: string; kind: "primary" | "unique"; column_ids: string[]; order_verified: boolean }[];
+  foreign_keys_out_of_scope: number;
+  foreign_keys_parent_missing: number;
+  source_link: string | null;
+}
+
+export interface CatalogGraphRelationship {
+  id: string;
+  child_table_id: string;
+  parent_table_id: string;
+  child_column_ids: string[];
+  parent_column_ids: string[];
+  child_columns: string[];
+  parent_columns: string[];
+  self_reference: boolean;
+  parent_optionality: "mandatory" | "optional" | "unknown";
+  child_min: "zero";
+  child_max: "one" | "many";
+  child_max_basis: "source" | "key" | "no_key_reported";
+  parent_key: "primary" | "unique" | "none_reported";
+  relationship_type: string | null;
+  parallel_index: number;
+  parallel_count: number;
+}
+
+export interface CatalogFinding {
+  code: string;
+  severity: "info" | "warning";
+  count: number;
+  of: number;
+  table_ids: string[];
+}
+
+export interface CatalogGraph {
+  connection: { id: string; name: string; provider: string };
+  schema: { id: string; fqn: string };
+  closure: "none" | "parents";
+  fetched_at: string;
+  content_hash: string;
+  tables: CatalogGraphTable[];
+  relationships: CatalogGraphRelationship[];
+  findings: CatalogFinding[];
+  unsupported: string[];
+  counts: { selected: number; closure: number; boundary: number; relationships: number; columns: number };
+  upstream: { calls: number; seconds: number; malformed_tables: number };
+  limits: { max_tables: number };
+}
+
+export interface CatalogLineageStatus {
+  state: "edges" | "no_recorded_edges" | "unavailable";
+  reason?: string;
+  upstream: { name: string; fqn: string }[];
+  downstream: { name: string; fqn: string }[];
+  filtered: boolean;
+  filtered_out: number;
+  source_link: string | null;
+}

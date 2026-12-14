@@ -202,7 +202,12 @@ describe("parity", () => {
 
   it("only names permissions the backend actually defines", () => {
     for (const { path: routePath, permission } of ROUTE_PERMISSIONS) {
-      const keys = Array.isArray(permission) ? permission : [permission];
+      const keys =
+        typeof permission === "object" && !Array.isArray(permission)
+          ? permission.allOf
+          : Array.isArray(permission)
+            ? permission
+            : [permission];
       for (const key of keys) {
         expect(
           KNOWN_PERMISSIONS.has(key),

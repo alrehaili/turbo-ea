@@ -51,6 +51,16 @@ describe("hasPermission", () => {
     expect(hasPermission({ "*": true }, "admin.users")).toBe(true);
   });
 
+  it("requires every key of an allOf requirement, and grants the wildcard", () => {
+    const need = { allOf: ["catalog.view", "data_models.view"] };
+    expect(hasPermission({ "catalog.view": true, "data_models.view": true }, need)).toBe(true);
+    expect(hasPermission({ "catalog.view": true }, need)).toBe(false);
+    expect(hasPermission({ "data_models.view": true, "catalog.view": false }, need)).toBe(false);
+    expect(hasPermission({ "*": true }, need)).toBe(true);
+    // An empty allOf grants nothing rather than everything.
+    expect(hasPermission({ "catalog.view": true }, { allOf: [] })).toBe(false);
+  });
+
   it("keeps a bare array as OR — extension manifests depend on it", () => {
     // Regression guard: extension-declared permissions are lists whose
     // documented meaning is "any one of these". Tightening this to AND would

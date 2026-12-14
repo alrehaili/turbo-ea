@@ -1,0 +1,262 @@
+/**
+ * The explorer page: states, the table picker, the graph request and the
+ * inspector. React Flow is replaced by a probe that renders node and edge
+ * components and exposes the click handlers, so selection can be driven.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import type { ReactNode } from "react";
+
+const flow = vi.hoisted(() => ({ props: null as null | Record<string, (...a: unknown[]) => void> }));
+vi.mock("../ErdCanvas", () => ({
+  default: (props: Record<string, unknown> & { nodes: { id: string }[]; edges: { id: string }[] }) => {
+    flow.props = props as never;
+    return (
+      <div data-testid="erd">
+        {props.nodes.map((n) => (
+          <span key={n.id} data-node={n.id} />
+        ))}
+        {props.edges.map((e) => (
+          <span key={e.id} data-edge={e.id} />
+        ))}
+      </div>
+    );
+  },
+}));
+vi.mock("@xyflow/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@xyflow/react")>()),
+  ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
+const auth = vi.hoisted(() => ({ permissions: {} as Record<string, boolean> }));
+vi.mock("@/hooks/AuthContext", () => ({
+  useAuthContext: () => ({ user: { id: "u1", permissions: auth.permissions } }),
+}));
+vi.mock("@/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/client")>();
+  return { ...actual, api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } };
+});
+
+import { api, ApiError } from "@/api/client";
+import CatalogExplorerPage from "./CatalogExplorerPage";
+import { GRAPH } from "./catalogTestGraph";
+
+const CONNECTION = {
+  id: "conn-1",
+  name: "Demo catalog",
+  provider: "openmetadata",
+  enabled: true,
+  configured: true,
+  last_check_status: "ok",
+  last_check_at: null,
+  max_tables: 2,
+  schemas: [{ id: "schema-1", fqn: "demo_svc.demo_db.app", name: "app" }],
+};
+const ROW = (id: string, name: string, over = {}) => ({
+  id,
+  name,
+  fqn: `demo_svc.demo_db.app.${name}`,
+  table_type: "Regular",
+  column_count: 4,
+  foreign_key_count: 1,
+  constraints_reported: true,
+  catalog_version: "0.2",
+  catalog_updated_at: null,
+  ...over,
+});
+const PAGE1 = {
+  schema: { id: "schema-1", fqn: "demo_svc.demo_db.app" },
+  total: 3,
+  items: [ROW("src-t-orders", "orders"), ROW("src-t-customers", "customers", { constraints_reported: false })],
+  next_cursor: "cur-2",
+  malformed: 0,
+  fetched_at: "2026-12-13T10:00:00Z",
+};
+const PAGE2 = { ...PAGE1, items: [ROW("src-t-items", "items")], next_cursor: null };
+
+type Handler = (path: string) => unknown;
+let routes: Handler;
+function renderPage(entry = "/data-models/explore") {
+  return render(
+    <MemoryRouter initialEntries={[entry]}>
+      <CatalogExplorerPage />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  auth.permissions = { "catalog.view": true, "data_models.view": true };
+  flow.props = null;
+  routes = (path) => {
+    if (path === "/catalog/connections") return [CONNECTION];
+    if (path.includes("/tables?") && path.includes("cursor=cur-2")) return PAGE2;
+    if (path.includes("/tables?")) return PAGE1;
+    if (path.includes("/graph?")) return GRAPH;
+    if (path.includes("/lineage")) return { state: "no_recorded_edges", upstream: [], downstream: [], filtered: false, filtered_out: 0, source_link: null };
+    throw new Error(`unexpected GET ${path}`);
+  };
+  vi.mocked(api.get).mockReset().mockImplementation(async (p: string) => routes(p));
+  vi.mocked(api.post).mockReset();
+  vi.mocked(api.patch).mockReset();
+  vi.mocked(api.delete).mockReset();
+});
+
+describe("CatalogExplorerPage", () => {
+  it("says no catalog is connected, linking managers to Settings", async () => {
+    routes = () => [];
+    auth.permissions = { "catalog.view": true, "data_models.view": true, "catalog.manage": true };
+    renderPage();
+    expect(await screen.findByText("No metadata catalog is connected yet.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Connect one in Settings → Integrations." })).toHaveAttribute(
+      "href",
+      "/admin/settings?tab=integrations&integration=openmetadata",
+    );
+  });
+
+  it("does not offer the Settings link to a viewer, and treats a disabled connection as none", async () => {
+    routes = () => [{ ...CONNECTION, enabled: false }];
+    renderPage();
+    expect(await screen.findByTestId("catalog-no-connection")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("says plainly when the caller may not explore the catalog", async () => {
+    routes = () => {
+      throw new ApiError("Forbidden", 403, { code: "forbidden" });
+    };
+    renderPage();
+    expect(await screen.findByText("You do not have permission to explore the metadata catalog.")).toBeInTheDocument();
+  });
+
+  it("lists tables of the first schema, pages with the signed cursor, and caps the selection", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    expect(await within(list).findByText("orders")).toBeInTheDocument();
+    expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
+      "/catalog/connections/conn-1/tables?schema=schema-1&limit=50",
+    );
+    expect(screen.getByText(/3 tables in schema/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await within(list).findByText("items")).toBeInTheDocument();
+    expect(within(list).getByText("orders")).toBeInTheDocument();
+    expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
+      "/catalog/connections/conn-1/tables?schema=schema-1&limit=50&cursor=cur-2",
+    );
+    // max_tables is 2: a third table cannot be ticked.
+    await user.click(within(list).getByText("orders"));
+    await user.click(within(list).getByText("customers"));
+    expect(screen.getByText(/2 of 2 tables selected/)).toBeInTheDocument();
+    expect(within(list).getByText("items").closest("[role='button']")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("opens the diagram for the ticked tables with referenced parents, and shows the counts", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    expect(screen.getByTestId("catalog-open")).toBeDisabled();
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    expect(await screen.findByTestId("erd")).toBeInTheDocument();
+    expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
+      "/catalog/connections/conn-1/graph?schema=schema-1&tables=src-t-orders&closure=parents",
+    );
+    expect(screen.getByTestId("catalog-counts")).toHaveTextContent("3 tables · 3 foreign keys · 1 boundary");
+    expect(document.querySelectorAll("[data-node]")).toHaveLength(3);
+    expect(document.querySelectorAll("[data-edge]")).toHaveLength(3);
+    // Read-only: nothing connects or deletes, and the draft save is not offered yet.
+    expect(flow.props?.nodesConnectable).toBe(false);
+    expect(flow.props?.deleteKeyCode).toBeNull();
+    expect(screen.getByTestId("catalog-save-draft")).toBeDisabled();
+    // The findings are the inspector's default content.
+    expect(screen.getByText("Nullability not reported for 1 of 9 columns.")).toBeInTheDocument();
+    expect(screen.getByText("tableProfile")).toBeInTheDocument();
+  });
+
+  it("asks without parents when the switch is off", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByRole("checkbox", { name: "Include referenced parents" }));
+    await user.click(screen.getByTestId("catalog-open"));
+    await waitFor(() =>
+      expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
+        "/catalog/connections/conn-1/graph?schema=schema-1&tables=src-t-orders&closure=none",
+      ),
+    );
+  });
+
+  it("inspects a table with its lineage state and a safe source link, and a foreign key in words", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    await screen.findByTestId("erd");
+    flow.props!.onNodeClick({}, { id: "t-orders" });
+    const inspector = await screen.findByTestId("catalog-inspector-table");
+    expect(within(inspector).getByText("demo_svc.demo_db.app.orders")).toBeInTheDocument();
+    const link = within(inspector).getByRole("link", { name: "Open in the catalog" });
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(await within(inspector).findByTestId("catalog-lineage")).toHaveAttribute("data-state", "no_recorded_edges");
+    expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
+      "/catalog/connections/conn-1/tables/src-t-orders/lineage?schema=schema-1",
+    );
+    flow.props!.onEdgeClick({}, { id: "r-coupon" });
+    const fk = await screen.findByTestId("catalog-inspector-fk");
+    expect(fk).toHaveTextContent("Parent: not known.");
+    expect(within(fk).getByText(/does not say whether the child columns allow nulls/)).toBeInTheDocument();
+    flow.props!.onPaneClick();
+    expect(await screen.findByText("What the catalog did not say")).toBeInTheDocument();
+  });
+
+  it("never asks for lineage of a boundary stub", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    await screen.findByTestId("erd");
+    flow.props!.onNodeClick({}, { id: "t-coupons" });
+    expect(await screen.findByText("Lineage is shown for tables in the selection.")).toBeInTheDocument();
+    expect(vi.mocked(api.get).mock.calls.some((c) => String(c[0]).includes("src-t-coupons/lineage"))).toBe(false);
+  });
+
+  it("explains a cap refusal and a scope refusal differently", async () => {
+    const user = userEvent.setup();
+    routes = ((base) => (path: string) => {
+      if (path.includes("/graph?")) throw new ApiError("too many", 422, { code: "CATALOG_LIMIT_EXCEEDED", message: "x" });
+      return base(path);
+    })(routes);
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    expect(await screen.findByTestId("catalog-graph-error")).toHaveTextContent("Too many tables for one diagram");
+  });
+
+  it("warns when the last health check failed", async () => {
+    routes = ((base) => (path: string) =>
+      path === "/catalog/connections" ? [{ ...CONNECTION, last_check_status: "failed" }] : base(path))(routes);
+    renderPage();
+    expect(await screen.findByText(/The last connection check failed/)).toBeInTheDocument();
+  });
+
+  it("writes nothing: every request it makes is a GET", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    await screen.findByTestId("erd");
+    flow.props!.onNodeClick({}, { id: "t-orders" });
+    await screen.findByTestId("catalog-lineage");
+    expect(api.post).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(api.delete).not.toHaveBeenCalled();
+  });
+});
+

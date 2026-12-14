@@ -32,10 +32,6 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
 import {
-  Background,
-  Controls,
-  MiniMap,
-  ReactFlow,
   ReactFlowProvider,
   useEdgesState,
   useNodesState,
@@ -45,16 +41,15 @@ import {
   type Node,
   ConnectionMode,
 } from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api, ApiError } from "@/api/client";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { DmCommandResult, DmContent, DmFinding, DmModelDetail, DmOp, DmView } from "@/types";
-import CrowsFootEdge from "./CrowsFootEdge";
 import EntityEditor from "./EntityEditor";
-import EntityNode, { entityNodeCallbacks } from "./EntityNode";
+import { entityNodeCallbacks } from "./EntityNode";
+import ErdCanvas from "./ErdCanvas";
 import ImportFromInventoryDialog from "./ImportFromInventoryDialog";
 import { type ImportPlan } from "./inventoryImport";
 import CanvasPalette, { NEW_ENTITY_DRAG_TYPE } from "./CanvasPalette";
@@ -74,8 +69,6 @@ import { ENTITY_WIDTH, project, type EntityNodeData } from "./erdProjection";
 import { useElementWidth } from "./useElementWidth";
 import { workspaceLayout } from "./workspaceLayout";
 
-const nodeTypes = { dmEntity: EntityNode };
-const edgeTypes = { dmRelationship: CrowsFootEdge };
 const UNDO_LIMIT = 100;
 
 /**
@@ -974,11 +967,9 @@ function Workspace({ modelId }: { modelId: string }) {
               </Stack>
             </Box>
           )}
-          <ReactFlow
+          <ErdCanvas
             nodes={nodes}
             edges={edges}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onNodeDragStop={onNodeDragStop}
@@ -1003,14 +994,7 @@ function Workspace({ modelId }: { modelId: string }) {
             nodesConnectable={canEdit}
             connectionMode={ConnectionMode.Loose}
             nodesDraggable={canLayout}
-            onlyRenderVisibleElements
-            minZoom={0.1}
-            fitView
-          >
-            <Background />
-            <Controls />
-            <MiniMap pannable zoomable />
-          </ReactFlow>
+          />
         </Box>
         <Box
           data-testid="dm-side-column"
