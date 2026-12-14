@@ -349,7 +349,7 @@ def project(
     for code, ids in sorted(adapter_findings.items()):
         add(code, "warning", len(ids), len(main), sorted(set(ids)))
 
-    body = {
+    body: dict[str, Any] = {
         "connection_id": connection_id,
         "tables": tables,
         "relationships": relationships,

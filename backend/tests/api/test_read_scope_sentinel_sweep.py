@@ -81,6 +81,7 @@ UNMAPPED_PARAMS = {
     "slug": "public publications are out of scope by design",
     "survey_id": "surveys are addressed by an admin — out of scope",
     "table": "ServiceNow admin",
+    "table_id": "OpenMetadata table: the route reads the catalog over the network, no card",
     "task_id": "none seeded",
     "template_key": "static templates",
     "transfer_id": "workspace transfer admin",

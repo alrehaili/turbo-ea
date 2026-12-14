@@ -24,6 +24,7 @@ no first). A model the caller may not see does not exist for them: 404, never
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable, Mapping
 from typing import Literal
 
 from sqlalchemy import exists, or_, select
@@ -158,10 +159,14 @@ async def _shares(db: AsyncSession, model_id: uuid.UUID) -> list[DataModelShare]
     )
 
 
+def _ids(values: Iterable[uuid.UUID | None]) -> set[uuid.UUID]:
+    return {v for v in values if v is not None}
+
+
 async def access_payload(db: AsyncSession, user: User, model: DataModel) -> dict:
     """What the Share dialog shows: people by ``{id, display_name}`` only."""
     shares = await _shares(db, model.id)
-    names = await _names(db, {s.user_id for s in shares} | {model.owner_id} - {None})
+    names = await _names(db, _ids(s.user_id for s in shares) | _ids([model.owner_id]))
     admin = await is_admin(db, user)
     return {
         "access": model.access,
@@ -205,7 +210,7 @@ async def update_access(
     model: DataModel,
     *,
     access: str,
-    shares: dict[uuid.UUID, str],
+    shares: Mapping[uuid.UUID, str],
     owner_id: uuid.UUID | None,
     change_owner: bool,
 ) -> tuple[dict, list[dict]]:
@@ -235,7 +240,7 @@ async def update_access(
 
     existing = {s.user_id: s for s in await _shares(db, model.id)}
     old = {uid: s.level for uid, s in existing.items()}
-    names = await _names(db, set(old) | set(wanted) | {model.owner_id, new_owner} - {None})
+    names = await _names(db, set(old) | set(wanted) | _ids([model.owner_id, new_owner]))
 
     changes: dict[str, dict] = {}
     if access != model.access:

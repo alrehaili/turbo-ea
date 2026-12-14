@@ -222,7 +222,7 @@ async def update_connection(
             changes["scope"] = {"old": old_fqns, "new": new_fqns}
         conn.scope = {"schemas": [s.as_dict() for s in resolved_scope]}
     credentials_changed = new_token is not None
-    if credentials_changed:
+    if new_token is not None:
         conn.credentials = {"_enc": encrypt_value(new_token)}
     if changes or credentials_changed:
         await audit_log.record(

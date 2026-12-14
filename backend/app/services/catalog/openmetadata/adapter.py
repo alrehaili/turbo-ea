@@ -27,6 +27,7 @@ from typing import Any
 
 from app.services.catalog import fqn as fqns
 from app.services.catalog.normalized import (
+    NullableBasis,
     PhysicalColumn,
     PhysicalForeignKey,
     PhysicalKey,
@@ -50,9 +51,8 @@ def _ref_id(obj: Any) -> str | None:
 
 
 def _ref_fqn(obj: Any) -> str | None:
-    if isinstance(obj, dict) and isinstance(obj.get("fullyQualifiedName"), str):
-        return obj["fullyQualifiedName"]
-    return None
+    value = obj.get("fullyQualifiedName") if isinstance(obj, dict) else None
+    return value if isinstance(value, str) else None
 
 
 def adapt_table(raw: dict[str, Any]) -> PhysicalTable:
@@ -72,7 +72,7 @@ def adapt_table(raw: dict[str, Any]) -> PhysicalTable:
     findings: list[SourceFinding] = []
     constraints_raw = raw.get("tableConstraints")
     constraints_reported = isinstance(constraints_raw, list)
-    constraints = constraints_raw if constraints_reported else []
+    constraints: list[Any] = constraints_raw if isinstance(constraints_raw, list) else []
 
     table_pk: tuple[str, ...] = ()
     for tc in constraints:
@@ -93,6 +93,8 @@ def adapt_table(raw: dict[str, Any]) -> PhysicalTable:
             raise MalformedTableError("duplicate column name")
         seen.add(cname)
         constraint = col.get("constraint")
+        nullable: bool | None
+        basis: NullableBasis
         if constraint in ("NOT_NULL", "PRIMARY_KEY"):
             nullable, basis = False, "source"
         elif constraint == "NULL":

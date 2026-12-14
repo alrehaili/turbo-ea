@@ -264,7 +264,7 @@ class TestExplorer:
 
     @pytest.mark.parametrize(
         "tables",
-        ["not-a-uuid", "../../system", f"{uuid.uuid4()},x' OR 1=1", ","],
+        ["not-a-uuid", "../../system", "00000000-0000-4000-8000-000000000001,x' OR 1=1", ","],
     )
     async def test_malformed_ids_are_rejected_before_any_call(self, client, env, fake, tables):
         cid = await _scoped(client, env, fake)
