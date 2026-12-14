@@ -47,6 +47,7 @@ export default function DataModelsPage() {
   const navigate = useNavigate();
   const { user } = useAuthContext();
   const canEdit = !!(user?.permissions?.["*"] || user?.permissions?.["data_models.edit"]);
+  const canExplore = !!(user?.permissions?.["*"] || user?.permissions?.["catalog.view"]);
   const canExport = !!(user?.permissions?.["*"] || user?.permissions?.["data_models.export"]);
   /** The model whose options menu is open. */
   const [menu, setMenu] = useState<{ anchor: HTMLElement; model: DmModelSummary } | null>(null);
@@ -85,6 +86,15 @@ export default function DataModelsPage() {
         <Typography variant="h5" sx={{ flex: 1 }}>
           {t("dataModels.title")}
         </Typography>
+        {canExplore && (
+          <Button
+            variant="outlined"
+            startIcon={<MaterialSymbol icon="travel_explore" size={18} />}
+            onClick={() => navigate("/data-models/explore")}
+          >
+            {t("dataModels.exploreCatalog")}
+          </Button>
+        )}
         {canEdit && (
           <Button variant="contained" startIcon={<MaterialSymbol icon="add" size={18} />} onClick={() => setOpen(true)}>
             {t("dataModels.create")}

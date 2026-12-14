@@ -9,23 +9,33 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { STATUS_COLORS } from "@/theme/tokens";
 
+/**
+ * A permission requirement: one key, a list any ONE of which grants access, or
+ * `{ allOf }` — every key required (a page that needs two modules' rights).
+ */
+export type PermissionRequirement = string | string[] | { allOf: string[] };
+
 interface Props {
   /**
    * Permission key, or a list any ONE of which grants access. The OR reading is
    * the documented contract for permissions declared in extension manifests, so
    * it must not change — see the regression test in RequirePermission.test.tsx.
+   * `{ allOf }` requires every key.
    */
-  permission: string | string[];
+  permission: PermissionRequirement;
   children: React.ReactNode;
 }
 
 export function hasPermission(
   perms: Record<string, boolean> | undefined,
-  permission: string | string[],
+  permission: PermissionRequirement,
 ): boolean {
   if (!perms) return false;
   if (perms["*"]) return true;
   if (Array.isArray(permission)) return permission.some((p) => !!perms[p]);
+  if (typeof permission === "object") {
+    return permission.allOf.length > 0 && permission.allOf.every((p) => !!perms[p]);
+  }
   return !!perms[permission];
 }
 

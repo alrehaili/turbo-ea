@@ -18,6 +18,8 @@ from app.api.v1 import (
     capability_catalogue,
     card_logos,
     cards,
+    catalog,
+    catalog_admin,
     comments,
     conformance,
     custom_locales,
@@ -135,6 +137,8 @@ api_router.include_router(roles.router)
 api_router.include_router(stakeholder_roles.router)
 api_router.include_router(calculations.router)
 api_router.include_router(servicenow.router)
+api_router.include_router(catalog.router)
+api_router.include_router(catalog_admin.router)
 api_router.include_router(migration.router)
 api_router.include_router(workspace.router)
 api_router.include_router(extensions.router)

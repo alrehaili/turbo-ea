@@ -10,6 +10,9 @@ vi.mock("@/api/client", () => ({
 vi.mock("./ServiceNowAdmin", () => ({
   default: () => <div>servicenow-admin-panel</div>,
 }));
+vi.mock("./OpenMetadataAdmin", () => ({
+  default: () => <div>openmetadata-admin-panel</div>,
+}));
 
 const mockUser = { permissions: {} as Record<string, boolean> };
 vi.mock("@/hooks/AuthContext", () => ({
@@ -70,6 +73,32 @@ describe("IntegrationsHub", () => {
     await user.click(tab);
     expect(await screen.findByText("tracker-sync-panel")).toBeInTheDocument();
     expect(screen.queryByText("servicenow-admin-panel")).not.toBeInTheDocument();
+  });
+
+  it("shows OpenMetadata after ServiceNow to catalog managers, before extension panels", async () => {
+    mockUser.permissions = { "catalog.manage": true, "ext.conn.admin": true };
+    registerTrackerPanel();
+    const user = userEvent.setup();
+    renderHub();
+    const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(tabs).toEqual(["ServiceNow", "OpenMetadata", "syncTracker sync"]); // the icon ligature reads as text
+    await user.click(screen.getByRole("tab", { name: "OpenMetadata" }));
+    expect(await screen.findByText("openmetadata-admin-panel")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /tracker sync/i }));
+    expect(await screen.findByText("tracker-sync-panel")).toBeInTheDocument();
+  });
+
+  it("hides OpenMetadata without catalog.manage, and a deep link to it falls back", async () => {
+    renderHub("/admin/settings?tab=integrations&integration=openmetadata");
+    expect(screen.queryByRole("tab", { name: "OpenMetadata" })).not.toBeInTheDocument();
+    expect(await screen.findByText("servicenow-admin-panel")).toBeInTheDocument();
+  });
+
+  it("restores the OpenMetadata tab from the URL", async () => {
+    mockUser.permissions = { "catalog.manage": true };
+    renderHub("/admin/settings?tab=integrations&integration=openmetadata");
+    expect(await screen.findByText("openmetadata-admin-panel")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "OpenMetadata" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("hides an integration sub-tab from users lacking its permission", () => {
