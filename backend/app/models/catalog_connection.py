@@ -2,8 +2,9 @@
 
 Instance-local: the row holds an encrypted credential and points at a host
 that only this instance may reach, so it never travels in a workspace bundle
-(``workspace_io/secrets.py``). The base URL is an origin that must also be on
-the operator's ``CATALOG_ALLOWED_ORIGINS``; the row alone never widens egress.
+(``workspace_io/secrets.py``). The base URL is an origin an administrator
+types; when the operator sets ``CATALOG_ALLOWED_ORIGINS`` it must be on that
+list, and the row alone never widens it (``services/catalog/egress.py``).
 """
 
 from __future__ import annotations

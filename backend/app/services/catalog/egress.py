@@ -1,20 +1,24 @@
-"""Where a catalog connection may send a request — decided by the operator.
+"""Where a catalog connection may send a request.
 
-The rules (Gate 0 review §R.1):
+The rules (Gate 0 review §R.1, relaxed to a runtime choice in 2.73.0):
 
 - A connection's base URL is an **origin** (``scheme://host[:port]``, no
-  credentials, path, query or fragment) that must be listed exactly in
-  ``CATALOG_ALLOWED_ORIGINS``. It is checked on create, update and before
-  every request, so removing an origin from the environment stops a stored
-  connection at once. Nothing an administrator saves widens the list.
-- ``https`` by default; ``http`` only for an origin also in
-  ``CATALOG_DEV_HTTP_ORIGINS``.
-- Every address the host resolves to is checked when the request is made;
-  loopback, private, link-local, shared (CGNAT), multicast, reserved and
-  unspecified addresses are refused unless the origin is also in
-  ``CATALOG_PRIVATE_ORIGINS``. There is no global switch.
-- The host is resolved once per request and the connection is made to the
-  checked address (``pinned_url``), so a second DNS answer cannot redirect it.
+  credentials, path, query or fragment), typed by an administrator in the
+  connection form.
+- **Locked mode**: when the operator sets ``CATALOG_ALLOWED_ORIGINS``, the
+  origin must be listed there exactly, ``http`` needs the origin in
+  ``CATALOG_DEV_HTTP_ORIGINS`` and a private address needs it in
+  ``CATALOG_PRIVATE_ORIGINS``. Nothing an administrator saves widens the
+  operator's list. It is checked
+  on create, update and before every request, so removing an origin from the
+  environment stops a stored connection at once.
+- **Open mode** (no list set): any origin, ``http`` or ``https``, on a public,
+  private or loopback address. The connection form warns about plain http.
+- In both modes, link-local (which holds cloud metadata services), multicast,
+  reserved and unspecified addresses are never reached.
+- Every address the host resolves to is checked when the request is made, the
+  host is resolved once per request and the connection is made to the checked
+  address (``pinned_url``), so a second DNS answer cannot redirect it.
 """
 
 from __future__ import annotations
@@ -83,9 +87,16 @@ def allowed_origins() -> list[Origin]:
     return sorted(_origin_set(settings.CATALOG_ALLOWED_ORIGINS), key=str)
 
 
+def locked() -> bool:
+    """Whether the operator pinned the catalog servers in the environment."""
+    return bool(_origin_set(settings.CATALOG_ALLOWED_ORIGINS))
+
+
 def check_origin(url: str) -> Origin:
-    """The origin of ``url`` if the operator allows it; else ``EGRESS_DENIED``."""
+    """The origin of ``url`` if it may be contacted; else ``EGRESS_DENIED``."""
     origin = parse_origin(url)
+    if not locked():
+        return origin
     if origin not in _origin_set(settings.CATALOG_ALLOWED_ORIGINS):
         raise CatalogError(
             errors.EGRESS_DENIED,
@@ -99,17 +110,27 @@ def check_origin(url: str) -> Origin:
     return origin
 
 
+def _plain(addr: ipaddress.IPv4Address | ipaddress.IPv6Address):
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        return addr.ipv4_mapped
+    return addr
+
+
+def is_never_reachable(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """True for an address no catalog request may reach, whatever is allowed."""
+    addr = _plain(addr)
+    # IPv6 ``::1`` sits inside the reserved ``::/8``; it is loopback, not never.
+    reserved = addr.is_reserved and not addr.is_loopback
+    return addr.is_link_local or addr.is_multicast or reserved or addr.is_unspecified
+
+
 def is_restricted_address(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     """True for an address no catalog request may reach without an exception."""
-    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
-        addr = addr.ipv4_mapped
+    addr = _plain(addr)
     return (
-        addr.is_private
+        is_never_reachable(addr)
+        or addr.is_private
         or addr.is_loopback
-        or addr.is_link_local
-        or addr.is_multicast
-        or addr.is_reserved
-        or addr.is_unspecified
         or (isinstance(addr, ipaddress.IPv4Address) and addr in _SHARED)
     )
 
@@ -141,9 +162,15 @@ async def resolve_checked(origin: Origin) -> str:
             ) from exc
     if not addresses:
         raise CatalogError(errors.UNAVAILABLE, 502, "The catalog server name did not resolve.")
-    private_ok = origin in _origin_set(settings.CATALOG_PRIVATE_ORIGINS)
+    private_ok = not locked() or origin in _origin_set(settings.CATALOG_PRIVATE_ORIGINS)
     for raw in addresses:
         addr = ipaddress.ip_address(raw)
+        if is_never_reachable(addr):
+            raise CatalogError(
+                errors.EGRESS_DENIED,
+                403,
+                "The catalog server resolves to an address that is never allowed.",
+            )
         if is_restricted_address(addr) and not private_ok:
             raise CatalogError(
                 errors.EGRESS_DENIED,

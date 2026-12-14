@@ -14,6 +14,7 @@ or a service's connection configuration: callers pass explicit ``fields``.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import time
 from dataclasses import dataclass, field
@@ -81,6 +82,22 @@ def _status_error(status: int) -> CatalogError:
             errors.REDIRECT_REFUSED, 502, "The catalog answered with a redirect; not followed."
         )
     return CatalogError(errors.UNAVAILABLE, 502, f"The catalog answered with status {status}.")
+
+
+def unreachable_message(host: str) -> str:
+    """Why a server could not be reached, with the one cause worth naming.
+
+    Turbo EA usually runs in a container, where ``localhost`` is the container
+    itself, so a catalog on the same computer is never at ``localhost``.
+    """
+    message = "The catalog could not be reached."
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = host == "localhost" or host.endswith(".localhost")
+    if loopback:
+        message += " In Docker, use host.docker.internal instead of localhost."
+    return message
 
 
 class OpenMetadataClient:
@@ -155,7 +172,7 @@ class OpenMetadataClient:
                 ) from exc
             except httpx.HTTPError as exc:
                 raise CatalogError(
-                    errors.UNAVAILABLE, 502, "The catalog could not be reached."
+                    errors.UNAVAILABLE, 502, unreachable_message(origin.host)
                 ) from exc
         try:
             return json.loads(body)
