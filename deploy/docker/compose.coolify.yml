@@ -45,6 +45,11 @@ services:
       SEED_SAUDI_EA_CATALOG: ${SEED_SAUDI_EA_CATALOG:-false}
       SEED_PROFILE: ${SEED_PROFILE:-nora}
       AI_AUTO_CONFIGURE: ${AI_AUTO_CONFIGURE:-false}
+      # OpenMetadata catalog explorer: the servers the backend may reach, set by
+      # the operator only (the admin UI picks from this list). Empty = off.
+      CATALOG_ALLOWED_ORIGINS: ${CATALOG_ALLOWED_ORIGINS:-}
+      CATALOG_DEV_HTTP_ORIGINS: ${CATALOG_DEV_HTTP_ORIGINS:-}
+      CATALOG_PRIVATE_ORIGINS: ${CATALOG_PRIVATE_ORIGINS:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}

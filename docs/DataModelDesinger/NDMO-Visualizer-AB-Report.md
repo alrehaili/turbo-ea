@@ -1,6 +1,6 @@
 # NDMO Data Model Visualizer — Packages A and B report
 
-Branch: `feature/ndmo-data-model-visualizer` (base `58384e8b8`). Nothing is committed, pushed, merged or deployed. Package C has not started.
+Branch: `feature/ndmo-data-model-visualizer` (base `58384e8b8`). Committed and pushed to the fork for review; nothing is merged or deployed. Package C has not started.
 
 ## Status at a glance
 
@@ -10,7 +10,8 @@ Branch: `feature/ndmo-data-model-visualizer` (base `58384e8b8`). Nothing is comm
 | A. Connection made from the Turbo EA UI (Settings → Integrations → OpenMetadata) | Implemented. Automated tests pass. |
 | B. Read-only Data Model Visualizer (`/data-models/explore`) | Implemented. Automated tests pass. |
 | Arabic UI strings | Filled through `/translate` (143 keys). Locale parity tests pass. |
-| Live EN/AR UI test, screenshots, performance at 25/50/129 tables | **Not done.** The owner asked to skip testing before the live run. See *Not verified*. |
+| EN/AR UI walk-through, screenshots, timings at 6/25/50 tables | **Done against a stand-in catalog** on 14 Dec 2026. It found two display bugs, both fixed. See *Local run against a stand-in catalog*. |
+| Run against the real OpenMetadata (129 tables) | **Not done.** No OpenMetadata server is reachable from the development PC. See *Still not verified*. |
 
 ## What was built
 
@@ -188,33 +189,68 @@ The OpenAPI spec (`docs/api/openapi.json`) was regenerated: 701 added lines and 
 
 Mutation testing is CI's job (`Backend` / `Frontend Mutation Tests`). It was not run locally, so there is no score yet.
 
-## Not verified
+## Local run against a stand-in catalog (14 Dec 2026)
 
-The owner asked to skip testing before the live run, so the following were **not** done, and nothing in this report claims them:
+The development PC has no Docker and cannot reach an OpenMetadata server, so the UI was run natively against a stand-in instead of the real catalog.
 
-- the live EN and AR walk-through on a disposable stack against the local OpenMetadata 2.1.1, with the token entered by the owner in the S01 UI
-- screenshots of S01 and the explorer, in both languages
-- performance at 25, 50 and 129 tables (cap raised to 150 for the 129 run)
-- the request log for open, arrange, refresh and close
-- live revoked-server and cross-scope denials. The automated API tests cover these on fixtures only.
-- whether the Arabic layout reads well in practice. The Arabic strings exist and pass parity, but no one has looked at them on screen.
+**Setup**
 
-A disposable `turboea-ab` stack was being built for that run. It was stopped and removed with its volume, images and throwaway secrets file, and no other stack was touched.
+- **Database:** a throwaway PostgreSQL 18 instance on port 5433 with its own data folder, holding database `turboea_ab`. All migrations up to `1192` applied cleanly. The development database was not touched.
+- **Application:** the branch's backend (uvicorn) and frontend (Vite) ran from a separate worktree. The admin was created through `TURBO_EA_BOOTSTRAP_ADMIN_*`, and no demo data was seeded.
+- **Stand-in OpenMetadata:** an HTTP server on `127.0.0.1:8585` that answers with the branch's own sanitized test fixtures (`tests/services/catalog_fixtures.py`). It serves the six fixture tables plus 44 invented `demo_*` tables, 50 in all, with paging at 25 per page. It is GET only and holds no real catalog data.
+- **Egress settings:** `CATALOG_ALLOWED_ORIGINS`, `CATALOG_DEV_HTTP_ORIGINS` and `CATALOG_PRIVATE_ORIGINS` were each set to `http://127.0.0.1:8585`.
 
-What the live run needs when it happens:
+**What was checked**
 
-- **Backend environment:** `CATALOG_ALLOWED_ORIGINS`, `CATALOG_DEV_HTTP_ORIGINS` and `CATALOG_PRIVATE_ORIGINS`, each set to `http://host.docker.internal:8585`. Plain http and a private address are both needed because OpenMetadata is local.
-- **Owner:** paste a bot token in S01.
-- **Me:** capture the screens and measurements listed above.
+| Check | Result |
+|---|---|
+| Allowed-origins list | `["http://127.0.0.1:8585"]`, hard maximum 150 |
+| Create the connection, test it, discover schemas, save the scope | Test before scoping: healthy, API version 2.1.1. After scoping `demo_svc.demo_db.app`: `scope_ok: true` |
+| Table list | 50 tables over two pages, followed with signed cursors |
+| Settings → Integrations → OpenMetadata | Health chip, masked token ("stored"), version, last check and scoped schemas shown |
+| Explorer, 6 tables (the four smoke-sample tables, plus `orders` and `order_lines`) | 6 tables and 11 foreign keys. The page shows the six keys from `reviews` to `people`, the self-reference, the composite key with "order not verified", unknown nullability ("?") and the out-of-scope lock |
+| Foreign-key inspector | "reviews (project_id) references projects (id). Parent: mandatory. Children per parent: zero to many." |
+| Arabic | Page laid out right to left; table and column names, and native types, stay left to right |
+| Writes | No POST, PATCH or DELETE request from the explorer in either language. Row counts of `data_models`, `cards`, `relations`, `catalog_connections` and `audit_log` were the same before and after 18 graph reads |
+
+**Timings against the stand-in** (median of 3 API reads; browser time to the nodes on screen):
+
+| Tables | API, no closure | API, referenced parents | Response size | Browser |
+|---|---|---|---|---|
+| 6 | 311 ms | 313 ms | 24 KB | 0.54–0.69 s to the first node |
+| 25 | 311 ms | 307 ms | 95 KB | 0.62–0.67 s until 25 nodes |
+| 50 | 313 ms | 333 ms | 185 KB | not measured in the browser |
+
+The API time barely moves with size, so it is mostly fixed per-request cost on this PC rather than projection work. These figures say nothing about a real OpenMetadata server's latency.
+
+**Bugs found and fixed** (commit `4382be67f`)
+
+1. **8 of the 13 finding messages showed the raw translation key** (`dataModels.catalog.finding.SRC_…`) in both languages. Their texts were stored without the `SRC_` prefix the backend sends. Now guarded by `backend/tests/services/test_catalog_finding_labels.py`, which checks that every code the projection and adapter emit has English and Arabic text, and that no text is orphaned.
+2. **Arabic counts fell back to English** ("50 tables in schema"). The six count strings had only the `one`/`other` forms. Arabic `zero`/`two`/`few`/`many` forms were added, and `frontend/src/features/data-models/catalog/catalogLocale.test.ts` checks counts 0, 1, 2, 3, 11, 50 and 100.
+
+Both tests failed before the fix and pass after it.
+
+## Still not verified
+
+- **The real OpenMetadata 2.1.1 and its 129 tables.** That covers timings at 50 and 129 tables against a real server, and the token entered by the owner. It needs a machine that can reach the server.
+- **The request log for arrange, refresh and close.** Open was logged, with no writes.
+- **Revoked-server and cross-scope denials in the running UI.** The automated API tests cover them on fixtures.
+- **Whether the Arabic text reads well.** The layout was checked on screen; the wording has not been reviewed by an Arabic speaker.
+
+To run it against the real server:
+
+- Set the three `CATALOG_*` variables to the server's origin, adding it to the dev-http and private lists only if it uses `http://` or a private address. Then restart the backend.
+- The owner pastes a read-only bot token in Settings → Integrations → OpenMetadata.
 
 ## Remaining issues
 
-1. **The live run, screenshots and performance** are outstanding (see *Not verified*).
-2. **The source link shows the server address** to catalog viewers ("Open in the catalog"). The connection list hides the address, but the link reveals it. This is acceptable if viewers may know the catalog's URL; otherwise drop the link for non-managers.
-3. **The env vars are not in the shipped compose files.** `deploy/docker/compose.yml` passes a fixed list, so an installation must add the three `CATALOG_*` variables (as the disposable run did, through an override). Adding them to the compose files and `.env.example` belongs to the deploy work.
-4. **No user manual page yet.** Docs and the screenshot contract (`scripts/screenshots/pages.ts`) belong to Package E.
-5. **No CHANGELOG entry or version bump.** Both wait for authorization.
-6. **Mutation score** will only be known from the PR's CI jobs.
+1. **The run against the real catalog** is outstanding (see *Still not verified*).
+2. **The source link shows the server address** to catalog viewers ("Open in the catalog"). The connection list hides the address, but the link reveals it. This is acceptable if viewers may know the catalog's URL; otherwise drop the link for non-managers. **Owner decision.**
+3. **The minimap renders as an empty white box** on the explorer canvas. It is cosmetic and was not investigated.
+4. **The Helm chart does not pass the `CATALOG_*` variables.** They are now in both compose files, the Coolify compose, the three `.env.example` files and `dev/ARCHITECTURE.md`. Helm was left out because the target install is bare metal.
+5. **No user manual page yet.** Docs and the screenshot contract (`scripts/screenshots/pages.ts`) belong to Package E.
+6. **No CHANGELOG entry or version bump.** Both wait for authorization.
+7. **Mutation score** will only be known from the PR's CI jobs.
 
 ## Proposed corrections to C (not implemented)
 

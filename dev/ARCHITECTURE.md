@@ -40,6 +40,10 @@
 | `AI_MODEL` | *(empty)* | LLM model name (e.g., `mistral`, `gemma3:4b`, `llama3:8b`) |
 | `I18N_EN_DIR` | *(empty)* | Directory of the English UI locale files the custom-languages feature diffs, validates and exports against. Empty = `/app/i18n/en` in the backend image, else `frontend/src/i18n/locales/en` in a checkout |
 | `LANGUAGE_CATALOGUE_URL` | `https://raw.githubusercontent.com/vincentmakes/turbo-ea-translations/main/index.json` | The community language library's `index.json` (Custom Languages → Community languages). Read only when an admin opens or refreshes the list; packs are downloaded from beside it, pinned to the commit the index names. Empty = feature off (air-gapped installs) |
+| `CATALOG_ALLOWED_ORIGINS` | *(empty)* | OpenMetadata servers the catalog explorer may reach: exact origins, comma-separated. The admin UI only picks from this list; empty = no catalog egress |
+| `CATALOG_DEV_HTTP_ORIGINS` | *(empty)* | Allowed origins that may use plain `http://` (local development only) |
+| `CATALOG_PRIVATE_ORIGINS` | *(empty)* | Allowed origins that may resolve to a private, loopback or link-local address |
+| `CATALOG_GRAPH_MAX_TABLES` | `150` | Hard maximum of tables per explorer diagram; a connection's own limit (default 50) is refused above it and clamped to it on read |
 | `AI_SEARCH_PROVIDER` | `duckduckgo` | Web search provider for AI context: `duckduckgo`, `google`, or `searxng` |
 | `AI_SEARCH_URL` | *(empty)* | Search provider URL: SearXNG URL or `API_KEY:CX` for Google |
 | `AI_AUTO_CONFIGURE` | `false` | Auto-enable AI on startup if provider is reachable |
