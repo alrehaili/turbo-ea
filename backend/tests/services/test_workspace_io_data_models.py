@@ -22,6 +22,7 @@ from app.models.data_model import (
     DataModelFkMember,
     DataModelKey,
     DataModelKeyMember,
+    DataModelObservation,
     DataModelRelationship,
     DataModelRevision,
     DataModelShare,
@@ -362,3 +363,62 @@ async def test_the_revision_rewriter_translates_only_trace_card_ids():
     empty = {"semantic": {"entities": []}}
     assert rewrite_data_model_revision_row(empty, RemapContext(ids=ids)).counts == {}
     assert empty == {"semantic": {"entities": []}}
+
+
+async def test_a_physical_model_and_its_observation_transfer_verbatim(db):
+    """NDMO C: native types, the unknowns and the catalog read behind a
+    reverse-engineered model go with it, and a re-import changes nothing."""
+    from datetime import datetime, timezone
+
+    from tests.services.test_data_model_physical import FK, T_USER, physical_ops
+
+    user = await create_user(db, email="dm-phys@test.com", role="admin")
+    model = await service.create_model(db, user, name="Orders DB", kind="physical", description="")
+    await service.execute_commands(
+        db,
+        user,
+        CardReadScope.everything(),
+        model.id,
+        expected_revision=0,
+        idempotency_key="phys",
+        ops=physical_ops(),
+    )
+    model.architecture_state = "observed"
+    snapshot = {"tables": [{"fqn": "svc.db.app.orders"}]}
+    db.add(
+        DataModelObservation(
+            model_id=model.id,
+            provider="openmetadata",
+            connection_label="Catalog",
+            scope={"schema": "svc.db.app"},
+            fetched_at=datetime(2026, 12, 14, tzinfo=timezone.utc),
+            source_versions={"svc.db.app.orders": 0.3},
+            content_hash="a" * 64,
+            snapshot=snapshot,
+            findings=[{"code": "SRC_CONSTRAINTS_NOT_REPORTED"}],
+            unsupported=["check constraints"],
+            created_by=user.id,
+        )
+    )
+    await db.flush()
+    before = sm.canonical(await store.load_state(db, model.id, "physical"))
+    assert before["schema_version"] == 2
+
+    raw = await build_bundle(db)
+    await _wipe(db)
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0 and result.total_conflict == 0, result.as_dict()
+
+    assert sm.canonical(await store.load_state(db, model.id, "physical")) == before
+    state = await store.load_state(db, model.id, "physical")
+    assert state.attributes[T_USER].nullable_known is False
+    assert state.relationships[FK].parent_min_known is False
+    moved = await db.get(DataModel, model.id)
+    assert (moved.kind, moved.architecture_state) == ("physical", "observed")
+    obs = (await db.execute(select(DataModelObservation))).scalar_one()
+    assert (obs.model_id, obs.snapshot, obs.created_by) == (model.id, snapshot, user.id)
+    assert _section(result, "DataModelObservations").created == 1
+
+    again = await apply_bundle(db, parse_bundle(raw), user)
+    section = _section(again, "DataModelObservations")
+    assert section.created == 0 and section.updated == 0

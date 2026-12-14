@@ -27,7 +27,11 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
-SCHEMA_VERSION = 1
+# Version 1 is every model without the physical (reverse-engineered) fields;
+# version 2 adds them. ``canonical`` emits 2 only when one of them is set, so
+# the semantic hash of every model and revision written before them is unchanged.
+SCHEMA_VERSION = 2
+UNMAPPED_TYPE = "unmapped"
 
 LOGICAL_TYPES = frozenset(
     {
@@ -47,6 +51,16 @@ KEY_KINDS = frozenset({"primary", "alternate"})
 TRACE_KINDS = frozenset({"realizes_concept", "described_by", "stored_in"})
 MAX_NAME = 200
 
+# Physical-model fields, kept out of the canonical form while they hold these
+# defaults. ``source_ref`` / ``physical`` hold catalog metadata only (names,
+# versions, ids in the catalog): never a card, relation or tag id.
+EXTENSION_DEFAULTS: dict[str, dict[str, Any]] = {
+    "entities": {"namespace": None, "source_ref": None},
+    "attributes": {"native_type": None, "nullable_known": True, "physical": None},
+    "keys": {"order_verified": True, "source_ref": None},
+    "relationships": {"parent_min_known": True, "source_ref": None},
+}
+
 
 # ---------------------------------------------------------------------------
 # Records
@@ -58,6 +72,8 @@ class Entity:
     id: str
     name: str
     definition: str | None = None
+    namespace: str | None = None
+    source_ref: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -69,6 +85,11 @@ class Attribute:
     nullable: bool = True
     ordinal: int = 0
     definition: str | None = None
+    native_type: str | None = None
+    # False: the source did not say whether the column is nullable. ``nullable``
+    # is then a placeholder that nothing may read as a fact.
+    nullable_known: bool = True
+    physical: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -78,6 +99,8 @@ class Key:
     kind: str
     name: str
     members: tuple[str, ...] = ()
+    order_verified: bool = True
+    source_ref: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -100,6 +123,10 @@ class Relationship:
     referenced_key_id: str | None = None
     fk_name: str | None = None
     fk: tuple[FkPair, ...] = ()
+    # False: the source did not say whether the parent is mandatory.
+    # ``parent_min`` is then a placeholder, never read as optional or mandatory.
+    parent_min_known: bool = True
+    source_ref: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -175,7 +202,7 @@ def _err(code: str, message: str, *ids: str, path: str | None = None, phase="str
 # ---------------------------------------------------------------------------
 
 _ENTITY_FIELDS = ("name", "definition")
-_ATTRIBUTE_FIELDS = ("name", "logical_type", "nullable", "definition")
+_ATTRIBUTE_FIELDS = ("name", "logical_type", "nullable", "definition", "native_type")
 _REL_FIELDS = (
     "name",
     "parent_entity_id",
@@ -230,6 +257,13 @@ def _renumber(state: ModelState, entity_id: str) -> None:
             state.attributes[a.id] = replace(a, ordinal=idx)
 
 
+def _ext(op: dict, existing: Any, field_name: str, default: Any) -> Any:
+    """An extension field from ``op``, else the record's current value, else the default."""
+    if field_name in op:
+        return op[field_name]
+    return getattr(existing, field_name) if existing is not None else default
+
+
 def _require(mapping: dict, oid: str, code: str, label: str, i: int):
     if oid not in mapping:
         raise CommandError([_err(code, f"op {i}: {label} {oid} does not exist", oid)])
@@ -260,10 +294,17 @@ def apply_ops(
         kind = op.get("op")
         if kind in ("entity.create", "entity.put"):
             oid = _norm_id(op.get("id") or id_factory(), i, "id")
+            prior = s.entities.get(oid)
             if kind == "entity.create":
                 _require_new(s, oid, i)
                 created.append(oid)
-            s.entities[oid] = Entity(oid, str(op.get("name", "")).strip(), op.get("definition"))
+            s.entities[oid] = Entity(
+                oid,
+                str(op.get("name", "")).strip(),
+                op.get("definition"),
+                _ext(op, prior, "namespace", None),
+                _ext(op, prior, "source_ref", None),
+            )
         elif kind == "entity.update":
             oid = _norm_id(op.get("id"), i, "id")
             ent = _require(s.entities, oid, "DM_ENTITY_MISSING", "entity", i)
@@ -320,6 +361,9 @@ def apply_ops(
                 bool(op.get("nullable", True)),
                 10**9,
                 op.get("definition"),
+                _ext(op, existing, "native_type", None),
+                bool(_ext(op, existing, "nullable_known", True)),
+                _ext(op, existing, "physical", None),
             )
             _place(s, oid, op.get("ordinal"))
         elif kind == "attribute.update":
@@ -330,6 +374,8 @@ def apply_ops(
                 changes["name"] = str(changes["name"]).strip()
             if "nullable" in changes:
                 changes["nullable"] = bool(changes["nullable"])
+                # Setting it is the modeller resolving what the source left unknown.
+                changes["nullable_known"] = True
             s.attributes[oid] = replace(attr, **changes)
             if "ordinal" in op:
                 _place(s, oid, op["ordinal"])
@@ -378,7 +424,8 @@ def apply_ops(
             _renumber(s, attr.entity_id)
         elif kind in ("key.set", "key.put"):
             oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            if oid not in s.keys:
+            prior_key = s.keys.get(oid)
+            if prior_key is None:
                 _require_new(s, oid, i)
                 created.append(oid)
             s.keys[oid] = Key(
@@ -387,6 +434,9 @@ def apply_ops(
                 str(op.get("kind", "")),
                 str(op.get("name", "")).strip(),
                 tuple(_norm_id(m, i, "members") for m in op.get("members", [])),
+                # A key set by hand states its order; only a put carries "unverified".
+                bool(op.get("order_verified", True)),
+                _ext(op, prior_key, "source_ref", None),
             )
         elif kind == "key.delete":
             oid = _norm_id(op.get("id"), i, "id")
@@ -403,6 +453,7 @@ def apply_ops(
                 _require_new(s, oid, i)
                 created.append(oid)
             ref_key = op.get("referenced_key_id")
+            prior_rel = s.relationships.get(oid)
             s.relationships[oid] = Relationship(
                 oid,
                 str(op.get("name", "")).strip(),
@@ -416,6 +467,8 @@ def apply_ops(
                 _norm_id(ref_key, i, "referenced_key_id") if ref_key else None,
                 op.get("fk_name"),
                 _fk_pairs(op.get("fk", []), i),
+                bool(_ext(op, prior_rel, "parent_min_known", True)),
+                _ext(op, prior_rel, "source_ref", None),
             )
         elif kind == "relationship.update":
             oid = _norm_id(op.get("id"), i, "id")
@@ -430,6 +483,8 @@ def apply_ops(
                 )
             if "fk" in op:
                 changes["fk"] = _fk_pairs(op["fk"], i)
+            if "parent_min" in changes:
+                changes["parent_min_known"] = True
             s.relationships[oid] = replace(rel, **changes)
         elif kind == "relationship.delete":
             oid = _norm_id(op.get("id"), i, "id")
@@ -480,11 +535,13 @@ def validate(state: ModelState, *, for_publish: bool = False) -> list[Finding]:
     publication, so a draft may be incomplete (an entity without a key).
     """
     out: list[Finding] = []
-    e_names: dict[str, str] = {}
+    physical = state.kind == "physical"
+    e_names: dict[Any, str] = {}
     for e in state.entities.values():
         if not e.name or len(e.name) > MAX_NAME:
             out.append(_err("DM_NAME_INVALID", "Entity name is empty or too long", e.id))
-        folded = e.name.casefold()
+        # A database names tables exactly, per schema; a logical model ignores case.
+        folded = (e.namespace or "", e.name) if physical else e.name.casefold()
         if folded in e_names:
             out.append(
                 _err(
@@ -504,7 +561,8 @@ def validate(state: ModelState, *, for_publish: bool = False) -> list[Finding]:
         by_entity.setdefault(a.entity_id, []).append(a)
         if not a.name or len(a.name) > MAX_NAME:
             out.append(_err("DM_NAME_INVALID", "Attribute name is empty or too long", a.id))
-        if a.logical_type not in LOGICAL_TYPES:
+        unmapped_ok = physical and a.logical_type == UNMAPPED_TYPE and bool(a.native_type)
+        if a.logical_type not in LOGICAL_TYPES and not unmapped_ok:
             out.append(
                 _err(
                     "DM_TYPE_UNKNOWN",
@@ -516,7 +574,7 @@ def validate(state: ModelState, *, for_publish: bool = False) -> list[Finding]:
     for eid, attrs in by_entity.items():
         seen: dict[str, str] = {}
         for a in attrs:
-            folded = a.name.casefold()
+            folded = a.name if physical else a.name.casefold()
             if folded in seen:
                 out.append(
                     _err(
@@ -572,6 +630,8 @@ def validate(state: ModelState, *, for_publish: bool = False) -> list[Finding]:
         if t.mapping_kind not in TRACE_KINDS:
             out.append(_err("DM_TRACE_KIND", f"Unknown mapping kind {t.mapping_kind!r}", t.id))
 
+    if for_publish and physical:
+        out.extend(_physical_advisories(state))
     if for_publish and state.kind == "logical":
         for e in state.entities.values():
             if e.id not in pk_by_entity:
@@ -590,6 +650,49 @@ def validate(state: ModelState, *, for_publish: bool = False) -> list[Finding]:
                     )
                 )
     return out
+
+
+def _advisory(code: str, message: str, ids: list[str]) -> list[Finding]:
+    return [Finding(code, "info", "advisory", message, tuple(ids))] if ids else []
+
+
+def _physical_advisories(state: ModelState) -> list[Finding]:
+    """What a reverse-engineered draft still leaves open; never blocking."""
+    attrs = state.attributes.values()
+    null_unknown = [a.id for a in attrs if not a.nullable_known]
+    unmapped = [a.id for a in attrs if a.logical_type == UNMAPPED_TYPE]
+    order = [k.id for k in state.keys.values() if not k.order_verified]
+    optional = [r.id for r in state.relationships.values() if not r.parent_min_known]
+    return [
+        *_advisory(
+            "DM_NULLABILITY_UNKNOWN",
+            f"The source did not say whether {len(null_unknown)} column(s) are nullable",
+            null_unknown,
+        ),
+        *_advisory(
+            "DM_TYPE_UNMAPPED",
+            f"{len(unmapped)} column(s) have a native type with no logical type",
+            unmapped,
+        ),
+        *_advisory(
+            "DM_KEY_ORDER_UNVERIFIED",
+            f"Column order is not verified for {len(order)} key(s)",
+            order,
+        ),
+        *_advisory(
+            "DM_OPTIONALITY_UNKNOWN",
+            f"The source did not say whether the parent is mandatory for {len(optional)} "
+            "foreign key(s)",
+            optional,
+        ),
+    ]
+
+
+def _same_type(ca: Attribute, pa: Attribute) -> bool:
+    """Native types when both columns have one (physical), else logical types."""
+    if ca.native_type and pa.native_type:
+        return ca.native_type.strip().casefold() == pa.native_type.strip().casefold()
+    return ca.logical_type == pa.logical_type
 
 
 def _validate_relationship(
@@ -698,7 +801,7 @@ def _validate_relationship(
         pa = state.attributes.get(p.parent_attribute_id)
         if ca is None or pa is None:
             continue
-        if ca.logical_type != pa.logical_type:
+        if not _same_type(ca, pa):
             out.append(
                 _err(
                     "DM_FK_TYPE_MISMATCH",
@@ -709,6 +812,8 @@ def _validate_relationship(
                     phase="publish",
                 )
             )
+        if not (r.parent_min_known and ca.nullable_known):
+            continue  # an unknown on either side proves no contradiction
         if r.parent_min == 0 and not ca.nullable:
             out.append(
                 _err(
@@ -741,7 +846,7 @@ def _validate_relationship(
                     phase="publish",
                 )
             )
-        if r.parent_min != 1:
+        if r.parent_min_known and r.parent_min != 1:
             out.append(
                 _err(
                     "DM_IDENTIFYING_OPTIONAL",
@@ -768,21 +873,39 @@ def _rel_dict(r: Relationship) -> dict:
     return d
 
 
+def _compact(collection: str, record: dict, used: list[bool]) -> dict:
+    """Drop the extension fields still at their default; note when one is set."""
+    for name, default in EXTENSION_DEFAULTS[collection].items():
+        if record.get(name) == default:
+            record.pop(name, None)
+        else:
+            used.append(True)
+    return record
+
+
 def canonical(state: ModelState, *, include_traces: bool = True) -> dict:
-    """Deterministic, presentation-free representation of the semantics."""
+    """Deterministic, presentation-free representation of the semantics.
+
+    Extension fields appear only when set, and only then is ``schema_version``
+    2: a model without them has exactly the canonical form it had before them.
+    """
+    used: list[bool] = []
+
+    def rows(collection: str, records: Iterable[Any], as_dict: Callable[[Any], dict]):
+        return [_compact(collection, as_dict(r), used) for r in sorted(records, key=lambda x: x.id)]
+
     out = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": 1,
         "kind": state.kind,
-        "entities": [asdict(e) for e in sorted(state.entities.values(), key=lambda x: x.id)],
-        "attributes": [asdict(a) for a in sorted(state.attributes.values(), key=lambda x: x.id)],
-        "keys": [
-            {**asdict(k), "members": list(k.members)}
-            for k in sorted(state.keys.values(), key=lambda x: x.id)
-        ],
-        "relationships": [
-            _rel_dict(r) for r in sorted(state.relationships.values(), key=lambda x: x.id)
-        ],
+        "entities": rows("entities", state.entities.values(), asdict),
+        "attributes": rows("attributes", state.attributes.values(), asdict),
+        "keys": rows(
+            "keys", state.keys.values(), lambda k: {**asdict(k), "members": list(k.members)}
+        ),
+        "relationships": rows("relationships", state.relationships.values(), _rel_dict),
     }
+    if used:
+        out["schema_version"] = SCHEMA_VERSION
     if include_traces:
         out["traces"] = [asdict(t) for t in sorted(state.traces.values(), key=lambda x: x.id)]
     return out

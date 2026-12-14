@@ -18,17 +18,24 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_card_read_scope, require_permission
+from app.api.v1 import catalog as catalog_api
 from app.database import get_db
 from app.models.data_model import DataModel, DataModelRevision, DataModelView
 from app.models.user import User
 from app.services import audit_changes, audit_log
 from app.services.card_read_scope import CardReadScope
+from app.services.catalog import errors as catalog_errors
+from app.services.catalog import service as catalog
+from app.services.catalog.errors import CatalogError
 from app.services.data_model import access as dm_access
 from app.services.data_model import inventory, semantic, service
+from app.services.data_model import reverse_engineering as reverse
 from app.services.data_model.service import ServiceError
+from app.services.permission_service import PermissionService
 
 router = APIRouter(prefix="/data-models", tags=["data-models"])
 
@@ -108,11 +115,30 @@ async def _record(
     )
 
 
+class ReverseEngineeringSource(BaseModel):
+    """The explorer's selection: one connection, one scoped schema, its tables."""
+
+    connection_id: uuid.UUID
+    schema_id: str = Field(min_length=36, max_length=36)
+    table_ids: list[str] = Field(min_length=1, max_length=500)
+    closure: Literal["none", "parents"] = "none"
+
+
+class ReverseEngineeringApply(ReverseEngineeringSource):
+    content_hash: str = Field(min_length=64, max_length=64)
+    name: str = Field(min_length=1, max_length=300)
+    description: str | None = Field(default=None, max_length=10_000)
+    idempotency_key: str = Field(min_length=8, max_length=100)
+    # Positions from the explorer's diagram, keyed by its table ids.
+    layout: dict[str, dict[str, Any]] | None = Field(default=None, max_length=1_000)
+
+
 def _summary(m: DataModel, level: str | None = None) -> dict:
     return {
         "id": str(m.id),
         "name": m.name,
         "kind": m.kind,
+        "architecture_state": m.architecture_state,
         "status": m.status,
         "description": m.description,
         "revision": m.revision,
@@ -164,6 +190,89 @@ async def create_model(
     await _record(db, user, model, "created")
     await db.commit()
     return _summary(model, "manage")
+
+
+async def _require_reverse(db: AsyncSession, user: User, *perms: str) -> None:
+    for perm in ("catalog.view", "data_models.import", *perms):
+        await PermissionService.require_permission(db, user, perm)
+
+
+async def _read_catalog(db: AsyncSession, body: ReverseEngineeringSource) -> dict[str, Any]:
+    """The explorer's graph for the selection. Commits ``db`` (releasing its
+    connection) before the upstream read, so call it after every DB read."""
+    ids = [i.lower() for i in body.table_ids]
+    if not catalog_api.valid_id(body.schema_id) or not all(map(catalog_api.valid_id, ids)):
+        raise catalog_api.http_error(
+            CatalogError(catalog_errors.BAD_REQUEST, 422, "Invalid schema or table id.")
+        )
+    snap = await catalog_api.load_enabled(db, body.connection_id)
+    try:
+        return await catalog.build_graph(snap, body.schema_id, ids, body.closure, snap.max_tables)
+    except CatalogError as exc:
+        raise catalog_api.http_error(exc) from None
+
+
+@router.post("/reverse-engineering/preview")
+async def reverse_engineering_preview(
+    body: ReverseEngineeringSource,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+):
+    """What "Save as physical draft" would create from the catalog. Writes nothing."""
+    await _require_reverse(db, user)
+    return reverse.preview(await _read_catalog(db, body))
+
+
+@router.post("/reverse-engineering/apply", status_code=201)
+async def reverse_engineering_apply(
+    body: ReverseEngineeringApply,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.edit")),
+):
+    """Create a physical draft from a fresh read of the catalog. A repeated
+    ``idempotency_key`` returns the model the first request created."""
+    await _require_reverse(db, user)
+    done = await reverse.find_applied(db, user, body.idempotency_key)
+    if done is not None:
+        model, level = await _model(db, done, user, "view")
+        return {**_summary(model, level), "replayed": True}
+    graph = await _read_catalog(db, body)
+    try:
+        model, report = await reverse.apply(
+            db,
+            user,
+            graph,
+            expected_hash=body.content_hash,
+            name=body.name,
+            description=body.description,
+            request_key=body.idempotency_key,
+            layout=body.layout,
+        )
+        await _record(
+            db,
+            user,
+            model,
+            "reverse_engineered",
+            context={
+                "connection": graph["connection"]["name"],
+                "entities": report["tables"],
+                "columns": report["columns"],
+                "relationships": report["relationships"],
+            },
+        )
+        await db.commit()
+    except ServiceError as exc:
+        await db.rollback()
+        raise _raise(exc) from None
+    except IntegrityError:
+        # The same key raced in from a second request: answer with its model.
+        await db.rollback()
+        done = await reverse.find_applied(db, user, body.idempotency_key)
+        if done is None:
+            raise
+        model, level = await _model(db, done, user, "view")
+        return {**_summary(model, level), "replayed": True}
+    return {**_summary(model, "manage"), "replayed": False, "counts": report}
 
 
 @router.get("/{data_model_id}")

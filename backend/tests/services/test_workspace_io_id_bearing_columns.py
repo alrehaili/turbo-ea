@@ -25,6 +25,7 @@ BINARY = "uploaded file bytes"
 # [FORK] benefits / implementation evidence: module row ids, kept on import.
 MODULE_IDS = "ids of module rows, which keep their primary keys on import"
 ENUM = "a fixed status / category value stored as text"
+CATALOG = "what an external data catalog reported (names, versions, its own ids), no Turbo EA id"
 
 ID_FREE_COLUMNS: dict[tuple[str, str], str] = {
     # Data Model Designer: definitions are prose; a view's elements and a
@@ -33,6 +34,15 @@ ID_FREE_COLUMNS: dict[tuple[str, str], str] = {
     ("DataModelEntities", "definition"): PROSE,
     ("DataModelAttributes", "definition"): PROSE,
     ("DataModelTraces", "rationale"): PROSE,
+    ("DataModelEntities", "source_ref"): CATALOG,
+    ("DataModelAttributes", "physical"): CATALOG,
+    ("DataModelKeys", "source_ref"): CATALOG,
+    ("DataModelRelationships", "source_ref"): CATALOG,
+    ("DataModelObservations", "scope"): CATALOG,
+    ("DataModelObservations", "source_versions"): CATALOG,
+    ("DataModelObservations", "snapshot"): CATALOG,
+    ("DataModelObservations", "findings"): CATALOG,
+    ("DataModelObservations", "unsupported"): CATALOG,
     ("DataModelViews", "elements"): MODULE_IDS,
     ("DataModelRevisions", "views"): MODULE_IDS,
     # Fork blob audit (2026-10-25): prose stays prose, including evidence URLs.
