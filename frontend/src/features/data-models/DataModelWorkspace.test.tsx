@@ -1474,7 +1474,10 @@ describe("DataModelWorkspace sharing", () => {
     get.mockImplementation(async (path: string, opts?: unknown) =>
       path === `/data-models/${MODEL}/access`
         ? { access: "open", owner: { id: "u1", display_name: "Me" }, shares: [], can_change_owner: true }
-        : base(path, opts as never),
+        : // The dialog's people picker loads the user list.
+          path === "/users"
+          ? [{ id: "u1", display_name: "Me" }]
+          : base(path, opts as never),
     );
     renderWorkspace();
     await userEvent.click(await screen.findByRole("button", { name: "Share…" }));

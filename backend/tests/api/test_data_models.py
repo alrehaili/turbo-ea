@@ -911,11 +911,15 @@ async def test_edit_share_edits_within_the_role_ceiling(client, env, db):
 
 async def test_only_an_admin_changes_the_owner(client, env, db):
     h = env["h"]
+    # Read what the test needs before any request: a request commits the
+    # shared session, and touching an expired object afterwards is IO.
+    member_name = env["users"]["member"].display_name
     m = await _new_model(client, h["member"], name="Handover")
     mid = m["id"]
     heir = await create_user(db, email="dm-heir@test.example", role="member")
+    heir_id, heir_name, heir_headers = str(heir.id), heir.display_name, auth_headers(heir)
     await db.commit()
-    r = await _restrict(client, h["member"], mid, change_owner=True, owner_id=str(heir.id))
+    r = await _restrict(client, h["member"], mid, change_owner=True, owner_id=heir_id)
     assert r.status_code == 403
     assert r.json()["detail"]["code"] == "DM_OWNER_ADMIN_ONLY"
 
@@ -924,24 +928,21 @@ async def test_only_an_admin_changes_the_owner(client, env, db):
         h["admin"],
         mid,
         # The new owner listed as a share is dropped: they hold the model already.
-        [{"user_id": str(heir.id), "level": "view"}],
+        [{"user_id": heir_id, "level": "view"}],
         change_owner=True,
-        owner_id=str(heir.id),
+        owner_id=heir_id,
     )
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["owner"]["id"] == str(heir.id) and body["shares"] == []
+    assert body["owner"]["id"] == heir_id and body["shares"] == []
     assert (await client.get(f"{API}/{mid}", headers=h["member"])).status_code == 404
-    heir_view = (await client.get(f"{API}/{mid}", headers=auth_headers(heir))).json()
+    heir_view = (await client.get(f"{API}/{mid}", headers=heir_headers)).json()
     assert heir_view["my_access"] == "manage"
 
     rows = await _audit(db, "admin.data_model.access_changed", mid)
     assert rows[-1].details["changes"] == {
         "access": {"old": "open", "new": "restricted"},
-        "owner": {
-            "old": env["users"]["member"].display_name,
-            "new": heir.display_name,
-        },
+        "owner": {"old": member_name, "new": heir_name},
     }
 
 
@@ -980,11 +981,11 @@ async def test_sharing_changes_are_on_the_security_log(client, env, db):
 
 async def test_access_update_rejects_bad_input(client, env, db):
     h = env["h"]["admin"]
+    member = str(env["users"]["member"].id)
     mid = (await _new_model(client, h))["id"]
     ghost = str(uuid.uuid4())
     r = await _restrict(client, h, mid, [{"user_id": ghost, "level": "view"}])
     assert r.status_code == 422 and r.json()["detail"]["code"] == "DM_SHARE_USER_UNKNOWN"
-    member = str(env["users"]["member"].id)
     r = await _restrict(
         client, h, mid, [{"user_id": member, "level": "view"}, {"user_id": member, "level": "edit"}]
     )

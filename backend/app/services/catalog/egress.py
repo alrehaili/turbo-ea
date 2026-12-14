@@ -120,7 +120,7 @@ Resolver = Callable[[str, int], Awaitable[list[str]]]
 async def system_resolve(host: str, port: int) -> list[str]:
     loop = asyncio.get_running_loop()
     infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    return sorted({info[4][0] for info in infos})
+    return sorted({str(info[4][0]) for info in infos})
 
 
 # Swapped by tests for a fake resolver.
