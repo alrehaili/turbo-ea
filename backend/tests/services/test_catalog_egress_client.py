@@ -93,26 +93,27 @@ def test_http_needs_the_dev_exception(monkeypatch):
     assert egress.check_origin("http://om.local:8585").scheme == "http"
 
 
-@pytest.mark.parametrize(
-    "addr",
-    [
-        "127.0.0.1",
-        "10.1.2.3",
-        "192.168.65.254",
-        "169.254.169.254",
-        "100.64.0.1",
-        "::1",
-        "fe80::1",
-        "::ffff:10.0.0.1",
-        "0.0.0.0",
-        "224.0.0.1",
-    ],
-)
-async def test_private_addresses_are_refused_without_the_exact_exception(monkeypatch, allow, addr):
+PRIVATE = ["127.0.0.1", "10.1.2.3", "192.168.65.254", "100.64.0.1", "::1", "::ffff:10.0.0.1"]
+NEVER = [
+    "169.254.169.254",
+    "fe80::1",
+    "0.0.0.0",
+    "224.0.0.1",
+    "240.0.0.1",
+    "::ffff:169.254.169.254",
+]
+
+
+def _resolving(monkeypatch, addr):
     async def resolve(host, port):
         return ["93.184.216.34", addr]  # one bad answer among good ones is enough
 
     monkeypatch.setattr(egress, "resolver", resolve)
+
+
+@pytest.mark.parametrize("addr", PRIVATE)
+async def test_private_addresses_are_refused_without_the_exact_exception(monkeypatch, allow, addr):
+    _resolving(monkeypatch, addr)
     with pytest.raises(CatalogError) as exc:
         await egress.resolve_checked(egress.parse_origin(ORIGIN))
     assert exc.value.code == "CATALOG_EGRESS_DENIED"
@@ -120,23 +121,69 @@ async def test_private_addresses_are_refused_without_the_exact_exception(monkeyp
     assert await egress.resolve_checked(egress.parse_origin(ORIGIN)) == "93.184.216.34"
 
 
-async def test_the_request_goes_to_the_checked_address_with_the_real_host(fake):
-    client = OpenMetadataClient(ORIGIN, "tok", 5)
-    assert await client.get("/system/version") == {"version": "2.1.1"}
-    (req,) = fake.requests
-    assert req.url.host == "93.184.216.34"  # pinned: no second DNS lookup
-    assert req.headers["host"] == "catalog.example:8585"
-    assert req.extensions.get("sni_hostname") == "catalog.example"
-    assert req.headers["authorization"] == "Bearer tok"
-
-
-async def test_a_removed_origin_stops_a_stored_connection(fake, monkeypatch):
-    client = OpenMetadataClient(ORIGIN, "tok", 5)
-    monkeypatch.setattr(settings, "CATALOG_ALLOWED_ORIGINS", "")
+@pytest.mark.parametrize("addr", NEVER)
+async def test_link_local_multicast_reserved_and_unspecified_are_never_reached(
+    monkeypatch, allow, addr
+):
+    _resolving(monkeypatch, addr)
+    monkeypatch.setattr(settings, "CATALOG_PRIVATE_ORIGINS", ORIGIN)
     with pytest.raises(CatalogError) as exc:
-        await client.get("/system/version")
+        await egress.resolve_checked(egress.parse_origin(ORIGIN))
     assert exc.value.code == "CATALOG_EGRESS_DENIED"
-    assert fake.requests == []
+    assert "never allowed" in exc.value.message
+    monkeypatch.setattr(settings, "CATALOG_ALLOWED_ORIGINS", "")  # open mode too
+    with pytest.raises(CatalogError):
+        await egress.resolve_checked(egress.parse_origin(ORIGIN))
+
+
+# ------------------------------------------------- open mode (no operator list)
+
+
+@pytest.fixture
+def open_mode(monkeypatch):
+    monkeypatch.setattr(settings, "CATALOG_ALLOWED_ORIGINS", "")
+    monkeypatch.setattr(settings, "CATALOG_DEV_HTTP_ORIGINS", "")
+    monkeypatch.setattr(settings, "CATALOG_PRIVATE_ORIGINS", "")
+
+
+def test_without_an_operator_list_any_http_or_https_origin_is_taken(open_mode):
+    assert egress.locked() is False
+    assert str(egress.check_origin("https://om.example")) == "https://om.example:443"
+    assert str(egress.check_origin("https://other.example:8585/")) == "https://other.example:8585"
+    assert egress.check_origin("http://host.docker.internal:8585").scheme == "http"
+    with pytest.raises(CatalogError):
+        egress.check_origin("https://om.example/api")  # still a bare origin only
+
+
+def test_a_locked_list_still_refuses_http_without_the_dev_exception(monkeypatch):
+    monkeypatch.setattr(settings, "CATALOG_ALLOWED_ORIGINS", "http://om.local:8585")
+    monkeypatch.setattr(settings, "CATALOG_DEV_HTTP_ORIGINS", "")
+    assert egress.locked() is True
+    with pytest.raises(CatalogError):
+        egress.check_origin("http://om.local:8585")
+    with pytest.raises(CatalogError):
+        egress.check_origin("https://elsewhere.example")
+
+
+@pytest.mark.parametrize("addr", PRIVATE)
+async def test_without_an_operator_list_private_addresses_are_reached(monkeypatch, open_mode, addr):
+    _resolving(monkeypatch, addr)
+    origin = egress.parse_origin("http://om.internal")
+    assert await egress.resolve_checked(origin) == "93.184.216.34"
+
+
+async def test_the_client_reaches_a_local_http_server_without_a_list(monkeypatch, open_mode):
+    async def local(host, port):
+        return ["192.168.65.254"]
+
+    monkeypatch.setattr(egress, "resolver", local)
+    om = fx.FakeOpenMetadata()
+    monkeypatch.setattr(om_client, "default_transport", om.transport)
+    client = OpenMetadataClient("http://host.docker.internal:8585", "tok", 5)
+    assert await client.get("/system/version") == {"version": "2.1.1"}
+    (req,) = om.requests
+    assert (req.url.scheme, req.url.host) == ("http", "192.168.65.254")
+    assert req.headers["host"] == "host.docker.internal:8585"
 
 
 # ---------------------------------------------------------------- client
@@ -248,6 +295,14 @@ async def test_list_tables_pages_with_signed_cursors(fake):
     second = await catalog.list_tables(conn, fx.SCHEMA["id"], "", first["next_cursor"], 4)
     assert [r["name"] for r in second["items"]] == ["reviews", "teams"]
     assert second["next_cursor"] is None
+    assert first["schema_total"] == second["schema_total"] == 6
+
+
+async def test_a_search_reports_matches_and_the_schema_total_apart(fake):
+    page = await catalog.list_tables(_conn(), fx.SCHEMA["id"], "order", None, 50)
+    assert [r["name"] for r in page["items"]] == ["order_lines", "orders"]
+    assert page["total"] == 2
+    assert page["schema_total"] == 6
     # Only the scoped schema was asked for, with explicit fields.
     for r in fake.requests:
         assert r.url.params["databaseSchema"] == fx.SCHEMA["fqn"]
@@ -349,3 +404,36 @@ async def test_resolve_scope_reads_each_schema_back(fake):
     )
     with pytest.raises(CatalogError):
         await catalog.resolve_scope(_conn(), ["55555555-5555-4555-8555-555555555555"])
+
+
+@pytest.mark.parametrize(
+    "host, names_docker",
+    [
+        ("localhost", True),
+        ("om.localhost", True),
+        ("127.0.0.1", True),
+        ("::1", True),
+        ("host.docker.internal", False),
+        ("10.0.0.5", False),
+        ("catalog.example", False),
+    ],
+)
+def test_the_unreachable_message_names_localhost_in_docker(host, names_docker):
+    message = om_client.unreachable_message(host)
+    assert message.startswith("The catalog could not be reached.")
+    assert ("host.docker.internal" in message) is names_docker
+
+
+async def test_a_refused_localhost_connection_says_why(monkeypatch, open_mode):
+    async def loop(host, port):
+        return ["127.0.0.1"]
+
+    def refuse(request):
+        raise httpx.ConnectError("refused", request=request)
+
+    monkeypatch.setattr(egress, "resolver", loop)
+    monkeypatch.setattr(om_client, "default_transport", httpx.MockTransport(refuse))
+    with pytest.raises(CatalogError) as exc:
+        await OpenMetadataClient("http://localhost:8585", "tok", 5).get("/system/version")
+    assert exc.value.code == "CATALOG_UNAVAILABLE"
+    assert "host.docker.internal" in exc.value.message

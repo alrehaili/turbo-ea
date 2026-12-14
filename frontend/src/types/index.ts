@@ -5847,6 +5847,9 @@ export interface CatalogSchemaRef {
   id: string;
   fqn: string;
   name: string;
+  /** The database service and database the schema sits in, as the source names them (explorer list only). */
+  service?: string | null;
+  database?: string | null;
 }
 
 /** What a catalog viewer sees of a connection: no address, never a credential. */
@@ -5888,6 +5891,14 @@ export interface CatalogConnectionAdmin {
   api_version: string | null;
 }
 
+/** `GET /admin/catalog-connections/origins`: where a connection may point. */
+export interface CatalogOriginPolicy {
+  /** True when the operator pinned the servers in `CATALOG_ALLOWED_ORIGINS`. */
+  locked: boolean;
+  origins: string[];
+  hard_max_tables: number;
+}
+
 export interface CatalogDiscovery {
   databases: {
     database: { id: string; fqn: string; name: string };
@@ -5910,7 +5921,10 @@ export interface CatalogTableRow {
 
 export interface CatalogTablePage {
   schema: { id: string; fqn: string };
+  /** Tables matching the search. */
   total: number;
+  /** Every table in the schema, whatever the search (absent from an older server). */
+  schema_total?: number;
   items: CatalogTableRow[];
   next_cursor: string | null;
   malformed: number;

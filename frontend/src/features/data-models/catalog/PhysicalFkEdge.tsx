@@ -6,11 +6,15 @@
  * The parent end: maximum one; its minimum is what the child columns'
  * nullability says — bar (mandatory), circle (optional) or a "?" when the
  * source does not say. Parallel keys between the same tables take apart.
+ *
+ * A key touching the selected table is drawn in the primary colour and the
+ * others fade; the optional label names the mapped columns, as the source
+ * reported them.
  */
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@mui/material/styles";
-import { BaseEdge, getSmoothStepPath, Position, type Edge, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, Position, type Edge, type EdgeProps } from "@xyflow/react";
 import type { CatalogGraphRelationship } from "@/types";
 import { markerPath } from "../CrowsFootEdge";
 import type { PhysicalEdgeData } from "./catalogGraphAdapter";
@@ -47,7 +51,7 @@ function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected } = props;
   if (!data) return null;
   const r = data.relationship;
-  const [path] = getSmoothStepPath({
+  const [path, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
     targetX,
@@ -56,8 +60,10 @@ function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
     targetPosition,
     offset: 24 + r.parallel_index * 10,
   });
-  const color = selected ? theme.palette.primary.main : theme.palette.text.secondary;
-  const width = selected ? 2.25 : 1.5;
+  const strong = selected || data.highlighted;
+  const color = strong ? theme.palette.primary.main : theme.palette.text.secondary;
+  const width = selected ? 3 : data.highlighted ? 2.25 : 1.5;
+  const opacity = data.dimmed && !selected ? 0.3 : 1;
   const child = markerPath(sourceX, sourceY, sourcePosition, r.child_max === "many" ? "zero-many" : "zero-one");
   const parentKnown = r.parent_optionality !== "unknown";
   const parent = markerPath(
@@ -69,9 +75,16 @@ function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
   const [dx, dy] = outward(targetPosition);
   const description = describeFk(r, data.childName, data.parentName, t);
   return (
-    <g role="img" aria-label={description} data-relationship-id={r.id} data-parent-optionality={r.parent_optionality}>
+    <g
+      role="img"
+      aria-label={description}
+      data-relationship-id={r.id}
+      data-parent-optionality={r.parent_optionality}
+      data-highlighted={data.highlighted ? "true" : undefined}
+      opacity={opacity}
+    >
       <title>{description}</title>
-      <BaseEdge id={id} path={path} style={{ stroke: color, strokeWidth: width }} />
+      <BaseEdge id={id} path={path} interactionWidth={18} style={{ stroke: color, strokeWidth: width }} />
       <g stroke={color} strokeWidth={width} fill="none">
         <path d={child.d} />
         {child.circle && <circle cx={child.circle[0]} cy={child.circle[1]} r={4} fill={theme.palette.background.paper} />}
@@ -94,6 +107,31 @@ function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
         >
           ?
         </text>
+      )}
+      {data.showLabel && (
+        <EdgeLabelRenderer>
+          <div
+            className="nodrag nopan"
+            data-testid="fk-label"
+            dir="ltr"
+            style={{
+              position: "absolute",
+              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+              pointerEvents: "none",
+              fontSize: 11,
+              fontFamily: "monospace",
+              padding: "1px 6px",
+              borderRadius: 4,
+              border: `1px solid ${strong ? theme.palette.primary.main : theme.palette.divider}`,
+              background: theme.palette.background.paper,
+              color: strong ? theme.palette.primary.main : theme.palette.text.secondary,
+              opacity,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {r.child_columns.join(", ")} → {r.parent_columns.join(", ")}
+          </div>
+        </EdgeLabelRenderer>
       )}
     </g>
   );

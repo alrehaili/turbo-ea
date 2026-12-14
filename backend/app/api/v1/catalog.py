@@ -97,6 +97,14 @@ async def load_enabled(db: AsyncSession, conn_id: uuid.UUID) -> catalog.Connecti
     return snap
 
 
+def _segment_name(fqn: str) -> str | None:
+    """The last segment of a stored FQN, or ``None`` when it cannot be read."""
+    try:
+        return fqns.last(fqn)
+    except ValueError:
+        return None
+
+
 @router.get("/connections")
 async def list_connections(
     db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
@@ -123,8 +131,17 @@ async def list_connections(
                 "last_check_status": c.last_check_status,
                 "last_check_at": c.last_check_at.isoformat() if c.last_check_at else None,
                 "max_tables": min(c.max_tables, hard_max_tables()),
+                # The service and database each schema sits in, as the
+                # administrator captured them from the source: the explorer's
+                # tree shows these levels and invents none.
                 "schemas": [
-                    {"id": s.id, "fqn": s.fqn, "name": fqns.last(s.fqn)}
+                    {
+                        "id": s.id,
+                        "fqn": s.fqn,
+                        "name": fqns.last(s.fqn),
+                        "service": _segment_name(s.service_fqn),
+                        "database": _segment_name(s.database_fqn),
+                    }
                     for s in schemas_of(c.scope)
                 ],
             }

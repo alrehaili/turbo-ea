@@ -1,12 +1,14 @@
 /**
  * Admin → Settings → Integrations → OpenMetadata (S01).
  *
- * The whole connection is made here, from Turbo EA to OpenMetadata: pick the
- * server from the operator's allowed list, paste the bot token (stored
+ * The whole connection is made here, at runtime, from Turbo EA to
+ * OpenMetadata: type the server address, paste the bot token (stored
  * encrypted, never shown again), test, choose the schemas the explorer may
- * read, switch it on or off, delete it. The allowed servers come from the
- * operator's environment (`CATALOG_ALLOWED_ORIGINS`); nothing saved here can
- * add one.
+ * read, switch it on or off, delete it. Plain http and local addresses are
+ * accepted; the form only notes, in red, “Must use HTTPS”, and that
+ * `localhost` inside Docker is Turbo EA's own container. When the operator
+ * pins the servers in the environment (`CATALOG_ALLOWED_ORIGINS`, `locked`),
+ * the address is picked from that list instead: nothing saved here widens it.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,7 +34,7 @@ import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api, ApiError } from "@/api/client";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import type { CatalogConnectionAdmin, CatalogDiscovery } from "@/types";
+import type { CatalogConnectionAdmin, CatalogDiscovery, CatalogOriginPolicy } from "@/types";
 
 const BASE = "/admin/catalog-connections";
 
@@ -53,25 +55,54 @@ interface FormState {
   enabled: boolean;
 }
 
+/** What the form points out about a valid address: never a reason to refuse it. */
+function addressNotes(value: string): { http: boolean; loopback: boolean } {
+  const u = new URL(value.trim());
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  return {
+    http: u.protocol === "http:",
+    loopback: host === "localhost" || host.endsWith(".localhost") || host.startsWith("127.") || host === "::1",
+  };
+}
+
+/** A bare http(s) origin: no path, query, fragment or credentials. */
+function isOrigin(value: string): boolean {
+  try {
+    const u = new URL(value.trim());
+    return (
+      (u.protocol === "https:" || u.protocol === "http:") &&
+      u.hostname !== "" &&
+      u.username === "" &&
+      u.password === "" &&
+      (u.pathname === "" || u.pathname === "/") &&
+      u.search === "" &&
+      u.hash === "" &&
+      !value.trim().endsWith("?") &&
+      !value.trim().endsWith("#")
+    );
+  } catch {
+    return false;
+  }
+}
+
 function ConnectionDialog({
   open,
-  origins,
-  hardMax,
+  policy,
   existing,
   onClose,
   onSaved,
 }: {
   open: boolean;
-  origins: string[];
-  hardMax: number;
+  policy: CatalogOriginPolicy;
   existing: CatalogConnectionAdmin | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { t } = useTranslation("admin");
+  const { locked, origins, hard_max_tables: hardMax } = policy;
   const [form, setForm] = useState<FormState>(() => ({
     name: existing?.name ?? "OpenMetadata",
-    base_url: existing?.base_url ?? origins[0] ?? "",
+    base_url: existing?.base_url ?? (locked ? (origins[0] ?? "") : ""),
     token: "",
     timeout_seconds: existing?.timeout_seconds ?? 15,
     max_tables: existing?.max_tables ?? Math.min(50, hardMax),
@@ -80,9 +111,12 @@ function ConnectionDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const serverChoices = existing && !origins.includes(existing.base_url) ? [existing.base_url, ...origins] : origins;
+  const urlOk = locked ? form.base_url !== "" : isOrigin(form.base_url);
+  const showUrlError = !locked && form.base_url.trim() !== "" && !isOrigin(form.base_url);
+  const notes = urlOk ? addressNotes(form.base_url) : { http: false, loopback: false };
   const valid =
     form.name.trim() !== "" &&
-    form.base_url !== "" &&
+    urlOk &&
     (existing ? true : form.token.trim() !== "") &&
     form.max_tables >= 1 &&
     form.max_tables <= hardMax;
@@ -93,7 +127,7 @@ function ConnectionDialog({
     try {
       const body: Record<string, unknown> = {
         name: form.name.trim(),
-        base_url: form.base_url,
+        base_url: form.base_url.trim(),
         timeout_seconds: form.timeout_seconds,
         max_tables: form.max_tables,
         enabled: form.enabled,
@@ -121,19 +155,41 @@ function ConnectionDialog({
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             slotProps={{ htmlInput: { maxLength: 200 } }}
           />
-          <TextField
-            select
-            label={t("openmetadata.server")}
-            value={form.base_url}
-            onChange={(e) => setForm({ ...form, base_url: e.target.value })}
-            helperText={t("openmetadata.serverHelp")}
-          >
-            {serverChoices.map((o) => (
-              <MenuItem key={o} value={o} dir="ltr">
-                {o}
-              </MenuItem>
-            ))}
-          </TextField>
+          {locked ? (
+            <TextField
+              select
+              label={t("openmetadata.server")}
+              value={form.base_url}
+              onChange={(e) => setForm({ ...form, base_url: e.target.value })}
+              helperText={t("openmetadata.serverHelp")}
+            >
+              {serverChoices.map((o) => (
+                <MenuItem key={o} value={o} dir="ltr">
+                  {o}
+                </MenuItem>
+              ))}
+            </TextField>
+          ) : (
+            <TextField
+              label={t("openmetadata.server")}
+              placeholder="https://openmetadata.example.com:8585"
+              value={form.base_url}
+              onChange={(e) => setForm({ ...form, base_url: e.target.value })}
+              error={showUrlError}
+              helperText={showUrlError ? t("openmetadata.serverInvalid") : t("openmetadata.serverTypeHelp")}
+              slotProps={{ htmlInput: { "data-testid": "om-server", dir: "ltr", maxLength: 500 } }}
+            />
+          )}
+          {notes.http && (
+            <Typography variant="caption" color="error" sx={{ mt: -1.5 }} data-testid="om-http-warning">
+              {t("openmetadata.httpWarning")}
+            </Typography>
+          )}
+          {notes.loopback && (
+            <Typography variant="caption" color="error" sx={{ mt: -1.5 }} data-testid="om-localhost-warning">
+              {t("openmetadata.localhostWarning")}
+            </Typography>
+          )}
           <TextField
             type="password"
             autoComplete="new-password"
@@ -213,7 +269,7 @@ function ScopeDialog({
     }
   };
   return (
-    <Dialog open onClose={onClose} maxWidth="sm" fullWidth disableRestoreFocus>
+    <Dialog open onClose={onClose} maxWidth="md" fullWidth disableRestoreFocus>
       <DialogTitle>{t("openmetadata.scopeTitle")}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -224,17 +280,44 @@ function ScopeDialog({
         {error && <Alert severity="error">{error}</Alert>}
         {discovery.data?.databases.map((d) => (
           <Box key={d.database.id} sx={{ mb: 1.5 }}>
-            <Typography variant="subtitle2" dir="ltr" sx={{ textAlign: "start" }}>
+            <Typography
+              id={`scope-db-${d.database.id}`}
+              variant="subtitle2"
+              dir="ltr"
+              sx={{ textAlign: "start" }}
+            >
               {d.service.fqn} › {d.database.name}
             </Typography>
-            {d.schemas.map((s) => (
-              <FormControlLabel
-                key={s.id}
-                sx={{ display: "flex", ml: 1 }}
-                control={<Checkbox checked={chosen.has(s.id)} onChange={() => toggle(s.id)} />}
-                label={<span dir="ltr">{s.name}</span>}
-              />
-            ))}
+            {/* Schemas flow into as many columns as the dialog fits, so a database
+                with dozens of schemas does not become one long scrolling list. */}
+            <Box
+              role="group"
+              aria-labelledby={`scope-db-${d.database.id}`}
+              sx={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+                columnGap: 2,
+                ms: 1,
+              }}
+            >
+              {d.schemas.map((s) => (
+                <FormControlLabel
+                  key={s.id}
+                  sx={{ m: 0, minWidth: 0 }}
+                  control={<Checkbox checked={chosen.has(s.id)} onChange={() => toggle(s.id)} />}
+                  label={
+                    <Box
+                      component="span"
+                      dir="ltr"
+                      title={s.name}
+                      sx={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    >
+                      {s.name}
+                    </Box>
+                  }
+                />
+              ))}
+            </Box>
           </Box>
         ))}
         {discovery.data && discovery.data.databases.length === 0 && (
@@ -255,7 +338,7 @@ export default function OpenMetadataAdmin() {
   const { t } = useTranslation("admin");
   const [key, setKey] = useState(0);
   const refresh = () => setKey((k) => k + 1);
-  const origins = useApiQuery<{ origins: string[]; hard_max_tables: number }>(`${BASE}/origins`);
+  const origins = useApiQuery<CatalogOriginPolicy>(`${BASE}/origins`);
   const list = useApiQuery<CatalogConnectionAdmin[]>(BASE, { refetchKey: key });
   const [editing, setEditing] = useState<CatalogConnectionAdmin | "new" | null>(null);
   const [scoping, setScoping] = useState<CatalogConnectionAdmin | null>(null);
@@ -263,7 +346,9 @@ export default function OpenMetadataAdmin() {
   const [testing, setTesting] = useState<string | null>(null);
   const [message, setMessage] = useState<{ severity: "success" | "error"; text: string } | null>(null);
   const allowed = origins.data?.origins ?? [];
-  const hardMax = origins.data?.hard_max_tables ?? 150;
+  // Locked with an empty list cannot happen (an empty list means unlocked); the
+  // Add button waits only for the policy to load.
+  const cannotAdd = !origins.data || (origins.data.locked && allowed.length === 0);
 
   const test = async (c: CatalogConnectionAdmin) => {
     setTesting(c.id);
@@ -316,7 +401,7 @@ export default function OpenMetadataAdmin() {
         <Button
           variant="contained"
           startIcon={<MaterialSymbol icon="add" size={18} />}
-          disabled={allowed.length === 0}
+          disabled={cannotAdd}
           onClick={() => setEditing("new")}
         >
           {t("openmetadata.add")}
@@ -325,9 +410,9 @@ export default function OpenMetadataAdmin() {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {t("openmetadata.intro")}
       </Typography>
-      {origins.data && allowed.length === 0 && (
-        <Alert severity="info" sx={{ mb: 2 }} data-testid="om-no-origins">
-          {t("openmetadata.noOrigins")}
+      {origins.data?.locked && (
+        <Alert severity="info" sx={{ mb: 2 }} data-testid="om-locked">
+          {t("openmetadata.lockedNotice")}
         </Alert>
       )}
       {message && (
@@ -442,8 +527,7 @@ export default function OpenMetadataAdmin() {
       {editing && origins.data && (
         <ConnectionDialog
           open
-          origins={allowed}
-          hardMax={hardMax}
+          policy={origins.data}
           existing={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onSaved={() => {
