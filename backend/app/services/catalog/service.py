@@ -62,6 +62,22 @@ def source_link(conn: ConnectionSnapshot, table_fqn: str) -> str:
     return f"{conn.base_url.rstrip('/')}/table/{quote(table_fqn, safe='')}"
 
 
+def withhold_source_links(body: dict[str, Any], *, may_open: bool) -> dict[str, Any]:
+    """Blank every "Open in the catalog" link unless the reader may manage catalogs.
+
+    The link carries the catalog server's address, which the connection list
+    keeps from viewers; only ``catalog.manage`` holders get it (owner's
+    decision, 14 Dec 2026). Covers a graph's tables and a lineage response.
+    """
+    if may_open:
+        return body
+    if "source_link" in body:
+        body["source_link"] = None
+    for table in body.get("tables", []):
+        table["source_link"] = None
+    return body
+
+
 @dataclass
 class Membership:
     tables: list[PhysicalTable]

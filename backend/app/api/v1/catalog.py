@@ -66,6 +66,14 @@ async def _require(db: AsyncSession, user: User, *perms: str) -> None:
         await PermissionService.require_permission(db, user, perm)
 
 
+async def _may_open_source(db: AsyncSession, user: User) -> bool:
+    """Whether the reader gets "Open in the catalog" links (they show the server address).
+
+    Asked before ``load_enabled`` releases the session, never after an upstream call.
+    """
+    return await PermissionService.has_app_permission(db, user, "catalog.manage")
+
+
 async def load_enabled(db: AsyncSession, conn_id: uuid.UUID) -> catalog.ConnectionSnapshot:
     """The connection as a snapshot, then the session's connection is released."""
     conn = (
@@ -153,11 +161,13 @@ async def graph(
     ids = [t.strip() for t in tables.split(",") if t.strip()]
     if not _UUID.match(schema) or not ids or any(not _UUID.match(i) for i in ids):
         raise http_error(CatalogError(errors.BAD_REQUEST, 422, "Invalid schema or table id."))
+    may_open = await _may_open_source(db, user)
     snap = await load_enabled(db, conn_id)
     try:
-        return await catalog.build_graph(
+        body = await catalog.build_graph(
             snap, schema, [i.lower() for i in ids], closure, snap.max_tables
         )
+        return catalog.withhold_source_links(body, may_open=may_open)
     except CatalogError as exc:
         raise http_error(exc) from None
 
@@ -174,8 +184,10 @@ async def lineage(
     await _require(db, user, "catalog.view", "data_models.view")
     if not _UUID.match(schema):
         raise http_error(CatalogError(errors.BAD_REQUEST, 422, "Invalid schema id."))
+    may_open = await _may_open_source(db, user)
     snap = await load_enabled(db, conn_id)
     try:
-        return await catalog.lineage_status(snap, schema, str(table_id))
+        body = await catalog.lineage_status(snap, schema, str(table_id))
+        return catalog.withhold_source_links(body, may_open=may_open)
     except CatalogError as exc:
         raise http_error(exc) from None

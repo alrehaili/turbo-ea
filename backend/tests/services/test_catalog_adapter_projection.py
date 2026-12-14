@@ -245,3 +245,37 @@ def test_unsupported_features_are_listed():
     g = _project(["teams"])
     assert "check_constraints" in g["unsupported"]
     assert "referential_actions" in g["unsupported"]
+
+
+# ------------------------------------------------- source links: managers only
+
+
+def test_source_links_are_withheld_from_a_viewer():
+    from app.services.catalog.service import withhold_source_links
+
+    graph = {"tables": [{"id": "a", "source_link": "https://om/table/x"}, {"id": "b"}]}
+    lineage = {"state": "edges", "source_link": "https://om/table/x"}
+    assert withhold_source_links(graph, may_open=False) == {
+        "tables": [{"id": "a", "source_link": None}, {"id": "b", "source_link": None}]
+    }
+    assert withhold_source_links(lineage, may_open=False) == {
+        "state": "edges",
+        "source_link": None,
+    }
+
+
+def test_source_links_stay_for_a_manager():
+    from app.services.catalog.service import withhold_source_links
+
+    graph = {"tables": [{"id": "a", "source_link": "https://om/table/x"}]}
+    lineage = {"state": "edges", "source_link": "https://om/table/x"}
+    assert withhold_source_links(copy.deepcopy(graph), may_open=True) == graph
+    assert withhold_source_links(copy.deepcopy(lineage), may_open=True) == lineage
+
+
+def test_withholding_leaves_a_body_without_links_alone():
+    from app.services.catalog.service import withhold_source_links
+
+    assert withhold_source_links({"state": "unavailable"}, may_open=False) == {
+        "state": "unavailable"
+    }

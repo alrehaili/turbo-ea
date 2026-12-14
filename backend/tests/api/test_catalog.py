@@ -326,6 +326,56 @@ class TestExplorer:
         assert resp.status_code == 403
 
 
+class TestSourceLinkIsForManagers:
+    """'Open in the catalog' reveals the server address: managers only (owner, 14 Dec 2026)."""
+
+    async def _graph(self, client, cid, who):
+        return await client.get(
+            f"{USER}/{cid}/graph",
+            params={"schema": fx.SCHEMA["id"], "tables": fx.tid("reviews")},
+            headers=auth_headers(who),
+        )
+
+    async def _lineage(self, client, cid, who):
+        return await client.get(
+            f"{USER}/{cid}/tables/{fx.tid('reviews')}/lineage",
+            params={"schema": fx.SCHEMA["id"]},
+            headers=auth_headers(who),
+        )
+
+    async def test_a_viewer_gets_no_link_and_no_address(self, client, env, fake):
+        cid = await _scoped(client, env, fake)
+        graph = await self._graph(client, cid, env["explorer"])
+        assert graph.status_code == 200
+        assert graph.json()["tables"]
+        assert all(t["source_link"] is None for t in graph.json()["tables"])
+        lineage = await self._lineage(client, cid, env["explorer"])
+        assert lineage.status_code == 200
+        assert lineage.json()["source_link"] is None
+        assert "catalog.example" not in graph.text + lineage.text
+
+    async def test_a_manager_gets_the_link(self, client, env, fake):
+        cid = await _scoped(client, env, fake)
+        graph = await self._graph(client, cid, env["admin"])
+        assert graph.status_code == 200
+        links = [t["source_link"] for t in graph.json()["tables"]]
+        assert links and all(link and link.startswith(ORIGIN) for link in links)
+        lineage = await self._lineage(client, cid, env["admin"])
+        assert lineage.json()["source_link"].startswith(ORIGIN)
+
+    async def test_manage_without_wildcard_is_enough(self, client, db, env, fake):
+        cid = await _scoped(client, env, fake)
+        await create_role(
+            db,
+            key="catalog_manager",
+            label="Catalog manager",
+            permissions={"catalog.view": True, "catalog.manage": True, "data_models.view": True},
+        )
+        manager = await create_user(db, email="cm@test.com", role="catalog_manager")
+        graph = await self._graph(client, cid, manager)
+        assert all(t["source_link"] for t in graph.json()["tables"])
+
+
 def test_catalog_connections_never_travel_in_a_workspace_bundle():
     tables = {s.model.__tablename__ for s in ENTITY_SECTIONS}
     tables |= {s.model.__tablename__ for s in CONFIG_SECTIONS}

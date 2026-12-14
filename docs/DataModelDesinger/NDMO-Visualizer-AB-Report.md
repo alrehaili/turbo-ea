@@ -245,7 +245,7 @@ To run it against the real server:
 ## Remaining issues
 
 1. **The run against the real catalog** is outstanding (see *Still not verified*).
-2. **The source link shows the server address** to catalog viewers ("Open in the catalog"). The connection list hides the address, but the link reveals it. This is acceptable if viewers may know the catalog's URL; otherwise drop the link for non-managers. **Owner decision.**
+2. **Decided: the source link is for managers only.** "Open in the catalog" carries the server address, so the graph and lineage responses blank it unless the reader holds `catalog.manage` (owner, 14 Dec 2026). This is enforced in the API (`withhold_source_links`), and the page already hides an empty link. Covered by `TestSourceLinkIsForManagers` and the unit tests beside the projection.
 3. **The minimap renders as an empty white box** on the explorer canvas. It is cosmetic and was not investigated.
 4. **The Helm chart does not pass the `CATALOG_*` variables.** They are now in both compose files, the Coolify compose, the three `.env.example` files and `dev/ARCHITECTURE.md`. Helm was left out because the target install is bare metal.
 5. **No user manual page yet.** Docs and the screenshot contract (`scripts/screenshots/pages.ts`) belong to Package E.
