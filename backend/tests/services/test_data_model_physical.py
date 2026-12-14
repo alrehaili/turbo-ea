@@ -274,3 +274,13 @@ def test_advisories_only_for_physical_models_and_on_publish_checks():
     assert "DM_NULLABILITY_UNKNOWN" not in _codes(sm.validate(state))
     state.kind = "logical"
     assert "DM_NULLABILITY_UNKNOWN" not in _codes(sm.validate(state, for_publish=True))
+
+
+def test_the_description_does_not_state_an_unknown_optionality():
+    state = _build(physical_ops())
+    text = sm.describe_relationship(state, state.relationships[FK])
+    assert text.startswith("Each orders has at most one (whether it must is unknown) users;")
+    known, _ = sm.apply_ops(state, [{"op": "relationship.update", "id": FK, "parent_min": 1}])
+    assert sm.describe_relationship(known, known.relationships[FK]).startswith(
+        "Each orders has exactly one users;"
+    )

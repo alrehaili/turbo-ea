@@ -6,7 +6,9 @@
  * browser storage, and draws exactly what the backend projection says:
  * unknown nullability stays unknown, a composite key's order stays
  * unverified, a referenced table outside the selection is a boundary stub
- * and one outside the authorized scope is a count, never a name.
+ * and one outside the authorized scope is a count, never a name. The one
+ * write is "Save as physical draft" (`SaveDraftDialog`), which a person with
+ * `data_models.edit` and `data_models.import` confirms after a preview.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,11 +46,13 @@ import type {
   CatalogLineageStatus,
   CatalogTablePage,
   CatalogTableRow,
+  DmReverseSource,
 } from "@/types";
 import ErdCanvas from "../ErdCanvas";
 import { layoutTables, toFlow } from "./catalogGraphAdapter";
 import PhysicalFkEdge, { describeFk } from "./PhysicalFkEdge";
 import PhysicalTableNode, { physicalNodeCallbacks } from "./PhysicalTableNode";
+import SaveDraftDialog from "./SaveDraftDialog";
 
 const NODE_TYPES: NodeTypes = { catalogTable: PhysicalTableNode };
 const EDGE_TYPES: EdgeTypes = { catalogFk: PhysicalFkEdge };
@@ -213,12 +217,18 @@ function ExplorerCanvas({
   graph,
   connectionId,
   schemaId,
+  source,
+  canSave,
 }: {
   graph: CatalogGraph;
   connectionId: string;
   schemaId: string;
+  /** What was opened; `null` while nothing is. */
+  source: DmReverseSource | null;
+  canSave: boolean;
 }) {
   const { t } = useTranslation("diagrams");
+  const [saving, setSaving] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [selTable, setSelTable] = useState<string | null>(null);
   const [selRel, setSelRel] = useState<string | null>(null);
@@ -283,9 +293,15 @@ function ExplorerCanvas({
           <Button size="small" variant="outlined" sx={{ bgcolor: "background.paper" }} onClick={() => setLayoutKey((k) => k + 1)}>
             {t("dataModels.catalog.rearrange")}
           </Button>
-          <Tooltip title={t("dataModels.catalog.saveDraftLater")}>
+          <Tooltip title={canSave ? "" : t("dataModels.reverse.needsPermission")}>
             <span>
-              <Button size="small" variant="contained" disabled data-testid="catalog-save-draft">
+              <Button
+                size="small"
+                variant="contained"
+                disabled={!canSave || !source}
+                onClick={() => setSaving(true)}
+                data-testid="catalog-save-draft"
+              >
                 {t("dataModels.catalog.saveDraft")}
               </Button>
             </span>
@@ -299,6 +315,15 @@ function ExplorerCanvas({
       >
         <Inspector graph={graph} tableId={selTable} relationshipId={selRel} connectionId={connectionId} schemaId={schemaId} />
       </Paper>
+      {source && (
+        <SaveDraftDialog
+          open={saving}
+          onClose={() => setSaving(false)}
+          source={source}
+          defaultName={t("dataModels.reverse.defaultName", { schema: graph.schema.fqn.split(".").pop() })}
+          layout={() => Object.fromEntries(nodes.map((n) => [n.id, { x: n.position.x, y: n.position.y }]))}
+        />
+      )}
     </Box>
   );
 }
@@ -317,6 +342,7 @@ export default function CatalogExplorerPage() {
   const [chosen, setChosen] = useState<Map<string, CatalogTableRow>>(() => new Map());
   const [parents, setParents] = useState(true);
   const [graphRequest, setGraphRequest] = useState<string | null>(null);
+  const [graphSource, setGraphSource] = useState<DmReverseSource | null>(null);
 
   const usable = (connections.data ?? []).filter((c) => c.enabled && c.configured);
   const connection = usable.find((c) => c.id === connectionId) ?? null;
@@ -349,6 +375,7 @@ export default function CatalogExplorerPage() {
   useEffect(() => {
     setChosen(new Map());
     setGraphRequest(null);
+    setGraphSource(null);
   }, [connectionId, schemaId]);
 
   const listPath =
@@ -376,6 +403,12 @@ export default function CatalogExplorerPage() {
 
   const open = () => {
     if (!connection || !schema || chosen.size === 0) return;
+    setGraphSource({
+      connection_id: connection.id,
+      schema_id: schema.id,
+      table_ids: [...chosen.keys()],
+      closure: parents ? "parents" : "none",
+    });
     setGraphRequest(
       `/catalog/connections/${connection.id}/graph?schema=${schema.id}&tables=${[...chosen.keys()].join(",")}` +
         `&closure=${parents ? "parents" : "none"}`,
@@ -383,6 +416,8 @@ export default function CatalogExplorerPage() {
   };
 
   const canManage = hasPermission(user?.permissions, "catalog.manage");
+  const canSaveDraft =
+    hasPermission(user?.permissions, "data_models.edit") && hasPermission(user?.permissions, "data_models.import");
 
   // ---- distinct states -------------------------------------------------
   if (connections.error) {
@@ -568,7 +603,13 @@ export default function CatalogExplorerPage() {
           )}
           {graph.data && connection && schema ? (
             <ReactFlowProvider key={graph.data.content_hash}>
-              <ExplorerCanvas graph={graph.data} connectionId={connection.id} schemaId={schema.id} />
+              <ExplorerCanvas
+                graph={graph.data}
+                connectionId={connection.id}
+                schemaId={schema.id}
+                source={graphSource}
+                canSave={canSaveDraft}
+              />
             </ReactFlowProvider>
           ) : (
             !graph.loading && (

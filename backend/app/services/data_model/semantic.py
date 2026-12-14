@@ -1158,7 +1158,13 @@ def crowsfoot_marker(lo: int, hi: int | None) -> str:
 def describe_relationship(state: ModelState, r: Relationship) -> str:
     parent = state.entities[r.parent_entity_id].name
     child = state.entities[r.child_entity_id].name
+    # An unknown minimum is a placeholder: say only the maximum, and that the rest is unknown.
+    to_parent = (
+        end_phrase(r.parent_min, r.parent_max)
+        if r.parent_min_known
+        else f"at most {'one' if r.parent_max == 1 else 'many'} (whether it must is unknown)"
+    )
     return (
-        f"Each {child} has {end_phrase(r.parent_min, r.parent_max)} {parent}; "
+        f"Each {child} has {to_parent} {parent}; "
         f"each {parent} has {end_phrase(r.child_min, r.child_max)} {child}."
     )

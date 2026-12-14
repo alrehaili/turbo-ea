@@ -35,6 +35,8 @@ export interface EntityNodeData extends Record<string, unknown> {
   collapsed: boolean;
   /** Entity is a far end of a relationship but not placed in this view. */
   stub: boolean;
+  /** Reverse-engineered table only referenced by the selection: key columns only. */
+  boundary: boolean;
   selectedAttributeIds: string[];
 }
 
@@ -46,6 +48,8 @@ export interface RelationshipEdgeData extends Record<string, unknown> {
   identifying: boolean;
   description: string;
   columns: number;
+  /** The source did not say whether the parent is mandatory: draw "?" for the minimum. */
+  parentUnknown: boolean;
 }
 
 /** Drawn width of an entity box; the projection needs it to pick edge sides. */
@@ -144,6 +148,7 @@ export function project(
         rows,
         collapsed,
         stub,
+        boundary: e.source_ref?.boundary === true,
         selectedAttributeIds: rows.filter((r) => highlighted.has(r.attribute.id)).map((r) => r.attribute.id),
       },
     });
@@ -175,6 +180,7 @@ export function project(
           identifying: r.identifying,
           description: content.descriptions[r.id] ?? r.name,
           columns: r.fk.length,
+          parentUnknown: r.parent_min_known === false,
         },
       };
     });

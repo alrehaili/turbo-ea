@@ -62,7 +62,8 @@ describe("DataModelsPage", () => {
     renderPage();
     const list = await screen.findByRole("list", { name: "Data models" });
     expect(list).toHaveStyle({ display: "grid" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    // The list is there before the models arrive: wait for the cards.
+    expect(await within(list).findAllByRole("listitem")).toHaveLength(2);
     expect(await within(list).findByText("Orders and their lines")).toBeInTheDocument();
     // The options button sits on the card, outside the area that opens the model.
     const first = within(list).getAllByRole("listitem")[0];
@@ -191,7 +192,7 @@ describe("DataModelsPage sharing", () => {
     ]);
     renderPage();
     const list = await screen.findByRole("list", { name: "Data models" });
-    const [mine, theirs] = within(list).getAllByRole("listitem");
+    const [mine, theirs] = await within(list).findAllByRole("listitem");
     expect(within(mine).getByText("Restricted")).toBeInTheDocument();
     expect(within(mine).queryByText("View only")).not.toBeInTheDocument();
     expect(within(theirs).getByText("View only")).toBeInTheDocument();
@@ -216,4 +217,17 @@ describe("DataModelsPage sharing", () => {
     expect(await within(dialog).findByText("Owner: Me")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith("/data-models/m1/access", expect.anything());
   });
+
+  it("marks a reverse-engineered model as observed", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce([
+      { ...MODELS[0], kind: "physical", architecture_state: "observed" },
+      MODELS[1],
+    ]);
+    renderPage();
+    const list = await screen.findByRole("list", { name: "Data models" });
+    const cards = await within(list).findAllByRole("listitem");
+    expect(within(cards[0]).getByTestId("dm-observed")).toHaveTextContent("Observed");
+    expect(within(cards[1]).queryByTestId("dm-observed")).toBeNull();
+  });
 });
+

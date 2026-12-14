@@ -568,7 +568,6 @@
       "catalogVersion": "إصدار الكتالوج {{version}}",
       "rearrange": "إعادة الترتيب",
       "saveDraft": "حفظ كمسودة مادية",
-      "saveDraftLater": "قريبًا في إصدار لاحق",
       "tableAria_zero": "الجدول {{name}}، بلا أعمدة",
       "tableAria_one": "الجدول {{name}}، عمود واحد",
       "tableAria_two": "الجدول {{name}}، عمودان",

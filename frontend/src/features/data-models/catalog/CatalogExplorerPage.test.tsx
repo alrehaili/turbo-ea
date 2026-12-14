@@ -165,13 +165,61 @@ describe("CatalogExplorerPage", () => {
     expect(screen.getByTestId("catalog-counts")).toHaveTextContent("3 tables · 3 foreign keys · 1 boundary");
     expect(document.querySelectorAll("[data-node]")).toHaveLength(3);
     expect(document.querySelectorAll("[data-edge]")).toHaveLength(3);
-    // Read-only: nothing connects or deletes, and the draft save is not offered yet.
+    // Read-only: nothing connects or deletes, and without edit + import the draft save is off.
     expect(flow.props?.nodesConnectable).toBe(false);
     expect(flow.props?.deleteKeyCode).toBeNull();
     expect(screen.getByTestId("catalog-save-draft")).toBeDisabled();
     // The findings are the inspector's default content.
     expect(screen.getByText("Nullability not reported for 1 of 9 columns.")).toBeInTheDocument();
     expect(screen.getByText("tableProfile")).toBeInTheDocument();
+  });
+
+  it("offers Save as physical draft to an editor who may import, previewing what was opened", async () => {
+    auth.permissions = {
+      "catalog.view": true,
+      "data_models.view": true,
+      "data_models.edit": true,
+      "data_models.import": true,
+    };
+    vi.mocked(api.post).mockResolvedValue({
+      content_hash: "h".repeat(64),
+      fetched_at: null,
+      counts: { tables: 3, boundary: 1, columns: 9, relationships: 3 },
+      source_findings: [],
+      unsupported: [],
+      blocking: [],
+      advisories: [],
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    await screen.findByTestId("erd");
+    const save = screen.getByTestId("catalog-save-draft");
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith("/data-models/reverse-engineering/preview", {
+        connection_id: "conn-1",
+        schema_id: "schema-1",
+        table_ids: ["src-t-orders"],
+        closure: "parents",
+      }),
+    );
+    expect(await screen.findByLabelText(/Model name/)).toHaveValue("app (observed)");
+  });
+
+  it("keeps the draft save off for an editor who may not import", async () => {
+    auth.permissions = { "catalog.view": true, "data_models.view": true, "data_models.edit": true };
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    await screen.findByTestId("erd");
+    expect(screen.getByTestId("catalog-save-draft")).toBeDisabled();
   });
 
   it("asks without parents when the switch is off", async () => {

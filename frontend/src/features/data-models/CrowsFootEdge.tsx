@@ -79,9 +79,19 @@ function CrowsFootEdge(props: EdgeProps<Edge<RelationshipEdgeData>>) {
   const color = selected ? theme.palette.primary.main : theme.palette.text.secondary;
   const width = selected ? 2.25 : 1.5;
   const child = markerPath(sourceX, sourceY, sourcePosition, data.childEnd);
-  const parent = markerPath(targetX, targetY, targetPosition, data.parentEnd);
+  // Unknown minimum: the maximum's mark only, and "?" where the circle or bar would be.
+  const parentEnd = data.parentUnknown
+    ? (data.parentEnd.replace(/^one-/, "zero-") as CrowsFootEnd)
+    : data.parentEnd;
+  const parent = markerPath(targetX, targetY, targetPosition, parentEnd);
+  const [dx, dy] = outward(targetPosition);
   return (
-    <g role="img" aria-label={data.description} data-relationship-id={data.relationshipId}>
+    <g
+      role="img"
+      aria-label={data.description}
+      data-relationship-id={data.relationshipId}
+      data-parent-unknown={data.parentUnknown ? "true" : undefined}
+    >
       <title>{data.description}</title>
       <BaseEdge
         id={id}
@@ -95,11 +105,24 @@ function CrowsFootEdge(props: EdgeProps<Edge<RelationshipEdgeData>>) {
       {[child, parent].map((m, i) => (
         <g key={i} stroke={color} strokeWidth={width} fill="none">
           <path d={m.d} />
-          {m.circle && (
+          {m.circle && !(i === 1 && data.parentUnknown) && (
             <circle cx={m.circle[0]} cy={m.circle[1]} r={4} fill={theme.palette.background.paper} />
           )}
         </g>
       ))}
+      {data.parentUnknown && (
+        <text
+          x={targetX + dx * 22}
+          y={targetY + dy * 22 + 4}
+          textAnchor="middle"
+          fontSize={12}
+          fontWeight={700}
+          fill={theme.palette.warning.main}
+          data-testid="dm-unknown-optionality"
+        >
+          ?
+        </text>
+      )}
       <EdgeLabelRenderer>
         <div
           dir="auto"
