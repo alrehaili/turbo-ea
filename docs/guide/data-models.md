@@ -136,7 +136,7 @@ Only an administrator can give a model a new owner, so a model is never locked a
 
 ## Creating a physical model from a catalog
 
-When an administrator has connected a metadata catalog (OpenMetadata), **Explore catalog** shows the tables of the schemas it may read as a read-only diagram. Pick tables on the left, choose whether to bring in the tables they reference (**Include referenced parents**), and click **Open diagram**. Nothing is saved while you explore.
+When an administrator has connected a metadata catalog ([OpenMetadata](../admin/openmetadata.md)), **Explore catalog** shows the tables of the schemas it may read as a read-only diagram. Pick tables on the left, choose whether to bring in the tables they reference (**Include referenced parents**), and click **Open diagram**. Nothing is saved while you explore.
 
 To keep what you see, click **Save as physical draft**. A preview lists what the new model will hold — tables, columns, keys and foreign keys — and what the catalog did not say. Give the model a name, tick the confirmation and click **Create draft**. The catalog is read again as you save: if it changed since the preview, nothing is saved and the updated preview is shown so you can review it first. The new model opens as a **Physical** draft marked **Observed**, laid out as you arranged the explorer.
 
