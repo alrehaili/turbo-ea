@@ -63,10 +63,21 @@ async def get_model(db: AsyncSession, model_id: uuid.UUID, *, lock: bool = False
 
 
 async def create_model(
-    db: AsyncSession, user: User, *, name: str, kind: str, description: str | None
+    db: AsyncSession,
+    user: User,
+    *,
+    name: str,
+    kind: str,
+    description: str | None,
+    architecture_state: str = "none",
 ) -> DataModel:
     model = DataModel(
-        name=name, kind=kind, description=description, created_by=user.id, owner_id=user.id
+        name=name,
+        kind=kind,
+        description=description,
+        created_by=user.id,
+        owner_id=user.id,
+        architecture_state=architecture_state,
     )
     db.add(model)
     await db.flush()
@@ -432,12 +443,13 @@ async def publish(db: AsyncSession, user: User, model_id: uuid.UUID) -> DataMode
         .scalars()
         .all()
     )
+    content = semantic.canonical(state)
     rev = DataModelRevision(
         model_id=model.id,
         number=number,
         source_revision=model.revision,
-        schema_version=semantic.SCHEMA_VERSION,
-        semantic=semantic.canonical(state),
+        schema_version=content["schema_version"],
+        semantic=content,
         views=[view_dict(v) for v in sorted(views, key=lambda v: str(v.id))],
         semantic_hash=semantic.semantic_hash(state),
         published_by=user.id,

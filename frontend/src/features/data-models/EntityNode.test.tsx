@@ -43,6 +43,7 @@ function setup(over: Partial<EntityNodeData> = {}, selected = false) {
     rows,
     collapsed: false,
     stub: false,
+    boundary: false,
     selectedAttributeIds: [],
     ...over,
   };
@@ -128,5 +129,40 @@ describe("EntityNode", () => {
     const plain = screen.getByText("email").closest("[data-attribute-id]")!;
     expect(row).toHaveAttribute("data-attribute-id", "a-cust");
     expect(getComputedStyle(row).backgroundColor).not.toBe(getComputedStyle(plain).backgroundColor);
+  });
+
+  it("draws a physical column as the catalog explorer does: native type and a nullability mark", () => {
+    const rows: { attribute: DmAttribute; badges: RowBadge[] }[] = [
+      { attribute: attr("p-id", "id", { native_type: "bigint", logical_type: "integer" }), badges: ["PK"] },
+      { attribute: attr("p-note", "note", { native_type: "text", nullable: true }), badges: [] },
+      {
+        attribute: attr("p-team", "team_id", { native_type: "bigint", nullable: true, nullable_known: false }),
+        badges: ["FK"],
+      },
+      { attribute: attr("p-geo", "geo", { native_type: "geography(Point,4326)", logical_type: "unmapped" }), badges: [] },
+    ];
+    setup({ rows });
+    const mark = (id: string) =>
+      screen.getByText(id).closest("[data-attribute-id]")!.querySelector("[data-nullability]")!;
+    expect(screen.getAllByText("bigint")).toHaveLength(2);
+    expect(mark("id")).toHaveTextContent("●");
+    expect(mark("id")).toHaveAttribute("title", "Not null");
+    expect(mark("note")).toHaveTextContent("○");
+    expect(mark("team_id")).toHaveTextContent("?");
+    expect(mark("team_id")).toHaveAttribute("data-nullability", "unknown");
+    expect(mark("team_id")).toHaveAttribute("title", "Nullability not reported by the source");
+    const geo = screen.getByText(/geography\(Point,4326\)/);
+    expect(geo).toHaveTextContent("geography(Point,4326)*");
+    expect(geo).toHaveAttribute("title", "Native type with no logical type");
+    // The logical type is not shown on a physical row.
+    expect(screen.queryByText("integer")).toBeNull();
+  });
+
+  it("dashes a referenced (boundary) table and says what it is", () => {
+    setup({ boundary: true });
+    expect(screen.getByText("Order")).toHaveAttribute("title", "Referenced table: only its key columns are shown");
+    expect(screen.getByLabelText("Entity Order, 3 attributes")).toHaveStyle({ borderStyle: "dashed" });
+    // A boundary table still collapses: it is placed, not a stub.
+    expect(screen.getByRole("button", { name: "Hide attributes" })).toBeInTheDocument();
   });
 });

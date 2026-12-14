@@ -252,4 +252,26 @@ describe("EntityEditor", () => {
     expect(screen.getByText("No alternate keys.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add alternate key$/ })).toBeDisabled();
   });
+
+  it("shows a nullability the source did not report as neither ticked nor clear, and a click decides it", async () => {
+    const content = dmContent();
+    content.attributes = content.attributes.map((a) =>
+      a.id === "c-email"
+        ? { ...a, nullable: true, nullable_known: false, native_type: "varchar(320)" }
+        : a.id === "c-id"
+          ? { ...a, logical_type: "unmapped", native_type: "geography" }
+          : a,
+    );
+    const { onRun } = setup({ content });
+    const box = screen.getByRole("checkbox", { name: "email may be empty" });
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAttribute("data-indeterminate", "true");
+    const known = screen.getByRole("checkbox", { name: "id may be empty" });
+    expect(known).toHaveAttribute("data-indeterminate", "false");
+    // An unmapped type is shown with its native text, and cannot be picked back.
+    expect(screen.getAllByText("unmapped (geography)").length).toBeGreaterThan(0);
+    await userEvent.click(box);
+    expect(onRun).toHaveBeenCalledWith([{ op: "attribute.update", id: "c-email", nullable: true }]);
+  });
 });
+
