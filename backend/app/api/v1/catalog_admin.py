@@ -1,11 +1,12 @@
 """Catalog connection administration (S01), behind ``catalog.manage``.
 
 An administrator creates, tests, scopes, edits and deletes an OpenMetadata
-connection here, in Turbo EA's UI. The server address must be one of the
-operator's ``CATALOG_ALLOWED_ORIGINS`` (``GET /origins`` lists them for the
-form); nothing saved here widens that list. The token is stored encrypted and
-never returned. Writes are recorded on the Security & admin log, with the
-credential never logged.
+connection here, in Turbo EA's UI, typing the server address (http or https,
+public or private). When the operator sets ``CATALOG_ALLOWED_ORIGINS`` the
+list is locked: the address must be one of those (``GET /origins`` lists them
+for the form), and nothing saved here widens the list. The token is stored
+encrypted and never returned. Writes are recorded on the Security & admin log,
+with the credential never logged.
 """
 
 from __future__ import annotations
@@ -124,9 +125,14 @@ def _clamp(max_tables: int) -> int:
 async def list_origins(
     db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
 ) -> dict[str, Any]:
-    """The servers the operator allows, for the form's server dropdown."""
+    """Whether the operator locked the servers, and which, for the connection form.
+
+    ``locked`` false: the form takes any address it is typed. ``locked`` true:
+    the form offers ``origins`` only.
+    """
     await PermissionService.require_permission(db, user, "catalog.manage")
     return {
+        "locked": egress.locked(),
         "origins": [str(o) for o in egress.allowed_origins()],
         "hard_max_tables": hard_max_tables(),
     }

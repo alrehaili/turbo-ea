@@ -5,6 +5,22 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.73.0] - 2026-12-14
+
+### Added
+- Explore catalog is now a three-panel workspace that fits the window: a catalog tree (service, database, schema, tables and views), the diagram, and an inspector, with resizable and collapsible side panels.
+- Explore catalog: select every matching table at once, add the tables your selection references, show only selected tables, and see which tables are already in the diagram; ticks survive a new search.
+- Explore catalog diagram toolbar: auto layout, zoom, fit, full screen, minimap toggle, Tables only / Keys only / All columns display, foreign-key labels, a legend and PNG export.
+- Explore catalog inspector: Overview, Columns, Relationships, Lineage, Governance and Metadata quality tabs for a table, foreign-key details, and a diagram summary when nothing is selected.
+
+### Changed
+- Explore catalog: search shows "N matching tables out of M" instead of a count that looked like the schema size; columns show PK, FK, UQ and composite-UQ badges and nullability marks; clicking a table highlights its related tables; metadata findings stay reachable while a table is selected; what the catalog does not carry is listed in plain words.
+- OpenMetadata: administrators now type the catalog server address in Settings > Integrations > OpenMetadata, with no server environment variable needed. http and private or local addresses are accepted; the form shows “Must use HTTPS” in red for an http address, and both the form and a failed check explain that `localhost` inside Docker is Turbo EA's own container. Setting `CATALOG_ALLOWED_ORIGINS` still pins the servers to a fixed list.
+- OpenMetadata: the Choose schemas dialog is wider and lists each database's schemas in columns.
+
+### Security
+- OpenMetadata connections never reach link-local (cloud metadata), multicast, reserved or unspecified addresses.
+
 ## [2.72.0] - 2026-12-13
 
 ### Added

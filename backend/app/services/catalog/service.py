@@ -160,6 +160,8 @@ async def list_tables(
     return {
         "schema": {"id": schema.id, "fqn": schema.fqn},
         "total": len(rows),
+        # Every table in the schema, whatever the search: "3 of 129".
+        "schema_total": len(membership.tables),
         "items": [_row(t) for t in page],
         "next_cursor": cursors.sign(conn.id, schema_id, nxt, q) if nxt < len(rows) else None,
         "malformed": membership.malformed,

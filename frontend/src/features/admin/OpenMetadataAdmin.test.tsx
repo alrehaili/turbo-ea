@@ -44,12 +44,14 @@ const DISCOVERY = {
 };
 
 let origins: string[];
+let locked: boolean;
 let conns: unknown[];
 beforeEach(() => {
   origins = [ORIGIN];
+  locked = true;
   conns = [CONN];
   vi.mocked(api.get).mockReset().mockImplementation(async (p: string) => {
-    if (p.endsWith("/origins")) return { origins, hard_max_tables: 150 };
+    if (p.endsWith("/origins")) return { locked, origins, hard_max_tables: 150 };
     if (p.endsWith("/discover")) return DISCOVERY;
     if (p === "/admin/catalog-connections") return conns;
     throw new Error(`unexpected GET ${p}`);
@@ -71,13 +73,118 @@ describe("OpenMetadataAdmin", () => {
     expect(within(card).getByText("demo_svc.demo_db.app")).toBeInTheDocument();
   });
 
-  it("explains that the operator must allow a server, and offers no Add", async () => {
-    origins = [];
+  it("says when the operator has pinned the servers, and offers only those, without the switches", async () => {
     conns = [];
+    const user = userEvent.setup();
     render(<OpenMetadataAdmin />);
-    expect(await screen.findByTestId("om-no-origins")).toHaveTextContent("CATALOG_ALLOWED_ORIGINS");
-    expect(screen.getByRole("button", { name: /Add connection$/ })).toBeDisabled();
-    expect(await screen.findByTestId("om-empty")).toBeInTheDocument();
+    expect(await screen.findByTestId("om-locked")).toHaveTextContent("CATALOG_ALLOWED_ORIGINS");
+    await screen.findByTestId("om-empty");
+    await user.click(screen.getByRole("button", { name: /Add connection$/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByTestId("om-server")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("combobox", { name: "Server" })).toHaveTextContent(ORIGIN);
+  });
+
+  describe("when the operator has not pinned the servers", () => {
+    beforeEach(() => {
+      locked = false;
+      origins = [];
+      conns = [];
+    });
+
+    it("takes a typed https address and saves it, with no warning", async () => {
+      const user = userEvent.setup();
+      render(<OpenMetadataAdmin />);
+      await screen.findByTestId("om-empty");
+      expect(screen.queryByTestId("om-locked")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Add connection$/ }));
+      const dialog = await screen.findByRole("dialog");
+      const save = within(dialog).getByRole("button", { name: "Save" });
+      await user.type(within(dialog).getByTestId("om-token"), "tok");
+      expect(save).toBeDisabled(); // no address yet
+      await user.type(within(dialog).getByTestId("om-server"), " https://om.example:8585 ");
+      expect(within(dialog).queryByTestId("om-http-warning")).not.toBeInTheDocument();
+      expect(within(dialog).queryByTestId("om-localhost-warning")).not.toBeInTheDocument();
+      await user.click(save);
+      await waitFor(() =>
+        expect(api.post).toHaveBeenCalledWith("/admin/catalog-connections", {
+          name: "OpenMetadata",
+          base_url: "https://om.example:8585",
+          timeout_seconds: 15,
+          max_tables: 50,
+          enabled: true,
+          token: "tok",
+        }),
+      );
+    });
+
+    it.each([
+      "https://om.example/api/v1",
+      "https://user:pw@om.example",
+      "https://om.example?x=1",
+      "ftp://om.example",
+      "om.example",
+    ])("refuses %s as an address", async (bad) => {
+      const user = userEvent.setup();
+      render(<OpenMetadataAdmin />);
+      await screen.findByTestId("om-empty");
+      await user.click(screen.getByRole("button", { name: /Add connection$/ }));
+      const dialog = await screen.findByRole("dialog");
+      await user.type(within(dialog).getByTestId("om-token"), "tok");
+      await user.type(within(dialog).getByTestId("om-server"), bad);
+      expect(within(dialog).getByText(/Enter only http\(s\):\/\/host/)).toBeInTheDocument();
+      expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+
+    it("notes “Must use HTTPS” in red for http, but still saves it", async () => {
+      const user = userEvent.setup();
+      render(<OpenMetadataAdmin />);
+      await screen.findByTestId("om-empty");
+      await user.click(screen.getByRole("button", { name: /Add connection$/ }));
+      const dialog = await screen.findByRole("dialog");
+      await user.type(within(dialog).getByTestId("om-token"), "tok");
+      await user.type(within(dialog).getByTestId("om-server"), "http://host.docker.internal:8585");
+      expect(within(dialog).getByTestId("om-http-warning")).toHaveTextContent("Must use HTTPS");
+      expect(within(dialog).queryByTestId("om-localhost-warning")).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("checkbox", { name: /http|private/i })).not.toBeInTheDocument();
+      const save = within(dialog).getByRole("button", { name: "Save" });
+      expect(save).toBeEnabled();
+      await user.click(save);
+      await waitFor(() => expect(api.post).toHaveBeenCalled());
+      const [, body] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
+      expect(body.base_url).toBe("http://host.docker.internal:8585");
+    });
+
+    it.each(["http://localhost:8585", "https://127.0.0.1:8585", "http://[[::1]:8585", "http://om.localhost"])(
+      "explains that %s (typed) inside Docker is Turbo EA's own container, and still saves it",
+      async (addr) => {
+        const user = userEvent.setup();
+        render(<OpenMetadataAdmin />);
+        await screen.findByTestId("om-empty");
+        await user.click(screen.getByRole("button", { name: /Add connection$/ }));
+        const dialog = await screen.findByRole("dialog");
+        await user.type(within(dialog).getByTestId("om-token"), "tok");
+        await user.type(within(dialog).getByTestId("om-server"), addr);
+        expect(within(dialog).getByTestId("om-localhost-warning")).toHaveTextContent(/host\.docker\.internal/);
+        expect(within(dialog).getByRole("button", { name: "Save" })).toBeEnabled();
+      },
+    );
+
+    it("edits an existing connection keeping its address", async () => {
+      conns = [{ ...CONN, base_url: "http://10.0.0.5:8585" }];
+      const user = userEvent.setup();
+      render(<OpenMetadataAdmin />);
+      await user.click(await screen.findByRole("button", { name: /Edit$/ }));
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByTestId("om-server")).toHaveValue("http://10.0.0.5:8585");
+      expect(within(dialog).getByTestId("om-http-warning")).toBeInTheDocument();
+      expect(within(dialog).queryByTestId("om-localhost-warning")).not.toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(api.patch).toHaveBeenCalled());
+      const [, body] = vi.mocked(api.patch).mock.calls[0] as [string, Record<string, unknown>];
+      expect(body).toMatchObject({ base_url: "http://10.0.0.5:8585" });
+      expect("allow_http" in body).toBe(false);
+    });
   });
 
   it("creates a connection from the allowed server list with a token, which is required", async () => {
@@ -158,6 +265,18 @@ describe("OpenMetadataAdmin", () => {
     await waitFor(() =>
       expect(api.patch).toHaveBeenCalledWith("/admin/catalog-connections/c1", { scope_schema_ids: ["s2"] }),
     );
+  });
+
+  it("lays a database's schemas out in a wide, multi-column group", async () => {
+    const user = userEvent.setup();
+    render(<OpenMetadataAdmin />);
+    await user.click(await screen.findByRole("button", { name: /Choose schemas$/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.className).toMatch(/MuiDialog-paperWidthMd/);
+    const group = await within(dialog).findByRole("group", { name: "demo_svc › demo_db" });
+    expect(within(group).getAllByRole("checkbox")).toHaveLength(2);
+    expect(within(group).getByRole("checkbox", { name: "audit" })).toBeInTheDocument();
+    expect(getComputedStyle(group).display).toBe("grid");
   });
 
   it("switches a connection off, and deletes one only after confirming", async () => {

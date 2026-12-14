@@ -14,12 +14,20 @@ export const ERD_NODE_TYPES: NodeTypes = { dmEntity: EntityNode };
 export const ERD_EDGE_TYPES: EdgeTypes = { dmRelationship: CrowsFootEdge };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type ErdCanvasProps = ReactFlowProps<any, any> & { children?: ReactNode };
+export type ErdCanvasProps = ReactFlowProps<any, any> & {
+  children?: ReactNode;
+  /** Draw React Flow's zoom controls (default true). */
+  showControls?: boolean;
+  /** Draw the minimap (default true). */
+  showMiniMap?: boolean;
+};
 
 export default function ErdCanvas({
   nodeTypes = ERD_NODE_TYPES,
   edgeTypes = ERD_EDGE_TYPES,
   children,
+  showControls = true,
+  showMiniMap = true,
   ...rest
 }: ErdCanvasProps) {
   return (
@@ -32,8 +40,8 @@ export default function ErdCanvas({
       {...rest}
     >
       <Background />
-      <Controls />
-      <MiniMap pannable zoomable />
+      {showControls && <Controls />}
+      {showMiniMap && <MiniMap pannable zoomable />}
       {children}
     </ReactFlow>
   );

@@ -58,4 +58,15 @@ describe("ErdCanvas", () => {
     expect(props.onNodeClick).toBe(onNodeClick);
     expect(screen.getByTestId("extra")).toBeInTheDocument();
   });
+
+  it("leaves out the controls and the minimap when asked, and keeps them out of React Flow's props", () => {
+    seen.length = 0;
+    render(<ErdCanvas nodes={[]} edges={[]} showControls={false} showMiniMap={false} />);
+    expect(screen.queryByTestId("controls")).toBeNull();
+    expect(screen.queryByTestId("minimap")).toBeNull();
+    expect(screen.getByTestId("bg")).toBeInTheDocument();
+    const props = seen.at(-1)!;
+    expect(props).not.toHaveProperty("showControls");
+    expect(props).not.toHaveProperty("showMiniMap");
+  });
 });
