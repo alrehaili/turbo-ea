@@ -12,7 +12,8 @@ import type { CatalogGraph, CatalogGraphColumn, CatalogGraphRelationship, Catalo
 import { autoLayout, type Point } from "../erdLayout";
 import { edgeSides, type Side } from "../erdProjection";
 
-export const PHYSICAL_WIDTH = 380;
+// Wide enough for a key-badge column, a long column name and most native types side by side.
+export const PHYSICAL_WIDTH = 420;
 export const PHYSICAL_HEADER = 58; // name + namespace line
 export const PHYSICAL_ROW = 28;
 /** The "n more columns" line a keys-only table shows under its keys. */

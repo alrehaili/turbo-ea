@@ -100,6 +100,29 @@ describe("autoLayout", () => {
   });
 });
 
+describe("autoLayout options", () => {
+  const wide = { width: 300, height: 100 };
+  const boxes = ["p", "c"].map((id) => ({ id, size: wide }));
+  const links = [{ parent: "p", child: "c" }];
+
+  it("ranks left to right by default and top to bottom when asked", () => {
+    const lr = autoLayout(boxes, links);
+    expect(lr.c.x).toBeGreaterThan(lr.p.x);
+    expect(lr.c.y).toBe(lr.p.y);
+    const tb = autoLayout(boxes, links, { x: 0, y: 0 }, { rankdir: "TB" });
+    expect(tb.c.y).toBeGreaterThan(tb.p.y);
+    expect(tb.c.x).toBe(tb.p.x);
+  });
+
+  it("packs loose boxes in the number of columns asked for, three by default", () => {
+    const loose = Array.from({ length: 6 }, (_, i) => ({ id: `l${i}`, size: wide }));
+    const xs = (pos: Record<string, { x: number }>) => new Set(Object.values(pos).map((p) => p.x)).size;
+    expect(xs(autoLayout(loose, []))).toBe(3);
+    expect(xs(autoLayout(loose, [], { x: 0, y: 0 }, { columns: 6 }))).toBe(6);
+    expect(xs(autoLayout(loose, [], { x: 0, y: 0 }, { columns: 2 }))).toBe(2);
+  });
+});
+
 describe("placeBeside", () => {
   const existing: Rect[] = [
     { x: 0, y: 100, width: ENTITY_WIDTH, height: 400 },

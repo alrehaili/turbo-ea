@@ -24,7 +24,7 @@ export function tableQuality(graph: CatalogGraph, table: CatalogGraphTable, t: (
   if (unverifiedKeys) items.push({ key: "keys", severity: "warning", text: t("dataModels.catalog.finding.SRC_KEY_ORDER_UNVERIFIED", { count: unverifiedKeys, of: table.keys.length }) });
   if (table.foreign_keys_out_of_scope) items.push({ key: "scope", severity: "info", text: t("dataModels.catalog.outOfScopeFks", { count: table.foreign_keys_out_of_scope }) });
   if (table.foreign_keys_parent_missing) items.push({ key: "missing", severity: "warning", text: t("dataModels.catalog.parentMissing", { count: table.foreign_keys_parent_missing }) });
-  if (table.role === "boundary") items.push({ key: "boundary", severity: "info", text: t("dataModels.catalog.boundaryHelp", { shown: cols.length, total: table.column_count }) });
+  if (table.role === "boundary") items.push({ key: "boundary", severity: "info", text: t("dataModels.catalog.boundaryHelp", { shown: cols.length, count: table.column_count }) });
   const named = graph.findings.filter((f) => f.table_ids.includes(table.id)).map((f) => f.code);
   return { items, named };
 }

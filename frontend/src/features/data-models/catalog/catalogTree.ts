@@ -8,6 +8,7 @@
  * one whose type the source did not report goes under "Other", never under
  * Tables. Pure functions: no React.
  */
+import { createElement, type ReactNode } from "react";
 import type { CatalogGraph, CatalogSchemaRef, CatalogTableRow } from "@/types";
 
 export interface DatabaseGroup {
@@ -104,4 +105,14 @@ export function selectionChanged(selected: Iterable<string>, opened: readonly st
   const a = new Set(selected);
   if (a.size !== opened.length) return true;
   return opened.some((id) => !a.has(id));
+}
+
+/**
+ * A long identifier with a break opportunity after each `_`, `.` and `-`, so
+ * it wraps between its words ("budget_audit_ / events") before it is ever
+ * split inside one.
+ */
+export function breakable(name: string): ReactNode {
+  const parts = name.split(/(?<=[_.-])/);
+  return parts.length < 2 ? name : parts.map((p, i) => (i ? [createElement("wbr", { key: i }), p] : p));
 }

@@ -95,7 +95,7 @@ function hostOf(url: string): string {
 function SourceLink({ href }: { href: string }) {
   const { t } = useTranslation("diagrams");
   return (
-    <Tooltip title={t("dataModels.catalog.openInCatalogHost", { host: hostOf(href) })}>
+    <Tooltip describeChild title={t("dataModels.catalog.openInCatalogHost", { host: hostOf(href) })}>
       <Link href={href} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
         {t("dataModels.catalog.openInCatalog")}
         <MaterialSymbol icon="open_in_new" size={14} />
@@ -490,7 +490,7 @@ function TableView({
           </Table>
           {table.role === "boundary" && (
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
-              {t("dataModels.catalog.boundaryHelp", { shown: table.columns.length, total: table.column_count })}
+              {t("dataModels.catalog.boundaryHelp", { shown: table.columns.length, count: table.column_count })}
             </Typography>
           )}
         </Box>
