@@ -14,7 +14,7 @@ vi.mock("@/api/client", async (importOriginal) => {
 
 import { api, ApiError } from "@/api/client";
 import CatalogTreePanel from "./CatalogTreePanel";
-import type { SelectedTable } from "./catalogTree";
+import { breakable, type SelectedTable } from "./catalogTree";
 import type { CatalogConnectionSummary, CatalogTableRow } from "@/types";
 
 const CONNECTION = {
@@ -43,7 +43,12 @@ const row = (id: string, name: string, table_type: string | null = "Regular"): C
   catalog_version: null,
   catalog_updated_at: null,
 });
-const ROWS = [row("r1", "budget_items"), row("r2", "budget_transactions"), row("r3", "users"), row("r4", "budget_view", "View")];
+const ROWS = [
+  row("r1", "budget_items"),
+  { ...row("r2", "budget_transactions"), column_count: 1, foreign_key_count: 2 },
+  { ...row("r3", "users"), foreign_key_count: 0 },
+  row("r4", "budget_view", "View"),
+];
 const page = (items: CatalogTableRow[], total: number, schema_total: number, next_cursor: string | null = null) => ({
   schema: { id: "s-app", fqn: "svc.db.app" },
   total,
@@ -116,7 +121,8 @@ describe("CatalogTreePanel", () => {
   it("shows the catalog's own levels and files views apart from tables", async () => {
     render(<Harness />);
     const tree = screen.getByRole("tree", { name: "Catalog tree" });
-    expect(within(tree).getByText("Demo catalog")).toBeInTheDocument();
+    // The connection is named in the page header; the tree starts at its services.
+    expect(within(tree).queryByText("Demo catalog")).toBeNull();
     expect(within(tree).getByText("Demo service")).toBeInTheDocument();
     expect(within(tree).getByText("demo_db")).toBeInTheDocument();
     expect(screen.getByTestId("catalog-schema-s-app")).toHaveAttribute("aria-selected", "true");
@@ -167,7 +173,7 @@ describe("CatalogTreePanel", () => {
     const calls = vi.mocked(api.get).mock.calls.map((c) => c[0]);
     expect(calls).toContain("/catalog/connections/conn-1/tables?schema=s-app&limit=200");
     expect(calls).toContain("/catalog/connections/conn-1/tables?schema=s-app&limit=200&cursor=c2");
-    expect(screen.getByText("limit of 3 reached")).toBeInTheDocument();
+    expect(screen.getByTestId("catalog-limit")).toHaveTextContent("Limit reached: 3");
     expect(screen.getByText("budget_view").closest("[role='treeitem']")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("catalog-select-matching")).toBeDisabled();
   });
@@ -245,5 +251,54 @@ describe("CatalogTreePanel", () => {
     vi.mocked(api.get).mockRejectedValue(new ApiError("Forbidden", 403, {}));
     render(<Harness />);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("counts each row's columns and foreign keys in the singular or plural", async () => {
+    render(<Harness />);
+    const one = (await screen.findByText("budget_items")).closest("[role='treeitem']") as HTMLElement;
+    expect(within(one).getByRole("img", { name: "4 columns" })).toHaveTextContent("4");
+    expect(within(one).getByRole("img", { name: "1 foreign key" })).toHaveTextContent("1");
+    const two = screen.getByText("budget_transactions").closest("[role='treeitem']") as HTMLElement;
+    expect(within(two).getByRole("img", { name: "1 column" })).toBeInTheDocument();
+    expect(within(two).getByRole("img", { name: "2 foreign keys" })).toBeInTheDocument();
+    const none = screen.getByText("users").closest("[role='treeitem']") as HTMLElement;
+    expect(within(none).getByRole("img", { name: "0 foreign keys" })).toBeInTheDocument();
+  });
+
+  it("shows a long name whole on hover, with its path and counts", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.hover(await screen.findByText("budget_transactions"));
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent("budget_transactions");
+    expect(tip).toHaveTextContent("svc.db.app.budget_transactions");
+    expect(tip).toHaveTextContent("1 column · 2 foreign keys");
+  });
+
+  it("keeps the selection count and the limit on one line, and clears from an icon button", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(screen.getByTestId("catalog-selected-count")).toHaveTextContent(/^0 selected·Limit: 3$/);
+    await user.click(await screen.findByText("users"));
+    expect(screen.getByTestId("catalog-selected-count")).toHaveTextContent(/^1 selected·Limit: 3$/);
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(picks()).toBe("");
+  });
+
+  it("marks the footer button as the diagram's status", () => {
+    const { unmount } = render(<Harness stale />);
+    expect(screen.getByTestId("catalog-open")).toHaveAttribute("data-state", "stale");
+    unmount();
+    render(<Harness stale={false} />);
+    expect(screen.getByTestId("catalog-open")).toHaveAttribute("data-state", "current");
+  });
+});
+
+describe("breakable", () => {
+  it("offers a line break after each separator and leaves a plain word alone", () => {
+    const { container } = render(<span>{breakable("budget_audit.events-2024")}</span>);
+    expect(container.querySelectorAll("wbr")).toHaveLength(3);
+    expect(container.textContent).toBe("budget_audit.events-2024");
+    expect(breakable("users")).toBe("users");
   });
 });

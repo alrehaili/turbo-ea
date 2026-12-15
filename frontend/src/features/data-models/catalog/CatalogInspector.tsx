@@ -490,7 +490,7 @@ function TableView({
           </Table>
           {table.role === "boundary" && (
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
-              {t("dataModels.catalog.boundaryHelp", { shown: table.columns.length, total: table.column_count })}
+              {t("dataModels.catalog.boundaryHelp", { shown: table.columns.length, count: table.column_count })}
             </Typography>
           )}
         </Box>

@@ -39,7 +39,7 @@ describe("tableQuality", () => {
   it("explains a boundary stub with how many of its columns are shown", () => {
     const q = tableQuality(GRAPH, COUPONS, t);
     expect(keys(q)).toEqual(["boundary"]);
-    expect(q.items[0].text).toContain('"shown":1,"total":6');
+    expect(q.items[0].text).toContain('"shown":1,"count":6');
     expect(q.named).toEqual([]);
   });
 

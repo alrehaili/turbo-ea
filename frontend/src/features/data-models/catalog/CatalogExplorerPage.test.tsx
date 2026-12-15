@@ -3,8 +3,8 @@
  * inspector. React Flow is replaced by a probe that renders node and edge
  * components and exposes the click handlers, so selection can be driven.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 
@@ -143,7 +143,9 @@ describe("CatalogExplorerPage", () => {
     await user.click(within(list).getByText("orders"));
     await user.click(within(list).getByText("customers"));
     expect(screen.getByTestId("catalog-selected-count")).toHaveTextContent("2 selected");
-    expect(screen.getByText("limit of 2 reached")).toBeInTheDocument();
+    // One line: the count and the limit side by side, never cut short.
+    expect(screen.getByTestId("catalog-selected-count")).toHaveTextContent(/^2 selected·Limit reached: 2$/);
+    expect(screen.getByTestId("catalog-limit")).toHaveTextContent("Limit reached: 2");
     expect(within(list).getByText("items").closest("[role='treeitem']")).toHaveAttribute("aria-disabled", "true");
   });
 
@@ -337,13 +339,17 @@ describe("CatalogExplorerPage", () => {
       const user = userEvent.setup();
       renderPage();
       await screen.findByTestId("catalog-table-list");
+      await user.type(screen.getByRole("textbox", { name: /Search tables/ }), "ord");
       await user.click(screen.getByRole("button", { name: "Hide the catalog panel" }));
-      expect(screen.queryByTestId("catalog-table-list")).toBeNull();
+      // Folded, not thrown away: the search is still there when it opens again.
+      expect(screen.getByTestId("catalog-side-panel")).toHaveAttribute("aria-hidden", "true");
       expect(store.get("turboea.catalogExplorer.catalog.open")).toBe("closed");
       await user.click(screen.getByRole("button", { name: "Hide the inspector" }));
       expect(store.get("turboea.catalogExplorer.inspector.open")).toBe("closed");
       await user.click(screen.getByTestId("rail-start"));
-      expect(await screen.findByTestId("catalog-table-list")).toBeInTheDocument();
+      expect(screen.getByTestId("catalog-side-panel")).not.toHaveAttribute("aria-hidden");
+      expect(screen.getByRole("textbox", { name: /Search tables/ })).toHaveValue("ord");
+      expect(store.get("turboea.catalogExplorer.catalog.open")).toBe("open");
       expect(screen.getByTestId("rail-end")).toBeInTheDocument();
     } finally {
       vi.unstubAllGlobals();
@@ -367,5 +373,125 @@ describe("CatalogExplorerPage", () => {
     // picking another table makes the diagram out of date
     await user.click(within(list).getByText("customers"));
     expect(screen.getByTestId("catalog-open")).toBeEnabled();
+  });
+});
+
+describe("CatalogExplorerPage — the width it is given", () => {
+  let width = 0;
+  const RealObserver = globalThis.ResizeObserver;
+  let store: Map<string, string>;
+
+  beforeEach(() => {
+    // Report a laid-out width for every observed box, as a browser would.
+    class FakeObserver {
+      constructor(private readonly cb: ResizeObserverCallback) {}
+      observe(el: Element) {
+        if (width > 0) this.cb([{ target: el, contentRect: { width } } as unknown as ResizeObserverEntry], this as never);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    globalThis.ResizeObserver = FakeObserver as unknown as typeof ResizeObserver;
+    store = new Map();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+      clear: () => store.clear(),
+    });
+  });
+  afterEach(() => {
+    globalThis.ResizeObserver = RealObserver;
+    width = 0;
+    vi.unstubAllGlobals();
+  });
+
+  const catalog = () => screen.getByTestId("catalog-side-panel");
+  const inspector = () => screen.getByTestId("catalog-inspector-panel");
+
+  it("wide: both panels docked at their default widths", async () => {
+    width = 1600;
+    renderPage();
+    await screen.findByTestId("catalog-table-list");
+    await waitFor(() => expect(catalog()).toHaveStyle({ width: "300px" }));
+    expect(catalog()).toHaveAttribute("data-mode", "docked");
+    expect(inspector()).toHaveAttribute("data-mode", "docked");
+    expect(inspector()).toHaveStyle({ width: "360px" });
+  });
+
+  it("laptop: compact panels, but a width the person chose is kept", async () => {
+    width = 1200;
+    const first = renderPage();
+    await screen.findByTestId("catalog-table-list");
+    await waitFor(() => expect(catalog()).toHaveStyle({ width: "260px" }));
+    expect(inspector()).toHaveStyle({ width: "300px" });
+    first.unmount();
+    store.set("turboea.catalogExplorer.catalog.width", "340");
+    renderPage();
+    await screen.findByTestId("catalog-table-list");
+    await waitFor(() => expect(catalog()).toHaveStyle({ width: "340px" }));
+  });
+
+  it("tablet: the inspector floats, opens on a picked table and closes with Escape", async () => {
+    width = 900;
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await waitFor(() => expect(inspector()).toHaveAttribute("data-mode", "overlay"));
+    expect(catalog()).toHaveAttribute("data-mode", "docked");
+    // Closed to begin with: the diagram keeps the room.
+    expect(inspector()).toHaveAttribute("aria-hidden", "true");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    await screen.findByTestId("erd");
+    act(() => flow.props!.onNodeClick({}, { id: "t-orders" }));
+    expect(inspector()).not.toHaveAttribute("aria-hidden");
+    expect(await screen.findByTestId("catalog-inspector-table")).toBeInTheDocument();
+    // Not remembered: a floating panel's open state is for this visit only.
+    expect(store.get("turboea.catalogExplorer.inspector.open")).toBeUndefined();
+    fireEvent.keyDown(screen.getByTestId("catalog-inspector-scroll"), { key: "Escape" });
+    expect(inspector()).toHaveAttribute("aria-hidden", "true");
+    // A click on the empty canvas closes it too.
+    act(() => flow.props!.onNodeClick({}, { id: "t-orders" }));
+    expect(inspector()).not.toHaveAttribute("aria-hidden");
+    act(() => flow.props!.onPaneClick());
+    expect(inspector()).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("phone: both panels float, and opening one closes the other", async () => {
+    width = 700;
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByTestId("catalog-table-list");
+    await waitFor(() => expect(catalog()).toHaveAttribute("data-mode", "overlay"));
+    expect(catalog()).toHaveAttribute("aria-hidden", "true");
+    await user.click(screen.getByTestId("rail-start"));
+    expect(catalog()).not.toHaveAttribute("aria-hidden");
+    await user.click(screen.getByTestId("rail-end"));
+    expect(inspector()).not.toHaveAttribute("aria-hidden");
+    expect(catalog()).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("puts the Update button in the toolbar only while the catalog is out of sight", async () => {
+    width = 1600;
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    await screen.findByTestId("erd");
+    expect(screen.getByTestId("catalog-open")).toHaveTextContent("Diagram up to date");
+    expect(screen.queryByTestId("catalog-update")).toBeNull();
+    await user.click(within(list).getByText("customers"));
+    // Out of date, catalog in sight: its footer holds the one Update button.
+    expect(screen.getByTestId("catalog-open")).toHaveTextContent("Update diagram");
+    expect(screen.queryByTestId("catalog-update")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Hide the catalog panel" }));
+    await user.click(screen.getByTestId("catalog-update"));
+    await waitFor(() =>
+      expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
+        "/catalog/connections/conn-1/graph?schema=schema-1&tables=src-t-orders,src-t-customers&closure=parents",
+      ),
+    );
   });
 });

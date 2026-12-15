@@ -22,11 +22,9 @@ import Box from "@mui/material/Box";
 import Breadcrumbs from "@mui/material/Breadcrumbs";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
 import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
@@ -42,10 +40,12 @@ import type { Point } from "../erdLayout";
 import CatalogDiagram from "./CatalogDiagram";
 import CatalogInspector from "./CatalogInspector";
 import CatalogTreePanel from "./CatalogTreePanel";
-import { PANEL_LIMITS, readOpen, readWidth, writeOpen, writeWidth, type PanelSide } from "./catalogPrefs";
+import { useElementWidth } from "../useElementWidth";
+import { catalogLayout } from "./catalogLayout";
+import { PANEL_LIMITS, readChosenWidth, readOpen, writeOpen, writeWidth, type PanelSide } from "./catalogPrefs";
 import { referencedTables, selectionChanged, type SelectedTable } from "./catalogTree";
 import SaveDraftDialog from "./SaveDraftDialog";
-import SideResizer from "./SideResizer";
+import WorkspaceSidePanel from "./WorkspaceSidePanel";
 
 function apiErrorCode(err: Error | null): { status?: number; code?: string; message?: string } {
   if (err instanceof ApiError) {
@@ -65,64 +65,31 @@ const FILL = {
   overflow: "hidden",
 } as const;
 
+/**
+ * One side panel's state. ``docked`` is the person's stored open / closed
+ * choice, used where the panel docks; ``floating`` is whether it is open over
+ * the diagram where it floats — for this visit only, closed to begin with.
+ * ``chosen`` is the width they dragged it to, or ``null`` (the layout picks).
+ */
 function usePanel(side: PanelSide) {
-  const [open, setOpenState] = useState(() => readOpen(side));
-  const [width, setWidth] = useState(() => readWidth(side));
+  const [docked, setDocked] = useState(() => readOpen(side));
+  const [floating, setFloating] = useState(false);
+  const [chosen, setChosen] = useState<number | null>(() => readChosenWidth(side));
   return {
-    open,
-    width,
-    setOpen: (v: boolean) => {
-      setOpenState(v);
+    docked,
+    floating,
+    chosen,
+    setDocked: (v: boolean) => {
+      setDocked(v);
       writeOpen(side, v);
     },
-    setWidth,
+    setFloating,
+    setChosen,
     commitWidth: (w: number) => {
-      setWidth(w);
+      setChosen(w);
       writeWidth(side, w);
     },
   };
-}
-
-/** A folded side panel: a narrow rail with the button that opens it again. */
-function Rail({ label, icon, onOpen, side }: { label: string; icon: string; onOpen: () => void; side: "start" | "end" }) {
-  return (
-    <Box
-      sx={{
-        width: 40,
-        flexShrink: 0,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        pt: 1,
-        gap: 1,
-        bgcolor: "background.paper",
-        borderInlineEnd: side === "start" ? 1 : 0,
-        borderInlineStart: side === "end" ? 1 : 0,
-        borderColor: "divider",
-      }}
-    >
-      <Tooltip title={label} placement={side === "start" ? "right" : "left"}>
-        <IconButton size="small" aria-label={label} onClick={onOpen} data-testid={`rail-${side}`}>
-          <MaterialSymbol icon={icon} size={20} />
-        </IconButton>
-      </Tooltip>
-    </Box>
-  );
-}
-
-function PanelHeader({ title, onClose, closeLabel, closeIcon }: { title: string; onClose: () => void; closeLabel: string; closeIcon: string }) {
-  return (
-    <Stack direction="row" alignItems="center" sx={{ px: 1.5, minHeight: 40, borderBottom: 1, borderColor: "divider", flexShrink: 0 }}>
-      <Typography variant="overline" sx={{ flex: 1, fontWeight: 700, letterSpacing: 1 }}>
-        {title}
-      </Typography>
-      <Tooltip title={closeLabel}>
-        <IconButton size="small" aria-label={closeLabel} onClick={onClose}>
-          <MaterialSymbol icon={closeIcon} size={18} />
-        </IconButton>
-      </Tooltip>
-    </Stack>
-  );
 }
 
 function StatusChip({ status }: { status: string | null }) {
@@ -171,6 +138,35 @@ export default function CatalogExplorerPage() {
   const positionsRef = useRef<() => Record<string, Point>>(() => ({}));
   const left = usePanel("catalog");
   const right = usePanel("inspector");
+  // Each side panel docks or floats by the measured width (catalogLayout).
+  const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null);
+  const [toolbarHeight, setToolbarHeight] = useState(0);
+  const layout = catalogLayout(
+    useElementWidth(bodyEl),
+    { catalog: left.chosen, inspector: right.chosen },
+    { catalog: left.docked, inspector: right.docked },
+  );
+  const leftFloats = layout.catalog.mode === "overlay";
+  const rightFloats = layout.inspector.mode === "overlay";
+  const leftOpen = leftFloats ? left.floating : left.docked;
+  const rightOpen = rightFloats ? right.floating : right.docked;
+  const setPanel = (side: PanelSide, value: boolean) => {
+    const [p, floats, other, otherFloats] =
+      side === "catalog" ? [left, leftFloats, right, rightFloats] : [right, rightFloats, left, leftFloats];
+    if (!floats) return p.setDocked(value);
+    p.setFloating(value);
+    // Two floating panels would cover each other: opening one closes the other.
+    if (value && otherFloats) other.setFloating(false);
+  };
+  // Where the inspector floats, picking a table or a relationship brings it
+  // forward (not remembered as a choice); where it docks, nothing moves.
+  const inspect = (picked: string | null) => {
+    if (picked && rightFloats) setPanel("inspector", true);
+  };
+  const closeFloating = () => {
+    if (leftFloats) left.setFloating(false);
+    if (rightFloats) right.setFloating(false);
+  };
 
   const usable = (connections.data ?? []).filter((c) => c.enabled && c.configured);
   const connection = usable.find((c) => c.id === connectionId) ?? null;
@@ -351,11 +347,11 @@ export default function CatalogExplorerPage() {
         {graphData ? (
           <>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {t("dataModels.catalog.summaryCounts", {
-                tables: graphData.tables.length,
-                columns: graphData.counts.columns,
-                relationships: graphData.relationships.length,
-              })}
+              {[
+                t("dataModels.catalog.tablesCount", { count: graphData.tables.length }),
+                t("dataModels.catalog.columnsCount", { count: graphData.counts.columns }),
+                t("dataModels.catalog.relationshipsCount", { count: graphData.relationships.length }),
+              ].join(" · ")}
             </Typography>
             {graphData.counts.boundary > 0 && (
               <Typography variant="body2" color="text.secondary">
@@ -372,12 +368,12 @@ export default function CatalogExplorerPage() {
                 onClick={() => {
                   setSelTable(null);
                   setSelRel(null);
-                  right.setOpen(true);
+                  setPanel("inspector", true);
                 }}
                 data-testid="catalog-findings-chip"
               />
             )}
-            <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", md: "block" } }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", lg: "block" } }}>
               {t("dataModels.catalog.fetchedAt", { when: new Date(graphData.fetched_at).toLocaleString() })}
             </Typography>
           </>
@@ -422,53 +418,55 @@ export default function CatalogExplorerPage() {
         </Alert>
       )}
 
-      <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
-        {/* Left: the catalog. */}
-        {left.open && connection ? (
-          <>
-            <Paper square elevation={0} sx={{ width: left.width, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0 }}>
-              <PanelHeader
-                title={t("dataModels.catalog.catalogPanel")}
-                onClose={() => left.setOpen(false)}
-                closeLabel={t("dataModels.catalog.hideCatalog")}
-                closeIcon="left_panel_close"
+      <Box ref={setBodyEl} sx={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }} data-testid="catalog-body">
+        {/* Start: the catalog. */}
+        {connection && (
+          <WorkspaceSidePanel
+            side="start"
+            mode={layout.catalog.mode}
+            open={leftOpen}
+            width={layout.catalog.width}
+            minWidth={PANEL_LIMITS.catalog.min}
+            maxWidth={layout.catalog.maxWidth}
+            title={t("dataModels.catalog.catalogPanel")}
+            openLabel={t("dataModels.catalog.showCatalog")}
+            closeLabel={t("dataModels.catalog.hideCatalog")}
+            resizeLabel={t("dataModels.catalog.resizeCatalog")}
+            onOpen={() => setPanel("catalog", true)}
+            onClose={() => setPanel("catalog", false)}
+            onResize={left.setChosen}
+            onCommit={left.commitWidth}
+            overlayTop={graphData ? toolbarHeight : 0}
+            testId="catalog-side-panel"
+          >
+            <Box sx={{ flex: 1, minHeight: 0 }}>
+              <CatalogTreePanel
+                connection={connection}
+                activeSchemaId={schemaId}
+                onActivateSchema={(id) => setParams({ connection: connectionId, schema: id }, { replace: true })}
+                selections={selections}
+                onSelectionChange={(sid, update) =>
+                  setSelections((prev) => {
+                    const m = new Map(prev);
+                    m.set(sid, update(prev.get(sid) ?? new Map()));
+                    return m;
+                  })
+                }
+                max={max}
+                diagramIds={diagramIds}
+                referenced={referenced}
+                includeParents={parents}
+                onIncludeParents={setParents}
+                onOpen={() => {
+                  open();
+                  // A floating catalog gives the diagram back once it is opened.
+                  if (leftFloats) left.setFloating(false);
+                }}
+                openLabel={openLabel}
+                stale={stale}
               />
-              <Box sx={{ flex: 1, minHeight: 0 }}>
-                <CatalogTreePanel
-                  connection={connection}
-                  activeSchemaId={schemaId}
-                  onActivateSchema={(id) => setParams({ connection: connectionId, schema: id }, { replace: true })}
-                  selections={selections}
-                  onSelectionChange={(sid, update) =>
-                    setSelections((prev) => {
-                      const m = new Map(prev);
-                      m.set(sid, update(prev.get(sid) ?? new Map()));
-                      return m;
-                    })
-                  }
-                  max={max}
-                  diagramIds={diagramIds}
-                  referenced={referenced}
-                  includeParents={parents}
-                  onIncludeParents={setParents}
-                  onOpen={open}
-                  openLabel={openLabel}
-                  stale={stale}
-                />
-              </Box>
-            </Paper>
-            <SideResizer
-              side="start"
-              width={left.width}
-              min={PANEL_LIMITS.catalog.min}
-              max={PANEL_LIMITS.catalog.max}
-              label={t("dataModels.catalog.resizeCatalog")}
-              onResize={left.setWidth}
-              onCommit={left.commitWidth}
-            />
-          </>
-        ) : (
-          <Rail side="start" icon="left_panel_open" label={t("dataModels.catalog.showCatalog")} onOpen={() => left.setOpen(true)} />
+            </Box>
+          </WorkspaceSidePanel>
         )}
 
         {/* Middle: the diagram. */}
@@ -492,15 +490,21 @@ export default function CatalogExplorerPage() {
                 onSelectTable={(id) => {
                   setSelTable(id);
                   setSelRel(null);
+                  inspect(id);
                 }}
                 onSelectRelationship={(id) => {
                   setSelRel(id);
                   if (id) setSelTable(null);
+                  inspect(id);
                 }}
+                onPaneClick={closeFloating}
                 onOpen={open}
                 openLabel={openLabel}
                 canOpen={chosen.size > 0}
                 stale={stale}
+                // The update lives in the catalog's footer; only while that is out of sight does the toolbar carry it.
+                showUpdate={!leftOpen}
+                onToolbarHeight={setToolbarHeight}
                 positionsRef={positionsRef}
               />
             </ReactFlowProvider>
@@ -529,8 +533,8 @@ export default function CatalogExplorerPage() {
                   >
                     {chosen.size > 0 ? t("dataModels.catalog.openCount", { count: chosen.size }) : t("dataModels.catalog.open")}
                   </Button>
-                  {!left.open && (
-                    <Button size="small" onClick={() => left.setOpen(true)}>
+                  {!leftOpen && (
+                    <Button size="small" onClick={() => setPanel("catalog", true)}>
                       {t("dataModels.catalog.showCatalog")}
                     </Button>
                   )}
@@ -540,54 +544,50 @@ export default function CatalogExplorerPage() {
           )}
         </Box>
 
-        {/* Right: the inspector. */}
-        {right.open ? (
-          <>
-            <SideResizer
-              side="end"
-              width={right.width}
-              min={PANEL_LIMITS.inspector.min}
-              max={PANEL_LIMITS.inspector.max}
-              label={t("dataModels.catalog.resizeInspector")}
-              onResize={right.setWidth}
-              onCommit={right.commitWidth}
-            />
-            <Paper square elevation={0} sx={{ width: right.width, flexShrink: 0, display: "flex", flexDirection: "column", minHeight: 0 }}>
-              <PanelHeader
-                title={t("dataModels.catalog.inspector")}
-                onClose={() => right.setOpen(false)}
-                closeLabel={t("dataModels.catalog.hideInspector")}
-                closeIcon="right_panel_close"
+        {/* End: the inspector. */}
+        <WorkspaceSidePanel
+          side="end"
+          mode={layout.inspector.mode}
+          open={rightOpen}
+          width={layout.inspector.width}
+          minWidth={PANEL_LIMITS.inspector.min}
+          maxWidth={layout.inspector.maxWidth}
+          title={t("dataModels.catalog.inspector")}
+          openLabel={t("dataModels.catalog.showInspector")}
+          closeLabel={t("dataModels.catalog.hideInspector")}
+          resizeLabel={t("dataModels.catalog.resizeInspector")}
+          onOpen={() => setPanel("inspector", true)}
+          onClose={() => setPanel("inspector", false)}
+          onResize={right.setChosen}
+          onCommit={right.commitWidth}
+          overlayTop={graphData ? toolbarHeight : 0}
+          testId="catalog-inspector-panel"
+        >
+          <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }} data-testid="catalog-inspector-scroll">
+            {graphData && connection && schema ? (
+              <CatalogInspector
+                graph={graphData}
+                tableId={selTable}
+                relationshipId={selRel}
+                connectionId={connection.id}
+                schemaId={schema.id}
+                selectedCount={chosen.size}
+                onSelectTable={(id) => {
+                  setSelTable(id);
+                  setSelRel(null);
+                }}
+                onSelectRelationship={(id) => {
+                  setSelRel(id);
+                  setSelTable(null);
+                }}
               />
-              <Box sx={{ flex: 1, minHeight: 0, overflow: "auto" }} data-testid="catalog-inspector-scroll">
-                {graphData && connection && schema ? (
-                  <CatalogInspector
-                    graph={graphData}
-                    tableId={selTable}
-                    relationshipId={selRel}
-                    connectionId={connection.id}
-                    schemaId={schema.id}
-                    selectedCount={chosen.size}
-                    onSelectTable={(id) => {
-                      setSelTable(id);
-                      setSelRel(null);
-                    }}
-                    onSelectRelationship={(id) => {
-                      setSelRel(id);
-                      setSelTable(null);
-                    }}
-                  />
-                ) : (
-                  <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
-                    {t("dataModels.catalog.inspectorEmpty")}
-                  </Typography>
-                )}
-              </Box>
-            </Paper>
-          </>
-        ) : (
-          <Rail side="end" icon="right_panel_open" label={t("dataModels.catalog.showInspector")} onOpen={() => right.setOpen(true)} />
-        )}
+            ) : (
+              <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+                {t("dataModels.catalog.inspectorEmpty")}
+              </Typography>
+            )}
+          </Box>
+        </WorkspaceSidePanel>
       </Box>
 
       {openedSource && graphData && (

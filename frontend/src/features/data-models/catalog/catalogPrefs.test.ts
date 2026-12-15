@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PANEL_LIMITS,
   clampWidth,
+  readChoice,
+  readChosenWidth,
   readDisplayMode,
   readFlag,
   readOpen,
@@ -70,6 +72,24 @@ describe("catalogPrefs", () => {
     expect(readFlag("labels", false)).toBe(true);
   });
 
+  it("tells a width the person chose from one never chosen", () => {
+    expect(readChosenWidth("catalog")).toBeNull();
+    writeWidth("catalog", 9999);
+    expect(readChosenWidth("catalog")).toBe(PANEL_LIMITS.catalog.max);
+    store.set("turboea.catalogExplorer.inspector.width", "abc");
+    expect(readChosenWidth("inspector")).toBe(PANEL_LIMITS.inspector.def);
+  });
+
+  it("tells a show / hide the person set from none", () => {
+    expect(readChoice("minimap")).toBeNull();
+    writeFlag("minimap", true);
+    expect(readChoice("minimap")).toBe(true);
+    writeFlag("minimap", false);
+    expect(readChoice("minimap")).toBe(false);
+    store.set("turboea.catalogExplorer.minimap", "maybe");
+    expect(readChoice("minimap")).toBeNull();
+  });
+
   it("falls back to the defaults and never throws when storage fails", () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
@@ -85,5 +105,7 @@ describe("catalogPrefs", () => {
     expect(readOpen("inspector")).toBe(true);
     expect(readDisplayMode()).toBe("all");
     expect(readFlag("minimap", true)).toBe(true);
+    expect(readChosenWidth("catalog")).toBeNull();
+    expect(readChoice("minimap")).toBeNull();
   });
 });

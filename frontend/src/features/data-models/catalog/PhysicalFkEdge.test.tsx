@@ -90,9 +90,35 @@ describe("PhysicalFkEdge", () => {
     expect(screen.getByRole("img")).toHaveAttribute("opacity", "1");
     unmount();
     setup(0, false, { dimmed: true });
-    expect(screen.getByRole("img")).toHaveAttribute("opacity", "0.3");
+    expect(screen.getByRole("img")).toHaveAttribute("opacity", "0.4");
     expect(screen.getByRole("img")).not.toHaveAttribute("data-highlighted");
     expect(screen.getByTestId("base")).toHaveAttribute("data-width", "1.5");
+  });
+
+  it("keeps a faded key's line but drops its label, so the focused labels stay readable", () => {
+    const { unmount } = setup(0, false, { showLabel: true, dimmed: true });
+    expect(screen.queryByTestId("fk-label")).toBeNull();
+    unmount();
+    setup(0, true, { showLabel: true, dimmed: true });
+    expect(screen.getByTestId("fk-label")).toBeInTheDocument();
+  });
+
+  it("stacks the labels of parallel keys instead of drawing them on top of each other", () => {
+    const base = GRAPH.relationships[0];
+    const { unmount } = setup(0, false, { showLabel: true });
+    const first = screen.getByTestId("fk-label").style.transform;
+    unmount();
+    const parallel = { ...base, parallel_index: 1 };
+    const original = GRAPH.relationships[0];
+    GRAPH.relationships[0] = parallel;
+    try {
+      setup(0, false, { showLabel: true });
+    } finally {
+      GRAPH.relationships[0] = original;
+    }
+    const second = screen.getByTestId("fk-label").style.transform;
+    expect(first).not.toEqual(second);
+    expect(second).toMatch(/translate\(150px, 20px\)$/);
   });
 
   it("never fades the selected key, and draws it widest", () => {

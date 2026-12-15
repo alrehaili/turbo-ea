@@ -43,6 +43,12 @@ export function readWidth(side: PanelSide): number {
   return raw === null ? PANEL_LIMITS[side].def : clampWidth(side, Number(raw));
 }
 
+/** The width the person chose by resizing, or ``null`` when they never did (the layout then picks one). */
+export function readChosenWidth(side: PanelSide): number | null {
+  const raw = read(`${side}.width`);
+  return raw === null ? null : clampWidth(side, Number(raw));
+}
+
 export function writeWidth(side: PanelSide, width: number): void {
   write(`${side}.width`, String(clampWidth(side, width)));
 }
@@ -62,6 +68,12 @@ export function readDisplayMode(): DisplayMode {
 
 export function writeDisplayMode(mode: DisplayMode): void {
   write("displayMode", mode);
+}
+
+/** A show / hide the person set, or ``null`` when they never toggled it (the view then decides). */
+export function readChoice(key: "minimap"): boolean | null {
+  const raw = read(key);
+  return raw === "1" ? true : raw === "0" ? false : null;
 }
 
 export function readFlag(key: "minimap" | "labels", fallback: boolean): boolean {

@@ -63,7 +63,10 @@ function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
   const strong = selected || data.highlighted;
   const color = strong ? theme.palette.primary.main : theme.palette.text.secondary;
   const width = selected ? 3 : data.highlighted ? 2.25 : 1.5;
-  const opacity = data.dimmed && !selected ? 0.3 : 1;
+  const faded = data.dimmed && !selected;
+  const opacity = faded ? 0.4 : 1;
+  // Keys between the same two tables share a midpoint: their labels stack instead of overlapping.
+  const labelDy = r.parallel_index * 20;
   const child = markerPath(sourceX, sourceY, sourcePosition, r.child_max === "many" ? "zero-many" : "zero-one");
   const parentKnown = r.parent_optionality !== "unknown";
   const parent = markerPath(
@@ -108,7 +111,8 @@ function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
           ?
         </text>
       )}
-      {data.showLabel && (
+      {/* A faded key keeps its line but not its label, so the selected table's labels stay readable. */}
+      {data.showLabel && !faded && (
         <EdgeLabelRenderer>
           <div
             className="nodrag nopan"
@@ -116,7 +120,7 @@ function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
             dir="ltr"
             style={{
               position: "absolute",
-              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
+              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY + labelDy}px)`,
               pointerEvents: "none",
               fontSize: 11,
               fontFamily: "monospace",
@@ -125,7 +129,6 @@ function PhysicalFkEdge(props: EdgeProps<Edge<PhysicalEdgeData>>) {
               border: `1px solid ${strong ? theme.palette.primary.main : theme.palette.divider}`,
               background: theme.palette.background.paper,
               color: strong ? theme.palette.primary.main : theme.palette.text.secondary,
-              opacity,
               whiteSpace: "nowrap",
             }}
           >

@@ -60,9 +60,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(over: { stale?: boolean; canOpen?: boolean; selTable?: string | null } = {}) {
+function setup(
+  over: { stale?: boolean; canOpen?: boolean; selTable?: string | null; showUpdate?: boolean; graph?: typeof GRAPH; onPaneClick?: () => void } = {},
+) {
   const props = {
-    graph: GRAPH,
+    graph: over.graph ?? GRAPH,
     selTable: over.selTable ?? null,
     selRel: null,
     onSelectTable: vi.fn(),
@@ -71,6 +73,8 @@ function setup(over: { stale?: boolean; canOpen?: boolean; selTable?: string | n
     openLabel: "Update diagram",
     canOpen: over.canOpen ?? true,
     stale: over.stale ?? true,
+    showUpdate: over.showUpdate ?? true,
+    onPaneClick: over.onPaneClick,
     positionsRef: { current: () => ({}) },
   };
   const r = render(<CatalogDiagram {...props} />);
@@ -88,7 +92,8 @@ describe("CatalogDiagram", () => {
     expect(canvas.props.nodesConnectable).toBe(false);
     expect(canvas.props.deleteKeyCode).toBeNull();
     expect(canvas.props.showControls).toBe(false);
-    expect(canvas.props.showMiniMap).toBe(true);
+    // Three tables fit on screen: no minimap until the person asks for one.
+    expect(canvas.props.showMiniMap).toBe(false);
     expect(node("t-orders").data.columns).toHaveLength(4);
   });
 
@@ -98,8 +103,39 @@ describe("CatalogDiagram", () => {
     await user.click(screen.getByTestId("catalog-update"));
     expect(props.onOpen).toHaveBeenCalledOnce();
     unmount();
-    setup({ stale: false });
-    expect(screen.getByTestId("catalog-update")).toBeDisabled();
+    // Up to date: the status is the catalog footer's; the toolbar carries no second copy.
+    const current = setup({ stale: false });
+    expect(screen.queryByTestId("catalog-update")).toBeNull();
+    current.unmount();
+    // Nothing selected: nothing to open.
+    const empty = setup({ canOpen: false });
+    expect(screen.queryByTestId("catalog-update")).toBeNull();
+    empty.unmount();
+    // The catalog's footer is in sight: it holds the button, not the toolbar.
+    setup({ showUpdate: false });
+    expect(screen.queryByTestId("catalog-update")).toBeNull();
+  });
+
+  it("tells the page when the empty canvas is clicked, after clearing the selection", () => {
+    const onPaneClick = vi.fn();
+    const { props } = setup({ onPaneClick });
+    act(() => canvas.props.onPaneClick());
+    expect(props.onSelectTable).toHaveBeenCalledWith(null);
+    expect(props.onSelectRelationship).toHaveBeenCalledWith(null);
+    expect(onPaneClick).toHaveBeenCalledOnce();
+  });
+
+  it("shows the minimap by itself only for a larger diagram, and a stored choice wins", () => {
+    const tables = Array.from({ length: 8 }, (_, i) => ({ ...GRAPH.tables[0], id: `t-${i}`, source_id: `s-${i}`, name: `table_${i}` }));
+    const big = { ...GRAPH, tables, relationships: [] };
+    const first = setup({ graph: big });
+    expect(canvas.props.showMiniMap).toBe(true);
+    expect(screen.getByTestId("catalog-minimap")).toHaveAttribute("aria-label", "Minimap (shown automatically for larger diagrams)");
+    first.unmount();
+    store.set("turboea.catalogExplorer.minimap", "0");
+    setup({ graph: big });
+    expect(canvas.props.showMiniMap).toBe(false);
+    expect(screen.getByTestId("catalog-minimap")).toHaveAttribute("aria-label", "Minimap");
   });
 
   it("switches the display mode, remembers it, and never changes the graph", async () => {
@@ -129,6 +165,11 @@ describe("CatalogDiagram", () => {
   it("turns the minimap and the key labels on and off, remembering each", async () => {
     const user = userEvent.setup();
     setup();
+    expect(canvas.props.showMiniMap).toBe(false);
+    await user.click(screen.getByTestId("catalog-minimap"));
+    expect(canvas.props.showMiniMap).toBe(true);
+    expect(store.get("turboea.catalogExplorer.minimap")).toBe("1");
+    expect(screen.getByTestId("catalog-minimap")).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByTestId("catalog-minimap"));
     expect(canvas.props.showMiniMap).toBe(false);
     expect(store.get("turboea.catalogExplorer.minimap")).toBe("0");

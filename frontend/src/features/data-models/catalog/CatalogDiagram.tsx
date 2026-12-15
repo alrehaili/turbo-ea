@@ -35,7 +35,9 @@ import type { CatalogGraph } from "@/types";
 import ErdCanvas from "../ErdCanvas";
 import { markerPath } from "../CrowsFootEdge";
 import { DISPLAY_MODES, layoutTables, physicalSize, toFlow, type DisplayMode } from "./catalogGraphAdapter";
-import { readDisplayMode, readFlag, writeDisplayMode, writeFlag } from "./catalogPrefs";
+import { minimapShown } from "./catalogLayout";
+import { readChoice, readDisplayMode, readFlag, writeDisplayMode, writeFlag } from "./catalogPrefs";
+import { useElementWidth } from "../useElementWidth";
 import PhysicalFkEdge from "./PhysicalFkEdge";
 import PhysicalTableNode, { KeyBadge, physicalNodeCallbacks } from "./PhysicalTableNode";
 import type { Point } from "../erdLayout";
@@ -43,6 +45,18 @@ import type { Point } from "../erdLayout";
 const NODE_TYPES: NodeTypes = { catalogTable: PhysicalTableNode };
 const EDGE_TYPES: EdgeTypes = { catalogFk: PhysicalFkEdge };
 const MODE_ICON: Record<DisplayMode, string> = { tables: "table_rows", keys: "key", all: "view_list" };
+/** Narrower than this, the display modes show as icons only (their names stay in tooltips). */
+const COMPACT_TOOLBAR_BELOW = 760;
+/** How long the canvas must hold a size before the diagram is fitted to it again. */
+const REFIT_DELAY = 180;
+
+function ToolGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Stack direction="row" alignItems="center" spacing={0.25} role="group" aria-label={label}>
+      {children}
+    </Stack>
+  );
+}
 
 export function ToolButton({
   label,
@@ -164,10 +178,20 @@ interface Props {
   selRel: string | null;
   onSelectTable: (id: string | null) => void;
   onSelectRelationship: (id: string | null) => void;
+  /** A click on the empty canvas (after it cleared the selection). */
+  onPaneClick?: () => void;
   onOpen: () => void;
   openLabel: string;
   canOpen: boolean;
   stale: boolean;
+  /**
+   * Whether the toolbar carries the Update button. The catalog's footer is
+   * its home; the page asks for this copy only while that footer is out of
+   * sight, so the action and the diagram's status show in one place.
+   */
+  showUpdate?: boolean;
+  /** Told the toolbar's height whenever it changes (it wraps on a narrow canvas). */
+  onToolbarHeight?: (height: number) => void;
   /** Called with the drawn positions, for a physical draft's layout. */
   positionsRef: React.MutableRefObject<() => Record<string, Point>>;
 }
@@ -178,10 +202,13 @@ export default function CatalogDiagram({
   selRel,
   onSelectTable,
   onSelectRelationship,
+  onPaneClick,
   onOpen,
   openLabel,
   canOpen,
   stale,
+  showUpdate = false,
+  onToolbarHeight,
   positionsRef,
 }: Props) {
   const { t } = useTranslation("diagrams");
@@ -189,7 +216,11 @@ export default function CatalogDiagram({
   const flow = useReactFlow();
   const hostRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<DisplayMode>(readDisplayMode);
-  const [miniMap, setMiniMap] = useState(() => readFlag("minimap", true));
+  const [miniMapChoice, setMiniMapChoice] = useState(() => readChoice("minimap"));
+  const [canvasEl, setCanvasEl] = useState<HTMLDivElement | null>(null);
+  const canvasWidth = useElementWidth(canvasEl);
+  const miniMap = minimapShown(miniMapChoice, graph.tables.length, canvasWidth);
+  const compact = canvasWidth > 0 && canvasWidth < COMPACT_TOOLBAR_BELOW;
   const [labels, setLabels] = useState(() => readFlag("labels", false));
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [positions, setPositions] = useState<Record<string, Point>>(() => layoutTables(graph, new Set(), readDisplayMode()));
@@ -201,7 +232,11 @@ export default function CatalogDiagram({
   // Fit to the boxes as laid out, not to what React Flow has measured: the
   // canvas renders only visible tables, so an off-screen one has no size yet.
   const boundsRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
+  // Set once the person pans or zooms; a fit clears it. While it is set a
+  // resized canvas keeps their view instead of fitting the diagram again.
+  const ownView = useRef(false);
   const fit = useCallback(() => {
+    ownView.current = false;
     window.setTimeout(() => {
       const b = boundsRef.current;
       if (b && b.width > 0) void flow.fitBounds(b, { padding: 0.08, duration: 250 });
@@ -276,6 +311,40 @@ export default function CatalogDiagram({
     positionsRef.current = () => Object.fromEntries(Object.entries(positions).map(([id, p]) => [id, { x: p.x, y: p.y }]));
   }, [positions, positionsRef]);
 
+  // A panel opened, closed, resized or floated, a window resized, full screen
+  // entered: the canvas changed size, so the diagram is fitted to it again
+  // once the size settles — unless the person has set their own view.
+  useEffect(() => {
+    if (!canvasEl || typeof ResizeObserver === "undefined") return;
+    let first = true;
+    let timer: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (first) {
+        first = false; // the observer reports the size it starts with
+        return;
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!ownView.current) fit();
+      }, REFIT_DELAY);
+    });
+    observer.observe(canvasEl);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [canvasEl, fit]);
+
+  const [toolbarEl, setToolbarEl] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!toolbarEl || !onToolbarHeight) return;
+    onToolbarHeight(toolbarEl.getBoundingClientRect().height);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => onToolbarHeight(toolbarEl.getBoundingClientRect().height));
+    observer.observe(toolbarEl);
+    return () => observer.disconnect();
+  }, [toolbarEl, onToolbarHeight]);
+
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === hostRef.current);
     document.addEventListener("fullscreenchange", onChange);
@@ -319,6 +388,7 @@ export default function CatalogDiagram({
   return (
     <Box ref={hostRef} sx={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, bgcolor: "background.default" }}>
       <Stack
+        ref={setToolbarEl}
         direction="row"
         alignItems="center"
         spacing={0.5}
@@ -327,72 +397,102 @@ export default function CatalogDiagram({
         role="toolbar"
         aria-label={t("dataModels.catalog.diagramToolbar")}
       >
-        <Button
-          size="small"
-          variant={stale ? "contained" : "outlined"}
-          disabled={!canOpen || !stale}
-          onClick={onOpen}
-          startIcon={<MaterialSymbol icon={stale ? "refresh" : "check"} size={18} />}
-          sx={{ whiteSpace: "nowrap" }}
-          data-testid="catalog-update"
-        >
-          {openLabel}
-        </Button>
+        {showUpdate && stale && canOpen && (
+          <>
+            <Button
+              size="small"
+              variant="contained"
+              onClick={onOpen}
+              startIcon={<MaterialSymbol icon="refresh" size={18} />}
+              sx={{ whiteSpace: "nowrap" }}
+              data-testid="catalog-update"
+            >
+              {openLabel}
+            </Button>
+            <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+          </>
+        )}
+        <ToolGroup label={t("dataModels.catalog.toolbarView")}>
+          <ToolButton label={t("dataModels.catalog.autoLayout")} icon="auto_awesome_mosaic" onClick={() => relayout(collapsed, mode)} testId="catalog-auto-layout" />
+          <ToolButton
+            label={t("dataModels.zoomIn")}
+            icon="zoom_in"
+            onClick={() => {
+              ownView.current = true;
+              void flow.zoomIn({ duration: 200 });
+            }}
+          />
+          <ToolButton
+            label={t("dataModels.zoomOut")}
+            icon="zoom_out"
+            onClick={() => {
+              ownView.current = true;
+              void flow.zoomOut({ duration: 200 });
+            }}
+          />
+          <ToolButton label={t("dataModels.fitView")} icon="fit_screen" onClick={fit} testId="catalog-fit" />
+          <ToolButton
+            label={fullscreen ? t("dataModels.catalog.exitFullscreen") : t("dataModels.catalog.fullscreen")}
+            icon={fullscreen ? "fullscreen_exit" : "fullscreen"}
+            onClick={toggleFullscreen}
+            active={fullscreen}
+            testId="catalog-fullscreen"
+          />
+        </ToolGroup>
         <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
-        <ToolButton label={t("dataModels.catalog.autoLayout")} icon="auto_awesome_mosaic" onClick={() => relayout(collapsed, mode)} testId="catalog-auto-layout" />
-        <ToolButton label={t("dataModels.zoomIn")} icon="zoom_in" onClick={() => void flow.zoomIn({ duration: 200 })} />
-        <ToolButton label={t("dataModels.zoomOut")} icon="zoom_out" onClick={() => void flow.zoomOut({ duration: 200 })} />
-        <ToolButton label={t("dataModels.fitView")} icon="fit_screen" onClick={fit} testId="catalog-fit" />
-        <ToolButton
-          label={fullscreen ? t("dataModels.catalog.exitFullscreen") : t("dataModels.catalog.fullscreen")}
-          icon={fullscreen ? "fullscreen_exit" : "fullscreen"}
-          onClick={toggleFullscreen}
-          active={fullscreen}
-          testId="catalog-fullscreen"
-        />
-        <ToolButton
-          label={t("dataModels.catalog.minimap")}
-          icon="map"
-          active={miniMap}
-          onClick={() => {
-            setMiniMap(!miniMap);
-            writeFlag("minimap", !miniMap);
-          }}
-          testId="catalog-minimap"
-        />
-        <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
-        <ToggleButtonGroup
-          size="small"
-          exclusive
-          value={mode}
-          onChange={(_e, v: DisplayMode | null) => v && changeMode(v)}
-          aria-label={t("dataModels.catalog.displayMode")}
-          data-testid="catalog-display-mode"
-        >
-          {DISPLAY_MODES.map((m) => (
-            <ToggleButton key={m} value={m} sx={{ px: 1, py: 0.25, textTransform: "none", gap: 0.5 }} data-mode={m}>
-              <MaterialSymbol icon={MODE_ICON[m]} size={16} />
-              <Typography variant="caption" sx={{ whiteSpace: "nowrap" }}>
-                {t(`dataModels.catalog.mode.${m}`)}
-              </Typography>
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-        <ToolButton
-          label={t("dataModels.catalog.relationshipLabels")}
-          icon="label"
-          active={labels}
-          onClick={() => {
-            setLabels(!labels);
-            writeFlag("labels", !labels);
-          }}
-          testId="catalog-labels"
-        />
+        <ToolGroup label={t("dataModels.catalog.toolbarDisplay")}>
+          <ToggleButtonGroup
+            size="small"
+            exclusive
+            value={mode}
+            onChange={(_e, v: DisplayMode | null) => v && changeMode(v)}
+            aria-label={t("dataModels.catalog.displayMode")}
+            data-testid="catalog-display-mode"
+          >
+            {DISPLAY_MODES.map((m) => (
+              <Tooltip key={m} title={compact ? t(`dataModels.catalog.mode.${m}`) : ""}>
+                <ToggleButton
+                  value={m}
+                  aria-label={t(`dataModels.catalog.mode.${m}`)}
+                  sx={{ px: 1, py: 0.25, textTransform: "none", gap: 0.5 }}
+                  data-mode={m}
+                >
+                  <MaterialSymbol icon={MODE_ICON[m]} size={16} />
+                  {!compact && (
+                    <Typography variant="caption" sx={{ whiteSpace: "nowrap" }}>
+                      {t(`dataModels.catalog.mode.${m}`)}
+                    </Typography>
+                  )}
+                </ToggleButton>
+              </Tooltip>
+            ))}
+          </ToggleButtonGroup>
+          <ToolButton
+            label={t("dataModels.catalog.relationshipLabels")}
+            icon="label"
+            active={labels}
+            onClick={() => {
+              setLabels(!labels);
+              writeFlag("labels", !labels);
+            }}
+            testId="catalog-labels"
+          />
+          <ToolButton
+            label={miniMapChoice === null ? t("dataModels.catalog.minimapAuto") : t("dataModels.catalog.minimap")}
+            icon="map"
+            active={miniMap}
+            onClick={() => {
+              setMiniMapChoice(!miniMap);
+              writeFlag("minimap", !miniMap);
+            }}
+            testId="catalog-minimap"
+          />
+        </ToolGroup>
         <Box sx={{ flex: 1 }} />
         <ToolButton label={t("dataModels.catalog.legend.title")} icon="legend_toggle" onClick={(e) => setLegendAnchor(e.currentTarget)} testId="catalog-legend-button" />
         <ToolButton label={t("dataModels.catalog.exportPng")} icon="download" onClick={() => void exportPng()} disabled={exporting} testId="catalog-export" />
       </Stack>
-      <Box sx={{ flex: 1, position: "relative", minHeight: 0 }} data-testid="catalog-canvas" dir="ltr">
+      <Box ref={setCanvasEl} sx={{ flex: 1, position: "relative", minHeight: 0 }} data-testid="catalog-canvas" dir="ltr">
         <ErdCanvas
           nodes={flowData.nodes}
           edges={flowData.edges}
@@ -403,6 +503,16 @@ export default function CatalogDiagram({
           // Fifty tables in full can be taller than any zoom of 0.1 shows; Fit must still show them all.
           minZoom={0.02}
           showMiniMap={miniMap}
+          // Small and in the corner, so it does not hide the tables it maps.
+          miniMapProps={{
+            style: { width: 168, height: 112 },
+            ariaLabel: t("dataModels.catalog.minimap"),
+            nodeBorderRadius: 2,
+          }}
+          onMoveStart={(event) => {
+            // A programmatic move (fit, zoom buttons) has no event; a drag or a wheel does.
+            if (event) ownView.current = true;
+          }}
           onNodesChange={(changes) => {
             const sizes = changes.filter((c) => c.type === "dimensions" && c.dimensions);
             if (sizes.length)
@@ -431,6 +541,7 @@ export default function CatalogDiagram({
           onPaneClick={() => {
             onSelectTable(null);
             onSelectRelationship(null);
+            onPaneClick?.();
           }}
         />
       </Box>

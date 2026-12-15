@@ -5,7 +5,16 @@
  * in the props they pass — what may be dragged, connected or clicked.
  */
 import type { ReactNode } from "react";
-import { Background, Controls, MiniMap, ReactFlow, type EdgeTypes, type NodeTypes, type ReactFlowProps } from "@xyflow/react";
+import {
+  Background,
+  Controls,
+  MiniMap,
+  ReactFlow,
+  type EdgeTypes,
+  type MiniMapProps,
+  type NodeTypes,
+  type ReactFlowProps,
+} from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import CrowsFootEdge from "./CrowsFootEdge";
 import EntityNode from "./EntityNode";
@@ -20,6 +29,8 @@ export type ErdCanvasProps = ReactFlowProps<any, any> & {
   showControls?: boolean;
   /** Draw the minimap (default true). */
   showMiniMap?: boolean;
+  /** Size, position and colours of the minimap, when it is drawn. */
+  miniMapProps?: MiniMapProps;
 };
 
 export default function ErdCanvas({
@@ -28,6 +39,7 @@ export default function ErdCanvas({
   children,
   showControls = true,
   showMiniMap = true,
+  miniMapProps,
   ...rest
 }: ErdCanvasProps) {
   return (
@@ -41,7 +53,7 @@ export default function ErdCanvas({
     >
       <Background />
       {showControls && <Controls />}
-      {showMiniMap && <MiniMap pannable zoomable />}
+      {showMiniMap && <MiniMap pannable zoomable {...miniMapProps} />}
       {children}
     </ReactFlow>
   );
