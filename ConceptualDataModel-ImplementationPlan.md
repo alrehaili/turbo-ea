@@ -1,0 +1,457 @@
+# Conceptual Data Model Designer — Gate 0 Assessment & Implementation Plan
+
+| | |
+|---|---|
+| Brief | `ConceptualDataModel-Prompt.md` (repository root) |
+| Branch | `feature/conceptual-data-model` (from `main` @ `6b4649170`) |
+| Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
+| Date | 2026-12-15 |
+| Status | **Gate 0 — planning only. Nothing implemented, no schema change. Awaiting approval.** |
+
+> **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
+
+---
+
+## 1. Executive summary, scope and non-goals
+
+**Finding in one line:** the backend already treats a conceptual model leniently (no PK/FK is demanded at publish), but the frontend presents one ERD workspace for all three kinds, import is hard-wired to `DataObject` with key/column creation, and the model has no way to place an inventory card on the canvas *as context* without turning it into an entity.
+
+**Recommendation:** keep the one modeling engine (semantic command store, revisions, views, access) and add a *conceptual projection* on top of it:
+
+1. A **kind-aware workspace shell** — `DataModelWorkspace` picks a toolset/inspector/canvas-node set per kind; conceptual gets concept nodes, semantic edges and context cards; logical/physical keep today's ERD unchanged.
+2. **Concepts stay `entities`** (with a `realizes_concept` trace to the canonical `DataObject` card), so revisions, undo, validation and transfer keep working. No attributes/keys are created in a conceptual model.
+3. **Context cards are a new, small semantic collection `context_refs`** (card id + role), not entities — they are never data entities and never copied.
+4. **Relationship provenance** — a conceptual relationship may record which inventory relation it reflects (`source_relation`: relation type key + source/target card ids + direction), so discovered relations keep type/direction and several types between one pair stay distinct.
+5. **Relationship discovery** is a new read endpoint that returns existing, in-effect, readable relations among the picked cards (concepts ↔ concepts, concepts ↔ context) for the person to include or exclude; nothing is inferred.
+6. **Revision snapshots capture card labels** at publish, so an approved revision no longer changes when an inventory card is renamed; live data is shown beside it with a drift marker.
+
+**In scope (Level 1 package):** conceptual workspace, inventory browser + multi-select + drag, context cards, relation discovery & review, semantic relationships with optional cardinality, domain grouping, concept/relationship/context/model inspectors, model creation form, read-only revision viewer, label capture in revisions, concept → logical-entity trace interface, EN/AR + RTL, responsive, tests, docs.
+
+**Non-goals:** Logical and Physical designer redesign; cross-model (L1→L2→L3) mapping UI beyond the trace interface; As-Is/To-Be transition planning UI; promoting a draft concept to a canonical inventory card *unless* decision D-4 says so; any write to the inventory from the designer; any change to Explore Catalog; any OpenMetadata write.
+
+---
+
+## 2. As-is findings
+
+### 2.1 Method and evidence limits
+
+- Source read on `main` @ `6b4649170`. Seed metamodel read by importing `app.services.seed.TYPES / RELATIONS` (built-in defaults; see assumption A-1).
+- Running app reachable (`/api/health` = 2.73.2). **No screenshots were captured and the UI was not exercised in a browser in this gate.** Capture them in WP-A on the implementation PC (list in §12).
+
+### 2.2 Confirmed implementation (what already works and is reused)
+
+| Area | Evidence | Relevance to Level 1 |
+|---|---|---|
+| `kind` column with `conceptual/logical/physical` | `backend/app/models/data_model.py` `DataModel.kind`, `ck_dm_kind` | Level identity already persisted |
+| `architecture_state` `none/observed/current/target/transition` | same file, `ck_dm_architecture_state` | As-Is / To-Be already representable; only `observed` is set by code today |
+| Semantic command engine, revision token, idempotency, undo inverse | `services/data_model/semantic.py` `apply_ops`, `inverse_ops`; `service.py`; `DataModelCommand` | Reuse unchanged for conceptual edits |
+| Conceptual publish is not blocked by keys | `semantic.validate`: `DM_PK_MISSING` and `DM_FK_MISSING`/`DM_MANY_TO_MANY` only when `state.kind == "logical"` | Backend already allows key-less concepts and m:n business relationships |
+| Immutable revisions (semantic + views + SHA-256) | `DataModelRevision` + ORM `before_update/delete` listeners; `service.publish` | Governance baseline exists |
+| Typed traces entity ↔ card, never by name | `DataModelTrace`, `TRACE_KINDS = {realizes_concept, described_by, stored_in}` | A concept's link to its canonical `DataObject` |
+| Card read scope on every card-naming read | `api/v1/data_models.py` content / inventory-proposal / commands / revisions / export / import take `get_card_read_scope`; `service.visible_traces` hides unreadable cards | Pattern to copy for context refs and discovery |
+| Inventory proposal honours lifecycle + scope, dedups by card id | `services/data_model/inventory.py` | Template for the discovery endpoint |
+| Per-model access (open/restricted, shares) | `services/data_model/access.py`, `DataModelShare` | Unchanged |
+| Permissions `data_models.view/edit/publish/export/import` | `core/permissions.py` L63-67 | Sufficient; no new key needed (see D-4 for promote) |
+| Workspace transfer of all data-model tables | `services/workspace_io/sections.py` L718+, `remap.py` L1242 (revision snapshot card-id remap) | Any new semantic field naming a card must be added to the remap |
+| Responsive three-panel shell | `catalog/catalogLayout.ts`, `catalog/WorkspaceSidePanel.tsx`, `catalog/SideResizer.tsx`, `useElementWidth.ts` | Reuse for the conceptual workspace (summary in `ExploreCatalogUX-Summary.md`) |
+| `CardPicker` / `CardMultiPicker` | `frontend/src/components/` | Mandatory per CLAUDE.md for picking cards |
+
+### 2.3 Confirmed gaps (the brief's suspicions, verified)
+
+| # | Gap | Evidence |
+|---|---|---|
+| G-1 | Kind only shown as a chip; same ERD tools for every kind | `DataModelWorkspace.tsx` L719 (`Chip … dataModels.kind.${kind}`) is the only `kind` use in the 1143-line file |
+| G-2 | Import limited to one type | `ImportFromInventoryDialog.tsx` L24 `IMPORT_CARD_TYPE = "DataObject"` passed to the picker (L88) |
+| G-3 | Import creates identifier column + PK for every kind, default **on** | `ImportFromInventoryDialog.tsx` L46 `useState(true)`; `inventoryImport.ts` `buildImportOps` (`attribute.create` + `key.set` when `addKey`) |
+| G-4 | Import turns `DataAttribute` cards into columns for every kind | `inventoryImport.ts` attribute loop; `inventory.py` `ATTRIBUTE_TYPE = "DataAttribute"` |
+| G-5 | No context concept: any card placed on the canvas must be an entity | `DataModelView.elements` keyed by entity id only; no non-entity collection in `ModelState` |
+| G-6 | Existing inventory relations are never read; every relationship is drawn by hand | `inventory.py` only fetches `DataAttribute` neighbours; no discovery endpoint |
+| G-7 | Relationship requires PK/FK UI and integer min/max on both ends | `RelationshipDialog.tsx` key/FK section (L95-223); `Relationship.parent_min/child_min` are non-null ints (`data_model.py`) |
+| G-8 | Relationship has no provenance to an inventory relation (type/direction) | `Relationship` fields: name, ends, min/max, identifying, key, fk, `source_ref` (catalog only, per `EXTENSION_DEFAULTS` comment: "never a card, relation or tag id") |
+| G-9 | Entity editor is attribute/key centred | `EntityEditor.tsx` (PK at L106-146, attribute grid) |
+| G-10 | Creation form asks only name + kind (default `logical`) | `DataModelsPage.tsx` L70-75, L284 |
+| G-11 | No UI to view a published revision | `GET /data-models/{id}/revisions/{n}` exists; no frontend caller (`grep revisions/` in `features/data-models` → none) |
+| G-12 | Published revision shows **live** card labels | `service.revision_payload` → `visible_traces` → `_card_labels` (current names); snapshot stores card ids only |
+| G-13 | No domain grouping | No domain field on entities; `DataObject` carries domain both as text field `dataDomain` and as relation `relDataObjToDataDomain` |
+| G-14 | No concept → logical model link | Traces target cards only; nothing points to another model's entity |
+| G-15 | `architecture_state` cannot be chosen by a person | Only reverse engineering sets `observed` |
+
+### 2.4 Assumptions (not verified)
+
+- **A-1** The live database metamodel equals the seed defaults plus NORA migrations. Admins may have hidden/renamed types or added relation types; the implementation must read `/metamodel` at runtime, never these keys.
+- **A-2** `CardPicker` accepts a list of type keys (it is used with one key today).
+- **A-3** Demo/NORA seeds contain enough `DataObject`/`DataDomain`/process/capability cards for the Food-Sustainability and HR walkthroughs; if not, they are created as **test fixtures**, not seed changes (D-7).
+
+### 2.5 Gap matrix (agreed target vs as-is)
+
+| Target (prompt §4) | As-is | Status |
+|---|---|---|
+| Level purpose header | Kind chip | Gap (G-1) |
+| Inventory browser, type/domain filter, multi-select, drag | Single-type picker dialog | Gap (G-2) |
+| Concept nodes ≠ context cards ≠ domains | Everything is an entity | Gap (G-5, G-13) |
+| Discover existing relations, include/exclude | None | Gap (G-6) |
+| Named relationships, optional cardinality, no keys | Backend lenient; UI demands keys; ints required | Partial (G-7) |
+| Preserve relation type/direction/provenance | None | Gap (G-8) |
+| Stable card ids, no name matching, no duplicates | Traces by id; name clash check | **Done** |
+| Card-level permissions | `CardReadScope` everywhere | **Done** (extend to new reads) |
+| Inspector per selection | Entity editor only | Gap (G-9) |
+| Creation: level, description, domain, state | Name + kind | Gap (G-10, G-15) |
+| Governed revisions | Immutable revisions | **Done** backend; UI viewer gap (G-11); label drift (G-12) |
+| L1 → L2 → L3 traceability | None | Gap (G-14) |
+| Responsive / RTL / dark | Shell exists in Explore Catalog | Reuse |
+
+---
+
+## 3. Model / inventory / metamodel mapping
+
+### 3.1 Card types relevant to Level 1 (seed defaults; A-1)
+
+| Role (prompt §4.2) | Type key | Fields of interest | Hierarchy |
+|---|---|---|---|
+| Information concept (primary node) | `DataObject` | `dataSensitivity` (public/internal/confidential/restricted), `dataOwner` (text), `dataDomain` (text), `isPersonalData` | yes |
+| Data domain | `DataDomain` | `steward`, `classification`, `retentionPolicy`, `systemOfRecord` | yes |
+| Business capability | `BusinessCapability` | `capabilityLevel`, `isCoreCapability`, `strategicImportance` | yes |
+| Business process | `BusinessProcess` (subtypes category/group/process/variant) | `processType`, … | yes |
+| Business context / service | `BusinessContext` (subtypes process, valueStream, customerJourney, businessProduct, esgCapability); `GovService` (NORA) | | yes |
+| Organization | `Organization` (businessUnit/region/legalEntity/team/customer); `OrganizationalUnit` (NORA) | | yes |
+| Application / source | `Application` | `businessCriticality` … | yes |
+| Out of Level 1 by default | `DataAttribute`, `DataTerm`, `DataDictionary`, `DataProduct`, `DataVault` | — | — |
+
+There is **no `BusinessService` type**; the service role maps to `BusinessContext` and/or NORA `GovService` (D-2).
+
+### 3.2 Relation types touching `DataObject` (seed; A-1)
+
+| Key | Direction | Label / reverse | Card. | Use in L1 |
+|---|---|---|---|---|
+| `relDataObjToDataDomain` | DataObject → DataDomain | belongs to domain / contains | n:1 | **Domain grouping** |
+| `relDataObjectToCapability` | DataObject → BusinessCapability | supports / supported by data | n:m | Context |
+| `relProcessToDataObj` | BusinessProcess → DataObject | uses (+CRUD attrs) | n:m | Context (CRUD shown in inspector) |
+| `relAppToDataObj` | Application → DataObject | CRUD (+CRUD attrs) | n:m | Context / source |
+| `relNora2DataObjectApplication` | DataObject → Application | is used in | n:m | Context |
+| `relNora2DataObjectOrganizationalUnit` | DataObject → OrganizationalUnit | is owned by | n:1 | **Ownership** |
+| `relNora2RoleDataObject` | Role → DataObject | is responsible for | n:m | Ownership (optional) |
+| `relNora2PolicyDataObject` | Policy → DataObject | applies to | n:m | Classification context (optional) |
+| `relDataObjectSuccessor` | DataObject → DataObject | succeeds | n:m | Only DataObject↔DataObject relation — **not** a business relationship like "is party to" |
+| `relDataProductToDataObj`, `relInterfaceToDataObj`, `relInitiativeToDataObj`, `relSecCtrlToData`, `relDataVaultToDomain`, `relNora2DataObjectDataVault`, `relNora2ModelTemplateDataObject` | various | | | Hidden by default |
+
+**Key consequence:** the inventory has **no** generic DataObject↔DataObject business-relationship type. Supplier *is party to* Contract is therefore a **model-local semantic relationship**, authored in the designer (prompt 4.2-5: do not invent). Discovery will mostly surface concept↔context and concept↔domain relations. Whether to add an admin-configured DataObject↔DataObject relation type is D-3.
+
+Context-to-context relations worth discovering (for the context overlay): `relProcessToBC`, `relProcessToOrg`, `relProcessToApp`, `relAppToBC`, `relOrgToApp`, `relBizCtxToBC`, `relProcessToBizCtx`, `relGovServiceToProcess`.
+
+### 3.3 Permissions & read rules that apply
+
+- Endpoints: `data_models.view` (reads), `data_models.edit` (commands, proposal, discovery), `data_models.publish`; model access via `access.py`.
+- Every card id returned goes through `CardReadScope` with `mode="module"`; a single hidden picked card → 404; hidden neighbours omitted silently (`inventory.py` docstring rules).
+- Relations: only in effect today (`lifecycle_in_effect_sql`); key by relation **type**, never by card pair (`.claude/rules/relations.md`).
+- Labels resolved with `useTypeLabel` / `useRelationLabel` (verb) — never `.key`.
+
+### 3.4 Existing trace semantics
+
+`realizes_concept` (entity realises a card concept — use for concept → `DataObject`), `described_by`, `stored_in`. Traces cascade-delete with the entity and with the card (`ondelete=CASCADE` on `card_id`) in the **draft**; a revision snapshot keeps the card id.
+
+---
+
+## 4. Architectural options and recommendation
+
+### 4.1 Engine
+
+| Option | Pros | Cons |
+|---|---|---|
+| **A. Reuse engine, kind-aware projection (recommended)** | One command store, revisions, undo, access, transfer; small diff | Need care so logical/physical stay byte-identical |
+| B. Separate conceptual tables/app | Clean semantics | Duplicates revisions, access, transfer, tests — prompt forbids three apps |
+| C. Store concepts as cards only (no model rows) | No duplication at all | A model is then just a view; can't hold draft concepts, can't publish an immutable baseline |
+
+### 4.2 Concept ↔ inventory reference
+
+| Option | Description | Verdict |
+|---|---|---|
+| **Projection + trace (recommended)** | Entity row (name, definition) + `realizes_concept` trace to `DataObject`. Name/definition are the model's captured semantics; live card shown alongside with drift marker. | Uses what exists; captured meaning is what governance needs |
+| Reference only | Entity has no name; always read live | Breaks immutability of approved revisions (G-12 worsens) |
+| Full snapshot of card fields | Copy owner, sensitivity, domain… into the model | Silent copying forbidden by prompt 4.2-10 |
+
+Fields such as owner, sensitivity, domain, authoritative source are **read live** (scope-shaped) and labelled "From inventory"; only name + definition + captured card label are stored.
+
+### 4.3 Context cards
+
+| Option | Verdict |
+|---|---|
+| Entities with a "context" flag | Rejected — makes context a data entity (prompt §4.2) |
+| View-only (layout JSON) | Rejected — would not be versioned semantics; hidden cards would leak ids in `elements` |
+| **New semantic collection `context_refs` (recommended)** | `{id, card_id, role}`; versioned, scope-filtered like traces, remapped in transfer |
+
+### 4.4 Separate views by kind
+
+One route `/data-models/:id`; the workspace selects `ConceptualWorkspace` vs existing `ErdWorkspace` body by `kind`. Shared: header, revision/publish bar, side-panel shell, canvas wrapper, undo. Avoid a plugin/registry abstraction — a `switch (kind)` is enough for three kinds.
+
+### 4.5 Risks
+
+- R-1 Splitting the 1143-line `DataModelWorkspace.tsx` risks regressions in logical/physical — mitigate by extracting without behaviour change first (WP-B1) with existing 1493-line test file unchanged and green.
+- R-2 Schema version 3 changes the canonical form → semantic hash. Mitigate as v2 did: emit v3 only when a new field is set (`EXTENSION_DEFAULTS` pattern), so old hashes stay identical.
+- R-3 Workspace transfer: new card ids inside semantic JSON must be remapped (`remap.py`), or imports point to wrong cards.
+- R-4 Relation discovery cost on large inventories — cap picked cards (50, as proposal) and neighbour results (e.g. 500) with a truncated flag.
+
+---
+
+## 5. Level 1 feature specification
+
+### 5.1 Model creation (G-10, G-15)
+Dialog fields: **Level** (three cards with icon + one-line purpose; conceptual pre-selected when opened from "New conceptual model"), name, description, **business scope / data domain** (optional `CardPicker` on `DataDomain` → stored as a `context_refs` entry with role `scope`), **architecture state** (`current` = As-Is, `target` = To-Be, `transition`, or none). `observed` stays reserved for reverse engineering. Backend `POST /data-models` accepts `description` and `architecture_state` (validated subset).
+
+### 5.2 Workspace layout
+Header: breadcrumb `Data Models / Level 1 — Conceptual Data Model`, model name, subtitle "Business perspective — what data exists and how it relates.", state chip, revision chip, undo/redo, publish, revision menu.
+Left panel **Inventory** (reuse `WorkspaceSidePanel`): search (debounced, server), type chips built from metamodel (concept types = `DataObject` default; context types = configured list, see D-1), domain filter (`DataDomain` picker), result list with checkboxes, "Add selected" (opens preview §5.4), drag to canvas, "+ New concept".
+Center: React Flow canvas with `ConceptNode`, `ContextNode`, `DomainGroup` (parent node), `SemanticEdge`; toolbar View group (auto-layout, zoom, fit, full screen) and Display group (show context toggle, per-context-type filter, labels, legend), export PNG/SVG.
+Right panel **Inspector**: model / concept / relationship / context card / domain.
+
+### 5.3 Inventory selection
+- Multi-select across types; already-present cards are shown ticked-disabled ("in model").
+- Drop of a concept-type card → preview with that card; drop of a context-type card → added as context directly (no preview needed; undoable).
+
+### 5.4 Import preview & relation discovery
+`POST /data-models/{id}/inventory-discovery` with `{card_ids, include_context: bool}` returns:
+```json
+{
+  "cards": [{"id","type","name","description","role":"concept|context|domain","in_model":false}],
+  "relations": [{"relation_id","type","source_id","target_id","label","reverse_label","kind":"concept-concept|concept-context|context-context|concept-domain","already_in_model":false}],
+  "truncated": false
+}
+```
+Rules: picked cards readable/active else 404; relations among picked cards **and** between picked cards and cards already in the model; in effect today; readable both ends; one row per relation (several types per pair stay separate). Domain: `relDataObjToDataDomain` targets returned as `role: domain` suggestions.
+Preview UI: three sections (Concepts to add, Context to add, Relationships found) each row with include checkbox; default **included** for concepts/context, **included** for found relations (they are facts), never any invented edge. Apply builds **one** command (`entity.create` + `trace.create` per concept, `context.create` per context card, `relationship.create` with `source_relation` per included relation). No attribute or key ops in a conceptual model.
+
+### 5.5 New concept
+"+ New concept" creates a model-local entity (no trace) marked "Draft concept — not in inventory". Inspector offers "Link to inventory card" (existing `LinkCardDialog`, filtered to concept types). Promotion to a canonical card: see D-4 (recommended: deferred; if approved, a preview + `cards.create` permission check + explicit confirm, implemented through the ordinary cards API so events/audit apply).
+
+### 5.6 Semantic relationships
+`ConceptRelationshipDialog` (new, replaces `RelationshipDialog` for conceptual): name (verb phrase, required), reverse name (optional), direction (directed / undirected), cardinality per end optional (`unspecified | 0..1 | 1 | 0..* | 1..*`), definition. No key/FK/identifying. If `source_relation` is set, the type/direction are shown read-only with an "From inventory relation" badge; the name defaults to the relation-type verb via `useRelationLabel`.
+Backend: `relationship.create` in a conceptual model rejects `fk`, `referenced_key_id`, `identifying=true` (new structural error `DM_CONCEPTUAL_KEYS`); `parent_min/child_min` remain ints but a new optional `cardinality_known` (default true) — when false the ends are stored as `0..*` and rendered "unspecified" (same pattern as `parent_min_known`). `directed` (default true) and `reverse_name` are new extension fields.
+
+### 5.7 Context filtering
+Context nodes are visually distinct (outlined chip-style node, type colour from metamodel, type icon, no attribute body); edges to context are dashed. Toolbar toggle "Business context" on/off and per-type filter; stored per user (`panelPrefs`), not in the model. Auto-layout places concepts in domain groups at the centre and context in an outer ring/band.
+
+### 5.8 Domain grouping
+Domain = `context_refs` with role `domain`; concept membership read live from `relDataObjToDataDomain` (and shown as "From inventory"), plus a model-level override `entity.domain_ref` (context ref id) when the person groups a draft concept. Domain groups are React Flow parent nodes, collapsible.
+
+### 5.9 Inspectors
+- **Model:** purpose, state, scope, counts, findings, revisions list (open read-only).
+- **Concept:** Overview (name, definition — editable), Inventory (live, labelled source: type, owner `dataOwner`, sensitivity, personal data, domain, owning org unit via `relNora2DataObjectOrganizationalUnit`, authoritative app via `relAppToDataObj` with CRUD create flag) — "Not recorded" when absent, never invented; Relationships; Traces (inventory card, logical entities — §8); drift banner if card renamed/archived/missing/hidden.
+- **Relationship:** §5.6 fields + provenance.
+- **Context card:** type, name, why it is here (role), relations to concepts, "Open card" link.
+- **Domain:** steward, classification, concepts in it.
+
+### 5.10 Saving / publishing
+Unchanged mechanics (commands + optimistic revision + view PATCH; publish → immutable revision). Publish advisories for conceptual: concept without definition (info), concept without inventory trace (info), unnamed relationship (blocking — already exists).
+
+### 5.11 Read-only revision viewer (G-11, G-12)
+Route `/data-models/:id/revisions/:n` renders the same conceptual canvas from the snapshot, read-only, banner "Approved revision n — published by … on …". Labels come from the **captured** labels; a side note "Inventory now: <live name>" when different, "Card archived/removed" when missing, nothing when hidden.
+
+---
+
+## 6. Wireframes (text; no images were produced in this gate)
+
+### 6.1 Create model — desktop
+```
+┌ New data model ─────────────────────────────────────────────┐
+│ Level                                                        │
+│ ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐│
+│ │◉ 1 Conceptual    │ │○ 2 Logical       │ │○ 3 Physical      ││
+│ │Business view:    │ │Entities, attrs,  │ │Tables, columns,  ││
+│ │what data exists  │ │identifiers       │ │keys, types       ││
+│ └──────────────────┘ └──────────────────┘ └──────────────────┘│
+│ Name [Food Sustainability information          ]             │
+│ Description [                                  ]             │
+│ Business scope (Data Domain) [Supply Chain ▾]   optional     │
+│ Architecture state ( ) As-Is  (•) To-Be  ( ) Transition ( ) — │
+│                                     [Cancel] [Create model]  │
+└──────────────────────────────────────────────────────────────┘
+```
+Compact (<600 px): level cards stack vertically as radio rows; other fields unchanged.
+
+### 6.2 Empty conceptual workspace — desktop
+```
+Data Models / Level 1 — Conceptual Data Model            [To-Be] [rev 0] ↶ ↷ [Publish]
+Food Sustainability information
+Business perspective — what data exists and how it relates.
+┌Inventory──────────┐┌──────────────────────────────────────┐┌Inspector──────┐
+│[Search cards…   ] ││   ① Choose scope                     ││ Model         │
+│Types: [Data Obj✓] ││   ② Bring in information concepts    ││ Purpose …     │
+│ [Capab][Process]  ││   ③ Review discovered relationships  ││ State: To-Be  │
+│ [Org][App]        ││   ④ Edit, then publish               ││ Scope: Supply │
+│Domain [All ▾]     ││   [Browse inventory] [+ New concept] ││ 0 concepts    │
+│ (results)         ││                                      ││               │
+│[+ New concept]    │└──────────────────────────────────────┘└───────────────┘
+```
+Compact: inventory and inspector become rails; empty-state buttons open the inventory overlay.
+
+### 6.3 Populated workspace — desktop
+```
+┌Inventory┐┌──────────────── canvas ───────────────────────────┐┌Inspector─────────┐
+│…        ││ ╭ Supply Chain (domain) ──────────────────────╮   ││ Contract         │
+│         ││ │ [Supplier]──is party to──▶[Contract]        │   ││ Concept · Draft? │
+│         ││ │                  covers──▶[Product]         │   ││ Definition …     │
+│         ││ │                  governs─▶[Delivery]        │   ││ From inventory:  │
+│         ││ ╰─────────────────────────────────────────────╯   ││  Owner: Procure. │
+│         ││  ┆uses               ┆supports                    ││  Sensitivity: Int│
+│         ││ ⟨Supplier Mgmt⟩   ⟨Food Sustainability⟩  context   ││ Relationships 3  │
+│         ││ [⤢ auto] [− +] [fit] | [Context ✓] [Legend] [⇩]    ││ Traces …         │
+└─────────┘└────────────────────────────────────────────────────┘└──────────────────┘
+```
+`[ ]` concept node (solid, filled), `⟨ ⟩` context node (outlined, type icon), `┆` dashed context edge, rounded box = domain group.
+
+### 6.4 Import preview
+```
+┌ Add from inventory ───────────────────────────────────────────┐
+│ Concepts (4)                          Context (2)             │
+│ ☑ Supplier   Data Object              ☑ Supplier Management  P│
+│ ☑ Contract   Data Object              ☑ Food Sustainability  C│
+│ ☑ Product    Data Object  ⚠ in model                          │
+│ ☑ Delivery   Data Object                                      │
+│ Relationships found in the inventory (3)                      │
+│ ☑ Supplier Management —uses (C R)→ Supplier   relProcessToData│
+│ ☑ Contract —supports→ Food Sustainability                     │
+│ ☑ Supplier —belongs to domain→ Supply Chain (domain group)     │
+│ Nothing else is inferred. Draw business relationships after.  │
+│                                         [Cancel] [Add 6 items]│
+└───────────────────────────────────────────────────────────────┘
+```
+Compact: full-screen dialog, sections as accordions.
+
+### 6.5 Concept inspector — see 6.3 right panel; tabs: Overview · Inventory · Relationships · Traces.
+
+### 6.6 Semantic relationship editor
+```
+┌ Relationship ─────────────────────────────────────┐
+│ From [Supplier]  ⇄ swap   To [Contract]           │
+│ Name  [is party to        ]  Reverse [has party ] │
+│ (•) Directed  ( ) Undirected                      │
+│ Cardinality  Supplier [unspecified ▾] Contract [1..* ▾] │
+│ Definition [                                   ]  │
+│ Source: drawn in this model  (or: From inventory relation, read-only type) │
+│                               [Delete] [Cancel] [Save] │
+└───────────────────────────────────────────────────┘
+```
+No key, FK, identifying or column fields.
+
+### 6.7 Business-context view
+Same canvas with "Context" on and type filter open: context nodes in an outer band grouped by type (Capabilities top, Processes left, Organizations right, Applications bottom); turning context off hides nodes and dashed edges, concepts don't move.
+
+### 6.8 Read-only approved revision
+```
+⛉ Approved revision 3 · published by A. Alrehaili · 2026-12-20   [Back to draft]
+(canvas, no palette, no inventory panel; inspector read-only)
+Contract   captured: "Contract"   inventory now: "Supply Contract" ⚠ changed
+```
+Compact: inspector as bottom sheet/rail.
+
+---
+
+## 7. Component, module and API boundaries
+
+### 7.1 Frontend (`frontend/src/features/data-models/`)
+- `DataModelWorkspace.tsx` → keep as shell (load, commands, undo, publish); extract ERD body to `erd/ErdWorkspaceBody.tsx` (no behaviour change).
+- New `conceptual/`: `ConceptualWorkspaceBody.tsx`, `InventoryBrowserPanel.tsx`, `ConceptNode.tsx`, `ContextNode.tsx`, `DomainGroupNode.tsx`, `SemanticEdge.tsx`, `conceptualProjection.ts` (pure: content+view → nodes/edges), `conceptualLayout.ts` (pure: elk/dagre band layout), `DiscoveryPreviewDialog.tsx`, `discoveryOps.ts` (pure: choices → ops), `ConceptRelationshipDialog.tsx`, `ConceptInspector.tsx`, `ContextInspector.tsx`, `ModelInspector.tsx`, `conceptualPrefs.ts`.
+- Move `WorkspaceSidePanel`, `SideResizer`, `catalogLayout` to a shared `workspace/` folder (pure move, imports updated) or import from `catalog/` (D-6).
+- `DataModelsPage.tsx` create dialog per §5.1.
+- `RevisionViewerPage.tsx` + route in `App.tsx` and `ROUTE_PERMISSIONS`.
+- Types in `src/types/index.ts`: `DmContextRef`, `DmDiscovery*`, relationship extension fields.
+- i18n: `diagrams` namespace EN (AR via `/translate`, EN/AR only per fork rule).
+
+### 7.2 Backend
+- `semantic.py`: `SCHEMA_VERSION = 3` emitted only when new fields/collection used; `ModelState.context_refs`; ops `context.create|delete|update`; relationship extensions `directed`, `reverse_name`, `cardinality_known`, `source_relation` (`{type, source_id, target_id}` — card ids + relation type key); entity extension `domain_ref`; conceptual structural checks (`DM_CONCEPTUAL_KEYS` rejects attribute/key/fk ops in `kind == "conceptual"` — **see D-5 for existing conceptual models that already have attributes**).
+- `service.py`: scope-filter `context_refs` and `source_relation` card ids like `visible_traces`; `_check_trace_writes` equivalent for context refs (cannot add a card you can't read; cannot remove one you can't see — CLAUDE.md "a write that replaces a link set keeps the links the caller never saw"); publish captures `card_labels: {card_id: {name, type}}` into the snapshot.
+- New `services/data_model/discovery.py` + `POST /data-models/{id}/inventory-discovery` (`data_models.edit`, model edit access, `CardReadScope` module mode).
+- `POST /data-models` accepts `description`, `architecture_state ∈ {none,current,target,transition}`; new `PATCH /data-models/{id}` for name/description/state (confirmed absent today: `api/v1/data_models.py` has no model-level PATCH; audit via `_record`).
+- `workspace_io/remap.py`: remap card ids in `context_refs`, `source_relation`, `card_labels` in drafts and revision snapshots.
+- Export/import JSON: new fields round-trip; import scope check covers context refs.
+- `scripts/dump_openapi.py` after route changes.
+
+### 7.3 Schema
+**No new tables are required** if context refs and extensions live in the semantic state. But the draft is stored in typed rows (not JSON), so the draft needs: new table `data_model_context_refs (model_id, id, card_id FK cards ON DELETE CASCADE, role, ordinal)` and new nullable columns on `data_model_relationships` (`directed bool default true`, `reverse_name`, `cardinality_known bool default true`, `source_relation_type varchar`, `source_card_id`, `target_card_id`) and `data_model_entities.domain_ref`. Alternative (D-5b): hold them in one JSONB `semantic_ext` column — fewer columns but no FK/cascade; **recommend typed columns** for consistency with the existing design. Migration `1194_conceptual_data_model.py`, `server_default`s so existing rows are unchanged; revisions untouched (immutable; old snapshots lack the new keys = defaults). Workspace transfer checklist (`.claude/rules/workspace-transfer.md`) is mandatory.
+
+### 7.4 Compatibility
+Logical/physical: ops and validation unchanged; canonical form unchanged when new fields hold defaults → hashes of every existing model/revision identical (test). Existing conceptual models made with the ERD: still open; attributes/keys shown read-only in an "Legacy structure" inspector section with a "Convert to logical model" hint (D-5).
+
+---
+
+## 8. Level 1 → Level 2 → Level 3 traceability (interface only)
+
+- New trace kind `refines_concept` on a **logical** entity pointing to a **conceptual entity in another model**: target `(model_id, entity_id)` rather than a card. Requires `data_model_traces.card_id` nullable + `target_model_id/target_entity_id` (or a separate `data_model_links` table). **Recommended: separate table `data_model_entity_links (from_model, from_entity, to_model, to_entity, kind)`** with kinds `refines` (L2→L1) and `implements` (L3→L2); pinned optionally to a target revision number so a link to an approved concept never silently moves.
+- Level 1 package delivers: the table + API (`GET /data-models/{id}/entities/{eid}/links`, create/delete in the logical model's command batch) and the concept inspector "Represented in logical models" list (read-only). The logical-side picker UI is in the L2 package.
+- Alternative cheaper path: link through the shared `DataObject` card (concept `realizes_concept` card X; logical entity `realizes_concept` card X) — zero schema, but indirect and ambiguous when one card has several concepts. Offered as D-8.
+
+---
+
+## 9. Work packages
+
+| WP | Content | Prereq | Est.* | Acceptance |
+|---|---|---|---|---|
+| **A** Evidence & fixtures | Screenshots of current designer (list §12), runtime metamodel dump from `/metamodel`, Food & HR fixture builder for tests (not seeds) | Gate 0 approval | 0.5 d | Screenshots in `dev/conceptual-data-model/`; fixture used by later tests |
+| **B1** Refactor shell | Extract ERD body; move side-panel shell to shared | A | 1 d | No behaviour change; all existing data-model + catalog tests green unchanged |
+| **B2** Backend semantics | Migration 1194, `context_refs`, relationship/entity extensions, conceptual rules, schema v3, label capture at publish, transfer remap, export/import | A, D-5 | 3 d | Hash-stability test; API tests success/403/404/422; transfer round-trip |
+| **C** Discovery | `discovery.py` + endpoint; preview dialog + `discoveryOps` | B2 | 2 d | Multiple relation types per pair preserved; hidden cards absent; not-in-effect relations excluded |
+| **B3** Conceptual workspace | Header/purpose, inventory panel, canvas nodes/edges/groups, toolbar, empty state, prefs, responsive/RTL | B1, B2 | 4 d | Opening a conceptual model shows no PK/FK tools; layout bands as Explore Catalog |
+| **D** Semantic modelling | Relationship dialog, inspectors (concept/relationship/context/domain/model), new concept, context filter, domain grouping, auto-layout | B3, C | 3 d | Create/edit relationship with no keys; context toggle leaves concepts in place |
+| **E** Governance & traceability | Create dialog (level, description, scope, state), revision viewer with drift, entity-links table + concept inspector list, (promote — only if D-4) | B2, D | 2.5 d | Rename card after publish → revision shows captured name + drift note |
+| **F** Acceptance | Docs (`docs/guide/data-models.md` + screenshots in `pages.ts`), `/translate` (AR), CHANGELOG + VERSION minor bump (2.74.0), browser walkthrough Food + HR, RTL/dark/compact, a11y keyboard pass | all | 2 d | §10 complete; `mkdocs build --strict` |
+
+*Estimates are agent-working-days, indicative.
+
+Order: A → B1 ∥ B2 → C → B3 → D → E → F. B1 and B2 touch disjoint files and can run in parallel sessions.
+
+---
+
+## 10. Test plan
+
+- **Backend unit** (`tests/services/test_data_model_semantic.py`): context ops; conceptual rejects attribute/key/fk ops; relationship extensions defaults; canonical v2 hash unchanged for models without new fields; v3 emitted only when used; inverse ops for new ops (undo).
+- **Backend discovery** (`tests/services/test_data_model_discovery.py` / `tests/api/`): picked hidden → 404; hidden neighbour omitted; archived excluded; relation not in effect excluded; two relation types same pair → two rows; direction preserved; cap/truncation.
+- **API** (`tests/api/test_data_models.py`): create with state/description; discovery 403 without `data_models.edit`; restricted model 404 for non-shared; command adding unreadable context card → 404; removing a context ref the caller cannot see is kept; publish captures labels; revision payload shows captured label + live drift.
+- **Transfer** (`test_workspace_io_data_models.py`): context refs, source relation ids and captured labels remapped in drafts and revisions.
+- **Frontend Vitest**: `conceptualProjection`, `conceptualLayout`, `discoveryOps` (pure); `ConceptualWorkspaceBody` renders purpose header and no key tools; preview include/exclude; relationship dialog has no key fields; context toggle; revision viewer read-only; existing `DataModelWorkspace.test.tsx` and catalog tests unchanged.
+- **Regression**: logical/physical workspace, reverse engineering, Explore Catalog.
+- **Browser** (Chrome, real app): Food & HR walkthroughs at 1440, 1366×768, 950, 768, <600; Arabic RTL + dark; keyboard-only add concept / draw relationship / open inspector.
+- **Performance**: 50 concepts + 100 context cards render and auto-layout < 1 s; discovery on 50 cards < 500 ms on demo data.
+- **Mutation gate**: in CI only (no local mutmut/stryker).
+- Per memory: the user may defer tests to a later pass — anything not run is recorded as **not verified** in the PR.
+
+---
+
+## 11. Decisions required before implementation
+
+| ID | Decision | Recommendation |
+|---|---|---|
+| D-1 | Which card types are offered as **concept** vs **context** in the inventory panel: fixed defaults (`DataObject` concept; `DataDomain` domain; `BusinessCapability`, `BusinessProcess`, `BusinessContext`, `GovService`, `Organization`, `OrganizationalUnit`, `Application` context) or an admin setting | Defaults by category (`Data` category → concept candidates; selected Business/Application types → context) plus an admin setting in `general_settings` later; start with defaults read from metamodel |
+| D-2 | Service role: `BusinessContext` (subtype businessProduct), NORA `GovService`, or both | Both, as context |
+| D-3 | Add an admin-configured DataObject↔DataObject business relation type to the inventory (so approved relationships can become enterprise facts)? | **No in L1** — keep business relationships model-local; revisit with a "publish relationship to inventory" feature later |
+| D-4 | Promote a draft concept to a canonical `DataObject` card from the designer | **Defer**; L1 only links to existing cards |
+| D-5 | Existing conceptual models that already hold attributes/keys: (a) keep read-only legacy section, (b) block, (c) migrate kind to logical | (a) |
+| D-5b | Draft storage of new fields: typed columns/table vs one JSONB column | Typed columns + `data_model_context_refs` table |
+| D-6 | Move Explore Catalog's side-panel shell to a shared folder (touches catalog imports only) or import from `catalog/` | Import from `catalog/` now; move later — honours "do not redesign Explore Catalog" |
+| D-7 | Food Sustainability / HR examples: test fixtures only, or also a demo seed | Fixtures only |
+| D-8 | L1↔L2 link: new `data_model_entity_links` table vs indirect via shared card | New table, pinned to revision optionally |
+| D-9 | Version bump | Minor → 2.74.0, one bump for the whole branch |
+
+---
+
+## 12. Implementation checklist, gates, branch strategy, release
+
+**Branch:** work continues on `feature/conceptual-data-model` (this branch, which holds the plan). Optional parallel sessions for B1 and B2 on sub-branches merged back into it. One PR to `main` at the end of F, using `.github/pull_request_template.md`.
+
+**Gate 0 (this document)** → user approves / amends D-1…D-9.
+**Gate 1** after B2+C: backend green, hash-stability proven, transfer round-trip.
+**Gate 2** after B3+D: browser screenshots of Food example desktop + compact + RTL.
+**Gate 3** after E+F: full acceptance list (prompt §8) evidenced; PR opened.
+
+Checklist:
+- [ ] WP-A screenshots (current state, before): models list, create dialog, conceptual model open (ERD tools visible), import dialog with "Add key" checked, relationship dialog key section → `dev/conceptual-data-model/before-*.png`
+- [ ] Runtime metamodel confirmed (A-1) and §3 tables corrected if different
+- [ ] Read `.claude/rules/workspace-transfer.md`, `relations.md`, `card-read-scope.md`, `db-sessions-events-audit.md`, `frontend-patterns.md`, `diagrams.md`, `testing-ci.md`, `docs.md` before the matching WP
+- [ ] Migration `1194_*` with server defaults; models import in `models/__init__.py`
+- [ ] Workspace-transfer checklist done
+- [ ] `ruff format . && ruff check .` before each commit
+- [ ] `python scripts/dump_openapi.py` after API changes
+- [ ] EN strings only; `/translate` before PR (EN/AR)
+- [ ] Docs + `pages.ts` screenshot entries; `mkdocs build --strict`
+- [ ] CHANGELOG `## [2.74.0] - <date>` + VERSION
+- [ ] No GitHub comments; PR title/body once, when the user asks
+
+**Release validation:** build images, run migrations on a copy of the demo DB, open every existing data model (all three kinds) and published revision, verify hashes unchanged (script comparing `semantic_hash` recompute vs stored), Food + HR walkthrough, Explore Catalog smoke.
