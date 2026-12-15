@@ -5,6 +5,24 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.73.2] - 2026-12-15
+
+### Changed
+- Explore catalog adapts to the window: the side panels are compact on laptop screens, the inspector floats over the diagram below 1024 pixels wide, and the catalog does too below 768; the diagram refits when panels open, close or are resized, and a panel width you chose is kept where it fits.
+- Explore catalog: the Open / Update diagram button in the catalog footer is the one place that shows whether the diagram is up to date; the toolbar offers Update only while the catalog panel is hidden.
+- Explore catalog tree: full table names on hover, names that wrap between words instead of being cut, less indentation, and column and foreign-key counts shown as icons.
+- Explore catalog: the selection reads "3 selected · Limit: 50" on one line.
+- Explore catalog diagram: the minimap shows by itself only for diagrams of eight or more tables, is smaller, and keeps your show or hide choice; unrelated tables fade less when one is selected; column names are never cut for their type; stacked labels for parallel foreign keys; toolbar buttons grouped.
+
+### Fixed
+- Explore catalog counts read "1 relationship" and "1 foreign key" instead of "1 relationships" and "1 foreign keys", in English and Arabic.
+
+## [2.73.1] - 2026-12-15
+
+### Fixed
+- Explore catalog is fully translated into Arabic, including every plural form of its counts.
+- Explore catalog: screen readers announce the source link as "Open in the catalog" again, with the catalog address it opens as its description.
+
 ## [2.73.0] - 2026-12-14
 
 ### Added

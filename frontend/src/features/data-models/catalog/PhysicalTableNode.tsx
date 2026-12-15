@@ -144,7 +144,7 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
         borderColor: selected ? "primary.main" : data.related ? alpha(theme.palette.primary.main, 0.6) : alpha(COLOR, dark ? 0.6 : 0.45),
         borderRadius: "8px",
         boxShadow: selected ? `0 0 0 2px ${theme.palette.primary.main}, 0 0 0 6px ${alpha(theme.palette.primary.main, 0.2)}, ${theme.shadows[6]}` : emphasis ? theme.shadows[3] : theme.shadows[1],
-        opacity: data.dimmed ? 0.45 : boundary ? 0.85 : 1,
+        opacity: data.dimmed ? 0.6 : boundary ? 0.85 : 1,
         transition: "opacity 120ms, box-shadow 120ms",
         overflow: "hidden",
       }}
@@ -215,7 +215,7 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
             <span>
               {t("dataModels.catalog.boundaryColumns", {
                 shown: table.columns.length,
-                total: table.column_count,
+                count: table.column_count,
               })}
             </span>
           ) : (
@@ -284,8 +284,9 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
               <Typography
                 dir="ltr"
                 noWrap
-                // The name keeps its room; the type gives way first (its tooltip has it whole).
-                sx={{ flex: "1 0 auto", maxWidth: 190, minWidth: 0, fontSize: 13, fontWeight: c.primary_key ? 700 : 400, textAlign: "start" }}
+                // When the row is full the type gives way first, down to its first characters, and only
+                // then the name (both are whole in the tooltip).
+                sx={{ flex: "0 1 auto", minWidth: 64, fontSize: 13, fontWeight: c.primary_key ? 700 : 400, textAlign: "start" }}
               >
                 {c.name}
               </Typography>
@@ -298,8 +299,9 @@ function PhysicalTableNode({ data, selected }: NodeProps<Node<PhysicalNodeData>>
                   fontSize: 12,
                   color: c.native_type ? "text.secondary" : "warning.main",
                   fontFamily: "monospace",
-                  flex: "0 1 auto",
-                  minWidth: 0,
+                  flex: "0 1000 auto",
+                  minWidth: 48,
+                  maxWidth: 168,
                   marginInlineStart: "auto",
                 }}
               >

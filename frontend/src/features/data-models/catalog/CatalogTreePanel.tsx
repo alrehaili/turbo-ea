@@ -32,7 +32,7 @@ import { api, ApiError } from "@/api/client";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import type { CatalogConnectionSummary, CatalogTablePage, CatalogTableRow } from "@/types";
-import { TABLE_KINDS, groupRows, groupSchemas, type SelectedTable, type TableKind } from "./catalogTree";
+import { TABLE_KINDS, breakable, groupRows, groupSchemas, type SelectedTable, type TableKind } from "./catalogTree";
 
 const PAGE = 100;
 const KIND_ICON: Record<TableKind, string> = { table: "table", view: "visibility", other: "help" };
@@ -97,7 +97,7 @@ function Branch({
           display: "flex",
           alignItems: "center",
           gap: 0.5,
-          paddingInlineStart: `${(0.5 + depth * 1.5) * 8}px`,
+          paddingInlineStart: indent(depth),
           paddingInlineEnd: "8px",
           py: 0.4,
           cursor: "pointer",
@@ -123,6 +123,36 @@ function Branch({
   );
 }
 
+/** A count with its icon; the full phrase is its accessible name and tooltip. */
+function CountTag({ icon, value, label, strong, testId }: { icon: string; value: number; label: string; strong?: boolean; testId?: string }) {
+  return (
+    <Tooltip title={label}>
+      <Box
+        component="span"
+        role="img"
+        aria-label={label}
+        data-testid={testId}
+        sx={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 0.25,
+          fontSize: 12,
+          lineHeight: 1.4,
+          fontVariantNumeric: "tabular-nums",
+          color: strong ? "primary.main" : "text.secondary",
+          fontWeight: strong ? 600 : 400,
+        }}
+      >
+        <MaterialSymbol icon={icon} size={14} />
+        {value}
+      </Box>
+    </Tooltip>
+  );
+}
+
+/** Indentation per tree level: enough to read the nesting, not so much a long name loses its room. */
+const indent = (depth: number) => `${4 + depth * 10}px`;
+
 function TableLeaf({
   depth,
   row,
@@ -140,7 +170,21 @@ function TableLeaf({
   inDiagram: boolean;
   onToggle: () => void;
 }) {
-  const { t } = useTranslation("diagrams");
+  const { t, i18n } = useTranslation("diagrams");
+  const tip = (
+    <Box dir="ltr" sx={{ textAlign: "start" }}>
+      <Box component="strong" sx={{ wordBreak: "break-all" }}>
+        {name}
+      </Box>
+      {row?.fqn && row.fqn !== name && <Box sx={{ opacity: 0.85, wordBreak: "break-all" }}>{row.fqn}</Box>}
+      {row && (
+        <Box sx={{ opacity: 0.85 }} dir={i18n.dir()}>
+          {t("dataModels.catalog.columnsCount", { count: row.column_count })} ·{" "}
+          {t("dataModels.catalog.foreignKeysCount", { count: row.foreign_key_count })}
+        </Box>
+      )}
+    </Box>
+  );
   return (
     <Box
       role="treeitem"
@@ -151,15 +195,17 @@ function TableLeaf({
       onClick={() => !disabled && onToggle()}
       sx={{
         display: "flex",
-        alignItems: "center",
+        alignItems: "flex-start",
         gap: 0.5,
-        paddingInlineStart: `${(0.5 + depth * 1.5) * 8}px`,
+        paddingInlineStart: indent(depth),
         paddingInlineEnd: "8px",
         mx: 0.5,
         borderRadius: 1,
         cursor: disabled ? "default" : "pointer",
         opacity: disabled ? 0.5 : 1,
         bgcolor: checked ? "action.selected" : undefined,
+        // The selected rows keep a start-edge bar, so a pick stays visible in a long list.
+        boxShadow: checked ? (theme) => `inset ${theme.direction === "rtl" ? -3 : 3}px 0 0 ${theme.palette.primary.main}` : undefined,
         "&:hover": { bgcolor: disabled ? undefined : checked ? "action.selected" : "action.hover" },
       }}
     >
@@ -173,32 +219,60 @@ function TableLeaf({
         onChange={onToggle}
         sx={{ p: 0.5 }}
       />
-      <Box sx={{ flex: 1, minWidth: 0, py: 0.25 }}>
-        <Tooltip title={<span dir="ltr">{row?.fqn ?? name}</span>} enterDelay={600} placement="right">
-          <Typography variant="body2" noWrap dir="ltr" sx={{ textAlign: "start", fontWeight: checked ? 600 : 400 }}>
-            {name}
+      <Box sx={{ flex: 1, minWidth: 0, py: 0.5 }}>
+        <Tooltip title={tip} enterDelay={400} placement={i18n.dir() === "rtl" ? "left" : "right"}>
+          <Typography
+            variant="body2"
+            dir="ltr"
+            data-testid="catalog-table-name"
+            sx={{
+              textAlign: "start",
+              fontWeight: checked ? 600 : 400,
+              lineHeight: 1.3,
+              // Two lines before an ellipsis: names that share a long prefix stay apart.
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+              // Inside a word only when it has no other break that fits.
+              overflowWrap: "break-word",
+            }}
+          >
+            {breakable(name)}
           </Typography>
         </Tooltip>
         {row && (
-          <Typography variant="caption" color="text.secondary" noWrap component="div">
-            {t("dataModels.catalog.rowSummary", { columns: row.column_count, fks: row.foreign_key_count })}
-          </Typography>
+          <Stack direction="row" spacing={1.25} sx={{ mt: 0.25 }} data-testid="catalog-row-counts">
+            <CountTag
+              icon="view_column"
+              value={row.column_count}
+              label={t("dataModels.catalog.columnsCount", { count: row.column_count })}
+            />
+            <CountTag
+              icon="key"
+              value={row.foreign_key_count}
+              strong={row.foreign_key_count > 0}
+              label={t("dataModels.catalog.foreignKeysCount", { count: row.foreign_key_count })}
+            />
+          </Stack>
         )}
       </Box>
-      {row && !row.constraints_reported && (
-        <Tooltip title={t("dataModels.catalog.constraintsNotReported")}>
-          <Box component="span" sx={{ display: "flex", color: "info.main" }}>
-            <MaterialSymbol icon="info" size={16} />
-          </Box>
-        </Tooltip>
-      )}
-      {inDiagram && (
-        <Tooltip title={t("dataModels.catalog.inDiagram")}>
-          <Box component="span" data-testid="in-diagram" aria-label={t("dataModels.catalog.inDiagram")} sx={{ display: "flex", color: "primary.main" }}>
-            <MaterialSymbol icon="schema" size={16} />
-          </Box>
-        </Tooltip>
-      )}
+      <Stack direction="row" spacing={0.25} sx={{ pt: 0.75, flexShrink: 0 }}>
+        {row && !row.constraints_reported && (
+          <Tooltip title={t("dataModels.catalog.constraintsNotReported")}>
+            <Box component="span" sx={{ display: "flex", color: "info.main" }}>
+              <MaterialSymbol icon="info" size={16} />
+            </Box>
+          </Tooltip>
+        )}
+        {inDiagram && (
+          <Tooltip title={t("dataModels.catalog.inDiagram")}>
+            <Box component="span" data-testid="in-diagram" aria-label={t("dataModels.catalog.inDiagram")} sx={{ display: "flex", color: "primary.main" }}>
+              <MaterialSymbol icon="schema" size={16} />
+            </Box>
+          </Tooltip>
+        )}
+      </Stack>
     </Box>
   );
 }
@@ -470,7 +544,8 @@ export default function CatalogTreePanel({
         <FormControlLabel
           control={<Switch size="small" checked={selectedOnly} onChange={(e) => setSelectedOnly(e.target.checked)} />}
           label={<Typography variant="body2">{t("dataModels.catalog.selectedOnly")}</Typography>}
-          sx={{ mt: 0.5 }}
+          // The switch's own padding is its inset: no negative margin past the panel's edge.
+          sx={{ mt: 0.5, marginInlineStart: 0 }}
         />
       </Box>
       {(page.loading || pending || bulkBusy) && <LinearProgress />}
@@ -488,100 +563,104 @@ export default function CatalogTreePanel({
       )}
       <Divider />
       <Box role="tree" aria-label={t("dataModels.catalog.catalogTree")} sx={{ flex: 1, overflow: "auto", py: 0.5 }} data-testid="catalog-table-list">
-        <Branch
-          depth={0}
-          icon="hub"
-          label={connection.name}
-          open={isOpen("conn")}
-          onToggle={() => flip("conn")}
-        >
-          {services.map((svc) => {
-            const svcKey = `svc:${svc.service ?? ""}`;
-            const databases = svc.databases.map((db) => {
-              const dbKey = `${svcKey}/db:${db.database ?? ""}`;
-              const depth = (svc.service ? 1 : 0) + (db.database ? 1 : 0) + 1;
-              const schemas = db.schemas.map((s) => {
-                const active = s.id === activeSchemaId;
-                const picks = selections.get(s.id)?.size ?? 0;
-                return (
-                  <Branch
-                    key={s.id}
-                    depth={depth}
-                    icon="folder_data"
-                    label={s.name}
-                    active={active}
-                    testId={`catalog-schema-${s.id}`}
-                    open={active}
-                    onToggle={() => !active && onActivateSchema(s.id)}
-                    trailing={
-                      picks > 0 ? (
-                        <Chip size="small" color={active ? "primary" : "default"} label={picks} sx={{ height: 18, fontSize: 11 }} />
-                      ) : undefined
-                    }
-                  >
-                    {active && tableLeaves(depth + 1)}
-                  </Branch>
-                );
-              });
-              return db.database ? (
+        {/* The connection is named in the page header, so the tree starts at its services. */}
+        {services.map((svc) => {
+          const svcKey = `svc:${svc.service ?? ""}`;
+          const databases = svc.databases.map((db) => {
+            const dbKey = `${svcKey}/db:${db.database ?? ""}`;
+            const depth = (svc.service ? 1 : 0) + (db.database ? 1 : 0);
+            const schemas = db.schemas.map((s) => {
+              const active = s.id === activeSchemaId;
+              const picks = selections.get(s.id)?.size ?? 0;
+              return (
                 <Branch
-                  key={dbKey}
-                  depth={svc.service ? 2 : 1}
-                  icon="database"
-                  label={db.database}
-                  open={isOpen(dbKey)}
-                  onToggle={() => flip(dbKey)}
+                  key={s.id}
+                  depth={depth}
+                  icon="folder_data"
+                  label={s.name}
+                  active={active}
+                  testId={`catalog-schema-${s.id}`}
+                  open={active}
+                  onToggle={() => !active && onActivateSchema(s.id)}
+                  trailing={
+                    picks > 0 ? (
+                      <Chip size="small" color={active ? "primary" : "default"} label={picks} sx={{ height: 18, fontSize: 11 }} />
+                    ) : undefined
+                  }
                 >
-                  {schemas}
+                  {active && tableLeaves(depth + 1)}
                 </Branch>
-              ) : (
-                schemas
               );
             });
-            return svc.service ? (
-              <Branch key={svcKey} depth={1} icon="dns" label={svc.service} open={isOpen(svcKey)} onToggle={() => flip(svcKey)}>
-                {databases}
+            return db.database ? (
+              <Branch
+                key={dbKey}
+                depth={svc.service ? 1 : 0}
+                icon="database"
+                label={db.database}
+                open={isOpen(dbKey)}
+                onToggle={() => flip(dbKey)}
+              >
+                {schemas}
               </Branch>
             ) : (
-              databases
+              schemas
             );
-          })}
-        </Branch>
+          });
+          return svc.service ? (
+            <Branch key={svcKey} depth={0} icon="dns" label={svc.service} open={isOpen(svcKey)} onToggle={() => flip(svcKey)}>
+              {databases}
+            </Branch>
+          ) : (
+            databases
+          );
+        })}
       </Box>
       <Divider />
       <Box sx={{ p: 1.5 }} data-testid="catalog-selection-footer">
-        <Stack direction="row" alignItems="center" spacing={1}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }} data-testid="catalog-selected-count">
-              {t("dataModels.catalog.selectedCount", { count: chosen.size })}
+        <Stack direction="row" alignItems="center" spacing={0.5}>
+          <Tooltip title={t("dataModels.catalog.limitHelp", { max })}>
+            <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} data-testid="catalog-selected-count">
+              <Box component="span" sx={{ fontWeight: 600 }}>
+                {t("dataModels.catalog.selectedCount", { count: chosen.size })}
+              </Box>
+              <Box component="span" sx={{ color: "text.secondary", mx: 0.75 }} aria-hidden>
+                ·
+              </Box>
+              <Box component="span" sx={{ color: full ? "warning.main" : "text.secondary", whiteSpace: "nowrap" }} data-testid="catalog-limit">
+                {full ? t("dataModels.catalog.limitReachedShort", { max }) : t("dataModels.catalog.limitShort", { max })}
+              </Box>
             </Typography>
-            <Typography variant="caption" color={full ? "warning.main" : "text.secondary"} noWrap component="div">
-              {full ? t("dataModels.catalog.limitReached", { max }) : t("dataModels.catalog.limitNote", { max })}
-            </Typography>
-          </Box>
-          <Button
-            size="small"
-            disabled={chosen.size === 0}
-            onClick={() => update(() => new Map())}
-            startIcon={<MaterialSymbol icon="deselect" size={16} />}
-            sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
-            data-testid="catalog-clear"
-          >
-            {t("dataModels.catalog.clearSelection")}
-          </Button>
+          </Tooltip>
+          <Tooltip title={t("dataModels.catalog.clearSelection")}>
+            <span>
+              <IconButton
+                size="small"
+                aria-label={t("dataModels.catalog.clearSelection")}
+                disabled={chosen.size === 0}
+                onClick={() => update(() => new Map())}
+                data-testid="catalog-clear"
+              >
+                <MaterialSymbol icon="deselect" size={18} />
+              </IconButton>
+            </span>
+          </Tooltip>
         </Stack>
         <FormControlLabel
           control={<Switch size="small" checked={includeParents} onChange={(e) => onIncludeParents(e.target.checked)} />}
           label={<Typography variant="body2">{t("dataModels.catalog.includeParents")}</Typography>}
+          sx={{ marginInlineStart: 0 }}
         />
         <Button
           fullWidth
           variant="contained"
           disabled={chosen.size === 0 || !stale}
           onClick={onOpen}
-          startIcon={<MaterialSymbol icon="schema" size={18} />}
+          // The one place the diagram is opened and updated; its label is also the diagram's status.
+          startIcon={<MaterialSymbol icon={stale ? "schema" : "check_circle"} size={18} />}
           sx={{ mt: 0.5, whiteSpace: "nowrap" }}
           data-testid="catalog-open"
+          data-state={stale ? "stale" : "current"}
         >
           {openLabel}
         </Button>
