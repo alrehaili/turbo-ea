@@ -6,9 +6,11 @@
 | Branch | `feature/conceptual-data-model` (from `main` @ `6b4649170`) |
 | Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
 | Date | 2026-12-15 |
-| Status | **Gate 0 — planning only. Nothing implemented, no schema change. Awaiting approval.** |
+| Status | **Gate 0 approved 2026-12-15 (decisions in §11). Next: WP-A. Nothing implemented yet.** |
 
-> **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
+> **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions, now approved) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
+>
+> **Standing instructions from the approval:** complete WP-A (live metamodel verification + current UI screenshots) before any implementation; if WP-A shows a material difference in the actual NORA metamodel, **report it to the user before making incompatible changes**; preserve Explore Catalog and the Logical / Physical designers; complete the testing gates; **do not merge into `main` or publish a release without the user's approval.**
 
 ---
 
@@ -199,7 +201,7 @@ Dialog fields: **Level** (three cards with icon + one-line purpose; conceptual p
 
 ### 5.2 Workspace layout
 Header: breadcrumb `Data Models / Level 1 — Conceptual Data Model`, model name, subtitle "Business perspective — what data exists and how it relates.", state chip, revision chip, undo/redo, publish, revision menu.
-Left panel **Inventory** (reuse `WorkspaceSidePanel`): search (debounced, server), type chips built from metamodel (concept types = `DataObject` default; context types = configured list, see D-1), domain filter (`DataDomain` picker), result list with checkboxes, "Add selected" (opens preview §5.4), drag to canvas, "+ New concept".
+Left panel **Inventory** (reuse `WorkspaceSidePanel`): search (debounced, server), type chips built from the role registry (§11.2) intersected with the live metamodel — concept, domain and context groups shown separately; `BusinessContext` and `GovService` are distinct chips (D-2), domain filter (`DataDomain` picker), result list with checkboxes, "Add selected" (opens preview §5.4), drag to canvas, "+ New concept".
 Center: React Flow canvas with `ConceptNode`, `ContextNode`, `DomainGroup` (parent node), `SemanticEdge`; toolbar View group (auto-layout, zoom, fit, full screen) and Display group (show context toggle, per-context-type filter, labels, legend), export PNG/SVG.
 Right panel **Inspector**: model / concept / relationship / context card / domain.
 
@@ -216,7 +218,7 @@ Right panel **Inspector**: model / concept / relationship / context card / domai
   "truncated": false
 }
 ```
-Rules: picked cards readable/active else 404; relations among picked cards **and** between picked cards and cards already in the model; in effect today; readable both ends; one row per relation (several types per pair stay separate). Domain: `relDataObjToDataDomain` targets returned as `role: domain` suggestions.
+Rules: picked cards readable/active else 404; relations among picked cards **and** between picked cards and cards already in the model; in effect today; readable both ends; **relation type listed in `eligible_relation_types` (§11.2, D-3)**; one row per relation (several types per pair stay separate). Domain: `relDataObjToDataDomain` targets returned as `role: domain` suggestions.
 Preview UI: three sections (Concepts to add, Context to add, Relationships found) each row with include checkbox; default **included** for concepts/context, **included** for found relations (they are facts), never any invented edge. Apply builds **one** command (`entity.create` + `trace.create` per concept, `context.create` per context card, `relationship.create` with `source_relation` per included relation). No attribute or key ops in a conceptual model.
 
 ### 5.5 New concept
@@ -224,7 +226,7 @@ Preview UI: three sections (Concepts to add, Context to add, Relationships found
 
 ### 5.6 Semantic relationships
 `ConceptRelationshipDialog` (new, replaces `RelationshipDialog` for conceptual): name (verb phrase, required), reverse name (optional), direction (directed / undirected), cardinality per end optional (`unspecified | 0..1 | 1 | 0..* | 1..*`), definition. No key/FK/identifying. If `source_relation` is set, the type/direction are shown read-only with an "From inventory relation" badge; the name defaults to the relation-type verb via `useRelationLabel`.
-Backend: `relationship.create` in a conceptual model rejects `fk`, `referenced_key_id`, `identifying=true` (new structural error `DM_CONCEPTUAL_KEYS`); `parent_min/child_min` remain ints but a new optional `cardinality_known` (default true) — when false the ends are stored as `0..*` and rendered "unspecified" (same pattern as `parent_min_known`). `directed` (default true) and `reverse_name` are new extension fields.
+Backend: `relationship.create` in a conceptual model rejects `fk`, `referenced_key_id`, `identifying=true` (new structural error `DM_CONCEPTUAL_KEYS`; op-based per D-5, so legacy rows already in a conceptual model never block other edits); `parent_min/child_min` remain ints but a new optional `cardinality_known` (default true) — when false the ends are stored as `0..*` and rendered "unspecified" (same pattern as `parent_min_known`). `directed` (default true) and `reverse_name` are new extension fields.
 
 ### 5.7 Context filtering
 Context nodes are visually distinct (outlined chip-style node, type colour from metamodel, type icon, no attribute body); edges to context are dashed. Toolbar toggle "Business context" on/off and per-type filter; stored per user (`panelPrefs`), not in the model. Auto-layout places concepts in domain groups at the centre and context in an outer ring/band.
@@ -357,7 +359,7 @@ Compact: inspector as bottom sheet/rail.
 - i18n: `diagrams` namespace EN (AR via `/translate`, EN/AR only per fork rule).
 
 ### 7.2 Backend
-- `semantic.py`: `SCHEMA_VERSION = 3` emitted only when new fields/collection used; `ModelState.context_refs`; ops `context.create|delete|update`; relationship extensions `directed`, `reverse_name`, `cardinality_known`, `source_relation` (`{type, source_id, target_id}` — card ids + relation type key); entity extension `domain_ref`; conceptual structural checks (`DM_CONCEPTUAL_KEYS` rejects attribute/key/fk ops in `kind == "conceptual"` — **see D-5 for existing conceptual models that already have attributes**).
+- `semantic.py`: `SCHEMA_VERSION = 3` emitted only when new fields/collection used; `ModelState.context_refs`; ops `context.create|delete|update`; relationship extensions `directed`, `reverse_name`, `cardinality_known`, `source_relation` (`{type, source_id, target_id}` — card ids + relation type key); entity extension `domain_ref`; conceptual checks (`DM_CONCEPTUAL_KEYS` rejects **ops** that create or change attributes, keys or FK/key fields in `kind == "conceptual"`; existing legacy rows are kept and pass validation — D-5); entity links `link.create|delete` (§11.3); role registry service `services/data_model/roles.py` (§11.2).
 - `service.py`: scope-filter `context_refs` and `source_relation` card ids like `visible_traces`; `_check_trace_writes` equivalent for context refs (cannot add a card you can't read; cannot remove one you can't see — CLAUDE.md "a write that replaces a link set keeps the links the caller never saw"); publish captures `card_labels: {card_id: {name, type}}` into the snapshot.
 - New `services/data_model/discovery.py` + `POST /data-models/{id}/inventory-discovery` (`data_models.edit`, model edit access, `CardReadScope` module mode).
 - `POST /data-models` accepts `description`, `architecture_state ∈ {none,current,target,transition}`; new `PATCH /data-models/{id}` for name/description/state (confirmed absent today: `api/v1/data_models.py` has no model-level PATCH; audit via `_record`).
@@ -376,8 +378,9 @@ Logical/physical: ops and validation unchanged; canonical form unchanged when ne
 ## 8. Level 1 → Level 2 → Level 3 traceability (interface only)
 
 - New trace kind `refines_concept` on a **logical** entity pointing to a **conceptual entity in another model**: target `(model_id, entity_id)` rather than a card. Requires `data_model_traces.card_id` nullable + `target_model_id/target_entity_id` (or a separate `data_model_links` table). **Recommended: separate table `data_model_entity_links (from_model, from_entity, to_model, to_entity, kind)`** with kinds `refines` (L2→L1) and `implements` (L3→L2); pinned optionally to a target revision number so a link to an approved concept never silently moves.
-- Level 1 package delivers: the table + API (`GET /data-models/{id}/entities/{eid}/links`, create/delete in the logical model's command batch) and the concept inspector "Represented in logical models" list (read-only). The logical-side picker UI is in the L2 package.
-- Alternative cheaper path: link through the shared `DataObject` card (concept `realizes_concept` card X; logical entity `realizes_concept` card X) — zero schema, but indirect and ambiguous when one card has several concepts. Offered as D-8.
+- **Approved (D-8): binding design in §11.3** — explicit links, optional pin to an immutable target revision, snapshotted in the from-model's revisions, visible only to callers who can view both models.
+- Level 1 package delivers: the table + ops + API and the concept inspector "Represented in logical models" list (read-only). The logical-side picker UI is in the L2 package.
+- The cheaper path via a shared `DataObject` card was rejected at Gate 0.
 
 ---
 
@@ -385,13 +388,13 @@ Logical/physical: ops and validation unchanged; canonical form unchanged when ne
 
 | WP | Content | Prereq | Est.* | Acceptance |
 |---|---|---|---|---|
-| **A** Evidence & fixtures | Screenshots of current designer (list §12), runtime metamodel dump from `/metamodel`, Food & HR fixture builder for tests (not seeds) | Gate 0 approval | 0.5 d | Screenshots in `dev/conceptual-data-model/`; fixture used by later tests |
+| **A** Evidence & fixtures | Screenshots of current designer (list §12), runtime metamodel dump from `/metamodel` compared with §3 (types, fields, relation keys/directions, hidden/renamed), Food & HR fixture builder for tests (not seeds), `dev/conceptual-data-model/WP-A-findings.md` | Gate 0 approval | 0.5 d | Screenshots in `dev/conceptual-data-model/`; §3 corrected; **any material NORA difference reported to the user before B2** |
 | **B1** Refactor shell | Extract ERD body; move side-panel shell to shared | A | 1 d | No behaviour change; all existing data-model + catalog tests green unchanged |
-| **B2** Backend semantics | Migration 1194, `context_refs`, relationship/entity extensions, conceptual rules, schema v3, label capture at publish, transfer remap, export/import | A, D-5 | 3 d | Hash-stability test; API tests success/403/404/422; transfer round-trip |
+| **B2** Backend semantics | Migration 1194 (`data_model_context_refs`, relationship/entity typed columns, `data_model_entity_links`), op-based conceptual rules, schema v3, label capture at publish, role registry + defaults, entity links (§11.3), transfer remap, export/import | A | 4 d | Hash-stability test; API tests success/403/404/422; transfer round-trip |
 | **C** Discovery | `discovery.py` + endpoint; preview dialog + `discoveryOps` | B2 | 2 d | Multiple relation types per pair preserved; hidden cards absent; not-in-effect relations excluded |
 | **B3** Conceptual workspace | Header/purpose, inventory panel, canvas nodes/edges/groups, toolbar, empty state, prefs, responsive/RTL | B1, B2 | 4 d | Opening a conceptual model shows no PK/FK tools; layout bands as Explore Catalog |
 | **D** Semantic modelling | Relationship dialog, inspectors (concept/relationship/context/domain/model), new concept, context filter, domain grouping, auto-layout | B3, C | 3 d | Create/edit relationship with no keys; context toggle leaves concepts in place |
-| **E** Governance & traceability | Create dialog (level, description, scope, state), revision viewer with drift, entity-links table + concept inspector list, (promote — only if D-4) | B2, D | 2.5 d | Rename card after publish → revision shows captured name + drift note |
+| **E** Governance & traceability | Create dialog (level, description, scope, state), revision viewer with drift, concept inspector links list, role-registry admin panel, legacy-structure read-only section (D-5) | B2, D | 3 d | Rename card after publish → revision shows captured name + drift note |
 | **F** Acceptance | Docs (`docs/guide/data-models.md` + screenshots in `pages.ts`), `/translate` (AR), CHANGELOG + VERSION minor bump (2.74.0), browser walkthrough Food + HR, RTL/dark/compact, a11y keyboard pass | all | 2 d | §10 complete; `mkdocs build --strict` |
 
 *Estimates are agent-working-days, indicative.
@@ -415,7 +418,45 @@ Order: A → B1 ∥ B2 → C → B3 → D → E → F. B1 and B2 touch disjoint 
 
 ---
 
-## 11. Decisions required before implementation
+## 11. Decisions (approved 2026-12-15)
+
+### 11.1 Approved outcome — binding for implementation
+
+| ID | Approved decision | What it changes in this plan |
+|---|---|---|
+| D-0 | Gate 0 approved. Complete WP-A — live metamodel verification and current UI screenshots — before implementation. | WP-A is a hard gate; report material NORA metamodel differences before incompatible changes. |
+| D-1 | **Explicit, metamodel-driven concept, domain and context roles.** Do not treat every `Data`-category type as a conceptual node. | Roles come from an explicit role registry (§11.2), not from category. Default: `DataObject` → concept; `DataDomain` → domain; context types per D-2 + capability, process, organisation, org unit, application. Types absent or hidden in the live metamodel are skipped, never hardcoded into rendering. |
+| D-2 | Support `BusinessContext` and `GovService` as **distinct** context types. | Separate type chips, filters, legend entries and icons; neither is merged into a generic "service". |
+| D-3 | Defer creating inventory relationships; **support discovery of administrator-configured eligible semantic relationships.** | Discovery only returns relation types marked eligible in the role registry (§11.2), with a default eligible set from §3.2. Designer never writes relations to the inventory. |
+| D-4 | Defer promotion to inventory. Support model-local draft concepts and linking to existing cards. | §5.5 as written; no promote action. |
+| D-5 | Preserve legacy attributes and keys in a **read-only section**, without freezing the draft or deleting existing content. | Backend conceptual rule is **op-based**, not state-based: in a conceptual model, `attribute.create/update/move`, `key.set` and FK/key/identifying fields on relationships are rejected (`DM_CONCEPTUAL_KEYS`); existing legacy rows are left untouched and never fail validation, so every other edit keeps working. No migration deletes or converts them. Deleting a concept that still carries legacy structure asks for explicit confirmation listing what goes with it. Legacy rows appear in a read-only "Legacy structure" inspector section. |
+| D-5b | Typed database columns and tables. | §7.3 typed design: `data_model_context_refs` table + typed columns on relationships/entities. |
+| D-6 | Reuse existing workspace components; do not redesign Explore Catalog. | Import `WorkspaceSidePanel`, `SideResizer`, `catalogLayout`, `useElementWidth` from where they are; no change to their behaviour. Any needed prop must be additive and default to today's behaviour; Explore Catalog tests stay unchanged and green. |
+| D-7 | Food Sustainability and HR examples as **test fixtures only**. | No seed change. |
+| D-8 | Explicit cross-model entity links with **revision-aware traceability, immutable approved baselines and appropriate access control.** | §8 recommended design, made binding — see §11.3. |
+| D-9 | Target version 2.74.0. | One bump for the branch; `## [2.74.0]` in CHANGELOG. |
+
+### 11.2 Role registry (D-1, D-3)
+
+- Stored in `app_settings.general_settings` under its own key (e.g. `data_model_roles`), written key-scoped (`.claude/rules/settings-and-seed.md`); it is a small settings object, not a cache.
+- Shape: `{ "concept_types": [...], "domain_types": [...], "context_types": [...], "eligible_relation_types": [...] }` — card-type keys and relation-type keys only.
+- Defaults when unset: concept `["DataObject"]`; domain `["DataDomain"]`; context `["BusinessCapability","BusinessProcess","BusinessContext","GovService","Organization","OrganizationalUnit","Application"]`; eligible relations = the "Use in L1" rows of §3.2 plus the context-to-context list under it. Defaults are filtered at read time against the live metamodel (missing/hidden types dropped).
+- Validation: every key must exist in the metamodel; a type may hold one role only; relation types must connect two role-bearing types.
+- Read: included in `/settings/bootstrap` (small, public to authenticated users) or a dedicated `GET /data-models/roles` — decide in B2 by size; write: admin endpoint gated by `admin.metamodel` (or the existing metamodel-admin permission — verify key in `core/permissions.py`), audit-logged via `audit_log.record`.
+- UI: a "Conceptual modelling roles" panel in the data-model admin area (or metamodel admin) — WP-E. Until then, defaults apply.
+- Workspace transfer: the setting travels with the workspace bundle like other preferences.
+
+### 11.3 Cross-model entity links (D-8)
+
+- Table `data_model_entity_links (id, from_model_id, from_entity_id, to_model_id, to_entity_id, kind, to_revision_number NULL, created_by, created_at)`; kinds `refines` (logical → conceptual) and `implements` (physical → logical). Composite FK on the *from* side (`(from_model_id, from_entity_id)` → entities, cascade); the *to* side references `data_models.id` (cascade) and is validated in the service (target entity may later be removed → link shows "target removed", never silently retargeted).
+- **Revision-aware:** a link may pin `to_revision_number`; the target is then read from that immutable revision snapshot, so later edits to the target draft don't change what the link means. Unpinned links follow the target draft and are marked "draft".
+- **Immutable baselines:** links are part of the *from* model's semantic state, so publishing the from-model snapshots them (with captured target model name, entity name, and pinned revision). A published revision's links never change.
+- **Access:** creating a link needs edit access on the from-model and view access on the to-model (`access.py`); reading returns a link only if the caller can view both models — otherwise it is omitted (no id, no name), as for hidden cards.
+- Writes go through the from-model's command batch (`link.create`/`link.delete`) for revision, undo and audit; a write that replaces links keeps the ones the caller cannot see.
+- Workspace transfer: both model ids remapped; links whose target model is outside the bundle are dropped with a report line.
+- L1 package delivers table, ops, API read (`GET /data-models/{id}/entities/{eid}/links` both directions) and the concept inspector's read-only "Represented in logical models" list; the logical-side picker belongs to the L2 package.
+
+### 11.4 Original options (kept for the record)
 
 | ID | Decision | Recommendation |
 |---|---|---|
@@ -434,12 +475,13 @@ Order: A → B1 ∥ B2 → C → B3 → D → E → F. B1 and B2 touch disjoint 
 
 ## 12. Implementation checklist, gates, branch strategy, release
 
-**Branch:** work continues on `feature/conceptual-data-model` (this branch, which holds the plan). Optional parallel sessions for B1 and B2 on sub-branches merged back into it. One PR to `main` at the end of F, using `.github/pull_request_template.md`.
+**Branch:** work continues on `feature/conceptual-data-model` (this branch, which holds the plan). Optional parallel sessions for B1 and B2 on sub-branches merged back into it. One PR to `main` at the end of F, using `.github/pull_request_template.md`, opened only when the user asks. **No merge into `main` and no release without the user's approval.**
 
-**Gate 0 (this document)** → user approves / amends D-1…D-9.
+**Gate 0 — approved 2026-12-15** (§11.1).
+**Gate A** after WP-A: findings + screenshots; stop and report if the live NORA metamodel differs materially from §3.
 **Gate 1** after B2+C: backend green, hash-stability proven, transfer round-trip.
 **Gate 2** after B3+D: browser screenshots of Food example desktop + compact + RTL.
-**Gate 3** after E+F: full acceptance list (prompt §8) evidenced; PR opened.
+**Gate 3** after E+F: full acceptance list (prompt §8) evidenced; Explore Catalog, Logical and Physical regression green; report to the user — merge/release only on their approval.
 
 Checklist:
 - [ ] WP-A screenshots (current state, before): models list, create dialog, conceptual model open (ERD tools visible), import dialog with "Add key" checked, relationship dialog key section → `dev/conceptual-data-model/before-*.png`
