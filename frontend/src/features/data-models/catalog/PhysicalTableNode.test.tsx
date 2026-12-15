@@ -13,12 +13,32 @@ vi.mock("@xyflow/react", async (importOriginal) => {
 
 import PhysicalTableNode, { physicalNodeCallbacks } from "./PhysicalTableNode";
 import { COUPONS, CUSTOMERS, ORDERS } from "./catalogTestGraph";
+import { visibleColumns, type DisplayMode } from "./catalogGraphAdapter";
 import type { CatalogGraphTable } from "@/types";
 
-function setup(table: CatalogGraphTable, over: { collapsed?: boolean; highlighted?: string[]; selected?: boolean } = {}) {
+type Over = {
+  collapsed?: boolean;
+  highlighted?: string[];
+  selected?: boolean;
+  mode?: DisplayMode;
+  related?: boolean;
+  dimmed?: boolean;
+};
+
+function setup(table: CatalogGraphTable, over: Over = {}) {
+  const collapsed = !!over.collapsed;
+  const columns = visibleColumns(table, over.mode ?? "all", collapsed);
   const props = {
     id: table.id,
-    data: { table, collapsed: !!over.collapsed, highlightedColumnIds: over.highlighted ?? [] },
+    data: {
+      table,
+      collapsed,
+      columns,
+      hiddenColumns: collapsed || over.mode === "tables" ? 0 : table.columns.length - columns.length,
+      highlightedColumnIds: over.highlighted ?? [],
+      related: !!over.related,
+      dimmed: !!over.dimmed,
+    },
     selected: !!over.selected,
   } as unknown as ComponentProps<typeof PhysicalTableNode>;
   return render(<PhysicalTableNode {...props} />);
@@ -88,5 +108,52 @@ describe("PhysicalTableNode", () => {
     expect(document.querySelector("[data-handle='source:table:r']")).not.toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Show attributes" }));
     expect(toggle).toHaveBeenCalledWith("t-orders");
+  });
+
+  it("draws only key columns in keys mode and says how many it left out", () => {
+    setup(ORDERS, { mode: "keys" });
+    expect(screen.getByText("customer_id")).toBeInTheDocument();
+    expect(screen.queryByText("ship_to")).toBeNull();
+    expect(screen.getByText("1 more column")).toBeInTheDocument();
+  });
+
+  it("draws no rows and no footer in tables-only mode", () => {
+    setup(ORDERS, { mode: "tables" });
+    expect(screen.queryByText("customer_id")).toBeNull();
+    expect(screen.queryByText(/more column/)).toBeNull();
+  });
+
+  it("marks a related table and dims an unrelated one", () => {
+    const { unmount } = setup(CUSTOMERS, { related: true });
+    expect(screen.getByTestId("catalog-table-node")).toHaveAttribute("data-related", "true");
+    unmount();
+    setup(CUSTOMERS, { dimmed: true });
+    const node = screen.getByTestId("catalog-table-node");
+    expect(node).toHaveAttribute("data-dimmed", "true");
+    expect(node).not.toHaveAttribute("data-related");
+  });
+
+  it("badges a single-column unique key UQ and a composite one UQ+ naming its partners", () => {
+    const base = ORDERS.columns;
+    const table: CatalogGraphTable = {
+      ...ORDERS,
+      columns: [base[0], { ...base[1], unique: true }, base[2], base[3]],
+      keys: [
+        ...ORDERS.keys,
+        { id: "k-u", kind: "unique", column_ids: ["c-o-coupon", "c-o-geo"], order_verified: true },
+      ],
+    };
+    setup(table);
+    const cust = screen.getByLabelText("customer_id, BIGINT, Not null");
+    expect(within(cust).getByLabelText("Unique")).toHaveTextContent("UQ");
+    const coupon = screen.getByLabelText("coupon_id, BIGINT, Nullability not reported");
+    expect(within(coupon).getByLabelText("Unique together: coupon_id, ship_to")).toHaveTextContent("UQ+");
+    expect(within(coupon).queryByLabelText("Unique")).toBeNull();
+  });
+
+  it("marks not null, nullable and unknown with distinct signs", () => {
+    setup(CUSTOMERS);
+    expect(within(screen.getByLabelText("region, VARCHAR(40), Not null")).getByText("●")).toBeInTheDocument();
+    expect(within(screen.getByLabelText("referrer_id, VARCHAR(40), Nullable")).getByText("○")).toBeInTheDocument();
   });
 });

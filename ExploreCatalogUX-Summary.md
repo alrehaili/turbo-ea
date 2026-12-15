@@ -48,13 +48,15 @@ Architecture → Data models → **Explore catalog** is now a three-panel worksp
 
 ## Automated checks
 
-- `tsc --noEmit`: pass.
-- ESLint (`src/features/data-models`, `types`): 0 errors, 7 react-refresh warnings (5 pre-existing).
-- Backend: `ruff format` and `ruff check` clean; `tests/services/test_catalog_egress_client.py` 62 passed, including the new `schema_total` test.
-- **Not run / not updated (the user deferred tests):**
-  - `CatalogExplorerPage.test.tsx`, `PhysicalTableNode.test.tsx`, `PhysicalFkEdge.test.tsx` and `catalogGraphAdapter.test.ts` were written for the old UI and **fail** (103 failing tests across 5 files in `src/features/data-models`).
-  - The new modules have no tests yet: `catalogTree`, `catalogPrefs`, `catalogColumns`, `catalogQuality`, `CatalogTreePanel`, `CatalogInspector`, `CatalogDiagram`, `SideResizer`, plus the `erdLayout` options.
-  - `backend/tests/api/test_catalog.py` (DB-backed) was updated but not run.
+- `tsc --noEmit`: pass. ESLint (`src/features/data-models`, `types`): 0 errors, 7 react-refresh warnings (5 pre-existing).
+- Vitest, `src/features/data-models`: **380 passed** (32 files), including:
+  - Updated for the new UI: `CatalogExplorerPage.test.tsx` (17), `PhysicalTableNode.test.tsx` (13), `PhysicalFkEdge.test.tsx` (7), `catalogGraphAdapter.test.ts` (15).
+  - New: `CatalogTreePanel` (11), `CatalogInspector` (10), `CatalogDiagram` (14), `SideResizer` (7), `catalogTree` (11), `catalogPrefs` (6), `catalogColumns` (4), `catalogQuality` (6), and the `erdLayout` rank-direction / column options (2).
+  - Running locally on Node 26 needs `NODE_OPTIONS=--localstorage-file=<file>`: Node 26's own `localStorage` shadows jsdom's, so the pre-existing `panelPrefs` and `DataModelWorkspace` tests fail without it. CI uses Node 24 and is unaffected.
+- Vitest, `src/i18n`: 268 passed. `check_locales.py report`: 0 fatal UI gaps. Arabic has every catalog string, with the zero / one / two / few / many / other forms for its counts. Eleven English keys the redesign no longer uses were removed from `en` and `ar`, the only locales that carried them.
+- Testing found and fixed an accessibility bug: the "Open in the catalog" link's tooltip had replaced the link's accessible name.
+- Backend: `ruff format` and `ruff check` clean; `tests/services/test_catalog_egress_client.py` 62 passed. `tests/api/test_catalog.py` (DB-backed) was updated but **not run** locally.
+- Mutation testing is left to the PR's CI jobs (per the project rule).
 
 ## Modified files
 
@@ -76,11 +78,8 @@ Docs: `docs/guide/data-models.md`, `CHANGELOG.md` (2.73.0).
 - In full screen, MUI tooltips (portalled to `body`) are not visible.
 - The PNG export leaves out Material Symbol icons.
 - All-columns layouts of 50+ tables are large; Keys only is the practical view there.
-- Arabic strings for the new keys are not written yet (`/translate`); the UI falls back to English.
 
 ## Recommendations
 
 1. Add a browser-facing **public URL** per catalog connection (a column, a migration and an admin field) and build `source_link` from it — this fixes UX-11.
-2. Update the four outdated test files and add tests for the new modules before merging.
-3. Run `/translate` for the Arabic strings.
-4. Later: cross-schema search, and reading description and ownership into the projection.
+2. Later: cross-schema search, and reading description and ownership into the projection.

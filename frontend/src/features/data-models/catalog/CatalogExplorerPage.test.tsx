@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import type { ReactNode } from "react";
 
 const flow = vi.hoisted(() => ({ props: null as null | Record<string, (...a: unknown[]) => void> }));
 vi.mock("../ErdCanvas", () => ({
@@ -24,10 +23,6 @@ vi.mock("../ErdCanvas", () => ({
       </div>
     );
   },
-}));
-vi.mock("@xyflow/react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@xyflow/react")>()),
-  ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 const auth = vi.hoisted(() => ({ permissions: {} as Record<string, boolean> }));
 vi.mock("@/hooks/AuthContext", () => ({
@@ -135,20 +130,21 @@ describe("CatalogExplorerPage", () => {
     const list = await screen.findByTestId("catalog-table-list");
     expect(await within(list).findByText("orders")).toBeInTheDocument();
     expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
-      "/catalog/connections/conn-1/tables?schema=schema-1&limit=50",
+      "/catalog/connections/conn-1/tables?schema=schema-1&limit=100",
     );
     expect(screen.getByText(/3 tables in schema/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(screen.getByRole("button", { name: "Load more (2 of 3)" }));
     expect(await within(list).findByText("items")).toBeInTheDocument();
     expect(within(list).getByText("orders")).toBeInTheDocument();
     expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
-      "/catalog/connections/conn-1/tables?schema=schema-1&limit=50&cursor=cur-2",
+      "/catalog/connections/conn-1/tables?schema=schema-1&limit=100&cursor=cur-2",
     );
     // max_tables is 2: a third table cannot be ticked.
     await user.click(within(list).getByText("orders"));
     await user.click(within(list).getByText("customers"));
-    expect(screen.getByText(/2 of 2 tables selected/)).toBeInTheDocument();
-    expect(within(list).getByText("items").closest("[role='button']")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("catalog-selected-count")).toHaveTextContent("2 selected");
+    expect(screen.getByText("limit of 2 reached")).toBeInTheDocument();
+    expect(within(list).getByText("items").closest("[role='treeitem']")).toHaveAttribute("aria-disabled", "true");
   });
 
   it("opens the diagram for the ticked tables with referenced parents, and shows the counts", async () => {
@@ -162,7 +158,8 @@ describe("CatalogExplorerPage", () => {
     expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
       "/catalog/connections/conn-1/graph?schema=schema-1&tables=src-t-orders&closure=parents",
     );
-    expect(screen.getByTestId("catalog-counts")).toHaveTextContent("3 tables · 3 foreign keys · 1 boundary");
+    expect(screen.getByTestId("catalog-counts")).toHaveTextContent("3 tables · 9 columns · 3 relationships");
+    expect(screen.getByTestId("catalog-counts")).toHaveTextContent("1 boundary reference");
     expect(document.querySelectorAll("[data-node]")).toHaveLength(3);
     expect(document.querySelectorAll("[data-edge]")).toHaveLength(3);
     // Read-only: nothing connects or deletes, and without edit + import the draft save is off.
@@ -171,7 +168,7 @@ describe("CatalogExplorerPage", () => {
     expect(screen.getByTestId("catalog-save-draft")).toBeDisabled();
     // The findings are the inspector's default content.
     expect(screen.getByText("Nullability not reported for 1 of 9 columns.")).toBeInTheDocument();
-    expect(screen.getByText("tableProfile")).toBeInTheDocument();
+    expect(screen.getByText("TableProfile")).toBeInTheDocument();
   });
 
   it("offers Save as physical draft to an editor who may import, previewing what was opened", async () => {
@@ -246,9 +243,12 @@ describe("CatalogExplorerPage", () => {
     flow.props!.onNodeClick({}, { id: "t-orders" });
     const inspector = await screen.findByTestId("catalog-inspector-table");
     expect(within(inspector).getByText("demo_svc.demo_db.app.orders")).toBeInTheDocument();
-    const link = within(inspector).getByRole("link", { name: "Open in the catalog" });
+    const link = within(inspector).getByRole("link", { name: /Open in the catalog/ });
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(link).toHaveAttribute("target", "_blank");
+    // The host it opens is a description, never the link's name.
+    expect(link).toHaveAccessibleDescription(/Opens catalog\.example\.test/);
+    await user.click(within(inspector).getByTestId("inspector-tab-lineage"));
     expect(await within(inspector).findByTestId("catalog-lineage")).toHaveAttribute("data-state", "no_recorded_edges");
     expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).toContain(
       "/catalog/connections/conn-1/tables/src-t-orders/lineage?schema=schema-1",
@@ -258,7 +258,8 @@ describe("CatalogExplorerPage", () => {
     expect(fk).toHaveTextContent("Parent: not known.");
     expect(within(fk).getByText(/does not say whether the child columns allow nulls/)).toBeInTheDocument();
     flow.props!.onPaneClick();
-    expect(await screen.findByText("What the catalog did not say")).toBeInTheDocument();
+    expect(await screen.findByTestId("catalog-inspector-summary")).toBeInTheDocument();
+    expect(screen.queryByTestId("catalog-inspector-table")).toBeNull();
   });
 
   it("never asks for lineage of a boundary stub", async () => {
@@ -269,6 +270,7 @@ describe("CatalogExplorerPage", () => {
     await user.click(screen.getByTestId("catalog-open"));
     await screen.findByTestId("erd");
     flow.props!.onNodeClick({}, { id: "t-coupons" });
+    await user.click(await screen.findByTestId("inspector-tab-lineage"));
     expect(await screen.findByText("Lineage is shown for tables in the selection.")).toBeInTheDocument();
     expect(vi.mocked(api.get).mock.calls.some((c) => String(c[0]).includes("src-t-coupons/lineage"))).toBe(false);
   });
@@ -301,10 +303,69 @@ describe("CatalogExplorerPage", () => {
     await user.click(screen.getByTestId("catalog-open"));
     await screen.findByTestId("erd");
     flow.props!.onNodeClick({}, { id: "t-orders" });
+    await user.click(await screen.findByTestId("inspector-tab-lineage"));
     await screen.findByTestId("catalog-lineage");
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
     expect(api.delete).not.toHaveBeenCalled();
   });
-});
 
+  it("fills the window below the app bar instead of scrolling the page", async () => {
+    renderPage();
+    const ws = await screen.findByTestId("catalog-workspace");
+    expect(ws).toHaveStyle({ overflow: "hidden" });
+  });
+
+  it("guides a first visit with an empty state, and says the connection is healthy", async () => {
+    renderPage();
+    const empty = await screen.findByTestId("catalog-empty");
+    expect(within(empty).getByText("Explore your catalog as a diagram")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("catalog-connection-status")).toHaveTextContent("Connected"));
+    expect(screen.getByRole("link", { name: "Data models" })).toHaveAttribute("href", "/data-models");
+    expect(screen.queryByTestId("erd")).toBeNull();
+  });
+
+  it("folds each side panel to a rail and remembers it", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+      clear: () => store.clear(),
+    });
+    try {
+      const user = userEvent.setup();
+      renderPage();
+      await screen.findByTestId("catalog-table-list");
+      await user.click(screen.getByRole("button", { name: "Hide the catalog panel" }));
+      expect(screen.queryByTestId("catalog-table-list")).toBeNull();
+      expect(store.get("turboea.catalogExplorer.catalog.open")).toBe("closed");
+      await user.click(screen.getByRole("button", { name: "Hide the inspector" }));
+      expect(store.get("turboea.catalogExplorer.inspector.open")).toBe("closed");
+      await user.click(screen.getByTestId("rail-start"));
+      expect(await screen.findByTestId("catalog-table-list")).toBeInTheDocument();
+      expect(screen.getByTestId("rail-end")).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("goes back to the diagram's findings from the summary bar while a table is inspected", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const list = await screen.findByTestId("catalog-table-list");
+    await user.click(await within(list).findByText("orders"));
+    await user.click(screen.getByTestId("catalog-open"));
+    await screen.findByTestId("erd");
+    flow.props!.onNodeClick({}, { id: "t-orders" });
+    await screen.findByTestId("catalog-inspector-table");
+    // the open diagram's tables (orders, and customers as its parent) are marked in the tree
+    expect(within(list).getAllByTestId("in-diagram")).toHaveLength(2);
+    expect(screen.getByTestId("catalog-open")).toBeDisabled();
+    await user.click(screen.getByTestId("catalog-findings-chip"));
+    expect(await screen.findByTestId("catalog-inspector-summary")).toBeInTheDocument();
+    // picking another table makes the diagram out of date
+    await user.click(within(list).getByText("customers"));
+    expect(screen.getByTestId("catalog-open")).toBeEnabled();
+  });
+});
