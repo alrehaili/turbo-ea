@@ -1,0 +1,175 @@
+/**
+ * The Level 1 canvas nodes (proposal §13): a concept is a solid box in the
+ * data layer's colour; a context card an outlined box in its own card type's
+ * colour and icon, so organisational, service and application context read
+ * apart; a group a frame behind its concepts. Context is never drawn as an
+ * entity.
+ *
+ * Each node has one invisible handle at its centre. The edges ignore it for
+ * geometry — they end on the border (``curveBetween``) — but React Flow needs
+ * a handle on both ends to draw an edge at all.
+ */
+import { memo } from "react";
+import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
+import Chip from "@mui/material/Chip";
+import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
+import { alpha, useTheme } from "@mui/material/styles";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import MaterialSymbol from "@/components/MaterialSymbol";
+import { useMetamodel } from "@/hooks/useMetamodel";
+import { useTypeLabel } from "@/hooks/useResolveLabel";
+import { LAYER_COLORS } from "@/theme";
+import {
+  CONCEPT_HEIGHT,
+  CONCEPT_WIDTH,
+  CONTEXT_HEIGHT,
+  CONTEXT_WIDTH,
+  FRAME_TITLE,
+  type ConceptNodeData,
+  type ContextNodeData,
+  type GroupNodeData,
+} from "./conceptualProjection";
+
+const CONCEPT_COLOR = LAYER_COLORS.Data;
+
+const hiddenHandle = { opacity: 0, width: 1, height: 1, minWidth: 1, minHeight: 1, border: 0, pointerEvents: "none" } as const;
+
+function CentreHandles() {
+  return (
+    <>
+      <Handle type="target" position={Position.Top} style={{ ...hiddenHandle, top: "50%", left: "50%" }} isConnectable={false} />
+      <Handle type="source" position={Position.Top} style={{ ...hiddenHandle, top: "50%", left: "50%" }} isConnectable={false} />
+    </>
+  );
+}
+
+function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
+  const { t } = useTranslation("diagrams");
+  const theme = useTheme();
+  const draft = !data.card;
+  return (
+    <Box
+      data-testid={`concept-${data.entityId}`}
+      sx={{
+        width: CONCEPT_WIDTH,
+        minHeight: CONCEPT_HEIGHT,
+        px: 1.5,
+        py: 1,
+        borderRadius: 2,
+        bgcolor: alpha(CONCEPT_COLOR, theme.palette.mode === "dark" ? 0.35 : 0.14),
+        border: 2,
+        borderColor: selected ? "primary.main" : CONCEPT_COLOR,
+        // A draft concept is not in the inventory yet: the border says so too.
+        borderStyle: draft ? "dashed" : "solid",
+        boxShadow: selected ? 3 : 1,
+      }}
+    >
+      <CentreHandles />
+      <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }} dir="auto" noWrap title={data.name}>
+        {data.name}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5 }} noWrap>
+        <MaterialSymbol icon={draft ? "edit_note" : "inventory_2"} size={14} />
+        {draft ? t("dataModels.conceptual.draftConcept") : t("dataModels.conceptual.inventoryConcept")}
+      </Typography>
+    </Box>
+  );
+}
+
+function ContextNodeImpl({ data, selected }: NodeProps<Node<ContextNodeData>>) {
+  const { t } = useTranslation("diagrams");
+  const { types } = useMetamodel();
+  const typeLabel = useTypeLabel();
+  const theme = useTheme();
+  const ct = data.type ? types.find((x) => x.key === data.type) : undefined;
+  // The card type's own colour and icon come from the metamodel (data, not code).
+  const color = ct?.color || theme.palette.text.secondary;
+  const name = data.name ?? t("dataModels.conceptual.unavailableCard");
+  return (
+    <Box
+      data-testid={`context-${data.contextId}`}
+      sx={{
+        width: CONTEXT_WIDTH,
+        minHeight: CONTEXT_HEIGHT,
+        px: 1.25,
+        py: 0.75,
+        borderRadius: 1,
+        bgcolor: "background.paper",
+        border: 2,
+        borderStyle: "dashed",
+        borderColor: selected ? "primary.main" : color,
+        boxShadow: selected ? 3 : 0,
+        opacity: data.missing ? 0.7 : 1,
+      }}
+    >
+      <CentreHandles />
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+        <Box sx={{ color, display: "flex" }}>
+          <MaterialSymbol icon={ct?.icon || "category"} size={18} />
+        </Box>
+        <Typography variant="body2" sx={{ fontWeight: 600, flex: 1, minWidth: 0 }} noWrap dir="auto" title={name}>
+          {name}
+        </Typography>
+        {data.role === "scope" && <Chip size="small" label={t("dataModels.conceptual.scope")} />}
+      </Box>
+      <Typography variant="caption" color="text.secondary" noWrap component="div">
+        {ct ? typeLabel(ct) : data.type ?? ""}
+        {" · "}
+        {data.missing ? t("dataModels.conceptual.cardNoLongerAvailable") : t("dataModels.conceptual.context")}
+      </Typography>
+    </Box>
+  );
+}
+
+function GroupNodeImpl({ data, selected, width, height }: NodeProps<Node<GroupNodeData>>) {
+  const { t } = useTranslation("diagrams");
+  return (
+    <Box
+      data-testid={`group-${data.groupId}`}
+      sx={{
+        width,
+        height,
+        borderRadius: 2,
+        border: 1.5,
+        borderStyle: "dashed",
+        borderColor: selected ? "primary.main" : "divider",
+        bgcolor: (th) => alpha(th.palette.text.primary, 0.03),
+        // The frame is behind the concepts; only its title takes a click.
+        pointerEvents: "none",
+      }}
+    >
+      <Box
+        sx={{
+          height: FRAME_TITLE,
+          px: 1.25,
+          display: "flex",
+          alignItems: "center",
+          gap: 0.75,
+          pointerEvents: "auto",
+          cursor: "pointer",
+        }}
+      >
+        <MaterialSymbol icon="folder_open" size={16} />
+        <Typography variant="caption" sx={{ fontWeight: 700 }} noWrap dir="auto">
+          {data.name}
+        </Typography>
+        {data.domain && (
+          <Tooltip title={t("dataModels.conceptual.domainAssociation")}>
+            <Chip size="small" variant="outlined" icon={<MaterialSymbol icon="domain" size={14} />} label={data.domain.name} />
+          </Tooltip>
+        )}
+        {data.members === 0 && (
+          <Typography variant="caption" color="text.secondary">
+            {t("dataModels.conceptual.emptyGroup")}
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+export const ConceptNode = memo(ConceptNodeImpl);
+export const ContextNode = memo(ContextNodeImpl);
+export const GroupNode = memo(GroupNodeImpl);

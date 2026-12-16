@@ -21,6 +21,7 @@ from app.models.data_model import (
     DataModel,
     DataModelAttribute,
     DataModelCommand,
+    DataModelContextRef,
     DataModelEntity,
     DataModelGroup,
     DataModelRevision,
@@ -270,7 +271,11 @@ async def execute_commands(
     if audit_items is not None:
         audit_items.extend(dm_audit.command_items(before, after, d))
     counts = await store.persist(db, model.id, before, after, d=d, actor_id=user.id)
-    removed = set(d.deleted.get("entities", [])) | set(d.deleted.get("groups", []))
+    removed = (
+        set(d.deleted.get("entities", []))
+        | set(d.deleted.get("groups", []))
+        | set(d.deleted.get("context_refs", []))
+    )
     if removed:
         await _drop_view_occurrences(db, model.id, removed)
 
@@ -490,12 +495,21 @@ async def patch_view(
                 )
             )
         }
-        missing = [k for k in shown if str(uuid.UUID(k)) not in found | groups]
+        # A conceptual model's context cards are placed on its canvas too.
+        contexts = {
+            str(i)
+            for (i,) in await db.execute(
+                select(DataModelContextRef.id).where(
+                    DataModelContextRef.model_id == model_id, DataModelContextRef.id.in_(wanted)
+                )
+            )
+        }
+        missing = [k for k in shown if str(uuid.UUID(k)) not in found | groups | contexts]
         if missing:
             raise ServiceError(
                 422,
                 "DM_VIEW_UNKNOWN_ENTITY",
-                "A view can only show this model's entities and groups",
+                "A view can only show this model's entities, groups and context cards",
             )
     new = dict(v.elements)
     for k, val in elements.items():

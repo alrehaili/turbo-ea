@@ -8,16 +8,19 @@
  * inverse feeds undo.
  *
  * This file is the shell: it opens the model session (``useModelSession``) and
- * picks the body for the model's kind. Every kind uses the ERD body
- * (``erd/ErdWorkspaceBody``) until the Level 1 conceptual body exists.
+ * picks the body for the model's kind: a conceptual (Level 1) model gets the
+ * conceptual canvas (``conceptual/ConceptualWorkspaceBody``), logical and
+ * physical models the ERD body (``erd/ErdWorkspaceBody``).
  */
 import { useParams } from "react-router";
 import { ReactFlowProvider } from "@xyflow/react";
+import ConceptualWorkspaceBody from "./conceptual/ConceptualWorkspaceBody";
 import ErdWorkspaceBody from "./erd/ErdWorkspaceBody";
 import { useModelSession } from "./workspace/useModelSession";
 
 function Workspace({ modelId }: { modelId: string }) {
   const session = useModelSession(modelId);
+  if (session.detail.data?.kind === "conceptual") return <ConceptualWorkspaceBody session={session} />;
   return <ErdWorkspaceBody session={session} />;
 }
 

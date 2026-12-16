@@ -386,6 +386,66 @@ async def test_group_layout_lives_in_the_view_and_goes_with_the_group(client, en
     assert "group_id" not in content["entities"][0]
 
 
+async def test_a_context_card_is_placed_in_the_view_and_leaves_with_it(client, env):
+    h, ids = env["h"], env["ids"]
+    mid = (await _model(client, h["admin"]))["id"]
+    ctx = sid("lay", "ctx")
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [{"op": "context.create", "id": ctx, "card_id": ids["process"]}],
+    )
+    view = (await client.get(f"{API}/{mid}", headers=h["admin"])).json()["views"][0]
+    r = await client.patch(
+        f"{API}/{mid}/views/{view['id']}",
+        json={
+            "expected_view_revision": view["view_revision"],
+            "elements": {ctx: {"x": 5, "y": 7}},
+        },
+        headers=h["admin"],
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["elements"][ctx] == {"x": 5.0, "y": 7.0, "collapsed": False}
+    await _ok(client, h["admin"], mid, [{"op": "context.delete", "id": ctx}])
+    detail = (await client.get(f"{API}/{mid}", headers=h["admin"])).json()
+    assert ctx not in detail["views"][0]["elements"]
+
+
+async def test_a_view_slice_brings_the_entities_its_relationships_end_on(client, env):
+    h, ids = env["h"], env["ids"]
+    mid = (await _model(client, h["admin"]))["id"]
+    a, b, ctx = sid("sl", "a"), sid("sl", "b"), sid("sl", "ctx")
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [
+            {"op": "entity.create", "id": a, "name": "Placed"},
+            {"op": "entity.create", "id": b, "name": "Elsewhere"},
+            {"op": "context.create", "id": ctx, "card_id": ids["process"]},
+            {
+                "op": "concept_relationship.create",
+                "name": "relates to",
+                "source_entity_id": a,
+                "target_entity_id": b,
+            },
+        ],
+    )
+    detail = (await client.get(f"{API}/{mid}", headers=h["admin"])).json()
+    view = detail["views"][0]
+    await client.patch(
+        f"{API}/{mid}/views/{view['id']}",
+        json={"expected_view_revision": view["view_revision"], "elements": {a: {"x": 0, "y": 0}}},
+        headers=h["admin"],
+    )
+    content = (
+        await client.get(f"{API}/{mid}/content?view_id={view['id']}", headers=h["admin"])
+    ).json()
+    assert {e["id"] for e in content["entities"]} == {a, b}
+    assert [r["name"] for r in content["concept_relationships"]] == ["relates to"]
+
+
 # --------------------------------------------------------------------- publish & revisions
 
 

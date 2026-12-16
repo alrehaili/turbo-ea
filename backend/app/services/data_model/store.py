@@ -108,6 +108,13 @@ async def load_state(
     attr_extra: list[uuid.UUID | None] = []
     if scope is not None:
         far = {r.parent_entity_id for r in rel_rows} | {r.child_entity_id for r in rel_rows}
+        # Concept relationships are loaded whole (below); the entities they end
+        # on come with the slice, so no relationship arrives without its ends.
+        cr = DataModelConceptRelationship
+        for s_ent, t_ent in await db.execute(
+            select(cr.source_entity_id, cr.target_entity_id).where(cr.model_id == mid)
+        ):
+            far.update(e for e in (s_ent, t_ent) if e is not None)
         entity_scope = list(set(scope) | far)
         attr_extra = [_u(p.child_attribute_id) for v in fks.values() for p in v] + [
             _u(p.parent_attribute_id) for v in fks.values() for p in v
