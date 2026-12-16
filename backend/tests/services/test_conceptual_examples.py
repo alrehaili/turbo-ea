@@ -116,3 +116,47 @@ def test_the_profile_decides_which_role_owns_the_ownership_relation():
         (r.type_key, r.source, r.target) for r in togaf
     }
     assert "relProcessToOrg" not in {r.type_key for r in nora}
+
+
+@pytest.mark.parametrize("profile", PROFILE_NAMES)
+@pytest.mark.parametrize("example_key", sorted(EXAMPLES))
+async def test_build_example_inserts_every_planned_relation(db, example_key, profile):
+    from sqlalchemy import select
+
+    from app.models.relation import Relation
+    from tests.conceptual_examples import build_example
+
+    example = EXAMPLES[example_key]
+    roles, _ = PROFILES[profile]
+    built = await build_example(db, example, profile)
+    cards, relations = plan(example, profile)
+
+    assert set(built) == {c.ref for c in cards}
+    for c in cards:
+        assert built[c.ref].type == roles[c.role]
+        assert built[c.ref].name == c.name
+    rows = (await db.execute(select(Relation))).scalars().all()
+    stored = {(r.type, r.source_id, r.target_id): r.attributes for r in rows}
+    expected = {
+        (r.type_key, built[r.source].id, built[r.target].id): r.attributes for r in relations
+    }
+    assert stored == expected
+
+
+async def test_build_example_reuses_types_already_there(db):
+    from sqlalchemy import func, select
+
+    from app.models.card_type import CardType
+    from app.models.relation_type import RelationType
+    from tests.conceptual_examples import build_example
+
+    await build_example(db, HR, "nora")
+    types_before = (await db.execute(select(func.count()).select_from(CardType))).scalar_one()
+    rels_before = (await db.execute(select(func.count()).select_from(RelationType))).scalar_one()
+    await build_example(db, FOOD_SUSTAINABILITY, "nora")
+    types_after = (await db.execute(select(func.count()).select_from(CardType))).scalar_one()
+    rels_after = (await db.execute(select(func.count()).select_from(RelationType))).scalar_one()
+    # Food adds no role type HR lacks under NORA, and one relation type
+    # (relDataObjectToCapability) that HR does not use.
+    assert types_after == types_before
+    assert rels_after == rels_before + 1

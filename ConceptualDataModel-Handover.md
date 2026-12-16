@@ -47,6 +47,16 @@ You are continuing approved work on the Turbo EA fork: the **Level 1 — Concept
 - **D-8:** Explicit cross-model entity links. A link can pin a target revision, is snapshotted into the from-model's revisions, and is visible only when the caller can view both models.
 - **D-9:** Target version 2.74.0.
 
+## 3a. Gate A amendments (approved by the user 2026-12-16; full text in plan §11.5)
+
+- **GA-1 (F-1, "Option A+"):** D-1 and the NORA profile stay unchanged. Under NORA `DataDomain` is hidden, so Level 1 organises concepts into **persistent model-local conceptual groups** — not inventory cards, not enterprise data domains. Create / rename / move / delete groups; assign and remove entities; ungrouped entities and cross-group relationships allowed; identity, membership and layout persisted; in exports, reports and revisions; deleting a group never deletes a card; optional **explicit** association with a visible domain card; never match or convert by name; never bypass hidden-type filtering; never change the NORA metamodel.
+- **GA-1b:** a dedicated `data_model_groups` table + `data_model_entities.group_id` is proposed instead of the Gate A single column (`dev/conceptual-data-model/WP-B2-group-schema-proposal.md`). It is a material change to the approved schema: **do not implement it until the user approves.**
+- **GA-2 (F-2):** `relGovServiceToDO` joins the default eligible relation list. The nine further types in plan §11.6 stay **off** until the user approves them.
+- **GA-3/4/5:** terminology fix; NDMO fields (`dataClassification`, `piiFlag`, `authoritativeSource`, …) shown **read-only** in the concept inspector; keep the metamodel validation tests.
+- **GA-6:** never start the backend against the local `turboea` database without authorisation. Use an isolated PostgreSQL instance (this PC: initdb'd cluster on port 5433, databases `turboea_cdm` for the app and `turboea_test` for pytest) built with the product's migrations and seed.
+- **GA-7:** WP-B1 approved; WP-B2 approved subject to GA-1a/GA-1b; stop at Gate 1. Version stays 2.74.0.
+- **Progress 2026-12-16:** WP-A done; Gate A amendments recorded; isolated environment built; baseline screenshots taken; WP-B1 done (`dev/conceptual-data-model/WP-B1-evidence.md`). **Next:** the user's decision on GA-1b (group schema) and on the nine relation types in plan §11.6, then WP-B2.
+
 ## 4. Work order and gates (plan §9 and §12)
 
 1. **WP-A, evidence.**

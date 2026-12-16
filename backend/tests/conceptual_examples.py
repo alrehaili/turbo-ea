@@ -154,7 +154,7 @@ HR = Example(
         ExampleCard("hr_cap", "capability", "Human Resources Management"),
         ExampleCard("onboarding", "process", "Employee Onboarding"),
         ExampleCard("hr_org", "organization", "Human Resources Department"),
-        ExampleCard("hr_app", "application", "HR Information System"),
+        ExampleCard("hr_app", "application", "Workforce Records System"),
         ExampleCard(
             "employee",
             "concept",

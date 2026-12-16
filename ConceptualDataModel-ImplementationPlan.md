@@ -6,7 +6,7 @@
 | Branch | `feature/conceptual-data-model` (from `main` @ `6b4649170`) |
 | Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
 | Date | 2026-12-15 |
-| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16 — Gate A: material NORA difference (F-1, domain role empty under NORA); waiting for the user's decision before WP-B2. Findings: `dev/conceptual-data-model/WP-A-findings.md`.** |
+| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). WP-B2 not started: group schema proposed (GA-1b, `dev/conceptual-data-model/WP-B2-group-schema-proposal.md`) and awaiting approval.** |
 
 > **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions, now approved) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
 >
@@ -235,9 +235,15 @@ Backend: `relationship.create` in a conceptual model rejects `fk`, `referenced_k
 Context nodes are visually distinct (outlined chip-style node, type colour from metamodel, type icon, no attribute body); edges to context are dashed. Toolbar toggle "Business context" on/off and per-type filter; stored per user (`panelPrefs`), not in the model. Auto-layout places concepts in domain groups at the centre and context in an outer ring/band.
 
 ### 5.8 Domain grouping
+
+> **Amended by GA-1 / GA-1a (2026-12-16).** Domains are model-local **conceptual groups** (§11.5); the text below is the Gate 0 design, kept for the record. Where it conflicts with GA-1a, GA-1a wins: membership is stored on the model (never read live from `relDataObjToDataDomain`), a domain card is only ever an explicit association of a group, and nothing is matched by name.
+
 Domain = `context_refs` with role `domain`; concept membership read live from `relDataObjToDataDomain` (and shown as "From inventory"), plus a model-level override `entity.domain_ref` (context ref id) when the person groups a draft concept. Domain groups are React Flow parent nodes, collapsible.
 
 ### 5.9 Inspectors
+
+> **Amended by GA-4 (2026-12-16):** the concept inspector's "From inventory" block also shows the NDMO fields of the linked `DataObject` — `dataClassification`, `piiFlag` / `isPersonalData`, `authoritativeSource` and the other WP-A F-4 fields — read-only. No inventory value is editable from the designer.
+
 - **Model:** purpose, state, scope, counts, findings, revisions list (open read-only).
 - **Concept:** Overview (name, definition — editable), Inventory (live, labelled source: type, owner `dataOwner`, sensitivity, personal data, domain, owning org unit via `relNora2DataObjectOrganizationalUnit`, authoritative app via `relAppToDataObj` with CRUD create flag) — "Not recorded" when absent, never invented; Relationships; Traces (inventory card, logical entities — §8); drift banner if card renamed/archived/missing/hidden.
 - **Relationship:** §5.6 fields + provenance.
@@ -373,6 +379,10 @@ Compact: inspector as bottom sheet/rail.
 ### 7.3 Schema
 **No new tables are required** if context refs and extensions live in the semantic state. But the draft is stored in typed rows (not JSON), so the draft needs: new table `data_model_context_refs (model_id, id, card_id FK cards ON DELETE CASCADE, role, ordinal)` and new nullable columns on `data_model_relationships` (`directed bool default true`, `reverse_name`, `cardinality_known bool default true`, `source_relation_type varchar`, `source_card_id`, `target_card_id`) and `data_model_entities.domain_ref`. Alternative (D-5b): hold them in one JSONB `semantic_ext` column — fewer columns but no FK/cascade; **recommend typed columns** for consistency with the existing design. Migration `1194_conceptual_data_model.py`, `server_default`s so existing rows are unchanged; revisions untouched (immutable; old snapshots lack the new keys = defaults). Workspace transfer checklist (`.claude/rules/workspace-transfer.md`) is mandatory.
 
+### 7.3a Group schema evaluation (WP-B2, GA-1b — proposed, awaiting approval)
+
+See `dev/conceptual-data-model/WP-B2-group-schema-proposal.md` for the full evaluation and DDL. Summary: the Gate A "single nullable column" (a `data_model_context_refs` row with `card_id NULL` + `name`, referenced from `data_model_entities.domain_ref`) could hold a group's identity and name, but not its group-only data (description, ordering, and an explicit domain association that is different from the row's own card) without overloading the context-ref invariant "a context ref is an inventory card", which the read-scope filtering and the keep-hidden-links rule depend on. Proposed instead: a dedicated draft table `data_model_groups` and `data_model_entities.group_id`, replacing the approved `entities.domain_ref` column and the `domain` role in `context_refs`.
+
 ### 7.4 Compatibility
 Logical/physical: ops and validation unchanged; canonical form unchanged when new fields hold defaults → hashes of every existing model/revision identical (test). Existing conceptual models made with the ERD: still open; attributes/keys shown read-only in an "Legacy structure" inspector section with a "Convert to logical model" hint (D-5).
 
@@ -443,7 +453,7 @@ Order: A → B1 ∥ B2 → C → B3 → D → E → F. B1 and B2 touch disjoint 
 
 - Stored in `app_settings.general_settings` under its own key (e.g. `data_model_roles`), written key-scoped (`.claude/rules/settings-and-seed.md`); it is a small settings object, not a cache.
 - Shape: `{ "concept_types": [...], "domain_types": [...], "context_types": [...], "eligible_relation_types": [...] }` — card-type keys and relation-type keys only.
-- Defaults when unset: concept `["DataObject"]`; domain `["DataDomain"]`; context `["BusinessCapability","BusinessProcess","BusinessContext","GovService","Organization","OrganizationalUnit","Application"]`; eligible relations = the "Use in L1" rows of §3.2 plus the context-to-context list under it. Defaults are filtered at read time against the live metamodel (missing/hidden types dropped).
+- Defaults when unset: concept `["DataObject"]`; domain `["DataDomain"]`; context `["BusinessCapability","BusinessProcess","BusinessContext","GovService","Organization","OrganizationalUnit","Application"]`; eligible relations = the "Use in L1" rows of §3.2 plus the context-to-context list under it, **plus `relGovServiceToDO` (amendment GA-2, 2026-12-16)**; the nine further types in §11.6 are not in the default until approved. Defaults are filtered at read time against the live metamodel (missing/hidden types dropped).
 - Validation: every key must exist in the metamodel; a type may hold one role only; relation types must connect two role-bearing types.
 - Read: included in `/settings/bootstrap` (small, public to authenticated users) or a dedicated `GET /data-models/roles` — decide in B2 by size; write: admin endpoint gated by `admin.metamodel` (or the existing metamodel-admin permission — verify key in `core/permissions.py`), audit-logged via `audit_log.record`.
 - UI: a "Conceptual modelling roles" panel in the data-model admin area (or metamodel admin) — WP-E. Until then, defaults apply.
@@ -458,6 +468,40 @@ Order: A → B1 ∥ B2 → C → B3 → D → E → F. B1 and B2 touch disjoint 
 - Writes go through the from-model's command batch (`link.create`/`link.delete`) for revision, undo and audit; a write that replaces links keeps the ones the caller cannot see.
 - Workspace transfer: both model ids remapped; links whose target model is outside the bundle are dropped with a report line.
 - L1 package delivers table, ops, API read (`GET /data-models/{id}/entities/{eid}/links` both directions) and the concept inspector's read-only "Represented in logical models" list; the logical-side picker belongs to the L2 package.
+
+### 11.5 Gate A amendments (approved by the user 2026-12-16)
+
+Recorded after the Gate A review of `dev/conceptual-data-model/WP-A-findings.md`. They amend §5, §7.3, §11.1 and §11.2; nothing else in §11 changes.
+
+| ID | Amendment | Changes | Status |
+|---|---|---|---|
+| GA-1 | **F-1 → modified Option A ("A+"): persistent model-local conceptual groups.** D-1 and the NORA profile stay unchanged. When no visible domain type is available, Level 1 organises concepts into **groups that belong to the model**: not inventory cards, not governed enterprise data domains. | §5.8 replaced by GA-1 requirements below; §7.3 schema — see GA-1b. | Approved |
+| GA-1a | Group requirements: create, rename, move and delete groups; assign and remove existing entities (inventory-backed or draft); ungrouped entities and cross-group relationships allowed; group identity, membership and layout persisted; groups in exports and reports; deleting a group never deletes an inventory card (members become ungrouped); groups kept across saves and in revisions; when a `DataDomain` (any registered, visible domain type) is available, a group may be **explicitly** associated with one existing domain card; **never** convert or match groups by name; one-role-per-type rule kept; NORA metamodel not modified; hidden-type filtering never bypassed. | Binding for WP-B2, WP-B3, WP-D, WP-E. | Approved |
+| GA-1b | **Schema for groups.** The Gate A proposal (one nullable column on `data_model_context_refs`) was evaluated against GA-1a and found inadequate (see WP-B2 evaluation in §7.3a). A dedicated `data_model_groups` table + `data_model_entities.group_id` is proposed instead. Per the user's instruction this is a material change to the approved database design, so it is **presented for approval before implementation**. | §7.3a. | **Proposed — awaiting approval** |
+| GA-2 | **F-2:** add `relGovServiceToDO` (GovService → DataObject, "uses") to the default eligible relation list. The other nine proposed types are **not** enabled until the user approves them from the analysis table in §11.6. | §11.2 default list. | Approved (1 of 10) |
+| GA-3 | **F-3:** terminology correction ("not eligible by default", never "hidden by default", for relation types that are not hidden). | §3.2. | Approved |
+| GA-4 | **F-4:** the concept inspector shows the NDMO attributes of the linked `DataObject` — classification (`dataClassification`), PII (`piiFlag`, beside `isPersonalData`), authoritative source (`authoritativeSource`) and the other §WP-A F-4 fields — **read-only**, labelled "From inventory". Inventory-backed values are never edited from the conceptual designer unless inventory editing is separately approved. | §5.9. | Approved |
+| GA-5 | **F-5:** keep the metamodel validation and regression tests (`backend/tests/services/test_conceptual_examples.py`). | §10. | Approved |
+| GA-6 | **Environment:** never start the backend against the existing local `turboea` database without authorisation. Use an isolated database built with the product's own migrations and seed configuration to validate the fixtures, capture baseline screenshots and run regression tests; report a blocker if that is impossible. | §10, §12. | Approved |
+| GA-7 | **Authorisation:** WP-B1 approved to start. WP-B2 approved subject to GA-1a; if groups need a material change to the approved database design, stop and present the schema first (→ GA-1b). Gate sequence unchanged; stop at Gate 1. No merge, release, PR or newer `main` without approval. Target version stays 2.74.0. | §9, §12. | Approved |
+
+### 11.6 F-2 — the nine further relation types (analysis for approval; **not enabled**)
+
+Counts: "NexaTech" = rows in the local NexaTech demo database (WP-A dump); "NORA demo" = rows in `seed_demo_nora.DEMO_RELATIONS`. Profile: "NORA" = both endpoint types visible under the NORA profile; "TOGAF" = an endpoint type is hidden under NORA (`Organization`, `BusinessContext`), so the type only matters on a TOGAF install.
+
+| Relation key | Source → target | Direction (label / reverse) | Business meaning | Profile | Example usage | Reason for default inclusion | Diagram clutter |
+|---|---|---|---|---|---|---|---|
+| `relGovServiceToApp` | GovService → Application | supported by / supports; n:m | The application that delivers a government service | NORA | *Issue Commercial Registration* supported by *CR Core System* (NORA demo, 4 rows); NexaTech 0 | Links two context cards a conceptual model commonly shows (service and source application) | Medium: one edge per service–app pair; services often use several apps |
+| `relGovServiceToBC` | GovService → BusinessCapability | supports / is supported by; n:m | The capability a service realises | NORA | *Issue Commercial Registration* supports *Licensing & Permits* (NORA demo, 3 rows); NexaTech 0 | Places services under the capability context the model already shows | Low–medium |
+| `relOrgToGovService` | Organization → GovService | provides / is provided by; n:m | Which organisation provides a service | TOGAF only (`Organization` hidden under NORA) | No demo rows (NORA demo 0, NexaTech 0); illustrative: an organisation provides a service | Ownership context on TOGAF installs; NORA uses `relNora2GovServiceOrganizationalUnit` | Low |
+| `relNora2GovServiceOrganizationalUnit` | GovService → OrganizationalUnit | is owned by / owns; n:1 | The unit that owns a service | NORA | *Issue Commercial Registration* is owned by *Business Services Sector* (NORA demo, 2 rows) | NORA ownership of a context service; at most one per service | Low (n:1) |
+| `relNora2ApplicationBusinessProcess` | Application → BusinessProcess | automates / is automated by; n:m | The application that automates a process | NORA | No demo rows; illustrative (HR fixture): *Workforce Records System* automates *Employee Onboarding* | Joins the source application and the process that uses the data | Medium; overlaps `relProcessToApp` (same pair, opposite direction) — both would be shown as separate edges by the one-row-per-type rule |
+| `relNora2ApplicationOrganizationalUnit` | Application → OrganizationalUnit | is owned by / owns; n:1 | The unit that owns an application | NORA | No demo rows; illustrative (HR fixture): *Workforce Records System* is owned by *Human Resources Department* | Ownership of a source application | Low (n:1) |
+| `relNora2BusinessCapabilityOrganizationalUnit` | BusinessCapability → OrganizationalUnit | is achieved through / achieves; n:m | The unit that delivers a capability | NORA | No demo rows; illustrative (HR fixture): *Human Resources Management* is achieved through *Human Resources Department* | Capability ownership context | Medium on large capability maps |
+| `relAppToBizCtx` | Application → BusinessContext | supports / is supported by; n:m | The application that supports a value stream, journey or product | TOGAF only (`BusinessContext` hidden under NORA) | *Siemens Teamcenter* supports *New Product Introduction* (NexaTech, 9 rows) | Context for TOGAF installs that model value streams | Medium |
+| `relOrgToBizCtx` | Organization → BusinessContext | owns / is owned by; n:m | The organisation that owns a value stream, journey or product | TOGAF only | *Engineering Division* owns *New Product Introduction* (NexaTech, 8 rows) | Ownership context on TOGAF installs | Low–medium |
+
+All nine are context↔context: none touches a concept, so they only ever add edges inside the optional context overlay, which the person can switch off (§5.7). Recommendation, for the user's decision: enable the four NORA ownership/delivery types (`relGovServiceToApp`, `relGovServiceToBC`, `relNora2GovServiceOrganizationalUnit`, `relNora2ApplicationOrganizationalUnit`); leave `relNora2ApplicationBusinessProcess` (duplicates `relProcessToApp` in the opposite direction) and `relNora2BusinessCapabilityOrganizationalUnit` (clutter) for an admin to add; the three TOGAF-only types are harmless on NORA (filtered out) and useful on TOGAF.
 
 ### 11.4 Original options (kept for the record)
 
@@ -487,9 +531,15 @@ Order: A → B1 ∥ B2 → C → B3 → D → E → F. B1 and B2 touch disjoint 
 **Gate 3** after E+F: full acceptance list (prompt §8) evidenced; Explore Catalog, Logical and Physical regression green; report to the user — merge/release only on their approval.
 
 Checklist:
-- [ ] WP-A screenshots (current state, before): models list, create dialog, conceptual model open (ERD tools visible), import dialog with "Add key" checked, relationship dialog key section → `dev/conceptual-data-model/before-*.png`
+- [x] WP-A screenshots (current state, before): models list, create dialog, conceptual model open (ERD tools visible), import dialog with "Add key" checked, relationship dialog key section → `dev/conceptual-data-model/before-*.png` (2026-12-16, isolated environment, from `a938e346b`)
 - [x] Runtime metamodel confirmed (A-1) and §3 tables corrected if different (WP-A, 2026-12-16)
 - [x] Food & HR fixture helper (`backend/tests/conceptual_examples.py`, D-7) — pure plan tested; DB builder not yet run
+- [x] Gate A amendments GA-1…GA-7 recorded (§11.5) and F-2 analysis table (§11.6)
+- [x] Isolated database (own PostgreSQL instance, product migrations + seed) for fixtures, screenshots and regression (GA-6) — `localhost:5433`, `turboea_cdm` / `turboea_test`
+- [x] Food & HR fixtures validated in the isolated NORA database (3/3 and 7/7 relations)
+- [x] WP-B1: ERD body extracted (`erd/ErdWorkspaceBody.tsx`, `workspace/useModelSession.ts`, `workspace/WorkspaceFrame.tsx`); `DataModelWorkspace.test.tsx` unchanged 73/73; screenshot parity with baseline
+- [ ] GA-1b group schema approved by the user before WP-B2 schema work
+- [ ] Nine further relation types (§11.6): user decision
 - [ ] Read `.claude/rules/workspace-transfer.md`, `relations.md`, `card-read-scope.md`, `db-sessions-events-audit.md`, `frontend-patterns.md`, `diagrams.md`, `testing-ci.md`, `docs.md` before the matching WP
 - [ ] Migration `1194_*` with server defaults; models import in `models/__init__.py`
 - [ ] Workspace-transfer checklist done
