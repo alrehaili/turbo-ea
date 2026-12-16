@@ -4,15 +4,16 @@
  * Pure: the preview dialog owns the choices, this owns the ops. Each kept
  * concept card becomes an entity (its description as the definition) traced
  * back to the card; each kept context card becomes a context reference; each
- * kept inventory relation between two concepts becomes a relationship that
- * remembers the relation it was taken from. Nothing is invented: a pair with
- * no inventory relation gets no relationship, and nothing is matched by name.
+ * kept inventory relation becomes a persisted concept relationship (G1-1,
+ * plan §11.8 Q1). Nothing is invented: a pair with no inventory relation gets
+ * no relationship, and nothing is matched by name.
  *
- * What a relationship can hold: a relationship joins two entities, so only a
- * relation between two concepts (picked now or already in the model) is
- * stored. Relations that reach a context or domain card are listed by the
- * preview but not stored — how they are drawn is decided with the conceptual
- * canvas (WP-B3), see the Gate 1 report.
+ * Each end is the concept entity traced to the card, else its context
+ * reference. The op names only the ends and the relation (`inventory`); the
+ * server resolves the relation, checks it is eligible and in effect, and
+ * stamps the type, names and provenance — a client never sends provenance.
+ * A relation reaching a domain card is listed but not stored: a domain is
+ * associated with a group instead (GA-1a).
  */
 import type { DmContent, DmDiscovery, DmDiscoveryCard, DmDiscoveryRelation, DmOp } from "@/types";
 
@@ -34,7 +35,7 @@ export interface DiscoveryChoices {
 }
 
 /** Why a found relation cannot be added; null when it can. */
-export type RelationBlock = "already" | "not_concepts" | "end_excluded" | null;
+export type RelationBlock = "already" | "domain_end" | "end_excluded" | null;
 
 /** The card each relation end resolves to in the model: the first concept entity traced to it. */
 export function entityByCard(content: DmContent): Map<string, string> {
@@ -44,6 +45,20 @@ export function entityByCard(content: DmContent): Map<string, string> {
   }
   return out;
 }
+
+/** The context reference each context card already has in the model. */
+export function contextByCard(content: DmContent): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const c of content.context_refs ?? []) if (!out.has(c.card_id)) out.set(c.card_id, c.id);
+  return out;
+}
+
+/** Every card the model already holds (a traced concept or a context card), to its record id. */
+export function cardsInModel(content: DmContent): Map<string, string> {
+  return new Map([...contextByCard(content), ...entityByCard(content)]);
+}
+
+const reachesDomain = (rel: DmDiscoveryRelation) => rel.kind.includes("domain");
 
 /** The starting point: everything that can be added is included (relations are facts). */
 export function initialChoices(discovery: DmDiscovery): DiscoveryChoices {
@@ -55,7 +70,7 @@ export function initialChoices(discovery: DmDiscovery): DiscoveryChoices {
     })),
     relations: discovery.relations.map((relation) => ({
       relation,
-      include: !relation.already_in_model && relation.kind === "concept-concept",
+      include: !relation.already_in_model && !reachesDomain(relation),
     })),
   };
 }
@@ -71,7 +86,7 @@ export function relationBlock(
   existing: Map<string, string>,
 ): RelationBlock {
   if (rel.already_in_model) return "already";
-  if (rel.kind !== "concept-concept") return "not_concepts";
+  if (reachesDomain(rel)) return "domain_end";
   const picked = new Map(choices.cards.map((c) => [c.card.id, c]));
   const present = (cardId: string) => existing.has(cardId) || picked.get(cardId)?.include === true;
   return present(rel.source_id) && present(rel.target_id) ? null : "end_excluded";
@@ -107,6 +122,7 @@ export function buildDiscoveryOps(
 ): DiscoveryPlan {
   const existing = entityByCard(content);
   const entityOf = new Map(existing);
+  const contextOf = contextByCard(content);
   const ops: DmOp[] = [];
   const entityIds: string[] = [];
   const contextIds: string[] = [];
@@ -125,25 +141,33 @@ export function buildDiscoveryOps(
     } else {
       const id = newId();
       contextIds.push(id);
+      contextOf.set(c.card.id, id);
       ops.push({ op: "context.create", id, card_id: c.card.id, role: "context", ordinal: ordinal++ });
     }
   }
 
+  // A concept card's end is its entity; a context card's, its reference.
+  const end = (cardId: string, side: "source" | "target"): Record<string, string> | null => {
+    const entity = entityOf.get(cardId);
+    if (entity) return { [`${side}_entity_id`]: entity };
+    const context = contextOf.get(cardId);
+    return context ? { [`${side}_context_id`]: context } : null;
+  };
+  const inModel = cardsInModel(content);
   for (const r of choices.relations) {
-    if (!r.include || relationBlock(r.relation, choices, existing) !== null) continue;
+    if (!r.include || relationBlock(r.relation, choices, inModel) !== null) continue;
     const rel = r.relation;
+    const source = end(rel.source_id, "source");
+    const target = end(rel.target_id, "target");
+    if (!source || !target) continue;
+    // Stored in the type's direction; the inventory never says how many of
+    // each relate, so no cardinality is sent (it stays "not stated").
     ops.push({
-      op: "relationship.create",
+      op: "concept_relationship.create",
       id: newId(),
-      name: rel.label,
-      reverse_name: rel.reverse_label || null,
-      // The relation is stored in its type's direction: its source is the parent end.
-      parent_entity_id: entityOf.get(rel.source_id),
-      child_entity_id: entityOf.get(rel.target_id),
-      directed: true,
-      // The inventory says that two cards relate, never how many of each.
-      cardinality_known: false,
-      source_relation: { type: rel.type, source_id: rel.source_id, target_id: rel.target_id },
+      ...source,
+      ...target,
+      inventory: { type: rel.type, source_id: rel.source_id, target_id: rel.target_id },
     });
   }
   return { ops, entityIds, contextIds };

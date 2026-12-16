@@ -1880,6 +1880,55 @@
         "title": "ArchiveImpactChild",
         "type": "object"
       },
+      "ArchiveImpactDataModel": {
+        "description": "A data model whose draft a permanent deletion of the card (and its\ndescendants) would change. Only models the caller may view are listed.",
+        "properties": {
+          "context_cards": {
+            "default": 0,
+            "title": "Context Cards",
+            "type": "integer"
+          },
+          "group_domains": {
+            "default": 0,
+            "title": "Group Domains",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provenance_cleared": {
+            "default": 0,
+            "title": "Provenance Cleared",
+            "type": "integer"
+          },
+          "relationships": {
+            "default": 0,
+            "title": "Relationships",
+            "type": "integer"
+          },
+          "traces": {
+            "default": 0,
+            "title": "Traces",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "ArchiveImpactDataModel",
+        "type": "object"
+      },
       "ArchiveImpactRelatedCard": {
         "properties": {
           "direction": {
@@ -1953,6 +2002,14 @@
               "$ref": "#/components/schemas/ArchiveImpactChild"
             },
             "title": "Children",
+            "type": "array"
+          },
+          "data_model_references": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArchiveImpactDataModel"
+            },
+            "title": "Data Model References",
             "type": "array"
           },
           "descendant_count": {
@@ -43972,6 +44029,65 @@
           }
         },
         "summary": "Export Model",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/inventory-comparison": {
+      "get": {
+        "description": "Compare the persisted relationships of the draft (or of published\n``revision``) with the live inventory: matched, changed, missing, manual\nand new. Reads only; it never changes the model or a revision (Q8).",
+        "operationId": "inventory_comparison_api_v1_data_models__data_model_id__inventory_comparison_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inventory Comparison",
         "tags": [
           "data-models"
         ]

@@ -32,7 +32,14 @@ from app.services.catalog import errors as catalog_errors
 from app.services.catalog import service as catalog
 from app.services.catalog.errors import CatalogError
 from app.services.data_model import access as dm_access
-from app.services.data_model import conceptual, discovery, inventory, semantic, service
+from app.services.data_model import (
+    comparison,
+    conceptual,
+    discovery,
+    inventory,
+    semantic,
+    service,
+)
 from app.services.data_model import reverse_engineering as reverse
 from app.services.data_model import roles as dm_roles
 from app.services.data_model.service import ServiceError
@@ -482,6 +489,36 @@ async def inventory_discovery(
         raise _raise(exc) from None
 
 
+@router.get("/{data_model_id}/inventory-comparison")
+async def inventory_comparison(
+    data_model_id: uuid.UUID,
+    revision: int | None = Query(default=None, ge=1),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """Compare the persisted relationships of the draft (or of published
+    ``revision``) with the live inventory: matched, changed, missing, manual
+    and new. Reads only; it never changes the model or a revision (Q8)."""
+    model, _level = await _model(db, data_model_id, user, "view")
+    rev = None
+    if revision is not None:
+        rev = (
+            await db.execute(
+                select(DataModelRevision).where(
+                    DataModelRevision.model_id == data_model_id,
+                    DataModelRevision.number == revision,
+                )
+            )
+        ).scalar_one_or_none()
+        if rev is None:
+            raise HTTPException(404, {"code": "DM_REVISION_NOT_FOUND", "message": "Not found"})
+    try:
+        return await comparison.compare(db, scope, model, rev)
+    except ServiceError as exc:
+        raise _raise(exc) from None
+
+
 @router.get("/{data_model_id}/entities/{entity_id}/links")
 async def entity_links(
     data_model_id: uuid.UUID,
@@ -531,9 +568,13 @@ async def validate_model(
     data_model_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("data_models.view")),
+    scope: CardReadScope = Depends(get_card_read_scope),
 ):
     model, _level = await _model(db, data_model_id, user, "view")
-    return {"revision": model.revision, "findings": await service.full_validation(db, model)}
+    return {
+        "revision": model.revision,
+        "findings": await service.full_validation(db, model, scope),
+    }
 
 
 @router.post("/{data_model_id}/publish", status_code=201)

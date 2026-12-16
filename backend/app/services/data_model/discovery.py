@@ -4,9 +4,11 @@ A person picks inventory cards; this answers what adding them would bring —
 each card with its role, and the inventory relations that already connect
 them to each other and to the cards already in the model — so the preview can
 offer them. It reads only: adding is an ordinary command (``entity.create`` +
-``trace.create``, ``context.create``, ``relationship.create`` with
-``source_relation``), and the designer never writes a relation back to the
-inventory.
+``trace.create``, ``context.create``, ``concept_relationship.create`` with
+``inventory``, which the server resolves and stamps), and the designer never
+writes a relation back to the inventory. A relation the architect accepts is
+persisted in the model; the live inventory is never the drawn structure of a
+saved model (G1-1).
 
 Rules:
 - A picked card the caller may not read, archived or missing is 404 for the
@@ -170,10 +172,12 @@ async def discover(
 
 
 def relations_in_model(state: ModelState) -> set[tuple[str, str, str]]:
-    """``(type, source card, target card)`` of every relationship taken from the inventory."""
-    out: set[tuple[str, str, str]] = set()
-    for r in state.relationships.values():
-        src = r.source_relation
-        if src:
-            out.add((src["type"], src["source_id"], src["target_id"]))
-    return out
+    """``(type, source card, target card)`` of every relationship accepted from the inventory."""
+    return {
+        (r.relation_type, r.inventory_source_card_id, r.inventory_target_card_id)
+        for r in state.concept_relationships.values()
+        if r.origin == "inventory"
+        and r.relation_type
+        and r.inventory_source_card_id
+        and r.inventory_target_card_id
+    }

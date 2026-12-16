@@ -1,12 +1,15 @@
 """Card and model references held by a data model, shaped per reader.
 
 A conceptual model names inventory cards in four places — trace mappings,
-context cards, a group's associated domain card and a relationship's source
-relation — and other models in its cross-model links. The rules for them are
+context cards, a group's associated domain card and a concept relationship
+(its context-card ends and its inventory provenance) — and other models in
+its cross-model links. The rules for them are
 the ones every card reference in the product follows:
 
 * **Read**: a card the caller may not read does not exist for them (no row, no
-  id, no name); a link to a model they cannot view is omitted the same way.
+  id, no name); a link to a model they cannot view is omitted the same way. A
+  concept relationship that names such a card — at a context end or in its
+  provenance — is omitted whole (plan §11.8 Q5), never shown without it.
 * **Write**: a command may add only a card the caller can read (else 404, the
   same as a missing card) and may not change or remove one they cannot see;
   a field a command does not name keeps its stored value, so a hidden domain
@@ -28,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
 from app.models.data_model import DataModel, DataModelEntity, DataModelRevision
+from app.models.relation_type import RelationType
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope
 from app.services.data_model import access as dm_access
@@ -40,28 +44,36 @@ from app.services.data_model.semantic import ModelState
 # ---------------------------------------------------------------------------
 
 
-def _record_cards(collection: str, rec: Any) -> dict[str, str]:
-    """``{field: card_id}`` for one record's card references."""
+def _record_cards(collection: str, rec: Any, state: ModelState) -> dict[str, str]:
+    """``{field: card_id}`` for one record's card references (``state`` resolves
+    a concept relationship's context-card ends)."""
     if collection == "traces":
         return {"card_id": rec.card_id}
     if collection == "context_refs":
         return {"card_id": rec.card_id}
     if collection == "groups":
         return {"domain_card_id": rec.domain_card_id} if rec.domain_card_id else {}
-    if collection == "relationships" and rec.source_relation:
-        src = rec.source_relation
-        return {"source": src.get("source_id"), "target": src.get("target_id")}
+    if collection == "concept_relationships":
+        out = {
+            "inventory_source": rec.inventory_source_card_id,
+            "inventory_target": rec.inventory_target_card_id,
+        }
+        for side in ("source", "target"):
+            ref = state.context_refs.get(getattr(rec, f"{side}_context_id") or "")
+            if ref is not None:
+                out[f"{side}_context"] = ref.card_id
+        return {k: v for k, v in out.items() if v}
     return {}
 
 
-_CARD_COLLECTIONS = ("traces", "context_refs", "groups", "relationships")
+_CARD_COLLECTIONS = ("traces", "context_refs", "groups", "concept_relationships")
 
 
 def card_ids(state: ModelState) -> set[str]:
     out: set[str] = set()
     for name in _CARD_COLLECTIONS:
         for rec in getattr(state, name).values():
-            out.update(v for v in _record_cards(name, rec).values() if v)
+            out.update(v for v in _record_cards(name, rec, state).values() if v)
     return out
 
 
@@ -120,15 +132,13 @@ async def shape_semantic(
     """
     out = dict(sem)
     named: set[str] = set()
-    for c in sem.get("context_refs", []):
-        named.add(c["card_id"])
+    ref_card = {c["id"]: c["card_id"] for c in sem.get("context_refs", [])}
+    named.update(ref_card.values())
     for g in sem.get("groups", []):
         if g.get("domain_card_id"):
             named.add(g["domain_card_id"])
-    for r in sem.get("relationships", []):
-        src = r.get("source_relation")
-        if isinstance(src, dict):
-            named.update(v for v in (src.get("source_id"), src.get("target_id")) if v)
+    for r in sem.get("concept_relationships", []):
+        named.update(v for v in (r.get(f) for f in _CREL_CARD_FIELDS) if v)
     labels = sem.get("card_labels")
     if isinstance(labels, dict):
         named.update(labels)
@@ -158,21 +168,50 @@ async def shape_semantic(
                 g["domain_card_id"] = None  # hidden: no id, no name
             groups.append(g)
         out["groups"] = groups
-    rels = []
-    for r in sem.get("relationships", []):
-        src = r.get("source_relation")
-        if isinstance(src, dict):
-            ends = (src.get("source_id"), src.get("target_id"))
-            if not all(shown(e) for e in ends):
-                r = {k: v for k, v in r.items() if k != "source_relation"}
-        rels.append(r)
-    out["relationships"] = rels
+    if "concept_relationships" in sem:
+        out["concept_relationships"] = [
+            r for r in sem["concept_relationships"] if _crel_shown(r, ref_card, hidden)
+        ]
     if isinstance(labels, dict):
         out["card_labels"] = {k: v for k, v in labels.items() if shown(k)}
     if "links" in sem:
         out["links"] = await _shape_links(db, user, sem["links"], sem.get("link_labels"))
         out.pop("link_labels", None)
     return out
+
+
+_CREL_CARD_FIELDS = ("inventory_source_card_id", "inventory_target_card_id")
+
+
+def _crel_shown(r: dict, ref_card: dict[str, str], hidden: set[str]) -> bool:
+    """A concept relationship is shown whole or not at all (Q5): every card it
+    names — a context end's card, both provenance cards — must be readable."""
+    for side in ("source", "target"):
+        ctx = r.get(f"{side}_context_id")
+        if ctx and ref_card.get(ctx) in hidden:
+            return False
+    return not any(r.get(f) in hidden for f in _CREL_CARD_FIELDS if r.get(f))
+
+
+def hidden_concept_relationships(state: ModelState, readable_ids: set[str]) -> set[str]:
+    """Ids of the concept relationships one reader may not see (for findings)."""
+    names = card_ids(state)
+    hidden = names - readable_ids
+    ref_card = {c.id: c.card_id for c in state.context_refs.values()}
+    return {
+        r.id
+        for r in state.concept_relationships.values()
+        if not _crel_shown(
+            {
+                "source_context_id": r.source_context_id,
+                "target_context_id": r.target_context_id,
+                "inventory_source_card_id": r.inventory_source_card_id,
+                "inventory_target_card_id": r.inventory_target_card_id,
+            },
+            ref_card,
+            hidden,
+        )
+    }
 
 
 async def _shape_links(
@@ -233,15 +272,19 @@ def changed_cards(before: ModelState, after: ModelState) -> tuple[set[str], set[
     added: set[str] = set()
     removed: set[str] = set()
     # Traces keep their own, stricter check (``service._check_trace_writes``).
-    for name in ("context_refs", "groups", "relationships"):
+    for name in ("context_refs", "groups", "concept_relationships"):
         old_map, new_map = getattr(before, name), getattr(after, name)
         for oid in d.created.get(name, []):
-            added.update(v for v in _record_cards(name, new_map[oid]).values() if v)
+            added.update(v for v in _record_cards(name, new_map[oid], after).values() if v)
         for oid in d.deleted.get(name, []):
-            removed.update(v for v in _record_cards(name, old_map[oid]).values() if v)
+            removed.update(v for v in _record_cards(name, old_map[oid], before).values() if v)
         for oid in d.updated.get(name, []):
-            was = _record_cards(name, old_map[oid])
-            now = _record_cards(name, new_map[oid])
+            was = _record_cards(name, old_map[oid], before)
+            now = _record_cards(name, new_map[oid], after)
+            if name == "concept_relationships":
+                # Any change to a relationship touches every card it reaches, so
+                # one the caller cannot see cannot be renamed or re-accepted.
+                removed.update(v for v in was.values() if v)
             for key in set(was) | set(now):
                 if was.get(key) != now.get(key):
                     if now.get(key):
@@ -360,6 +403,17 @@ async def capture_labels(db: AsyncSession, state: ModelState) -> dict[str, Any]:
     if rows:
         out["card_labels"] = {
             cid: {"name": r["name"], "type": r["type"]} for cid, r in sorted(rows.items())
+        }
+    types = {r.relation_type for r in state.concept_relationships.values() if r.relation_type}
+    if types:
+        found = await db.execute(
+            select(RelationType.key, RelationType.label, RelationType.reverse_label).where(
+                RelationType.key.in_(types)
+            )
+        )
+        out["relation_type_labels"] = {
+            k: {"label": label, "reverse_label": reverse}
+            for k, label, reverse in sorted(found, key=lambda x: x[0])
         }
     if state.links:
         names = await entity_names(

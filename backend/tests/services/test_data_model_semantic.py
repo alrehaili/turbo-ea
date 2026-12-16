@@ -298,7 +298,7 @@ def test_many_to_many_must_be_resolved_in_a_logical_model():
 
 
 def test_conceptual_model_needs_no_keys():
-    state = _build(fx.conceptual_ops(), kind="conceptual")
+    state = fx.legacy_conceptual_state()
     assert sm.blocking(sm.validate(state, for_publish=True)) == []
 
 

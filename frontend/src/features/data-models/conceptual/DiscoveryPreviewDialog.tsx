@@ -22,7 +22,7 @@ import type { DmContent, DmDiscovery, DmDiscoveryRelation } from "@/types";
 import {
   buildDiscoveryOps,
   cardAddable,
-  entityByCard,
+  cardsInModel,
   initialChoices,
   nameProblems,
   relationBlock,
@@ -84,7 +84,7 @@ export default function DiscoveryPreviewDialog({ open, modelId, cardIds, content
     [open, modelId, key, includeContext],
   );
 
-  const existing = useMemo(() => entityByCard(content), [content]);
+  const existing = useMemo(() => cardsInModel(content), [content]);
   const problems = useMemo(
     () => (choices ? nameProblems(choices, content.entities.map((e) => e.name)) : new Set<string>()),
     [choices, content.entities],

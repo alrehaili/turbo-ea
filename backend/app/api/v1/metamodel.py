@@ -48,6 +48,7 @@ from app.services import (
     principle_service,
 )
 from app.services.card_read_scope import CardReadScope
+from app.services.data_model import card_dependents as dm_card_dependents
 from app.services.extensions import contribution_guard, field_gate
 from app.services.extensions.registry import extension_registry
 from app.services.hierarchy import (
@@ -1750,6 +1751,12 @@ async def delete_type(
         # permission on top of the metamodel one (every default admin holds both).
         await PermissionService.require_permission(db, user, "inventory.delete")
 
+    # Before the cards go: what their deletion takes out of data-model drafts.
+    await dm_card_dependents.record_deletion_impact(
+        db,
+        user,
+        (await db.execute(select(Card.id).where(Card.type == t.key))).scalars().all(),
+    )
     await card_type_delete.delete_type_dependents(db, t, actor_id=user.id)
 
     await audit_log.record(

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.data_model import (
     DataModelAttribute,
+    DataModelConceptRelationship,
     DataModelContextRef,
     DataModelEntity,
     DataModelEntityLink,
@@ -27,6 +28,7 @@ from app.models.data_model import (
 )
 from app.services.data_model.semantic import (
     Attribute,
+    ConceptRelationship,
     ContextRef,
     Diff,
     Entity,
@@ -86,12 +88,6 @@ async def load_state(
         r_.fk_name,
         r_.parent_min_known,
         r_.source_ref,
-        r_.directed,
-        r_.reverse_name,
-        r_.cardinality_known,
-        r_.source_relation_type,
-        r_.source_card_id,
-        r_.target_card_id,
     )
     rel_q = select(*rel_cols).where(r_.model_id == mid)
     if scope is not None:
@@ -201,10 +197,6 @@ async def load_state(
             tuple(fks.get(rid, [])),
             r.parent_min_known,
             r.source_ref,
-            r.directed,
-            r.reverse_name,
-            r.cardinality_known,
-            _source_relation(r),
         )
 
     for trow in await db.execute(
@@ -246,19 +238,44 @@ async def load_state(
             lrow.kind,
             lrow.to_revision_number,
         )
+    # Concept relationships: few per model, loaded whole like context cards.
+    cr = DataModelConceptRelationship
+    for row in await db.execute(select(*_CREL_COLUMNS).where(cr.model_id == mid)):
+        rec = {name: getattr(row, name) for name in _CREL_NAMES}
+        for name in _CREL_ID_NAMES:
+            rec[name] = _s(rec[name])
+        s.concept_relationships[rec["id"]] = ConceptRelationship(**rec)
     return s
 
 
-def _source_relation(row) -> dict | None:
-    # A deleted (or untransferred) end card clears the provenance: a relation
-    # that no longer has both ends is not one the model was taken from.
-    if not (row.source_relation_type and row.source_card_id and row.target_card_id):
-        return None
-    return {
-        "type": row.source_relation_type,
-        "source_id": _s(row.source_card_id),
-        "target_id": _s(row.target_card_id),
-    }
+_CREL_ID_NAMES = (
+    "id",
+    "source_entity_id",
+    "source_context_id",
+    "target_entity_id",
+    "target_context_id",
+    "inventory_source_card_id",
+    "inventory_target_card_id",
+)
+_CREL_NAMES = (
+    "id",
+    "name",
+    "source_entity_id",
+    "source_context_id",
+    "target_entity_id",
+    "target_context_id",
+    "reverse_name",
+    "definition",
+    "directed",
+    "source_cardinality",
+    "target_cardinality",
+    "relation_type",
+    "origin",
+    "inventory_source_card_id",
+    "inventory_target_card_id",
+    "inventory_fingerprint",
+)
+_CREL_COLUMNS = tuple(getattr(DataModelConceptRelationship, n) for n in _CREL_NAMES)
 
 
 # --- row builders ------------------------------------------------------------
@@ -305,7 +322,6 @@ def _key_row(mid, k: Key) -> dict:
 
 
 def _rel_row(mid, r: Relationship) -> dict:
-    src = r.source_relation or {}
     return {
         "model_id": mid,
         "id": _u(r.id),
@@ -321,13 +337,15 @@ def _rel_row(mid, r: Relationship) -> dict:
         "fk_name": r.fk_name,
         "parent_min_known": r.parent_min_known,
         "source_ref": r.source_ref,
-        "directed": r.directed,
-        "reverse_name": r.reverse_name,
-        "cardinality_known": r.cardinality_known,
-        "source_relation_type": src.get("type"),
-        "source_card_id": _u(src.get("source_id")),
-        "target_card_id": _u(src.get("target_id")),
     }
+
+
+def _crel_row(mid, r: ConceptRelationship) -> dict:
+    row = {name: getattr(r, name) for name in _CREL_NAMES}
+    for name in _CREL_ID_NAMES:
+        row[name] = _u(row[name])
+    row["model_id"] = mid
+    return row
 
 
 def _trace_row(mid, t: Trace) -> dict:
@@ -421,6 +439,15 @@ async def persist(
     await _delete_ids(db, DataModelFkMember, mid, rel_touched, DataModelFkMember.relationship_id)
     await _delete_ids(db, DataModelKeyMember, mid, key_touched, DataModelKeyMember.key_id)
     await _delete_ids(db, DataModelTrace, mid, x.get("traces", []))
+    # A concept relationship names entities and context cards: a changed one is
+    # rewritten (delete + insert below) so an end may move in the same batch
+    # that removes what it pointed at.
+    await _delete_ids(
+        db,
+        DataModelConceptRelationship,
+        mid,
+        x.get("concept_relationships", []) + u.get("concept_relationships", []),
+    )
     await _delete_ids(db, DataModelContextRef, mid, x.get("context_refs", []))
     await _delete_ids(db, DataModelEntityLink, mid, x.get("links", []))
 
@@ -507,6 +534,14 @@ async def persist(
     await _update(
         db, DataModelEntityLink, [_link_row(mid, after.links[i]) for i in u.get("links", [])]
     )
+    await _insert(
+        db,
+        DataModelConceptRelationship,
+        [
+            _crel_row(mid, after.concept_relationships[i])
+            for i in c.get("concept_relationships", []) + u.get("concept_relationships", [])
+        ],
+    )
 
     # 3. Dependants that went away, leaves first.
     await _delete_ids(db, DataModelRelationship, mid, x.get("relationships", []))
@@ -532,6 +567,7 @@ async def ids_in_use(db: AsyncSession, ids: Iterable[str]) -> set[str]:
         DataModelContextRef,
         DataModelGroup,
         DataModelEntityLink,
+        DataModelConceptRelationship,
     ):
         for (oid,) in await db.execute(select(model.id).where(model.id.in_(wanted))):
             found.add(str(oid))

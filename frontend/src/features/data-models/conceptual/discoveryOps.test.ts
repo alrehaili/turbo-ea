@@ -3,6 +3,7 @@ import type { DmContent, DmDiscovery, DmDiscoveryCard, DmDiscoveryRelation } fro
 import {
   buildDiscoveryOps,
   cardAddable,
+  cardsInModel,
   entityByCard,
   initialChoices,
   nameProblems,
@@ -70,20 +71,37 @@ describe("entityByCard", () => {
   });
 });
 
+describe("cardsInModel", () => {
+  it("maps concept cards to their entity and context cards to their reference, the concept first", () => {
+    const map = cardsInModel(
+      content({
+        context_refs: [
+          { id: "c1", card_id: "p", role: "context", ordinal: 0 },
+          { id: "c2", card_id: "old", role: "context", ordinal: 1 },
+        ],
+      }),
+    );
+    expect(map.get("p")).toBe("c1");
+    expect(map.get("old")).toBe("e-old");
+    expect(map.size).toBe(2);
+  });
+});
+
 describe("initialChoices", () => {
-  it("includes what can be added and every concept relation, nothing else", () => {
+  it("includes what can be added and every relation that does not reach a domain", () => {
     const choices = initialChoices({
       cards: [card("a", "concept"), card("old", "concept", { in_model: true }), card("d", "domain"), card("p", "context")],
       relations: [
         rel("r1", "a", "old"),
         rel("r2", "p", "a", { kind: "concept-context" }),
         rel("r3", "a", "old", { already_in_model: true }),
+        rel("r4", "a", "d", { kind: "concept-domain" }),
       ],
       truncated: false,
     });
     expect(choices.cards.map((c) => c.include)).toEqual([true, false, false, true]);
     expect(choices.cards[0].name).toBe("A");
-    expect(choices.relations.map((r) => r.include)).toEqual([true, false, false]);
+    expect(choices.relations.map((r) => r.include)).toEqual([true, true, false, false]);
   });
 });
 
@@ -113,7 +131,8 @@ describe("relationBlock", () => {
   it("names why a relation cannot be added", () => {
     const choices = initialChoices(discovery);
     expect(relationBlock(rel("r", "a", "b", { already_in_model: true }), choices, existing)).toBe("already");
-    expect(relationBlock(rel("r", "a", "p", { kind: "concept-context" }), choices, existing)).toBe("not_concepts");
+    expect(relationBlock(rel("r", "a", "d", { kind: "concept-domain" }), choices, existing)).toBe("domain_end");
+    expect(relationBlock(rel("r", "old", "a", { kind: "concept-context" }), choices, existing)).toBeNull();
     choices.cards[1].include = false;
     expect(relationBlock(rel("r", "a", "b"), choices, existing)).toBe("end_excluded");
     expect(relationBlock(rel("r", "a", "ghost"), choices, existing)).toBe("end_excluded");
@@ -141,7 +160,7 @@ describe("nameProblems", () => {
 });
 
 describe("buildDiscoveryOps", () => {
-  it("builds one command: concepts with traces, context cards, relations between concepts", () => {
+  it("builds one command: concepts with traces, context cards, their relations", () => {
     const choices = initialChoices({
       cards: [
         card("a", "concept", { description: "  A thing  " }),
@@ -167,16 +186,46 @@ describe("buildDiscoveryOps", () => {
       { op: "entity.create", id: "id1", name: "Customer", definition: "A thing" },
       { op: "trace.create", id: "id2", entity_id: "id1", card_id: "a", mapping_kind: "realizes_concept" },
       { op: "context.create", id: "id3", card_id: "p", role: "context", ordinal: 5 },
+      // Only the ends and the relation: the server stamps type, names and
+      // provenance, and no cardinality is sent (it stays "not stated").
       {
-        op: "relationship.create",
+        op: "concept_relationship.create",
         id: "id4",
-        name: "uses",
-        reverse_name: "is used by",
-        parent_entity_id: "e-old",
-        child_entity_id: "id1",
-        directed: true,
-        cardinality_known: false,
-        source_relation: { type: "relY", source_id: "old", target_id: "a" },
+        source_entity_id: "e-old",
+        target_entity_id: "id1",
+        inventory: { type: "relY", source_id: "old", target_id: "a" },
+      },
+      {
+        op: "concept_relationship.create",
+        id: "id5",
+        source_context_id: "id3",
+        target_entity_id: "id1",
+        inventory: { type: "relX", source_id: "p", target_id: "a" },
+      },
+    ]);
+  });
+
+  it("joins two context cards, one already in the model, and skips a domain relation", () => {
+    const choices = initialChoices({
+      cards: [card("p", "context"), card("d", "domain")],
+      relations: [
+        rel("r1", "z", "p", { kind: "context-context" }),
+        rel("r2", "p", "d", { kind: "domain-context" }),
+      ],
+      truncated: false,
+    });
+    const plan = buildDiscoveryOps(
+      choices,
+      content({ context_refs: [{ id: "c0", card_id: "z", role: "context", ordinal: 0 }] }),
+      ids(),
+    );
+    expect(plan.ops.filter((o) => o.op === "concept_relationship.create")).toEqual([
+      {
+        op: "concept_relationship.create",
+        id: "id2",
+        source_context_id: "c0",
+        target_context_id: "id1",
+        inventory: { type: "relX", source_id: "z", target_id: "p" },
       },
     ]);
   });
@@ -190,9 +239,9 @@ describe("buildDiscoveryOps", () => {
     choices.cards[1].include = false;
     choices.relations[2].include = true;
     const plan = buildDiscoveryOps(choices, content({ traces: [] }), ids());
-    const relOps = plan.ops.filter((o) => o.op === "relationship.create");
+    const relOps = plan.ops.filter((o) => o.op === "concept_relationship.create");
     expect(relOps).toHaveLength(1);
-    expect(relOps[0]).toMatchObject({ parent_entity_id: "id1", child_entity_id: "id3", reverse_name: null });
+    expect(relOps[0]).toMatchObject({ source_entity_id: "id1", target_entity_id: "id3" });
     choices.relations[2].include = false;
     expect(buildDiscoveryOps(choices, content({ traces: [] }), ids()).ops.map((o) => o.op)).toEqual([
       "entity.create",
@@ -209,8 +258,8 @@ describe("buildDiscoveryOps", () => {
       truncated: false,
     });
     const plan = buildDiscoveryOps(choices, content({ traces: [] }), ids());
-    const relOps = plan.ops.filter((o) => o.op === "relationship.create");
-    expect(relOps.map((o) => [o.parent_entity_id, o.child_entity_id, (o.source_relation as { type: string }).type])).toEqual([
+    const relOps = plan.ops.filter((o) => o.op === "concept_relationship.create");
+    expect(relOps.map((o) => [o.source_entity_id, o.target_entity_id, (o.inventory as { type: string }).type])).toEqual([
       ["id1", "id3", "relAB"],
       ["id3", "id1", "relBA"],
     ]);

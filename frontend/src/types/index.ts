@@ -5747,19 +5747,36 @@ export interface DmRelationship {
   /** `false`: the source did not say whether the parent is mandatory. */
   parent_min_known?: boolean;
   source_ref?: Record<string, unknown> | null;
-  /** Conceptual models; absent means the default (directed, stated, no reverse name). */
-  directed?: boolean;
-  reverse_name?: string | null;
-  /** `false`: how many relate at each end is not stated (ends stored as 0..*). */
-  cardinality_known?: boolean;
-  /** The inventory relation this relationship was taken from; dropped when either card is hidden. */
-  source_relation?: DmSourceRelation | null;
 }
 
-export interface DmSourceRelation {
-  type: string;
-  source_id: string;
-  target_id: string;
+/** A Level 1 cardinality; `null` on a relationship means "not stated". */
+export type DmCardinality = "0..1" | "1" | "0..*" | "1..*";
+
+/**
+ * A conceptual model's persisted relationship (plan §11.8 Q1). Each end is
+ * exactly one concept entity or one context card of the same model. An
+ * inventory-backed one remembers the relation it was accepted from; the
+ * server stamps that provenance, a client never sends it.
+ */
+export interface DmConceptRelationship {
+  id: string;
+  name: string;
+  source_entity_id: string | null;
+  source_context_id: string | null;
+  target_entity_id: string | null;
+  target_context_id: string | null;
+  reverse_name: string | null;
+  definition: string | null;
+  directed: boolean;
+  /** Between two concepts only; `null` is "not stated", never 0..*. */
+  source_cardinality: DmCardinality | null;
+  target_cardinality: DmCardinality | null;
+  relation_type: string | null;
+  origin: "manual" | "inventory";
+  /** Cleared when the card was deleted or did not travel: provenance unavailable. */
+  inventory_source_card_id: string | null;
+  inventory_target_card_id: string | null;
+  inventory_fingerprint: string | null;
 }
 
 /** A conceptual model's business-context card (or its one scope card). */
@@ -5825,6 +5842,8 @@ export interface DmContent {
   context_refs?: DmContextRef[];
   groups?: DmGroup[];
   links?: DmEntityLink[];
+  /** Conceptual models: the relationships the architect saved (G1-1). */
+  concept_relationships?: DmConceptRelationship[];
   /** Published revisions: each named card's label as captured at publish. */
   card_labels?: Record<string, { name: string; type: string }>;
 }

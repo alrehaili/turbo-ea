@@ -12,9 +12,13 @@ means, so no existing model or published revision changes:
 * ``data_model_entities.group_id`` — one group per entity, NULL = ungrouped.
   No ``ON DELETE`` action: ``group.delete`` ungroups the members first, so a
   group never takes an entity (or a card) with it.
-* ``data_model_relationships`` — ``directed``, ``reverse_name``,
-  ``cardinality_known`` and the inventory relation a relationship was taken
-  from (``source_relation_type`` + both card ids; a deleted card clears it).
+* ``data_model_concept_relationships`` — every Level 1 relationship (WP-B3,
+  plan §11.8 Q1). Each end is exactly one entity or one context card of the
+  same model; ``origin`` says whether it was accepted from an inventory
+  relation (its natural key + a fingerprint as accepted) or designed in the
+  model. Cardinality is stated only between two entities, NULL = not stated.
+  The shared ``data_model_relationships`` table is not touched, so Logical and
+  Physical models keep the structure they have on ``main``.
 * ``data_model_entity_links`` — explicit cross-model links (logical entity
   ``refines`` a conceptual one, physical ``implements`` logical), optionally
   pinned to an immutable target revision.
@@ -82,25 +86,6 @@ def upgrade() -> None:
         ["model_id", "id"],
     )
 
-    op.add_column(
-        "data_model_relationships",
-        sa.Column("directed", sa.Boolean, nullable=False, server_default="true"),
-    )
-    op.add_column("data_model_relationships", sa.Column("reverse_name", sa.String(200)))
-    op.add_column(
-        "data_model_relationships",
-        sa.Column("cardinality_known", sa.Boolean, nullable=False, server_default="true"),
-    )
-    op.add_column("data_model_relationships", sa.Column("source_relation_type", sa.String(100)))
-    op.add_column(
-        "data_model_relationships",
-        sa.Column("source_card_id", _U, sa.ForeignKey("cards.id", ondelete="SET NULL")),
-    )
-    op.add_column(
-        "data_model_relationships",
-        sa.Column("target_card_id", _U, sa.ForeignKey("cards.id", ondelete="SET NULL")),
-    )
-
     op.create_table(
         "data_model_entity_links",
         sa.Column(
@@ -137,19 +122,109 @@ def upgrade() -> None:
         "ix_dm_entity_links_target", "data_model_entity_links", ["to_model_id", "to_entity_id"]
     )
 
+    op.create_table(
+        "data_model_concept_relationships",
+        sa.Column(
+            "model_id",
+            _U,
+            sa.ForeignKey("data_models.id", ondelete="CASCADE"),
+            primary_key=True,
+        ),
+        sa.Column("id", _U, primary_key=True),
+        sa.Column("name", sa.String(200), nullable=False),
+        sa.Column("reverse_name", sa.String(200)),
+        sa.Column("definition", sa.Text),
+        sa.Column("directed", sa.Boolean, nullable=False, server_default="true"),
+        sa.Column("source_entity_id", _U),
+        sa.Column("source_context_id", _U),
+        sa.Column("target_entity_id", _U),
+        sa.Column("target_context_id", _U),
+        sa.Column("source_cardinality", sa.String(4)),
+        sa.Column("target_cardinality", sa.String(4)),
+        sa.Column("relation_type", sa.String(100)),
+        sa.Column("origin", sa.String(10), nullable=False, server_default="manual"),
+        sa.Column("inventory_source_card_id", _U, sa.ForeignKey("cards.id", ondelete="SET NULL")),
+        sa.Column("inventory_target_card_id", _U, sa.ForeignKey("cards.id", ondelete="SET NULL")),
+        sa.Column("inventory_fingerprint", sa.String(64)),
+        sa.UniqueConstraint("id", name="uq_dm_crel_id"),
+        sa.ForeignKeyConstraint(
+            ["model_id", "source_entity_id"],
+            ["data_model_entities.model_id", "data_model_entities.id"],
+            name="fk_dm_crel_source_entity",
+        ),
+        sa.ForeignKeyConstraint(
+            ["model_id", "target_entity_id"],
+            ["data_model_entities.model_id", "data_model_entities.id"],
+            name="fk_dm_crel_target_entity",
+        ),
+        sa.ForeignKeyConstraint(
+            ["model_id", "source_context_id"],
+            ["data_model_context_refs.model_id", "data_model_context_refs.id"],
+            ondelete="CASCADE",
+            name="fk_dm_crel_source_context",
+        ),
+        sa.ForeignKeyConstraint(
+            ["model_id", "target_context_id"],
+            ["data_model_context_refs.model_id", "data_model_context_refs.id"],
+            ondelete="CASCADE",
+            name="fk_dm_crel_target_context",
+        ),
+        sa.CheckConstraint(
+            "num_nonnulls(source_entity_id, source_context_id) = 1", name="ck_dm_crel_source_end"
+        ),
+        sa.CheckConstraint(
+            "num_nonnulls(target_entity_id, target_context_id) = 1", name="ck_dm_crel_target_end"
+        ),
+        sa.CheckConstraint(
+            "(source_cardinality IS NULL OR source_cardinality IN ('0..1','1','0..*','1..*'))"
+            " AND (target_cardinality IS NULL"
+            " OR target_cardinality IN ('0..1','1','0..*','1..*'))",
+            name="ck_dm_crel_cardinality_values",
+        ),
+        sa.CheckConstraint(
+            "(source_cardinality IS NULL AND target_cardinality IS NULL)"
+            " OR (source_entity_id IS NOT NULL AND target_entity_id IS NOT NULL)",
+            name="ck_dm_crel_cardinality_ends",
+        ),
+        sa.CheckConstraint("origin IN ('manual','inventory')", name="ck_dm_crel_origin"),
+        sa.CheckConstraint(
+            "origin = 'inventory' OR (inventory_source_card_id IS NULL"
+            " AND inventory_target_card_id IS NULL AND inventory_fingerprint IS NULL)",
+            name="ck_dm_crel_manual",
+        ),
+        sa.CheckConstraint(
+            "origin = 'manual' OR relation_type IS NOT NULL", name="ck_dm_crel_inventory_typed"
+        ),
+        sa.CheckConstraint("relation_type IS NULL OR directed", name="ck_dm_crel_typed_directed"),
+        sa.CheckConstraint(
+            "source_context_id IS NULL OR target_context_id IS NULL OR relation_type IS NOT NULL",
+            name="ck_dm_crel_context_pair_typed",
+        ),
+    )
+    op.create_index(
+        "uq_dm_crel_inventory",
+        "data_model_concept_relationships",
+        ["model_id", "relation_type", "inventory_source_card_id", "inventory_target_card_id"],
+        unique=True,
+        postgresql_where=sa.text(
+            "origin = 'inventory' AND inventory_source_card_id IS NOT NULL"
+            " AND inventory_target_card_id IS NOT NULL"
+        ),
+    )
+    for name, col in (
+        ("ix_dm_crel_source_entity", "source_entity_id"),
+        ("ix_dm_crel_target_entity", "target_entity_id"),
+        ("ix_dm_crel_source_context", "source_context_id"),
+        ("ix_dm_crel_target_context", "target_context_id"),
+    ):
+        op.create_index(name, "data_model_concept_relationships", ["model_id", col])
+
 
 def downgrade() -> None:
+    # Indexes go with the table.
+    op.drop_table("data_model_concept_relationships")
     op.drop_index("ix_dm_entity_links_target", table_name="data_model_entity_links")
     op.drop_table("data_model_entity_links")
-    for col in (
-        "target_card_id",
-        "source_card_id",
-        "source_relation_type",
-        "cardinality_known",
-        "reverse_name",
-        "directed",
-    ):
-        op.drop_column("data_model_relationships", col)
     op.drop_constraint("fk_dm_entity_group", "data_model_entities", type_="foreignkey")
     op.drop_column("data_model_entities", "group_id")
     op.drop_table("data_model_groups")

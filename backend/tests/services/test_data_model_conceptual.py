@@ -22,8 +22,7 @@ OTHER_MODEL = sid("model", "other")
 
 
 def _conceptual(ops: list[dict] | None = None) -> sm.ModelState:
-    state, _ = sm.apply_ops(sm.ModelState(kind="conceptual"), fx.conceptual_ops() + (ops or []))
-    return state
+    return fx.legacy_conceptual_state(ops)
 
 
 def _apply(state: sm.ModelState, ops: list[dict]) -> sm.ModelState:
@@ -34,6 +33,12 @@ def _rejected(state: sm.ModelState, ops: list[dict]) -> str:
     with pytest.raises(sm.CommandError) as exc:
         sm.apply_ops(state, ops)
     return exc.value.findings[0].code
+
+
+def _invalid(state: sm.ModelState, ops: list[dict]) -> set[str]:
+    """The blocking structural findings a batch leaves (the service refuses it)."""
+    after, _ = sm.apply_ops(state, ops)
+    return {f.code for f in sm.blocking(sm.validate(after))}
 
 
 CUSTOMER = sid("Customer (concept)")
@@ -52,17 +57,31 @@ PLACES = sid("rel", "concept-places")
         {"op": "entity.reorder", "id": CUSTOMER, "attribute_ids": []},
         {"op": "relationship.update", "id": PLACES, "identifying": True},
         {"op": "relationship.update", "id": PLACES, "fk_name": "fk_order_customer"},
-        {
-            "op": "relationship.create",
-            "name": "has",
-            "parent_entity_id": CUSTOMER,
-            "child_entity_id": ORDER,
-            "fk": [{"child_attribute_id": sid("x"), "parent_attribute_id": sid("y")}],
-        },
     ],
 )
 def test_a_conceptual_model_refuses_structure(op):
     assert _rejected(_conceptual(), [op]) == "DM_CONCEPTUAL_KEYS"
+
+
+def test_a_conceptual_model_creates_no_legacy_relationship():
+    """Q3: new Level 1 relationships live in their own table only."""
+    op = {
+        "op": "relationship.create",
+        "name": "has",
+        "parent_entity_id": CUSTOMER,
+        "child_entity_id": ORDER,
+    }
+    assert _rejected(_conceptual(), [op]) == "DM_CONCEPTUAL_RELATIONSHIP"
+
+
+def test_a_legacy_relationship_can_still_be_renamed_deleted_and_undone():
+    state = _conceptual()
+    renamed = _apply(state, [{"op": "relationship.update", "id": PLACES, "name": "buys"}])
+    assert renamed.relationships[PLACES].name == "buys"
+    gone = _apply(renamed, [{"op": "relationship.delete", "id": PLACES}])
+    assert PLACES not in gone.relationships
+    back = _apply(gone, sm.inverse_ops(renamed, gone))
+    assert back.relationships == renamed.relationships
 
 
 def test_a_conceptual_model_still_restores_legacy_structure():
@@ -82,8 +101,13 @@ def test_a_conceptual_model_still_restores_legacy_structure():
         {"op": "group.create", "name": "Parties"},
         {"op": "context.create", "card_id": CARD_A, "role": "context"},
         {"op": "entity.create", "name": "X", "group_id": sid("g")},
-        {"op": "relationship.update", "id": sid("rel", "places"), "directed": False},
-        {"op": "relationship.update", "id": sid("rel", "places"), "reverse_name": "is placed by"},
+        {
+            "op": "concept_relationship.create",
+            "name": "places",
+            "source_entity_id": sid("Customer"),
+            "target_entity_id": sid("Order"),
+        },
+        {"op": "concept_relationship.delete", "id": sid("crel")},
     ],
 )
 def test_conceptual_fields_belong_to_conceptual_models(op):
@@ -91,54 +115,188 @@ def test_conceptual_fields_belong_to_conceptual_models(op):
     assert _rejected(logical, [op]) == "DM_CONCEPTUAL_ONLY"
 
 
-def test_an_unstated_cardinality_is_stored_as_many_to_many_placeholders():
-    state = _apply(
-        _conceptual(),
-        [{"op": "relationship.update", "id": PLACES, "cardinality_known": False}],
+CREL = sid("crel", "places")
+
+
+def _crel(**fields) -> dict:
+    return {
+        "op": "concept_relationship.create",
+        "id": CREL,
+        "name": "places",
+        "source_entity_id": CUSTOMER,
+        "target_entity_id": ORDER,
+        **fields,
+    }
+
+
+def _inventory(**fields) -> dict:
+    return _crel(
+        **{
+            "origin": "inventory",
+            "relation_type": "relCustOrder",
+            "inventory_source_card_id": CARD_A,
+            "inventory_target_card_id": CARD_B,
+            "inventory_fingerprint": "f" * 64,
+            **fields,
+        }
     )
-    rel = state.relationships[PLACES]
-    assert (rel.parent_min, rel.parent_max, rel.child_min, rel.child_max) == (0, None, 0, None)
-    assert "not stated" in sm.describe_relationship(state, rel)
-    # Stating it again keeps the ends the person sets.
-    state = _apply(
+
+
+def test_an_unstated_cardinality_stays_unstated():
+    """Follow-up 2: never stored as 0..* placeholders."""
+    state = _apply(_conceptual(), [_crel()])
+    rel = state.concept_relationships[CREL]
+    assert (rel.source_cardinality, rel.target_cardinality) == (None, None)
+    stated = _apply(
         state,
         [
             {
-                "op": "relationship.update",
-                "id": PLACES,
-                "cardinality_known": True,
-                "parent_min": 1,
-                "parent_max": 1,
+                "op": "concept_relationship.update",
+                "id": CREL,
+                "source_cardinality": "1",
+                "target_cardinality": "0..*",
             }
         ],
     )
-    assert state.relationships[PLACES].parent_max == 1
+    rel = stated.concept_relationships[CREL]
+    assert (rel.source_cardinality, rel.target_cardinality) == ("1", "0..*")
+    bad = {"op": "concept_relationship.update", "id": CREL, "source_cardinality": "2..3"}
+    assert "DM_CARDINALITY_INVALID" in _invalid(state, [bad])
 
 
-def test_semantic_relationship_fields_round_trip_and_undo():
+def test_concept_relationship_fields_round_trip_and_undo():
     state = _conceptual()
+    after = _apply(state, [_crel(reverse_name="  is placed by ", definition="A purchase.")])
+    rel = after.concept_relationships[CREL]
+    assert (rel.reverse_name, rel.directed, rel.origin) == ("is placed by", True, "manual")
+    assert _apply(after, sm.inverse_ops(state, after)).concept_relationships == {}
+    changed = _apply(
+        after,
+        [{"op": "concept_relationship.update", "id": CREL, "directed": False, "name": "orders"}],
+    )
+    undone = _apply(changed, sm.inverse_ops(after, changed))
+    assert undone.concept_relationships == after.concept_relationships
+    gone = _apply(after, [{"op": "concept_relationship.delete", "id": CREL}])
+    assert _apply(gone, sm.inverse_ops(after, gone)).concept_relationships == (
+        after.concept_relationships
+    )
+
+
+def test_several_and_opposite_relationships_between_one_pair():
+    """Q1: a pair may hold several relationships, in either direction."""
     ops = [
-        {
-            "op": "relationship.update",
-            "id": PLACES,
-            "directed": False,
-            "reverse_name": "  is placed by ",
-            "source_relation": {"type": "relX", "source_id": CARD_A, "target_id": CARD_B},
-        }
+        _crel(),
+        _crel(id=sid("crel", "pays"), name="pays for"),
+        _crel(
+            id=sid("crel", "back"),
+            name="is billed to",
+            source_entity_id=ORDER,
+            target_entity_id=CUSTOMER,
+        ),
     ]
-    after = _apply(state, ops)
-    rel = after.relationships[PLACES]
-    assert (rel.directed, rel.reverse_name) == (False, "is placed by")
-    assert rel.source_relation == {"type": "relX", "source_id": CARD_A, "target_id": CARD_B}
-    undone = _apply(after, sm.inverse_ops(state, after))
-    assert undone.relationships == state.relationships
+    state = _apply(_conceptual(), ops)
+    assert len(state.concept_relationships) == 3
+    assert sm.blocking(sm.validate(state)) == []
+    # One inventory relation is accepted once only.
+    twice = [_inventory(), _inventory(id=sid("crel", "again"), name="again")]
+    assert "DM_RELATIONSHIP_DUPLICATE" in _invalid(_conceptual(), twice)
 
 
-def test_a_source_relation_needs_a_type_and_card_ids():
-    bad = {"op": "relationship.update", "id": PLACES, "source_relation": {"type": ""}}
-    assert _rejected(_conceptual(), [bad]) == "DM_SOURCE_RELATION_INVALID"
-    bad = {"op": "relationship.update", "id": PLACES, "source_relation": {"type": "r"}}
-    assert _rejected(_conceptual(), [bad]) == "DM_ID_INVALID"
+def test_each_end_is_exactly_one_entity_or_context_card():
+    ref = sid("ctx", "a")
+    state = _apply(_conceptual(), [{"op": "context.create", "id": ref, "card_id": CARD_A}])
+    both = _crel(source_context_id=ref)
+    assert "DM_END_INVALID" in _invalid(state, [both])
+    none = _crel(source_entity_id=None)
+    assert "DM_END_INVALID" in _invalid(state, [none])
+    missing = _crel(target_entity_id=sid("nowhere"))
+    assert "DM_REF_MISSING" in _invalid(state, [missing])
+    # Entity to context, context to entity: fine, typed or not.
+    ok = _apply(state, [_crel(source_entity_id=None, source_context_id=ref)])
+    assert ok.concept_relationships[CREL].source_end == ref
+    # Cardinality is for two entities only (Q4).
+    card = _crel(source_entity_id=None, source_context_id=ref, target_cardinality="1")
+    assert "DM_CARDINALITY_CONTEXT" in _invalid(state, [card])
+
+
+def test_two_context_ends_need_a_relation_type():
+    a, b = sid("ctx", "a"), sid("ctx", "b")
+    state = _apply(
+        _conceptual(),
+        [
+            {"op": "context.create", "id": a, "card_id": CARD_A},
+            {"op": "context.create", "id": b, "card_id": CARD_B},
+        ],
+    )
+    pair = _crel(
+        source_entity_id=None, target_entity_id=None, source_context_id=a, target_context_id=b
+    )
+    assert "DM_CONTEXT_PAIR_UNTYPED" in _invalid(state, [pair])
+    typed = _apply(state, [{**pair, "relation_type": "relX"}])
+    assert typed.concept_relationships[CREL].relation_type == "relX"
+
+
+def test_provenance_rules():
+    state = _conceptual()
+    # Inventory-backed: typed, both cards, a fingerprint.
+    # An inventory relationship is always typed.
+    assert "DM_PROVENANCE_INVALID" in _invalid(state, [_inventory(relation_type=None)])
+    assert "DM_PROVENANCE_INVALID" in _invalid(state, [_inventory(origin="guessed")])
+    # Manual: no provenance at all.
+    fake = _crel(inventory_source_card_id=CARD_A)
+    assert "DM_PROVENANCE_INVALID" in _invalid(state, [fake])
+    # A typed relationship is directed.
+    assert "DM_DIRECTION_INVALID" in _invalid(state, [_crel(relation_type="r", directed=False)])
+
+
+def test_an_inventory_relationship_keeps_its_ends_until_detached():
+    state = _apply(_conceptual(), [_inventory()])
+    move = {"op": "concept_relationship.update", "id": CREL, "source_entity_id": ORDER}
+    assert _rejected(state, [move]) == "DM_INVENTORY_FIXED"
+    named = _apply(state, [{"op": "concept_relationship.update", "id": CREL, "name": "buys"}])
+    assert named.concept_relationships[CREL].origin == "inventory"
+    detached = _apply(
+        state, [{"op": "concept_relationship.update", "id": CREL, "detach_inventory": True}]
+    )
+    rel = detached.concept_relationships[CREL]
+    assert (rel.origin, rel.inventory_source_card_id, rel.inventory_fingerprint) == (
+        "manual",
+        None,
+        None,
+    )
+    assert rel.relation_type == "relCustOrder"  # the design stays
+    back = _apply(detached, sm.inverse_ops(state, detached))
+    assert back.concept_relationships == state.concept_relationships
+
+
+def test_deleting_an_end_needs_cascade_and_undo_restores_both():
+    ref = sid("ctx", "a")
+    state = _apply(
+        _conceptual(),
+        [
+            {"op": "context.create", "id": ref, "card_id": CARD_A},
+            _crel(),
+            _crel(
+                id=sid("crel", "ctx"), name="governs", source_entity_id=None, source_context_id=ref
+            ),
+        ],
+    )
+    assert _rejected(state, [{"op": "entity.delete", "id": CUSTOMER}]) == (
+        "DM_ENTITY_IN_RELATIONSHIP"
+    )
+    assert _rejected(state, [{"op": "context.delete", "id": ref}]) == ("DM_CONTEXT_IN_RELATIONSHIP")
+    gone = _apply(state, [{"op": "context.delete", "id": ref, "cascade": True}])
+    assert set(gone.concept_relationships) == {CREL}
+    back = _apply(gone, sm.inverse_ops(state, gone))
+    assert back.concept_relationships == state.concept_relationships
+    assert back.context_refs == state.context_refs
+
+
+def test_a_reference_is_not_repointed_to_another_card():
+    ref = sid("ctx", "a")
+    state = _apply(_conceptual(), [{"op": "context.create", "id": ref, "card_id": CARD_A}])
+    put = {"op": "context.put", "id": ref, "card_id": CARD_B, "role": "context", "ordinal": 0}
+    assert _rejected(state, [put]) == "DM_REFERENCE_IMMUTABLE"
 
 
 # --------------------------------------------------------------------- context cards
@@ -321,13 +479,14 @@ def test_conceptual_fields_make_it_version_three_and_round_trip():
         _grouped(),
         [
             {"op": "context.create", "id": sid("c1"), "card_id": CARD_A},
-            {"op": "relationship.update", "id": PLACES, "directed": False},
+            _crel(directed=False),
         ],
     )
     doc = sm.canonical(state)
     assert doc["schema_version"] == 3
     assert doc["context_refs"][0]["card_id"] == CARD_A
     assert doc["groups"][0]["name"] == "Parties"
+    assert doc["concept_relationships"][0]["directed"] is False
     again = sm.from_canonical(doc)
     assert sm.canonical(again) == doc
     assert sm.semantic_hash(again) == sm.semantic_hash(state)
@@ -340,15 +499,19 @@ def test_card_references_and_links_stay_out_of_the_hash():
         [
             {"op": "context.create", "id": sid("c1"), "card_id": CARD_A},
             {"op": "group.update", "id": GROUP, "domain_card_id": CARD_DOM},
-            {
-                "op": "relationship.update",
-                "id": PLACES,
-                "source_relation": {"type": "r", "source_id": CARD_A, "target_id": CARD_B},
-            },
+            _inventory(),
         ],
     )
-    # A transfer or a reader's scope changes these; the hash must not move.
-    assert sm.semantic_hash(with_refs) == sm.semantic_hash(base)
+    # A transfer changes these card ids; the hash must not move (Q6).
+    remapped = _apply(
+        base,
+        [
+            {"op": "context.create", "id": sid("c1"), "card_id": CARD_B},
+            {"op": "group.update", "id": GROUP, "domain_card_id": CARD_A},
+            _inventory(inventory_source_card_id=CARD_DOM, inventory_target_card_id=CARD_A),
+        ],
+    )
+    assert sm.semantic_hash(with_refs) == sm.semantic_hash(remapped)
     assert sm.canonical(base, include_card_refs=False)["schema_version"] == 3
     logical = _logical_with_link()
     plain, _ = sm.apply_ops(sm.ModelState(kind="logical"), fx.customer_order_ops())
@@ -356,6 +519,53 @@ def test_card_references_and_links_stay_out_of_the_hash():
     # A group, a member or a semantic field is meaning: the hash moves.
     renamed = _apply(base, [{"op": "group.update", "id": GROUP, "name": "Other"}])
     assert sm.semantic_hash(renamed) != sm.semantic_hash(base)
+
+
+@pytest.mark.parametrize(
+    "op",
+    [
+        {"op": "concept_relationship.update", "id": CREL, "name": "orders"},
+        {"op": "concept_relationship.update", "id": CREL, "reverse_name": "is placed by"},
+        {"op": "concept_relationship.update", "id": CREL, "source_cardinality": "1"},
+        {"op": "concept_relationship.update", "id": CREL, "directed": False},
+        {"op": "concept_relationship.update", "id": CREL, "relation_type": "relX"},
+        {"op": "concept_relationship.update", "id": CREL, "target_entity_id": CUSTOMER},
+        {"op": "concept_relationship.delete", "id": CREL},
+        {"op": "context.update", "id": sid("c1"), "role": "scope"},
+        {"op": "group.update", "id": GROUP, "domain_card_id": None},
+        {"op": "entity.update", "id": CUSTOMER, "group_id": None},
+    ],
+)
+def test_every_semantic_change_moves_the_conceptual_hash(op):
+    base = _apply(
+        _grouped(),
+        [
+            {"op": "context.create", "id": sid("c1"), "card_id": CARD_A},
+            {"op": "group.update", "id": GROUP, "domain_card_id": CARD_DOM},
+            _crel(),
+        ],
+    )
+    assert sm.semantic_hash(_apply(base, [op])) != sm.semantic_hash(base)
+
+
+def test_accepted_provenance_is_in_the_hash_but_its_card_ids_are_not():
+    base = _apply(_grouped(), [_inventory()])
+    accepted = _apply(
+        base, [{"op": "concept_relationship.update", "id": CREL, "inventory_fingerprint": "e" * 64}]
+    )
+    assert sm.semantic_hash(accepted) != sm.semantic_hash(base)
+    detached = _apply(
+        base, [{"op": "concept_relationship.update", "id": CREL, "detach_inventory": True}]
+    )
+    assert sm.semantic_hash(detached) != sm.semantic_hash(base)
+
+
+def test_the_conceptual_hash_form_is_versioned_and_existing_hashes_stay():
+    plain = _conceptual()  # no conceptual content: the pre-2.74 form
+    assert "hash_form" not in sm.canonical(plain, include_card_refs=False)
+    grouped = _grouped()
+    assert sm.canonical(grouped, include_card_refs=False)["hash_form"] == "conceptual-1"
+    assert "hash_form" not in sm.canonical(grouped)  # the stored document
 
 
 # --------------------------------------------------------------------- copy, advisories
@@ -367,11 +577,41 @@ def test_copying_a_concept_copies_no_structure():
         state, [CUSTOMER, ORDER], id_factory=iter([sid("copy", str(n)) for n in range(10)]).__next__
     )
     kinds = [o["op"] for o in ops]
-    assert kinds == ["entity.create", "entity.create", "relationship.create"]
+    # A legacy relationship is not copied into a conceptual model (Q3).
+    assert kinds == ["entity.create", "entity.create"]
     assert ops[0]["group_id"] == GROUP
     copied = _apply(state, ops)
     assert sm.blocking(sm.validate(copied)) == []
-    assert external == []
+    assert external == [PLACES]  # named as not copied
+
+
+def test_copying_concepts_copies_their_manual_relationships_only():
+    ref = sid("ctx", "a")
+    state = _apply(
+        _conceptual(),
+        [
+            {"op": "context.create", "id": ref, "card_id": CARD_A},
+            _crel(definition="Buys."),
+            _inventory(id=sid("crel", "inv"), name="orders"),
+            _crel(
+                id=sid("crel", "ctx"), name="governs", source_entity_id=None, source_context_id=ref
+            ),
+        ],
+    )
+    ops, idmap, external = sm.plan_copy(
+        state, [CUSTOMER, ORDER], id_factory=iter([sid("cp", str(n)) for n in range(20)]).__next__
+    )
+    made = [o for o in ops if o["op"] == "concept_relationship.create"]
+    # Manual ones are copied (a context end stays: the copy is in this model);
+    # an inventory-backed one never gains a second, fabricated copy (Q7).
+    assert sorted(o["name"] for o in made) == ["governs", "places"]
+    assert {o.get("origin", "manual") for o in made} == {"manual"}
+    by_name = {o["name"]: o for o in made}
+    assert by_name["places"]["source_entity_id"] == idmap[CUSTOMER]
+    assert by_name["governs"]["source_context_id"] == ref
+    assert not any(k.startswith("inventory_") and o.get(k) for o in made for k in o)
+    assert external == [PLACES, sid("crel", "inv")]  # the legacy one too
+    assert sm.blocking(sm.validate(_apply(state, ops))) == []
 
 
 def test_conceptual_publish_advisories_are_information_only():

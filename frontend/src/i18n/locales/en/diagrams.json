@@ -277,7 +277,7 @@
     "discoveryApply": "Add to model",
     "discoveryBlocked": {
       "already": "already in this model",
-      "not_concepts": "reaches a context or domain card",
+      "domain_end": "reaches a domain card (associate the domain with a group instead)",
       "end_excluded": "one of its cards is not being added"
     },
     "emptyModelTitle": "This model is empty",

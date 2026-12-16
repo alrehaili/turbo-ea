@@ -39,6 +39,7 @@ from sqlalchemy import (
     UniqueConstraint,
     event,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -282,24 +283,6 @@ class DataModelRelationship(Base):
         Boolean, nullable=False, default=True, server_default="true"
     )
     source_ref: Mapped[dict | None] = mapped_column(JSONB)
-    # Conceptual models: a semantic relationship reads both ways; ``directed``
-    # False draws no arrowhead. ``cardinality_known`` False: the ends are
-    # placeholders (0..*) that nothing may read as a fact.
-    directed: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=True, server_default="true"
-    )
-    reverse_name: Mapped[str | None] = mapped_column(String(200))
-    cardinality_known: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=True, server_default="true"
-    )
-    # The inventory relation it was taken from (provenance, never written back).
-    source_relation_type: Mapped[str | None] = mapped_column(String(100))
-    source_card_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL")
-    )
-    target_card_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL")
-    )
 
     __table_args__ = (
         ForeignKeyConstraint(
@@ -316,6 +299,122 @@ class DataModelRelationship(Base):
         ),
         CheckConstraint("parent_min >= 0 AND child_min >= 0", name="ck_dm_rel_min"),
         UniqueConstraint("id", name="uq_dm_relationship_id"),
+    )
+
+
+class DataModelConceptRelationship(Base):
+    """A Level 1 relationship of a conceptual model (WP-B3, plan §11.8 Q1).
+
+    Each end is exactly one entity **or** one context card of the same model
+    (composite FKs; a CHECK per side). ``origin`` = ``inventory``: accepted
+    from the inventory relation ``(relation_type, inventory_source_card_id,
+    inventory_target_card_id)``, stamped by the server with the relation's
+    fingerprint as accepted; a card that goes away clears its id but never
+    the origin, so lost provenance never reads as a manual design. Cardinality
+    is stated only between two entities; NULL = not stated.
+    """
+
+    __tablename__ = "data_model_concept_relationships"
+
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("data_models.id", ondelete="CASCADE"), primary_key=True
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    reverse_name: Mapped[str | None] = mapped_column(String(200))
+    definition: Mapped[str | None] = mapped_column(Text)
+    directed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    source_entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    source_context_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    target_entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    target_context_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    source_cardinality: Mapped[str | None] = mapped_column(String(4))
+    target_cardinality: Mapped[str | None] = mapped_column(String(4))
+    relation_type: Mapped[str | None] = mapped_column(String(100))
+    origin: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="manual", server_default="manual"
+    )
+    inventory_source_card_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL")
+    )
+    inventory_target_card_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL")
+    )
+    inventory_fingerprint: Mapped[str | None] = mapped_column(String(64))
+
+    __table_args__ = (
+        UniqueConstraint("id", name="uq_dm_crel_id"),
+        ForeignKeyConstraint(
+            ["model_id", "source_entity_id"],
+            ["data_model_entities.model_id", "data_model_entities.id"],
+            name="fk_dm_crel_source_entity",
+        ),
+        ForeignKeyConstraint(
+            ["model_id", "target_entity_id"],
+            ["data_model_entities.model_id", "data_model_entities.id"],
+            name="fk_dm_crel_target_entity",
+        ),
+        ForeignKeyConstraint(
+            ["model_id", "source_context_id"],
+            ["data_model_context_refs.model_id", "data_model_context_refs.id"],
+            ondelete="CASCADE",
+            name="fk_dm_crel_source_context",
+        ),
+        ForeignKeyConstraint(
+            ["model_id", "target_context_id"],
+            ["data_model_context_refs.model_id", "data_model_context_refs.id"],
+            ondelete="CASCADE",
+            name="fk_dm_crel_target_context",
+        ),
+        CheckConstraint(
+            "num_nonnulls(source_entity_id, source_context_id) = 1", name="ck_dm_crel_source_end"
+        ),
+        CheckConstraint(
+            "num_nonnulls(target_entity_id, target_context_id) = 1", name="ck_dm_crel_target_end"
+        ),
+        CheckConstraint(
+            "(source_cardinality IS NULL OR source_cardinality IN ('0..1','1','0..*','1..*'))"
+            " AND (target_cardinality IS NULL"
+            " OR target_cardinality IN ('0..1','1','0..*','1..*'))",
+            name="ck_dm_crel_cardinality_values",
+        ),
+        CheckConstraint(
+            "(source_cardinality IS NULL AND target_cardinality IS NULL)"
+            " OR (source_entity_id IS NOT NULL AND target_entity_id IS NOT NULL)",
+            name="ck_dm_crel_cardinality_ends",
+        ),
+        CheckConstraint("origin IN ('manual','inventory')", name="ck_dm_crel_origin"),
+        CheckConstraint(
+            "origin = 'inventory' OR (inventory_source_card_id IS NULL"
+            " AND inventory_target_card_id IS NULL AND inventory_fingerprint IS NULL)",
+            name="ck_dm_crel_manual",
+        ),
+        CheckConstraint(
+            "origin = 'manual' OR relation_type IS NOT NULL", name="ck_dm_crel_inventory_typed"
+        ),
+        CheckConstraint("relation_type IS NULL OR directed", name="ck_dm_crel_typed_directed"),
+        CheckConstraint(
+            "source_context_id IS NULL OR target_context_id IS NULL OR relation_type IS NOT NULL",
+            name="ck_dm_crel_context_pair_typed",
+        ),
+        Index(
+            "uq_dm_crel_inventory",
+            "model_id",
+            "relation_type",
+            "inventory_source_card_id",
+            "inventory_target_card_id",
+            unique=True,
+            postgresql_where=text(
+                "origin = 'inventory' AND inventory_source_card_id IS NOT NULL"
+                " AND inventory_target_card_id IS NOT NULL"
+            ),
+        ),
+        Index("ix_dm_crel_source_entity", "model_id", "source_entity_id"),
+        Index("ix_dm_crel_target_entity", "model_id", "target_entity_id"),
+        Index("ix_dm_crel_source_context", "model_id", "source_context_id"),
+        Index("ix_dm_crel_target_context", "model_id", "target_context_id"),
     )
 
 

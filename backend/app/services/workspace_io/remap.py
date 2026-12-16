@@ -1242,9 +1242,10 @@ def rewrite_data_model_revision_row(kwargs: dict[str, Any], ctx: RemapContext) -
     """A published data-model revision names EA cards in its snapshot: trace
     mappings (``traces[*].card_id``), conceptual context cards
     (``context_refs[*].card_id``), a group's associated domain card
-    (``groups[*].domain_card_id``), a relationship's source relation
-    (``relationships[*].source_relation.source_id`` / ``target_id``) and the
-    captured labels (``card_labels``, keyed by card id). Entity, attribute,
+    (``groups[*].domain_card_id``), a concept relationship's inventory
+    provenance (``concept_relationships[*].inventory_source_card_id`` /
+    ``inventory_target_card_id``) and the captured labels (``card_labels``,
+    keyed by card id). Entity, attribute,
     key, relationship, group and model ids are module PKs and stay;
     ``semantic_hash`` leaves every card reference out, so translating them
     keeps the stored hash valid."""
@@ -1278,22 +1279,16 @@ def rewrite_data_model_revision_row(kwargs: dict[str, Any], ctx: RemapContext) -
     )
 
     def relation(r: dict) -> dict:
-        src = r.get("source_relation")
-        if not isinstance(src, dict):
-            return r
         return {
             **r,
-            "source_relation": {
-                **src,
-                **{
-                    end: map_id(src[end], cards, tally)
-                    for end in ("source_id", "target_id")
-                    if src.get(end)
-                },
+            **{
+                f: map_id(r[f], cards, tally)
+                for f in ("inventory_source_card_id", "inventory_target_card_id")
+                if r.get(f)
             },
         }
 
-    each("relationships", relation)
+    each("concept_relationships", relation)
     labels = semantic.get("card_labels")
     if isinstance(labels, dict):
         out["card_labels"] = {map_id(k, cards, tally): v for k, v in labels.items()}

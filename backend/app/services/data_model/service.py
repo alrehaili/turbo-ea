@@ -29,7 +29,7 @@ from app.models.data_model import (
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope
 from app.services.data_model import audit as dm_audit
-from app.services.data_model import conceptual, semantic, state_cache, store
+from app.services.data_model import conceptual, provenance, semantic, state_cache, store
 
 # ``observed`` belongs to reverse engineering; a person picks one of these.
 HAND_MADE_STATES = ("none", "current", "target", "transition")
@@ -231,13 +231,18 @@ async def execute_commands(
     if before is None:
         before = await store.load_state(db, model.id, model.kind)
     try:
+        # Inventory provenance is resolved and stamped by the server (Q1, Q7).
+        ops = await provenance.stamp_ops(db, scope, before, ops)
+    except provenance.ProvenanceError as exc:
+        raise ServiceError(exc.status, exc.code, exc.message) from None
+    try:
         after, created = semantic.apply_ops(before, ops)
     except semantic.CommandError as exc:
         raise ServiceError(
             422,
             "DM_COMMAND_REJECTED",
             str(exc),
-            findings=[f.as_dict() for f in exc.findings],
+            findings=await _shaped_findings(db, scope, before, exc.findings),
         ) from None
     # Card and model references are checked before validation: a finding such
     # as "this card is already a context card" would otherwise tell a reader
@@ -246,7 +251,8 @@ async def execute_commands(
     try:
         await conceptual.check_card_writes(db, scope, before, after)
         await conceptual.check_link_writes(db, user, before, after)
-    except conceptual.CardReferenceError as exc:
+        await provenance.check_relationships(db, before, after)
+    except (conceptual.CardReferenceError, provenance.ProvenanceError) as exc:
         raise ServiceError(exc.status, exc.code, exc.message) from None
     errors = semantic.blocking(semantic.validate(after))
     if errors:
@@ -254,7 +260,7 @@ async def execute_commands(
             422,
             "DM_VALIDATION_FAILED",
             "The change would make the model structurally invalid",
-            findings=[f.as_dict() for f in errors],
+            findings=await _shaped_findings(db, scope, after, errors),
         )
     taken = await store.ids_in_use(db, created)
     if taken:
@@ -368,9 +374,51 @@ async def search(db: AsyncSession, model_id: uuid.UUID, q: str, limit: int = 50)
     return out[:limit]
 
 
-async def full_validation(db: AsyncSession, model: DataModel) -> list[dict]:
+async def full_validation(
+    db: AsyncSession, model: DataModel, scope: CardReadScope | None = None
+) -> list[dict]:
+    """Every finding, shaped for one reader (Q5): an id the reader may not see
+    is left out, and a finding about nothing they can see is not returned."""
     state = await store.load_state(db, model.id, model.kind)
-    return [f.as_dict() for f in semantic.validate(state, for_publish=True)]
+    findings = semantic.validate(state, for_publish=True)
+    if scope is None:
+        return [f.as_dict() for f in findings]
+    hidden = await hidden_ids(db, scope, state)
+    out = []
+    for f in findings:
+        d = f.as_dict()
+        if f.object_ids:
+            d["object_ids"] = [i for i in f.object_ids if i not in hidden]
+            if not d["object_ids"]:
+                continue
+        out.append(d)
+    return out
+
+
+async def _shaped_findings(
+    db: AsyncSession, scope: CardReadScope, state: semantic.ModelState, findings
+) -> list[dict]:
+    """Findings without the ids of records the caller may not see (Q5)."""
+    hidden = await hidden_ids(db, scope, state)
+    return [
+        {**f.as_dict(), "object_ids": [i for i in f.object_ids if i not in hidden]}
+        for f in findings
+    ]
+
+
+async def hidden_ids(
+    db: AsyncSession, scope: CardReadScope, state: semantic.ModelState
+) -> set[str]:
+    """Ids of the records one reader may not see: traces and context cards of
+    unreadable cards, and every concept relationship that names one."""
+    names = conceptual.card_ids(state)
+    readable = await conceptual.readable(db, scope, names)
+    rows = await conceptual.card_rows(db, names)
+    readable |= names - set(rows)  # a deleted card is not hidden
+    hidden = {t.id for t in state.traces.values() if t.card_id not in readable}
+    hidden |= {c.id for c in state.context_refs.values() if c.card_id not in readable}
+    hidden |= conceptual.hidden_concept_relationships(state, readable)
+    return hidden
 
 
 # ---------------------------------------------------------------------------
@@ -559,19 +607,13 @@ async def export_model(
     sem = semantic.canonical(state)
     sem["traces"] = await visible_traces(db, scope, sem["traces"])
     sem = await conceptual.shape_semantic(db, scope, user, sem)
+    revisions = [await revision_payload(db, scope, r, user) for r in await _revisions(db, model)]
+    for r in revisions:
+        # What the reader receives is what the hash covers: a reader who may not
+        # see part of a revision gets a hash of the part they do see (Q5).
+        r["semantic_hash"] = shaped_hash(r["semantic"], model.kind)
     views = (
         (await db.execute(select(DataModelView).where(DataModelView.model_id == model.id)))
-        .scalars()
-        .all()
-    )
-    revs = (
-        (
-            await db.execute(
-                select(DataModelRevision)
-                .where(DataModelRevision.model_id == model.id)
-                .order_by(DataModelRevision.number)
-            )
-        )
         .scalars()
         .all()
     )
@@ -589,10 +631,39 @@ async def export_model(
             "created_by_email": creator.email if creator else None,
         },
         "semantic": sem,
-        "semantic_hash": semantic.semantic_hash(state),
+        "semantic_hash": shaped_hash(sem, model.kind),
         "views": [view_dict(v) for v in views],
-        "revisions": [await revision_payload(db, scope, r, user) for r in revs],
+        "revisions": revisions,
     }
+
+
+async def _revisions(db: AsyncSession, model: DataModel) -> list[DataModelRevision]:
+    return list(
+        (
+            await db.execute(
+                select(DataModelRevision)
+                .where(DataModelRevision.model_id == model.id)
+                .order_by(DataModelRevision.number)
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
+def _hash_state(sem: dict, kind: str) -> semantic.ModelState:
+    """The state a (shaped, display-stripped) document describes, links left out."""
+    clean = _strip_display(sem)
+    clean["traces"] = [{k: v for k, v in t.items() if k != "card"} for t in clean.get("traces", [])]
+    state = semantic.from_canonical({**clean, "links": []})
+    state.kind = kind
+    return state
+
+
+def shaped_hash(sem: dict, kind: str) -> str:
+    """The semantic hash of exactly what a document holds. For a reader who
+    sees the whole model it is the model's own hash."""
+    return semantic.semantic_hash(_hash_state(sem, kind))
 
 
 async def _resolve_cards(
@@ -659,52 +730,59 @@ def _card_refs_of(sem: dict) -> dict[str, dict]:
     for g in sem.get("groups", []):
         if g.get("domain_card_id"):
             refs.setdefault(g["domain_card_id"], g.get("domain_card") or {})
-    for r in sem.get("relationships", []):
-        src = r.get("source_relation")
-        if isinstance(src, dict):
-            for end in ("source_id", "target_id"):
-                if src.get(end):
-                    refs.setdefault(src[end], {})
+    for r in sem.get("concept_relationships", []):
+        for f in _CREL_CARDS:
+            if r.get(f):
+                refs.setdefault(r[f], {})
     for cid, label in (sem.get("card_labels") or {}).items():
         refs.setdefault(cid, label or {})
     return refs
 
 
+_CREL_CARDS = ("inventory_source_card_id", "inventory_target_card_id")
+
+
 def _remap_card_refs(sem: dict, resolved: dict[str, str]) -> dict:
-    """Card ids translated; a reference with no target card is dropped."""
+    """Card ids translated; no source-instance id survives.
+
+    A reference whose card has no target is dropped (with every concept
+    relationship ending on such a context card); a group's domain or a
+    provenance card with no target is cleared, the relationship staying
+    inventory-backed with its provenance unavailable — never turned into a
+    manual design. The same rule holds for a draft and for a published
+    revision, whose stored hash is the one the bundle carried and verified.
+    """
+
+    def card(cid: str | None) -> str | None:
+        if not cid:
+            return cid
+        return resolved.get(cid)
+
     out = dict(sem)
+    dropped: set[str] = set()
     if "context_refs" in out:
-        out["context_refs"] = [
-            {**c, "card_id": resolved[c["card_id"]]}
-            for c in out["context_refs"]
-            if c["card_id"] in resolved
-        ]
+        refs = []
+        for c in out["context_refs"]:
+            target = card(c["card_id"])
+            if target is None:
+                dropped.add(c["id"])
+                continue
+            refs.append({**c, "card_id": target})
+        out["context_refs"] = refs
     if "groups" in out:
         out["groups"] = [
-            {**g, "domain_card_id": resolved.get(g.get("domain_card_id") or "")}
-            for g in out["groups"]
+            {**g, "domain_card_id": card(g.get("domain_card_id"))} for g in out["groups"]
         ]
-    rels = []
-    for r in out.get("relationships", []):
-        src = r.get("source_relation")
-        if isinstance(src, dict):
-            ends = (src.get("source_id"), src.get("target_id"))
-            if all(e in resolved for e in ends):
-                r = {
-                    **r,
-                    "source_relation": {
-                        **src,
-                        "source_id": resolved[ends[0]],
-                        "target_id": resolved[ends[1]],
-                    },
-                }
-            else:
-                r = {k: v for k, v in r.items() if k != "source_relation"}
-        rels.append(r)
-    out["relationships"] = rels
+    if "concept_relationships" in out:
+        out["concept_relationships"] = [
+            {**r, **{f: card(r.get(f)) for f in _CREL_CARDS}}
+            for r in out["concept_relationships"]
+            if r.get("source_context_id") not in dropped
+            and r.get("target_context_id") not in dropped
+        ]
     if isinstance(out.get("card_labels"), dict):
         out["card_labels"] = {
-            resolved[k]: v for k, v in out["card_labels"].items() if k in resolved
+            card(k): v for k, v in out["card_labels"].items() if card(k) is not None
         }
     return out
 
@@ -746,15 +824,18 @@ async def import_model(
     meta = bundle.get("model") or {}
     shaped = bundle.get("semantic") or {}
     sem = _strip_display(shaped)
-    try:
-        model_id = uuid.UUID(str(meta.get("id")))
-        state = semantic.from_canonical({**sem, "traces": [], "context_refs": [], "links": []})
-    except (TypeError, ValueError, KeyError) as exc:
-        raise ServiceError(422, "DM_IMPORT_MALFORMED", f"Malformed export: {exc}") from None
     if meta.get("kind") not in ("conceptual", "logical", "physical"):
         raise ServiceError(422, "DM_IMPORT_MALFORMED", "Unknown model kind")
+    try:
+        model_id = uuid.UUID(str(meta.get("id")))
+        exported_hash = shaped_hash(shaped, meta["kind"])
+        state = semantic.from_canonical(
+            {**sem, "traces": [], "context_refs": [], "concept_relationships": [], "links": []}
+        )
+    except (TypeError, ValueError, KeyError) as exc:
+        raise ServiceError(422, "DM_IMPORT_MALFORMED", f"Malformed export: {exc}") from None
     state.kind = meta["kind"]
-    if semantic.semantic_hash(state) != bundle.get("semantic_hash"):
+    if exported_hash != bundle.get("semantic_hash"):
         raise ServiceError(422, "DM_HASH_MISMATCH", "Semantic hash does not match the content")
 
     # Module ids are retained; a collision is rejected, never merged.
@@ -769,6 +850,7 @@ async def import_model(
         *(t["id"] for t in sem.get("traces", [])),
         *(c["id"] for c in sem.get("context_refs", [])),
         *(lk["id"] for lk in sem.get("links", [])),
+        *(r["id"] for r in sem.get("concept_relationships", [])),
     ]
     taken = await store.ids_in_use(db, all_ids)
     if taken:
@@ -793,7 +875,7 @@ async def import_model(
     )
     state.context_refs = remapped.context_refs
     state.groups = remapped.groups
-    state.relationships = remapped.relationships
+    state.concept_relationships = remapped.concept_relationships
     state.links = await _importable_links(db, model_id, sem.get("links", []))
     errors = semantic.blocking(semantic.validate(state))
     if errors:
@@ -836,11 +918,10 @@ async def import_model(
             )
         )
     for r in bundle.get("revisions", []):
+        if shaped_hash(r["semantic"], state.kind) != r.get("semantic_hash"):
+            raise ServiceError(422, "DM_HASH_MISMATCH", f"Revision {r.get('number')} hash differs")
         rsem = _remap_card_refs(_strip_display(dict(r["semantic"])), resolved)
         rsem["traces"] = _remap_traces(rsem.get("traces", []), resolved)
-        rstate = semantic.from_canonical({**rsem, "traces": []})
-        if semantic.semantic_hash(rstate) != r.get("semantic_hash"):
-            raise ServiceError(422, "DM_HASH_MISMATCH", f"Revision {r.get('number')} hash differs")
         db.add(
             DataModelRevision(
                 id=uuid.UUID(r["id"]),

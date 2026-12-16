@@ -20,8 +20,7 @@ from app.models.audit_log import AuditLogEntry
 from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.data_model import DataModel, DataModelRevision
-from app.services.data_model import semantic as sm
-from app.services.data_model import state_cache
+from app.services.data_model import service, state_cache
 from app.services.data_model.fixtures import sid
 from app.services.permission_service import PermissionService
 from tests.conftest import (
@@ -530,11 +529,9 @@ async def test_export_import_round_trip_keeps_groups_and_context(client, env, db
 
 
 def _hash(content: dict) -> str:
-    clean = {k: v for k, v in content.items() if k not in ("context_refs", "links", "traces")}
-    clean["groups"] = [
-        {k: v for k, v in g.items() if k != "domain_card"} for g in clean.get("groups", [])
-    ]
-    return sm.semantic_hash(sm.from_canonical(clean))
+    # The conceptual-1 hash covers context cards and traces by their skeleton
+    # (no card ids), so they stay in; display keys are stripped by the service.
+    return service.shaped_hash(content, "conceptual")
 
 
 # --------------------------------------------------------------------- discovery
@@ -612,25 +609,29 @@ async def test_discovery_marks_what_is_already_in_the_model(client, env):
         mid,
         _concept(sid("dz", "c"), ids["customer"])
         + [
-            {"op": "context.create", "card_id": ids["process"]},
+            {"op": "context.create", "id": sid("dz", "ctx"), "card_id": ids["process"]},
         ],
     )
     r = (await _discover(client, h["admin"], mid, [ids["customer"], ids["process"]])).json()
     assert [c["in_model"] for c in r["cards"]] == [True, True]
     (row,) = r["relations"]
     assert row["already_in_model"] is False
+    # Accepting it persists it in the model (G1-1); the server stamps provenance.
+    ends = {
+        ids["process"]: {"context_id": sid("dz", "ctx")},
+        ids["customer"]: {"entity_id": sid("dz", "c")},
+    }
+    source, target = ends[row["source_id"]], ends[row["target_id"]]
     await _ok(
         client,
         h["admin"],
         mid,
         [
-            {"op": "entity.create", "id": sid("dz", "p"), "name": "Onboarding"},
             {
-                "op": "relationship.create",
-                "name": "uses",
-                "parent_entity_id": sid("dz", "p"),
-                "child_entity_id": sid("dz", "c"),
-                "source_relation": {
+                "op": "concept_relationship.create",
+                **{f"source_{k}": v for k, v in source.items()},
+                **{f"target_{k}": v for k, v in target.items()},
+                "inventory": {
                     "type": row["type"],
                     "source_id": row["source_id"],
                     "target_id": row["target_id"],

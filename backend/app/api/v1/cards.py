@@ -28,6 +28,7 @@ from app.schemas.card import (
     ApprovalReadiness,
     ArchiveImpactCardRef,
     ArchiveImpactChild,
+    ArchiveImpactDataModel,
     ArchiveImpactRelatedCard,
     ArchiveImpactResponse,
     CardApprovalActionResult,
@@ -135,6 +136,7 @@ from app.services.cost_field_filter import (
     keep_stored_cost_values,
 )
 from app.services.cost_redaction import card_cost_redaction_map as _cost_redaction_map
+from app.services.data_model import card_dependents as dm_card_dependents
 from app.services.data_quality import calc_data_quality, calc_data_quality_breakdown
 from app.services.document_event_scope import document_event_read_filters
 from app.services.event_bus import event_bus
@@ -2627,6 +2629,7 @@ async def bulk_delete_cards(
             user_id=user.id,
         )
 
+    await dm_card_dependents.record_deletion_impact(db, user, [c.id for c in target_objs])
     for cobj in target_objs:
         await db.delete(cobj)
         await db.flush()
@@ -2901,6 +2904,12 @@ async def get_archive_impact(
                 direction=direction,
             )
             for rel, peer, direction, label in related_rows
+        ],
+        # Q9: models a permanent deletion of this card and its descendants
+        # would change, named only where the caller may view the model.
+        data_model_references=[
+            ArchiveImpactDataModel(**ref)
+            for ref in await dm_card_dependents.visible_references(db, user, [uid, *descendants])
         ],
     )
 
@@ -3295,6 +3304,9 @@ async def delete_card(
             card_id=primary.id,
             user_id=user.id,
         )
+
+    # What the deletion takes out of data-model drafts, logged before it happens.
+    await dm_card_dependents.record_deletion_impact(db, user, [c.id for c in target_objs])
 
     # Cascade descendants are ordered deepest-first; primary is last so its
     # children (which were either reparented above or are the descendants

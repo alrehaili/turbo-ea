@@ -24,6 +24,7 @@ const DISCOVERY: DmDiscovery = {
     { id: "c-cust", type: "DataObject", name: "Customer", description: "A buyer", role: "concept", in_model: false },
     { id: "c-ord", type: "DataObject", name: "Order", description: null, role: "concept", in_model: false },
     { id: "c-proc", type: "BusinessProcess", name: "Sell", description: null, role: "context", in_model: false },
+    { id: "c-dom", type: "DataDomain", name: "Sales", description: null, role: "domain", in_model: false },
   ],
   relations: [
     {
@@ -44,6 +45,16 @@ const DISCOVERY: DmDiscovery = {
       label: "handles",
       reverse_label: null,
       kind: "concept-context",
+      already_in_model: false,
+    },
+    {
+      relation_id: "r3",
+      type: "relDom",
+      source_id: "c-cust",
+      target_id: "c-dom",
+      label: "belongs to",
+      reverse_label: null,
+      kind: "concept-domain",
       already_in_model: false,
     },
   ],
@@ -95,7 +106,7 @@ describe("DiscoveryPreviewDialog", () => {
     const rels = screen.getByRole("region", { name: "Relationships found in the inventory" });
     // The verb comes from the metamodel, not the payload's raw label.
     expect(within(rels).getByText("uses")).toBeInTheDocument();
-    expect(within(rels).getByText(/reaches a context or domain card/)).toBeInTheDocument();
+    expect(within(rels).getByText(/reaches a domain card/)).toBeInTheDocument();
   });
 
   it("blocks a name that clashes with the model until it is changed", async () => {
@@ -125,8 +136,11 @@ describe("DiscoveryPreviewDialog", () => {
       "entity.create",
       "trace.create",
       "context.create",
-      "relationship.create",
+      "concept_relationship.create",
+      "concept_relationship.create",
     ]);
+    // The process → customer relation joins a context card and a concept.
+    expect(plan.ops[6]).toMatchObject({ source_context_id: plan.ops[4].id, target_entity_id: plan.ops[0].id });
     expect(plan.ops[2]).toMatchObject({ name: "Purchase order" });
   });
 
@@ -137,7 +151,12 @@ describe("DiscoveryPreviewDialog", () => {
     expect(within(rels).getByText(/one of its cards is not being added/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Add to model" }));
     await waitFor(() => expect(onApply).toHaveBeenCalled());
-    expect(onApply.mock.calls[0][0].ops.map((o) => o.op)).toEqual(["entity.create", "trace.create", "context.create"]);
+    expect(onApply.mock.calls[0][0].ops.map((o) => o.op)).toEqual([
+      "entity.create",
+      "trace.create",
+      "context.create",
+      "concept_relationship.create",
+    ]);
   });
 
   it("stays open when the command is refused", async () => {
