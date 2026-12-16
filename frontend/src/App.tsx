@@ -127,6 +127,8 @@ const SavedReportsPage = lazy(() => import("@/features/reports/SavedReportsPage"
 const DiagramsPage = lazy(() => import("@/features/diagrams/DiagramsPage"));
 const DiagramViewer = lazy(() => import("@/features/diagrams/DiagramViewer"));
 const DiagramEditor = lazy(() => import("@/features/diagrams/DiagramEditor"));
+const ConceptualRolesAdmin = lazy(() => import("@/features/data-models/ConceptualRolesAdmin"));
+const ConceptualRevision = lazy(() => import("@/features/data-models/conceptual/ConceptualRevision"));
 const DataModelsPage = lazy(() => import("@/features/data-models/DataModelsPage"));
 const DataModelWorkspace = lazy(() => import("@/features/data-models/DataModelWorkspace"));
 const CatalogExplorerPage = lazy(() => import("@/features/data-models/catalog/CatalogExplorerPage"));
@@ -393,6 +395,8 @@ function AppRoutes() {
                 <Route path="/diagrams/:id/edit" element={<DiagramEditor />} />
                 <Route path="/data-models" element={<DataModelsPage />} />
                 <Route path="/data-models/explore" element={<CatalogExplorerPage />} />
+                <Route path="/data-models/:id/revisions/:number" element={<ConceptualRevision />} />
+                <Route path="/admin/conceptual-roles" element={<ConceptualRolesAdmin />} />
                 <Route path="/data-models/:id" element={<DataModelWorkspace />} />
                 {/* EA Delivery: page dissolved in 1.10.0. Initiatives workspace
                     moved to /reports/ea-delivery; risks moved to /grc?tab=risk.

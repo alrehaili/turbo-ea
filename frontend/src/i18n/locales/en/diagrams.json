@@ -873,6 +873,35 @@
       "purpose": "Business perspective — what data exists and how it relates.",
       "inventoryMetadata": "From inventory — read-only",
       "untypedRelationship": "Model-local relationship (no inventory type)"
+    },
+    "setup": {
+      "architectureState": "Architecture state",
+      "states": {
+        "none": "Not stated",
+        "current": "As-Is",
+        "target": "To-Be",
+        "transition": "Transition"
+      },
+      "entityLinks": "Cross-model links",
+      "missingEntity": "Entity removed",
+      "noLinks": "No cross-model links recorded.",
+      "refines": "Refines",
+      "implements": "Implements",
+      "legacy": "Legacy structure — read-only",
+      "legacyHelp": "Existing attributes and keys are preserved. Edit structural details in a logical model.",
+      "rolesTitle": "Conceptual modelling roles",
+      "rolesHelp": "Assign each visible card type to one role. Only selected relation types are offered by discovery. This does not change inventory cards or relations.",
+      "rolesSaved": "Conceptual modelling roles saved.",
+      "rolesDenied": "Metamodel administration permission is required.",
+      "concept_types": "Concept card types",
+      "domain_types": "Domain card types",
+      "context_types": "Context card types",
+      "eligible_relation_types": "Eligible discovery relation types",
+      "backToDraft": "Back to working model",
+      "revisionBanner": "Approved revision {{n}} — published by {{publisher}} on {{date}}. Read-only.",
+      "inventoryNow": "Inventory now: {{name}}",
+      "cardRemoved": "Card archived or removed",
+      "conceptualRevisionsOnly": "This revision viewer supports conceptual models."
     }
   }
 }

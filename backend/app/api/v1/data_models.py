@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_card_read_scope, require_permission
 from app.api.v1 import catalog as catalog_api
 from app.database import get_db
+from app.models.card import Card
 from app.models.data_model import DataModel, DataModelRevision, DataModelView
 from app.models.user import User
 from app.services import audit_changes, audit_log
@@ -60,6 +61,7 @@ class DataModelCreate(BaseModel):
     kind: Literal["conceptual", "logical", "physical"] = "logical"
     description: str | None = Field(default=None, max_length=10_000)
     architecture_state: HandMadeState = "none"
+    scope_card_id: uuid.UUID | None = None
 
 
 class DataModelUpdate(BaseModel):
@@ -215,7 +217,9 @@ async def create_model(
     body: DataModelCreate,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("data_models.edit")),
+    scope: CardReadScope = Depends(get_card_read_scope),
 ):
+    items: list[dict] = []
     try:
         model = await service.create_model(
             db,
@@ -225,10 +229,35 @@ async def create_model(
             description=body.description,
             architecture_state=body.architecture_state,
         )
+        if body.scope_card_id is not None:
+            if body.kind != "conceptual":
+                raise HTTPException(422, "Business scope is available for conceptual models only.")
+            registry = await dm_roles.get_roles(db)
+            card = await db.get(Card, body.scope_card_id)
+            visible = await scope.readable_card_ids(db, {body.scope_card_id}, mode="module")
+            if card is None or body.scope_card_id not in visible:
+                raise HTTPException(404, "Card not found.")
+            if card.type not in registry["domain_types"]:
+                raise HTTPException(422, "Choose a visible domain card for the business scope.")
+            await service.execute_commands(
+                db,
+                user,
+                scope,
+                model.id,
+                expected_revision=model.revision,
+                idempotency_key=str(uuid.uuid4()),
+                ops=[{"op": "context.create", "card_id": str(body.scope_card_id), "role": "scope"}],
+                audit_items=items,
+            )
     except ServiceError as exc:
+        await db.rollback()
         raise _raise(exc) from None
-    await _record(db, user, model, "created")
+    except HTTPException:
+        await db.rollback()
+        raise
+    await _record(db, user, model, "created", items=items)
     await db.commit()
+    await db.refresh(model)
     return _summary(model, "manage")
 
 

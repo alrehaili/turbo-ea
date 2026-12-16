@@ -134,9 +134,14 @@ async def _card_labels(db: AsyncSession, card_ids: set[str]) -> dict[str, dict]:
     if not card_ids:
         return {}
     rows = await db.execute(
-        select(Card.id, Card.type, Card.name).where(Card.id.in_([uuid.UUID(c) for c in card_ids]))
+        select(Card.id, Card.type, Card.name, Card.status).where(
+            Card.id.in_([uuid.UUID(c) for c in card_ids])
+        )
     )
-    return {str(r.id): {"id": str(r.id), "type": r.type, "name": r.name} for r in rows}
+    return {
+        str(r.id): {"id": str(r.id), "type": r.type, "name": r.name, "status": r.status}
+        for r in rows
+    }
 
 
 async def visible_traces(db: AsyncSession, scope: CardReadScope, traces: list[dict]) -> list[dict]:
@@ -597,6 +602,7 @@ async def revision_payload(
     sem = dict(rev.semantic)
     sem["traces"] = await visible_traces(db, scope, list(sem.get("traces", [])))
     sem = await conceptual.shape_semantic(db, scope, user, sem)
+    publisher = await db.get(User, rev.published_by) if rev.published_by else None
     return {
         "id": str(rev.id),
         "number": rev.number,
@@ -604,6 +610,7 @@ async def revision_payload(
         "schema_version": rev.schema_version,
         "semantic_hash": rev.semantic_hash,
         "published_at": rev.published_at.isoformat() if rev.published_at else None,
+        "published_by_name": publisher.display_name if publisher else None,
         "semantic": sem,
         "views": rev.views,
     }

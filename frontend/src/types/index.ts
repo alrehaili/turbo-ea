@@ -5831,13 +5831,36 @@ export interface DmEntityLink {
   target_missing?: boolean;
 }
 
+export interface DmEntityLinkList {
+  outgoing: DmEntityLinkSummary[];
+  incoming: DmEntityLinkSummary[];
+}
+
+export interface DmEntityLinkSummary {
+  id: string;
+  kind: "refines" | "implements";
+  model: { id: string; name: string; kind: string };
+  entity_id: string;
+  entity_name: string | null;
+  to_revision_number: number | null;
+}
+
+export interface DmPublishedRevision {
+  number: number;
+  published_at: string | null;
+  published_by_name?: string | null;
+  source_revision: number;
+  semantic: DmContent;
+  views: DmView[];
+}
+
 export interface DmTrace {
   id: string;
   entity_id: string;
   card_id: string;
   mapping_kind: string;
   rationale: string | null;
-  card?: { id: string; type: string; name: string };
+  card?: { id: string; type: string; name: string; status?: string };
 }
 
 /** One picked inventory card and the attribute cards related to it. */

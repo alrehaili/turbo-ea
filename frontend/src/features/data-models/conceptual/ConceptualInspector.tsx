@@ -7,7 +7,7 @@ import LinkifiedText from "@/components/LinkifiedText";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useFieldLabel, useOptionLabel } from "@/hooks/useResolveLabel";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import type { Card, DmContent, DmOp, DmRoles } from "@/types";
+import type { Card, DmContent, DmOp, DmRoles, DmEntityLinkList } from "@/types";
 
 export type ConceptualSelection = { kind: "concept" | "context" | "group" | "relationship"; id: string } | null;
 
@@ -17,12 +17,14 @@ export default function ConceptualInspector({
   roles,
   readOnly,
   onRun,
+  modelId,
 }: {
   content: DmContent;
   selected: NonNullable<ConceptualSelection>;
   roles?: DmRoles;
   readOnly: boolean;
   onRun: (ops: DmOp[]) => Promise<boolean>;
+  modelId?: string;
 }) {
   const { t } = useTranslation("diagrams");
   const { types } = useMetamodel();
@@ -34,6 +36,10 @@ export default function ConceptualInspector({
   const trace = content.traces.find((tr) => tr.entity_id === entity?.id && tr.mapping_kind === "realizes_concept");
   const cardId = trace?.card?.id ?? context?.card?.id;
   const card = useApiQuery<Card>(cardId ? `/cards/${cardId}` : null, { keepPreviousData: false });
+  const links = useApiQuery<DmEntityLinkList>(
+    modelId && entity ? `/data-models/${modelId}/entities/${entity.id}/links` : null,
+    { keepPreviousData: false },
+  );
   const [name, setName] = useState(entity?.name ?? group?.name ?? "");
   const [definition, setDefinition] = useState(entity?.definition ?? group?.description ?? "");
   const [groupId, setGroupId] = useState(entity?.group_id ?? "");
@@ -71,6 +77,53 @@ export default function ConceptualInspector({
   };
   return (
     <Stack spacing={1.5}>
+      {entity && (
+        <>
+          <Typography variant="overline">{t("dataModels.setup.entityLinks")}</Typography>
+          {links.error && <Typography color="error">{links.error.message}</Typography>}
+          {links.data &&
+            [...links.data.outgoing, ...links.data.incoming].map((item) => (
+              <Link
+                key={item.id}
+                component={RouterLink}
+                to={
+                  item.to_revision_number && links.data?.outgoing.includes(item)
+                    ? `/data-models/${item.model.id}/revisions/${item.to_revision_number}`
+                    : `/data-models/${item.model.id}`
+                }
+              >
+                {item.model.name} · {item.entity_name ?? t("dataModels.setup.missingEntity")} ·{" "}
+                {t(`dataModels.setup.${item.kind}`)}
+                {item.to_revision_number ? ` · ${t("dataModels.revision", { n: item.to_revision_number })}` : ""}
+              </Link>
+            ))}
+          {links.data && !links.data.outgoing.length && !links.data.incoming.length && (
+            <Typography variant="body2">{t("dataModels.setup.noLinks")}</Typography>
+          )}
+        </>
+      )}
+      {entity &&
+        (!!content.attributes?.some((a) => a.entity_id === entity.id) ||
+          !!content.keys?.some((k) => k.entity_id === entity.id)) && (
+          <Box>
+            <Typography variant="overline">{t("dataModels.setup.legacy")}</Typography>
+            <Typography variant="body2">{t("dataModels.setup.legacyHelp")}</Typography>
+            {content.attributes
+              .filter((a) => a.entity_id === entity.id)
+              .map((a) => (
+                <Typography key={a.id} variant="body2">
+                  <LinkifiedText text={a.name} />
+                </Typography>
+              ))}
+            {content.keys
+              .filter((k) => k.entity_id === entity.id)
+              .map((k) => (
+                <Typography key={k.id} variant="body2">
+                  <LinkifiedText text={k.name} />
+                </Typography>
+              ))}
+          </Box>
+        )}
       {(entity || group) && (
         <>
           <TextField

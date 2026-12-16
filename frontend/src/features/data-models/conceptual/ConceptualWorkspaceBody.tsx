@@ -54,6 +54,7 @@ import DiscoveryPreviewDialog from "./DiscoveryPreviewDialog";
 import type { DiscoveryPlan } from "./discoveryOps";
 import SemanticEdge from "./SemanticEdge";
 import { conceptualLayout } from "./conceptualLayout";
+import { Link as RouterLink } from "react-router";
 
 const NODE_TYPES: NodeTypes = { dmConcept: ConceptNode, dmContext: ContextNode, dmGroup: GroupNode };
 const EDGE_TYPES: EdgeTypes = { dmSemantic: SemanticEdge };
@@ -259,6 +260,10 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
       <Box sx={{ px: 2, py: 0.75, borderBottom: 1, borderColor: "divider" }}>
         <Typography variant="subtitle2">{t("dataModels.conceptual.levelTitle")}</Typography>
         <Typography variant="caption" color="text.secondary">{t("dataModels.conceptual.purpose")}</Typography>
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+          {session.detail.data?.revisions.map((revision) => <Button key={revision.number} size="small" component={RouterLink} to={`/data-models/${modelId}/revisions/${revision.number}`}>{t("dataModels.revision", { n: revision.number })}</Button>)}
+          {(user?.permissions?.["*"] || user?.permissions?.["admin.metamodel"]) && <Button size="small" component={RouterLink} to="/admin/conceptual-roles">{t("dataModels.setup.rolesTitle")}</Button>}
+        </Stack>
       </Box>
       <Box ref={setHost} data-testid="dm-conceptual-body" sx={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
         <Box ref={canvasRef} sx={{ flex: 1, minWidth: 0, position: "relative" }}>
@@ -303,7 +308,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
         <WorkspaceSidePanel side="end" mode={layout.inspector.mode} open={panelOpen} width={layout.inspector.width} minWidth={260} maxWidth={layout.inspector.maxWidth} title={t("dataModels.conceptual.inspector")} openLabel={t("dataModels.showPanel")} closeLabel={t("dataModels.hidePanel")} resizeLabel={t("dataModels.conceptual.resizeInspector")} onOpen={() => setPanelOpen(true)} onClose={() => setPanelOpen(false)} onResize={setPanelWidth} onCommit={setPanelWidth} testId="dm-conceptual-panel">
           <Box sx={{ p: 2, overflow: "auto" }}>
             <SelectionDetails content={data} selected={selected} />
-            {selected && selected.kind !== "relationship" && <ConceptualInspector key={`${selected.kind}:${selected.id}:${data.revision}`} content={data} selected={selected} roles={roles.data} readOnly={readOnly} onRun={async (ops) => !!(await run(ops))} />}
+            {selected && selected.kind !== "relationship" && <ConceptualInspector modelId={modelId} key={`${selected.kind}:${selected.id}:${data.revision}`} content={data} selected={selected} roles={roles.data} readOnly={readOnly} onRun={async (ops) => !!(await run(ops))} />}
             {selected?.kind === "relationship" && <Button disabled={readOnly} onClick={() => setRelationshipEdit(selected.id)}>{t("dataModels.conceptual.editRelationship")}</Button>}
             {selected && canEdit && (
               <>

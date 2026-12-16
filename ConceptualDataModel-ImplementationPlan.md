@@ -6,7 +6,7 @@
 | Branch | `feature/conceptual-data-model` (from `main` @ `6b4649170`) |
 | Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
 | Date | 2026-12-15 |
-| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Gate 1 reviewed 2026-12-16 and conditionally accepted: decision G1-1 (discover, then persist context relationships) and follow-ups in §11.7. WP-B3 relationship schema proposed in `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`; WP-B3 schema approved 2026-12-16 with conditions (Q1–Q9, §11.8); **WP-B3 and WP-D authorised, stop at Gate 2.** WP-B3 backend (`b0c42406e`) and canvas (`10c5d95e7`) done 2026-12-16; WP-D implemented; comparison, deletion-impact and audit test gaps closed. Gate 2 evidence collected for review (`dev/conceptual-data-model/Gate-2-evidence.md`); stop here before WP-E/F. |
+| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Gate 1 reviewed 2026-12-16 and conditionally accepted: decision G1-1 (discover, then persist context relationships) and follow-ups in §11.7. WP-B3 relationship schema proposed in `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`; WP-B3 schema approved 2026-12-16 with conditions (Q1–Q9, §11.8); **WP-B3 and WP-D authorised, stop at Gate 2.** WP-B3 backend (`b0c42406e`) and canvas (`10c5d95e7`) done 2026-12-16; WP-D implemented; comparison, deletion-impact and audit test gaps closed. Gate 2 evidence committed (`0e6c462c9`). User authorised continuation on 2026-12-17. WP-E/F implemented; Gate 3 remains pending. User then instructed “no tests”; no further tests are authorised. See `dev/conceptual-data-model/Gate-3-status.md`. |
 
 > **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions, now approved) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
 >
@@ -599,9 +599,13 @@ Checklist:
 - [x] Workspace-transfer checklist done (four sections in `sections.py`, revision rewriter extended, round trip with a wiped inventory in `test_workspace_io_conceptual.py`; `dataModelRoles` travels as a workspace preference)
 - [x] `ruff format . && ruff check .` before each commit
 - [x] `python scripts/dump_openapi.py` after API changes (WP-B2/C routes)
-- [ ] EN strings only; `/translate` before PR (EN/AR)
-- [ ] Docs + `pages.ts` screenshot entries; `mkdocs build --strict`
-- [ ] CHANGELOG `## [2.74.0] - <date>` + VERSION
+- [x] EN/AR translation workflow applied with locale scripts; Sonnet unavailable, translated directly. UI locale report has no missing/empty/placeholder gaps.
+- [x] EN/AR docs, screenshots and `pages.ts` entries updated. Strict build attempted, blocked by eight existing code-file links in `docs/ADMImplementationPlan.md`; Gate 3 remains pending.
+- [x] CHANGELOG `## [2.74.0] - 2026-12-17` + VERSION 2.74.0
 - [ ] No GitHub comments; PR title/body once, when the user asks
 
 **Release validation:** build images, run migrations on a copy of the demo DB, open every existing data model (all three kinds) and published revision, verify hashes unchanged (script comparing `semantic_hash` recompute vs stored), Food + HR walkthrough, Explore Catalog smoke.
+
+### Continuation status — 2026-12-17
+
+WP-E and WP-F implementation is recorded in `dev/conceptual-data-model/Gate-3-status.md`. The user stopped further testing with “no tests”. Gate 3 is **pending**, with final checks and strict documentation build outstanding. No PR, merge or release. The nine optional relation types remain off.

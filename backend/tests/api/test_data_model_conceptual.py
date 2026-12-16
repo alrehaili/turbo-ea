@@ -38,6 +38,47 @@ YESTERDAY = (date.today() - timedelta(days=1)).isoformat()
 TOMORROW = (date.today() + timedelta(days=1)).isoformat()
 
 
+async def test_create_with_scope_is_atomic_and_role_checked(client, db, env):
+    domain = await create_card(db, card_type="DataDomain", name="Supply chain")
+    await db.commit()
+    headers = env["h"]["admin"]
+    response = await client.post(
+        API,
+        headers=headers,
+        json={
+            "name": "Scoped concept model",
+            "kind": "conceptual",
+            "description": "Procurement",
+            "architecture_state": "target",
+            "scope_card_id": str(domain.id),
+        },
+    )
+    assert response.status_code == 201, response.text
+    model = response.json()
+    assert model["description"] == "Procurement"
+    assert model["architecture_state"] == "target"
+    content = (await client.get(f"{API}/{model['id']}/content", headers=headers)).json()
+    assert content["context_refs"][0]["card_id"] == str(domain.id)
+    assert content["context_refs"][0]["role"] == "scope"
+    for kind, card_id, status in (
+        ("logical", str(domain.id), 422),
+        ("conceptual", env["ids"]["customer"], 422),
+        ("conceptual", str(uuid.uuid4()), 404),
+    ):
+        response = await client.post(
+            API,
+            headers=headers,
+            json={
+                "name": "Invalid scope",
+                "kind": kind,
+                "scope_card_id": card_id,
+            },
+        )
+        assert response.status_code == status, response.text
+    models = (await client.get(API, headers=headers)).json()
+    assert not any(model["name"] == "Invalid scope" for model in models)
+
+
 @pytest.fixture
 async def env(db):
     await create_role(db, key="admin", label="Admin", permissions={"*": True})
