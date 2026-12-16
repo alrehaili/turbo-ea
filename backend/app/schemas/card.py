@@ -469,6 +469,20 @@ class ArchiveImpactRelatedCard(ArchiveImpactCardRef):
     direction: Literal["outgoing", "incoming"]
 
 
+class ArchiveImpactDataModel(BaseModel):
+    """A data model whose draft a permanent deletion of the card (and its
+    descendants) would change. Only models the caller may view are listed."""
+
+    id: str
+    name: str
+    kind: str
+    traces: int = 0
+    context_cards: int = 0
+    relationships: int = 0
+    provenance_cleared: int = 0
+    group_domains: int = 0
+
+
 class ArchiveImpactResponse(BaseModel):
     child_count: int
     descendant_count: int
@@ -476,6 +490,8 @@ class ArchiveImpactResponse(BaseModel):
     grandparent: ArchiveImpactCardRef | None = None
     children: list[ArchiveImpactChild]
     related_cards: list[ArchiveImpactRelatedCard]
+    # Permanent deletion only: archiving never touches a data model (Q9).
+    data_model_references: list[ArchiveImpactDataModel] = []
 
 
 class CardArchiveResponse(BaseModel):

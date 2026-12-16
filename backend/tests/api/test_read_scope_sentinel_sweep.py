@@ -409,6 +409,7 @@ async def world(db, client):
             "requirement_id": requirement["id"],
             "model_id": str(rm.id),
             "data_model_id": dm["id"],
+            "entity_id": dm_entity,
             "number": 1,
             "item_id": str(rm_item.id),
             "kind": "adr",

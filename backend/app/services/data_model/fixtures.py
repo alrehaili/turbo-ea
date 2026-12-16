@@ -217,6 +217,21 @@ def conceptual_ops() -> list[dict]:
     ]
 
 
+def legacy_conceptual_state(ops: list[dict] | None = None):
+    """The conceptual model :func:`conceptual_ops` describes, as one stored
+    before 2.74.0: it holds a legacy relationship, which a conceptual model no
+    longer creates (plan §11.8 Q3) but still loads, renames, deletes and undoes.
+    Built the way the store loads it — rows first, the level rules only for the
+    commands that follow (``ops``)."""
+    from app.services.data_model import semantic
+
+    state, _ = semantic.apply_ops(semantic.ModelState(kind="logical"), conceptual_ops())
+    state.kind = "conceptual"
+    if ops:
+        state, _ = semantic.apply_ops(state, ops)
+    return state
+
+
 def scaled_ops(
     entities: int, attrs_per_entity: int, relationships: int, *, seed: int = 20261212
 ) -> list[dict]:

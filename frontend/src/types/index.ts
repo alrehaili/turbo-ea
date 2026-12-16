@@ -5698,6 +5698,8 @@ export interface DmEntity {
   namespace?: string | null;
   /** Where a reverse-engineered table came from; `boundary` marks a referenced stub. */
   source_ref?: { fqn?: string; role?: "selected" | "closure" | "boundary"; boundary?: boolean } | null;
+  /** Conceptual models: the model-local group the concept sits in (absent = ungrouped). */
+  group_id?: string | null;
 }
 
 export interface DmAttribute {
@@ -5747,6 +5749,71 @@ export interface DmRelationship {
   source_ref?: Record<string, unknown> | null;
 }
 
+/** A Level 1 cardinality; `null` on a relationship means "not stated". */
+export type DmCardinality = "0..1" | "1" | "0..*" | "1..*";
+
+/**
+ * A conceptual model's persisted relationship (plan §11.8 Q1). Each end is
+ * exactly one concept entity or one context card of the same model. An
+ * inventory-backed one remembers the relation it was accepted from; the
+ * server stamps that provenance, a client never sends it.
+ */
+export interface DmConceptRelationship {
+  id: string;
+  name: string;
+  source_entity_id: string | null;
+  source_context_id: string | null;
+  target_entity_id: string | null;
+  target_context_id: string | null;
+  reverse_name: string | null;
+  definition: string | null;
+  directed: boolean;
+  /** Between two concepts only; `null` is "not stated", never 0..*. */
+  source_cardinality: DmCardinality | null;
+  target_cardinality: DmCardinality | null;
+  relation_type: string | null;
+  origin: "manual" | "inventory";
+  /** Cleared when the card was deleted or did not travel: provenance unavailable. */
+  inventory_source_card_id: string | null;
+  inventory_target_card_id: string | null;
+  inventory_fingerprint: string | null;
+}
+
+/** A conceptual model's business-context card (or its one scope card). */
+export interface DmContextRef {
+  id: string;
+  card_id: string;
+  role: "context" | "scope";
+  ordinal: number;
+  card?: { id: string; type: string; name: string; status: string };
+  /** The card was deleted since; it is named by its captured label, if any. */
+  card_missing?: boolean;
+}
+
+/** A model-local conceptual group (GA-1a); never an inventory card. */
+export interface DmGroup {
+  id: string;
+  name: string;
+  description: string | null;
+  ordinal: number;
+  /** An explicit association with a domain card; null when none or hidden from the reader. */
+  domain_card_id: string | null;
+  domain_card?: { id: string; type: string; name: string; status: string };
+}
+
+/** A logical entity refining a conceptual one, or a physical one implementing a logical one. */
+export interface DmEntityLink {
+  id: string;
+  entity_id: string;
+  to_model_id: string;
+  to_entity_id: string;
+  kind: "refines" | "implements";
+  to_revision_number: number | null;
+  to_model?: { id: string; name: string; kind: string };
+  to_entity_name?: string | null;
+  target_missing?: boolean;
+}
+
 export interface DmTrace {
   id: string;
   entity_id: string;
@@ -5772,12 +5839,60 @@ export interface DmContent {
   relationships: DmRelationship[];
   traces: DmTrace[];
   descriptions: Record<string, string>;
+  context_refs?: DmContextRef[];
+  groups?: DmGroup[];
+  links?: DmEntityLink[];
+  /** Conceptual models: the relationships the architect saved (G1-1). */
+  concept_relationships?: DmConceptRelationship[];
+  /** Published revisions: each named card's label as captured at publish. */
+  card_labels?: Record<string, { name: string; type: string }>;
+}
+
+export type DmRole = "concept" | "domain" | "context";
+
+/** The conceptual role registry, filtered against the live metamodel. */
+export interface DmRoles {
+  concept_types: string[];
+  domain_types: string[];
+  context_types: string[];
+  eligible_relation_types: string[];
+  /** False while the defaults apply. */
+  configured: boolean;
+}
+
+export interface DmDiscoveryCard {
+  id: string;
+  type: string;
+  name: string;
+  description: string | null;
+  role: DmRole;
+  in_model: boolean;
+}
+
+export interface DmDiscoveryRelation {
+  relation_id: string;
+  type: string;
+  source_id: string;
+  target_id: string;
+  label: string;
+  reverse_label: string | null;
+  kind: "concept-concept" | "concept-context" | "context-context" | "concept-domain" | "domain-context" | "domain-domain";
+  already_in_model: boolean;
+}
+
+export interface DmDiscovery {
+  cards: DmDiscoveryCard[];
+  relations: DmDiscoveryRelation[];
+  truncated: boolean;
 }
 
 export interface DmViewElement {
   x: number;
   y: number;
   collapsed: boolean;
+  /** Group frames only. */
+  width?: number;
+  height?: number;
 }
 
 export interface DmView {

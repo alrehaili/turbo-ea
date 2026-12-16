@@ -15,8 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.data_model import (
     DataModelAttribute,
+    DataModelConceptRelationship,
+    DataModelContextRef,
     DataModelEntity,
+    DataModelEntityLink,
     DataModelFkMember,
+    DataModelGroup,
     DataModelKey,
     DataModelKeyMember,
     DataModelRelationship,
@@ -24,9 +28,13 @@ from app.models.data_model import (
 )
 from app.services.data_model.semantic import (
     Attribute,
+    ConceptRelationship,
+    ContextRef,
     Diff,
     Entity,
+    EntityLink,
     FkPair,
+    Group,
     Key,
     ModelState,
     Relationship,
@@ -100,18 +108,30 @@ async def load_state(
     attr_extra: list[uuid.UUID | None] = []
     if scope is not None:
         far = {r.parent_entity_id for r in rel_rows} | {r.child_entity_id for r in rel_rows}
+        # Concept relationships are loaded whole (below); the entities they end
+        # on come with the slice, so no relationship arrives without its ends.
+        cr = DataModelConceptRelationship
+        for s_ent, t_ent in await db.execute(
+            select(cr.source_entity_id, cr.target_entity_id).where(cr.model_id == mid)
+        ):
+            far.update(e for e in (s_ent, t_ent) if e is not None)
         entity_scope = list(set(scope) | far)
         attr_extra = [_u(p.child_attribute_id) for v in fks.values() for p in v] + [
             _u(p.parent_attribute_id) for v in fks.values() for p in v
         ]
 
     for erow in await db.execute(
-        select(e_.id, e_.name, e_.definition, e_.namespace, e_.source_ref).where(
+        select(e_.id, e_.name, e_.definition, e_.namespace, e_.source_ref, e_.group_id).where(
             e_.model_id == mid, *_in(e_.id, entity_scope)
         )
     ):
         s.entities[str(erow.id)] = Entity(
-            str(erow.id), erow.name, erow.definition, erow.namespace, erow.source_ref
+            str(erow.id),
+            erow.name,
+            erow.definition,
+            erow.namespace,
+            erow.source_ref,
+            _s(erow.group_id),
         )
 
     attr_q = select(
@@ -194,7 +214,75 @@ async def load_state(
         s.traces[str(trow.id)] = Trace(
             str(trow.id), str(trow.entity_id), str(trow.card_id), trow.mapping_kind, trow.rationale
         )
+
+    # Model-level rows: few per model, always loaded whole (a view slice
+    # still needs every group its entities sit in and every context card).
+    c_, g_, l_ = DataModelContextRef, DataModelGroup, DataModelEntityLink
+    for crow in await db.execute(
+        select(c_.id, c_.card_id, c_.role, c_.ordinal).where(c_.model_id == mid)
+    ):
+        s.context_refs[str(crow.id)] = ContextRef(
+            str(crow.id), str(crow.card_id), crow.role, crow.ordinal
+        )
+    for grow in await db.execute(
+        select(g_.id, g_.name, g_.description, g_.ordinal, g_.domain_card_id).where(
+            g_.model_id == mid
+        )
+    ):
+        s.groups[str(grow.id)] = Group(
+            str(grow.id), grow.name, grow.description, grow.ordinal, _s(grow.domain_card_id)
+        )
+    for lrow in await db.execute(
+        select(
+            l_.id, l_.entity_id, l_.to_model_id, l_.to_entity_id, l_.kind, l_.to_revision_number
+        ).where(l_.model_id == mid, *_in(l_.entity_id, scope))
+    ):
+        s.links[str(lrow.id)] = EntityLink(
+            str(lrow.id),
+            str(lrow.entity_id),
+            str(lrow.to_model_id),
+            str(lrow.to_entity_id),
+            lrow.kind,
+            lrow.to_revision_number,
+        )
+    # Concept relationships: few per model, loaded whole like context cards.
+    cr = DataModelConceptRelationship
+    for row in await db.execute(select(*_CREL_COLUMNS).where(cr.model_id == mid)):
+        rec = {name: getattr(row, name) for name in _CREL_NAMES}
+        for name in _CREL_ID_NAMES:
+            rec[name] = _s(rec[name])
+        s.concept_relationships[rec["id"]] = ConceptRelationship(**rec)
     return s
+
+
+_CREL_ID_NAMES = (
+    "id",
+    "source_entity_id",
+    "source_context_id",
+    "target_entity_id",
+    "target_context_id",
+    "inventory_source_card_id",
+    "inventory_target_card_id",
+)
+_CREL_NAMES = (
+    "id",
+    "name",
+    "source_entity_id",
+    "source_context_id",
+    "target_entity_id",
+    "target_context_id",
+    "reverse_name",
+    "definition",
+    "directed",
+    "source_cardinality",
+    "target_cardinality",
+    "relation_type",
+    "origin",
+    "inventory_source_card_id",
+    "inventory_target_card_id",
+    "inventory_fingerprint",
+)
+_CREL_COLUMNS = tuple(getattr(DataModelConceptRelationship, n) for n in _CREL_NAMES)
 
 
 # --- row builders ------------------------------------------------------------
@@ -208,6 +296,7 @@ def _entity_row(mid, e: Entity) -> dict:
         "definition": e.definition,
         "namespace": e.namespace,
         "source_ref": e.source_ref,
+        "group_id": _u(e.group_id),
     }
 
 
@@ -258,6 +347,14 @@ def _rel_row(mid, r: Relationship) -> dict:
     }
 
 
+def _crel_row(mid, r: ConceptRelationship) -> dict:
+    row = {name: getattr(r, name) for name in _CREL_NAMES}
+    for name in _CREL_ID_NAMES:
+        row[name] = _u(row[name])
+    row["model_id"] = mid
+    return row
+
+
 def _trace_row(mid, t: Trace) -> dict:
     return {
         "model_id": mid,
@@ -267,6 +364,42 @@ def _trace_row(mid, t: Trace) -> dict:
         "mapping_kind": t.mapping_kind,
         "rationale": t.rationale,
     }
+
+
+def _context_row(mid, c: ContextRef) -> dict:
+    return {
+        "model_id": mid,
+        "id": _u(c.id),
+        "card_id": _u(c.card_id),
+        "role": c.role,
+        "ordinal": c.ordinal,
+    }
+
+
+def _group_row(mid, g: Group) -> dict:
+    return {
+        "model_id": mid,
+        "id": _u(g.id),
+        "name": g.name,
+        "description": g.description,
+        "ordinal": g.ordinal,
+        "domain_card_id": _u(g.domain_card_id),
+    }
+
+
+def _link_row(mid, lk: EntityLink, actor_id: uuid.UUID | None = None) -> dict:
+    row = {
+        "model_id": mid,
+        "id": _u(lk.id),
+        "entity_id": _u(lk.entity_id),
+        "to_model_id": _u(lk.to_model_id),
+        "to_entity_id": _u(lk.to_entity_id),
+        "kind": lk.kind,
+        "to_revision_number": lk.to_revision_number,
+    }
+    if actor_id is not None:
+        row["created_by"] = actor_id
+    return row
 
 
 async def _insert(db: AsyncSession, model, rows: list[dict]) -> None:
@@ -295,10 +428,12 @@ async def persist(
     after: ModelState,
     *,
     d: Diff | None = None,
+    actor_id: uuid.UUID | None = None,
 ) -> dict[str, int]:
     """Write the difference between ``before`` and ``after``. Returns counts.
 
-    Pass ``d`` when the caller already computed ``diff(before, after)``.
+    Pass ``d`` when the caller already computed ``diff(before, after)``;
+    ``actor_id`` is recorded as the creator of new cross-model links.
     """
     if d is None:
         d = diff(before, after)
@@ -311,8 +446,25 @@ async def persist(
     await _delete_ids(db, DataModelFkMember, mid, rel_touched, DataModelFkMember.relationship_id)
     await _delete_ids(db, DataModelKeyMember, mid, key_touched, DataModelKeyMember.key_id)
     await _delete_ids(db, DataModelTrace, mid, x.get("traces", []))
+    # A concept relationship names entities and context cards: a changed one is
+    # rewritten (delete + insert below) so an end may move in the same batch
+    # that removes what it pointed at.
+    await _delete_ids(
+        db,
+        DataModelConceptRelationship,
+        mid,
+        x.get("concept_relationships", []) + u.get("concept_relationships", []),
+    )
+    await _delete_ids(db, DataModelContextRef, mid, x.get("context_refs", []))
+    await _delete_ids(db, DataModelEntityLink, mid, x.get("links", []))
 
-    # 2. Owners first.
+    # 2. Owners first (groups before the entities that sit in them).
+    await _insert(
+        db, DataModelGroup, [_group_row(mid, after.groups[i]) for i in c.get("groups", [])]
+    )
+    await _update(
+        db, DataModelGroup, [_group_row(mid, after.groups[i]) for i in u.get("groups", [])]
+    )
     await _insert(
         db, DataModelEntity, [_entity_row(mid, after.entities[i]) for i in c.get("entities", [])]
     )
@@ -371,12 +523,39 @@ async def persist(
     await _update(
         db, DataModelTrace, [_trace_row(mid, after.traces[i]) for i in u.get("traces", [])]
     )
+    await _insert(
+        db,
+        DataModelContextRef,
+        [_context_row(mid, after.context_refs[i]) for i in c.get("context_refs", [])],
+    )
+    await _update(
+        db,
+        DataModelContextRef,
+        [_context_row(mid, after.context_refs[i]) for i in u.get("context_refs", [])],
+    )
+    await _insert(
+        db,
+        DataModelEntityLink,
+        [_link_row(mid, after.links[i], actor_id) for i in c.get("links", [])],
+    )
+    await _update(
+        db, DataModelEntityLink, [_link_row(mid, after.links[i]) for i in u.get("links", [])]
+    )
+    await _insert(
+        db,
+        DataModelConceptRelationship,
+        [
+            _crel_row(mid, after.concept_relationships[i])
+            for i in c.get("concept_relationships", []) + u.get("concept_relationships", [])
+        ],
+    )
 
     # 3. Dependants that went away, leaves first.
     await _delete_ids(db, DataModelRelationship, mid, x.get("relationships", []))
     await _delete_ids(db, DataModelKey, mid, x.get("keys", []))
     await _delete_ids(db, DataModelAttribute, mid, x.get("attributes", []))
     await _delete_ids(db, DataModelEntity, mid, x.get("entities", []))
+    await _delete_ids(db, DataModelGroup, mid, x.get("groups", []))
     return d.counts()
 
 
@@ -392,6 +571,10 @@ async def ids_in_use(db: AsyncSession, ids: Iterable[str]) -> set[str]:
         DataModelKey,
         DataModelRelationship,
         DataModelTrace,
+        DataModelContextRef,
+        DataModelGroup,
+        DataModelEntityLink,
+        DataModelConceptRelationship,
     ):
         for (oid,) in await db.execute(select(model.id).where(model.id.in_(wanted))):
             found.add(str(oid))

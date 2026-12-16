@@ -46,8 +46,12 @@ from app.models.custom_locale import CustomLocale, CustomLocaleString
 from app.models.data_model import (
     DataModel,
     DataModelAttribute,
+    DataModelConceptRelationship,
+    DataModelContextRef,
     DataModelEntity,
+    DataModelEntityLink,
     DataModelFkMember,
+    DataModelGroup,
     DataModelKey,
     DataModelKeyMember,
     DataModelObservation,
@@ -725,6 +729,10 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         natural_key=("model_id", "user_id"),
         parent_columns=(("model_id", "DataModels"),),
     ),
+    # Conceptual groups come before the entities that sit in them; a group's
+    # domain association is a nullable card FK (left empty when the card does
+    # not travel).
+    EntitySection("DataModelGroups", DataModelGroup, card_fk_columns=("domain_card_id",)),
     EntitySection("DataModelEntities", DataModelEntity),
     EntitySection("DataModelAttributes", DataModelAttribute),
     EntitySection("DataModelKeys", DataModelKey),
@@ -732,6 +740,24 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     EntitySection("DataModelRelationships", DataModelRelationship),
     EntitySection("DataModelFkMembers", DataModelFkMember),
     EntitySection("DataModelTraces", DataModelTrace, card_fk_columns=("card_id",)),
+    EntitySection("DataModelContextRefs", DataModelContextRef, card_fk_columns=("card_id",)),
+    # Level 1 relationships, after the entities and context cards they join.
+    # The two inventory provenance cards are nullable card FKs: a card that
+    # does not travel leaves its id empty and the origin ``inventory``, so the
+    # comparison reports the provenance as unavailable, never as a manual design.
+    EntitySection(
+        "DataModelConceptRelationships",
+        DataModelConceptRelationship,
+        card_fk_columns=("inventory_source_card_id", "inventory_target_card_id"),
+        # A context card whose card did not travel is not imported, and a
+        # relationship ending on it cannot be either (it would dangle).
+        parent_columns=(
+            ("source_context_id", "DataModelContextRefs"),
+            ("target_context_id", "DataModelContextRefs"),
+        ),
+    ),
+    # Cross-model links name two module rows (both models keep their ids).
+    EntitySection("DataModelEntityLinks", DataModelEntityLink, user_fk_columns=("created_by",)),
     EntitySection("DataModelViews", DataModelView),
     EntitySection(
         "DataModelRevisions",
