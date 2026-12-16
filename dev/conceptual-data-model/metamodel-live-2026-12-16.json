@@ -1,0 +1,8131 @@
+{
+ "alembic_version": "1193",
+ "general_settings_keys": [
+  "announcedFromVersion",
+  "architectureLayoutV1Applied",
+  "calculationDailySweptThrough",
+  "currency",
+  "dataQualityCanonicalRescoreDoneV3",
+  "dataQualityCanonicalRescoreDoneV4",
+  "demoSeeded",
+  "dgaMaturityDomainsApplied",
+  "extensionStoreCheck",
+  "frameworkProfile",
+  "govServiceBusinessLayerApplied",
+  "instanceId",
+  "lastAnnouncedVersion",
+  "noraMethodologyVersion",
+  "noraProfileVersion",
+  "ppmEnabled",
+  "relationLifecycleSweptThrough",
+  "updateCheck"
+ ],
+ "card_types": [
+  {
+   "key": "Activity",
+   "label": "Activity",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Activity Details",
+     "key": "timeline",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Activity Details",
+     "key": "activityInputs",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Activity Details",
+     "key": "activityDeliverables",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Activity Details",
+     "key": "automationLevel",
+     "type": "single_select",
+     "options": [
+      "fullyAutomated",
+      "partiallyAutomated",
+      "manual"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Application",
+   "label": "Application",
+   "category": "Application",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [
+    "businessApplication",
+    "microservice",
+    "aiAgent",
+    "deployment"
+   ],
+   "fields": [
+    {
+     "section": "Application Information",
+     "key": "hostingType",
+     "type": "single_select",
+     "options": [
+      "onPremise",
+      "cloudSaaS",
+      "cloudPaaS",
+      "cloudIaaS",
+      "hybrid"
+     ]
+    },
+    {
+     "section": "Application Information",
+     "key": "commercialApplication",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "Application Information",
+     "key": "hasAiFeatures",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "Application Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Assessment",
+     "key": "businessCriticality",
+     "type": "single_select",
+     "options": [
+      "missionCritical",
+      "businessCritical",
+      "businessOperational",
+      "administrativeService"
+     ]
+    },
+    {
+     "section": "Assessment",
+     "key": "rto",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Assessment",
+     "key": "rpo",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Assessment",
+     "key": "recoveryTier",
+     "type": "single_select",
+     "options": [
+      "tier1",
+      "tier2",
+      "tier3",
+      "tier4"
+     ]
+    },
+    {
+     "section": "Assessment",
+     "key": "functionalSuitability",
+     "type": "single_select",
+     "options": [
+      "perfect",
+      "appropriate",
+      "insufficient",
+      "unreasonable"
+     ]
+    },
+    {
+     "section": "Assessment",
+     "key": "technicalSuitability",
+     "type": "single_select",
+     "options": [
+      "fullyAppropriate",
+      "adequate",
+      "unreasonable",
+      "inappropriate"
+     ]
+    },
+    {
+     "section": "Assessment",
+     "key": "timeModel",
+     "type": "single_select",
+     "options": [
+      "tolerate",
+      "invest",
+      "migrate",
+      "eliminate"
+     ]
+    },
+    {
+     "section": "Cost & Ownership",
+     "key": "costTotalAnnual",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Cost & Ownership",
+     "key": "numberOfUsers",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Cost & Ownership",
+     "key": "productName",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Application Profile",
+     "key": "appLayer",
+     "type": "single_select",
+     "options": [
+      "access",
+      "core",
+      "support",
+      "data",
+      "infrastructure"
+     ]
+    },
+    {
+     "section": "Application Profile",
+     "key": "developmentType",
+     "type": "single_select",
+     "options": [
+      "cots",
+      "bespoke"
+     ]
+    },
+    {
+     "section": "Application Profile",
+     "key": "sourceType",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "outsourced",
+      "managedByThirdParty"
+     ]
+    },
+    {
+     "section": "Application Profile",
+     "key": "contractor",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Application Profile",
+     "key": "appUrl",
+     "type": "url",
+     "options": []
+    },
+    {
+     "section": "Application Profile",
+     "key": "authenticationMethod",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Application Profile",
+     "key": "launchDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Application Profile",
+     "key": "architecturePattern",
+     "type": "single_select",
+     "options": [
+      "nTier",
+      "clientServer",
+      "microservices",
+      "eventDriven"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "armCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "armCategory",
+     "type": "single_select",
+     "options": [
+      "caseManagement",
+      "erp",
+      "crm",
+      "portal",
+      "contentManagement",
+      "analytics",
+      "integration",
+      "collaboration",
+      "other"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "automationLevel",
+     "type": "single_select",
+     "options": [
+      "fullyAutomated",
+      "partiallyAutomated",
+      "manual"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "sharedService",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "costCapex",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "accessChannel",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "developmentTechnology",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 58
+  },
+  {
+   "key": "ApplicationFunction",
+   "label": "Application Function",
+   "category": "Application",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [],
+   "active_cards": 0
+  },
+  {
+   "key": "ApplicationModule",
+   "label": "Application Module",
+   "category": "Application",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [],
+   "active_cards": 0
+  },
+  {
+   "key": "Beneficiary",
+   "label": "Beneficiary",
+   "category": "Beneficiary Experience",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "citizen",
+    "business",
+    "government",
+    "internal"
+   ],
+   "fields": [],
+   "active_cards": 0
+  },
+  {
+   "key": "BeneficiaryJourney",
+   "label": "Beneficiary Journey",
+   "category": "Beneficiary Experience",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [
+    "journeyPhase",
+    "journeyStep"
+   ],
+   "fields": [
+    {
+     "section": "Journey Details",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Journey Mapping",
+     "key": "journeyCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Journey Mapping",
+     "key": "journeyObjective",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Journey Mapping",
+     "key": "associatedGaps",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Journey Mapping",
+     "key": "improvementOpportunity",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Journey Mapping",
+     "key": "expectedImpact",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Journey Mapping",
+     "key": "improvementPriority",
+     "type": "single_select",
+     "options": [
+      "high",
+      "medium",
+      "low"
+     ]
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "BeneficiaryPersona",
+   "label": "Beneficiary Persona",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Persona Details",
+     "key": "age",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "BusinessCapability",
+   "label": "Business Capability",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Capability Information",
+     "key": "capabilityLevel",
+     "type": "single_select",
+     "options": [
+      "Macro",
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5"
+     ]
+    },
+    {
+     "section": "Capability Information",
+     "key": "isCoreCapability",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "Capability Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "BPM Assessment",
+     "key": "strategicImportance",
+     "type": "single_select",
+     "options": [
+      "low",
+      "medium",
+      "high",
+      "critical"
+     ]
+    },
+    {
+     "section": "BPM Assessment",
+     "key": "maturity",
+     "type": "single_select",
+     "options": [
+      "initial",
+      "managed",
+      "defined",
+      "measured",
+      "optimized"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "brmCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "brmLevel",
+     "type": "single_select",
+     "options": [
+      "businessArea",
+      "lineOfBusiness",
+      "businessFunction",
+      "subBusinessFunction"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "neaAlignment",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "capabilityType",
+     "type": "single_select",
+     "options": [
+      "strategic",
+      "operational",
+      "supporting"
+     ]
+    }
+   ],
+   "active_cards": 90
+  },
+  {
+   "key": "BusinessContext",
+   "label": "Business Context",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [
+    "process",
+    "valueStream",
+    "customerJourney",
+    "businessProduct",
+    "esgCapability"
+   ],
+   "fields": [
+    {
+     "section": "Business Context Information",
+     "key": "maturity",
+     "type": "single_select",
+     "options": [
+      "initial",
+      "defined",
+      "managed",
+      "optimized"
+     ]
+    },
+    {
+     "section": "Business Context Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "productType",
+     "type": "single_select",
+     "options": [
+      "physicalProduct",
+      "technicalProduct",
+      "document"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "productOwner",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "productBeneficiary",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 18
+  },
+  {
+   "key": "BusinessProcess",
+   "label": "Business Process",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [
+    "category",
+    "group",
+    "process",
+    "variant"
+   ],
+   "fields": [
+    {
+     "section": "Process Classification",
+     "key": "processType",
+     "type": "single_select",
+     "options": [
+      "core",
+      "support",
+      "management"
+     ]
+    },
+    {
+     "section": "Process Classification",
+     "key": "maturity",
+     "type": "single_select",
+     "options": [
+      "initial",
+      "managed",
+      "defined",
+      "measured",
+      "optimized"
+     ]
+    },
+    {
+     "section": "Process Classification",
+     "key": "automationLevel",
+     "type": "single_select",
+     "options": [
+      "manual",
+      "partiallyAutomated",
+      "fullyAutomated"
+     ]
+    },
+    {
+     "section": "Process Classification",
+     "key": "riskLevel",
+     "type": "single_select",
+     "options": [
+      "low",
+      "medium",
+      "high",
+      "critical"
+     ]
+    },
+    {
+     "section": "Process Classification",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Operational Details",
+     "key": "frequency",
+     "type": "single_select",
+     "options": [
+      "adHoc",
+      "daily",
+      "weekly",
+      "monthly",
+      "quarterly",
+      "yearly",
+      "continuous"
+     ]
+    },
+    {
+     "section": "Operational Details",
+     "key": "documentationUrl",
+     "type": "url",
+     "options": []
+    },
+    {
+     "section": "Operational Details",
+     "key": "regulatoryRelevance",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "processClassification",
+     "type": "single_select",
+     "options": [
+      "main",
+      "sub"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "triggerEvent",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "businessRules",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "durationDays",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "processInputs",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "processOutputs",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "beneficiaryType",
+     "type": "multiple_select",
+     "options": [
+      "government",
+      "privateSector",
+      "individual",
+      "internal"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "participatingEntities",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 43
+  },
+  {
+   "key": "Channel",
+   "label": "Channel",
+   "category": "Beneficiary Experience",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Channel Information",
+     "key": "channelType",
+     "type": "single_select",
+     "options": [
+      "web",
+      "mobile",
+      "branch",
+      "callCenter",
+      "partner",
+      "api"
+     ]
+    },
+    {
+     "section": "Channel Information",
+     "key": "channelMaturity",
+     "type": "single_select",
+     "options": [
+      "basic",
+      "enhanced",
+      "transactional",
+      "proactive"
+     ]
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "ContainerizationEngine",
+   "label": "Containerization Engine",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Containerization Engine Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Containerization Engine Details",
+     "key": "model",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Containerization Engine Details",
+     "key": "networkSegment",
+     "type": "single_select",
+     "options": [
+      "dmz",
+      "extranet",
+      "internet",
+      "wan",
+      "lan",
+      "airGapped",
+      "dataCenter"
+     ]
+    },
+    {
+     "section": "Containerization Engine Details",
+     "key": "environment",
+     "type": "single_select",
+     "options": [
+      "production",
+      "development",
+      "testing"
+     ]
+    },
+    {
+     "section": "Containerization Engine Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Containerization Engine Details",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "Containerization Engine Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Containerization Engine Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Containerization Engine Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "DataAttribute",
+   "label": "Data Attribute",
+   "category": "Data",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Attribute Details",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataLength",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataFormat",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "primaryKey",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "nullable",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "qualityRules",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "businessScope",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataSource",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "tableName",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "schemaName",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "sampleValues",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "lookupSource",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataOwner",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataSteward",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataClassification",
+     "type": "single_select",
+     "options": [
+      "topSecret",
+      "secret",
+      "restricted",
+      "public"
+     ]
+    }
+   ],
+   "active_cards": 76
+  },
+  {
+   "key": "Datacenter",
+   "label": "Datacenter",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [
+    "onPremise",
+    "cloudRegion",
+    "edgeLocation",
+    "coLocated"
+   ],
+   "fields": [
+    {
+     "section": "Datacenter Information",
+     "key": "role",
+     "type": "single_select",
+     "options": [
+      "primary",
+      "disasterRecovery"
+     ]
+    },
+    {
+     "section": "Datacenter Information",
+     "key": "classificationLevel",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Datacenter Information",
+     "key": "location",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Datacenter Information",
+     "key": "environment",
+     "type": "single_select",
+     "options": [
+      "production",
+      "development",
+      "testing"
+     ]
+    },
+    {
+     "section": "Datacenter Information",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Datacenter Information",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Datacenter Information",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Datacenter Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "DataDictionary",
+   "label": "Data Dictionary",
+   "category": "Data",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Dictionary Entry",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "DataDomain",
+   "label": "Data Domain",
+   "category": "Data",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Domain Information",
+     "key": "steward",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Domain Information",
+     "key": "classification",
+     "type": "single_select",
+     "options": [
+      "public",
+      "internal",
+      "confidential",
+      "restricted"
+     ]
+    },
+    {
+     "section": "Domain Information",
+     "key": "retentionPolicy",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Domain Information",
+     "key": "systemOfRecord",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Domain Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "DataExchange",
+   "label": "Data Exchange",
+   "category": "Data",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Exchange Information",
+     "key": "exchangeMethod",
+     "type": "single_select",
+     "options": [
+      "api",
+      "fileTransfer",
+      "messaging",
+      "database",
+      "manual"
+     ]
+    },
+    {
+     "section": "Exchange Information",
+     "key": "frequency",
+     "type": "single_select",
+     "options": [
+      "realtime",
+      "daily",
+      "weekly",
+      "monthly",
+      "adhoc"
+     ]
+    },
+    {
+     "section": "Exchange Information",
+     "key": "externalParty",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Exchange Information",
+     "key": "viaGsb",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "Exchange Information",
+     "key": "dataClassificationCarried",
+     "type": "single_select",
+     "options": [
+      "topSecret",
+      "secret",
+      "restricted",
+      "public"
+     ]
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "DataObject",
+   "label": "Data Object",
+   "category": "Data",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Data Information",
+     "key": "dataSensitivity",
+     "type": "single_select",
+     "options": [
+      "public",
+      "internal",
+      "confidential",
+      "restricted"
+     ]
+    },
+    {
+     "section": "Data Information",
+     "key": "dataOwner",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Data Information",
+     "key": "dataDomain",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Data Information",
+     "key": "isPersonalData",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "Data Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "drmCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataClassification",
+     "type": "single_select",
+     "options": [
+      "topSecret",
+      "secret",
+      "restricted",
+      "public"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "piiFlag",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "authoritativeSource",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "retentionPeriod",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "structureClassification",
+     "type": "single_select",
+     "options": [
+      "structured",
+      "semiStructured",
+      "unstructured"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataBusinessRules",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "securityControls",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "internalConsumers",
+     "type": "multiline_text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "externalConsumers",
+     "type": "multiline_text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "storageClassification",
+     "type": "single_select",
+     "options": [
+      "insideKingdomOnly",
+      "outsideKingdomAllowed"
+     ]
+    }
+   ],
+   "active_cards": 15
+  },
+  {
+   "key": "DataProduct",
+   "label": "Data Product",
+   "category": "Data",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Product Information",
+     "key": "productOwner",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Product Information",
+     "key": "maturity",
+     "type": "single_select",
+     "options": [
+      "experimental",
+      "emerging",
+      "mature",
+      "deprecated"
+     ]
+    },
+    {
+     "section": "Product Information",
+     "key": "sla",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Product Information",
+     "key": "consumers",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "DataTerm",
+   "label": "Data Term",
+   "category": "Data",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Term Definition",
+     "key": "businessMeaning",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Term Definition",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "DataVault",
+   "label": "Data Vault",
+   "category": "Data",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [
+    "database",
+    "dataLake",
+    "warehouse",
+    "digitalArchive",
+    "paperArchive"
+   ],
+   "fields": [
+    {
+     "section": "Vault Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataStructure",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "GovService",
+   "label": "Government Service",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [
+    "publicService",
+    "businessService"
+   ],
+   "fields": [
+    {
+     "section": "Service Information",
+     "key": "serviceCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Service Information",
+     "key": "serviceStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "inactive"
+     ]
+    },
+    {
+     "section": "Service Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serviceClassification",
+     "type": "single_select",
+     "options": [
+      "main",
+      "sub"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serviceType",
+     "type": "single_select",
+     "options": [
+      "administrative",
+      "core",
+      "supporting"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "automationLevel",
+     "type": "single_select",
+     "options": [
+      "fullyAutomated",
+      "partiallyAutomated",
+      "manual"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "geoCoverage",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serviceRequirements",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serviceInputs",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serviceOutputs",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "participatingEntities",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "executionSteps",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serviceFee",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "bxrmCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "beneficiaryType",
+     "type": "multiple_select",
+     "options": [
+      "citizen",
+      "resident",
+      "business",
+      "government",
+      "visitor"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "deliveryChannel",
+     "type": "multiple_select",
+     "options": [
+      "portal",
+      "mobileApp",
+      "serviceCenter",
+      "callCenter",
+      "kiosk"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serviceMaturity",
+     "type": "single_select",
+     "options": [
+      "informational",
+      "interactive",
+      "transactional",
+      "proactive"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "feeModel",
+     "type": "single_select",
+     "options": [
+      "free",
+      "paid"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "slaDays",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "monthlyTransactions",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "sharedServiceConsumer",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serviceNotes",
+     "type": "multiline_text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "InfrastructureManagementTool",
+   "label": "Infrastructure Management Tool",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Management Tool Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Management Tool Details",
+     "key": "version",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Management Tool Details",
+     "key": "function",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Management Tool Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Management Tool Details",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "Management Tool Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Management Tool Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Management Tool Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "InfrastructureService",
+   "label": "Infrastructure Service",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Infrastructure Service Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Infrastructure Service Details",
+     "key": "version",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Infrastructure Service Details",
+     "key": "function",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Infrastructure Service Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Infrastructure Service Details",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "Infrastructure Service Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Infrastructure Service Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Infrastructure Service Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Initiative",
+   "label": "Initiative",
+   "category": "Strategy",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [
+    "idea",
+    "program",
+    "project",
+    "epic"
+   ],
+   "fields": [
+    {
+     "section": "Initiative Information",
+     "key": "initiativeStatus",
+     "type": "single_select",
+     "options": [
+      "onTrack",
+      "atRisk",
+      "offTrack",
+      "onHold",
+      "completed"
+     ]
+    },
+    {
+     "section": "Initiative Information",
+     "key": "businessValue",
+     "type": "single_select",
+     "options": [
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    {
+     "section": "Initiative Information",
+     "key": "effort",
+     "type": "single_select",
+     "options": [
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    {
+     "section": "Initiative Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Cost & Timeline",
+     "key": "costBudget",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Cost & Timeline",
+     "key": "costActual",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Cost & Timeline",
+     "key": "startDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Cost & Timeline",
+     "key": "endDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "projectSponsor",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "projectManager",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "executionEntity",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "outsourced",
+      "mixed"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "priorityLevel",
+     "type": "single_select",
+     "options": [
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "projectDeliverables",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "scopeOfWork",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "initiativeType",
+     "type": "single_select",
+     "options": [
+      "strategic",
+      "technical",
+      "operational"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "initiativeOwner",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 22
+  },
+  {
+   "key": "Interface",
+   "label": "Interface",
+   "category": "Application",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "logicalInterface",
+    "api",
+    "mcpServer"
+   ],
+   "fields": [
+    {
+     "section": "Interface Information",
+     "key": "frequency",
+     "type": "single_select",
+     "options": [
+      "realTime",
+      "daily",
+      "weekly",
+      "monthly",
+      "onDemand",
+      "batch"
+     ]
+    },
+    {
+     "section": "Interface Information",
+     "key": "dataFormat",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Interface Information",
+     "key": "protocol",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "integrationType",
+     "type": "single_select",
+     "options": [
+      "api",
+      "event",
+      "fileTransfer",
+      "batch",
+      "messaging"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "authenticationMethod",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "viaGsb",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "integrationScope",
+     "type": "single_select",
+     "options": [
+      "internal",
+      "external"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "integrationPlatform",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "linkType",
+     "type": "single_select",
+     "options": [
+      "direct",
+      "integrationPlatform",
+      "gsb",
+      "gsn"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "interfaceInputs",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "interfaceOutputs",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "integrationPointCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 33
+  },
+  {
+   "key": "ITComponent",
+   "label": "IT Component",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [
+    "software",
+    "hardware",
+    "saas",
+    "paas",
+    "iaas",
+    "service",
+    "aiModel",
+    "database",
+    "dataVault",
+    "dataCenter",
+    "physicalHost",
+    "virtualServer",
+    "networkDevice",
+    "storage",
+    "infraTool",
+    "infraService",
+    "license",
+    "containerEngine",
+    "peripheral",
+    "securityHardware",
+    "securitySoftware",
+    "securityService"
+   ],
+   "fields": [
+    {
+     "section": "Component Information",
+     "key": "technicalSuitability",
+     "type": "single_select",
+     "options": [
+      "fullyAppropriate",
+      "adequate",
+      "unreasonable",
+      "inappropriate"
+     ]
+    },
+    {
+     "section": "Component Information",
+     "key": "resourceClassification",
+     "type": "single_select",
+     "options": [
+      "standard",
+      "phaseIn",
+      "tolerated",
+      "phaseOut",
+      "declined"
+     ]
+    },
+    {
+     "section": "Component Information",
+     "key": "version",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Component Information",
+     "key": "hasAiFeatures",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "Component Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Cost",
+     "key": "costTotalAnnual",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Cost",
+     "key": "licenseType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "hostingModel",
+     "type": "single_select",
+     "options": [
+      "onPremise",
+      "governmentCloud",
+      "publicCloud",
+      "hybrid"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "securityZone",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "operationType",
+     "type": "single_select",
+     "options": [
+      "internalTeam",
+      "serviceProvider",
+      "hybrid"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "initialCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "environment",
+     "type": "single_select",
+     "options": [
+      "production",
+      "test",
+      "staging",
+      "disasterRecovery"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "clusterId",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "firmwareVersion",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "inBackupPolicy",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "inDrPolicy",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "modelNumber",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "deviceFunction",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "networkSegment",
+     "type": "single_select",
+     "options": [
+      "dmz",
+      "extranet",
+      "internet",
+      "wan",
+      "lan",
+      "airGapped",
+      "dataCenterSegment"
+     ]
+    },
+    {
+     "section": "Technical Specification",
+     "key": "serverRole",
+     "type": "single_select",
+     "options": [
+      "webServer",
+      "applicationServer",
+      "databaseServer",
+      "integrationServer",
+      "infrastructureServer",
+      "securityServer"
+     ]
+    },
+    {
+     "section": "Technical Specification",
+     "key": "cpuSpec",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "cpuCores",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "ramGb",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "storageCapacityGb",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "osType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "osVersion",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "hypervisorType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "hypervisorVersion",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "dcRole",
+     "type": "single_select",
+     "options": [
+      "primary",
+      "disasterRecovery"
+     ]
+    },
+    {
+     "section": "Technical Specification",
+     "key": "dcTier",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "licenseQuantity",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "licenseObtainedDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Technical Specification",
+     "key": "licenseExpiryDate",
+     "type": "date",
+     "options": []
+    }
+   ],
+   "active_cards": 32
+  },
+  {
+   "key": "Journey",
+   "label": "Journey",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [
+    "customerJourney",
+    "userExperienceFlow",
+    "serviceDeliveryPath"
+   ],
+   "fields": [
+    {
+     "section": "Journey Information",
+     "key": "stages",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Journey Information",
+     "key": "touchpoints",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Journey Information",
+     "key": "satisfaction",
+     "type": "single_select",
+     "options": [
+      "veryLow",
+      "low",
+      "medium",
+      "high",
+      "veryHigh"
+     ]
+    },
+    {
+     "section": "Journey Information",
+     "key": "painAreasDescription",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Journey Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 5
+  },
+  {
+   "key": "JourneyImprovement",
+   "label": "Journey Improvement",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Improvement Details",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "KPI",
+   "label": "KPI",
+   "category": "Strategy",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Measurement",
+     "key": "unit",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Measurement",
+     "key": "baselineValue",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Measurement",
+     "key": "targetValue",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Measurement",
+     "key": "currentValue",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Measurement",
+     "key": "measurementFrequency",
+     "type": "single_select",
+     "options": [
+      "monthly",
+      "quarterly",
+      "yearly"
+     ]
+    },
+    {
+     "section": "Measurement",
+     "key": "direction",
+     "type": "single_select",
+     "options": [
+      "higherIsBetter",
+      "lowerIsBetter"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "indicatorLevel",
+     "type": "single_select",
+     "options": [
+      "strategic",
+      "operational"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "calculationFormula",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "dataSource",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "metricKey",
+     "type": "single_select",
+     "options": [
+      "TR-03",
+      "DEC-01",
+      "GOV-03",
+      "GOV-05",
+      "RSK-01",
+      "GOV-01"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "lastMeasuredDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "baselineDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "targetValueDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 11
+  },
+  {
+   "key": "License",
+   "label": "License",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "License Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "License Details",
+     "key": "quantity",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "License Details",
+     "key": "licenseType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "License Details",
+     "key": "dateOfObtaining",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "License Details",
+     "key": "expiryDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "License Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "License Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Location",
+   "label": "Location",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Location Details",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Mandate",
+   "label": "Mandate",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [],
+   "active_cards": 0
+  },
+  {
+   "key": "Mission",
+   "label": "Mission",
+   "category": "Strategy",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Mission Details",
+     "key": "missionStatement",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Mission Details",
+     "key": "scopeOfMission",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "ModelTemplate",
+   "label": "Model/Template",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "processModel",
+    "template"
+   ],
+   "fields": [
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "modelType",
+     "type": "single_select",
+     "options": [
+      "serviceRequestForm",
+      "dataCollectionForm",
+      "guideTemplate",
+      "policyTemplate",
+      "other"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "modelLink",
+     "type": "url",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "NetworkCircuit",
+   "label": "Network Circuit",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "leased",
+    "internet",
+    "mpls"
+   ],
+   "fields": [
+    {
+     "section": "Circuit Details",
+     "key": "bandwidth",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Circuit Details",
+     "key": "location",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Circuit Details",
+     "key": "technology",
+     "type": "single_select",
+     "options": [
+      "fiber",
+      "copper",
+      "microwave",
+      "satellite"
+     ]
+    },
+    {
+     "section": "Circuit Details",
+     "key": "service",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Circuit Details",
+     "key": "role",
+     "type": "single_select",
+     "options": [
+      "primary",
+      "backup"
+     ]
+    },
+    {
+     "section": "Circuit Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Circuit Details",
+     "key": "subscriptionFees",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Circuit Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Circuit Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "NetworkDevice",
+   "label": "Network Device",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Network Device Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Network Device Details",
+     "key": "model",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Network Device Details",
+     "key": "location",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Network Device Details",
+     "key": "networkSegment",
+     "type": "single_select",
+     "options": [
+      "dmz",
+      "extranet",
+      "internet",
+      "wan",
+      "lan",
+      "airGapped",
+      "dataCenter"
+     ]
+    },
+    {
+     "section": "Network Device Details",
+     "key": "deviceType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Network Device Details",
+     "key": "function",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Network Device Details",
+     "key": "firmwareVersion",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Network Device Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Network Device Details",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "Network Device Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Network Device Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Network Device Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Objective",
+   "label": "Objective",
+   "category": "Strategy",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [
+    "pillar"
+   ],
+   "fields": [
+    {
+     "section": "Objective Information",
+     "key": "objectiveType",
+     "type": "single_select",
+     "options": [
+      "strategic",
+      "tactical",
+      "operational"
+     ]
+    },
+    {
+     "section": "Objective Information",
+     "key": "targetDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Objective Information",
+     "key": "progress",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Objective Information",
+     "key": "kpi",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "nationalAlignment",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 9
+  },
+  {
+   "key": "Organization",
+   "label": "Organization",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [
+    "businessUnit",
+    "region",
+    "legalEntity",
+    "team",
+    "customer",
+    "sector",
+    "generalDepartment",
+    "department",
+    "sectionUnit"
+   ],
+   "fields": [
+    {
+     "section": "Organization Information",
+     "key": "headCount",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Organization Information",
+     "key": "location",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Organization Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "orgUnitType",
+     "type": "single_select",
+     "options": [
+      "ministry",
+      "authority",
+      "agency",
+      "sector",
+      "publicAdministration",
+      "department"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "mandates",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 28
+  },
+  {
+   "key": "OrganizationalUnit",
+   "label": "Organizational Unit",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Organizational Unit Details",
+     "key": "unitType",
+     "type": "single_select",
+     "options": [
+      "ministry",
+      "authority",
+      "agency",
+      "sector",
+      "publicAdministration",
+      "department"
+     ]
+    },
+    {
+     "section": "Organizational Unit Details",
+     "key": "organizationalDependency",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Organizational Unit Details",
+     "key": "mandates",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Organizational Unit Details",
+     "key": "geographicLocation",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Organizational Unit Details",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "PeripheralDevice",
+   "label": "Peripheral Device",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Peripheral Device Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "model",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "location",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "function",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "operatingSystemOrFirmware",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Peripheral Device Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Persona",
+   "label": "Persona",
+   "category": "Beneficiary Experience",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "beneficiary",
+    "customer",
+    "employee",
+    "partner"
+   ],
+   "fields": [
+    {
+     "section": "Persona Information",
+     "key": "demographics",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Persona Information",
+     "key": "goals",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Persona Information",
+     "key": "painPoints",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Persona Information",
+     "key": "preferredChannels",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "personaCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 5
+  },
+  {
+   "key": "Phase",
+   "label": "Phase",
+   "category": "Beneficiary Experience",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "PhysicalHost",
+   "label": "Physical Host",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Physical Host Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "model",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "technology",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "clusterId",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "networkSegment",
+     "type": "single_select",
+     "options": [
+      "dmz",
+      "extranet",
+      "internet",
+      "wan",
+      "lan",
+      "airGapped",
+      "dataCenter"
+     ]
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "centralProcessingUnit",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "physicalCpuCores",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "physicalRam",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "localStorageCapacity",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Physical Host Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "hypervisorType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "hypervisorVersion",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "rack",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Pillar",
+   "label": "Pillar",
+   "category": "Strategy",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Pillar Information",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "pillarCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "pillarOrder",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Platform",
+   "label": "Platform",
+   "category": "Strategy",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": false,
+   "subtypes": [
+    "digital",
+    "technical"
+   ],
+   "fields": [
+    {
+     "section": "Platform Information",
+     "key": "platformType",
+     "type": "single_select",
+     "options": [
+      "digital",
+      "technical"
+     ]
+    }
+   ],
+   "active_cards": 4
+  },
+  {
+   "key": "Policy",
+   "label": "Policy",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "businessPolicy",
+    "regulation"
+   ],
+   "fields": [
+    {
+     "section": "NORA Alignment",
+     "key": "policyCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "policyType",
+     "type": "single_select",
+     "options": [
+      "internal",
+      "external"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "policyStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "suspended",
+      "cancelled"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "activationDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "policyLink",
+     "type": "url",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "policyScope",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "policyClauses",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "policyOwner",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Position",
+   "label": "Position",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "executive",
+    "manager",
+    "specialist"
+   ],
+   "fields": [
+    {
+     "section": "NORA Alignment",
+     "key": "positionTasks",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "positionQualifications",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "jobGrade",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "ProcessesGroup",
+   "label": "Processes Group",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Processes Group Details",
+     "key": "groupType",
+     "type": "single_select",
+     "options": [
+      "core",
+      "administrative",
+      "supporting"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Product",
+   "label": "Product",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Product Details",
+     "key": "productType",
+     "type": "single_select",
+     "options": [
+      "physical",
+      "technical",
+      "document"
+     ]
+    },
+    {
+     "section": "Product Details",
+     "key": "productOwner",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Product Details",
+     "key": "beneficiary",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Project",
+   "label": "Project",
+   "category": "Strategy",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Project Details",
+     "key": "scopeOfWork",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Project Details",
+     "key": "sponsor",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Project Details",
+     "key": "owner",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Project Details",
+     "key": "manager",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Project Details",
+     "key": "deliverables",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Project Details",
+     "key": "status",
+     "type": "single_select",
+     "options": [
+      "scheduled",
+      "active",
+      "suspended",
+      "cancelled"
+     ]
+    },
+    {
+     "section": "Project Details",
+     "key": "executionEntity",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "outsourced"
+     ]
+    },
+    {
+     "section": "Project Details",
+     "key": "startDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Project Details",
+     "key": "completionDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Project Details",
+     "key": "budget",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Project Details",
+     "key": "currency",
+     "type": "single_select",
+     "options": [
+      "sar",
+      "usd"
+     ]
+    },
+    {
+     "section": "Project Details",
+     "key": "priority",
+     "type": "single_select",
+     "options": [
+      "high",
+      "medium",
+      "low"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Provider",
+   "label": "Provider",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Provider Information",
+     "key": "providerType",
+     "type": "single_select",
+     "options": [
+      "vendor",
+      "partner",
+      "internalProvider"
+     ]
+    },
+    {
+     "section": "Provider Information",
+     "key": "website",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Provider Information",
+     "key": "contractEnd",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "fieldOfActivity",
+     "type": "single_select",
+     "options": [
+      "technologySolutions",
+      "securitySolutions",
+      "hardwareProvider",
+      "serviceProvider"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "servicesProvided",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "providerStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "inactive"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "geoLocation",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 15
+  },
+  {
+   "key": "Role",
+   "label": "Role",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Role Details",
+     "key": "roleType",
+     "type": "single_select",
+     "options": [
+      "core",
+      "supporting"
+     ]
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "SecurityControl",
+   "label": "Security Control",
+   "category": "Security",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Control Information",
+     "key": "controlDomain",
+     "type": "single_select",
+     "options": [
+      "governance",
+      "dataProtection",
+      "iam",
+      "network",
+      "appSec",
+      "ops"
+     ]
+    },
+    {
+     "section": "Control Information",
+     "key": "implementationStatus",
+     "type": "single_select",
+     "options": [
+      "planned",
+      "partial",
+      "implemented",
+      "verified"
+     ]
+    },
+    {
+     "section": "Control Information",
+     "key": "controlFramework",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "srmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "SecurityFunction",
+   "label": "Security Function",
+   "category": "Security",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [
+    "preventive",
+    "detective",
+    "corrective"
+   ],
+   "fields": [
+    {
+     "section": "Function Details",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "SecurityHardware",
+   "label": "Security Hardware",
+   "category": "Security",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Security Hardware Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Security Hardware Details",
+     "key": "model",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Security Hardware Details",
+     "key": "networkSegment",
+     "type": "single_select",
+     "options": [
+      "dmz",
+      "extranet",
+      "internet",
+      "wan",
+      "lan",
+      "airGapped",
+      "dataCenter"
+     ]
+    },
+    {
+     "section": "Security Hardware Details",
+     "key": "function",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Security Hardware Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "firmwareVersion",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "srmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "SecurityService",
+   "label": "Security Service",
+   "category": "Security",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "managedSecurity",
+    "soc",
+    "consulting"
+   ],
+   "fields": [
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "function",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "srmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "SecuritySoftware",
+   "label": "Security Software",
+   "category": "Security",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Security Software Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Security Software Details",
+     "key": "function",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Security Software Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "version",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "srmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Server",
+   "label": "Server",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [
+    "physical",
+    "virtual"
+   ],
+   "fields": [
+    {
+     "section": "Server Details",
+     "key": "operatingSystemType",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "operatingSystemVersion",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "clusterId",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "networkSegment",
+     "type": "single_select",
+     "options": [
+      "dmz",
+      "extranet",
+      "internet",
+      "wan",
+      "lan",
+      "airGapped",
+      "dataCenter"
+     ]
+    },
+    {
+     "section": "Server Details",
+     "key": "centralProcessingUnits",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "ram",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "disk",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "role",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "environment",
+     "type": "single_select",
+     "options": [
+      "production",
+      "development",
+      "testing"
+     ]
+    },
+    {
+     "section": "Server Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "Server Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Server Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Server Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "inBackupPolicy",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "inDrPolicy",
+     "type": "boolean",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "serverStatus",
+     "type": "single_select",
+     "options": [
+      "running",
+      "notRunning"
+     ]
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "ServiceProvider",
+   "label": "Service Provider",
+   "category": "Business",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Service Provider Details",
+     "key": "contractualRelationship",
+     "type": "single_select",
+     "options": [
+      "externalPartner",
+      "authorizedProvider",
+      "serviceProvider",
+      "techProvider",
+      "securityProvider"
+     ]
+    },
+    {
+     "section": "Service Provider Details",
+     "key": "servicesProvided",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Service Provider Details",
+     "key": "providerStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "inactive"
+     ]
+    },
+    {
+     "section": "Service Provider Details",
+     "key": "complianceCertifications",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Service Provider Details",
+     "key": "fieldOfActivity",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Service Provider Details",
+     "key": "relationshipStatus",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Service Provider Details",
+     "key": "geographicLocation",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Step",
+   "label": "Step",
+   "category": "Beneficiary Experience",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Step Details",
+     "key": "associatedGaps",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Step Details",
+     "key": "opportunitiesForImprovement",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Step Details",
+     "key": "expectedImpact",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Step Details",
+     "key": "priority",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Step Details",
+     "key": "communicationChannel",
+     "type": "single_select",
+     "options": [
+      "digitalPlatform",
+      "mobileApp",
+      "socialMedia",
+      "traditional"
+     ]
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "code",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "implementationFeasibility",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "Storage",
+   "label": "Storage",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Storage Details",
+     "key": "manufacturer",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Storage Details",
+     "key": "model",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Storage Details",
+     "key": "firmwareVersion",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Storage Details",
+     "key": "networkSegment",
+     "type": "single_select",
+     "options": [
+      "dmz",
+      "extranet",
+      "internet",
+      "wan",
+      "lan",
+      "airGapped",
+      "dataCenter"
+     ]
+    },
+    {
+     "section": "Storage Details",
+     "key": "storageCapacity",
+     "type": "number",
+     "options": []
+    },
+    {
+     "section": "Storage Details",
+     "key": "supportEndDate",
+     "type": "date",
+     "options": []
+    },
+    {
+     "section": "Storage Details",
+     "key": "supportContractStatus",
+     "type": "single_select",
+     "options": [
+      "active",
+      "expired"
+     ]
+    },
+    {
+     "section": "Storage Details",
+     "key": "typeOfOperation",
+     "type": "single_select",
+     "options": [
+      "inHouse",
+      "serviceProvider",
+      "other"
+     ]
+    },
+    {
+     "section": "Storage Details",
+     "key": "capitalCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "Storage Details",
+     "key": "operatingCost",
+     "type": "cost",
+     "options": []
+    },
+    {
+     "section": "NORA Alignment",
+     "key": "trmCode",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  },
+  {
+   "key": "TechCategory",
+   "label": "Tech Category",
+   "category": "Technology",
+   "built_in": true,
+   "is_hidden": true,
+   "has_hierarchy": true,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "General",
+     "key": "hierarchyLevel",
+     "type": "number",
+     "options": []
+    }
+   ],
+   "active_cards": 16
+  },
+  {
+   "key": "Vision",
+   "label": "Vision",
+   "category": "Strategy",
+   "built_in": true,
+   "is_hidden": false,
+   "has_hierarchy": false,
+   "subtypes": [],
+   "fields": [
+    {
+     "section": "Vision Details",
+     "key": "visionStatement",
+     "type": "text",
+     "options": []
+    },
+    {
+     "section": "Vision Details",
+     "key": "scopeOfVision",
+     "type": "text",
+     "options": []
+    }
+   ],
+   "active_cards": 0
+  }
+ ],
+ "relation_types": [
+  {
+   "key": "relAppSuccessor",
+   "label": "succeeds",
+   "reverse_label": "is succeeded by",
+   "source": "Application",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 4
+  },
+  {
+   "key": "relAppToBC",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "Application",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "supportType"
+   ],
+   "relations": 98
+  },
+  {
+   "key": "relAppToBeneficiary",
+   "label": "serves",
+   "reverse_label": "served by",
+   "source": "Application",
+   "target": "Beneficiary",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relAppToBizCtx",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "Application",
+   "target": "BusinessContext",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 9
+  },
+  {
+   "key": "relAppToDataExchange",
+   "label": "exchanges via",
+   "reverse_label": "connects",
+   "source": "Application",
+   "target": "DataExchange",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relAppToDataObj",
+   "label": "CRUD",
+   "reverse_label": "is used by",
+   "source": "Application",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "crudCreate",
+    "crudRead",
+    "crudUpdate",
+    "crudDelete"
+   ],
+   "relations": 31
+  },
+  {
+   "key": "relAppToDataVault",
+   "label": "accesses",
+   "reverse_label": "accessed by",
+   "source": "Application",
+   "target": "DataVault",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relAppToInterface",
+   "label": "provides / consumes",
+   "reverse_label": "is provided / consumed by",
+   "source": "Application",
+   "target": "Interface",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "flowDirection"
+   ],
+   "relations": 62
+  },
+  {
+   "key": "relAppToITC",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "Application",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "costTotalAnnual",
+    "usageRole"
+   ],
+   "relations": 28
+  },
+  {
+   "key": "relAppToJourney",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "Application",
+   "target": "Journey",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 4
+  },
+  {
+   "key": "relAppToNetworkCircuit",
+   "label": "uses",
+   "reverse_label": "used by",
+   "source": "Application",
+   "target": "NetworkCircuit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relAppToPersona",
+   "label": "serves",
+   "reverse_label": "is served by",
+   "source": "Application",
+   "target": "Persona",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 5
+  },
+  {
+   "key": "relBeneficiaryToPersona",
+   "label": "has personas",
+   "reverse_label": "personas of",
+   "source": "Beneficiary",
+   "target": "BeneficiaryPersona",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relBizCtxToBC",
+   "label": "is associated with",
+   "reverse_label": "is associated with",
+   "source": "BusinessContext",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 34
+  },
+  {
+   "key": "relDatacenterToApp",
+   "label": "hosts application",
+   "reverse_label": "hosted in",
+   "source": "Datacenter",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDatacenterToLocation",
+   "label": "located at",
+   "reverse_label": "hosts datacenter",
+   "source": "Datacenter",
+   "target": "Location",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDatacenterToProvider",
+   "label": "operated by",
+   "reverse_label": "operates",
+   "source": "Datacenter",
+   "target": "Provider",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataDictToTerm",
+   "label": "defines",
+   "reverse_label": "defined in",
+   "source": "DataDictionary",
+   "target": "DataTerm",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataExchangeToDO",
+   "label": "carries",
+   "reverse_label": "is carried by",
+   "source": "DataExchange",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataObjectSuccessor",
+   "label": "succeeds",
+   "reverse_label": "is succeeded by",
+   "source": "DataObject",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataObjectToAttribute",
+   "label": "has attribute",
+   "reverse_label": "attribute of",
+   "source": "DataObject",
+   "target": "DataAttribute",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 76
+  },
+  {
+   "key": "relDataObjectToCapability",
+   "label": "supports",
+   "reverse_label": "supported by data",
+   "source": "DataObject",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataObjectToITC",
+   "label": "is stored in",
+   "reverse_label": "stores",
+   "source": "DataObject",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataObjToDataDomain",
+   "label": "belongs to domain",
+   "reverse_label": "contains",
+   "source": "DataObject",
+   "target": "DataDomain",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataProductToBC",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "DataProduct",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataProductToDataObj",
+   "label": "exposes",
+   "reverse_label": "is exposed by",
+   "source": "DataProduct",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataTermToAttribute",
+   "label": "defines",
+   "reverse_label": "is defined by",
+   "source": "DataTerm",
+   "target": "DataAttribute",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataVaultToDomain",
+   "label": "contains",
+   "reverse_label": "contained in",
+   "source": "DataVault",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relDataVaultToLocation",
+   "label": "hosted at",
+   "reverse_label": "hosts",
+   "source": "DataVault",
+   "target": "Location",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relGovServiceToApp",
+   "label": "supported by",
+   "reverse_label": "supports",
+   "source": "GovService",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relGovServiceToBC",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "GovService",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relGovServiceToDO",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "GovService",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relGovServiceToJourney",
+   "label": "part of journey",
+   "reverse_label": "includes service",
+   "source": "GovService",
+   "target": "BeneficiaryJourney",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relGovServiceToPersona",
+   "label": "serves",
+   "reverse_label": "is served by",
+   "source": "GovService",
+   "target": "BeneficiaryPersona",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relGovServiceToProcess",
+   "label": "executes via",
+   "reverse_label": "executes",
+   "source": "GovService",
+   "target": "BusinessProcess",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relGovServiceToTemplate",
+   "label": "implements",
+   "reverse_label": "is implemented by",
+   "source": "GovService",
+   "target": "ModelTemplate",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relInitiativeSuccessor",
+   "label": "succeeds",
+   "reverse_label": "is succeeded by",
+   "source": "Initiative",
+   "target": "Initiative",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 0
+  },
+  {
+   "key": "relInitiativeToApp",
+   "label": "affects",
+   "reverse_label": "is affected by",
+   "source": "Initiative",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 42
+  },
+  {
+   "key": "relInitiativeToBC",
+   "label": "improves",
+   "reverse_label": "is improved by",
+   "source": "Initiative",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 56
+  },
+  {
+   "key": "relInitiativeToDataObj",
+   "label": "affects",
+   "reverse_label": "is affected by",
+   "source": "Initiative",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 4
+  },
+  {
+   "key": "relInitiativeToInterface",
+   "label": "affects",
+   "reverse_label": "is affected by",
+   "source": "Initiative",
+   "target": "Interface",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 15
+  },
+  {
+   "key": "relInitiativeToITC",
+   "label": "affects",
+   "reverse_label": "is affected by",
+   "source": "Initiative",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 9
+  },
+  {
+   "key": "relInitiativeToKPI",
+   "label": "improves",
+   "reverse_label": "is improved by",
+   "source": "Initiative",
+   "target": "KPI",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 0
+  },
+  {
+   "key": "relInitiativeToObjective",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "Initiative",
+   "target": "Objective",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 34
+  },
+  {
+   "key": "relInitiativeToPlatform",
+   "label": "affects",
+   "reverse_label": "is affected by",
+   "source": "Initiative",
+   "target": "Platform",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 0
+  },
+  {
+   "key": "relInterfaceSuccessor",
+   "label": "succeeds",
+   "reverse_label": "is succeeded by",
+   "source": "Interface",
+   "target": "Interface",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relInterfaceToDataObj",
+   "label": "transfers",
+   "reverse_label": "is transferred by",
+   "source": "Interface",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 24
+  },
+  {
+   "key": "relInterfaceToITC",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "Interface",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 6
+  },
+  {
+   "key": "relITComponentToLocation",
+   "label": "installed at",
+   "reverse_label": "hosts",
+   "source": "ITComponent",
+   "target": "Location",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relITCSuccessor",
+   "label": "succeeds",
+   "reverse_label": "is succeeded by",
+   "source": "ITComponent",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relITCToPlatform",
+   "label": "implements",
+   "reverse_label": "is implemented by",
+   "source": "ITComponent",
+   "target": "Platform",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relITCToTechCat",
+   "label": "belongs to",
+   "reverse_label": "includes",
+   "source": "ITComponent",
+   "target": "TechCategory",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 17
+  },
+  {
+   "key": "relJourneyToCapability",
+   "label": "maps to",
+   "reverse_label": "is mapped by",
+   "source": "Journey",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 6
+  },
+  {
+   "key": "relJourneyToChannel",
+   "label": "uses channel",
+   "reverse_label": "is used by journey",
+   "source": "BeneficiaryJourney",
+   "target": "Channel",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relJourneyToContext",
+   "label": "manifests through",
+   "reverse_label": "manifests",
+   "source": "Journey",
+   "target": "BusinessContext",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 4
+  },
+  {
+   "key": "relJourneyToGovService",
+   "label": "covers",
+   "reverse_label": "is covered by",
+   "source": "BeneficiaryJourney",
+   "target": "GovService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relJourneyToImprovement",
+   "label": "has improvement",
+   "reverse_label": "improves",
+   "source": "BeneficiaryJourney",
+   "target": "JourneyImprovement",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relJourneyToPersona",
+   "label": "targets",
+   "reverse_label": "experiences",
+   "source": "Journey",
+   "target": "Persona",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 5
+  },
+  {
+   "key": "relKPIToBusinessProcess",
+   "label": "measures",
+   "reverse_label": "is measured by",
+   "source": "KPI",
+   "target": "BusinessProcess",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relKPIToGovService",
+   "label": "measures",
+   "reverse_label": "is measured by",
+   "source": "KPI",
+   "target": "GovService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relKPIToKPI",
+   "label": "contributes to",
+   "reverse_label": "is supported by",
+   "source": "KPI",
+   "target": "KPI",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relKPIToOrgUnit",
+   "label": "belongs to",
+   "reverse_label": "owns",
+   "source": "KPI",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relMissionToMission",
+   "label": "contributes to",
+   "reverse_label": "is supported by",
+   "source": "Mission",
+   "target": "Mission",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relModelTemplateToActivity",
+   "label": "is input or output of",
+   "reverse_label": "uses",
+   "source": "ModelTemplate",
+   "target": "Activity",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNetworkCircuitToDatacenter",
+   "label": "connects",
+   "reverse_label": "connected by",
+   "source": "NetworkCircuit",
+   "target": "Datacenter",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ActivityBusinessProcess",
+   "label": "belongs to",
+   "reverse_label": "comprises",
+   "source": "Activity",
+   "target": "BusinessProcess",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ActivityPolicy",
+   "label": "is governed through",
+   "reverse_label": "governs",
+   "source": "Activity",
+   "target": "Policy",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ActivityRole",
+   "label": "is executed by",
+   "reverse_label": "executes",
+   "source": "Activity",
+   "target": "Role",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationApplicationModule",
+   "label": "contains",
+   "reverse_label": "is part of",
+   "source": "Application",
+   "target": "ApplicationModule",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationBusinessProcess",
+   "label": "automates",
+   "reverse_label": "is automated by",
+   "source": "Application",
+   "target": "BusinessProcess",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationFunctionInterface",
+   "label": "exposes",
+   "reverse_label": "is exposed by",
+   "source": "ApplicationFunction",
+   "target": "Interface",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationFunctionSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ApplicationFunction",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationFunctionSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ApplicationFunction",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationFunctionSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ApplicationFunction",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationModuleApplicationFunction",
+   "label": "contains",
+   "reverse_label": "is part of",
+   "source": "ApplicationModule",
+   "target": "ApplicationFunction",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationModuleSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ApplicationModule",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationModuleSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ApplicationModule",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationModuleSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ApplicationModule",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "Application",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationRole",
+   "label": "is managed by",
+   "reverse_label": "manages",
+   "source": "Application",
+   "target": "Role",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Application",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Application",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ApplicationSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Application",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BeneficiaryGovService",
+   "label": "benefits from",
+   "reverse_label": "benefits",
+   "source": "Beneficiary",
+   "target": "GovService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BeneficiaryJourneyPersona",
+   "label": "belongs to",
+   "reverse_label": "comprises",
+   "source": "BeneficiaryJourney",
+   "target": "Persona",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BeneficiaryJourneyPhase",
+   "label": "contains",
+   "reverse_label": "is part of",
+   "source": "BeneficiaryJourney",
+   "target": "Phase",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BeneficiaryOrganizationalUnit",
+   "label": "interacts with",
+   "reverse_label": "interacts with",
+   "source": "Beneficiary",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BeneficiaryServiceProvider",
+   "label": "interacts with",
+   "reverse_label": "interacts with",
+   "source": "Beneficiary",
+   "target": "ServiceProvider",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BusinessCapabilityOrganizationalUnit",
+   "label": "is achieved through",
+   "reverse_label": "achieves",
+   "source": "BusinessCapability",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BusinessCapabilityProcessesGroup",
+   "label": "is implemented through",
+   "reverse_label": "implements",
+   "source": "BusinessCapability",
+   "target": "ProcessesGroup",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BusinessProcessActivity",
+   "label": "is provided through",
+   "reverse_label": "delivers",
+   "source": "BusinessProcess",
+   "target": "Activity",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BusinessProcessModelTemplate",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "BusinessProcess",
+   "target": "ModelTemplate",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BusinessProcessPolicy",
+   "label": "is governed through",
+   "reverse_label": "governs",
+   "source": "BusinessProcess",
+   "target": "Policy",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BusinessProcessProcessesGroup",
+   "label": "belongs to",
+   "reverse_label": "comprises",
+   "source": "BusinessProcess",
+   "target": "ProcessesGroup",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BusinessProcessProduct",
+   "label": "produces",
+   "reverse_label": "is produced by",
+   "source": "BusinessProcess",
+   "target": "Product",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2BusinessProcessRole",
+   "label": "is executed by",
+   "reverse_label": "executes",
+   "source": "BusinessProcess",
+   "target": "Role",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ContainerizationEngineSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ContainerizationEngine",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ContainerizationEngineSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ContainerizationEngine",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ContainerizationEngineSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "ContainerizationEngine",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DatacenterSecurityHardware",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "SecurityHardware",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DatacenterSecurityService",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "SecurityService",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DatacenterSecuritySoftware",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "SecuritySoftware",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DatacenterServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "Datacenter",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DataObjectApplication",
+   "label": "is used in",
+   "reverse_label": "uses",
+   "source": "DataObject",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DataObjectDataVault",
+   "label": "is stored in",
+   "reverse_label": "stores",
+   "source": "DataObject",
+   "target": "DataVault",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DataObjectOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "DataObject",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DataVaultSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "DataVault",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DataVaultSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "DataVault",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2DataVaultSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "DataVault",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2GovServiceBeneficiary",
+   "label": "is provided to",
+   "reverse_label": "receives",
+   "source": "GovService",
+   "target": "Beneficiary",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2GovServiceOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "GovService",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2GovServiceProduct",
+   "label": "produces",
+   "reverse_label": "is produced by",
+   "source": "GovService",
+   "target": "Product",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2GovServiceServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "GovService",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InfrastructureManagementToolApplication",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "InfrastructureManagementTool",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InfrastructureManagementToolInterface",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "InfrastructureManagementTool",
+   "target": "Interface",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InfrastructureManagementToolSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "InfrastructureManagementTool",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InfrastructureManagementToolSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "InfrastructureManagementTool",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InfrastructureManagementToolSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "InfrastructureManagementTool",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InfrastructureServiceSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "InfrastructureService",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InfrastructureServiceSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "InfrastructureService",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InfrastructureServiceSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "InfrastructureService",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InitiativeOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "Initiative",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InitiativeProject",
+   "label": "contains",
+   "reverse_label": "is part of",
+   "source": "Initiative",
+   "target": "Project",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InterfaceApplication",
+   "label": "is consumed by",
+   "reverse_label": "consumes",
+   "source": "Interface",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InterfaceSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Interface",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InterfaceSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Interface",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2InterfaceSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Interface",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2MissionObjective",
+   "label": "translates to",
+   "reverse_label": "embodies",
+   "source": "Mission",
+   "target": "Objective",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ModelTemplateDataObject",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "ModelTemplate",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2NetworkCircuitSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "NetworkCircuit",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2NetworkCircuitSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "NetworkCircuit",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2NetworkCircuitSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "NetworkCircuit",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2NetworkCircuitServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "NetworkCircuit",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2NetworkDeviceSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "NetworkDevice",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2NetworkDeviceSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "NetworkDevice",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2NetworkDeviceSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "NetworkDevice",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ObjectiveInitiative",
+   "label": "is achieved through",
+   "reverse_label": "achieves",
+   "source": "Objective",
+   "target": "Initiative",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ObjectiveOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "Objective",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2OrganizationalUnitServiceProvider",
+   "label": "enters into contracts with",
+   "reverse_label": "is contracted by",
+   "source": "OrganizationalUnit",
+   "target": "ServiceProvider",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PeripheralDeviceSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "PeripheralDevice",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PeripheralDeviceSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "PeripheralDevice",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PeripheralDeviceSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "PeripheralDevice",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PersonaBeneficiary",
+   "label": "represents",
+   "reverse_label": "is represented by",
+   "source": "Persona",
+   "target": "Beneficiary",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PhaseBeneficiaryJourney",
+   "label": "constitutes",
+   "reverse_label": "is constituted by",
+   "source": "Phase",
+   "target": "BeneficiaryJourney",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PhysicalHostSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "PhysicalHost",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PhysicalHostSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "PhysicalHost",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PhysicalHostSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "PhysicalHost",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PillarInitiative",
+   "label": "contains",
+   "reverse_label": "is part of",
+   "source": "Pillar",
+   "target": "Initiative",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PillarObjective",
+   "label": "contains",
+   "reverse_label": "is part of",
+   "source": "Pillar",
+   "target": "Objective",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PolicyDataObject",
+   "label": "applies to",
+   "reverse_label": "is governed by",
+   "source": "Policy",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PositionOrganizationalUnit",
+   "label": "belongs to",
+   "reverse_label": "comprises",
+   "source": "Position",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2PositionRole",
+   "label": "performs",
+   "reverse_label": "is performed by",
+   "source": "Position",
+   "target": "Role",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ProcessesGroupBusinessCapability",
+   "label": "is achieved through",
+   "reverse_label": "achieves",
+   "source": "ProcessesGroup",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ProcessesGroupBusinessProcess",
+   "label": "contains",
+   "reverse_label": "is part of",
+   "source": "ProcessesGroup",
+   "target": "BusinessProcess",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ProcessesGroupPosition",
+   "label": "is executed by",
+   "reverse_label": "executes",
+   "source": "ProcessesGroup",
+   "target": "Position",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ProductApplication",
+   "label": "is provided through",
+   "reverse_label": "delivers",
+   "source": "Product",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ProductBeneficiary",
+   "label": "is provided to",
+   "reverse_label": "receives",
+   "source": "Product",
+   "target": "Beneficiary",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ProductOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "Product",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ProjectOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "Project",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ProjectServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "Project",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2RoleDataObject",
+   "label": "is responsible for",
+   "reverse_label": "is under responsibility of",
+   "source": "Role",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecurityHardwareLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "SecurityHardware",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecurityHardwareOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "SecurityHardware",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecurityHardwareServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "SecurityHardware",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecurityServiceLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "SecurityService",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecurityServiceOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "SecurityService",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecurityServiceServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "SecurityService",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecuritySoftwareLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "SecuritySoftware",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecuritySoftwareOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "SecuritySoftware",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2SecuritySoftwareServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "SecuritySoftware",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ServerSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Server",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ServerSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Server",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2ServerSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Server",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2StepPhase",
+   "label": "belongs to",
+   "reverse_label": "comprises",
+   "source": "Step",
+   "target": "Phase",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2StorageSecurityHardware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Storage",
+   "target": "SecurityHardware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2StorageSecurityService",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Storage",
+   "target": "SecurityService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2StorageSecuritySoftware",
+   "label": "is secured through",
+   "reverse_label": "secures",
+   "source": "Storage",
+   "target": "SecuritySoftware",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2VisionMission",
+   "label": "leads",
+   "reverse_label": "is led by",
+   "source": "Vision",
+   "target": "Mission",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNora2VisionOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "Vision",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraContainerizationEngineLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "ContainerizationEngine",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraContainerizationEngineOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "ContainerizationEngine",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraContainerizationEngineServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "ContainerizationEngine",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraDatacenterContainerizationEngine",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "ContainerizationEngine",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraDatacenterInfrastructureManagementTool",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "InfrastructureManagementTool",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraDatacenterInfrastructureService",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "InfrastructureService",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraDatacenterNetworkDevice",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "NetworkDevice",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraDatacenterPeripheralDevice",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "PeripheralDevice",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraDatacenterPhysicalHost",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "PhysicalHost",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraDatacenterServer",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "Server",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraDatacenterStorage",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Datacenter",
+   "target": "Storage",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolContainerizationEngine",
+   "label": "manages",
+   "reverse_label": "is managed by",
+   "source": "InfrastructureManagementTool",
+   "target": "ContainerizationEngine",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolInfrastructureService",
+   "label": "manages",
+   "reverse_label": "is managed by",
+   "source": "InfrastructureManagementTool",
+   "target": "InfrastructureService",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "InfrastructureManagementTool",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolNetworkCircuit",
+   "label": "manages",
+   "reverse_label": "is managed by",
+   "source": "InfrastructureManagementTool",
+   "target": "NetworkCircuit",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolNetworkDevice",
+   "label": "manages",
+   "reverse_label": "is managed by",
+   "source": "InfrastructureManagementTool",
+   "target": "NetworkDevice",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "InfrastructureManagementTool",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolPeripheralDevice",
+   "label": "manages",
+   "reverse_label": "is managed by",
+   "source": "InfrastructureManagementTool",
+   "target": "PeripheralDevice",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolPhysicalHost",
+   "label": "manages",
+   "reverse_label": "is managed by",
+   "source": "InfrastructureManagementTool",
+   "target": "PhysicalHost",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolServer",
+   "label": "manages",
+   "reverse_label": "is managed by",
+   "source": "InfrastructureManagementTool",
+   "target": "Server",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "InfrastructureManagementTool",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureManagementToolStorage",
+   "label": "manages",
+   "reverse_label": "is managed by",
+   "source": "InfrastructureManagementTool",
+   "target": "Storage",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureServiceLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "InfrastructureService",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureServiceOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "InfrastructureService",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraInfrastructureServiceServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "InfrastructureService",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraLicenseOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "License",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraLicenseServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "License",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraNetworkCircuitOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "NetworkCircuit",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraNetworkDeviceLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "NetworkDevice",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraNetworkDeviceNetworkCircuit",
+   "label": "is linked through",
+   "reverse_label": "links",
+   "source": "NetworkDevice",
+   "target": "NetworkCircuit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraNetworkDeviceOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "NetworkDevice",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraNetworkDeviceServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "NetworkDevice",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPeripheralDeviceLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "PeripheralDevice",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPeripheralDeviceNetworkCircuit",
+   "label": "is linked through",
+   "reverse_label": "links",
+   "source": "PeripheralDevice",
+   "target": "NetworkCircuit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPeripheralDeviceOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "PeripheralDevice",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPeripheralDeviceServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "PeripheralDevice",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPhysicalHostLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "PhysicalHost",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPhysicalHostNetworkCircuit",
+   "label": "is linked through",
+   "reverse_label": "links",
+   "source": "PhysicalHost",
+   "target": "NetworkCircuit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPhysicalHostOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "PhysicalHost",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPhysicalHostServer",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "PhysicalHost",
+   "target": "Server",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraPhysicalHostServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "PhysicalHost",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraServerApplication",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Server",
+   "target": "Application",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraServerDataVault",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Server",
+   "target": "DataVault",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraServerLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "Server",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraServerOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "Server",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraServerServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "Server",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraStorageDataVault",
+   "label": "hosts",
+   "reverse_label": "is hosted in",
+   "source": "Storage",
+   "target": "DataVault",
+   "cardinality": "1:n",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraStorageLicense",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "Storage",
+   "target": "License",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraStorageNetworkCircuit",
+   "label": "is linked through",
+   "reverse_label": "links",
+   "source": "Storage",
+   "target": "NetworkCircuit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraStorageOrganizationalUnit",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "Storage",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relNoraStorageServiceProvider",
+   "label": "is provided by",
+   "reverse_label": "provides",
+   "source": "Storage",
+   "target": "ServiceProvider",
+   "cardinality": "n:1",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relObjectiveToBC",
+   "label": "improves",
+   "reverse_label": "is improved by",
+   "source": "Objective",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 69
+  },
+  {
+   "key": "relObjectiveToKPI",
+   "label": "is measured by",
+   "reverse_label": "measures",
+   "source": "Objective",
+   "target": "KPI",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 6
+  },
+  {
+   "key": "relObjectiveToObjective",
+   "label": "contributes to",
+   "reverse_label": "is supported by",
+   "source": "Objective",
+   "target": "Objective",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relObjectiveToPillar",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "Objective",
+   "target": "Pillar",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relOrgToApp",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "Organization",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "usageType"
+   ],
+   "relations": 40
+  },
+  {
+   "key": "relOrgToBizCtx",
+   "label": "owns",
+   "reverse_label": "is owned by",
+   "source": "Organization",
+   "target": "BusinessContext",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 8
+  },
+  {
+   "key": "relOrgToGovService",
+   "label": "provides",
+   "reverse_label": "is provided by",
+   "source": "Organization",
+   "target": "GovService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relOrgToInitiative",
+   "label": "owns",
+   "reverse_label": "is owned by",
+   "source": "Organization",
+   "target": "Initiative",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 15
+  },
+  {
+   "key": "relOrgToITC",
+   "label": "owns",
+   "reverse_label": "is owned by",
+   "source": "Organization",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relOrgToMandate",
+   "label": "operates under",
+   "reverse_label": "governs",
+   "source": "Organization",
+   "target": "Mandate",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relOrgToObjective",
+   "label": "owns",
+   "reverse_label": "is owned by",
+   "source": "Organization",
+   "target": "Objective",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 10
+  },
+  {
+   "key": "relOrgToPosition",
+   "label": "defines",
+   "reverse_label": "defined by",
+   "source": "Organization",
+   "target": "Position",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relOrgUnitExecutesProject",
+   "label": "executes",
+   "reverse_label": "is executed by",
+   "source": "OrganizationalUnit",
+   "target": "Project",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relOrgUnitToOrgUnit",
+   "label": "interacts with",
+   "reverse_label": "interacts with",
+   "source": "OrganizationalUnit",
+   "target": "OrganizationalUnit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relPersonaToCapability",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "Persona",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 4
+  },
+  {
+   "key": "relPersonaToGovService",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "Persona",
+   "target": "GovService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relPersonaToJourney",
+   "label": "experiences",
+   "reverse_label": "experienced by",
+   "source": "BeneficiaryPersona",
+   "target": "BeneficiaryJourney",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relPersonaToOrg",
+   "label": "belongs to",
+   "reverse_label": "has",
+   "source": "Persona",
+   "target": "Organization",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 5
+  },
+  {
+   "key": "relPlatformSuccessor",
+   "label": "succeeds",
+   "reverse_label": "is succeeded by",
+   "source": "Platform",
+   "target": "Platform",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relPlatformToApp",
+   "label": "runs",
+   "reverse_label": "runs on",
+   "source": "Platform",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 19
+  },
+  {
+   "key": "relPlatformToITC",
+   "label": "implements",
+   "reverse_label": "is implemented by",
+   "source": "Platform",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 6
+  },
+  {
+   "key": "relPlatformToObjective",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "Platform",
+   "target": "Objective",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 6
+  },
+  {
+   "key": "relPolicyToBC",
+   "label": "governs",
+   "reverse_label": "is governed by",
+   "source": "Policy",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relPolicyToGovService",
+   "label": "governs",
+   "reverse_label": "is governed by",
+   "source": "Policy",
+   "target": "GovService",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relPolicyToProcess",
+   "label": "governs",
+   "reverse_label": "is governed by",
+   "source": "Policy",
+   "target": "BusinessProcess",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relPositionToMandate",
+   "label": "holds mandate",
+   "reverse_label": "held by",
+   "source": "Position",
+   "target": "Mandate",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relProcessCalls",
+   "label": "calls",
+   "reverse_label": "is called by",
+   "source": "BusinessProcess",
+   "target": "BusinessProcess",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relProcessDependency",
+   "label": "depends on",
+   "reverse_label": "is depended on by",
+   "source": "BusinessProcess",
+   "target": "BusinessProcess",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 13
+  },
+  {
+   "key": "relProcessSuccessor",
+   "label": "succeeds",
+   "reverse_label": "is succeeded by",
+   "source": "BusinessProcess",
+   "target": "BusinessProcess",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relProcessToApp",
+   "label": "is supported by",
+   "reverse_label": "supports",
+   "source": "BusinessProcess",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "usageType"
+   ],
+   "relations": 49
+  },
+  {
+   "key": "relProcessToBC",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "BusinessProcess",
+   "target": "BusinessCapability",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "supportType"
+   ],
+   "relations": 45
+  },
+  {
+   "key": "relProcessToBizCtx",
+   "label": "realizes",
+   "reverse_label": "is realized by",
+   "source": "BusinessProcess",
+   "target": "BusinessContext",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 10
+  },
+  {
+   "key": "relProcessToDataObj",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "BusinessProcess",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "crudCreate",
+    "crudRead",
+    "crudUpdate",
+    "crudDelete"
+   ],
+   "relations": 19
+  },
+  {
+   "key": "relProcessToInitiative",
+   "label": "is affected by",
+   "reverse_label": "affects",
+   "source": "BusinessProcess",
+   "target": "Initiative",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 11
+  },
+  {
+   "key": "relProcessToITC",
+   "label": "uses",
+   "reverse_label": "is used by",
+   "source": "BusinessProcess",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 6
+  },
+  {
+   "key": "relProcessToObjective",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "BusinessProcess",
+   "target": "Objective",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 11
+  },
+  {
+   "key": "relProcessToOrg",
+   "label": "is owned by",
+   "reverse_label": "owns",
+   "source": "BusinessProcess",
+   "target": "Organization",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 13
+  },
+  {
+   "key": "relProjectToKPI",
+   "label": "is measured by",
+   "reverse_label": "measures",
+   "source": "Project",
+   "target": "KPI",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relProviderToApp",
+   "label": "offers",
+   "reverse_label": "is offered by",
+   "source": "Provider",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 31
+  },
+  {
+   "key": "relProviderToInitiative",
+   "label": "supports",
+   "reverse_label": "is supported by",
+   "source": "Provider",
+   "target": "Initiative",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [
+    "transitionRole"
+   ],
+   "relations": 5
+  },
+  {
+   "key": "relProviderToITC",
+   "label": "offers",
+   "reverse_label": "is offered by",
+   "source": "Provider",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 13
+  },
+  {
+   "key": "relSecCtrlToApp",
+   "label": "protects",
+   "reverse_label": "is protected by",
+   "source": "SecurityControl",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relSecCtrlToData",
+   "label": "protects",
+   "reverse_label": "is protected by",
+   "source": "SecurityControl",
+   "target": "DataObject",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relSecCtrlToITC",
+   "label": "secures",
+   "reverse_label": "is secured by",
+   "source": "SecurityControl",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relSecurityFunctionToApp",
+   "label": "protects",
+   "reverse_label": "protected by",
+   "source": "SecurityFunction",
+   "target": "Application",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relSecurityFunctionToITComponent",
+   "label": "implemented on",
+   "reverse_label": "implements",
+   "source": "SecurityFunction",
+   "target": "ITComponent",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relSecurityFunctionToLocation",
+   "label": "deployed at",
+   "reverse_label": "hosts function",
+   "source": "SecurityFunction",
+   "target": "Location",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relSecurityHardwareToNetworkCircuit",
+   "label": "is linked through",
+   "reverse_label": "links",
+   "source": "SecurityHardware",
+   "target": "NetworkCircuit",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relSecurityServiceToProvider",
+   "label": "provided by",
+   "reverse_label": "provides",
+   "source": "SecurityService",
+   "target": "Provider",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  },
+  {
+   "key": "relVisionToVision",
+   "label": "contributes to",
+   "reverse_label": "is supported by",
+   "source": "Vision",
+   "target": "Vision",
+   "cardinality": "n:m",
+   "built_in": true,
+   "is_hidden": false,
+   "lifecycle_enabled": false,
+   "attributes": [],
+   "relations": 0
+  }
+ ]
+}

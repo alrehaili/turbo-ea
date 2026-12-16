@@ -233,7 +233,10 @@ async def test_a_model_transfers_to_an_empty_instance_with_every_row(db):
     ) == rev_before
     assert [t["card_id"] for t in new_rev.semantic["traces"]] == [str(new_card.id)]
     assert sm.semantic_hash(sm.from_canonical(new_rev.semantic)) == new_rev.semantic_hash
-    assert _section(result, "DataModelRevisions").references == {"remapped": 1}
+    # Publishing captures each named card's label (keyed by card id), so the
+    # snapshot carries two references to translate: the trace and the label.
+    assert list(new_rev.semantic["card_labels"]) == [str(new_card.id)]
+    assert _section(result, "DataModelRevisions").references == {"remapped": 2}
 
     # Owners and shares follow their users by e-mail.
     moved = await db.get(DataModel, model.id)
@@ -317,7 +320,8 @@ async def test_a_trace_whose_card_is_missing_is_reported_not_imported(db):
     assert (await db.execute(select(func.count()).select_from(DataModelTrace))).scalar_one() == 0
     # Everything else of the model still lands.
     assert (await db.execute(select(func.count()).select_from(DataModelEntity))).scalar_one() == 7
-    assert _section(result, "DataModelRevisions").references == {"unresolved": 1}
+    # The snapshot's trace and its captured label both name the missing card.
+    assert _section(result, "DataModelRevisions").references == {"unresolved": 2}
 
 
 async def test_the_cache_does_not_serve_a_model_the_import_added_rows_to(db):

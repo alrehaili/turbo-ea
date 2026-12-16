@@ -508,6 +508,11 @@ async def apply_entity_section(
         if unresolved:
             sr.conflict += 1
             sr.errors.append(f"{section.sheet}: required {unresolved} not found — row skipped")
+            # Recorded as refused so a section below that names this row in
+            # ``parent_columns`` skips its own row instead of failing the FK.
+            own_id = kwargs.get("id") if "id" in pk_cols else None
+            if own_id is not None:
+                own_matches[own_id] = None
             continue
 
         # A required user that can't be matched by email must not slip through

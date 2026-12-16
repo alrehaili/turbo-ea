@@ -60,7 +60,7 @@ def physical_ops(**over) -> list[dict]:
 
 def test_existing_models_keep_their_hash():
     assert sm.semantic_hash(_build(fx.customer_order_ops(), "logical")) == LOGICAL_HASH
-    assert sm.semantic_hash(_build(fx.conceptual_ops(), "conceptual")) == CONCEPTUAL_HASH
+    assert sm.semantic_hash(fx.legacy_conceptual_state()) == CONCEPTUAL_HASH
 
 
 def test_a_model_without_physical_fields_stays_schema_version_one():
