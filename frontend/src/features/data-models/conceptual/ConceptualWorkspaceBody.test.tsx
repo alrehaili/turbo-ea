@@ -346,7 +346,7 @@ describe("ConceptualWorkspaceBody", () => {
     expect(within(panel).getByText("Supplier → Contract")).toBeInTheDocument();
     expect(within(panel).getByText("Not stated : Not stated")).toBeInTheDocument();
     expect(within(panel).getByText("Designed in this model")).toBeInTheDocument();
-    await user.click(within(panel).getByRole("button", { name: "Remove relationship" }));
+    await user.click(within(panel).getByRole("button", { name: /Remove relationship$/ }));
     await waitFor(() => expect(commands()).toHaveLength(1));
     expect(commands()[0].ops).toEqual([{ op: "concept_relationship.delete", id: "r1" }]);
   });
@@ -358,10 +358,12 @@ describe("ConceptualWorkspaceBody", () => {
     act(() => rf.props!.onEdgeClick!({}, { id: "r3" } as Edge));
     const panel = await screen.findByTestId("dm-conceptual-panel");
     expect(within(panel).getByText("Accepted from the inventory")).toBeInTheDocument();
-    expect(within(panel).getByText("uses", { selector: "p" })).toBeInTheDocument();
+    // The relationship is named "uses" too: read the type from its own row.
+    const typeRow = within(panel).getByText("Inventory relation type").parentElement!;
+    expect(within(typeRow).getByText("uses")).toBeInTheDocument();
     act(() => rf.props!.onNodeClick!({}, { id: "ctx", type: "dmContext" } as Node));
     expect(await within(panel).findByText("Manage suppliers")).toBeInTheDocument();
-    await user.click(within(panel).getByRole("button", { name: "Remove context card and its relationships" }));
+    await user.click(within(panel).getByRole("button", { name: /Remove context card and its relationships$/ }));
     await waitFor(() => expect(commands()).toHaveLength(1));
     expect(commands()[0].ops).toEqual([{ op: "context.delete", id: "ctx", cascade: true }]);
   });

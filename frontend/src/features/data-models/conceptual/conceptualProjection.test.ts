@@ -168,9 +168,11 @@ describe("edgeOffsets", () => {
       rel({ id: "p", source_entity_id: "a", target_entity_id: "b" }),
       rel({ id: "q", source_entity_id: "b", target_entity_id: "a" }),
     ]);
-    // Same side in absolute terms would overlap; the reversed one flips sign.
+    // Each takes its own slot on the a → b axis (−S/2 and +S/2); q runs b → a,
+    // so its +S/2 slot reads as −S/2 in its own frame. Equal signs here put the
+    // two curves on opposite sides of the line between the boxes.
     expect(two.get("p")).toBe(-EDGE_SPACING / 2);
-    expect(two.get("q")).toBe(-EDGE_SPACING / 2 * -1);
+    expect(two.get("q")).toBe(-EDGE_SPACING / 2);
   });
 
   it("ignores a relationship without both ends", () => {

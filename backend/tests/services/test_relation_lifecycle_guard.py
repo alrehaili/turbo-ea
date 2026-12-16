@@ -64,6 +64,10 @@ ALL_TIME: dict[str, str] = {
     "api/v1/relations.py::create_relation": "looks the row up by id after the write",
     "api/v1/relations.py::update_relation": "edits one row by id, dated or not",
     "api/v1/relations.py::delete_relation": "deletes one row by id, dated or not",
+    "services/data_model/comparison.py::_relation_rows": (
+        "finds the relation a saved model relationship was accepted from, dated or "
+        "not, so _missing_reason can report it as not_in_effect rather than deleted"
+    ),
     "services/card_write_service.py::find_relation": (
         "the idempotent-create lookup on (type, source, target): a pair has one row"
     ),

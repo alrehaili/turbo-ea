@@ -2416,6 +2416,7 @@
   "securityLog.actionLabels.admin_dashboard_created": "Dashboard created",
   "securityLog.actionLabels.admin_data_model_created": "Data model created",
   "securityLog.actionLabels.admin_data_model_edited": "Data model edited",
+  "securityLog.actionLabels.admin_data_model_details_changed": "Data model details changed",
   "securityLog.actionLabels.admin_data_model_published": "Data model published",
   "securityLog.actionLabels.admin_data_model_imported": "Data model imported",
   "securityLog.actionLabels.admin_data_model_reverse_engineered": "Data model reverse-engineered from a catalog",

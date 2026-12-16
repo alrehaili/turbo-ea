@@ -335,9 +335,9 @@ export function curveBetween(
   const dx = bc.x - ac.x;
   const dy = bc.y - ac.y;
   const len = Math.hypot(dx, dy);
-  // The left-hand normal of a → b.
-  const nx = -dy / len;
-  const ny = dx / len;
+  // The left-hand normal of a → b on screen (SVG's y axis points down).
+  const nx = dy / len;
+  const ny = -dx / len;
   const mid = { x: (ac.x + bc.x) / 2, y: (ac.y + bc.y) / 2 };
   // A quadratic curve passes halfway to its control point: double the offset.
   const ctrl = { x: mid.x + nx * offset * 2, y: mid.y + ny * offset * 2 };

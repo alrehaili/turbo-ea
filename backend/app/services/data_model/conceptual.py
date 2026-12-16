@@ -162,7 +162,7 @@ async def shape_semantic(
         for g in sem["groups"]:
             g = dict(g)
             dom = g.get("domain_card_id")
-            if shown(dom):
+            if dom and shown(dom):
                 g.update({("domain_card" if k == "card" else k): v for k, v in card(dom).items()})
             elif dom:
                 g["domain_card_id"] = None  # hidden: no id, no name
@@ -335,7 +335,7 @@ async def _check_roles(
                 f"A {row['type']} card cannot be {c.role} in a conceptual model",
             )
     for g in new_dom:
-        row = rows[g.domain_card_id]
+        row = rows[g.domain_card_id or ""]
         if row["status"] != "ACTIVE" or row["type"] not in registry["domain_types"]:
             raise CardReferenceError(
                 422, "DM_DOMAIN_TYPE", "A group can only be associated with a domain card"
@@ -366,7 +366,7 @@ async def check_link_writes(
                 f"{lk.kind} points to a {semantic.LINK_KINDS[lk.kind][1]} model",
             )
         if lk.to_revision_number is None:
-            exists = await entity_names(db, {(lk.to_model_id, lk.to_entity_id)})
+            exists = bool(await entity_names(db, {(lk.to_model_id, lk.to_entity_id)}))
         else:
             exists = await _in_revision(db, lk)
         if not exists:
