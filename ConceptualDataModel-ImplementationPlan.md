@@ -6,7 +6,7 @@
 | Branch | `feature/conceptual-data-model` (from `main` @ `6b4649170`) |
 | Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
 | Date | 2026-12-15 |
-| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Gate 1 reviewed 2026-12-16 and conditionally accepted: decision G1-1 (discover, then persist context relationships) and follow-ups in §11.7. WP-B3 relationship schema proposed in `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`; **stopped for its approval before any schema change.** |
+| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Gate 1 reviewed 2026-12-16 and conditionally accepted: decision G1-1 (discover, then persist context relationships) and follow-ups in §11.7. WP-B3 relationship schema proposed in `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`; WP-B3 schema approved 2026-12-16 with conditions (Q1–Q9, §11.8); **WP-B3 and WP-D authorised, stop at Gate 2.** |
 
 > **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions, now approved) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
 >
@@ -524,6 +524,24 @@ Gate 1 was reviewed and **conditionally accepted**: the WP-B2 and WP-C results s
 | G1-UX | Distinct visuals for concepts, model-local groups, organisational context, business/government service context, application context and other approved roles; independent relationships between the same endpoints incl. opposite directions; manual and accepted relationships survive save, reload, publish, export and workspace transfer; reuse existing inventory and discovery components. | WP-B3 / WP-D (proposal §13) |
 | G1-GOV | NORA metamodel unchanged; Logical / Physical behaviour unchanged; isolated test database only; no merge, release, PR or newer `main`; target 2.74.0. | Standing |
 
+### 11.8 WP-B3 relationship schema — approved decisions (2026-12-16)
+
+Approval of `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`. Binding for WP-B3 and WP-D.
+
+| Q | Decision | Conditions |
+|---|---|---|
+| Q1 | **Option C.** Dedicated `data_model_concept_relationships` for every Level 1 relationship; `data_model_relationships` restored to its `main` structure. | Reuse common engine infrastructure (command store, revisions, undo, access, transfer); no duplicate engine. Endpoint integrity, same-model ownership (composite FKs) and conceptual-only restriction enforced; each end references exactly one entity or one context ref. |
+| Q2 | **Amend 1194 in place.** | Only after confirming 1194 was never released or applied to a persistent shared or production environment (else stop, propose 1195). Confirmed 2026-12-16: 1194 is only on `feature/conceptual-data-model` (no tag, no release); the user's local `turboea` database is at `1193`; only the isolated `turboea_cdm` (`localhost:5433`) ran 1194. Rebuild the isolated database and fixtures; never modify `turboea`; validate upgrade, downgrade, re-upgrade and ORM consistency. |
+| Q3 | **New conceptual relationships never go into the legacy table.** | `relationship.create` refused in conceptual models; legacy relationships may be renamed, deleted and restored by undo. Existing conceptual models and published revisions stay compatible; historical revisions are never migrated or rewritten. Coexistence (export, publishing, versioning) documented. |
+| Q4 | **Cardinality only between two conceptual entities.** | Unknown is stored and shown as unknown, never 0..* or any assumed value. Context relationships use labels and direction, no ERD notation. |
+| Q5 | **Hide the whole relationship** when an endpoint or any referenced inventory card is unreadable. | Canvas, API, revisions, discovery and comparison, inspectors, reports and exports; counts, validation messages and metadata disclose nothing; filtering never mutates the saved model. |
+| Q6 | **Versioned conceptual hash form.** | Logical, Physical and legacy conceptual hashes unchanged. Covers groups, membership, context refs, relationship semantics, accepted provenance; excludes visual and transient state; deterministic and transfer-stable. Tests: semantic changes alter it, id remapping does not. Food and HR rebuilt in the new format. |
+| Q7 | **Typed manual relationships allowed** (Transition / To-Be). | Eligibility, endpoint compatibility and direction validated against the metamodel; no live inventory relation required; manual clearly distinct from inventory-backed; provenance never fabricated; a missing inventory relation never silently becomes manual; nothing is written to the inventory. |
+| Q8 | **On-demand comparison** is enough for 2.74.0. | States matched / new / changed / missing / manual; explicit undoable actions; the saved architecture stays until the architect accepts a change; no automatic, background or bulk sync; never modifies a published revision. |
+| Q9 | **Conditional.** A permanent card deletion may remove dependent draft references and relationships. | Dependency warning before deletion naming affected models (only those the admin may view); deletion and its impact audited; revisions keep their topology and captured metadata subject to access and deletion policies; hidden, soft-deleted (archived) and permanently deleted cards tested separately. If the deletion infrastructure cannot carry the warning without material out-of-scope change, report before implementing destructive behaviour. Assessment 2026-12-16: `GET /cards/{id}/archive-impact` already feeds the archive/delete dialog and can carry an additive `data_model_references` list. |
+
+Also required: all eight Gate 1 follow-ups; the nine relation types stay off; NORA and TOGAF profiles unchanged; Explore Catalog, Logical and Physical behaviour preserved. Testing list and Gate 2 evidence (screenshots, schema evidence, test results, known limitations, changed files, commit hashes) per the approval; anything not tested is recorded as not verified. No merge, release, PR or newer `main`; version 2.74.0.
+
 ### 11.4 Original options (kept for the record)
 
 | ID | Decision | Recommendation |
@@ -564,7 +582,10 @@ Checklist:
 - [x] WP-C: `discovery.py` + `POST /{id}/inventory-discovery`; `conceptual/discoveryOps.ts` + `DiscoveryPreviewDialog.tsx` with tests; not mounted until WP-B3 (2026-12-16)
 - [x] Gate 1 open question answered by G1-1 (discover, then persist) — §11.7
 - [x] WP-B3 relationship schema proposal written (`dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`, 2026-12-16)
-- [ ] **Approval of the WP-B3 relationship schema (Q1–Q9) — required before any schema change**
+- [x] WP-B3 relationship schema approved (Q1–Q9, §11.8, 2026-12-16); 1194 confirmed unreleased and not deployed
+- [ ] Card-deletion dependency warning + audit of its impact on data models (Q9)
+- [ ] WP-B3 conceptual canvas + integrated discovery preview; WP-D dialogs, inspectors, comparison panel
+- [ ] Gate 2 evidence: screenshots, schema evidence, test results, limitations, changed files, commits
 - [ ] Persisted relationships + drift check (G1-1…G1-3) implemented and tested
 - [ ] Conceptual v3 hash form (G1-F1); unstated cardinality shown as "not stated" (G1-F2)
 - [ ] Live browser regression: Physical designer and a TOGAF-profile database (G1-F7)

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Decision it serves | Gate 1 architectural decision G1-1, "discover, then persist" (plan §11.7) |
-| Status | **Proposed. Awaiting approval. Nothing here is implemented.** |
+| Status | **Approved by the user 2026-12-16 with conditions — see plan §11.8 (Q1–Q9).** |
 | Date | 2026-12-16 |
 | Branch / base | `feature/conceptual-data-model` @ `8b1bc3329` (Gate 1); migration head `1194` (unreleased) |
 | Target version | 2.74.0 (unchanged) |
