@@ -342,3 +342,94 @@ def test_every_item_passes_the_audit_contract():
     items = _items(before, after)
     assert len(items) == 4
     assert validate_details({"items": items}) == {"items": items}
+
+
+def test_conceptual_item_kinds_cover_lifecycle_and_do_not_name_inventory_cards():
+    from app.services.data_model.semantic import ConceptRelationship, ContextRef, EntityLink, Group
+
+    before = ModelState(kind="conceptual")
+    before.entities = {"e": Entity("e", "Supplier", None)}
+    added = before.copy()
+    added.groups["g"] = Group("g", "Supply", None, 0, "secret-domain-id")
+    added.context_refs["c"] = ContextRef("c", "secret-card-id", "context", 0)
+    added.links["l"] = EntityLink("l", "e", "target-model", "target-entity", "refines")
+    added.concept_relationships["r"] = ConceptRelationship(
+        "r", "uses", source_context_id="c", target_entity_id="e"
+    )
+    items = _items(before, added)
+    assert {i["kind"] for i in items} == {
+        "data_group.added",
+        "data_context.added",
+        "data_link.added",
+        "data_concept_relationship.added",
+    }
+    assert validate_details({"items": items}) == {"items": items}
+    assert "secret-card-id" not in str(items) and "secret-domain-id" not in str(items)
+    changed = added.copy()
+    changed.groups["g"] = replace(
+        added.groups["g"],
+        name="Suppliers",
+        description="Definition",
+        domain_card_id=None,
+        ordinal=2,
+    )
+    changed.entities["e"] = replace(added.entities["e"], group_id="g")
+    changed.context_refs["c"] = replace(added.context_refs["c"], role="scope")
+    changed.links["l"] = replace(added.links["l"], to_revision_number=1)
+    changed.concept_relationships["r"] = replace(
+        added.concept_relationships["r"], name="needs", source_cardinality=None
+    )
+    items = _items(added, changed)
+    assert {i["kind"] for i in items} >= {
+        "data_group.renamed",
+        "data_group.changed",
+        "data_group.member_added",
+        "data_context.changed",
+        "data_link.changed",
+        "data_concept_relationship.changed",
+    }
+    assert any(i.get("property") == "order" and i["old"] == 0 and i["new"] == 2 for i in items)
+    assert validate_details({"items": items}) == {"items": items}
+    removed = _items(added, before)
+    assert {i["kind"] for i in removed} == {
+        "data_group.removed",
+        "data_context.removed",
+        "data_link.removed",
+    }
+    assert validate_details({"items": removed}) == {"items": removed}
+
+
+def test_inventory_relationship_accept_detach_and_redesign_have_distinct_audit_items():
+    from app.services.data_model.semantic import ConceptRelationship
+
+    before = ModelState(kind="conceptual")
+    before.concept_relationships["r"] = ConceptRelationship(
+        "r",
+        "uses",
+        source_entity_id="a",
+        target_entity_id="b",
+        origin="inventory",
+        inventory_fingerprint="old",
+    )
+    accepted = before.copy()
+    accepted.concept_relationships["r"] = replace(
+        before.concept_relationships["r"], inventory_fingerprint="new"
+    )
+    assert _items(before, accepted) == [
+        {"kind": "data_concept_relationship.accepted", "relationship": "uses"}
+    ]
+    detached = accepted.copy()
+    detached.concept_relationships["r"] = replace(
+        accepted.concept_relationships["r"], origin="manual", inventory_fingerprint=None
+    )
+    assert _items(accepted, detached) == [
+        {"kind": "data_concept_relationship.detached", "relationship": "uses"}
+    ]
+    redesigned = detached.copy()
+    redesigned.concept_relationships["r"] = replace(
+        detached.concept_relationships["r"], target_entity_id="c"
+    )
+    assert _items(detached, redesigned) == [
+        {"kind": "data_concept_relationship.redesigned", "relationship": "uses"}
+    ]
+    assert validate_details({"items": _items(detached, redesigned)})

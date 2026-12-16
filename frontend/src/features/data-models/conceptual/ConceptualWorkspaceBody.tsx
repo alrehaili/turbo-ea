@@ -7,8 +7,8 @@
  * Layout goes to the view, never into semantics. No key, attribute or FK tool
  * exists here — a conceptual model has none.
  *
- * Editing dialogs and inspectors, the inventory comparison and groups'
- * editing are WP-D; this body shows the selection read-only and can remove it.
+ * WP-D adds explicit semantic editing, inventory comparison and local groups;
+ * every accepted edit uses the shared command/undo session.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,16 +18,26 @@ import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
+import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
+import WorkspaceSidePanel from "../catalog/WorkspaceSidePanel";
+import { catalogLayout } from "../catalog/catalogLayout";
+import { useElementWidth } from "../useElementWidth";
+import ConceptRelationshipDialog from "./ConceptRelationshipDialog";
+import ConceptualInspector from "./ConceptualInspector";
+import InventoryComparisonPanel from "./InventoryComparisonPanel";
 import Typography from "@mui/material/Typography";
 import { useEdgesState, useNodesState, useReactFlow, type Edge, type EdgeTypes, type Node, type NodeTypes } from "@xyflow/react";
 import CardMultiPicker from "@/components/CardMultiPicker";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import LinkifiedText from "@/components/LinkifiedText";
 import { useApiQuery } from "@/hooks/useApiQuery";
+import { useAuthContext } from "@/hooks/AuthContext";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useRelationLabel, useTypeLabel } from "@/hooks/useResolveLabel";
 import type { DmContent, DmRoles } from "@/types";
 import ErdCanvas from "../ErdCanvas";
-import { autoLayout, placeBeside, type Rect } from "../erdLayout";
+import { placeBeside, type Rect } from "../erdLayout";
 import WorkspaceFrame, { ToolButton, ToolbarDivider, WorkspaceGate } from "../workspace/WorkspaceFrame";
 import { sessionReady, type ModelSession } from "../workspace/useModelSession";
 import { ConceptNode, ContextNode, GroupNode } from "./ConceptualNodes";
@@ -43,10 +53,10 @@ import {
 import DiscoveryPreviewDialog from "./DiscoveryPreviewDialog";
 import type { DiscoveryPlan } from "./discoveryOps";
 import SemanticEdge from "./SemanticEdge";
+import { conceptualLayout } from "./conceptualLayout";
 
 const NODE_TYPES: NodeTypes = { dmConcept: ConceptNode, dmContext: ContextNode, dmGroup: GroupNode };
 const EDGE_TYPES: EdgeTypes = { dmSemantic: SemanticEdge };
-const PANEL_WIDTH = 320;
 
 type Selected = { kind: "concept" | "context" | "group" | "relationship"; id: string } | null;
 
@@ -55,13 +65,39 @@ const contextSize = { width: CONTEXT_WIDTH, height: CONTEXT_HEIGHT };
 
 export default function ConceptualWorkspaceBody({ session }: { session: ModelSession }) {
   const { t } = useTranslation("diagrams");
+  const { types } = useMetamodel();
+  const { user } = useAuthContext();
+  const prefsKey = `turboea.conceptual.${user?.id ?? "anonymous"}`;
+  const typeLabel = useTypeLabel();
   const { modelId, content, view, canEdit, canLayout, readOnly, run, patchView } = session;
   const flow = useReactFlow();
   const [selected, setSelected] = useState<Selected>(null);
-  const [showContext, setShowContext] = useState(true);
+  const [showContext, setShowContext] = useState(() => {
+    try { return localStorage.getItem(`${prefsKey}.showContext`) !== "false"; } catch { return true; }
+  });
   const [panelOpen, setPanelOpen] = useState(true);
+  const [relationshipEdit, setRelationshipEdit] = useState<string | null | undefined>(undefined);
+  const [comparing, setComparing] = useState(false);
+  const [contextType, setContextType] = useState(() => {
+    try { return localStorage.getItem(`${prefsKey}.contextType`) ?? ""; } catch { return ""; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(`${prefsKey}.showContext`, String(showContext)); localStorage.setItem(`${prefsKey}.contextType`, contextType); } catch { /* View preferences still work without storage. */ }
+  }, [showContext, contextType, prefsKey]);
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const width = useElementWidth(host);
+  const [panelWidth, setPanelWidth] = useState<number | null>(null);
+  const layout = catalogLayout(width, { catalog: null, inspector: panelWidth }, { catalog: false, inspector: panelOpen });
   const [picking, setPicking] = useState(false);
   const [discoverIds, setDiscoverIds] = useState<string[] | null>(null);
+  useEffect(() => {
+    const data = content.data;
+    if (!data || !selected || content.loading || session.syncing || session.busy) return;
+    const rows = selected.kind === "concept" ? data.entities
+      : selected.kind === "context" ? data.context_refs ?? []
+      : selected.kind === "group" ? data.groups ?? [] : data.concept_relationships ?? [];
+    if (!rows.some((row) => row.id === selected.id)) setSelected(null);
+  }, [content.data, content.loading, session.syncing, session.busy, selected]);
   const roles = useApiQuery<DmRoles>("/data-models/roles");
   const pickTypes = useMemo(
     () => (roles.data ? [...roles.data.concept_types, ...roles.data.context_types] : []),
@@ -71,9 +107,9 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const projection = useMemo(
     () =>
       content.data && view
-        ? projectConceptual(content.data, view, { showContext, selectedId: selected?.id ?? null })
+        ? projectConceptual(content.data, view, { showContext, contextType, selectedId: selected?.id ?? null })
         : null,
-    [content.data, view, showContext, selected],
+    [content.data, view, showContext, contextType, selected],
   );
   const [nodes, setNodes, onNodesChange] = useNodesState<ConceptualNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge<SemanticEdgeData>>([]);
@@ -112,6 +148,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
     const [spot] = placeBeside(placedRects(), [conceptSize], viewCentre());
     await patchView({ [id]: { ...spot, collapsed: false } });
     setSelected({ kind: "concept", id });
+    setPanelOpen(true);
   };
 
   /** One command for everything kept in the preview, then place the new boxes beside the old. */
@@ -130,22 +167,23 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const autoArrange = async () => {
     const data = content.data;
     if (!data) return;
-    const contexts = showContext ? data.context_refs ?? [] : [];
-    const boxes = [
-      ...data.entities.map((e) => ({ id: e.id, size: conceptSize })),
-      ...contexts.map((c) => ({ id: c.id, size: contextSize })),
-    ];
-    const links = (data.concept_relationships ?? []).map((r) => ({
-      parent: (r.target_entity_id ?? r.target_context_id)!,
-      child: (r.source_entity_id ?? r.source_context_id)!,
-    }));
-    const positions = autoLayout(boxes, links, { x: 0, y: 0 });
-    await patchView(Object.fromEntries(boxes.map((b) => [b.id, { ...positions[b.id], collapsed: false }])));
+    await patchView(conceptualLayout(data, showContext, contextType));
     fitSoon();
   };
 
   const onNodeDragStop = (_: unknown, node: Node) => {
-    if (!canLayout || (node.type !== "dmConcept" && node.type !== "dmContext")) return;
+    if (!canLayout) return;
+    if (node.type === "dmGroup") {
+      const original = projection?.nodes.find((n) => n.id === node.id);
+      if (!original) return;
+      const dx = node.position.x - original.position.x;
+      const dy = node.position.y - original.position.y;
+      const members = (content.data?.entities ?? []).filter((e) => e.group_id === node.id);
+      const positions = members.map((e) => projection?.nodes.find((n) => n.id === e.id)).filter((n) => !!n);
+      void patchView(Object.fromEntries(positions.length ? positions.map((n) => [n.id, { x: Math.round(n.position.x + dx), y: Math.round(n.position.y + dy), collapsed: false }]) : [[node.id, { x: Math.round(node.position.x), y: Math.round(node.position.y), collapsed: false }]]));
+      return;
+    }
+    if (node.type !== "dmConcept" && node.type !== "dmContext") return;
     void patchView({ [node.id]: { x: Math.round(node.position.x), y: Math.round(node.position.y), collapsed: false } });
   };
 
@@ -179,6 +217,12 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
         disabled={readOnly || pickTypes.length === 0}
         onClick={() => setPicking(true)}
       />
+      <ToolButton label={t("dataModels.conceptual.addRelationship")} icon="conversion_path" disabled={readOnly || data.entities.length + (data.context_refs?.length ?? 0) === 0} onClick={() => setRelationshipEdit(null)} />
+      <ToolButton label={t("dataModels.conceptual.newGroup")} icon="folder_open" disabled={readOnly} onClick={() => {
+        const id = crypto.randomUUID();
+        void run([{ op: "group.create", id, name: t("dataModels.conceptual.newGroupName", { n: (data.groups?.length ?? 0) + 1 }), ordinal: (data.groups?.length ?? 0) }]).then((res) => { if (res) { setSelected({ kind: "group", id }); setPanelOpen(true); } });
+      }} />
+      <ToolButton label={t("dataModels.conceptual.compareInventory")} icon="compare_arrows" onClick={() => setComparing(true)} />
       <ToolbarDivider />
       <ToolButton label={t("dataModels.zoomIn")} icon="zoom_in" onClick={() => void flow.zoomIn({ duration: 200 })} />
       <ToolButton label={t("dataModels.zoomOut")} icon="zoom_out" onClick={() => void flow.zoomOut({ duration: 200 })} />
@@ -196,6 +240,10 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
         control={<Switch size="small" checked={showContext} onChange={(e) => setShowContext(e.target.checked)} />}
         label={<Typography variant="body2">{t("dataModels.conceptual.showContext")}</Typography>}
       />
+      {showContext && <TextField select size="small" label={t("dataModels.conceptual.contextType")} value={contextType} slotProps={{ select: { displayEmpty: true, renderValue: (v) => v ? (types.find((ct) => ct.key === v) ? typeLabel(types.find((ct) => ct.key === v)!) : String(v)) : t("dataModels.conceptual.allContext") } }} onChange={(e) => setContextType(e.target.value)} sx={{ minWidth: 140 }}>
+        <MenuItem value="">{t("dataModels.conceptual.allContext")}</MenuItem>
+        {[...new Set((data.context_refs ?? []).map((c) => c.card?.type).filter((v): v is string => !!v))].map((key) => <MenuItem key={key} value={key}>{types.find((ct) => ct.key === key) ? typeLabel(types.find((ct) => ct.key === key)!) : key}</MenuItem>)}
+      </TextField>}
       <ToolButton label={t("dataModels.validate")} icon="rule" onClick={session.validate} />
       <Box sx={{ flex: 1 }} />
       <ToolButton
@@ -208,7 +256,11 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
 
   return (
     <WorkspaceFrame session={session} tools={tools}>
-      <Box data-testid="dm-conceptual-body" sx={{ display: "flex", flex: 1, minHeight: 0 }}>
+      <Box sx={{ px: 2, py: 0.75, borderBottom: 1, borderColor: "divider" }}>
+        <Typography variant="subtitle2">{t("dataModels.conceptual.levelTitle")}</Typography>
+        <Typography variant="caption" color="text.secondary">{t("dataModels.conceptual.purpose")}</Typography>
+      </Box>
+      <Box ref={setHost} data-testid="dm-conceptual-body" sx={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
         <Box ref={canvasRef} sx={{ flex: 1, minWidth: 0, position: "relative" }}>
           {data.entities.length === 0 && (data.context_refs?.length ?? 0) === 0 && (
             <Stack
@@ -238,21 +290,21 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
             onEdgesChange={onEdgesChange}
             onNodeDragStop={onNodeDragStop}
             onNodeClick={(_, n) =>
-              setSelected({ kind: n.type === "dmContext" ? "context" : n.type === "dmGroup" ? "group" : "concept", id: n.id })
+              { setSelected({ kind: n.type === "dmContext" ? "context" : n.type === "dmGroup" ? "group" : "concept", id: n.id }); setPanelOpen(true); }
             }
-            onEdgeClick={(_, e) => setSelected({ kind: "relationship", id: e.id })}
-            onPaneClick={() => setSelected(null)}
+            onEdgeClick={(_, e) => { setSelected({ kind: "relationship", id: e.id }); setPanelOpen(true); }}
+            onEdgeDoubleClick={(_, e) => { if (!readOnly) setRelationshipEdit(e.id); }}
+            onPaneClick={() => { setSelected(null); if (layout.inspector.mode === "overlay") setPanelOpen(false); }}
             deleteKeyCode={null}
             nodesConnectable={false}
             nodesDraggable={canLayout}
           />
         </Box>
-        {panelOpen && (
-          <Box
-            data-testid="dm-conceptual-panel"
-            sx={{ width: PANEL_WIDTH, flexShrink: 0, borderInlineStart: 1, borderColor: "divider", overflow: "auto", p: 2 }}
-          >
+        <WorkspaceSidePanel side="end" mode={layout.inspector.mode} open={panelOpen} width={layout.inspector.width} minWidth={260} maxWidth={layout.inspector.maxWidth} title={t("dataModels.conceptual.inspector")} openLabel={t("dataModels.showPanel")} closeLabel={t("dataModels.hidePanel")} resizeLabel={t("dataModels.conceptual.resizeInspector")} onOpen={() => setPanelOpen(true)} onClose={() => setPanelOpen(false)} onResize={setPanelWidth} onCommit={setPanelWidth} testId="dm-conceptual-panel">
+          <Box sx={{ p: 2, overflow: "auto" }}>
             <SelectionDetails content={data} selected={selected} />
+            {selected && selected.kind !== "relationship" && <ConceptualInspector key={`${selected.kind}:${selected.id}:${data.revision}`} content={data} selected={selected} roles={roles.data} readOnly={readOnly} onRun={async (ops) => !!(await run(ops))} />}
+            {selected?.kind === "relationship" && <Button disabled={readOnly} onClick={() => setRelationshipEdit(selected.id)}>{t("dataModels.conceptual.editRelationship")}</Button>}
             {selected && canEdit && (
               <>
                 <Divider sx={{ my: 2 }} />
@@ -267,8 +319,10 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
               </>
             )}
           </Box>
-        )}
+        </WorkspaceSidePanel>
       </Box>
+      {relationshipEdit !== undefined && <ConceptRelationshipDialog content={data} existing={data.concept_relationships?.find((r) => r.id === relationshipEdit) ?? null} onClose={() => setRelationshipEdit(undefined)} onApply={async (ops) => !!(await run(ops))} />}
+      {comparing && <InventoryComparisonPanel modelId={modelId} content={data} readOnly={readOnly} onClose={() => setComparing(false)} onRun={async (ops) => !!(await run(ops))} />}
       <CardMultiPicker
         open={picking}
         onClose={() => setPicking(false)}
@@ -316,7 +370,7 @@ export function SelectionDetails({ content, selected }: { content: DmContent; se
         {label}
       </Typography>
       <Typography variant="body2" dir="auto">
-        {value}
+        <LinkifiedText text={value} />
       </Typography>
     </Box>
   );
@@ -362,6 +416,7 @@ export function SelectionDetails({ content, selected }: { content: DmContent; se
         <Typography variant="overline">{t("dataModels.conceptual.context")}</Typography>
         {row(t("dataModels.conceptual.name"), c.card?.name ?? captured?.name ?? t("dataModels.conceptual.unavailableCard"))}
         {row(t("dataModels.conceptual.cardType"), typeName(c.card?.type ?? captured?.type))}
+        {row(t("dataModels.conceptual.relationships"), (content.concept_relationships ?? []).filter((r) => r.source_context_id === c.id || r.target_context_id === c.id).map((r) => r.name).join(", ") || t("dataModels.conceptual.noRelationships"))}
         {row(
           t("dataModels.conceptual.role"),
           c.role === "scope" ? t("dataModels.conceptual.scope") : t("dataModels.conceptual.context"),
@@ -378,7 +433,7 @@ export function SelectionDetails({ content, selected }: { content: DmContent; se
         <Typography variant="overline">{t("dataModels.conceptual.groupHeading")}</Typography>
         {row(t("dataModels.conceptual.name"), g.name)}
         {row(t("dataModels.conceptual.domainAssociation"), g.domain_card?.name ?? t("dataModels.conceptual.noDomain"))}
-        {row(t("dataModels.conceptual.members"), String(members))}
+        {row(t("dataModels.conceptual.members"), `${members}: ${content.entities.filter((e) => e.group_id === g.id).map((e) => e.name).join(", ")}`)}
       </Box>
     );
   }

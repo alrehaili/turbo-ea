@@ -85,6 +85,7 @@ export interface ConceptualProjection {
 export interface ProjectOptions {
   /** Draw context cards and the relationships that reach them (default true). */
   showContext?: boolean;
+  contextType?: string;
   selectedId?: string | null;
 }
 
@@ -202,7 +203,7 @@ export function projectConceptual(
     };
   });
 
-  const contextNodes: Node<ContextNodeData>[] = contexts.map((c) => {
+  const contextNodes: Node<ContextNodeData>[] = contexts.filter((c) => !opts.contextType || c.card?.type === opts.contextType).map((c) => {
     const el = els[c.id];
     const position = el ? { x: el.x, y: el.y } : nextSlot({ width: CONTEXT_WIDTH, height: CONTEXT_HEIGHT });
     const captured = content.card_labels?.[c.card_id];
@@ -245,7 +246,7 @@ export function projectConceptual(
       style: { width: frame.width, height: frame.height },
       // Behind the concepts, and moved by moving them, never on its own.
       zIndex: -1,
-      draggable: false,
+      draggable: true,
       connectable: false,
       selected: g.id === opts.selectedId,
       data: {

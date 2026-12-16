@@ -26,6 +26,7 @@ export interface RelationshipForm {
   sourceCardinality: DmCardinality | "";
   targetCardinality: DmCardinality | "";
   definition: string;
+  relationType?: string;
 }
 
 export type FormProblem = "source" | "target" | "name" | "nameLength" | "reverseNameLength";
@@ -37,7 +38,7 @@ export function parseEnd(key: string): { entity_id: string | null; context_id: s
   const [kind, ...rest] = key.split(":");
   const id = rest.join(":");
   if (!id) return { entity_id: null, context_id: null };
-  return kind === "entity" ? { entity_id: id, context_id: null } : { entity_id: null, context_id: id };
+  return kind === "entity" ? { entity_id: id, context_id: null } : kind === "context" ? { entity_id: null, context_id: id } : { entity_id: null, context_id: null };
 }
 
 export const isConceptEnd = (key: string) => key.startsWith("entity:");
@@ -65,6 +66,7 @@ export function formFromRelationship(r: DmConceptRelationship): RelationshipForm
     sourceCardinality: r.source_cardinality ?? "",
     targetCardinality: r.target_cardinality ?? "",
     definition: r.definition ?? "",
+    relationType: r.relation_type ?? "",
   };
 }
 
@@ -104,6 +106,7 @@ function fields(f: RelationshipForm): Record<string, unknown> {
     source_cardinality: allowed ? f.sourceCardinality || null : null,
     target_cardinality: allowed ? f.targetCardinality || null : null,
     definition: f.definition.trim() || null,
+    relation_type: f.relationType || null,
   };
 }
 
@@ -121,7 +124,7 @@ export function relationshipOps(f: RelationshipForm, existing: DmConceptRelation
   for (const [k, v] of Object.entries(next)) {
     if (before[k] !== v) changed[k] = v;
   }
-  if (existing.origin === "inventory") for (const k of END_FIELDS) delete changed[k];
+  if (existing.origin === "inventory") for (const k of [...END_FIELDS, "relation_type", "directed"]) delete changed[k];
   return Object.keys(changed).length ? [{ op: "concept_relationship.update", id: existing.id, ...changed }] : [];
 }
 

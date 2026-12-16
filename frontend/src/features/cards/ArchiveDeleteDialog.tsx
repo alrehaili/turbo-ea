@@ -262,6 +262,10 @@ export default function ArchiveDeleteDialog(props: Props) {
           : t(titleKey, { count: selectedCount })}
       </DialogTitle>
       <DialogContent>
+        {mode === "delete" && !!impact?.data_model_references?.length && <Alert severity="warning" sx={{ mb: 2 }}>
+          <Typography>{t("archiveDelete.dataModelWarning")}</Typography>
+          {impact.data_model_references.map((m) => <Typography key={m.id} variant="body2">{m.name} — {t("archiveDelete.dataModelCounts", { traces: m.traces, contextCount: m.context_cards, relationships: m.relationships, provenance: m.provenance_cleared, domains: m.group_domains })}</Typography>)}
+        </Alert>}
         {impactLoading && (
           <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
             <CircularProgress size={24} />

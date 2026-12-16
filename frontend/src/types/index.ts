@@ -4681,7 +4681,12 @@ export interface ArchiveImpactRelatedCard extends ArchiveImpactCardRef {
   direction: "outgoing" | "incoming";
 }
 
+export interface ArchiveImpactDataModel {
+  id: string; name: string; kind: string; traces: number; context_cards: number; relationships: number; provenance_cleared: number; group_domains: number;
+}
+
 export interface ArchiveImpact {
+  data_model_references?: ArchiveImpactDataModel[];
   child_count: number;
   descendant_count: number;
   approved_descendant_count: number;
@@ -5777,6 +5782,18 @@ export interface DmConceptRelationship {
   inventory_source_card_id: string | null;
   inventory_target_card_id: string | null;
   inventory_fingerprint: string | null;
+}
+
+export interface DmInventoryComparison {
+  basis: { draft?: boolean; revision?: number };
+  checked_at: string;
+  matched: { relationship_id: string }[];
+  changed: { relationship_id: string; reasons: string[] }[];
+  missing: { relationship_id: string; reason: string }[];
+  manual: { relationship_id: string; matches?: { type: string; source_id: string; target_id: string } }[];
+  new: { type: string; source_id: string; target_id: string; label: string; reverse_label: string | null; source_end: { entity_id?: string; context_id?: string }; target_end: { entity_id?: string; context_id?: string }; matches_relationship_id?: string }[];
+  counts: Record<string, number>;
+  truncated: boolean;
 }
 
 /** A conceptual model's business-context card (or its one scope card). */

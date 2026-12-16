@@ -274,6 +274,16 @@ def _group_items(before: ModelState, after: ModelState, d: Diff) -> list[dict[st
         old, new = before.groups[gid], after.groups[gid]
         if old.name != new.name:
             out.append(item("data_group.renamed", old=old.name, new=new.name))
+        if old.ordinal != new.ordinal:
+            out.append(
+                item(
+                    "data_group.changed",
+                    group=new.name,
+                    property="order",
+                    old=old.ordinal,
+                    new=new.ordinal,
+                )
+            )
         if old.description != new.description:
             out.append(
                 item(

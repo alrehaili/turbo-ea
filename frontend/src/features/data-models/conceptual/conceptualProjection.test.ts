@@ -74,9 +74,9 @@ describe("projectConceptual", () => {
     expect(byId.get("x")!.data as ContextNodeData).toMatchObject({ name: "Sell", type: "BusinessProcess", role: "scope", missing: false });
     expect(byId.get("g")!.type).toBe("dmGroup");
     expect((byId.get("g")!.data as GroupNodeData).members).toBe(1);
-    // Frames sit behind and are never dragged on their own.
+    // Frames sit behind; dragging them moves their member concepts.
     expect(byId.get("g")!.zIndex).toBe(-1);
-    expect(byId.get("g")!.draggable).toBe(false);
+    expect(byId.get("g")!.draggable).toBe(true);
   });
 
   it("frames a group around its concepts and keeps an empty group's saved frame", () => {
@@ -213,4 +213,14 @@ describe("geometry", () => {
     expect(loop.label.y).toBeLessThan(100);
     expect(loop.path).toContain(" C ");
   });
+});
+
+
+it("filters context by type without changing saved concepts, context or relationships", () => {
+  const saved = content({ concept_relationships: [rel({ id: "context-rel", source_context_id: "x", target_entity_id: "a" }), rel({ id: "concept-rel", source_entity_id: "a", target_entity_id: "b" })] });
+  const before = JSON.stringify(saved);
+  const projected = projectConceptual(saved, view({}), { contextType: "Application" });
+  expect(projected.nodes.some((n) => n.id === "x")).toBe(false);
+  expect(projected.edges.map((e) => e.id)).toEqual(["concept-rel"]);
+  expect(JSON.stringify(saved)).toBe(before);
 });
