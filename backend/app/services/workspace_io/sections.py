@@ -46,8 +46,11 @@ from app.models.custom_locale import CustomLocale, CustomLocaleString
 from app.models.data_model import (
     DataModel,
     DataModelAttribute,
+    DataModelContextRef,
     DataModelEntity,
+    DataModelEntityLink,
     DataModelFkMember,
+    DataModelGroup,
     DataModelKey,
     DataModelKeyMember,
     DataModelObservation,
@@ -725,13 +728,24 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         natural_key=("model_id", "user_id"),
         parent_columns=(("model_id", "DataModels"),),
     ),
+    # Conceptual groups come before the entities that sit in them; a group's
+    # domain association is a nullable card FK (left empty when the card does
+    # not travel), as are a relationship's two source-relation cards.
+    EntitySection("DataModelGroups", DataModelGroup, card_fk_columns=("domain_card_id",)),
     EntitySection("DataModelEntities", DataModelEntity),
     EntitySection("DataModelAttributes", DataModelAttribute),
     EntitySection("DataModelKeys", DataModelKey),
     EntitySection("DataModelKeyMembers", DataModelKeyMember),
-    EntitySection("DataModelRelationships", DataModelRelationship),
+    EntitySection(
+        "DataModelRelationships",
+        DataModelRelationship,
+        card_fk_columns=("source_card_id", "target_card_id"),
+    ),
     EntitySection("DataModelFkMembers", DataModelFkMember),
     EntitySection("DataModelTraces", DataModelTrace, card_fk_columns=("card_id",)),
+    EntitySection("DataModelContextRefs", DataModelContextRef, card_fk_columns=("card_id",)),
+    # Cross-model links name two module rows (both models keep their ids).
+    EntitySection("DataModelEntityLinks", DataModelEntityLink, user_fk_columns=("created_by",)),
     EntitySection("DataModelViews", DataModelView),
     EntitySection(
         "DataModelRevisions",

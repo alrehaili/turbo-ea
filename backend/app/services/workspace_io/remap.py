@@ -1239,18 +1239,63 @@ def rewrite_document_history_row(kwargs: dict[str, Any], ctx: RemapContext) -> R
 
 
 def rewrite_data_model_revision_row(kwargs: dict[str, Any], ctx: RemapContext) -> RewriteTally:
-    """A published data-model revision names EA cards only in its snapshot's
-    trace mappings (``semantic.traces[*].card_id``). Entity, attribute, key and
-    relationship ids are module PKs and stay; ``semantic_hash`` leaves traces
-    out, so translating them keeps the stored hash valid."""
+    """A published data-model revision names EA cards in its snapshot: trace
+    mappings (``traces[*].card_id``), conceptual context cards
+    (``context_refs[*].card_id``), a group's associated domain card
+    (``groups[*].domain_card_id``), a relationship's source relation
+    (``relationships[*].source_relation.source_id`` / ``target_id``) and the
+    captured labels (``card_labels``, keyed by card id). Entity, attribute,
+    key, relationship, group and model ids are module PKs and stay;
+    ``semantic_hash`` leaves every card reference out, so translating them
+    keeps the stored hash valid."""
     tally = RewriteTally()
     semantic = kwargs.get("semantic")
-    if not isinstance(semantic, dict) or not isinstance(semantic.get("traces"), list):
+    if not isinstance(semantic, dict):
         return tally
-    traces = []
-    for trace in semantic["traces"]:
-        if isinstance(trace, dict) and "card_id" in trace:
-            trace = {**trace, "card_id": map_id(trace["card_id"], ctx.ids.cards, tally)}
-        traces.append(trace)
-    kwargs["semantic"] = {**semantic, "traces": traces}
+    cards = ctx.ids.cards
+    out = dict(semantic)
+
+    def each(name: str, fn) -> None:
+        rows = semantic.get(name)
+        if isinstance(rows, list):
+            out[name] = [fn(r) if isinstance(r, dict) else r for r in rows]
+
+    each(
+        "traces",
+        lambda t: {**t, "card_id": map_id(t["card_id"], cards, tally)} if "card_id" in t else t,
+    )
+    each(
+        "context_refs",
+        lambda c: {**c, "card_id": map_id(c["card_id"], cards, tally)} if "card_id" in c else c,
+    )
+    each(
+        "groups",
+        lambda g: (
+            {**g, "domain_card_id": map_id(g["domain_card_id"], cards, tally)}
+            if g.get("domain_card_id")
+            else g
+        ),
+    )
+
+    def relation(r: dict) -> dict:
+        src = r.get("source_relation")
+        if not isinstance(src, dict):
+            return r
+        return {
+            **r,
+            "source_relation": {
+                **src,
+                **{
+                    end: map_id(src[end], cards, tally)
+                    for end in ("source_id", "target_id")
+                    if src.get(end)
+                },
+            },
+        }
+
+    each("relationships", relation)
+    labels = semantic.get("card_labels")
+    if isinstance(labels, dict):
+        out["card_labels"] = {map_id(k, cards, tally): v for k, v in labels.items()}
+    kwargs["semantic"] = out
     return tally

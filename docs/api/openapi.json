@@ -2867,7 +2867,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2882,7 +2881,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2901,7 +2899,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -2944,7 +2941,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2959,7 +2955,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2974,7 +2969,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2991,7 +2985,6 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
-                "format": "binary",
                 "type": "string"
               },
               {
@@ -3019,7 +3012,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3034,7 +3026,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3060,7 +3051,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3075,7 +3065,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3090,7 +3079,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3121,7 +3109,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -8171,6 +8158,17 @@
       },
       "DataModelCreate": {
         "properties": {
+          "architecture_state": {
+            "default": "none",
+            "enum": [
+              "none",
+              "current",
+              "target",
+              "transition"
+            ],
+            "title": "Architecture State",
+            "type": "string"
+          },
           "description": {
             "anyOf": [
               {
@@ -8204,6 +8202,30 @@
           "name"
         ],
         "title": "DataModelCreate",
+        "type": "object"
+      },
+      "DataModelDiscoveryRequest": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "include_context": {
+            "default": true,
+            "title": "Include Context",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "card_ids"
+        ],
+        "title": "DataModelDiscoveryRequest",
         "type": "object"
       },
       "DataModelImportRequest": {
@@ -8246,6 +8268,44 @@
         "title": "DataModelInventoryProposalRequest",
         "type": "object"
       },
+      "DataModelRolesUpdate": {
+        "properties": {
+          "concept_types": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Concept Types",
+            "type": "array"
+          },
+          "context_types": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Context Types",
+            "type": "array"
+          },
+          "domain_types": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Domain Types",
+            "type": "array"
+          },
+          "eligible_relation_types": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Eligible Relation Types",
+            "type": "array"
+          }
+        },
+        "title": "DataModelRolesUpdate",
+        "type": "object"
+      },
       "DataModelShareIn": {
         "properties": {
           "level": {
@@ -8267,6 +8327,55 @@
           "level"
         ],
         "title": "DataModelShareIn",
+        "type": "object"
+      },
+      "DataModelUpdate": {
+        "description": "Only the fields sent change. ``observed`` is set by reverse engineering only.",
+        "properties": {
+          "architecture_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "current",
+                  "target",
+                  "transition"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Architecture State"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "DataModelUpdate",
         "type": "object"
       },
       "DataModelViewCreate": {
@@ -43376,6 +43485,63 @@
         ]
       }
     },
+    "/api/v1/data-models/roles": {
+      "get": {
+        "description": "The conceptual-model role registry as it applies now (metamodel keys only).",
+        "operationId": "get_roles_api_v1_data_models_roles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Roles",
+        "tags": [
+          "data-models"
+        ]
+      },
+      "put": {
+        "operationId": "update_roles_api_v1_data_models_roles_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataModelRolesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Roles",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
     "/api/v1/data-models/{data_model_id}": {
       "get": {
         "operationId": "get_model_api_v1_data_models__data_model_id__get",
@@ -43412,6 +43578,55 @@
           }
         },
         "summary": "Get Model",
+        "tags": [
+          "data-models"
+        ]
+      },
+      "patch": {
+        "operationId": "update_model_api_v1_data_models__data_model_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataModelUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Model",
         "tags": [
           "data-models"
         ]
@@ -43669,6 +43884,58 @@
         ]
       }
     },
+    "/api/v1/data-models/{data_model_id}/entities/{entity_id}/links": {
+      "get": {
+        "description": "Cross-model links from and to one entity, each only where the caller\ncan view the other model.",
+        "operationId": "entity_links_api_v1_data_models__data_model_id__entities__entity_id__links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entity_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entity Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entity Links",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
     "/api/v1/data-models/{data_model_id}/export": {
       "get": {
         "operationId": "export_model_api_v1_data_models__data_model_id__export_get",
@@ -43705,6 +43972,58 @@
           }
         },
         "summary": "Export Model",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/inventory-discovery": {
+      "post": {
+        "description": "What adding these inventory cards to a conceptual model would bring:\neach card with its role, and the eligible inventory relations among them\nand the cards already in the model. Reads only; adding is a command.",
+        "operationId": "inventory_discovery_api_v1_data_models__data_model_id__inventory_discovery_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataModelDiscoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inventory Discovery",
         "tags": [
           "data-models"
         ]

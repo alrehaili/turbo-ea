@@ -32,8 +32,9 @@ from app.services.catalog import errors as catalog_errors
 from app.services.catalog import service as catalog
 from app.services.catalog.errors import CatalogError
 from app.services.data_model import access as dm_access
-from app.services.data_model import inventory, semantic, service
+from app.services.data_model import conceptual, discovery, inventory, semantic, service
 from app.services.data_model import reverse_engineering as reverse
+from app.services.data_model import roles as dm_roles
 from app.services.data_model.service import ServiceError
 from app.services.permission_service import PermissionService
 
@@ -44,10 +45,34 @@ def _raise(exc: ServiceError) -> HTTPException:
     return HTTPException(status_code=exc.status, detail=exc.as_detail())
 
 
+HandMadeState = Literal["none", "current", "target", "transition"]
+
+
 class DataModelCreate(BaseModel):
     name: str = Field(min_length=1, max_length=300)
     kind: Literal["conceptual", "logical", "physical"] = "logical"
     description: str | None = Field(default=None, max_length=10_000)
+    architecture_state: HandMadeState = "none"
+
+
+class DataModelUpdate(BaseModel):
+    """Only the fields sent change. ``observed`` is set by reverse engineering only."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=300)
+    description: str | None = Field(default=None, max_length=10_000)
+    architecture_state: HandMadeState | None = None
+
+
+class DataModelRolesUpdate(BaseModel):
+    concept_types: list[str] = Field(default_factory=list, max_length=200)
+    domain_types: list[str] = Field(default_factory=list, max_length=200)
+    context_types: list[str] = Field(default_factory=list, max_length=200)
+    eligible_relation_types: list[str] = Field(default_factory=list, max_length=200)
+
+
+class DataModelDiscoveryRequest(BaseModel):
+    card_ids: list[uuid.UUID] = Field(min_length=1, max_length=discovery.MAX_CARDS)
+    include_context: bool = True
 
 
 class DataModelCommandRequest(BaseModel):
@@ -184,12 +209,86 @@ async def create_model(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_permission("data_models.edit")),
 ):
-    model = await service.create_model(
-        db, user, name=body.name, kind=body.kind, description=body.description
-    )
+    try:
+        model = await service.create_model(
+            db,
+            user,
+            name=body.name,
+            kind=body.kind,
+            description=body.description,
+            architecture_state=body.architecture_state,
+        )
+    except ServiceError as exc:
+        raise _raise(exc) from None
     await _record(db, user, model, "created")
     await db.commit()
     return _summary(model, "manage")
+
+
+@router.get("/roles")
+async def get_roles(
+    db: AsyncSession = Depends(get_db),
+    _user: User = Depends(require_permission("data_models.view")),
+):
+    """The conceptual-model role registry as it applies now (metamodel keys only)."""
+    return await dm_roles.get_roles(db)
+
+
+@router.put("/roles")
+async def update_roles(
+    body: DataModelRolesUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("admin.metamodel")),
+):
+    try:
+        before, after = await dm_roles.save_roles(db, body.model_dump())
+    except dm_roles.RoleRegistryError as exc:
+        raise HTTPException(
+            422,
+            {"code": "DM_ROLES_INVALID", "message": str(exc), "errors": exc.errors},
+        ) from None
+    changes = {
+        name: {"old": ", ".join(before[name]) or None, "new": ", ".join(after[name]) or None}
+        for name in (*dm_roles.ROLE_LISTS, "eligible_relation_types")
+        if before[name] != after[name]
+    }
+    if changes:
+        await audit_log.record(
+            db,
+            action="admin.data_model.roles_changed",
+            category="admin",
+            actor=user,
+            target=("settings", dm_roles.SETTINGS_KEY, "Conceptual modelling roles"),
+            changes=changes,
+        )
+    await db.commit()
+    return after
+
+
+@router.patch("/{data_model_id}")
+async def update_model(
+    data_model_id: uuid.UUID,
+    body: DataModelUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.edit")),
+):
+    model, level = await _model(db, data_model_id, user, "edit")
+    try:
+        changes = service.update_model(model, body.model_dump(exclude_unset=True))
+    except ServiceError as exc:
+        raise _raise(exc) from None
+    if changes:
+        await audit_log.record(
+            db,
+            action="admin.data_model.details_changed",
+            category="admin",
+            actor=user,
+            target=("data_model", str(model.id), model.name),
+            changes=changes,
+        )
+    await db.commit()
+    await db.refresh(model)
+    return _summary(model, level)
 
 
 async def _require_reverse(db: AsyncSession, user: User, *perms: str) -> None:
@@ -331,7 +430,7 @@ async def get_content(
         view = await service.get_view(db, model.id, view_id) if view_id else None
     except ServiceError as exc:
         raise _raise(exc) from None
-    return await service.read_content(db, scope, model, view=view)
+    return await service.read_content(db, scope, model, view=view, user=user)
 
 
 @router.get("/{data_model_id}/search")
@@ -361,6 +460,39 @@ async def inventory_proposal(
         return await inventory.inventory_proposal(db, scope, body.card_ids)
     except ServiceError as exc:
         raise _raise(exc) from None
+
+
+@router.post("/{data_model_id}/inventory-discovery")
+async def inventory_discovery(
+    data_model_id: uuid.UUID,
+    body: DataModelDiscoveryRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.edit")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """What adding these inventory cards to a conceptual model would bring:
+    each card with its role, and the eligible inventory relations among them
+    and the cards already in the model. Reads only; adding is a command."""
+    model, _level = await _model(db, data_model_id, user, "edit")
+    try:
+        return await discovery.discover(
+            db, scope, model, body.card_ids, include_context=body.include_context
+        )
+    except ServiceError as exc:
+        raise _raise(exc) from None
+
+
+@router.get("/{data_model_id}/entities/{entity_id}/links")
+async def entity_links(
+    data_model_id: uuid.UUID,
+    entity_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+):
+    """Cross-model links from and to one entity, each only where the caller
+    can view the other model."""
+    model, _level = await _model(db, data_model_id, user, "view")
+    return await conceptual.entity_links(db, user, model, str(entity_id))
 
 
 @router.post("/{data_model_id}/commands")
@@ -440,7 +572,7 @@ async def get_revision(
     ).scalar_one_or_none()
     if rev is None:
         raise HTTPException(404, {"code": "DM_REVISION_NOT_FOUND", "message": "Not found"})
-    return await service.revision_payload(db, scope, rev)
+    return await service.revision_payload(db, scope, rev, user)
 
 
 @router.post("/{data_model_id}/views", status_code=201)
@@ -506,7 +638,7 @@ async def export_model(
     scope: CardReadScope = Depends(get_card_read_scope),
 ):
     model, _level = await _model(db, data_model_id, user, "view")
-    bundle = await service.export_model(db, scope, model)
+    bundle = await service.export_model(db, scope, model, user)
     await audit_log.record(
         db,
         action="access.export.data_model",

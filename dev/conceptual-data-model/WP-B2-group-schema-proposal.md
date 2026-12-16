@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Decision it serves | GA-1 / GA-1a, plan §11.5 (approved 2026-12-16) |
-| Status | **Proposed — not implemented. Needs the user's approval before any migration or model code (GA-7).** |
+| Status | **Approved by the user 2026-12-16** — implemented in WP-B2. |
 | Date | 2026-12-16 |
 
 ## 1. The question

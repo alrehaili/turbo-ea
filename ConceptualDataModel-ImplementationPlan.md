@@ -6,7 +6,7 @@
 | Branch | `feature/conceptual-data-model` (from `main` @ `6b4649170`) |
 | Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
 | Date | 2026-12-15 |
-| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). WP-B2 not started: group schema proposed (GA-1b, `dev/conceptual-data-model/WP-B2-group-schema-proposal.md`) and awaiting approval.** |
+| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Stopped at Gate 1.** |
 
 > **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions, now approved) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
 >
@@ -379,7 +379,7 @@ Compact: inspector as bottom sheet/rail.
 ### 7.3 Schema
 **No new tables are required** if context refs and extensions live in the semantic state. But the draft is stored in typed rows (not JSON), so the draft needs: new table `data_model_context_refs (model_id, id, card_id FK cards ON DELETE CASCADE, role, ordinal)` and new nullable columns on `data_model_relationships` (`directed bool default true`, `reverse_name`, `cardinality_known bool default true`, `source_relation_type varchar`, `source_card_id`, `target_card_id`) and `data_model_entities.domain_ref`. Alternative (D-5b): hold them in one JSONB `semantic_ext` column — fewer columns but no FK/cascade; **recommend typed columns** for consistency with the existing design. Migration `1194_conceptual_data_model.py`, `server_default`s so existing rows are unchanged; revisions untouched (immutable; old snapshots lack the new keys = defaults). Workspace transfer checklist (`.claude/rules/workspace-transfer.md`) is mandatory.
 
-### 7.3a Group schema evaluation (WP-B2, GA-1b — proposed, awaiting approval)
+### 7.3a Group schema (WP-B2, GA-1b — approved 2026-12-16)
 
 See `dev/conceptual-data-model/WP-B2-group-schema-proposal.md` for the full evaluation and DDL. Summary: the Gate A "single nullable column" (a `data_model_context_refs` row with `card_id NULL` + `name`, referenced from `data_model_entities.domain_ref`) could hold a group's identity and name, but not its group-only data (description, ordering, and an explicit domain association that is different from the row's own card) without overloading the context-ref invariant "a context ref is an inventory card", which the read-scope filtering and the keep-hidden-links rule depend on. Proposed instead: a dedicated draft table `data_model_groups` and `data_model_entities.group_id`, replacing the approved `entities.domain_ref` column and the `domain` role in `context_refs`.
 
@@ -477,7 +477,7 @@ Recorded after the Gate A review of `dev/conceptual-data-model/WP-A-findings.md`
 |---|---|---|---|
 | GA-1 | **F-1 → modified Option A ("A+"): persistent model-local conceptual groups.** D-1 and the NORA profile stay unchanged. When no visible domain type is available, Level 1 organises concepts into **groups that belong to the model**: not inventory cards, not governed enterprise data domains. | §5.8 replaced by GA-1 requirements below; §7.3 schema — see GA-1b. | Approved |
 | GA-1a | Group requirements: create, rename, move and delete groups; assign and remove existing entities (inventory-backed or draft); ungrouped entities and cross-group relationships allowed; group identity, membership and layout persisted; groups in exports and reports; deleting a group never deletes an inventory card (members become ungrouped); groups kept across saves and in revisions; when a `DataDomain` (any registered, visible domain type) is available, a group may be **explicitly** associated with one existing domain card; **never** convert or match groups by name; one-role-per-type rule kept; NORA metamodel not modified; hidden-type filtering never bypassed. | Binding for WP-B2, WP-B3, WP-D, WP-E. | Approved |
-| GA-1b | **Schema for groups.** The Gate A proposal (one nullable column on `data_model_context_refs`) was evaluated against GA-1a and found inadequate (see WP-B2 evaluation in §7.3a). A dedicated `data_model_groups` table + `data_model_entities.group_id` is proposed instead. Per the user's instruction this is a material change to the approved database design, so it is **presented for approval before implementation**. | §7.3a. | **Proposed — awaiting approval** |
+| GA-1b | **Schema for groups.** The Gate A proposal (one nullable column on `data_model_context_refs`) was evaluated against GA-1a and found inadequate (see WP-B2 evaluation in §7.3a). A dedicated `data_model_groups` table + `data_model_entities.group_id` is proposed instead. Per the user's instruction this is a material change to the approved database design, so it is **presented for approval before implementation**. | §7.3a. | **Approved by the user 2026-12-16** ("Approve, start WP-B2") |
 | GA-2 | **F-2:** add `relGovServiceToDO` (GovService → DataObject, "uses") to the default eligible relation list. The other nine proposed types are **not** enabled until the user approves them from the analysis table in §11.6. | §11.2 default list. | Approved (1 of 10) |
 | GA-3 | **F-3:** terminology correction ("not eligible by default", never "hidden by default", for relation types that are not hidden). | §3.2. | Approved |
 | GA-4 | **F-4:** the concept inspector shows the NDMO attributes of the linked `DataObject` — classification (`dataClassification`), PII (`piiFlag`, beside `isPersonalData`), authoritative source (`authoritativeSource`) and the other §WP-A F-4 fields — **read-only**, labelled "From inventory". Inventory-backed values are never edited from the conceptual designer unless inventory editing is separately approved. | §5.9. | Approved |
@@ -538,13 +538,17 @@ Checklist:
 - [x] Isolated database (own PostgreSQL instance, product migrations + seed) for fixtures, screenshots and regression (GA-6) — `localhost:5433`, `turboea_cdm` / `turboea_test`
 - [x] Food & HR fixtures validated in the isolated NORA database (3/3 and 7/7 relations)
 - [x] WP-B1: ERD body extracted (`erd/ErdWorkspaceBody.tsx`, `workspace/useModelSession.ts`, `workspace/WorkspaceFrame.tsx`); `DataModelWorkspace.test.tsx` unchanged 73/73; screenshot parity with baseline
-- [ ] GA-1b group schema approved by the user before WP-B2 schema work
+- [x] GA-1b group schema approved by the user before WP-B2 schema work (2026-12-16)
+- [x] WP-B2 backend: semantic engine (context cards, groups, semantic relationship fields, cross-model links, level rules), store, role registry + routes, PATCH details, read shaping under `CardReadScope`, publish label capture, export/import (2026-12-16)
+- [x] WP-C: `discovery.py` + `POST /{id}/inventory-discovery`; `conceptual/discoveryOps.ts` + `DiscoveryPreviewDialog.tsx` with tests; not mounted until WP-B3 (2026-12-16)
+- [ ] Gate 1 open question: how relations that reach a context or domain card are drawn (the approved schema stores relationships between entities only)
+- [ ] Audit log items for group, context-card and link changes (not yet written; needs the three-place item-kind change)
 - [ ] Nine further relation types (§11.6): user decision
 - [ ] Read `.claude/rules/workspace-transfer.md`, `relations.md`, `card-read-scope.md`, `db-sessions-events-audit.md`, `frontend-patterns.md`, `diagrams.md`, `testing-ci.md`, `docs.md` before the matching WP
-- [ ] Migration `1194_*` with server defaults; models import in `models/__init__.py`
-- [ ] Workspace-transfer checklist done
-- [ ] `ruff format . && ruff check .` before each commit
-- [ ] `python scripts/dump_openapi.py` after API changes
+- [x] Migration `1194_*` with server defaults; models import in `models/__init__.py` (upgrade, downgrade and re-upgrade checked on a copy of the isolated 1193 database; autogenerate compare: 0 differences)
+- [x] Workspace-transfer checklist done (four sections in `sections.py`, revision rewriter extended, round trip with a wiped inventory in `test_workspace_io_conceptual.py`; `dataModelRoles` travels as a workspace preference)
+- [x] `ruff format . && ruff check .` before each commit
+- [x] `python scripts/dump_openapi.py` after API changes (WP-B2/C routes)
 - [ ] EN strings only; `/translate` before PR (EN/AR)
 - [ ] Docs + `pages.ts` screenshot entries; `mkdocs build --strict`
 - [ ] CHANGELOG `## [2.74.0] - <date>` + VERSION

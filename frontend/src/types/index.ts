@@ -5698,6 +5698,8 @@ export interface DmEntity {
   namespace?: string | null;
   /** Where a reverse-engineered table came from; `boundary` marks a referenced stub. */
   source_ref?: { fqn?: string; role?: "selected" | "closure" | "boundary"; boundary?: boolean } | null;
+  /** Conceptual models: the model-local group the concept sits in (absent = ungrouped). */
+  group_id?: string | null;
 }
 
 export interface DmAttribute {
@@ -5745,6 +5747,54 @@ export interface DmRelationship {
   /** `false`: the source did not say whether the parent is mandatory. */
   parent_min_known?: boolean;
   source_ref?: Record<string, unknown> | null;
+  /** Conceptual models; absent means the default (directed, stated, no reverse name). */
+  directed?: boolean;
+  reverse_name?: string | null;
+  /** `false`: how many relate at each end is not stated (ends stored as 0..*). */
+  cardinality_known?: boolean;
+  /** The inventory relation this relationship was taken from; dropped when either card is hidden. */
+  source_relation?: DmSourceRelation | null;
+}
+
+export interface DmSourceRelation {
+  type: string;
+  source_id: string;
+  target_id: string;
+}
+
+/** A conceptual model's business-context card (or its one scope card). */
+export interface DmContextRef {
+  id: string;
+  card_id: string;
+  role: "context" | "scope";
+  ordinal: number;
+  card?: { id: string; type: string; name: string; status: string };
+  /** The card was deleted since; it is named by its captured label, if any. */
+  card_missing?: boolean;
+}
+
+/** A model-local conceptual group (GA-1a); never an inventory card. */
+export interface DmGroup {
+  id: string;
+  name: string;
+  description: string | null;
+  ordinal: number;
+  /** An explicit association with a domain card; null when none or hidden from the reader. */
+  domain_card_id: string | null;
+  domain_card?: { id: string; type: string; name: string; status: string };
+}
+
+/** A logical entity refining a conceptual one, or a physical one implementing a logical one. */
+export interface DmEntityLink {
+  id: string;
+  entity_id: string;
+  to_model_id: string;
+  to_entity_id: string;
+  kind: "refines" | "implements";
+  to_revision_number: number | null;
+  to_model?: { id: string; name: string; kind: string };
+  to_entity_name?: string | null;
+  target_missing?: boolean;
 }
 
 export interface DmTrace {
@@ -5772,12 +5822,58 @@ export interface DmContent {
   relationships: DmRelationship[];
   traces: DmTrace[];
   descriptions: Record<string, string>;
+  context_refs?: DmContextRef[];
+  groups?: DmGroup[];
+  links?: DmEntityLink[];
+  /** Published revisions: each named card's label as captured at publish. */
+  card_labels?: Record<string, { name: string; type: string }>;
+}
+
+export type DmRole = "concept" | "domain" | "context";
+
+/** The conceptual role registry, filtered against the live metamodel. */
+export interface DmRoles {
+  concept_types: string[];
+  domain_types: string[];
+  context_types: string[];
+  eligible_relation_types: string[];
+  /** False while the defaults apply. */
+  configured: boolean;
+}
+
+export interface DmDiscoveryCard {
+  id: string;
+  type: string;
+  name: string;
+  description: string | null;
+  role: DmRole;
+  in_model: boolean;
+}
+
+export interface DmDiscoveryRelation {
+  relation_id: string;
+  type: string;
+  source_id: string;
+  target_id: string;
+  label: string;
+  reverse_label: string | null;
+  kind: "concept-concept" | "concept-context" | "context-context" | "concept-domain" | "domain-context" | "domain-domain";
+  already_in_model: boolean;
+}
+
+export interface DmDiscovery {
+  cards: DmDiscoveryCard[];
+  relations: DmDiscoveryRelation[];
+  truncated: boolean;
 }
 
 export interface DmViewElement {
   x: number;
   y: number;
   collapsed: boolean;
+  /** Group frames only. */
+  width?: number;
+  height?: number;
 }
 
 export interface DmView {

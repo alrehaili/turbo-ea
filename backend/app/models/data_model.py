@@ -117,8 +117,65 @@ class DataModelEntity(Base):
     # Physical models: the schema the table lives in, and where it came from.
     namespace: Mapped[str | None] = mapped_column(String(300))
     source_ref: Mapped[dict | None] = mapped_column(JSONB)
+    # Conceptual models: the model-local group the entity sits in (NULL =
+    # ungrouped). No ON DELETE action: ``group.delete`` ungroups members first.
+    group_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
 
-    __table_args__ = (UniqueConstraint("id", name="uq_dm_entity_id"),)
+    __table_args__ = (
+        UniqueConstraint("id", name="uq_dm_entity_id"),
+        ForeignKeyConstraint(
+            ["model_id", "group_id"],
+            ["data_model_groups.model_id", "data_model_groups.id"],
+            name="fk_dm_entity_group",
+            use_alter=True,
+        ),
+    )
+
+
+class DataModelGroup(Base):
+    """A model-local conceptual group (GA-1). Never an inventory card.
+
+    ``domain_card_id`` is an optional, explicit association with an existing
+    domain card — set only by ``group.update``, never matched by name.
+    """
+
+    __tablename__ = "data_model_groups"
+
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("data_models.id", ondelete="CASCADE"), primary_key=True
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    domain_card_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (UniqueConstraint("id", name="uq_dm_group_id"),)
+
+
+class DataModelContextRef(Base):
+    """An inventory card shown in a conceptual model as context or as its scope."""
+
+    __tablename__ = "data_model_context_refs"
+
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("data_models.id", ondelete="CASCADE"), primary_key=True
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    card_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+    __table_args__ = (
+        CheckConstraint("role IN ('context','scope')", name="ck_dm_context_role"),
+        UniqueConstraint("id", name="uq_dm_context_ref_id"),
+        UniqueConstraint("model_id", "card_id", name="uq_dm_context_ref_card"),
+        Index("ix_dm_context_refs_card", "card_id"),
+    )
 
 
 class DataModelAttribute(Base):
@@ -225,6 +282,24 @@ class DataModelRelationship(Base):
         Boolean, nullable=False, default=True, server_default="true"
     )
     source_ref: Mapped[dict | None] = mapped_column(JSONB)
+    # Conceptual models: a semantic relationship reads both ways; ``directed``
+    # False draws no arrowhead. ``cardinality_known`` False: the ends are
+    # placeholders (0..*) that nothing may read as a fact.
+    directed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    reverse_name: Mapped[str | None] = mapped_column(String(200))
+    cardinality_known: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    # The inventory relation it was taken from (provenance, never written back).
+    source_relation_type: Mapped[str | None] = mapped_column(String(100))
+    source_card_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL")
+    )
+    target_card_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL")
+    )
 
     __table_args__ = (
         ForeignKeyConstraint(
@@ -296,6 +371,49 @@ class DataModelTrace(Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("entity_id", "card_id", "mapping_kind", name="uq_dm_trace"),
+    )
+
+
+class DataModelEntityLink(Base):
+    """An explicit link from this model's entity to an entity of another model.
+
+    ``refines``: a logical entity refines a conceptual one; ``implements``: a
+    physical entity implements a logical one. ``to_revision_number`` pins the
+    target to an immutable published revision; NULL follows the target draft.
+    """
+
+    __tablename__ = "data_model_entity_links"
+
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("data_models.id", ondelete="CASCADE"), primary_key=True
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    to_model_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("data_models.id", ondelete="CASCADE"), nullable=False
+    )
+    to_entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    to_revision_number: Mapped[int | None] = mapped_column(Integer)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["model_id", "entity_id"],
+            ["data_model_entities.model_id", "data_model_entities.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("kind IN ('refines','implements')", name="ck_dm_link_kind"),
+        UniqueConstraint("id", name="uq_dm_entity_link_id"),
+        UniqueConstraint(
+            "entity_id", "to_model_id", "to_entity_id", "kind", name="uq_dm_entity_link"
+        ),
+        Index("ix_dm_entity_links_target", "to_model_id", "to_entity_id"),
     )
 
 

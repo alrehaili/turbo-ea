@@ -34,6 +34,7 @@ ID_FREE_COLUMNS: dict[tuple[str, str], str] = {
     ("DataModelEntities", "definition"): PROSE,
     ("DataModelAttributes", "definition"): PROSE,
     ("DataModelTraces", "rationale"): PROSE,
+    ("DataModelGroups", "description"): PROSE,
     ("DataModelEntities", "source_ref"): CATALOG,
     ("DataModelAttributes", "physical"): CATALOG,
     ("DataModelKeys", "source_ref"): CATALOG,

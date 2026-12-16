@@ -28,9 +28,11 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 # Version 1 is every model without the physical (reverse-engineered) fields;
-# version 2 adds them. ``canonical`` emits 2 only when one of them is set, so
-# the semantic hash of every model and revision written before them is unchanged.
-SCHEMA_VERSION = 2
+# version 2 adds them; version 3 adds the conceptual fields (context cards,
+# groups, semantic relationships, cross-model links). ``canonical`` emits the
+# lowest version whose fields are actually used, so the semantic hash of every
+# model and revision written before them is unchanged.
+SCHEMA_VERSION = 3
 UNMAPPED_TYPE = "unmapped"
 
 LOGICAL_TYPES = frozenset(
@@ -49,6 +51,9 @@ LOGICAL_TYPES = frozenset(
 )
 KEY_KINDS = frozenset({"primary", "alternate"})
 TRACE_KINDS = frozenset({"realizes_concept", "described_by", "stored_in"})
+CONTEXT_ROLES = frozenset({"context", "scope"})
+# A link's kind fixes which level it starts from and which it points to.
+LINK_KINDS = {"refines": ("logical", "conceptual"), "implements": ("physical", "logical")}
 MAX_NAME = 200
 
 # Physical-model fields, kept out of the canonical form while they hold these
@@ -59,6 +64,17 @@ EXTENSION_DEFAULTS: dict[str, dict[str, Any]] = {
     "attributes": {"native_type": None, "nullable_known": True, "physical": None},
     "keys": {"order_verified": True, "source_ref": None},
     "relationships": {"parent_min_known": True, "source_ref": None},
+}
+# Conceptual-model fields (schema version 3), kept out the same way.
+# ``source_relation`` names inventory cards ({type, source_id, target_id}).
+CONCEPTUAL_DEFAULTS: dict[str, dict[str, Any]] = {
+    "entities": {"group_id": None},
+    "relationships": {
+        "directed": True,
+        "reverse_name": None,
+        "cardinality_known": True,
+        "source_relation": None,
+    },
 }
 
 
@@ -74,6 +90,7 @@ class Entity:
     definition: str | None = None
     namespace: str | None = None
     source_ref: dict | None = None
+    group_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -127,6 +144,13 @@ class Relationship:
     # ``parent_min`` is then a placeholder, never read as optional or mandatory.
     parent_min_known: bool = True
     source_ref: dict | None = None
+    # Conceptual models only (see CONCEPTUAL_DEFAULTS).
+    directed: bool = True
+    reverse_name: str | None = None
+    # False: the ends are placeholders (stored 0..* both ways), never a fact.
+    cardinality_known: bool = True
+    # The inventory relation this was taken from: {type, source_id, target_id}.
+    source_relation: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +162,40 @@ class Trace:
     rationale: str | None = None
 
 
+@dataclass(frozen=True)
+class ContextRef:
+    """An inventory card shown in a conceptual model as context or as its scope."""
+
+    id: str
+    card_id: str
+    role: str
+    ordinal: int = 0
+
+
+@dataclass(frozen=True)
+class Group:
+    """A model-local conceptual group. Not an inventory card (GA-1)."""
+
+    id: str
+    name: str
+    description: str | None = None
+    ordinal: int = 0
+    # An explicit association with an existing domain card; never inferred.
+    domain_card_id: str | None = None
+
+
+@dataclass(frozen=True)
+class EntityLink:
+    """This model's entity refines / implements an entity of another model."""
+
+    id: str
+    entity_id: str
+    to_model_id: str
+    to_entity_id: str
+    kind: str
+    to_revision_number: int | None = None
+
+
 @dataclass
 class ModelState:
     kind: str = "logical"
@@ -146,6 +204,9 @@ class ModelState:
     keys: dict[str, Key] = field(default_factory=dict)
     relationships: dict[str, Relationship] = field(default_factory=dict)
     traces: dict[str, Trace] = field(default_factory=dict)
+    context_refs: dict[str, ContextRef] = field(default_factory=dict)
+    groups: dict[str, Group] = field(default_factory=dict)
+    links: dict[str, EntityLink] = field(default_factory=dict)
 
     def copy(self) -> ModelState:
         """Shallow copy: records are immutable, so only the maps are cloned."""
@@ -156,6 +217,9 @@ class ModelState:
             keys=dict(self.keys),
             relationships=dict(self.relationships),
             traces=dict(self.traces),
+            context_refs=dict(self.context_refs),
+            groups=dict(self.groups),
+            links=dict(self.links),
         )
 
     def attributes_of(self, entity_id: str) -> list[Attribute]:
@@ -201,7 +265,7 @@ def _err(code: str, message: str, *ids: str, path: str | None = None, phase="str
 # Operations
 # ---------------------------------------------------------------------------
 
-_ENTITY_FIELDS = ("name", "definition")
+_ENTITY_FIELDS = ("name", "definition", "group_id")
 _ATTRIBUTE_FIELDS = ("name", "logical_type", "nullable", "definition", "native_type")
 _REL_FIELDS = (
     "name",
@@ -214,6 +278,18 @@ _REL_FIELDS = (
     "identifying",
     "referenced_key_id",
     "fk_name",
+    "directed",
+    "reverse_name",
+    "cardinality_known",
+    "source_relation",
+)
+_GROUP_FIELDS = ("name", "description", "ordinal", "domain_card_id")
+_CONTEXT_FIELDS = ("role", "ordinal")
+# Ops that add or change attributes and keys: refused in a conceptual model
+# (D-5). Their ``put`` twins stay allowed — undo and import restore legacy
+# rows a conceptual model already has, they never create new structure.
+_STRUCTURE_OPS = frozenset(
+    {"attribute.create", "attribute.update", "attribute.move", "entity.reorder", "key.set"}
 )
 
 
@@ -264,6 +340,20 @@ def _ext(op: dict, existing: Any, field_name: str, default: Any) -> Any:
     return getattr(existing, field_name) if existing is not None else default
 
 
+def _int(value: Any, i: int, field_name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise CommandError(
+            [
+                _err(
+                    "DM_VALUE_INVALID",
+                    f"op {i}: {field_name} must be a whole number",
+                    path=field_name,
+                )
+            ]
+        )
+    return value
+
+
 def _require(mapping: dict, oid: str, code: str, label: str, i: int):
     if oid not in mapping:
         raise CommandError([_err(code, f"op {i}: {label} {oid} does not exist", oid)])
@@ -271,9 +361,91 @@ def _require(mapping: dict, oid: str, code: str, label: str, i: int):
 
 
 def _require_new(state: ModelState, oid: str, i: int) -> None:
-    for m in (state.entities, state.attributes, state.keys, state.relationships, state.traces):
+    for m in (
+        state.entities,
+        state.attributes,
+        state.keys,
+        state.relationships,
+        state.traces,
+        state.context_refs,
+        state.groups,
+        state.links,
+    ):
         if oid in m:
             raise CommandError([_err("DM_ID_EXISTS", f"op {i}: id {oid} already exists", oid)])
+
+
+def _opt_id(value: Any, i: int, field_name: str) -> str | None:
+    return _norm_id(value, i, field_name) if value else None
+
+
+def _source_relation(value: Any, i: int) -> dict | None:
+    """``{type, source_id, target_id}`` with normalised card ids, or None."""
+    if value is None:
+        return None
+    if not isinstance(value, dict) or not str(value.get("type") or "").strip():
+        raise CommandError(
+            [_err("DM_SOURCE_RELATION_INVALID", f"op {i}: source_relation needs a type")]
+        )
+    return {
+        "type": str(value["type"]).strip(),
+        "source_id": _norm_id(value.get("source_id"), i, "source_relation.source_id"),
+        "target_id": _norm_id(value.get("target_id"), i, "source_relation.target_id"),
+    }
+
+
+def _check_kind_rules(state: ModelState, op: dict, kind: str | None, i: int) -> None:
+    """Op-based level rules: what a conceptual model refuses, and what only it takes.
+
+    Checked per operation, never against the stored state, so legacy rows a
+    conceptual model already holds never block an unrelated edit (D-5).
+    """
+    conceptual = state.kind == "conceptual"
+    family = str(kind or "").split(".", 1)[0]
+    if conceptual:
+        keyed = kind in ("relationship.create", "relationship.update") and (
+            op.get("fk")
+            or op.get("referenced_key_id")
+            or op.get("identifying")
+            or op.get("fk_name")
+        )
+        if kind in _STRUCTURE_OPS or keyed:
+            raise CommandError(
+                [
+                    _err(
+                        "DM_CONCEPTUAL_KEYS",
+                        f"op {i}: a conceptual model has no attributes, keys or foreign keys",
+                    )
+                ]
+            )
+        if family == "link":
+            raise CommandError(
+                [_err("DM_LINK_KIND", f"op {i}: a conceptual model is a link target only")]
+            )
+        return
+    conceptual_only = family in ("context", "group") or bool(op.get("group_id"))
+    if kind in ("relationship.create", "relationship.update", "relationship.put"):
+        conceptual_only = conceptual_only or any(
+            name in op and op[name] != default
+            for name, default in CONCEPTUAL_DEFAULTS["relationships"].items()
+        )
+    if conceptual_only:
+        raise CommandError(
+            [
+                _err(
+                    "DM_CONCEPTUAL_ONLY",
+                    f"op {i}: context cards, groups and semantic relationship fields "
+                    "belong to conceptual models",
+                )
+            ]
+        )
+
+
+def _unknown_ends(rel: Relationship) -> Relationship:
+    """An unstated cardinality is stored as 0..* at both ends, never read as a fact."""
+    if rel.cardinality_known:
+        return rel
+    return replace(rel, parent_min=0, parent_max=None, child_min=0, child_max=None)
 
 
 def apply_ops(
@@ -292,6 +464,7 @@ def apply_ops(
     created: list[str] = []
     for i, op in enumerate(ops):
         kind = op.get("op")
+        _check_kind_rules(s, op, kind, i)
         if kind in ("entity.create", "entity.put"):
             oid = _norm_id(op.get("id") or id_factory(), i, "id")
             prior = s.entities.get(oid)
@@ -304,6 +477,7 @@ def apply_ops(
                 op.get("definition"),
                 _ext(op, prior, "namespace", None),
                 _ext(op, prior, "source_ref", None),
+                _opt_id(_ext(op, prior, "group_id", None), i, "group_id"),
             )
         elif kind == "entity.update":
             oid = _norm_id(op.get("id"), i, "id")
@@ -311,6 +485,8 @@ def apply_ops(
             changes: dict[str, Any] = {f: op[f] for f in _ENTITY_FIELDS if f in op}
             if "name" in changes:
                 changes["name"] = str(changes["name"]).strip()
+            if "group_id" in changes:
+                changes["group_id"] = _opt_id(changes["group_id"], i, "group_id")
             s.entities[oid] = replace(ent, **changes)
         elif kind == "entity.delete":
             oid = _norm_id(op.get("id"), i, "id")
@@ -340,6 +516,8 @@ def apply_ops(
                 del s.attributes[aid]
             for tid in [t.id for t in s.traces.values() if t.entity_id == oid]:
                 del s.traces[tid]
+            for lid in [lk.id for lk in s.links.values() if lk.entity_id == oid]:
+                del s.links[lid]
             del s.entities[oid]
         elif kind in ("attribute.create", "attribute.put"):
             oid = _norm_id(op.get("id") or id_factory(), i, "id")
@@ -469,7 +647,12 @@ def apply_ops(
                 _fk_pairs(op.get("fk", []), i),
                 bool(_ext(op, prior_rel, "parent_min_known", True)),
                 _ext(op, prior_rel, "source_ref", None),
+                bool(_ext(op, prior_rel, "directed", True)),
+                _ext(op, prior_rel, "reverse_name", None),
+                bool(_ext(op, prior_rel, "cardinality_known", True)),
+                _source_relation(_ext(op, prior_rel, "source_relation", None), i),
             )
+            s.relationships[oid] = _unknown_ends(s.relationships[oid])
         elif kind == "relationship.update":
             oid = _norm_id(op.get("id"), i, "id")
             rel = _require(s.relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
@@ -485,7 +668,14 @@ def apply_ops(
                 changes["fk"] = _fk_pairs(op["fk"], i)
             if "parent_min" in changes:
                 changes["parent_min_known"] = True
-            s.relationships[oid] = replace(rel, **changes)
+            if "source_relation" in changes:
+                changes["source_relation"] = _source_relation(changes["source_relation"], i)
+            for flag in ("directed", "cardinality_known"):
+                if flag in changes:
+                    changes[flag] = bool(changes[flag])
+            if "reverse_name" in changes and changes["reverse_name"] is not None:
+                changes["reverse_name"] = str(changes["reverse_name"]).strip() or None
+            s.relationships[oid] = _unknown_ends(replace(rel, **changes))
         elif kind == "relationship.delete":
             oid = _norm_id(op.get("id"), i, "id")
             _require(s.relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
@@ -506,6 +696,76 @@ def apply_ops(
             oid = _norm_id(op.get("id"), i, "id")
             _require(s.traces, oid, "DM_TRACE_MISSING", "trace", i)
             del s.traces[oid]
+        elif kind in ("context.create", "context.put"):
+            oid = _norm_id(op.get("id") or id_factory(), i, "id")
+            if kind == "context.create":
+                _require_new(s, oid, i)
+                created.append(oid)
+            s.context_refs[oid] = ContextRef(
+                oid,
+                _norm_id(op.get("card_id"), i, "card_id"),
+                str(op.get("role", "context")),
+                _int(op.get("ordinal", 0), i, "ordinal"),
+            )
+        elif kind == "context.update":
+            oid = _norm_id(op.get("id"), i, "id")
+            ref = _require(s.context_refs, oid, "DM_CONTEXT_MISSING", "context card", i)
+            changes = {f: op[f] for f in _CONTEXT_FIELDS if f in op}
+            if "ordinal" in changes:
+                changes["ordinal"] = _int(changes["ordinal"], i, "ordinal")
+            s.context_refs[oid] = replace(ref, **changes)
+        elif kind == "context.delete":
+            oid = _norm_id(op.get("id"), i, "id")
+            _require(s.context_refs, oid, "DM_CONTEXT_MISSING", "context card", i)
+            del s.context_refs[oid]
+        elif kind in ("group.create", "group.put"):
+            oid = _norm_id(op.get("id") or id_factory(), i, "id")
+            if kind == "group.create":
+                _require_new(s, oid, i)
+                created.append(oid)
+            s.groups[oid] = Group(
+                oid,
+                str(op.get("name", "")).strip(),
+                op.get("description"),
+                _int(op.get("ordinal", 0), i, "ordinal"),
+                _opt_id(op.get("domain_card_id"), i, "domain_card_id"),
+            )
+        elif kind == "group.update":
+            oid = _norm_id(op.get("id"), i, "id")
+            grp = _require(s.groups, oid, "DM_GROUP_MISSING", "group", i)
+            changes = {f: op[f] for f in _GROUP_FIELDS if f in op}
+            if "name" in changes:
+                changes["name"] = str(changes["name"]).strip()
+            if "ordinal" in changes:
+                changes["ordinal"] = _int(changes["ordinal"], i, "ordinal")
+            if "domain_card_id" in changes:
+                changes["domain_card_id"] = _opt_id(changes["domain_card_id"], i, "domain_card_id")
+            s.groups[oid] = replace(grp, **changes)
+        elif kind == "group.delete":
+            oid = _norm_id(op.get("id"), i, "id")
+            _require(s.groups, oid, "DM_GROUP_MISSING", "group", i)
+            # Members become ungrouped; nothing else goes with a group.
+            for e in [e for e in s.entities.values() if e.group_id == oid]:
+                s.entities[e.id] = replace(e, group_id=None)
+            del s.groups[oid]
+        elif kind in ("link.create", "link.put"):
+            oid = _norm_id(op.get("id") or id_factory(), i, "id")
+            if kind == "link.create":
+                _require_new(s, oid, i)
+                created.append(oid)
+            pin = op.get("to_revision_number")
+            s.links[oid] = EntityLink(
+                oid,
+                _norm_id(op.get("entity_id"), i, "entity_id"),
+                _norm_id(op.get("to_model_id"), i, "to_model_id"),
+                _norm_id(op.get("to_entity_id"), i, "to_entity_id"),
+                str(op.get("kind", "")),
+                None if pin is None else _int(pin, i, "to_revision_number"),
+            )
+        elif kind == "link.delete":
+            oid = _norm_id(op.get("id"), i, "id")
+            _require(s.links, oid, "DM_LINK_MISSING", "link", i)
+            del s.links[oid]
         else:
             raise CommandError([_err("DM_OP_UNKNOWN", f"op {i}: unknown operation {kind!r}")])
     return s, created
@@ -630,8 +890,12 @@ def validate(state: ModelState, *, for_publish: bool = False) -> list[Finding]:
         if t.mapping_kind not in TRACE_KINDS:
             out.append(_err("DM_TRACE_KIND", f"Unknown mapping kind {t.mapping_kind!r}", t.id))
 
+    out.extend(_validate_conceptual(state))
+
     if for_publish and physical:
         out.extend(_physical_advisories(state))
+    if for_publish and state.kind == "conceptual":
+        out.extend(_conceptual_advisories(state))
     if for_publish and state.kind == "logical":
         for e in state.entities.values():
             if e.id not in pk_by_entity:
@@ -650,6 +914,85 @@ def validate(state: ModelState, *, for_publish: bool = False) -> list[Finding]:
                     )
                 )
     return out
+
+
+def _validate_conceptual(state: ModelState) -> list[Finding]:
+    """Context cards, groups and links: structure only, never the inventory."""
+    out: list[Finding] = []
+    seen_cards: dict[str, str] = {}
+    scopes = [c.id for c in state.context_refs.values() if c.role == "scope"]
+    for c in state.context_refs.values():
+        if c.role not in CONTEXT_ROLES:
+            out.append(_err("DM_CONTEXT_ROLE", f"Unknown context role {c.role!r}", c.id))
+        if c.card_id in seen_cards:
+            out.append(
+                _err(
+                    "DM_CONTEXT_DUPLICATE",
+                    "A card is in the model twice",
+                    c.id,
+                    seen_cards[c.card_id],
+                )
+            )
+        seen_cards[c.card_id] = c.id
+    if len(scopes) > 1:
+        out.append(_err("DM_SCOPE_MULTIPLE", "A model has one scope", *scopes))
+    g_names: dict[str, str] = {}
+    for g in state.groups.values():
+        if not g.name or len(g.name) > MAX_NAME:
+            out.append(_err("DM_NAME_INVALID", "Group name is empty or too long", g.id))
+            continue
+        folded = g.name.casefold()
+        if folded in g_names:
+            out.append(
+                _err(
+                    "DM_NAME_DUPLICATE",
+                    f"Group name {g.name!r} is used twice",
+                    g.id,
+                    g_names[folded],
+                )
+            )
+        g_names[folded] = g.id
+    for e in state.entities.values():
+        if e.group_id is not None and e.group_id not in state.groups:
+            out.append(_err("DM_REF_MISSING", "Entity's group does not exist", e.id))
+    for r in state.relationships.values():
+        if r.reverse_name is not None and len(r.reverse_name) > MAX_NAME:
+            out.append(_err("DM_NAME_INVALID", "Reverse name is too long", r.id))
+    for lk in state.links.values():
+        if lk.entity_id not in state.entities:
+            out.append(_err("DM_REF_MISSING", "Link's entity does not exist", lk.id))
+        if lk.kind not in LINK_KINDS:
+            out.append(_err("DM_LINK_KIND", f"Unknown link kind {lk.kind!r}", lk.id))
+        elif LINK_KINDS[lk.kind][0] != state.kind:
+            out.append(
+                _err("DM_LINK_KIND", f"A {state.kind} model cannot {lk.kind} another", lk.id)
+            )
+        if lk.to_revision_number is not None and lk.to_revision_number < 1:
+            out.append(_err("DM_VALUE_INVALID", "A pinned revision starts at 1", lk.id))
+    return out
+
+
+def _conceptual_advisories(state: ModelState) -> list[Finding]:
+    """What a conceptual draft still leaves open; never blocking."""
+    traced = {t.entity_id for t in state.traces.values()}
+    members = {e.group_id for e in state.entities.values() if e.group_id}
+    return [
+        *_advisory(
+            "DM_DEFINITION_MISSING",
+            "Concepts without a definition",
+            sorted(e.id for e in state.entities.values() if not (e.definition or "").strip()),
+        ),
+        *_advisory(
+            "DM_CONCEPT_UNTRACED",
+            "Draft concepts not linked to an inventory card",
+            sorted(e.id for e in state.entities.values() if e.id not in traced),
+        ),
+        *_advisory(
+            "DM_GROUP_EMPTY",
+            "Groups with no concept",
+            sorted(g.id for g in state.groups.values() if g.id not in members),
+        ),
+    ]
 
 
 def _advisory(code: str, message: str, ids: list[str]) -> list[Finding]:
@@ -873,28 +1216,52 @@ def _rel_dict(r: Relationship) -> dict:
     return d
 
 
-def _compact(collection: str, record: dict, used: list[bool]) -> dict:
+def _compact(collection: str, record: dict, used: list[bool], used_v3: list[bool]) -> dict:
     """Drop the extension fields still at their default; note when one is set."""
-    for name, default in EXTENSION_DEFAULTS[collection].items():
-        if record.get(name) == default:
-            record.pop(name, None)
-        else:
-            used.append(True)
+    for defaults, flag in (
+        (EXTENSION_DEFAULTS.get(collection, {}), used),
+        (CONCEPTUAL_DEFAULTS.get(collection, {}), used_v3),
+    ):
+        for name, default in defaults.items():
+            if record.get(name) == default:
+                record.pop(name, None)
+            else:
+                flag.append(True)
     return record
 
 
-def canonical(state: ModelState, *, include_traces: bool = True) -> dict:
+def _without_card_refs(record: dict) -> dict:
+    """A relationship without its inventory provenance (the hash form)."""
+    return {k: v for k, v in record.items() if k != "source_relation"}
+
+
+def canonical(
+    state: ModelState, *, include_traces: bool = True, include_card_refs: bool = True
+) -> dict:
     """Deterministic, presentation-free representation of the semantics.
 
-    Extension fields appear only when set, and only then is ``schema_version``
-    2: a model without them has exactly the canonical form it had before them.
+    Extension fields and the conceptual collections appear only when used, and
+    ``schema_version`` is the lowest that holds them (1, 2 or 3): a model
+    without them has exactly the canonical form it had before them.
+
+    ``include_card_refs=False`` is the hash form: it leaves out every reference
+    a transfer translates or a reader's scope may hide — trace mappings,
+    context cards, a group's associated domain card, a relationship's source
+    relation — and the cross-model links, which may not travel with the
+    model. None of them moves the schema version there, so a model's hash is
+    the same whichever of them a reader was allowed to export.
     """
     used: list[bool] = []
+    used_v3: list[bool] = []
 
     def rows(collection: str, records: Iterable[Any], as_dict: Callable[[Any], dict]):
-        return [_compact(collection, as_dict(r), used) for r in sorted(records, key=lambda x: x.id)]
+        return [
+            _compact(collection, as_dict(r), used, used_v3)
+            for r in sorted(records, key=lambda x: x.id)
+        ]
 
-    out = {
+    rel_dict = _rel_dict if include_card_refs else (lambda r: _without_card_refs(_rel_dict(r)))
+    out: dict[str, Any] = {
         "schema_version": 1,
         "kind": state.kind,
         "entities": rows("entities", state.entities.values(), asdict),
@@ -902,11 +1269,27 @@ def canonical(state: ModelState, *, include_traces: bool = True) -> dict:
         "keys": rows(
             "keys", state.keys.values(), lambda k: {**asdict(k), "members": list(k.members)}
         ),
-        "relationships": rows("relationships", state.relationships.values(), _rel_dict),
+        "relationships": rows("relationships", state.relationships.values(), rel_dict),
     }
-    if used:
+    if state.context_refs and include_card_refs:
+        used_v3.append(True)
+        out["context_refs"] = [
+            asdict(c) for c in sorted(state.context_refs.values(), key=lambda x: x.id)
+        ]
+    if state.groups:
+        used_v3.append(True)
+        out["groups"] = [
+            asdict(g) if include_card_refs else {**asdict(g), "domain_card_id": None}
+            for g in sorted(state.groups.values(), key=lambda x: x.id)
+        ]
+    if state.links and include_card_refs:
+        used_v3.append(True)
+        out["links"] = [asdict(lk) for lk in sorted(state.links.values(), key=lambda x: x.id)]
+    if used_v3:
         out["schema_version"] = SCHEMA_VERSION
-    if include_traces:
+    elif used:
+        out["schema_version"] = 2
+    if include_traces and include_card_refs:
         out["traces"] = [asdict(t) for t in sorted(state.traces.values(), key=lambda x: x.id)]
     return out
 
@@ -914,11 +1297,14 @@ def canonical(state: ModelState, *, include_traces: bool = True) -> dict:
 def semantic_hash(state: ModelState) -> str:
     """SHA-256 of the canonical semantics, excluding instance-local card ids.
 
-    Trace mappings name EA cards by instance-local id, which a transfer remaps;
-    they are verified separately so the hash survives a move between instances.
+    Trace mappings and the other card references name EA cards by
+    instance-local id, which a transfer remaps; they are verified separately so
+    the hash survives a move between instances (see ``canonical``).
     """
     blob = json.dumps(
-        canonical(state, include_traces=False), sort_keys=True, separators=(",", ":")
+        canonical(state, include_traces=False, include_card_refs=False),
+        sort_keys=True,
+        separators=(",", ":"),
     ).encode()
     return hashlib.sha256(blob).hexdigest()
 
@@ -937,6 +1323,12 @@ def from_canonical(data: dict) -> ModelState:
         )
     for t in data.get("traces", []):
         s.traces[t["id"]] = Trace(**t)
+    for c in data.get("context_refs", []):
+        s.context_refs[c["id"]] = ContextRef(**c)
+    for g in data.get("groups", []):
+        s.groups[g["id"]] = Group(**g)
+    for lk in data.get("links", []):
+        s.links[lk["id"]] = EntityLink(**lk)
     return s
 
 
@@ -957,7 +1349,16 @@ class Diff:
         }
 
 
-_COLLECTIONS = ("entities", "attributes", "keys", "relationships", "traces")
+_COLLECTIONS = (
+    "entities",
+    "attributes",
+    "keys",
+    "relationships",
+    "traces",
+    "context_refs",
+    "groups",
+    "links",
+)
 
 
 def diff(before: ModelState, after: ModelState) -> Diff:
@@ -981,6 +1382,12 @@ def _put_op(name: str, rec: Any) -> dict:
         return {"op": "key.put", **asdict(rec), "members": list(rec.members)}
     if name == "relationships":
         return {"op": "relationship.put", **_rel_dict(rec)}
+    if name == "context_refs":
+        return {"op": "context.put", **asdict(rec)}
+    if name == "groups":
+        return {"op": "group.put", **asdict(rec)}
+    if name == "links":
+        return {"op": "link.put", **asdict(rec)}
     return {"op": "trace.put", **asdict(rec)}
 
 
@@ -990,6 +1397,9 @@ _DELETE_OP = {
     "keys": "key.delete",
     "relationships": "relationship.delete",
     "traces": "trace.delete",
+    "context_refs": "context.delete",
+    "groups": "group.delete",
+    "links": "link.delete",
 }
 
 
@@ -1002,7 +1412,16 @@ def inverse_ops(before: ModelState, after: ModelState) -> list[dict]:
     """
     d = diff(before, after)
     ops: list[dict] = []
-    for name in ("relationships", "traces", "keys", "attributes", "entities"):
+    for name in (
+        "links",
+        "context_refs",
+        "relationships",
+        "traces",
+        "keys",
+        "attributes",
+        "entities",
+        "groups",
+    ):
         for oid in d.created.get(name, []):
             # ``force``: the references these guards protect are restored by
             # the puts below; the batch result is still validated as a whole.
@@ -1012,7 +1431,16 @@ def inverse_ops(before: ModelState, after: ModelState) -> list[dict]:
             ops.append(op)
     # Keys and FKs that the batch changed may reference attributes about to be
     # restored; relax them first, then restore everything owner-first.
-    for name in ("entities", "attributes", "keys", "relationships", "traces"):
+    for name in (
+        "groups",
+        "entities",
+        "attributes",
+        "keys",
+        "relationships",
+        "traces",
+        "context_refs",
+        "links",
+    ):
         recs = [
             getattr(before, name)[oid] for oid in d.deleted.get(name, []) + d.updated.get(name, [])
         ]
@@ -1066,14 +1494,17 @@ def plan_copy(
     for eid in selected:
         e = state.entities[eid]
         idmap[eid] = id_factory()
-        ops.append(
-            {
-                "op": "entity.create",
-                "id": idmap[eid],
-                "name": e.name + name_suffix,
-                "definition": e.definition,
-            }
-        )
+        create = {
+            "op": "entity.create",
+            "id": idmap[eid],
+            "name": e.name + name_suffix,
+            "definition": e.definition,
+        }
+        if e.group_id:
+            create["group_id"] = e.group_id
+        ops.append(create)
+        if state.kind == "conceptual":
+            continue  # a conceptual copy carries no attributes or keys (D-5)
         for a in state.attributes_of(eid):
             idmap[a.id] = id_factory()
             ops.append(
@@ -1088,7 +1519,7 @@ def plan_copy(
                 }
             )
     for k in state.keys.values():
-        if k.entity_id in sel:
+        if k.entity_id in sel and state.kind != "conceptual":
             idmap[k.id] = id_factory()
             ops.append(
                 {
@@ -1103,7 +1534,24 @@ def plan_copy(
     external: list[str] = []
     for r in state.relationships.values():
         inside = r.parent_entity_id in sel, r.child_entity_id in sel
-        if inside == (True, True):
+        if inside == (True, True) and state.kind == "conceptual":
+            ops.append(
+                {
+                    "op": "relationship.create",
+                    "id": id_factory(),
+                    "name": r.name,
+                    "parent_entity_id": idmap[r.parent_entity_id],
+                    "child_entity_id": idmap[r.child_entity_id],
+                    "parent_min": r.parent_min,
+                    "parent_max": r.parent_max,
+                    "child_min": r.child_min,
+                    "child_max": r.child_max,
+                    "directed": r.directed,
+                    "reverse_name": r.reverse_name,
+                    "cardinality_known": r.cardinality_known,
+                }
+            )
+        elif inside == (True, True):
             ops.append(
                 {
                     "op": "relationship.create",
@@ -1158,6 +1606,8 @@ def crowsfoot_marker(lo: int, hi: int | None) -> str:
 def describe_relationship(state: ModelState, r: Relationship) -> str:
     parent = state.entities[r.parent_entity_id].name
     child = state.entities[r.child_entity_id].name
+    if not r.cardinality_known:
+        return f"How many {child} relate to each {parent}, and the reverse, is not stated."
     # An unknown minimum is a placeholder: say only the maximum, and that the rest is unknown.
     to_parent = (
         end_phrase(r.parent_min, r.parent_max)
