@@ -6,7 +6,7 @@
 | Branch | `feature/conceptual-data-model` (from `main` @ `6b4649170`) |
 | Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
 | Date | 2026-12-15 |
-| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Stopped at Gate 1.** |
+| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Gate 1 reviewed 2026-12-16 and conditionally accepted: decision G1-1 (discover, then persist context relationships) and follow-ups in §11.7. WP-B3 relationship schema proposed in `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`; **stopped for its approval before any schema change.** |
 
 > **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions, now approved) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
 >
@@ -423,7 +423,8 @@ Order: A → B1 ∥ B2 → C → B3 → D → E → F. B1 and B2 touch disjoint 
 - **API** (`tests/api/test_data_models.py`): create with state/description; discovery 403 without `data_models.edit`; restricted model 404 for non-shared; command adding unreadable context card → 404; removing a context ref the caller cannot see is kept; publish captures labels; revision payload shows captured label + live drift.
 - **Transfer** (`test_workspace_io_data_models.py`): context refs, source relation ids and captured labels remapped in drafts and revisions.
 - **Frontend Vitest**: `conceptualProjection`, `conceptualLayout`, `discoveryOps` (pure); `ConceptualWorkspaceBody` renders purpose header and no key tools; preview include/exclude; relationship dialog has no key fields; context toggle; revision viewer read-only; existing `DataModelWorkspace.test.tsx` and catalog tests unchanged.
-- **Regression**: logical/physical workspace, reverse engineering, Explore Catalog.
+- **Regression**: logical/physical workspace, reverse engineering, Explore Catalog. **Gate 1 follow-up 7:** live browser checks of the Physical designer (a physical model created by reverse engineering or import in the isolated database) and of a TOGAF-profile isolated database, in addition to NORA.
+- **Persisted relationships (G-1):** manual and accepted inventory relationships survive save, reload, publish, export/import and workspace transfer; inventory change never alters a draft or revision; drift classes new / changed / missing / manual; hidden-card omission on read and 404 on write.
 - **Browser** (Chrome, real app): Food & HR walkthroughs at 1440, 1366×768, 950, 768, <600; Arabic RTL + dark; keyboard-only add concept / draw relationship / open inspector.
 - **Performance**: 50 concepts + 100 context cards render and auto-layout < 1 s; discovery on 50 cards < 500 ms on demo data.
 - **Mutation gate**: in CI only (no local mutmut/stryker).
@@ -503,6 +504,26 @@ Counts: "NexaTech" = rows in the local NexaTech demo database (WP-A dump); "NORA
 
 All nine are context↔context: none touches a concept, so they only ever add edges inside the optional context overlay, which the person can switch off (§5.7). Recommendation, for the user's decision: enable the four NORA ownership/delivery types (`relGovServiceToApp`, `relGovServiceToBC`, `relNora2GovServiceOrganizationalUnit`, `relNora2ApplicationOrganizationalUnit`); leave `relNora2ApplicationBusinessProcess` (duplicates `relProcessToApp` in the opposite direction) and `relNora2BusinessCapabilityOrganizationalUnit` (clutter) for an admin to add; the three TOGAF-only types are harmless on NORA (filtered out) and useful on TOGAF.
 
+### 11.7 Gate 1 review (2026-12-16) — decision register
+
+Gate 1 was reviewed and **conditionally accepted**: the WP-B2 and WP-C results stand; G1-1 must be built into WP-B3 before its implementation.
+
+| ID | Decision / follow-up | Status |
+|---|---|---|
+| G1-1 | **Context relationship persistence — discover, then persist.** Inventory relationships are never drawn live as the authoritative structure of a saved model. Discover → preview → architect selects → persist accepted relationships in the model → render saved models from persisted relationships → detect and report differences with the live inventory → never silently add, remove or replace persisted relationships when the inventory changes. Preserves As-Is / Transition / To-Be models and published revisions. Answers the Gate 1 open question (§12). | **Approved by the user.** Schema: proposal `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md` (recommends Option C, a dedicated `data_model_concept_relationships` table, amending unreleased migration 1194; questions Q1–Q9) — **awaiting approval; no schema change until then** |
+| G1-2 | Published revisions keep accepted topology, direction and labels; inventory changes never alter approved structure; current access restrictions apply when reading historical revisions. | Approved; design in proposal §6–§7 |
+| G1-3 | Identify new, changed, missing-from-inventory and manual relationships; minimum capability for 2.74.0, no full synchronisation UI if it expands scope. | Approved; proposed minimum in proposal §9.2 (Q8) |
+| G1-F1 | Conceptual revision hashes detect meaningful conceptual changes without changing Logical / Physical hashes. | Proposal §6 (v3 hash form, Q6) |
+| G1-F2 | Never display unstated cardinality as 0..*. | Proposal §5.1 (NULL = not stated); WP-B3 rendering |
+| G1-F3 | Audit logging for group, context reference, model link and relationship changes. | Proposal §11; WP-B3 |
+| G1-F4 | Preserve the approved hidden-card security behaviour. | Proposal §7 (Q5) |
+| G1-F5 | The nine unapproved relation types (§11.6) stay disabled. | Unchanged |
+| G1-F6 | Complete Arabic translation before final release validation. | WP-F `/translate` |
+| G1-F7 | Live TOGAF and Physical designer browser regression in the remaining test plan. | §10 |
+| G1-F8 | Validate the integrated discovery preview once the WP-B3 canvas is available. | Gate 2 |
+| G1-UX | Distinct visuals for concepts, model-local groups, organisational context, business/government service context, application context and other approved roles; independent relationships between the same endpoints incl. opposite directions; manual and accepted relationships survive save, reload, publish, export and workspace transfer; reuse existing inventory and discovery components. | WP-B3 / WP-D (proposal §13) |
+| G1-GOV | NORA metamodel unchanged; Logical / Physical behaviour unchanged; isolated test database only; no merge, release, PR or newer `main`; target 2.74.0. | Standing |
+
 ### 11.4 Original options (kept for the record)
 
 | ID | Decision | Recommendation |
@@ -541,8 +562,14 @@ Checklist:
 - [x] GA-1b group schema approved by the user before WP-B2 schema work (2026-12-16)
 - [x] WP-B2 backend: semantic engine (context cards, groups, semantic relationship fields, cross-model links, level rules), store, role registry + routes, PATCH details, read shaping under `CardReadScope`, publish label capture, export/import (2026-12-16)
 - [x] WP-C: `discovery.py` + `POST /{id}/inventory-discovery`; `conceptual/discoveryOps.ts` + `DiscoveryPreviewDialog.tsx` with tests; not mounted until WP-B3 (2026-12-16)
-- [ ] Gate 1 open question: how relations that reach a context or domain card are drawn (the approved schema stores relationships between entities only)
-- [ ] Audit log items for group, context-card and link changes (not yet written; needs the three-place item-kind change)
+- [x] Gate 1 open question answered by G1-1 (discover, then persist) — §11.7
+- [x] WP-B3 relationship schema proposal written (`dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`, 2026-12-16)
+- [ ] **Approval of the WP-B3 relationship schema (Q1–Q9) — required before any schema change**
+- [ ] Persisted relationships + drift check (G1-1…G1-3) implemented and tested
+- [ ] Conceptual v3 hash form (G1-F1); unstated cardinality shown as "not stated" (G1-F2)
+- [ ] Live browser regression: Physical designer and a TOGAF-profile database (G1-F7)
+- [ ] Integrated discovery preview validated in the WP-B3 canvas (G1-F8)
+- [ ] Audit log items for group, context-card, link and concept-relationship changes (G1-F3; three-place item-kind change; proposal §11)
 - [ ] Nine further relation types (§11.6): user decision
 - [ ] Read `.claude/rules/workspace-transfer.md`, `relations.md`, `card-read-scope.md`, `db-sessions-events-audit.md`, `frontend-patterns.md`, `diagrams.md`, `testing-ci.md`, `docs.md` before the matching WP
 - [x] Migration `1194_*` with server defaults; models import in `models/__init__.py` (upgrade, downgrade and re-upgrade checked on a copy of the isolated 1193 database; autogenerate compare: 0 differences)
