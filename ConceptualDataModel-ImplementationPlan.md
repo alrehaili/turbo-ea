@@ -6,7 +6,7 @@
 | Branch | `feature/conceptual-data-model` (from `main` @ `6b4649170`) |
 | Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
 | Date | 2026-12-15 |
-| Status | **Gate 0 approved 2026-12-15 (decisions in §11). Next: WP-A. Nothing implemented yet.** |
+| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16 — Gate A: material NORA difference (F-1, domain role empty under NORA); waiting for the user's decision before WP-B2. Findings: `dev/conceptual-data-model/WP-A-findings.md`.** |
 
 > **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions, now approved) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `6b4649170`; everything under "Assumption" was not.
 >
@@ -80,8 +80,8 @@
 
 ### 2.4 Assumptions (not verified)
 
-- **A-1** The live database metamodel equals the seed defaults plus NORA migrations. Admins may have hidden/renamed types or added relation types; the implementation must read `/metamodel` at runtime, never these keys.
-- **A-2** `CardPicker` accepts a list of type keys (it is used with one key today).
+- **A-1** The live database metamodel equals the seed defaults plus NORA migrations. **Confirmed in WP-A for relation types (280 = 254 + 26); card types confirmed with the NORA hidden flags (F-1).** Admins may have hidden/renamed types or added relation types; the implementation must read `/metamodel` at runtime, never these keys.
+- **A-2** `CardPicker` accepts a list of type keys (it is used with one key today). **Confirmed in WP-A** (`types?: string | string[]`).
 - **A-3** Demo/NORA seeds contain enough `DataObject`/`DataDomain`/process/capability cards for the Food-Sustainability and HR walkthroughs; if not, they are created as **test fixtures**, not seed changes (D-7).
 
 ### 2.5 Gap matrix (agreed target vs as-is)
@@ -106,16 +106,18 @@
 
 ## 3. Model / inventory / metamodel mapping
 
+> **WP-A correction (2026-12-16, `dev/conceptual-data-model/WP-A-findings.md`).** Checked against a live database at Alembic head `1193` with the NORA profile (64 card types; 280 relation types = the shipped seed + NORA definitions). Keys, directions, labels and cardinalities below are **confirmed**. Corrections: (1) under the NORA profile — the fork's default — `DataDomain`, `BusinessContext` and `Organization` are **hidden** (`NORA_HIDDEN_TYPE_KEYS`), and hidden-type cards are excluded from every card list, so the domain role is empty and the context roles shrink to `BusinessCapability`, `BusinessProcess`, `GovService`, `OrganizationalUnit`, `Application` (finding F-1, **decision pending**); (2) relation types listed as "hidden by default" are not hidden — read "not eligible by default" (F-3); (3) more role-to-role relation types exist than listed, notably `relGovServiceToDO` (F-2, proposed for the default eligible set); (4) `DataObject` also carries NDMO fields incl. `dataClassification`, `piiFlag` and a boolean `authoritativeSource` (F-4).
+
 ### 3.1 Card types relevant to Level 1 (seed defaults; A-1)
 
 | Role (prompt §4.2) | Type key | Fields of interest | Hierarchy |
 |---|---|---|---|
 | Information concept (primary node) | `DataObject` | `dataSensitivity` (public/internal/confidential/restricted), `dataOwner` (text), `dataDomain` (text), `isPersonalData` | yes |
-| Data domain | `DataDomain` | `steward`, `classification`, `retentionPolicy`, `systemOfRecord` | yes |
+| Data domain | `DataDomain` — **hidden under NORA; no NORA equivalent (F-1)** | `steward`, `classification`, `retentionPolicy`, `systemOfRecord` | yes |
 | Business capability | `BusinessCapability` | `capabilityLevel`, `isCoreCapability`, `strategicImportance` | yes |
 | Business process | `BusinessProcess` (subtypes category/group/process/variant) | `processType`, … | yes |
-| Business context / service | `BusinessContext` (subtypes process, valueStream, customerJourney, businessProduct, esgCapability); `GovService` (NORA) | | yes |
-| Organization | `Organization` (businessUnit/region/legalEntity/team/customer); `OrganizationalUnit` (NORA) | | yes |
+| Business context / service | `BusinessContext` (subtypes process, valueStream, customerJourney, businessProduct, esgCapability) — **hidden under NORA**; `GovService` (NORA; subtypes `publicService`, `businessService`) | | yes |
+| Organization | `Organization` (businessUnit/region/legalEntity/team/customer + NORA subtypes) — **hidden under NORA, superseded by** `OrganizationalUnit` (NORA) | | yes |
 | Application / source | `Application` | `businessCriticality` … | yes |
 | Out of Level 1 by default | `DataAttribute`, `DataTerm`, `DataDictionary`, `DataProduct`, `DataVault` | — | — |
 
@@ -134,11 +136,12 @@ There is **no `BusinessService` type**; the service role maps to `BusinessContex
 | `relNora2RoleDataObject` | Role → DataObject | is responsible for | n:m | Ownership (optional) |
 | `relNora2PolicyDataObject` | Policy → DataObject | applies to | n:m | Classification context (optional) |
 | `relDataObjectSuccessor` | DataObject → DataObject | succeeds | n:m | Only DataObject↔DataObject relation — **not** a business relationship like "is party to" |
-| `relDataProductToDataObj`, `relInterfaceToDataObj`, `relInitiativeToDataObj`, `relSecCtrlToData`, `relDataVaultToDomain`, `relNora2DataObjectDataVault`, `relNora2ModelTemplateDataObject` | various | | | Hidden by default |
+| `relGovServiceToDO` | GovService → DataObject | uses / is used by | n:m | Context (NORA service ↔ data; **missing from Gate 0 list**, proposed eligible — F-2) |
+| `relDataProductToDataObj`, `relInterfaceToDataObj`, `relInitiativeToDataObj`, `relSecCtrlToData`, `relDataVaultToDomain`, `relNora2DataObjectDataVault`, `relNora2ModelTemplateDataObject`, `relDataExchangeToDO`, `relDataObjectToITC`, `relDataObjectToAttribute` | various | | | Not eligible by default (none of these types is hidden) |
 
 **Key consequence:** the inventory has **no** generic DataObject↔DataObject business-relationship type. Supplier *is party to* Contract is therefore a **model-local semantic relationship**, authored in the designer (prompt 4.2-5: do not invent). Discovery will mostly surface concept↔context and concept↔domain relations. Whether to add an admin-configured DataObject↔DataObject relation type is D-3.
 
-Context-to-context relations worth discovering (for the context overlay): `relProcessToBC`, `relProcessToOrg`, `relProcessToApp`, `relAppToBC`, `relOrgToApp`, `relBizCtxToBC`, `relProcessToBizCtx`, `relGovServiceToProcess`.
+Context-to-context relations worth discovering (for the context overlay): `relProcessToBC`, `relProcessToOrg`, `relProcessToApp`, `relAppToBC`, `relOrgToApp`, `relBizCtxToBC`, `relProcessToBizCtx`, `relGovServiceToProcess`. WP-A found these too (F-2, proposed for the default eligible set, pending approval): `relGovServiceToApp`, `relGovServiceToBC`, `relOrgToGovService`, `relNora2GovServiceOrganizationalUnit`, `relNora2ApplicationBusinessProcess`, `relNora2ApplicationOrganizationalUnit`, `relNora2BusinessCapabilityOrganizationalUnit`, `relAppToBizCtx`, `relOrgToBizCtx`.
 
 ### 3.3 Permissions & read rules that apply
 
@@ -478,14 +481,15 @@ Order: A → B1 ∥ B2 → C → B3 → D → E → F. B1 and B2 touch disjoint 
 **Branch:** work continues on `feature/conceptual-data-model` (this branch, which holds the plan). Optional parallel sessions for B1 and B2 on sub-branches merged back into it. One PR to `main` at the end of F, using `.github/pull_request_template.md`, opened only when the user asks. **No merge into `main` and no release without the user's approval.**
 
 **Gate 0 — approved 2026-12-15** (§11.1).
-**Gate A** after WP-A: findings + screenshots; stop and report if the live NORA metamodel differs materially from §3.
+**Gate A** after WP-A: findings + screenshots; stop and report if the live NORA metamodel differs materially from §3. **Reached 2026-12-16: material difference F-1 reported; screenshots outstanding (app not running on this PC).**
 **Gate 1** after B2+C: backend green, hash-stability proven, transfer round-trip.
 **Gate 2** after B3+D: browser screenshots of Food example desktop + compact + RTL.
 **Gate 3** after E+F: full acceptance list (prompt §8) evidenced; Explore Catalog, Logical and Physical regression green; report to the user — merge/release only on their approval.
 
 Checklist:
 - [ ] WP-A screenshots (current state, before): models list, create dialog, conceptual model open (ERD tools visible), import dialog with "Add key" checked, relationship dialog key section → `dev/conceptual-data-model/before-*.png`
-- [ ] Runtime metamodel confirmed (A-1) and §3 tables corrected if different
+- [x] Runtime metamodel confirmed (A-1) and §3 tables corrected if different (WP-A, 2026-12-16)
+- [x] Food & HR fixture helper (`backend/tests/conceptual_examples.py`, D-7) — pure plan tested; DB builder not yet run
 - [ ] Read `.claude/rules/workspace-transfer.md`, `relations.md`, `card-read-scope.md`, `db-sessions-events-audit.md`, `frontend-patterns.md`, `diagrams.md`, `testing-ci.md`, `docs.md` before the matching WP
 - [ ] Migration `1194_*` with server defaults; models import in `models/__init__.py`
 - [ ] Workspace-transfer checklist done
