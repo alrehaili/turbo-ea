@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import cast, func, literal, select
+from sqlalchemy import cast, func, literal, select, update
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -198,7 +198,7 @@ async def save_roles(db: AsyncSession, payload: dict[str, Any]) -> tuple[dict, d
         .on_conflict_do_nothing(index_elements=["id"])
     )
     await db.execute(
-        AppSettings.__table__.update()
+        update(AppSettings)
         .where(AppSettings.id == "default")
         .values(
             general_settings=func.coalesce(
@@ -212,7 +212,7 @@ async def save_roles(db: AsyncSession, payload: dict[str, Any]) -> tuple[dict, d
 async def reset_roles(db: AsyncSession) -> None:
     """Back to the defaults: removes the key (the caller commits)."""
     await db.execute(
-        AppSettings.__table__.update()
+        update(AppSettings)
         .where(AppSettings.id == "default")
         .values(general_settings=AppSettings.general_settings.op("-")(SETTINGS_KEY))
     )

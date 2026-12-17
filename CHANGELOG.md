@@ -5,6 +5,15 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.74.0] - 2026-12-17
+
+### Added
+- A dedicated Level 1 conceptual data model workspace with inventory discovery, business relationships, model-local draft concepts and groups, context filtering, inspectors and auto-layout.
+- Explicit inventory comparison and accept/detach actions. Saved relationships and published revisions retain their wording, direction, topology and unspecified cardinalities.
+- Conceptual modelling role settings driven by the visible metamodel, optional model scope and architecture state, read-only revision viewing with inventory drift notes, and cross-model traceability links.
+- Conceptual content in audit history and workspace transfer, plus a dependency warning before permanently deleting referenced inventory cards.
+- English and Arabic interface and user guidance for conceptual modelling; legacy conceptual attributes and keys remain read-only.
+
 ## [2.73.2] - 2026-12-15
 
 ### Changed

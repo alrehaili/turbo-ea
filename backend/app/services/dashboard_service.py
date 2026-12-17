@@ -498,7 +498,9 @@ async def seeded_access(db: AsyncSession, spec: Mapping[str, Any]) -> list[str]:
     rows = (
         await db.execute(select(Role.key, Role.permissions, Role.is_archived, Role.sort_order))
     ).all()
-    return roles_holding(permission, [tuple(r) for r in rows])
+    return roles_holding(
+        permission, [(row.key, row.permissions, row.is_archived, row.sort_order) for row in rows]
+    )
 
 
 async def query_resolves(db: AsyncSession, raw: Any) -> bool:

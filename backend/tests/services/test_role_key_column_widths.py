@@ -46,6 +46,10 @@ NOT_A_ROLE_KEY: dict[tuple[str, str], str] = {
         "benefit_links",
         "role",
     ): "a card's part in a benefit (initiative / affected), not an app role",
+    (
+        "data_model_context_refs",
+        "role",
+    ): "a card's part in a conceptual model (context / scope, CHECK-constrained), not an app role",
 }
 
 

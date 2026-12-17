@@ -357,3 +357,14 @@ describe("ArchiveDeleteDialog", () => {
     });
   });
 });
+
+
+it("warns about the data models permanent deletion affects", async () => {
+  vi.clearAllMocks();
+  invalidateArchiveRetentionDays(30);
+  vi.mocked(api.get).mockResolvedValueOnce({ ...baseImpact, data_model_references: [{ id: "m", name: "Food architecture", kind: "conceptual", traces: 1, context_cards: 2, relationships: 3, provenance_cleared: 4, group_domains: 0 }] });
+  render(<ArchiveDeleteDialog open mode="delete" scope="single" cardId="c" cardName="Supplier" onClose={vi.fn()} onConfirmed={vi.fn()} />);
+  expect(await screen.findByText(/Food architecture/)).toBeInTheDocument();
+  expect(screen.getByText(/Permanent deletion changes the following data models/)).toBeInTheDocument();
+  expect(api.delete).not.toHaveBeenCalled();
+});

@@ -518,7 +518,10 @@ def _crel_from_op(oid: str, op: dict, i: int) -> ConceptRelationship:
     return ConceptRelationship(
         oid,
         str(op.get("name", "")).strip(),
-        *(_opt_id(op.get(f), i, f) for f in _CREL_ENDS),
+        source_entity_id=_opt_id(op.get("source_entity_id"), i, "source_entity_id"),
+        source_context_id=_opt_id(op.get("source_context_id"), i, "source_context_id"),
+        target_entity_id=_opt_id(op.get("target_entity_id"), i, "target_entity_id"),
+        target_context_id=_opt_id(op.get("target_context_id"), i, "target_context_id"),
         reverse_name=_opt_text(op.get("reverse_name")),
         definition=op.get("definition"),
         directed=bool(op.get("directed", True)),

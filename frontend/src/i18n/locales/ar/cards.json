@@ -1088,6 +1088,10 @@
   "changeType.replace": "استبدال",
   "changeType.retire": "سحب من الخدمة",
   "changeType.consolidate": "دمج",
+  "archiveDelete": {
+    "dataModelWarning": "يؤثر الحذف الدائم في نماذج البيانات التالية. تبقى المفاهيم، وتُحذف مراجع السياق وعلاقاتها، وتُزال مراجع المصدر وارتباطات المجالات. وتبقى المراجعات المنشورة لقطات تاريخية.",
+    "dataModelCounts": "{{traces}} روابط · {{contextCount}} بطاقات سياق · {{relationships}} علاقات · {{provenance}} مراجع مصدر · {{domains}} ارتباطات مجالات"
+  },
   "detail.viewStrategyCascade": "التسلسل الاستراتيجي",
   "detail.statusGroup": "حالة البطاقة",
   "detail.actions.visualize": "تصور المعمارة",

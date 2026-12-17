@@ -103,7 +103,7 @@ async def card_rows(db: AsyncSession, ids: set[str]) -> dict[str, dict]:
 
 
 def _label(row: dict) -> dict:
-    return {"id": row["id"], "type": row["type"], "name": row["name"]}
+    return {"id": row["id"], "type": row["type"], "name": row["name"], "status": row["status"]}
 
 
 async def viewable_models(db: AsyncSession, user: User | None, ids: set[str]) -> dict[str, dict]:
@@ -124,7 +124,12 @@ async def viewable_models(db: AsyncSession, user: User | None, ids: set[str]) ->
 
 
 async def shape_semantic(
-    db: AsyncSession, scope: CardReadScope, user: User | None, sem: dict
+    db: AsyncSession,
+    scope: CardReadScope,
+    user: User | None,
+    sem: dict,
+    *,
+    include_live_card_labels: bool = False,
 ) -> dict:
     """A canonical (or revision) document as one reader may see it.
 
@@ -162,7 +167,7 @@ async def shape_semantic(
         for g in sem["groups"]:
             g = dict(g)
             dom = g.get("domain_card_id")
-            if shown(dom):
+            if dom and shown(dom):
                 g.update({("domain_card" if k == "card" else k): v for k, v in card(dom).items()})
             elif dom:
                 g["domain_card_id"] = None  # hidden: no id, no name
@@ -174,6 +179,9 @@ async def shape_semantic(
         ]
     if isinstance(labels, dict):
         out["card_labels"] = {k: v for k, v in labels.items() if shown(k)}
+        if include_live_card_labels:
+            # Captured cards also include relationship provenance without a visible node.
+            out["live_card_labels"] = {k: _label(rows[k]) for k in labels if k in rows and shown(k)}
     if "links" in sem:
         out["links"] = await _shape_links(db, user, sem["links"], sem.get("link_labels"))
         out.pop("link_labels", None)
@@ -335,7 +343,7 @@ async def _check_roles(
                 f"A {row['type']} card cannot be {c.role} in a conceptual model",
             )
     for g in new_dom:
-        row = rows[g.domain_card_id]
+        row = rows[g.domain_card_id or ""]
         if row["status"] != "ACTIVE" or row["type"] not in registry["domain_types"]:
             raise CardReferenceError(
                 422, "DM_DOMAIN_TYPE", "A group can only be associated with a domain card"
@@ -366,7 +374,7 @@ async def check_link_writes(
                 f"{lk.kind} points to a {semantic.LINK_KINDS[lk.kind][1]} model",
             )
         if lk.to_revision_number is None:
-            exists = await entity_names(db, {(lk.to_model_id, lk.to_entity_id)})
+            exists = bool(await entity_names(db, {(lk.to_model_id, lk.to_entity_id)}))
         else:
             exists = await _in_revision(db, lk)
         if not exists:

@@ -4681,7 +4681,12 @@ export interface ArchiveImpactRelatedCard extends ArchiveImpactCardRef {
   direction: "outgoing" | "incoming";
 }
 
+export interface ArchiveImpactDataModel {
+  id: string; name: string; kind: string; traces: number; context_cards: number; relationships: number; provenance_cleared: number; group_domains: number;
+}
+
 export interface ArchiveImpact {
+  data_model_references?: ArchiveImpactDataModel[];
   child_count: number;
   descendant_count: number;
   approved_descendant_count: number;
@@ -5779,6 +5784,18 @@ export interface DmConceptRelationship {
   inventory_fingerprint: string | null;
 }
 
+export interface DmInventoryComparison {
+  basis: { draft?: boolean; revision?: number };
+  checked_at: string;
+  matched: { relationship_id: string }[];
+  changed: { relationship_id: string; reasons: string[] }[];
+  missing: { relationship_id: string; reason: string }[];
+  manual: { relationship_id: string; matches?: { type: string; source_id: string; target_id: string } }[];
+  new: { type: string; source_id: string; target_id: string; label: string; reverse_label: string | null; source_end: { entity_id?: string; context_id?: string }; target_end: { entity_id?: string; context_id?: string }; matches_relationship_id?: string }[];
+  counts: Record<string, number>;
+  truncated: boolean;
+}
+
 /** A conceptual model's business-context card (or its one scope card). */
 export interface DmContextRef {
   id: string;
@@ -5814,13 +5831,36 @@ export interface DmEntityLink {
   target_missing?: boolean;
 }
 
+export interface DmEntityLinkList {
+  outgoing: DmEntityLinkSummary[];
+  incoming: DmEntityLinkSummary[];
+}
+
+export interface DmEntityLinkSummary {
+  id: string;
+  kind: "refines" | "implements";
+  model: { id: string; name: string; kind: string };
+  entity_id: string;
+  entity_name: string | null;
+  to_revision_number: number | null;
+}
+
+export interface DmPublishedRevision {
+  number: number;
+  published_at: string | null;
+  published_by_name?: string | null;
+  source_revision: number;
+  semantic: DmContent;
+  views: DmView[];
+}
+
 export interface DmTrace {
   id: string;
   entity_id: string;
   card_id: string;
   mapping_kind: string;
   rationale: string | null;
-  card?: { id: string; type: string; name: string };
+  card?: { id: string; type: string; name: string; status?: string };
 }
 
 /** One picked inventory card and the attribute cards related to it. */
@@ -5846,6 +5886,8 @@ export interface DmContent {
   concept_relationships?: DmConceptRelationship[];
   /** Published revisions: each named card's label as captured at publish. */
   card_labels?: Record<string, { name: string; type: string }>;
+  /** Current inventory details for readable cards named in a published revision. */
+  live_card_labels?: Record<string, { name: string; status: string }>;
 }
 
 export type DmRole = "concept" | "domain" | "context";

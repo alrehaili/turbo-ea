@@ -303,7 +303,7 @@ async def check_relationships(db: AsyncSession, before: ModelState, after: Model
     eligible = set(registry["eligible_relation_types"])
     concept_types = set(registry["concept_types"])
     for r in typed:
-        rt = types.get(r.relation_type)
+        rt = types.get(r.relation_type or "")
         if rt is None:
             raise ProvenanceError(
                 422, "DM_RELATION_TYPE_UNKNOWN", f"Unknown relation type {r.relation_type}"

@@ -920,5 +920,9 @@
   "changeType.modify": "Modify",
   "changeType.replace": "Replace",
   "changeType.retire": "Retire",
-  "changeType.consolidate": "Consolidate"
+  "changeType.consolidate": "Consolidate",
+  "archiveDelete": {
+    "dataModelWarning": "Permanent deletion changes the following data models. Concepts remain, context references and their relationships are removed, provenance and domain associations are cleared. Published revisions remain historical snapshots.",
+    "dataModelCounts": "{{traces}} links · {{contextCount}} context cards · {{relationships}} relationships · {{provenance}} source references · {{domains}} domain associations"
+  }
 }

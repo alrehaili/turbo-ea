@@ -91,7 +91,7 @@ function SemanticEdgeImpl({ id, source, target, data, selected }: EdgeProps<Edge
         data-testid={`semantic-edge-${data.relationshipId}`}
       />
       <EdgeLabelRenderer>
-        <Tooltip title={tip}>
+        <Tooltip title={tip} describeChild>
           <Box
             className="nodrag nopan"
             sx={{

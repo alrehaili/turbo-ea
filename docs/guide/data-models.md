@@ -1,6 +1,6 @@
 # Data Model Designer
 
-The **Data Model Designer** is where you draw the data behind your landscape as an entity–relationship diagram: entities with their columns, primary and alternate keys, and the relationships between entities, drawn in Crow's Foot notation. A model can start from the **Data Objects** in your inventory, and each entity can stay linked to the card it describes.
+The **Data Model Designer** describes your data at three levels. A conceptual model records business concepts and their meaning. Logical and physical models describe entities, columns, keys and foreign keys. Each model can link its entities to existing inventory cards.
 
 Open it from **Architecture → Modelling → Data Models**.
 
@@ -20,7 +20,29 @@ To create a model, click **New data model** and give it a name and a kind:
 
 A logical model must give every entity a primary key before it can be published.
 
-## The designer
+## Level 1: conceptual modelling
+
+![Conceptual HR model with business context](../assets/img/en/conceptual-data-model.jpg)
+
+Give the model a description and choose **As-Is**, **To-Be**, **Transition**, or **Not stated**. A business scope is optional: the picker offers only visible domain cards configured for this metamodel. Under NORA, domain cards are hidden; organise concepts in model-local **groups** instead.
+
+**Add from inventory** previews concepts, context cards and eligible relationships. Review the rows before applying them. A new concept can also remain a local draft; linking it to an existing card never creates an inventory card. The designer never creates or edits inventory relationships.
+
+Draw relationships using business wording, with an optional reverse label and definition. Cardinality is optional and available only between concepts: an unspecified value remains **Not stated**. Context cards provide business context without becoming entities. Hide context or filter by card type without changing the saved model.
+
+Select a concept, context card, relationship or group to inspect it. Concept definitions and group membership are editable; inventory metadata, including classification and personal-data indicators, is read-only. Older attributes and keys remain in **Legacy structure — read-only**. Cross-model links list the logical entities that explicitly refine a concept; links may pin a published target revision and appear only when you may view both models.
+
+Groups have their own names, definitions, order and layout. Moving a group moves its concepts; deleting it leaves the concepts intact. A group can explicitly reference a visible domain card. Groups never match inventory cards by name. **Auto-layout** arranges groups and context while preserving the saved model's meaning.
+
+**Compare with inventory** reports matched, changed, missing, manual and new relationships. Changes are never accepted silently: explicitly accept a difference or detach an inventory relationship to retain a manual one. Published revisions retain their saved topology, direction and labels.
+
+Open a revision number above the conceptual canvas to view its immutable snapshot. The banner identifies its publisher and publication date. Inventory drift appears separately as **Inventory now** or **Card archived or removed**, without replacing the captured labels. Return to the working model to edit.
+
+Administrators with `admin.metamodel` open **Conceptual modelling roles** from the models list or conceptual workspace. Assign each visible card type to a single concept, domain or context role and explicitly select eligible discovery relation types. Several relation types may connect the same ordered type pair. No additional relation type is enabled automatically.
+
+The inspector becomes an overlay on compact screens. Keyboard users can reach labelled toolbar buttons and form controls with **Tab**; **Esc** closes dialogs and the compact inspector. Arabic mirrors the workspace and preserves the direction of each saved relationship.
+
+## The logical and physical designer
 
 The designer has three parts: the **entity list** on the left, the **canvas** in the middle and the **side panel** on the right.
 

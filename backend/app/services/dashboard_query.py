@@ -1338,10 +1338,12 @@ async def _card_records(
             names.append(Card.name)
     stmt = select(
         Card.id,
-        *columns,
+        columns[0],
+        columns[1],
         _measure_column(resolved, read_scope, today=window.today),
         Card.lifecycle,
-        *names,
+        names[0],
+        names[1],
     ).select_from(Card)
     for pairs in joins:
         stmt = stmt.outerjoin(pairs, pairs.c.card_id == Card.id)

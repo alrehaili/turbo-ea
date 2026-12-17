@@ -37,9 +37,10 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    and_,
+    column,
     event,
     func,
-    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -406,9 +407,10 @@ class DataModelConceptRelationship(Base):
             "inventory_source_card_id",
             "inventory_target_card_id",
             unique=True,
-            postgresql_where=text(
-                "origin = 'inventory' AND inventory_source_card_id IS NOT NULL"
-                " AND inventory_target_card_id IS NOT NULL"
+            postgresql_where=and_(
+                column("origin") == "inventory",
+                column("inventory_source_card_id").is_not(None),
+                column("inventory_target_card_id").is_not(None),
             ),
         ),
         Index("ix_dm_crel_source_entity", "model_id", "source_entity_id"),

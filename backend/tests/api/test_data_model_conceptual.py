@@ -38,6 +38,47 @@ YESTERDAY = (date.today() - timedelta(days=1)).isoformat()
 TOMORROW = (date.today() + timedelta(days=1)).isoformat()
 
 
+async def test_create_with_scope_is_atomic_and_role_checked(client, db, env):
+    domain = await create_card(db, card_type="DataDomain", name="Supply chain")
+    await db.commit()
+    headers = env["h"]["admin"]
+    response = await client.post(
+        API,
+        headers=headers,
+        json={
+            "name": "Scoped concept model",
+            "kind": "conceptual",
+            "description": "Procurement",
+            "architecture_state": "target",
+            "scope_card_id": str(domain.id),
+        },
+    )
+    assert response.status_code == 201, response.text
+    model = response.json()
+    assert model["description"] == "Procurement"
+    assert model["architecture_state"] == "target"
+    content = (await client.get(f"{API}/{model['id']}/content", headers=headers)).json()
+    assert content["context_refs"][0]["card_id"] == str(domain.id)
+    assert content["context_refs"][0]["role"] == "scope"
+    for kind, card_id, status in (
+        ("logical", str(domain.id), 422),
+        ("conceptual", env["ids"]["customer"], 422),
+        ("conceptual", str(uuid.uuid4()), 404),
+    ):
+        response = await client.post(
+            API,
+            headers=headers,
+            json={
+                "name": "Invalid scope",
+                "kind": kind,
+                "scope_card_id": card_id,
+            },
+        )
+        assert response.status_code == status, response.text
+    models = (await client.get(API, headers=headers)).json()
+    assert not any(model["name"] == "Invalid scope" for model in models)
+
+
 @pytest.fixture
 async def env(db):
     await create_role(db, key="admin", label="Admin", permissions={"*": True})
@@ -726,3 +767,250 @@ async def test_discovery_refuses_an_unknown_card_and_too_many(client, env):
     assert (await _discover(client, h["admin"], mid, [str(uuid.uuid4())])).status_code == 404
     many = [str(uuid.uuid4()) for _ in range(51)]
     assert (await _discover(client, h["admin"], mid, many)).status_code == 422
+
+
+async def test_inventory_comparison_reports_drift_without_mutating_model(client, env, db):
+    from app.models.relation import Relation
+
+    h, ids = env["h"], env["ids"]
+    mid = (await _model(client, h["admin"]))["id"]
+    e, ctx, rel = sid("cmp", "entity"), sid("cmp", "context"), sid("cmp", "rel")
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [
+            *_concept(e, ids["customer"]),
+            {"op": "context.create", "id": ctx, "card_id": ids["process"]},
+            {
+                "op": "concept_relationship.create",
+                "id": rel,
+                "source_context_id": ctx,
+                "target_entity_id": e,
+                "inventory": {
+                    "type": "relProcessToDataObj",
+                    "source_id": ids["process"],
+                    "target_id": ids["customer"],
+                },
+            },
+        ],
+    )
+    path = f"{API}/{mid}/inventory-comparison"
+    before = (await client.get(f"{API}/{mid}/content", headers=h["admin"])).json()
+    comparison = (await client.get(path, headers=h["admin"])).json()
+    assert comparison["matched"] == [{"relationship_id": rel}]
+    live = (
+        await db.execute(
+            select(Relation).where(
+                Relation.type == "relProcessToDataObj",
+                Relation.source_id == uuid.UUID(ids["process"]),
+                Relation.target_id == uuid.UUID(ids["customer"]),
+            )
+        )
+    ).scalar_one()
+    live.description = "Changed in inventory"
+    await db.commit()
+    comparison = (await client.get(path, headers=h["admin"])).json()
+    assert comparison["changed"] == [{"relationship_id": rel, "reasons": ["inventory_changed"]}]
+    after = (await client.get(f"{API}/{mid}/content", headers=h["admin"])).json()
+    assert before == after
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [{"op": "concept_relationship.update", "id": rel, "accept_inventory": True}],
+    )
+    assert (await client.get(path, headers=h["admin"])).json()["counts"]["matched"] == 1
+    await db.delete(live)
+    await db.commit()
+    assert (await client.get(path, headers=h["admin"])).json()["missing"] == [
+        {"relationship_id": rel, "reason": "deleted"}
+    ]
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [{"op": "concept_relationship.update", "id": rel, "detach_inventory": True}],
+    )
+    assert (await client.get(path, headers=h["admin"])).json()["manual"] == [
+        {"relationship_id": rel}
+    ]
+    # Hidden endpoints disclose neither the relationship nor its count.
+    await _hide(db, "BusinessProcess")
+    filtered = (await client.get(path, headers=h["member"])).json()
+    assert filtered["manual"] == []
+    assert rel not in str(filtered)
+
+
+async def test_comparison_lists_new_relations_and_refuses_wrong_kind_and_access(client, env):
+    h, ids = env["h"], env["ids"]
+    mid = (await _model(client, h["admin"]))["id"]
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [
+            *_concept(sid("newcmp", "e"), ids["customer"]),
+            {"op": "context.create", "id": sid("newcmp", "c"), "card_id": ids["app"]},
+        ],
+    )
+    result = await client.get(f"{API}/{mid}/inventory-comparison", headers=h["viewer"])
+    assert result.status_code == 200
+    assert {r["type"] for r in result.json()["new"]} == {
+        "relAppToDataObj",
+        "relNora2DataObjectApplication",
+    }
+    logical = (await _model(client, h["admin"], kind="logical"))["id"]
+    assert (
+        await client.get(f"{API}/{logical}/inventory-comparison", headers=h["admin"])
+    ).status_code == 422
+    assert (await client.get(f"{API}/{mid}/inventory-comparison")).status_code == 401
+    await client.put(
+        f"{API}/{mid}/access", json={"access": "restricted", "shares": []}, headers=h["admin"]
+    )
+    assert (
+        await client.get(f"{API}/{mid}/inventory-comparison", headers=h["member"])
+    ).status_code == 404
+
+
+async def test_card_archive_impact_names_only_viewable_data_model_dependencies(client, env):
+    h, ids = env["h"], env["ids"]
+    mid = (await _model(client, h["admin"]))["id"]
+    e, ctx = sid("impact", "e"), sid("impact", "c")
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [
+            *_concept(e, ids["customer"]),
+            {"op": "context.create", "id": ctx, "card_id": ids["process"]},
+            {
+                "op": "concept_relationship.create",
+                "id": sid("impact", "r"),
+                "name": "uses",
+                "source_context_id": ctx,
+                "target_entity_id": e,
+            },
+        ],
+    )
+    response = await client.get(
+        f"/api/v1/cards/{ids['process']}/archive-impact", headers=h["admin"]
+    )
+    assert response.status_code == 200, response.text
+    refs = response.json()["data_model_references"]
+    assert len(refs) == 1 and refs[0]["id"] == mid
+    assert refs[0]["context_cards"] == 1 and refs[0]["relationships"] == 1
+    # The query is a warning, not a mutation.
+    content = (await client.get(f"{API}/{mid}/content", headers=h["admin"])).json()
+    assert len(content["context_refs"]) == len(content["concept_relationships"]) == 1
+    await client.put(
+        f"{API}/{mid}/access", json={"access": "restricted", "shares": []}, headers=h["admin"]
+    )
+    response = await client.get(
+        f"/api/v1/cards/{ids['process']}/archive-impact", headers=h["member"]
+    )
+    assert response.status_code == 200
+    assert response.json()["data_model_references"] == []
+
+
+async def test_published_comparison_reads_snapshot_even_after_draft_detaches(client, env):
+    h, ids = env["h"], env["ids"]
+    mid = (await _model(client, h["admin"]))["id"]
+    e, ctx, rel = sid("snapcmp", "e"), sid("snapcmp", "c"), sid("snapcmp", "r")
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [
+            *_concept(e, ids["customer"]),
+            {"op": "context.create", "id": ctx, "card_id": ids["process"]},
+            {
+                "op": "concept_relationship.create",
+                "id": rel,
+                "source_context_id": ctx,
+                "target_entity_id": e,
+                "inventory": {
+                    "type": "relProcessToDataObj",
+                    "source_id": ids["process"],
+                    "target_id": ids["customer"],
+                },
+            },
+        ],
+    )
+    assert (await client.post(f"{API}/{mid}/publish", headers=h["admin"])).status_code == 201
+    snapshot = (await client.get(f"{API}/{mid}/revisions/1", headers=h["admin"])).json()
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [{"op": "concept_relationship.update", "id": rel, "detach_inventory": True}],
+    )
+    result = (
+        await client.get(f"{API}/{mid}/inventory-comparison?revision=1", headers=h["viewer"])
+    ).json()
+    assert result["basis"] == {"revision": 1}
+    assert result["matched"] == [{"relationship_id": rel}]
+    assert (await client.get(f"{API}/{mid}/inventory-comparison", headers=h["viewer"])).json()[
+        "counts"
+    ]["manual"] == 1
+    assert (await client.get(f"{API}/{mid}/revisions/1", headers=h["admin"])).json() == snapshot
+    assert (
+        await client.get(f"{API}/{mid}/inventory-comparison?revision=99", headers=h["admin"])
+    ).status_code == 404
+
+
+async def test_matching_manual_relationship_is_accepted_atomically_and_undo_restores_it(
+    client, env
+):
+    h, ids = env["h"], env["ids"]
+    mid = (await _model(client, h["admin"]))["id"]
+    e, ctx, old, new = (sid("manualcmp", n) for n in ("e", "ctx", "old", "new"))
+    await _ok(
+        client,
+        h["admin"],
+        mid,
+        [
+            *_concept(e, ids["customer"]),
+            {"op": "context.create", "id": ctx, "card_id": ids["process"]},
+            {
+                "op": "concept_relationship.create",
+                "id": old,
+                "name": "needs business information",
+                "source_context_id": ctx,
+                "target_entity_id": e,
+                "relation_type": "relProcessToDataObj",
+            },
+        ],
+    )
+    comparison = (await client.get(f"{API}/{mid}/inventory-comparison", headers=h["admin"])).json()
+    assert comparison["new"][0]["matches_relationship_id"] == old
+    accepted = await _ok(
+        client,
+        h["admin"],
+        mid,
+        [
+            {"op": "concept_relationship.delete", "id": old},
+            {
+                "op": "concept_relationship.create",
+                "id": new,
+                "name": "needs business information",
+                "source_context_id": ctx,
+                "target_entity_id": e,
+                "inventory": {
+                    "type": "relProcessToDataObj",
+                    "source_id": ids["process"],
+                    "target_id": ids["customer"],
+                },
+            },
+        ],
+    )
+    current = (await client.get(f"{API}/{mid}/content", headers=h["admin"])).json()[
+        "concept_relationships"
+    ]
+    assert len(current) == 1 and current[0]["id"] == new and current[0]["origin"] == "inventory"
+    assert current[0]["name"] == "needs business information"
+    await _ok(client, h["admin"], mid, accepted["inverse_ops"])
+    restored = (await client.get(f"{API}/{mid}/content", headers=h["admin"])).json()[
+        "concept_relationships"
+    ]
+    assert len(restored) == 1 and restored[0]["id"] == old and restored[0]["origin"] == "manual"

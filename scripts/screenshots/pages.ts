@@ -310,6 +310,19 @@ const COLOR_BY_CRITICALITY: ScreenshotAction[] = [
 // ---------------------------------------------------------------------------
 
 export const DOC_PAGES: PageDef[] = [
+  {
+    id: "100_data_model_create",
+    route: "/data-models",
+    waitFor: "main button",
+    actions: [{ type: "click", selector: 'main button:has-text("New data model"), main button:has-text("نموذج بيانات جديد")' }],
+    filenames: { en: "100_data_model_create", ar: "100_data_model_create" },
+  },
+  {
+    id: "101_conceptual_roles",
+    route: "/admin/conceptual-roles",
+    waitFor: ".MuiAutocomplete-root",
+    filenames: { en: "101_conceptual_roles", ar: "101_conceptual_roles" },
+  },
   // ── Dashboard ──────────────────────────────────────────────────────────
   {
     id: "01_dashboard",

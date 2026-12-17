@@ -1,0 +1,446 @@
+{
+  "revision": "1194",
+  "tables": {
+    "data_model_entities": {
+      "columns": [
+        "model_id",
+        "id",
+        "name",
+        "definition",
+        "namespace",
+        "source_ref",
+        "group_id"
+      ],
+      "foreign_keys": [
+        {
+          "name": "data_model_entities_model_id_fkey",
+          "constrained_columns": [
+            "model_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_models",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        },
+        {
+          "name": "fk_dm_entity_group",
+          "constrained_columns": [
+            "model_id",
+            "group_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_groups",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {},
+          "comment": null
+        }
+      ]
+    },
+    "data_model_context_refs": {
+      "columns": [
+        "model_id",
+        "id",
+        "card_id",
+        "role",
+        "ordinal"
+      ],
+      "foreign_keys": [
+        {
+          "name": "data_model_context_refs_card_id_fkey",
+          "constrained_columns": [
+            "card_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cards",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        },
+        {
+          "name": "data_model_context_refs_model_id_fkey",
+          "constrained_columns": [
+            "model_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_models",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        }
+      ]
+    },
+    "data_model_groups": {
+      "columns": [
+        "model_id",
+        "id",
+        "name",
+        "description",
+        "ordinal",
+        "domain_card_id"
+      ],
+      "foreign_keys": [
+        {
+          "name": "data_model_groups_domain_card_id_fkey",
+          "constrained_columns": [
+            "domain_card_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cards",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "SET NULL"
+          },
+          "comment": null
+        },
+        {
+          "name": "data_model_groups_model_id_fkey",
+          "constrained_columns": [
+            "model_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_models",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        }
+      ]
+    },
+    "data_model_entity_links": {
+      "columns": [
+        "model_id",
+        "id",
+        "entity_id",
+        "to_model_id",
+        "to_entity_id",
+        "kind",
+        "to_revision_number",
+        "created_by",
+        "created_at"
+      ],
+      "foreign_keys": [
+        {
+          "name": "data_model_entity_links_created_by_fkey",
+          "constrained_columns": [
+            "created_by"
+          ],
+          "referred_schema": null,
+          "referred_table": "users",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "SET NULL"
+          },
+          "comment": null
+        },
+        {
+          "name": "data_model_entity_links_model_id_entity_id_fkey",
+          "constrained_columns": [
+            "model_id",
+            "entity_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_entities",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        },
+        {
+          "name": "data_model_entity_links_model_id_fkey",
+          "constrained_columns": [
+            "model_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_models",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        },
+        {
+          "name": "data_model_entity_links_to_model_id_fkey",
+          "constrained_columns": [
+            "to_model_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_models",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        }
+      ]
+    },
+    "data_model_concept_relationships": {
+      "columns": [
+        "model_id",
+        "id",
+        "name",
+        "reverse_name",
+        "definition",
+        "directed",
+        "source_entity_id",
+        "source_context_id",
+        "target_entity_id",
+        "target_context_id",
+        "source_cardinality",
+        "target_cardinality",
+        "relation_type",
+        "origin",
+        "inventory_source_card_id",
+        "inventory_target_card_id",
+        "inventory_fingerprint"
+      ],
+      "foreign_keys": [
+        {
+          "name": "data_model_concept_relationships_inventory_source_card_id_fkey",
+          "constrained_columns": [
+            "inventory_source_card_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cards",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "SET NULL"
+          },
+          "comment": null
+        },
+        {
+          "name": "data_model_concept_relationships_inventory_target_card_id_fkey",
+          "constrained_columns": [
+            "inventory_target_card_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "cards",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "SET NULL"
+          },
+          "comment": null
+        },
+        {
+          "name": "data_model_concept_relationships_model_id_fkey",
+          "constrained_columns": [
+            "model_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_models",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        },
+        {
+          "name": "fk_dm_crel_source_context",
+          "constrained_columns": [
+            "model_id",
+            "source_context_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_context_refs",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        },
+        {
+          "name": "fk_dm_crel_source_entity",
+          "constrained_columns": [
+            "model_id",
+            "source_entity_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_entities",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {},
+          "comment": null
+        },
+        {
+          "name": "fk_dm_crel_target_context",
+          "constrained_columns": [
+            "model_id",
+            "target_context_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_context_refs",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        },
+        {
+          "name": "fk_dm_crel_target_entity",
+          "constrained_columns": [
+            "model_id",
+            "target_entity_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_entities",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {},
+          "comment": null
+        }
+      ]
+    },
+    "data_model_relationships": {
+      "columns": [
+        "model_id",
+        "id",
+        "name",
+        "parent_entity_id",
+        "child_entity_id",
+        "parent_min",
+        "parent_max",
+        "child_min",
+        "child_max",
+        "identifying",
+        "referenced_key_id",
+        "fk_name",
+        "parent_min_known",
+        "source_ref"
+      ],
+      "foreign_keys": [
+        {
+          "name": "data_model_relationships_model_id_child_entity_id_fkey",
+          "constrained_columns": [
+            "model_id",
+            "child_entity_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_entities",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {},
+          "comment": null
+        },
+        {
+          "name": "data_model_relationships_model_id_fkey",
+          "constrained_columns": [
+            "model_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_models",
+          "referred_columns": [
+            "id"
+          ],
+          "options": {
+            "ondelete": "CASCADE"
+          },
+          "comment": null
+        },
+        {
+          "name": "data_model_relationships_model_id_parent_entity_id_fkey",
+          "constrained_columns": [
+            "model_id",
+            "parent_entity_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_entities",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {},
+          "comment": null
+        },
+        {
+          "name": "data_model_relationships_model_id_referenced_key_id_fkey",
+          "constrained_columns": [
+            "model_id",
+            "referenced_key_id"
+          ],
+          "referred_schema": null,
+          "referred_table": "data_model_keys",
+          "referred_columns": [
+            "model_id",
+            "id"
+          ],
+          "options": {},
+          "comment": null
+        }
+      ]
+    }
+  },
+  "roles": {
+    "concept_types": [
+      "DataObject"
+    ],
+    "domain_types": [],
+    "context_types": [
+      "BusinessCapability",
+      "BusinessProcess",
+      "GovService",
+      "OrganizationalUnit",
+      "Application"
+    ],
+    "eligible_relation_types": [
+      "relDataObjectToCapability",
+      "relProcessToDataObj",
+      "relAppToDataObj",
+      "relNora2DataObjectApplication",
+      "relNora2DataObjectOrganizationalUnit",
+      "relGovServiceToDO",
+      "relProcessToBC",
+      "relProcessToApp",
+      "relAppToBC",
+      "relGovServiceToProcess"
+    ],
+    "configured": false
+  }
+}
