@@ -31,7 +31,7 @@ class FakeConn:
         if fn == Base.metadata.create_all:
             self.engine.ddl.append("create_all")
             return None
-        if fn == Base.metadata.drop_all:
+        if fn == main._drop_existing_app_tables:
             self.engine.ddl.append("drop_all")
             return None
         if "has_table" in fn.__code__.co_names:
