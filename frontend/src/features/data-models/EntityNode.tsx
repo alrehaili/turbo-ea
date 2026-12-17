@@ -7,6 +7,7 @@ import Typography from "@mui/material/Typography";
 import { alpha, useTheme } from "@mui/material/styles";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import { reportedNativeType } from "./nativeType";
 import { LAYER_COLORS } from "@/theme";
 import type { DmAttribute } from "@/types";
 import {
@@ -77,6 +78,7 @@ interface Callbacks {
 function PhysicalType({ attribute }: { attribute: DmAttribute }) {
   const { t } = useTranslation("diagrams");
   const unknown = attribute.nullable_known === false;
+  const native = reportedNativeType(attribute);
   const unmapped = attribute.logical_type === "unmapped";
   const nulls = unknown
     ? t("dataModels.physical.nullUnknown")
@@ -89,11 +91,11 @@ function PhysicalType({ attribute }: { attribute: DmAttribute }) {
         component="span"
         dir="ltr"
         noWrap
-        title={unmapped ? t("dataModels.physical.unmapped") : undefined}
+        title={unmapped && native ? t("dataModels.physical.unmapped") : native ?? t("dataModels.physicalUi.nativeMissing")}
         sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace", maxWidth: 110 }}
       >
-        {attribute.native_type}
-        {unmapped && "*"}
+        {native ?? t("dataModels.physicalUi.nativeMissing")}
+        {unmapped && native && "*"}
       </Typography>
       <Box
         component="span"
@@ -143,7 +145,7 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
         opacity: data.stub ? 0.75 : 1,
         fontSize: 12,
       }}
-      aria-label={t("dataModels.entityAria", { name: data.name, count: data.rows.length })}
+      aria-label={t(data.physical ? "dataModels.physicalUi.tableAria" : "dataModels.entityAria", { name: data.name, count: data.rows.length })}
     >
       <Box
         sx={{
@@ -170,21 +172,22 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
           noWrap
           dir="auto"
           sx={{ flex: 1, fontSize: 13 }}
-          title={data.boundary ? t("dataModels.physical.boundary") : undefined}
+          title={data.boundary ? t("dataModels.physical.boundary") : data.physical ? (data.namespace ? `${data.namespace}.${data.name}` : data.name) : undefined}
         >
-          {data.name}
+          {data.namespace && data.physical ? `${data.namespace}.${data.name}` : data.name}
         </Typography>
         {data.collapsed && hidden > 0 && (
           <Typography variant="caption" color="text.secondary">
-            {t("dataModels.hiddenRows", { count: hidden })}
+            {t(data.physical ? "dataModels.physicalUi.hiddenColumns" : "dataModels.hiddenRows", { count: hidden })}
           </Typography>
         )}
         {!data.stub && (
-          <Tooltip title={data.collapsed ? t("dataModels.expand") : t("dataModels.collapse")}>
+          <Tooltip title={data.collapsed ? t(data.physical ? "dataModels.physicalUi.showColumns" : "dataModels.expand") : t(data.physical ? "dataModels.physicalUi.hideColumns" : "dataModels.collapse")}>
             <IconButton
               size="small"
               className="nodrag"
-              aria-label={data.collapsed ? t("dataModels.expand") : t("dataModels.collapse")}
+              aria-label={data.collapsed ? t(data.physical ? "dataModels.physicalUi.showColumns" : "dataModels.expand") : t(data.physical ? "dataModels.physicalUi.hideColumns" : "dataModels.collapse")}
+              disabled={!!data.readOnly}
               onClick={() => entityNodeCallbacks.onToggleCollapse?.(data.entityId)}
             >
               <MaterialSymbol icon={data.collapsed ? "unfold_more" : "unfold_less"} size={16} />
@@ -237,12 +240,13 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
               </Box>
               <Typography
                 dir="auto"
+                title={attribute.name}
                 noWrap
                 sx={{ flex: 1, fontSize: 12, fontWeight: badges.includes("PK") ? 600 : 400 }}
               >
                 {attribute.name}
               </Typography>
-              {attribute.native_type ? (
+              {data.physical || attribute.native_type ? (
                 <PhysicalType attribute={attribute} />
               ) : (
                 <Typography

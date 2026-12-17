@@ -1,12 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router";
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import { ReactFlowProvider } from "@xyflow/react";
 import { useTranslation } from "react-i18next";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import type { DmPublishedRevision } from "@/types";
 import LinkifiedText from "@/components/LinkifiedText";
-import ErdCanvas from "../ErdCanvas";
+import ErdCanvas, { ERD_NODE_TYPES, ERD_EDGE_TYPES } from "../ErdCanvas";
+import { project } from "../erdProjection";
 import { ConceptNode, ContextNode, GroupNode } from "./ConceptualNodes";
 import SemanticEdge from "./SemanticEdge";
 import { capturedContent } from "./revisionSnapshot";
@@ -20,15 +21,16 @@ function Viewer({ modelId, number }: { modelId: string; number: string }) {
   const query = useApiQuery<DmPublishedRevision>(`/data-models/${modelId}/revisions/${number}`);
   const revision = query.data;
   const live = revision?.semantic.live_card_labels;
+  const [viewId, setViewId] = useState("");
   const projected = useMemo(
     () =>
-      revision && revision.semantic.kind === "conceptual"
-        ? projectConceptual(
-            capturedContent(revision.semantic),
-            revision.views[0] ?? { id: "snapshot", name: "", elements: {}, view_revision: 0 },
+      revision
+        ? (revision.semantic.kind === "conceptual" ? projectConceptual : project)(
+            { ...capturedContent(revision.semantic), revision: revision.source_revision, descriptions: revision.semantic.descriptions ?? {} },
+            revision.views.find((v) => v.id === viewId) ?? revision.views[0] ?? { id: "snapshot", name: "", elements: {}, view_revision: 0 },
           )
         : null,
-    [revision],
+    [revision, viewId],
   );
   return (
     <Stack spacing={1} sx={{ height: "calc(100dvh - 112px)" }}>
@@ -41,7 +43,7 @@ function Viewer({ modelId, number }: { modelId: string; number: string }) {
         <Alert severity="info">
           {t("dataModels.setup.revisionBanner", {
             n: revision.number,
-            date: revision.published_at ?? "",
+            date: revision.published_at ? new Date(revision.published_at).toLocaleString() : "—",
             publisher: revision.published_by_name ?? t("dataModels.conceptual.notRecorded"),
           })}
         </Alert>
@@ -61,13 +63,17 @@ function Viewer({ modelId, number }: { modelId: string; number: string }) {
             </Typography>
           );
         })}
+      {revision && revision.views.length > 0 && <TextField select size="small" label={t("dataModels.release.view")} value={viewId || revision.views[0].id} onChange={(e) => setViewId(e.target.value)}>
+        {revision.views.map((v) => <MenuItem key={v.id} value={v.id}>{v.name}</MenuItem>)}
+      </TextField>}
+      {revision && Object.keys((revision.views.find((v) => v.id === viewId) ?? revision.views[0])?.elements ?? {}).length === 0 && <Alert severity="info">{t("dataModels.release.emptyView")}</Alert>}
       {projected && (
         <Box sx={{ flex: 1, minHeight: 300 }}>
           <ErdCanvas
-            nodes={projected.nodes.map((node) => ({ ...node, draggable: false, connectable: false }))}
-            edges={projected.edges}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
+            nodes={projected.nodes.filter((node) => revision?.semantic.kind === "conceptual" || !node.data.stub).map((node) => ({ ...node, data: { ...node.data, readOnly: true }, draggable: false, connectable: false }))}
+            edges={projected.edges.filter((edge) => revision?.semantic.kind === "conceptual" || (projected.nodes.some((n) => n.id === edge.source && !n.data.stub) && projected.nodes.some((n) => n.id === edge.target && !n.data.stub)))}
+            nodeTypes={revision?.semantic.kind === "conceptual" ? nodeTypes : ERD_NODE_TYPES}
+            edgeTypes={revision?.semantic.kind === "conceptual" ? edgeTypes : ERD_EDGE_TYPES}
             nodesDraggable={false}
             nodesConnectable={false}
             edgesReconnectable={false}

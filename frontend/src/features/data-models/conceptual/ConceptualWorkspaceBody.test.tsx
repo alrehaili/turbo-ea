@@ -61,10 +61,10 @@ vi.mock("@xyflow/react", async (importOriginal) => {
       zoomIn: vi.fn(),
       zoomOut: vi.fn(),
     }),
-    // Every box is 200 × 72, spread out by id so no two share a centre.
+    // Every box is 200 × 112, spread out by id so no two share a centre.
     useInternalNode: (id: string) => ({
       internals: { positionAbsolute: { x: id.length * 300, y: id.charCodeAt(0) } },
-      measured: { width: 200, height: 72 },
+      measured: { width: 200, height: 112 },
     }),
     useUpdateNodeInternals: () => vi.fn(),
     Background: () => null,
@@ -268,6 +268,15 @@ function renderWorkspace() {
 }
 
 describe("ConceptualWorkspaceBody", () => {
+  it("starts a relationship from the selected concept", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await act(async () => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === "sup")!));
+    await userEvent.click(screen.getAllByRole("button", { name: "Add business relationship" })[0]);
+    expect(screen.getByRole("combobox", { name: "From" })).toHaveTextContent("Supplier");
+    expect(screen.getByTestId("concept-relationship-preview")).toHaveTextContent("Supplier");
+  });
+
   it("opens a conceptual model on the conceptual canvas, with no key or attribute tools", async () => {
     renderWorkspace();
     expect(await screen.findByTestId("dm-conceptual-body")).toBeInTheDocument();
@@ -388,4 +397,38 @@ describe("ConceptualWorkspaceBody", () => {
     await act(async () => rf.props!.onNodeDragStop!({}, { id: "g1", type: "dmGroup", position: { x: 1, y: 1 } } as Node));
     expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, expect.objectContaining({ elements: expect.objectContaining({ sup: expect.objectContaining({ collapsed: false }) }) }));
   });
+  it("protects an unapplied concept draft when changing canvas selection", async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByTestId("dm-conceptual-body");
+    act(() => rf.props!.onNodeClick!({}, { id: "sup", type: "dmConcept" } as Node));
+    const name = await screen.findByLabelText("Name");
+    await user.clear(name);
+    await user.type(name, "Unapplied supplier");
+    act(() => rf.props!.onEdgeClick!({}, { id: "r1" } as Edge));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Name")).toHaveValue("Unapplied supplier");
+    act(() => rf.props!.onEdgeClick!({}, { id: "r1" } as Edge));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard changes" }));
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("dm-conceptual-panel")).getByText("Supplier → Contract")).toBeInTheDocument();
+    expect(commands()).toHaveLength(0);
+  });
+
+  it("applies an inspector draft before completing a pending selection", async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await screen.findByTestId("dm-conceptual-body");
+    act(() => rf.props!.onNodeClick!({}, { id: "sup", type: "dmConcept" } as Node));
+    await user.clear(await screen.findByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "Vendor");
+    act(() => rf.props!.onEdgeClick!({}, { id: "r1" } as Edge));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(commands()).toHaveLength(1);
+    expect(commands()[0].ops).toEqual([{ op: "entity.update", id: "sup", name: "Vendor", definition: "Who we buy from", group_id: "g1" }]);
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+  });
+
 });

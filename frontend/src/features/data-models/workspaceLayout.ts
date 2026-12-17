@@ -8,7 +8,7 @@
 import { PANEL_MAX_WIDTH } from "./panelPrefs";
 
 /** The narrowest canvas a docked column may leave. */
-export const MIN_CANVAS_WIDTH = 420;
+export const MIN_CANVAS_WIDTH = 560;
 export const RAIL_WIDTH = 220;
 export const RAIL_COMPACT_WIDTH = 176;
 /** Below this the entity list takes its compact width. */
@@ -16,7 +16,7 @@ export const RAIL_COMPACT_BELOW = 1200;
 /** Below this the entity list floats over the canvas, shown on request. */
 export const RAIL_OVERLAY_BELOW = 760;
 /** A docked panel narrower than this is no use; it floats instead. */
-export const PANEL_DOCKED_MIN = 300;
+export const PANEL_DOCKED_MIN = 380;
 /** The panel's resize handle, docked beside it (``PanelResizer``). */
 export const RESIZER_WIDTH = 6;
 /** A floating column leaves this much of the canvas showing beside it. */
@@ -35,7 +35,7 @@ export interface WorkspaceLayout {
  * person chose (kept, and given back when the window is wide again). An
  * unmeasured width (0: not laid out yet, or a test DOM) is treated as wide.
  */
-export function workspaceLayout(available: number, panelWidth: number): WorkspaceLayout {
+export function workspaceLayout(available: number, panelWidth: number, railVisible = true): WorkspaceLayout {
   if (!(available > 0)) {
     return {
       rail: { mode: "docked", width: RAIL_WIDTH },
@@ -44,7 +44,7 @@ export function workspaceLayout(available: number, panelWidth: number): Workspac
   }
   const railMode: ColumnMode = available < RAIL_OVERLAY_BELOW ? "overlay" : "docked";
   const railWidth = available < RAIL_COMPACT_BELOW ? RAIL_COMPACT_WIDTH : RAIL_WIDTH;
-  const room = available - (railMode === "docked" ? railWidth : 0) - RESIZER_WIDTH - MIN_CANVAS_WIDTH;
+  const room = available - (railMode === "docked" && railVisible ? railWidth : 0) - RESIZER_WIDTH - MIN_CANVAS_WIDTH;
   if (room >= PANEL_DOCKED_MIN) {
     const maxWidth = Math.min(PANEL_MAX_WIDTH, room);
     return {
@@ -52,7 +52,7 @@ export function workspaceLayout(available: number, panelWidth: number): Workspac
       panel: { mode: "docked", width: Math.min(panelWidth, maxWidth), maxWidth },
     };
   }
-  const maxWidth = Math.max(PANEL_DOCKED_MIN, Math.min(PANEL_MAX_WIDTH, available - OVERLAY_GUTTER));
+  const maxWidth = Math.max(0, Math.min(PANEL_MAX_WIDTH, available - OVERLAY_GUTTER));
   return {
     rail: { mode: railMode, width: railWidth },
     panel: { mode: "overlay", width: Math.min(panelWidth, maxWidth), maxWidth },

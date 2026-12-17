@@ -36,12 +36,48 @@ describe("conceptual relationship dialog", () => {
     render(<ConceptRelationshipDialog content={content} existing={existing} onClose={onClose} onApply={onApply} />);
     expect(screen.getAllByText("Not stated").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/foreign key/i)).not.toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText("Name"));
-    await userEvent.type(screen.getByLabelText("Name"), "signs");
+    await userEvent.clear(screen.getByLabelText("Relationship verb"));
+    await userEvent.type(screen.getByLabelText("Relationship verb"), "signs");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(onApply).toHaveBeenCalledWith([{ op: "concept_relationship.update", id: "r", name: "signs" }]);
     expect(onClose).toHaveBeenCalledOnce();
   });
+  it("prefills a selected source and previews both directions before creating", async () => {
+    const onApply = vi.fn().mockResolvedValue(true);
+    render(<ConceptRelationshipDialog content={content} initialSource="entity:a" existing={null} onClose={vi.fn()} onApply={onApply} />);
+    expect(screen.getByRole("combobox", { name: "From" })).toHaveTextContent("Supplier");
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("combobox", { name: "To" }));
+    await userEvent.click(screen.getByRole("option", { name: "Contract" }));
+    await userEvent.type(screen.getByLabelText("Relationship verb"), "signs");
+    await userEvent.type(screen.getByLabelText("Reverse relationship verb (optional)"), "signed by");
+    expect(screen.getByTestId("concept-relationship-preview")).toHaveTextContent("Supplier → signs → Contract");
+    expect(screen.getByText("Contract → signed by → Supplier")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply).toHaveBeenCalledWith([expect.objectContaining({ op: "concept_relationship.create", source_entity_id: "a", target_entity_id: "b", name: "signs", reverse_name: "signed by" })]);
+  });
+
+  it("uses existing endpoints when editing and ignores unavailable initial selections", () => {
+    const { unmount } = render(<ConceptRelationshipDialog content={content} initialSource="entity:b" existing={existing} onClose={vi.fn()} onApply={vi.fn()} />);
+    expect(screen.getByRole("combobox", { name: "From" })).toHaveTextContent("Supplier");
+    unmount();
+    render(<ConceptRelationshipDialog content={content} initialSource="entity:missing" existing={null} onClose={vi.fn()} onApply={vi.fn()} />);
+    expect(screen.getByTestId("concept-relationship-preview")).toHaveTextContent("Choose source");
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+  });
+
+  it("prefills business context endpoints and uses an undirected preview without introducing cardinality", async () => {
+    const withContext = { ...content, context_refs: [{ id: "ctx", card_id: "card", role: "context", ordinal: 0, card: { id: "card", name: "Procurement", type: "Organization", status: "ACTIVE" } }] } as DmContent;
+    render(<ConceptRelationshipDialog content={withContext} initialSource="context:ctx" existing={null} onClose={vi.fn()} onApply={vi.fn()} />);
+    expect(screen.getByRole("combobox", { name: "From" })).toHaveTextContent("Procurement");
+    await userEvent.click(screen.getByRole("combobox", { name: "To" }));
+    await userEvent.click(screen.getByRole("option", { name: "Contract" }));
+    await userEvent.type(screen.getByLabelText("Relationship verb"), "uses");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Directed relationship" }));
+    expect(screen.getByTestId("concept-relationship-preview")).toHaveTextContent("Procurement ↔ uses ↔ Contract");
+    expect(screen.queryByRole("combobox", { name: "Source cardinality" })).not.toBeInTheDocument();
+  });
+
   it("keeps a rejected edit open and locks inventory endpoints", async () => {
     const onApply = vi.fn().mockResolvedValue(false),
       onClose = vi.fn();
@@ -54,7 +90,7 @@ describe("conceptual relationship dialog", () => {
       />,
     );
     expect(screen.getByRole("combobox", { name: "From" })).toHaveAttribute("aria-disabled", "true");
-    await userEvent.type(screen.getByLabelText("Name"), " changed");
+    await userEvent.type(screen.getByLabelText("Relationship verb"), " changed");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(onClose).not.toHaveBeenCalled();
   });

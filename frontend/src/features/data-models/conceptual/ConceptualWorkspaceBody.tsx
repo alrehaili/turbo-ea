@@ -20,6 +20,12 @@ import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
+import Menu from "@mui/material/Menu";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import WorkspaceSidePanel from "../catalog/WorkspaceSidePanel";
 import { catalogLayout } from "../catalog/catalogLayout";
 import { useElementWidth } from "../useElementWidth";
@@ -38,7 +44,7 @@ import { useRelationLabel, useTypeLabel } from "@/hooks/useResolveLabel";
 import type { DmContent, DmRoles } from "@/types";
 import ErdCanvas from "../ErdCanvas";
 import { placeBeside, type Rect } from "../erdLayout";
-import WorkspaceFrame, { ToolButton, ToolbarDivider, WorkspaceGate } from "../workspace/WorkspaceFrame";
+import WorkspaceFrame, { ToolButton, WorkspaceGate } from "../workspace/WorkspaceFrame";
 import { sessionReady, type ModelSession } from "../workspace/useModelSession";
 import { ConceptNode, ContextNode, GroupNode } from "./ConceptualNodes";
 import {
@@ -73,6 +79,32 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const { modelId, content, view, canEdit, canLayout, readOnly, run, patchView } = session;
   const flow = useReactFlow();
   const [selected, setSelected] = useState<Selected>(null);
+  const [dirty, setDirty] = useState(false);
+  const editorRef = useRef<{ save: () => Promise<boolean>; discard: () => void } | null>(null);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const [resolving, setResolving] = useState(false);
+  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
+  useUnsavedChangesGuard(dirty, t("dataModels.editing.leaveConfirm"));
+  const requestAction = (action: () => void) => {
+    if (dirty) setPendingAction(() => action);
+    else action();
+  };
+  const select = (next: Selected) => {
+    if (next?.id === selected?.id && next?.kind === selected?.kind) { setPanelOpen(true); return; }
+    requestAction(() => { setSelected(next); setPanelOpen(true); });
+  };
+  const resolveEdits = async (apply: boolean) => {
+    setResolving(true);
+    try {
+      if (apply) {
+        if (!await editorRef.current?.save()) return;
+      } else editorRef.current?.discard();
+      setDirty(false);
+      const action = pendingAction;
+      setPendingAction(null);
+      action?.();
+    } finally { setResolving(false); }
+  };
   const [showContext, setShowContext] = useState(() => {
     try { return localStorage.getItem(`${prefsKey}.showContext`) !== "false"; } catch { return true; }
   });
@@ -206,65 +238,61 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
 
   const tools = (
     <>
-      <ToolButton
-        label={t("dataModels.conceptual.newConcept")}
-        icon="add_box"
-        disabled={readOnly}
-        onClick={() => void addConcept()}
-      />
-      <ToolButton
-        label={t("dataModels.conceptual.addFromInventory")}
-        icon="inventory_2"
-        disabled={readOnly || pickTypes.length === 0}
-        onClick={() => setPicking(true)}
-      />
-      <ToolButton label={t("dataModels.conceptual.addRelationship")} icon="conversion_path" disabled={readOnly || data.entities.length + (data.context_refs?.length ?? 0) === 0} onClick={() => setRelationshipEdit(null)} />
-      <ToolButton label={t("dataModels.conceptual.newGroup")} icon="folder_open" disabled={readOnly} onClick={() => {
-        const id = crypto.randomUUID();
-        void run([{ op: "group.create", id, name: t("dataModels.conceptual.newGroupName", { n: (data.groups?.length ?? 0) + 1 }), ordinal: (data.groups?.length ?? 0) }]).then((res) => { if (res) { setSelected({ kind: "group", id }); setPanelOpen(true); } });
-      }} />
-      <ToolButton label={t("dataModels.conceptual.compareInventory")} icon="compare_arrows" onClick={() => setComparing(true)} />
-      <ToolbarDivider />
-      <ToolButton label={t("dataModels.zoomIn")} icon="zoom_in" onClick={() => void flow.zoomIn({ duration: 200 })} />
-      <ToolButton label={t("dataModels.zoomOut")} icon="zoom_out" onClick={() => void flow.zoomOut({ duration: 200 })} />
-      <ToolButton label={t("dataModels.fitView")} icon="fit_screen" onClick={() => void flow.fitView({ padding: 0.15, duration: 300 })} />
-      <ToolButton
-        label={t("dataModels.autoArrange")}
-        hint={t("dataModels.autoArrangeHint")}
-        icon="auto_awesome_mosaic"
-        disabled={!canLayout || data.entities.length + (data.context_refs?.length ?? 0) < 2}
-        onClick={() => void autoArrange()}
-      />
-      <ToolbarDivider />
-      <FormControlLabel
-        sx={{ ml: 0.5, mr: 1 }}
-        control={<Switch size="small" checked={showContext} onChange={(e) => setShowContext(e.target.checked)} />}
-        label={<Typography variant="body2">{t("dataModels.conceptual.showContext")}</Typography>}
-      />
-      {showContext && <TextField select size="small" label={t("dataModels.conceptual.contextType")} value={contextType} slotProps={{ select: { displayEmpty: true, renderValue: (v) => v ? (types.find((ct) => ct.key === v) ? typeLabel(types.find((ct) => ct.key === v)!) : String(v)) : t("dataModels.conceptual.allContext") } }} onChange={(e) => setContextType(e.target.value)} sx={{ minWidth: 140 }}>
-        <MenuItem value="">{t("dataModels.conceptual.allContext")}</MenuItem>
-        {[...new Set((data.context_refs ?? []).map((c) => c.card?.type).filter((v): v is string => !!v))].map((key) => <MenuItem key={key} value={key}>{types.find((ct) => ct.key === key) ? typeLabel(types.find((ct) => ct.key === key)!) : key}</MenuItem>)}
-      </TextField>}
-      <ToolButton label={t("dataModels.validate")} icon="rule" onClick={session.validate} />
       <Box sx={{ flex: 1 }} />
-      <ToolButton
-        label={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}
-        icon="view_sidebar"
-        onClick={() => setPanelOpen(!panelOpen)}
-      />
+      <ToolButton label={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}
+        icon="view_sidebar" onClick={() => setPanelOpen(!panelOpen)} />
     </>
   );
+  const menuAction = (action: () => void) => { setMoreAnchor(null); requestAction(action); };
 
   return (
-    <WorkspaceFrame session={session} tools={tools}>
+    <WorkspaceFrame publishingBlocked={dirty} session={{ ...session, undo: dirty ? [] : session.undo, redo: dirty ? [] : session.redo, doUndo: () => requestAction(session.doUndo), doRedo: () => requestAction(session.doRedo), publish: async () => requestAction(() => void session.publish()) }} tools={tools}>
+      <Dialog open={pendingAction !== null} onClose={() => { if (!resolving) setPendingAction(null); }} maxWidth="xs" fullWidth>
+        <DialogTitle>{t("dataModels.editing.unsaved")}</DialogTitle>
+        <DialogContent>{t("dataModels.editing.selectionPrompt")}</DialogContent>
+        <DialogActions>
+          <Button disabled={resolving} onClick={() => setPendingAction(null)}>{t("dataModels.cancel")}</Button>
+          <Button disabled={resolving} onClick={() => void resolveEdits(false)}>{t("dataModels.editing.discard")}</Button>
+          <Button variant="contained" disabled={resolving || readOnly} onClick={() => void resolveEdits(true)}>{t("dataModels.apply")}</Button>
+        </DialogActions>
+      </Dialog>
       <Box sx={{ px: 2, py: 0.75, borderBottom: 1, borderColor: "divider" }}>
         <Typography variant="subtitle2">{t("dataModels.conceptual.levelTitle")}</Typography>
         <Typography variant="caption" color="text.secondary">{t("dataModels.conceptual.purpose")}</Typography>
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-          {session.detail.data?.revisions.map((revision) => <Button key={revision.number} size="small" component={RouterLink} to={`/data-models/${modelId}/revisions/${revision.number}`}>{t("dataModels.revision", { n: revision.number })}</Button>)}
-          {(user?.permissions?.["*"] || user?.permissions?.["admin.metamodel"]) && <Button size="small" component={RouterLink} to="/admin/conceptual-roles">{t("dataModels.setup.rolesTitle")}</Button>}
-        </Stack>
       </Box>
+      <Stack direction="row" spacing={1} useFlexGap alignItems="center"
+        sx={{ px: 2, py: 1, flexWrap: "wrap", borderBottom: 1, borderColor: "divider", bgcolor: "background.paper" }}>
+        <Button size="small" variant="outlined" startIcon={<span aria-hidden="true"><MaterialSymbol icon="add_box" size={18} /></span>}
+          disabled={readOnly} onClick={() => requestAction(() => void addConcept())}>{t("dataModels.conceptual.newConcept")}</Button>
+        <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="inventory_2" size={18} /></span>}
+          disabled={readOnly || pickTypes.length === 0} onClick={() => requestAction(() => setPicking(true))}>{t("dataModels.conceptual.addFromInventory")}</Button>
+        <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="conversion_path" size={18} /></span>}
+          disabled={readOnly || data.entities.length + (data.context_refs?.length ?? 0) < 2}
+          onClick={() => requestAction(() => setRelationshipEdit(null))}>{t("dataModels.conceptual.addRelationship")}</Button>
+        <Box sx={{ flex: 1 }} />
+        <Button size="small" aria-haspopup="menu" aria-expanded={!!moreAnchor} onClick={(e) => setMoreAnchor(e.currentTarget)}
+          endIcon={<span aria-hidden="true"><MaterialSymbol icon="expand_more" size={18} /></span>}>{t("editor.toolbar.moreActions")}</Button>
+        <Menu anchorEl={moreAnchor} open={!!moreAnchor} onClose={() => setMoreAnchor(null)}>
+          <MenuItem disabled={readOnly} onClick={() => menuAction(() => {
+            const id = crypto.randomUUID();
+            void run([{ op: "group.create", id, name: t("dataModels.conceptual.newGroupName", { n: (data.groups?.length ?? 0) + 1 }), ordinal: data.groups?.length ?? 0 }]).then((res) => { if (res) { setSelected({ kind: "group", id }); setPanelOpen(true); } });
+          })}>{t("dataModels.conceptual.newGroup")}</MenuItem>
+          <MenuItem onClick={() => menuAction(() => setComparing(true))}>{t("dataModels.conceptual.compareInventory")}</MenuItem>
+          <MenuItem disabled={!canLayout || data.entities.length + (data.context_refs?.length ?? 0) < 2} onClick={() => menuAction(() => void autoArrange())}>{t("dataModels.autoArrange")}</MenuItem>
+          <MenuItem onClick={() => menuAction(() => void session.validate())}>{t("dataModels.validate")}</MenuItem>
+          {(user?.permissions?.["*"] || user?.permissions?.["admin.metamodel"]) && <MenuItem component={RouterLink} to="/admin/conceptual-roles">{t("dataModels.setup.rolesTitle")}</MenuItem>}
+        </Menu>
+      </Stack>
+      <Stack direction="row" spacing={1} useFlexGap alignItems="center" sx={{ px: 2, py: 0.5, flexWrap: "wrap", borderBottom: 1, borderColor: "divider" }}>
+        <FormControlLabel sx={{ mr: 1 }} control={<Switch size="small" checked={showContext} onChange={(e) => setShowContext(e.target.checked)} />}
+          label={<Typography variant="body2">{t("dataModels.conceptual.showContext")}</Typography>} />
+        {showContext && <TextField select size="small" label={t("dataModels.conceptual.contextType")} value={contextType}
+          slotProps={{ select: { displayEmpty: true, renderValue: (v) => v ? (types.find((ct) => ct.key === v) ? typeLabel(types.find((ct) => ct.key === v)!) : String(v)) : t("dataModels.conceptual.allContext") } }}
+          onChange={(e) => setContextType(e.target.value)} sx={{ minWidth: 170 }}>
+          <MenuItem value="">{t("dataModels.conceptual.allContext")}</MenuItem>
+          {[...new Set((data.context_refs ?? []).map((c) => c.card?.type).filter((v): v is string => !!v))].map((key) => <MenuItem key={key} value={key}>{types.find((ct) => ct.key === key) ? typeLabel(types.find((ct) => ct.key === key)!) : key}</MenuItem>)}
+        </TextField>}
+      </Stack>
       <Box ref={setHost} data-testid="dm-conceptual-body" sx={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
         <Box ref={canvasRef} sx={{ flex: 1, minWidth: 0, position: "relative" }}>
           {data.entities.length === 0 && (data.context_refs?.length ?? 0) === 0 && (
@@ -276,10 +304,10 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
               <Typography color="text.secondary">{t("dataModels.conceptual.emptyCanvas")}</Typography>
               {canEdit && (
                 <Stack direction="row" spacing={1} sx={{ pointerEvents: "auto" }}>
-                  <Button variant="contained" disabled={readOnly || pickTypes.length === 0} onClick={() => setPicking(true)}>
+                  <Button variant="contained" disabled={readOnly || pickTypes.length === 0} onClick={() => requestAction(() => setPicking(true))}>
                     {t("dataModels.conceptual.addFromInventory")}
                   </Button>
-                  <Button disabled={readOnly} onClick={() => void addConcept()}>
+                  <Button disabled={readOnly} onClick={() => requestAction(() => void addConcept())}>
                     {t("dataModels.conceptual.newConcept")}
                   </Button>
                 </Stack>
@@ -295,11 +323,11 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
             onEdgesChange={onEdgesChange}
             onNodeDragStop={onNodeDragStop}
             onNodeClick={(_, n) =>
-              { setSelected({ kind: n.type === "dmContext" ? "context" : n.type === "dmGroup" ? "group" : "concept", id: n.id }); setPanelOpen(true); }
+              { select({ kind: n.type === "dmContext" ? "context" : n.type === "dmGroup" ? "group" : "concept", id: n.id }); }
             }
-            onEdgeClick={(_, e) => { setSelected({ kind: "relationship", id: e.id }); setPanelOpen(true); }}
-            onEdgeDoubleClick={(_, e) => { if (!readOnly) setRelationshipEdit(e.id); }}
-            onPaneClick={() => { setSelected(null); if (layout.inspector.mode === "overlay") setPanelOpen(false); }}
+            onEdgeClick={(_, e) => select({ kind: "relationship", id: e.id })}
+            onEdgeDoubleClick={(_, e) => { if (!readOnly) requestAction(() => setRelationshipEdit(e.id)); }}
+            onPaneClick={() => requestAction(() => { setSelected(null); if (layout.inspector.mode === "overlay") setPanelOpen(false); })}
             deleteKeyCode={null}
             nodesConnectable={false}
             nodesDraggable={canLayout}
@@ -307,8 +335,8 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
         </Box>
         <WorkspaceSidePanel side="end" mode={layout.inspector.mode} open={panelOpen} width={layout.inspector.width} minWidth={260} maxWidth={layout.inspector.maxWidth} title={t("dataModels.conceptual.inspector")} openLabel={t("dataModels.showPanel")} closeLabel={t("dataModels.hidePanel")} resizeLabel={t("dataModels.conceptual.resizeInspector")} onOpen={() => setPanelOpen(true)} onClose={() => setPanelOpen(false)} onResize={setPanelWidth} onCommit={setPanelWidth} testId="dm-conceptual-panel">
           <Box sx={{ p: 2, overflow: "auto" }}>
-            <SelectionDetails content={data} selected={selected} />
-            {selected && selected.kind !== "relationship" && <ConceptualInspector modelId={modelId} key={`${selected.kind}:${selected.id}:${data.revision}`} content={data} selected={selected} roles={roles.data} readOnly={readOnly} onRun={async (ops) => !!(await run(ops))} />}
+            {(!selected || selected.kind === "relationship") && <SelectionDetails content={data} selected={selected} />}
+            {selected && selected.kind !== "relationship" && <ConceptualInspector modelId={modelId} onDirtyChange={setDirty} editorRef={editorRef} key={`${selected.kind}:${selected.id}`} content={data} selected={selected} roles={roles.data} readOnly={readOnly} onAddRelationship={() => requestAction(() => setRelationshipEdit(null))} onSelectRelationship={(id) => select({ kind: "relationship", id })} onRun={async (ops) => !!(await run(ops))} />}
             {selected?.kind === "relationship" && <Button disabled={readOnly} onClick={() => setRelationshipEdit(selected.id)}>{t("dataModels.conceptual.editRelationship")}</Button>}
             {selected && canEdit && (
               <>
@@ -317,7 +345,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
                   color="error"
                   disabled={readOnly}
                   startIcon={<MaterialSymbol icon="delete" size={18} />}
-                  onClick={() => void remove()}
+                  onClick={() => requestAction(() => void remove())}
                 >
                   {t(`dataModels.conceptual.remove.${selected.kind}`)}
                 </Button>
@@ -326,7 +354,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
           </Box>
         </WorkspaceSidePanel>
       </Box>
-      {relationshipEdit !== undefined && <ConceptRelationshipDialog content={data} existing={data.concept_relationships?.find((r) => r.id === relationshipEdit) ?? null} onClose={() => setRelationshipEdit(undefined)} onApply={async (ops) => !!(await run(ops))} />}
+      {relationshipEdit !== undefined && <ConceptRelationshipDialog content={data} initialSource={selected?.kind === "concept" ? `entity:${selected.id}` : selected?.kind === "context" ? `context:${selected.id}` : ""} existing={data.concept_relationships?.find((r) => r.id === relationshipEdit) ?? null} onClose={() => setRelationshipEdit(undefined)} onApply={async (ops) => !!(await run(ops))} />}
       {comparing && <InventoryComparisonPanel modelId={modelId} content={data} readOnly={readOnly} onClose={() => setComparing(false)} onRun={async (ops) => !!(await run(ops))} />}
       <CardMultiPicker
         open={picking}

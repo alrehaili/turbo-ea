@@ -129,7 +129,7 @@ function detail(): DmModelDetail {
   return {
     id: MODEL,
     name: "Orders",
-    kind: "logical",
+    kind: content.kind,
     status,
     description: null,
     revision: content.revision,
@@ -166,6 +166,7 @@ beforeEach(() => {
   rf.zoomIn.mockReset();
   rf.zoomOut.mockReset();
   localStorage.clear();
+  localStorage.setItem("turboea.dataModels.panelOpen", "open");
   get.mockReset();
   post.mockReset();
   patch.mockReset();
@@ -199,7 +200,7 @@ function renderWorkspace() {
 
 const undoButton = () => screen.getByRole("button", { name: "Undo" });
 const redoButton = () => screen.getByRole("button", { name: "Redo" });
-const revisionChip = (n: number) => screen.findByText(`Revision ${n}`);
+const revisionChip = (n: number) => screen.findByText(`Working draft · edit ${n}`);
 const commandBodies = () =>
   post.mock.calls.filter(([p]) => p === `/data-models/${MODEL}/commands`).map(([, b]) => b as Record<string, unknown>);
 
@@ -220,6 +221,24 @@ describe("DataModelWorkspace", () => {
     // The edge renders its accessible description and label.
     expect(screen.getByRole("img", { name: "Each Order refers to exactly one Customer" })).toBeInTheDocument();
     expect(rf.props!.edges[0]).toMatchObject({ sourceHandle: "o-cust:r", targetHandle: "c-id:l" });
+  });
+
+  it("uses table and column vocabulary throughout a physical workspace", async () => {
+    content.kind = "physical";
+    content.attributes = content.attributes.map((a) => a.id === "c-id" ? { ...a, native_type: "bigint" } : a);
+    renderWorkspace();
+    await revisionChip(3);
+    const tables = screen.getByRole("list", { name: "Tables" });
+    expect(screen.getByRole("button", { name: "Add table" })).toBeEnabled();
+    expect(screen.getByRole("textbox", { name: "Find table" })).toBeInTheDocument();
+    await userEvent.click(within(tables).getByText("Customer"));
+    expect(screen.getByRole("textbox", { name: "Table name" })).toHaveValue("Customer");
+    expect(screen.getByRole("textbox", { name: "Find column" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Columns of Customer" })).toHaveTextContent("bigint");
+    await userEvent.click(screen.getByRole("button", { name: "Expand column editor" }));
+    expect(screen.getByTestId("dm-side-panel")).toHaveStyle({ width: "760px" });
+    expect(screen.queryByRole("button", { name: "Add entity" })).not.toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("sends a command at the current revision and undoes and redoes it with the server's inverses", async () => {
@@ -299,7 +318,8 @@ describe("DataModelWorkspace", () => {
       new ApiError("bad", 422, {
         code: "DM_VALIDATION",
         message: "Command refused",
-        findings: [
+        revision: content.revision,
+      findings: [
           { code: "W", severity: "warning", phase: "advisory", message: "just a warning", object_ids: [], path: null },
           { code: "DM_NAME_DUPLICATE", severity: "error", phase: "structural", message: "Entity name 'Order' is used twice", object_ids: [], path: null },
         ],
@@ -309,7 +329,7 @@ describe("DataModelWorkspace", () => {
     await revisionChip(3);
     await userEvent.click(screen.getAllByRole("button", { name: "Delete relationship" })[0]);
     expect(await screen.findByText("Command refused — Entity name 'Order' is used twice")).toBeInTheDocument();
-    expect(screen.getByText("Revision 3")).toBeInTheDocument();
+    expect(screen.getByText("Working draft · edit 3")).toBeInTheDocument();
   });
 
   it("shows a plain error message from a failed command", async () => {
@@ -595,7 +615,8 @@ describe("DataModelWorkspace", () => {
     view = { ...view, elements: { cust: { x: 0, y: 0, collapsed: false }, ord: { x: 10, y: 10, collapsed: true } } };
     renderWorkspace();
     await revisionChip(3);
-    await userEvent.click(screen.getByRole("button", { name: /Auto-arrange$/ }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Auto-arrange$/ }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     const { elements } = patch.mock.calls[0][1] as { elements: Record<string, { x: number; y: number; collapsed: boolean }> };
     // Customer is Order's parent, so it goes left; Order keeps its collapsed state.
@@ -610,7 +631,8 @@ describe("DataModelWorkspace", () => {
     view = { ...view, elements: { cust: { x: 0, y: 0, collapsed: false } } };
     renderWorkspace();
     await revisionChip(3);
-    expect(screen.getByRole("button", { name: /Auto-arrange$/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: /Auto-arrange$/ })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("a new entity lands below a tall box in its way, not on top of it", async () => {
@@ -658,9 +680,12 @@ describe("DataModelWorkspace", () => {
   });
 
   it("hides and shows the side panel, and remembers it", async () => {
+    localStorage.removeItem("turboea.dataModels.panelOpen");
     const { unmount } = renderWorkspace();
     await revisionChip(3);
     const panel = screen.getByTestId("dm-side-panel");
+    expect(panel).not.toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show the side panel" }));
     expect(panel).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Hide the side panel" }));
     expect(panel).not.toBeVisible();
@@ -675,8 +700,10 @@ describe("DataModelWorkspace", () => {
   });
 
   it("resizing the side panel changes its width and remembers it", async () => {
+    localStorage.removeItem("turboea.dataModels.panelOpen");
     renderWorkspace();
     await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: "Show the side panel" }));
     const handle = screen.getByRole("separator", { name: "Resize the side panel" });
     act(() => {
       handle.focus();
@@ -686,16 +713,15 @@ describe("DataModelWorkspace", () => {
     expect(localStorage.getItem("turboea.dataModels.panelWidth")).toBe("760");
   });
 
-  it("has a BPM-style toolbar: back to the list, zoom and fit, and no proof-of-concept badge", async () => {
+  it("offers labelled modelling actions and one canvas zoom control set", async () => {
     renderWorkspace();
     await revisionChip(3);
     expect(screen.getByRole("link", { name: "Back to data models" })).toHaveAttribute("href", "/data-models");
-    await userEvent.click(screen.getByRole("button", { name: "Zoom in" }));
-    await userEvent.click(screen.getByRole("button", { name: "Zoom out" }));
-    await userEvent.click(screen.getByRole("button", { name: "Fit to screen" }));
-    expect(rf.zoomIn).toHaveBeenCalledTimes(1);
-    expect(rf.zoomOut).toHaveBeenCalledTimes(1);
-    expect(rf.fitView).toHaveBeenCalledTimes(1);
+    const toolbar = screen.getByRole("toolbar", { name: "Create" });
+    expect(within(toolbar).getByRole("button", { name: "Add entity" })).toBeEnabled();
+    expect(within(toolbar).getByRole("button", { name: "Import from inventory" })).toBeEnabled();
+    expect(within(toolbar).getByRole("button", { name: "More actions" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
     expect(screen.queryByText("Proof of concept")).toBeNull();
   });
 
@@ -709,7 +735,7 @@ describe("DataModelWorkspace", () => {
     renderWorkspace();
     await revisionChip(3);
     const palette = screen.getByRole("toolbar", { name: "Create" });
-    const canvas = palette.parentElement!;
+    const canvas = screen.getByTestId("dm-canvas");
     const data = new Map<string, string>();
     const dataTransfer = {
       setData: (k: string, v: string) => data.set(k, v),
@@ -735,7 +761,7 @@ describe("DataModelWorkspace", () => {
     auth.permissions = { "data_models.view": true };
     renderWorkspace();
     await revisionChip(3);
-    const canvas = screen.getByRole("toolbar", { name: "Create" }).parentElement!;
+    const canvas = screen.getByTestId("dm-canvas");
     const dataTransfer = { types: ["application/x-turboea-dm-entity"], dropEffect: "" };
     expect(fireEvent.dragOver(canvas, { dataTransfer })).toBe(true);
     fireEvent.drop(canvas, { dataTransfer, clientX: 10, clientY: 10 });
@@ -832,18 +858,21 @@ describe("DataModelWorkspace", () => {
   });
 
   it("validate lists the findings, or says there are none", async () => {
-    post.mockResolvedValueOnce({ findings: [] });
+    post.mockResolvedValueOnce({ revision: content.revision, findings: [] });
     renderWorkspace();
     await revisionChip(3);
-    await userEvent.click(screen.getByRole("button", { name: /Validate$/ }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Validate$/ }));
     expect(await screen.findByText("No findings.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     post.mockResolvedValueOnce({
+      revision: content.revision,
       findings: [{ code: "DM_NO_PK", severity: "error", phase: "publish", message: "Order has no primary key", object_ids: [], path: null }],
     });
-    await userEvent.click(screen.getByRole("button", { name: /Validate$/ }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Validate$/ }));
     expect(await screen.findByText("ERROR · DM_NO_PK")).toBeInTheDocument();
     expect(screen.getByText("Order has no primary key")).toBeInTheDocument();
   });
@@ -852,24 +881,70 @@ describe("DataModelWorkspace", () => {
     post.mockRejectedValueOnce(new Error("boom"));
     renderWorkspace();
     await revisionChip(3);
-    await userEvent.click(screen.getByRole("button", { name: /Validate$/ }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Validate$/ }));
     expect(await screen.findByText("boom")).toBeInTheDocument();
   });
 
+  it("blocks publication for validation errors and permits warnings after revalidation", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    post.mockResolvedValueOnce({ revision: 3, findings: [{ code: "DM_NO_PK", severity: "error", phase: "publish", message: "Missing primary key", object_ids: ["ord"], path: null }] });
+    await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
+    expect(await screen.findByText("Missing primary key · Order")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish revision 1" })).toBeDisabled();
+    expect(post.mock.calls.some(([path]) => path.endsWith("/publish"))).toBe(false);
+    post.mockResolvedValueOnce({ revision: 3, findings: [{ code: "ADVISORY", severity: "warning", phase: "advisory", message: "Review description", object_ids: [], path: null }] });
+    await userEvent.click(screen.getByRole("button", { name: "Validate" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Publish revision 1" })).toBeEnabled());
+    expect(screen.getByText("Review description")).toBeInTheDocument();
+  });
+
+  it("requires a fresh validation result and exposes errors with a retry", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    post.mockResolvedValueOnce({ revision: 2, findings: [] });
+    await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
+    expect(await screen.findByRole("button", { name: "Publish revision 1" })).toBeDisabled();
+    post.mockRejectedValueOnce(new Error("Validation unavailable"));
+    await userEvent.click(screen.getByRole("button", { name: "Validate" }));
+    expect(await within(screen.getByRole("dialog")).findByText("Validation unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Publish revision 1" })).toBeDisabled();
+  });
+
+  it("separates the working draft from published history and links immutable snapshots", async () => {
+    const base = get.getMockImplementation()!;
+    get.mockImplementation(async (path, options) => {
+      if (path === `/data-models/${MODEL}`) return { ...detail(), revisions: [{ number: 2, published_at: "2026-12-17T12:00:00Z", semantic_hash: "h" }] };
+      if (path.endsWith("/revisions/2")) return { number: 2, source_revision: 2, semantic: content, views: [view] };
+      return base(path, options);
+    });
+    renderWorkspace();
+    await revisionChip(3);
+    expect(await screen.findByText("Edited since latest publication", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("Latest published · revision 2")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Revision history" }));
+    expect(screen.getByRole("link", { name: /Published revision 2/ })).toHaveAttribute("href", `/data-models/${MODEL}/revisions/2`);
+  });
+
   it("publishes, and shows the blocking findings when publishing is refused", async () => {
-    post.mockResolvedValueOnce({ number: 2 });
+    post.mockResolvedValueOnce({ revision: 3, findings: [] }).mockResolvedValueOnce({ number: 2 });
     renderWorkspace();
     await revisionChip(3);
     await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Publish revision 1" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByText("Published as revision 2.")).toBeInTheDocument();
 
-    post.mockRejectedValueOnce(
+    post.mockResolvedValueOnce({ revision: content.revision, findings: [] }).mockRejectedValueOnce(
       new ApiError("refused", 422, {
         message: "Cannot publish",
-        findings: [{ code: "DM_NO_PK", severity: "error", phase: "publish", message: "Order has no primary key", object_ids: [], path: null }],
+        revision: content.revision,
+      findings: [{ code: "DM_NO_PK", severity: "error", phase: "publish", message: "Order has no primary key", object_ids: [], path: null }],
       }),
     );
     await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Publish revision 1" }));
     expect(await screen.findByText("ERROR · DM_NO_PK")).toBeInTheDocument();
     expect(screen.getByText("Cannot publish — Order has no primary key")).toBeInTheDocument();
   });
@@ -1137,7 +1212,7 @@ describe("DataModelWorkspace — history and refresh failures", () => {
     const banner = await screen.findByTestId("dm-content-stale");
     expect(banner).toHaveTextContent(/editing is paused/);
     // What was loaded stays visible, but nothing can be edited from it.
-    expect(screen.getByText("Revision 3")).toBeInTheDocument();
+    expect(screen.getByText("Working draft · edit 3")).toBeInTheDocument();
     expect(screen.getByLabelText("Entity Customer, 2 attributes")).toBeInTheDocument();
     expect(deleteButtons()[0]).toBeDisabled();
     expect(screen.getByRole("button", { name: /Publish$/ })).toBeDisabled();
@@ -1186,8 +1261,9 @@ describe("DataModelWorkspace — history and refresh failures", () => {
     renderWorkspace();
     await revisionChip(3);
     const slow = deferred<{ number: number }>();
-    post.mockImplementationOnce(() => slow.promise as Promise<never>);
-    const button = publishButton();
+    post.mockResolvedValueOnce({ revision: content.revision, findings: [] }).mockImplementationOnce(() => slow.promise as Promise<never>);
+    await userEvent.click(publishButton());
+    const button = await screen.findByRole("button", { name: "Publish revision 1" });
     // Three clicks in the same tick: the ref answers before any render.
     act(() => {
       button.click();
@@ -1195,6 +1271,7 @@ describe("DataModelWorkspace — history and refresh failures", () => {
       button.click();
     });
     await waitFor(() => expect(publishCalls()).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(publishButton()).toHaveTextContent("Publishing…");
     expect(publishButton()).toBeDisabled();
     expect(publishButton()).toHaveAttribute("aria-busy", "true");
@@ -1219,15 +1296,19 @@ describe("DataModelWorkspace — history and refresh failures", () => {
     renderWorkspace();
     await revisionChip(3);
     const slow = deferred<{ number: number }>();
-    post.mockImplementationOnce(() => slow.promise as Promise<never>);
+    post.mockResolvedValueOnce({ revision: content.revision, findings: [] }).mockImplementationOnce(() => slow.promise as Promise<never>);
     await userEvent.click(publishButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Publish revision 1" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(publishButton()).toBeDisabled();
     await act(async () => slow.reject(new Error("Server unavailable")));
     expect(await screen.findByText("Server unavailable")).toBeInTheDocument();
     expect(publishButton()).toBeEnabled();
     expect(deleteButtons()[0]).toBeEnabled();
-    post.mockResolvedValueOnce({ number: 3 });
+    post.mockResolvedValueOnce({ revision: content.revision, findings: [] }).mockResolvedValueOnce({ number: 3 });
     await userEvent.click(publishButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Publish revision 1" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByText("Published as revision 3.")).toBeInTheDocument();
     expect(publishCalls()).toHaveLength(2);
   });
@@ -1242,8 +1323,10 @@ describe("DataModelWorkspace — history and refresh failures", () => {
       rf.props!.onNodeDragStop!(null, { id: "cust", position: { x: 40, y: 40 }, data: {} } as unknown as Node);
     });
     expect(patch).toHaveBeenCalledTimes(1);
-    post.mockResolvedValueOnce({ number: 4 });
+    post.mockResolvedValueOnce({ revision: content.revision, findings: [] }).mockResolvedValueOnce({ number: 4 });
     await userEvent.click(publishButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Publish revision 1" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     // Still pending: the publication has not gone, and the button says so.
     expect(publishCalls()).toHaveLength(0);
     expect(publishButton()).toHaveTextContent("Publishing…");
@@ -1255,6 +1338,43 @@ describe("DataModelWorkspace — history and refresh failures", () => {
       post.mock.invocationCallOrder[post.mock.calls.findIndex(([p]) => p === `/data-models/${MODEL}/publish`)],
     );
   });
+  it("refuses publication when the queued view save fails", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    const save = deferred<DmView>();
+    patch.mockImplementationOnce(() => save.promise as Promise<never>);
+    await act(async () => { rf.props!.onNodeDragStop!(null, { id: "cust", position: { x: 40, y: 40 }, data: {} } as unknown as Node); });
+    post.mockResolvedValueOnce({ revision: content.revision, findings: [] });
+    await userEvent.click(publishButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Publish revision 1" }));
+    await act(async () => save.reject(new Error("Layout unavailable")));
+    expect(await screen.findByText("A view could not be saved. Retry the layout change successfully before publishing.")).toBeInTheDocument();
+    expect(publishCalls()).toHaveLength(0);
+  });
+
+  it("keeps a failed text draft when a selection change is cancelled", async () => {
+    post.mockRejectedValueOnce(new Error("offline"));
+    renderWorkspace();
+    await revisionChip(3);
+    await act(async () => rf.props!.onNodeClick!({}, { id: "cust" } as Node));
+    const field = screen.getByRole("textbox", { name: "Entity name" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "Client{Enter}");
+    expect(await screen.findByText("Save failed — draft retained")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Publish$/ })).toBeDisabled();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    try {
+      await userEvent.click(within(screen.getByRole("list", { name: "Entities" })).getByText("Order"));
+      expect(confirm).toHaveBeenCalled();
+      expect(field).toHaveValue("Client");
+      expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+      confirm.mockReturnValue(true);
+      await userEvent.click(within(screen.getByRole("list", { name: "Entities" })).getByText("Order"));
+      expect(screen.getByRole("textbox", { name: "Entity name" })).toHaveValue("Order");
+      expect(commandBodies()).toHaveLength(1);
+    } finally { confirm.mockRestore(); }
+  });
+
 });
 
 describe("DataModelWorkspace — the width it is given", () => {
@@ -1262,6 +1382,7 @@ describe("DataModelWorkspace — the width it is given", () => {
   const RealObserver = globalThis.ResizeObserver;
 
   beforeEach(() => {
+    localStorage.removeItem("turboea.dataModels.panelOpen");
     // Report a laid-out width for the workspace body, as a browser would.
     class FakeObserver {
       constructor(private readonly cb: ResizeObserverCallback) {}
@@ -1289,19 +1410,22 @@ describe("DataModelWorkspace — the width it is given", () => {
     await revisionChip(3);
     await waitFor(() => expect(screen.getByTestId("dm-entity-rail")).toHaveStyle({ width: "220px" }));
     expect(column()).toHaveAttribute("data-mode", "docked");
+    expect(column()).not.toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show the side panel" }));
     expect(column()).toBeVisible();
     expect(screen.getByTestId("dm-side-panel")).toHaveStyle({ width: "460px" });
     expect(screen.queryByRole("button", { name: "Show the entity list" })).not.toBeInTheDocument();
   });
 
-  it("medium: a compact list and a panel narrowed so the canvas keeps 420 px", async () => {
+  it("medium: a readable floating inspector preserves the canvas", async () => {
     width = 950;
     renderWorkspace();
     await revisionChip(3);
     await waitFor(() => expect(screen.getByTestId("dm-entity-rail")).toHaveStyle({ width: "176px" }));
-    expect(column()).toHaveAttribute("data-mode", "docked");
-    expect(screen.getByTestId("dm-side-panel")).toHaveStyle({ width: "348px" });
-    expect(screen.getByRole("separator", { name: "Resize the side panel" })).toHaveAttribute("aria-valuemax", "348");
+    expect(column()).toHaveAttribute("data-mode", "overlay");
+    expect(column()).not.toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show the side panel" }));
+    expect(screen.getByTestId("dm-side-panel")).toHaveStyle({ width: "460px" });
   });
 
   it("narrow: the canvas gets the width; both columns float on request and Escape closes them", async () => {
@@ -1372,17 +1496,17 @@ describe("DataModelWorkspace — the width it is given", () => {
     expect(screen.getByTestId("dm-side-panel")).not.toHaveFocus();
   });
 
-  it("wide: picking from the docked list moves nothing", async () => {
+  it("wide: picking from the docked list opens the selected properties", async () => {
     width = 1600;
     renderWorkspace();
     await revisionChip(3);
     await waitFor(() => expect(column()).toHaveAttribute("data-mode", "docked"));
-    await userEvent.click(screen.getByRole("button", { name: "Hide the side panel" }));
+    expect(column()).not.toBeVisible();
     const rail = screen.getByTestId("dm-entity-rail");
     await userEvent.click(within(rail).getByText("Customer"));
     expect(rail).toBeVisible();
-    // The person closed the panel; selecting does not reopen it where it docks.
-    expect(column()).not.toBeVisible();
+    // Selection opens the inspector at every width.
+    expect(column()).toBeVisible();
     expect(within(rail).getByText("Customer").closest("[role='button']")).toHaveClass("Mui-selected");
   });
 
@@ -1399,7 +1523,9 @@ describe("DataModelWorkspace — the width it is given", () => {
     width = 1600;
     renderWorkspace();
     await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: "Show the side panel" }));
     await waitFor(() => expect(column()).toBeVisible());
+    await waitFor(() => expect(rf.fitView).toHaveBeenCalled());
     rf.fitView.mockClear();
     await userEvent.click(screen.getByRole("button", { name: "Hide the side panel" }));
     await waitFor(() => expect(rf.fitView).toHaveBeenCalledTimes(1));
@@ -1419,6 +1545,22 @@ describe("DataModelWorkspace — the width it is given", () => {
     expect(screen.getByTestId("dm-entity-rail")).toBeVisible();
     expect(screen.getByRole("button", { name: "إخفاء قائمة الكيانات" })).toHaveAttribute("aria-pressed", "true");
   });
+  it("collapses the docked entity list and expands the inspector without dropping the selection", async () => {
+    width = 1600;
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(within(screen.getByRole("list", { name: "Entities" })).getByText("Customer"));
+    expect(screen.getByRole("textbox", { name: "Entity name" })).toHaveValue("Customer");
+    await userEvent.click(screen.getByRole("button", { name: "Hide the entity list" }));
+    expect(screen.getByTestId("dm-entity-rail")).not.toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Expand attribute editor" }));
+    expect(screen.getByTestId("dm-side-panel")).toHaveStyle({ width: "700px" });
+    expect(screen.getByRole("textbox", { name: "Entity name" })).toHaveValue("Customer");
+    await userEvent.click(screen.getByRole("button", { name: "Compact attribute editor" }));
+    expect(screen.getByTestId("dm-side-panel")).toHaveStyle({ width: "460px" });
+    expect(post).not.toHaveBeenCalled();
+  });
+
 });
 
 describe("DataModelWorkspace — editing a relationship", () => {

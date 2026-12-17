@@ -54,7 +54,9 @@ function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
       data-testid={`concept-${data.entityId}`}
       sx={{
         width: CONCEPT_WIDTH,
-        minHeight: CONCEPT_HEIGHT,
+        height: CONCEPT_HEIGHT,
+        display: "flex",
+        flexDirection: "column",
         px: 1.5,
         py: 1,
         borderRadius: 2,
@@ -70,7 +72,12 @@ function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
       <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }} dir="auto" noWrap title={data.name}>
         {data.name}
       </Typography>
-      <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5 }} noWrap>
+      <Tooltip title={data.definition?.trim() || t("dataModels.conceptualUx.noDefinition")}>
+        <Typography variant="caption" dir="auto" sx={{ mt: 0.5, mb: 0.5, lineHeight: "18px", height: 36, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere", color: data.definition?.trim() ? "text.primary" : "text.secondary" }}>
+          {data.definition?.trim() || t("dataModels.conceptualUx.noDefinition")}
+        </Typography>
+      </Tooltip>
+      <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: "auto", fontSize: "0.7rem" }} noWrap>
         <MaterialSymbol icon={draft ? "edit_note" : "inventory_2"} size={14} />
         {draft ? t("dataModels.conceptual.draftConcept") : t("dataModels.conceptual.inventoryConcept")}
       </Typography>
