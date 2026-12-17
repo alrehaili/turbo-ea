@@ -4,7 +4,7 @@
  * the status banners and the findings dialog. A kind-specific body passes its
  * own tools for the middle of the header and its canvas as children.
  */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link as RouterLink } from "react-router";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
@@ -25,7 +25,10 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import type { DmPublishedRevision } from "@/types";
 import { ApiError } from "@/api/client";
+import RevisionComparisonDialog from "../RevisionComparisonDialog";
 import ShareModelDialog from "../ShareModelDialog";
 import { errorText } from "./commandErrors";
 import type { ModelSession } from "./useModelSession";
@@ -109,7 +112,9 @@ export default function WorkspaceFrame({
   session,
   tools,
   children,
+  publishingBlocked = false,
 }: {
+  publishingBlocked?: boolean;
   session: ModelSession;
   /** Header controls between undo / redo and share / publish. */
   tools: ReactNode;
@@ -135,8 +140,15 @@ export default function WorkspaceFrame({
     message,
     setMessage,
     findings,
-    setFindings,
   } = session;
+  const [review, setReview] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const [history, setHistory] = useState(false);
+  const latest = Math.max(0, ...(detail.data?.revisions ?? []).map((r) => r.number));
+  const published = useApiQuery<DmPublishedRevision>(latest ? `/data-models/${modelId}/revisions/${latest}` : null);
+  const validationCurrent = session.validationRevision === content.data?.revision;
+  const blockers = (findings ?? []).filter((f) => f.severity === "error").length;
+  const warnings = (findings ?? []).filter((f) => f.severity === "warning").length;
   if (!detail.data || !content.data) return null;
 
   return (
@@ -168,7 +180,10 @@ export default function WorkspaceFrame({
           {detail.data.name}
         </Typography>
         <Chip size="small" label={t(`dataModels.kind.${detail.data.kind}`)} />
-        <Chip size="small" variant="outlined" label={t("dataModels.revision", { n: content.data.revision })} />
+        <Chip size="small" variant="outlined" label={t("dataModels.release.draft", { n: content.data.revision })} />
+        <Chip size="small" color={latest ? "success" : "default"} variant="outlined" label={latest ? t("dataModels.release.latest", { n: latest }) : t("dataModels.release.unpublished")} />
+        <Button size="small" disabled={!latest} onClick={() => setComparing(true)}>{t("dataModels.compare.title")}</Button>
+        <Button size="small" onClick={() => setHistory(true)}>{t("dataModels.release.history")}</Button>
         <ToolbarDivider />
         <ToolButton label={t("dataModels.undo")} shortcut="Ctrl+Z" icon="undo" disabled={readOnly || undo.length === 0} onClick={doUndo} />
         <ToolButton label={t("dataModels.redo")} shortcut="Ctrl+Y" icon="redo" disabled={readOnly || redo.length === 0} onClick={doRedo} />
@@ -190,8 +205,8 @@ export default function WorkspaceFrame({
           <Button
             variant="contained"
             size="small"
-            onClick={session.publish}
-            disabled={busy || syncing || contentStale || publishing}
+            onClick={() => { setReview(true); void session.validate(); }}
+            disabled={busy || syncing || contentStale || publishing || publishingBlocked || session.validating || detail.data.status === "archived"}
             aria-busy={publishing}
             startIcon={publishing ? <CircularProgress size={16} color="inherit" /> : <MaterialSymbol icon="publish" size={18} />}
             sx={{ ml: 1 }}
@@ -234,25 +249,56 @@ export default function WorkspaceFrame({
           {message.text}
         </Alert>
       )}
+      <Typography variant="caption" sx={{ px: 2, py: 0.5, bgcolor: "background.paper" }}>
+        {t("dataModels.release.working")}{latest > 0 && published.data && ` · ${t(published.data.source_revision === content.data.revision ? "dataModels.release.sameSemantic" : "dataModels.release.changed")}`}
+      </Typography>
       {children}
-
-      <Dialog open={findings !== null} onClose={() => setFindings(null)} maxWidth="md" fullWidth>
-        <DialogTitle>{t("dataModels.findings")}</DialogTitle>
+      {comparing && <RevisionComparisonDialog modelId={modelId} revisions={detail.data.revisions} draftKey={`${content.data.revision}:${session.view?.id}:${session.view?.view_revision}`} unsaved={publishingBlocked || busy || syncing || contentStale} onClose={() => setComparing(false)} />}
+      <Dialog open={history} onClose={() => setHistory(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>{t("dataModels.release.history")}</DialogTitle>
         <DialogContent>
-          {findings?.length === 0 && <Alert severity="success">{t("dataModels.noFindings")}</Alert>}
+          <Alert severity="info">{t("dataModels.release.immutable")}</Alert>
+          {!latest && <Typography sx={{ mt: 2 }}>{t("dataModels.release.unpublished")}</Typography>}
+          <Stack spacing={1} sx={{ mt: 2 }}>
+            {[...(detail.data.revisions ?? [])].sort((a, b) => b.number - a.number).map((r) => (
+              <Button key={r.number} variant="outlined" component={RouterLink} to={`/data-models/${modelId}/revisions/${r.number}`} sx={{ justifyContent: "space-between", textAlign: "start" }}>
+                {t("dataModels.release.published", { n: r.number })}{r.number === latest ? ` · ${t("dataModels.release.latestBadge")}` : ""}
+                <Typography component="span" variant="caption">{r.published_at ? new Date(r.published_at).toLocaleString() : "—"}</Typography>
+              </Button>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions><Button disabled={!latest} onClick={() => { setHistory(false); setComparing(true); }}>{t("dataModels.compare.title")}</Button><Button onClick={() => setHistory(false)}>{t("dataModels.close")}</Button></DialogActions>
+      </Dialog>
+
+      <Dialog open={findings !== null} onClose={() => { if (!publishing) { session.dismissValidation(); setReview(false); } }} maxWidth="md" fullWidth>
+        <DialogTitle>{t(review ? "dataModels.release.review" : "dataModels.findings")}</DialogTitle>
+        <DialogContent>
+          {review && <Alert severity="info" sx={{ mb: 2 }}>{t("dataModels.release.snapshot", { n: latest + 1 })}</Alert>}
+          {session.validationError && <Alert severity="error" sx={{ mb: 2 }}>{session.validationError}</Alert>}
+          {session.validating ? <LinearProgress aria-label={t("dataModels.validate")} /> : <>
+            <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+              <Chip color={blockers ? "error" : "success"} label={t("dataModels.release.blockers", { count: blockers })} />
+              <Chip color={warnings ? "warning" : "default"} label={t("dataModels.release.warnings", { count: warnings })} />
+            </Stack>
+            {!validationCurrent && <Alert severity="warning">{t("dataModels.release.recheck")}</Alert>}
+            {validationCurrent && findings?.length === 0 && <Alert severity="success">{t("dataModels.noFindings")}</Alert>}
+          </>}
           <List dense>
             {findings?.map((f, i) => (
               <ListItemText
                 key={`${f.code}-${i}`}
                 primary={`${f.severity.toUpperCase()} · ${f.code}`}
-                secondary={f.message}
+                secondary={[f.message, ...(f.object_ids ?? []).map((id) => content.data?.entities.find((e) => e.id === id)?.name ?? content.data?.attributes.find((a) => a.id === id)?.name ?? content.data?.relationships.find((r) => r.id === id)?.name).filter(Boolean), f.path].filter(Boolean).join(" · ")}
                 slotProps={{ primary: { color: f.severity === "error" ? "error" : "text.primary" } }}
               />
             ))}
           </List>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setFindings(null)}>{t("dataModels.close")}</Button>
+          <Button disabled={session.validating || publishing} onClick={() => void session.validate()}>{t("dataModels.validate")}</Button>
+          <Button disabled={publishing} onClick={() => { session.dismissValidation(); setReview(false); }}>{t("dataModels.close")}</Button>
+          {review && <Button variant="contained" disabled={!validationCurrent || session.validating || blockers > 0 || busy || syncing || contentStale || publishingBlocked || publishing} onClick={async () => { setReview(false); session.dismissValidation(); await session.publish(); }}>{t("dataModels.release.confirm", { n: latest + 1 })}</Button>}
         </DialogActions>
       </Dialog>
     </Box>

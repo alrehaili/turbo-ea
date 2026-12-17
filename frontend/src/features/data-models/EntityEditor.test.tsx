@@ -273,5 +273,64 @@ describe("EntityEditor", () => {
     await userEvent.click(box);
     expect(onRun).toHaveBeenCalledWith([{ op: "attribute.update", id: "c-email", nullable: true }]);
   });
+  it("retains a failed rename and retries the same draft", async () => {
+    const onRun = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const dirty = vi.fn();
+    render(<MemoryRouter><EntityEditor content={dmContent()} entityId="cust" readOnly={false}
+      onRun={onRun} onDirtyChange={dirty} onAddRelationship={vi.fn()} /></MemoryRouter>);
+    const field = screen.getByRole("textbox", { name: "Entity name" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "Client{Enter}");
+    expect(await screen.findByText("Save failed — draft retained")).toBeInTheDocument();
+    expect(field).toHaveValue("Client");
+    expect(dirty).toHaveBeenLastCalledWith(true);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(onRun).toHaveBeenCalledTimes(2);
+    expect(onRun.mock.calls[1]).toEqual(onRun.mock.calls[0]);
+    expect(dirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it("retains an in-progress draft when the server refreshes", async () => {
+    const props = { entityId: "cust", readOnly: false, onRun: vi.fn(), onAddRelationship: vi.fn() };
+    const { rerender } = render(<MemoryRouter><EntityEditor {...props} content={dmContent()} /></MemoryRouter>);
+    const field = screen.getByRole("textbox", { name: "Entity name" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "Local draft");
+    const updated = dmContent();
+    updated.entities = updated.entities.map((e) => e.id === "cust" ? { ...e, name: "Server name" } : e);
+    rerender(<MemoryRouter><EntityEditor {...props} content={updated} /></MemoryRouter>);
+    expect(field).toHaveValue("Local draft");
+    await userEvent.keyboard("{Escape}");
+    expect(field).toHaveValue("Server name");
+    expect(props.onRun).not.toHaveBeenCalled();
+  });
+
+  it("filters attributes without discarding a hidden field draft", async () => {
+    setup();
+    await userEvent.type(screen.getByRole("textbox", { name: "Find attribute" }), "email");
+    const table = screen.getByRole("table", { name: "Attributes of Customer" });
+    expect(within(table).getAllByRole("textbox", { name: "Attribute name" })).toHaveLength(1);
+    expect(within(table).getByRole("textbox", { name: "Attribute name" })).toHaveValue("email");
+  });
+
+  it("shows physical columns with native types separate from editable logical mappings", () => {
+    const c = dmContent();
+    c.kind = "physical";
+    c.entities[0] = { ...c.entities[0], namespace: "sales", source_ref: { fqn: "warehouse.sales.Customer" } };
+    c.attributes = c.attributes.map((a) => a.id === "c-email" ? { ...a, native_type: "varchar(255)", physical: { length: 255 } } : a);
+    const onRun = vi.fn();
+    render(<MemoryRouter><EntityEditor content={c} entityId="cust" readOnly={false} onRun={onRun} onAddRelationship={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByRole("textbox", { name: "Table name" })).toHaveValue("Customer");
+    expect(screen.getByRole("table", { name: "Columns of Customer" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Native database type" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Logical mapping" })).toBeInTheDocument();
+    expect(screen.getByText("varchar(255)")).toBeInTheDocument();
+    expect(screen.getByText("Length: 255")).toBeInTheDocument();
+    expect(screen.getByText("Not recorded")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Add column$/ })).toBeEnabled();
+    expect(onRun).not.toHaveBeenCalled();
+  });
+
 });
 

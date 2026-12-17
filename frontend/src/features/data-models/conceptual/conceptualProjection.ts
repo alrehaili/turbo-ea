@@ -17,7 +17,7 @@ import type { Edge, Node } from "@xyflow/react";
 import type { DmCardinality, DmConceptRelationship, DmContent, DmView } from "@/types";
 
 export const CONCEPT_WIDTH = 200;
-export const CONCEPT_HEIGHT = 72;
+export const CONCEPT_HEIGHT = 112;
 export const CONTEXT_WIDTH = 190;
 export const CONTEXT_HEIGHT = 64;
 /** Space between a group frame and the concepts in it; the top leaves room for the title. */

@@ -6215,3 +6215,23 @@ export interface CatalogLineageStatus {
   filtered_out: number;
   source_link: string | null;
 }
+
+export interface DmRevisionDifference {
+  collection: string;
+  id: string;
+  name: string;
+  status: "added" | "removed" | "changed";
+  fields: { path: string; before: unknown; after: unknown }[];
+}
+
+export interface DmRevisionChangeGroup {
+  id: string;
+  name: string;
+  status: DmRevisionDifference["status"];
+  changes: DmRevisionDifference[];
+}
+
+export interface DmLayoutChange {
+  kind: "viewAdded" | "viewRemoved" | "viewRenamed" | "placed" | "unplaced" | "moved" | "collapsed" | "expanded";
+  entityId?: string;
+}

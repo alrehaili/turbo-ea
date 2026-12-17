@@ -30,6 +30,8 @@ export interface EntityRow {
 
 export interface EntityNodeData extends Record<string, unknown> {
   entityId: string;
+  physical?: boolean;
+  namespace?: string | null;
   name: string;
   rows: EntityRow[];
   collapsed: boolean;
@@ -144,6 +146,8 @@ export function project(
         : { x: layout.x, y: layout.y },
       data: {
         entityId: e.id,
+        physical: content.kind === "physical",
+        namespace: e.namespace,
         name: e.name,
         rows,
         collapsed,

@@ -298,4 +298,34 @@ describe("RelationshipDialog", () => {
     );
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
   });
+  it("shows a directional mapping preview and calls out new model columns", () => {
+    const c = withInvoice();
+    c.keys.push({ id: "pk-inv", entity_id: "inv", name: "PK_Invoice", kind: "primary", members: ["i-id"] });
+    setup({ childEntityId: "inv", parentEntityId: "cust" }, c);
+    expect(screen.getByRole("heading", { name: "Relationship meaning" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Key mapping" })).toBeInTheDocument();
+    expect(screen.getByText("Invoice.customer_id → Customer.id")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Apply will create these columns in this model: customer_id.");
+  });
+
+  it("blocks mapping two key members onto the same referencing column", async () => {
+    setup({ childEntityId: "line", relationshipId: "contains" }, withLine());
+    await pick(/mapped to id \(position 1\)/, /^other/);
+    await pick(/customer_id \(position 2\)/, /^other/);
+    expect(screen.getByRole("alert")).toHaveTextContent("Each referenced key column must map to a different referencing column.");
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+  });
+
+  it("preserves an unreported parent minimum when applying an unchanged physical relationship", async () => {
+    const c = withLine();
+    c.kind = "physical";
+    c.relationships = c.relationships.map((r) => r.id === "contains" ? { ...r, parent_min_known: false } : r);
+    const { onApply } = setup({ childEntityId: "line", relationshipId: "contains" }, c);
+    expect(screen.getByRole("combobox", { name: "Line refers to" })).toHaveTextContent("Not reported by the source");
+    expect(screen.getByRole("combobox", { name: "Referenced table" })).toHaveTextContent("Order");
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply.mock.calls[0][0][0]).not.toHaveProperty("parent_min");
+    expect(onApply.mock.calls[0][0][0]).toMatchObject({ op: "relationship.update", id: "contains", parent_max: 1 });
+  });
+
 });

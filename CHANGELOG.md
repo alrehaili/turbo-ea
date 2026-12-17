@@ -5,6 +5,20 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.75.0] - 2026-12-17
+
+### Added
+- Revision history and read-only snapshots for all model kinds, with saved-view selection.
+- Draft/publication comparison with grouped changes, compact column grids, property-level before/after details, filters and readable layout summaries.
+
+### Changed
+- Clarified working draft versus published revision status and added a validation review before confirming publication.
+- Made logical and physical workspaces responsive, with expandable attribute editors, save feedback, retry and protection for unsaved edits.
+- Improved relationship editing and distinguished physical tables, columns, native database types and logical mappings.
+- Added conceptual relationship source prefilling and sentence previews, definition previews on concept cards, and separate business and technical inspector sections.
+- Kept comparison controls, table names and column headings visible during scrolling, with compact revision controls and clear filtered counts.
+- Updated English and Arabic interface text and user guidance.
+
 ## [2.74.0] - 2026-12-17
 
 ### Added
