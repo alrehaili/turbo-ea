@@ -8,6 +8,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import MetaData
+from sqlalchemy.engine import Connection
 
 from app.api.v1.router import api_router
 from app.config import _DEFAULT_SECRET_KEYS, APP_VERSION, settings
@@ -56,6 +58,17 @@ def _alembic_upgrade_sync(sync_connection, alembic_cfg):
 
     alembic_cfg.attributes["connection"] = sync_connection
     command.upgrade(alembic_cfg, "head")
+
+
+def _drop_existing_app_tables(connection: Connection) -> None:
+    """Drop the managed tables using the database's current foreign keys."""
+    managed = Base.metadata.tables
+    existing = MetaData()
+    existing.reflect(bind=connection, only=lambda name, _: name in managed)
+    # Reflection can also load unmanaged tables referenced by foreign keys.
+    existing.drop_all(
+        connection, tables=[table for key, table in existing.tables.items() if key in managed]
+    )
 
 
 _PURGE_INTERVAL_SECONDS = 3600  # Run once per hour
@@ -915,7 +928,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
         # transaction with a direct SQL version write (no greenlet-bridged
         # command.stamp, which could hang during startup).
         async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.drop_all)
+            await conn.run_sync(_drop_existing_app_tables)
             await conn.run_sync(Base.metadata.create_all)
             head_rev = await _stamp_head_direct(conn, alembic_cfg)
         logger.info("[startup] RESET_DB complete (stamped %s)", head_rev)
