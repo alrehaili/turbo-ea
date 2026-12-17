@@ -247,7 +247,9 @@ async def test_paths_are_plain(fake, path):
     assert fake.requests == []
 
 
+@pytest.mark.source_scan
 def test_the_client_has_no_write_verb():
+    # mutmut injects public trampoline names into the instrumented class.
     public = {n for n in dir(OpenMetadataClient) if not n.startswith("_")}
     assert public == {"get"}
 

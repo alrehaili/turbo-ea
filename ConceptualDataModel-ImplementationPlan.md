@@ -6,7 +6,7 @@
 | Branch | `feature/conceptual-data-model` (from `main` @ `5612584b0`) |
 | Version at assessment | `2.73.2` (`/VERSION`; running app `http://localhost:8920/api/health` → `2.73.2`) |
 | Date | 2026-12-15 |
-| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Gate 1 reviewed 2026-12-16 and conditionally accepted: decision G1-1 (discover, then persist context relationships) and follow-ups in §11.7. WP-B3 relationship schema proposed in `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`; WP-B3 schema approved 2026-12-16 with conditions (Q1–Q9, §11.8); **WP-B3 and WP-D authorised, stop at Gate 2.** |
+| Status | **Gate 0 approved 2026-12-15 (decisions in §11). WP-A done 2026-12-16; Gate A reviewed 2026-12-16 — amendments GA-1…GA-7 in §11.5. WP-B1 done 2026-12-16 (no behaviour change; `dev/conceptual-data-model/WP-B1-evidence.md`). GA-1b group schema approved 2026-12-16; WP-B2 backend and WP-C done 2026-12-16 (C's preview dialog built and tested, mounted in B3). Gate 1 reviewed 2026-12-16 and conditionally accepted: decision G1-1 (discover, then persist context relationships) and follow-ups in §11.7. WP-B3 relationship schema proposed in `dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`; WP-B3 schema approved 2026-12-16 with conditions (Q1–Q9, §11.8); **WP-B3 and WP-D authorised, stop at Gate 2.** WP-B3 backend (`229a8c2e3`) and canvas (`7915242a3`) done 2026-12-16; WP-D implemented; comparison, deletion-impact and audit test gaps closed. Gate 2 evidence committed (`f4a6d7eaf`). User authorised continuation on 2026-12-17. WP-E/F implemented; Gate 3 remains pending. User then instructed “no tests”; no further tests are authorised. See `dev/conceptual-data-model/Gate-3-status.md`. |
 
 > **Handover note.** This plan was written on one PC and is meant to be executed on another. Start by reading §11 (decisions, now approved) and §12 (checklist). Everything under "Confirmed" was checked against source on `main` @ `5612584b0`; everything under "Assumption" was not.
 >
@@ -583,23 +583,29 @@ Checklist:
 - [x] Gate 1 open question answered by G1-1 (discover, then persist) — §11.7
 - [x] WP-B3 relationship schema proposal written (`dev/conceptual-data-model/WP-B3-context-relationship-schema-proposal.md`, 2026-12-16)
 - [x] WP-B3 relationship schema approved (Q1–Q9, §11.8, 2026-12-16); 1194 confirmed unreleased and not deployed
-- [ ] Card-deletion dependency warning + audit of its impact on data models (Q9)
-- [ ] WP-B3 conceptual canvas + integrated discovery preview; WP-D dialogs, inspectors, comparison panel
-- [ ] Gate 2 evidence: screenshots, schema evidence, test results, limitations, changed files, commits
-- [ ] Persisted relationships + drift check (G1-1…G1-3) implemented and tested
-- [ ] Conceptual v3 hash form (G1-F1); unstated cardinality shown as "not stated" (G1-F2)
-- [ ] Live browser regression: Physical designer and a TOGAF-profile database (G1-F7)
-- [ ] Integrated discovery preview validated in the WP-B3 canvas (G1-F8)
-- [ ] Audit log items for group, context-card, link and concept-relationship changes (G1-F3; three-place item-kind change; proposal §11)
+- [x] Card-deletion dependency warning + audit of its impact on data models (Q9) — **backend done in `229a8c2e3`** (`card_dependents.py`; `archive-impact` returns `data_model_references`; delete paths audit it). **Gate 2:** backend archive-impact visibility/count tests and the UI warning/type/test added.
+- [x] WP-B3 conceptual canvas + integrated discovery preview (`7915242a3`: concepts, context cards, group frames, one curve per relationship, picker → preview → one command; side panel read-only)
+- [x] WP-D: relationship dialog + form tests (unknown cardinality stays “Not stated”), editable inspectors, draft concepts, context-type filter, group editing/membership/movement, grouped auto-layout, on-demand comparison with explicit accept/detach. Shared responsive inspector shell reused.
+- [x] Gate 2 evidence collected: screenshots, schema evidence, tests, limitations and changed files in `dev/conceptual-data-model/Gate-2-evidence.md`. **Awaiting user review; WP-E/F not started.**
+- [x] Persisted relationships + drift check (G1-1…G1-3) — **persistence done and tested** (`data_model_concept_relationships`, provenance stamped by the server, `test_data_model_conceptual.py`); **drift check backend done** (`comparison.py`, `GET /data-models/{id}/inventory-comparison`) **tested at Gate 2**, including read-only published-revision comparison; comparison panel and explicit accept/detach implemented.
+- [x] Conceptual v3 hash form (G1-F1): `conceptual-1`, tested (`test_every_semantic_change_moves_the_conceptual_hash`, `test_the_conceptual_hash_form_is_versioned_and_existing_hashes_stay`, `test_accepted_provenance_is_in_the_hash_but_its_card_ids_are_not`)
+- [x] Unstated cardinality shown as "not stated" (G1-F2) — canvas draws cardinality only where stated and the side panel shows "Not stated" (`7915242a3`); the WP-D dialog and inspector preserve it (browser + regression test).
+- [x] Live browser regression: Physical FK editor and a separately seeded TOGAF-profile database (G1-F7); see Gate 2 report.
+- [x] Integrated discovery preview validated in the WP-B3 canvas (G1-F8): concept + process + recorded directed relation; cancelled without applying.
+- [x] Audit log items for group, context-card, link and concept-relationship changes (G1-F3; three-place item-kind change; proposal §11) — **implemented in `229a8c2e3`** (`data_model/audit.py`, `audit_changes.py`, EN labels in `admin.json`). **Gate 2:** tests cover the new item families, accepted/detached/redesigned relationships and contract validation; group-order changes now emit an audit item too.
 - [ ] Nine further relation types (§11.6): user decision
 - [ ] Read `.claude/rules/workspace-transfer.md`, `relations.md`, `card-read-scope.md`, `db-sessions-events-audit.md`, `frontend-patterns.md`, `diagrams.md`, `testing-ci.md`, `docs.md` before the matching WP
 - [x] Migration `1194_*` with server defaults; models import in `models/__init__.py` (upgrade, downgrade and re-upgrade checked on a copy of the isolated 1193 database; autogenerate compare: 0 differences)
 - [x] Workspace-transfer checklist done (four sections in `sections.py`, revision rewriter extended, round trip with a wiped inventory in `test_workspace_io_conceptual.py`; `dataModelRoles` travels as a workspace preference)
 - [x] `ruff format . && ruff check .` before each commit
 - [x] `python scripts/dump_openapi.py` after API changes (WP-B2/C routes)
-- [ ] EN strings only; `/translate` before PR (EN/AR)
-- [ ] Docs + `pages.ts` screenshot entries; `mkdocs build --strict`
-- [ ] CHANGELOG `## [2.74.0] - <date>` + VERSION
+- [x] EN/AR translation workflow applied with locale scripts; Sonnet unavailable, translated directly. UI locale report has no missing/empty/placeholder gaps.
+- [x] EN/AR docs, screenshots and `pages.ts` entries updated. Strict build attempted, blocked by eight existing code-file links in `docs/ADMImplementationPlan.md`; Gate 3 remains pending.
+- [x] CHANGELOG `## [2.74.0] - 2026-12-17` + VERSION 2.74.0
 - [ ] No GitHub comments; PR title/body once, when the user asks
 
 **Release validation:** build images, run migrations on a copy of the demo DB, open every existing data model (all three kinds) and published revision, verify hashes unchanged (script comparing `semantic_hash` recompute vs stored), Service + HR walkthrough, Explore Catalog smoke.
+
+### Continuation status — 2026-12-17
+
+WP-E and WP-F implementation is recorded in `dev/conceptual-data-model/Gate-3-status.md`. The user stopped further testing with “no tests”. Gate 3 is **pending**, with final checks and strict documentation build outstanding. No PR, merge or release. The nine optional relation types remain off.

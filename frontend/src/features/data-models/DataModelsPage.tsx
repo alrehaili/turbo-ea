@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { Link as RouterLink } from "react-router";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -29,6 +30,8 @@ import type { DmModelSummary } from "@/types";
 import { alpha } from "@mui/material/styles";
 import { MODEL_KIND_ICON, MODEL_KIND_PALETTE, MODEL_KINDS } from "./modelKind";
 import ShareModelDialog from "./ShareModelDialog";
+import CardPicker, { type CardOption } from "@/components/CardPicker";
+import type { DmRoles } from "@/types";
 
 /** Save a JSON document as a file, named after the model. */
 function downloadJson(data: unknown, name: string) {
@@ -68,14 +71,30 @@ export default function DataModelsPage() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState("logical");
+  const [description, setDescription] = useState("");
+  const [architectureState, setArchitectureState] = useState("none");
+  const [creating, setCreating] = useState(false);
+  const [scopeCard, setScopeCard] = useState<CardOption | null>(null);
+  const roles = useApiQuery<DmRoles>(open && kind === "conceptual" ? "/data-models/roles" : null);
   const [createError, setCreateError] = useState<string | null>(null);
 
   const create = async () => {
+    if (creating) return;
+    setCreating(true);
+    setCreateError(null);
     try {
-      const m = await api.post<DmModelSummary>("/data-models", { name: name.trim(), kind });
+      const m = await api.post<DmModelSummary>("/data-models", {
+        name: name.trim(),
+        kind,
+        ...(description.trim() ? { description: description.trim() } : {}),
+        ...(architectureState !== "none" ? { architecture_state: architectureState } : {}),
+        ...(kind === "conceptual" && scopeCard ? { scope_card_id: scopeCard.id } : {}),
+      });
       navigate(`/data-models/${m.id}`);
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -86,6 +105,11 @@ export default function DataModelsPage() {
         <Typography variant="h5" sx={{ flex: 1 }}>
           {t("dataModels.title")}
         </Typography>
+        {(user?.permissions?.["*"] || user?.permissions?.["admin.metamodel"]) && (
+          <Button component={RouterLink} to="/admin/conceptual-roles">
+            {t("dataModels.setup.rolesTitle")}
+          </Button>
+        )}
         {canExplore && (
           <Button
             variant="outlined"
@@ -127,7 +151,12 @@ export default function DataModelsPage() {
             component="li"
             key={m.id}
             variant="outlined"
-            sx={{ display: "flex", flexDirection: "column", position: "relative", "&:hover": { borderColor: "primary.main" } }}
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              position: "relative",
+              "&:hover": { borderColor: "primary.main" },
+            }}
           >
             <CardActionArea
               onClick={() => navigate(`/data-models/${m.id}`)}
@@ -222,7 +251,12 @@ export default function DataModelsPage() {
           </Card>
         ))}
       </Box>
-      <Menu open={menu !== null} anchorEl={menu?.anchor} onClose={() => setMenu(null)} slotProps={{ list: { dense: true } }}>
+      <Menu
+        open={menu !== null}
+        anchorEl={menu?.anchor}
+        onClose={() => setMenu(null)}
+        slotProps={{ list: { dense: true } }}
+      >
         {menu && [
           <MenuItem key="open" onClick={() => navigate(`/data-models/${menu.model.id}`)}>
             <ListItemIcon>
@@ -293,11 +327,39 @@ export default function DataModelsPage() {
                 </MenuItem>
               ))}
             </TextField>
+            <TextField
+              multiline
+              minRows={2}
+              label={t("common:labels.description")}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+            {kind === "conceptual" && !!roles.data?.domain_types?.length && (
+              <CardPicker
+                value={scopeCard}
+                onChange={setScopeCard}
+                types={roles.data.domain_types}
+                label={t("dataModels.conceptual.scope")}
+                enabled={open}
+              />
+            )}
+            <TextField
+              select
+              label={t("dataModels.setup.architectureState")}
+              value={architectureState}
+              onChange={(e) => setArchitectureState(e.target.value)}
+            >
+              {["none", "current", "target", "transition"].map((state) => (
+                <MenuItem key={state} value={state}>
+                  {t(`dataModels.setup.states.${state}`)}
+                </MenuItem>
+              ))}
+            </TextField>
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>{t("dataModels.cancel")}</Button>
-          <Button variant="contained" disabled={!name.trim()} onClick={create}>
+          <Button variant="contained" disabled={!name.trim() || creating} onClick={create}>
             {t("dataModels.create")}
           </Button>
         </DialogActions>

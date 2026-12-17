@@ -224,6 +224,8 @@ const commands = () =>
   post.mock.calls.filter(([p]) => p === `/data-models/${MODEL}/commands`).map(([, b]) => b as { ops: Record<string, unknown>[] });
 
 beforeEach(() => {
+  localStorage.removeItem("turboea.conceptual.u1.showContext");
+  localStorage.removeItem("turboea.conceptual.u1.contextType");
   content = conceptual();
   view = {
     id: "v1",
@@ -346,7 +348,7 @@ describe("ConceptualWorkspaceBody", () => {
     expect(within(panel).getByText("Supplier → Contract")).toBeInTheDocument();
     expect(within(panel).getByText("Not stated : Not stated")).toBeInTheDocument();
     expect(within(panel).getByText("Designed in this model")).toBeInTheDocument();
-    await user.click(within(panel).getByRole("button", { name: "Remove relationship" }));
+    await user.click(within(panel).getByRole("button", { name: /Remove relationship$/ }));
     await waitFor(() => expect(commands()).toHaveLength(1));
     expect(commands()[0].ops).toEqual([{ op: "concept_relationship.delete", id: "r1" }]);
   });
@@ -358,15 +360,25 @@ describe("ConceptualWorkspaceBody", () => {
     act(() => rf.props!.onEdgeClick!({}, { id: "r3" } as Edge));
     const panel = await screen.findByTestId("dm-conceptual-panel");
     expect(within(panel).getByText("Accepted from the inventory")).toBeInTheDocument();
-    expect(within(panel).getByText("uses", { selector: "p" })).toBeInTheDocument();
+    // The relationship is named "uses" too: read the type from its own row.
+    const typeRow = within(panel).getByText("Inventory relation type").parentElement!;
+    expect(within(typeRow).getByText("uses")).toBeInTheDocument();
     act(() => rf.props!.onNodeClick!({}, { id: "ctx", type: "dmContext" } as Node));
     expect(await within(panel).findByText("Manage suppliers")).toBeInTheDocument();
-    await user.click(within(panel).getByRole("button", { name: "Remove context card and its relationships" }));
+    await user.click(within(panel).getByRole("button", { name: /Remove context card and its relationships$/ }));
     await waitFor(() => expect(commands()).toHaveLength(1));
     expect(commands()[0].ops).toEqual([{ op: "context.delete", id: "ctx", cascade: true }]);
   });
 
-  it("saves a moved concept or context card to the view, never a group frame", async () => {
+  it("clears a selection no longer in the loaded model instead of editing a deleted record", async () => {
+    renderWorkspace();
+    await screen.findByTestId("dm-conceptual-body");
+    act(() => rf.props!.onNodeClick!({}, { id: "removed", type: "dmConcept" } as Node));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Remove concept and its relationships$/ })).not.toBeInTheDocument());
+    expect(screen.queryByRole("textbox", { name: "Name" })).not.toBeInTheDocument();
+  });
+
+  it("saves moved concepts and context cards, and moves group members together", async () => {
     renderWorkspace();
     await screen.findByTestId("dm-conceptual-body");
     await act(async () => rf.props!.onNodeDragStop!({}, { id: "ctx", type: "dmContext", position: { x: 10.4, y: 20.6 } } as Node));
@@ -374,6 +386,6 @@ describe("ConceptualWorkspaceBody", () => {
     expect((patch.mock.calls[0][1] as { elements: object }).elements).toEqual({ ctx: { x: 10, y: 21, collapsed: false } });
     patch.mockClear();
     await act(async () => rf.props!.onNodeDragStop!({}, { id: "g1", type: "dmGroup", position: { x: 1, y: 1 } } as Node));
-    expect(patch).not.toHaveBeenCalled();
+    expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, expect.objectContaining({ elements: expect.objectContaining({ sup: expect.objectContaining({ collapsed: false }) }) }));
   });
 });

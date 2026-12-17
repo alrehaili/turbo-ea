@@ -71,3 +71,18 @@ condition = "AND"
 paths = ['''^backend/tests/conftest\.py$''']
 regexTarget = "secret"
 regexes = ['''^regional_application_owner_for_emea_and_apac_zone1$''']
+
+# The WP-A runtime metamodel dump of the conceptual data model work lists every
+# relation type by key; four NORA relation-type keys are long camel-case names
+# under a "key" field, which the generic-api-key rule reads as a credential.
+[[allowlists]]
+description = "dev/conceptual-data-model metamodel dump — NORA relation-type keys"
+condition = "AND"
+paths = ['''^dev/conceptual-data-model/metamodel-live-2026-12-16\.json$''']
+regexTarget = "secret"
+regexes = [
+  '''^relNora2BeneficiaryJourneyPersona$''',
+  '''^relNora2BeneficiaryJourneyPhase$''',
+  '''^relNora2PersonaBeneficiary$''',
+  '''^relNora2PhaseBeneficiaryJourney$''',
+]

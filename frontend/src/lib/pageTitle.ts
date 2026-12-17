@@ -70,6 +70,7 @@ export const ROUTE_TITLES: RouteTitle[] = [
   { path: "/data-models", titleKey: "dataModels" },
   { path: "/data-models/explore", titleKey: "dataModels" },
   { path: "/data-models/:id", titleKey: "dataModels" },
+  { path: "/data-models/:id/revisions/:number", titleKey: "dataModels" },
 
   // --- Personal -----------------------------------------------------------
   { path: "/todos", titleKey: "todos" },
@@ -83,6 +84,7 @@ export const ROUTE_TITLES: RouteTitle[] = [
 
   // --- Admin --------------------------------------------------------------
   { path: "/admin/metamodel", titleKey: "admin.metamodel" },
+  { path: "/admin/conceptual-roles", titleKey: "admin.metamodel" },
   { path: "/admin/users", titleKey: "admin.usersAndRoles" },
   { path: "/admin/settings", titleKey: "admin.settings" },
   { path: "/admin/extensions", titleKey: "admin.extensions" },

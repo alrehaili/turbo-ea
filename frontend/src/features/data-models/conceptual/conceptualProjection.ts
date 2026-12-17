@@ -85,6 +85,7 @@ export interface ConceptualProjection {
 export interface ProjectOptions {
   /** Draw context cards and the relationships that reach them (default true). */
   showContext?: boolean;
+  contextType?: string;
   selectedId?: string | null;
 }
 
@@ -202,7 +203,7 @@ export function projectConceptual(
     };
   });
 
-  const contextNodes: Node<ContextNodeData>[] = contexts.map((c) => {
+  const contextNodes: Node<ContextNodeData>[] = contexts.filter((c) => !opts.contextType || c.card?.type === opts.contextType).map((c) => {
     const el = els[c.id];
     const position = el ? { x: el.x, y: el.y } : nextSlot({ width: CONTEXT_WIDTH, height: CONTEXT_HEIGHT });
     const captured = content.card_labels?.[c.card_id];
@@ -245,7 +246,7 @@ export function projectConceptual(
       style: { width: frame.width, height: frame.height },
       // Behind the concepts, and moved by moving them, never on its own.
       zIndex: -1,
-      draggable: false,
+      draggable: true,
       connectable: false,
       selected: g.id === opts.selectedId,
       data: {
@@ -335,9 +336,9 @@ export function curveBetween(
   const dx = bc.x - ac.x;
   const dy = bc.y - ac.y;
   const len = Math.hypot(dx, dy);
-  // The left-hand normal of a → b.
-  const nx = -dy / len;
-  const ny = dx / len;
+  // The left-hand normal of a → b on screen (SVG's y axis points down).
+  const nx = dy / len;
+  const ny = -dx / len;
   const mid = { x: (ac.x + bc.x) / 2, y: (ac.y + bc.y) / 2 };
   // A quadratic curve passes halfway to its control point: double the offset.
   const ctrl = { x: mid.x + nx * offset * 2, y: mid.y + ny * offset * 2 };

@@ -189,6 +189,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   // because react-router ranks a static segment above a parameter.
   { path: "/data-models/explore", permission: { allOf: ["catalog.view", "data_models.view"] } },
   { path: "/data-models/:id", permission: "data_models.view" },
+  { path: "/data-models/:id/revisions/:number", permission: "data_models.view" },
 
   // --- Surveys ------------------------------------------------------------
   { path: "/surveys/:surveyId/respond/:cardId", permission: "surveys.respond" },
@@ -202,6 +203,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
 
   // --- Admin --------------------------------------------------------------
   { path: "/admin/metamodel", permission: "admin.metamodel" },
+  { path: "/admin/conceptual-roles", permission: "admin.metamodel" },
   { path: "/admin/users", permission: "admin.users" },
   { path: "/admin/settings", permission: "admin.settings" },
   { path: "/admin/eol", permission: "eol.manage" },

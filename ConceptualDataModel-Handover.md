@@ -1,5 +1,28 @@
 # Handover prompt — Level 1 Conceptual Data Model (continue on another PC)
 
+## Latest stop — 2026-12-17 (overrides older progress notes below)
+
+The user requested **“no tests”**, then **“i need to stop, so update what is there
+and commit and push.”** Work is being saved on `feature/conceptual-data-model`.
+Do not resume tests without the user lifting that instruction.
+
+- Gate 2 is committed as `f4a6d7eaf`.
+- WP-E and WP-F implementation has been added: create description/state/scope,
+  read-only conceptual revision route with captured labels and drift notes,
+  inspector cross-model links and legacy structure, role-registry admin page,
+  EN/AR strings and guides, screenshots and `pages.ts`, CHANGELOG/VERSION 2.74.0.
+- **Gate 3 remains pending.** See
+  `dev/conceptual-data-model/Gate-3-status.md` for the exact results obtained before
+  the stop instruction, final edits not retested, deviations and remaining work.
+- Strict docs build failed on eight code-file links in the untouched
+  `docs/ADMImplementationPlan.md`. No final test rerun, fresh copied-demo migration,
+  stored-hash audit or full accessibility acceptance was completed.
+- The nine further relation types remain OFF pending the user's decision.
+- The Docker app at `localhost:8920` was not deployed or changed. Verification
+  used isolated PostgreSQL port 5433 and the separate app at port 18922.
+- No PR, merge or release. On resumption, read the status report and live git
+  status first; finish outstanding work only within the user's latest scope.
+
 Paste everything below the line into a new Claude Code session opened at the repository root on the other PC.
 
 ---

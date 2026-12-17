@@ -10,6 +10,7 @@ import logging
 import re
 import uuid
 from difflib import SequenceMatcher
+from typing import cast
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -158,9 +159,9 @@ async def _get_all_products() -> list[str]:
         logger.warning("endoflife.date API error: %s", exc)
         raise HTTPException(status_code=502, detail="endoflife.date API is unavailable") from exc
 
-    _products_cache = resp.json()
+    _products_cache = cast(list[str], resp.json())
     _products_cache_time = now
-    return _products_cache  # type: ignore[return-value]
+    return _products_cache
 
 
 def _normalize(text: str) -> str:

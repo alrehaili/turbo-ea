@@ -8266,6 +8266,18 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "scope_card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Card Id"
           }
         },
         "required": [
