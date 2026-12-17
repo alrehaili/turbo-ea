@@ -5886,6 +5886,8 @@ export interface DmContent {
   concept_relationships?: DmConceptRelationship[];
   /** Published revisions: each named card's label as captured at publish. */
   card_labels?: Record<string, { name: string; type: string }>;
+  /** Current inventory details for readable cards named in a published revision. */
+  live_card_labels?: Record<string, { name: string; status: string }>;
 }
 
 export type DmRole = "concept" | "domain" | "context";

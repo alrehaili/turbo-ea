@@ -69,11 +69,10 @@ def _model_cards(state: ModelState, readable: set[str]) -> dict[str, list[tuple[
     return out
 
 
-async def _relation_rows(
+async def _inactive_relation_reasons(
     db: AsyncSession, keys: set[tuple[str, str, str]]
-) -> dict[tuple[str, str, str], tuple[Relation, str, str]]:
-    """Every inventory relation with one of ``keys``, whatever its state, with
-    the status of both end cards (to say *why* one is missing)."""
+) -> dict[tuple[str, str, str], str]:
+    """Classify archived endpoints and out-of-effect relations among the missing keys."""
     if not keys:
         return {}
     src, tgt = aliased(Card), aliased(Card)
@@ -89,12 +88,16 @@ async def _relation_rows(
             )
         )
     ).all()
-    out = {}
+    reasons = {}
     for rel, s_status, t_status in rows:
         key = (rel.type, str(rel.source_id), str(rel.target_id))
-        if key in keys:
-            out[key] = (rel, s_status, t_status)
-    return out
+        if key not in keys:
+            continue
+        if s_status != "ACTIVE" or t_status != "ACTIVE":
+            reasons[key] = "endpoint_archived"
+        elif not lifecycle_in_effect(rel.lifecycle):
+            reasons[key] = "not_in_effect"
+    return reasons
 
 
 def _key(r: ConceptRelationship) -> tuple[str, str, str] | None:
@@ -124,7 +127,7 @@ async def compare(
     eligible = set(registry["eligible_relation_types"])
     keys = {k for r in visible if r.origin == "inventory" and (k := _key(r))}
     live = await provenance.live_relations(db, scope, keys)
-    raw = await _relation_rows(db, keys - set(live))
+    inactive_reasons = await _inactive_relation_reasons(db, keys - set(live))
 
     matched: list[dict] = []
     changed: list[dict] = []
@@ -140,7 +143,9 @@ async def compare(
             continue
         found = live.get(key)
         if found is None:
-            missing.append({"relationship_id": r.id, "reason": _missing_reason(raw.get(key))})
+            missing.append(
+                {"relationship_id": r.id, "reason": inactive_reasons.get(key, "deleted")}
+            )
             continue
         reasons = []
         if found.fingerprint != r.inventory_fingerprint:
@@ -179,19 +184,6 @@ async def compare(
         },
         "truncated": truncated,
     }
-
-
-def _missing_reason(found: tuple[Relation, str, str] | None) -> str:
-    if found is None:
-        return "deleted"
-    rel, s_status, t_status = found
-    if s_status != "ACTIVE" or t_status != "ACTIVE":
-        return "endpoint_archived"
-    if not lifecycle_in_effect(rel.lifecycle):
-        return "not_in_effect"
-    # It exists, both ends active and in effect, yet not readable: not reachable
-    # here, since a relationship naming a hidden card is filtered out above.
-    return "deleted"
 
 
 async def _new_relations(

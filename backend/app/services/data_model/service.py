@@ -597,11 +597,18 @@ async def publish(db: AsyncSession, user: User, model_id: uuid.UUID) -> DataMode
 
 
 async def revision_payload(
-    db: AsyncSession, scope: CardReadScope, rev: DataModelRevision, user: User | None = None
+    db: AsyncSession,
+    scope: CardReadScope,
+    rev: DataModelRevision,
+    user: User | None = None,
+    *,
+    include_live_card_labels: bool = False,
 ) -> dict:
     sem = dict(rev.semantic)
     sem["traces"] = await visible_traces(db, scope, list(sem.get("traces", [])))
-    sem = await conceptual.shape_semantic(db, scope, user, sem)
+    sem = await conceptual.shape_semantic(
+        db, scope, user, sem, include_live_card_labels=include_live_card_labels
+    )
     publisher = await db.get(User, rev.published_by) if rev.published_by else None
     return {
         "id": str(rev.id),

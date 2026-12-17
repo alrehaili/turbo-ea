@@ -19,6 +19,7 @@ function Viewer({ modelId, number }: { modelId: string; number: string }) {
   const { t } = useTranslation("diagrams");
   const query = useApiQuery<DmPublishedRevision>(`/data-models/${modelId}/revisions/${number}`);
   const revision = query.data;
+  const live = revision?.semantic.live_card_labels;
   const projected = useMemo(
     () =>
       revision && revision.semantic.kind === "conceptual"
@@ -29,13 +30,6 @@ function Viewer({ modelId, number }: { modelId: string; number: string }) {
         : null,
     [revision],
   );
-  const live = new Map([
-    ...(revision?.semantic.traces ?? []).flatMap((row) => (row.card ? [[row.card_id, row.card] as const] : [])),
-    ...(revision?.semantic.context_refs ?? []).flatMap((row) => (row.card ? [[row.card_id, row.card] as const] : [])),
-    ...(revision?.semantic.groups ?? []).flatMap((row) =>
-      row.domain_card ? [[row.domain_card.id, row.domain_card] as const] : [],
-    ),
-  ]);
   return (
     <Stack spacing={1} sx={{ height: "calc(100dvh - 112px)" }}>
       <Button component={RouterLink} to={`/data-models/${modelId}`} sx={{ alignSelf: "start" }}>
@@ -53,12 +47,17 @@ function Viewer({ modelId, number }: { modelId: string; number: string }) {
         </Alert>
       )}
       {revision &&
+        live &&
         Object.entries(revision.semantic.card_labels ?? {}).map(([id, captured]) => {
-          const current = live.get(id);
-          return current?.name === captured.name && !("status" in current && current.status !== "ACTIVE") ? null : (
+          const current = live[id];
+          const active = current?.status === "ACTIVE";
+          if (active && current.name === captured.name) return null;
+          return (
             <Typography key={id} variant="caption">
               <LinkifiedText text={captured.name} /> —{" "}
-              {current && !("status" in current && current.status !== "ACTIVE") ? t("dataModels.setup.inventoryNow", { name: current.name }) : t("dataModels.setup.cardRemoved")}
+              {active
+                ? t("dataModels.setup.inventoryNow", { name: current.name })
+                : t("dataModels.setup.cardRemoved")}
             </Typography>
           );
         })}

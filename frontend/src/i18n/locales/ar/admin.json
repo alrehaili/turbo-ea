@@ -2479,6 +2479,7 @@
   "securityLog.actionLabels.admin_data_model_created": "تم إنشاء نموذج البيانات",
   "securityLog.actionLabels.admin_data_model_edited": "تم تعديل نموذج البيانات",
   "securityLog.actionLabels.admin_data_model_details_changed": "تم تغيير تفاصيل نموذج البيانات",
+  "securityLog.actionLabels.admin_data_model_roles_changed": "تم تغيير أدوار النمذجة المفاهيمية",
   "securityLog.actionLabels.admin_data_model_published": "تم نشر نموذج البيانات",
   "securityLog.actionLabels.admin_data_model_imported": "تم استيراد نموذج البيانات",
   "securityLog.actionLabels.admin_data_model_reverse_engineered": "تم إنشاء نموذج بيانات بالهندسة العكسية من الفهرس",

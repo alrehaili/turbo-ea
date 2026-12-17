@@ -642,7 +642,7 @@ async def get_revision(
     ).scalar_one_or_none()
     if rev is None:
         raise HTTPException(404, {"code": "DM_REVISION_NOT_FOUND", "message": "Not found"})
-    return await service.revision_payload(db, scope, rev, user)
+    return await service.revision_payload(db, scope, rev, user, include_live_card_labels=True)
 
 
 @router.post("/{data_model_id}/views", status_code=201)
