@@ -181,6 +181,7 @@ export function useModelSession(modelId: string) {
   const viewSaves = useRef<Promise<void>>(Promise.resolve());
 
   /** Layout-only change: never a semantic command, never in the undo stack. */
+  const layoutSaveFailed = useRef(false);
   const savePatch = useCallback(
     async (elements: ViewElementsPatch) => {
       const current = viewRef.current;
@@ -190,6 +191,7 @@ export function useModelSession(modelId: string) {
           expected_view_revision: current.view_revision,
           elements,
         });
+        layoutSaveFailed.current = false;
         viewRef.current = next;
         setView((cur) => (cur && cur.id === next.id && cur.view_revision > next.view_revision ? cur : next));
         // The server sends only the entities placed on the view. A box just
@@ -199,6 +201,7 @@ export function useModelSession(modelId: string) {
         const known = new Set((contentRef.current?.entities ?? []).map((e) => e.id));
         if (Object.entries(elements).some(([id, el]) => el && !known.has(id))) setContentKey((k) => k + 1);
       } catch (err) {
+        layoutSaveFailed.current = true;
         setMessage({ severity: "warning", text: errorCode(err) === "DM_VIEW_CONFLICT" ? t("dataModels.viewConflict") : errorText(err) });
         setDetailKey((k) => k + 1);
       }
@@ -216,13 +219,33 @@ export function useModelSession(modelId: string) {
     [savePatch],
   );
 
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validating, setValidating] = useState(false);
+  const [validationRevision, setValidationRevision] = useState<number | null>(null);
+  const validationRequest = useRef(0);
   const validate = async () => {
+    const request = ++validationRequest.current;
+    setValidating(true);
+    setValidationError(null);
+    setValidationRevision(null);
+    setFindings([]);
     try {
-      const res = await api.post<{ findings: DmFinding[] }>(`/data-models/${modelId}/validate`, {});
+      const res = await api.post<{ revision: number; findings: DmFinding[] }>(`/data-models/${modelId}/validate`, {});
+      if (request !== validationRequest.current) return;
+      setValidationRevision(res.revision);
       setFindings(res.findings);
     } catch (err) {
-      setMessage({ severity: "error", text: errorText(err) });
+      if (request !== validationRequest.current) return;
+      setValidationError(errorText(err));
+    } finally {
+      if (request === validationRequest.current) setValidating(false);
     }
+  };
+
+  const dismissValidation = () => {
+    validationRequest.current += 1;
+    setValidating(false);
+    setFindings(null);
   };
 
   const publish = async () => {
@@ -239,6 +262,7 @@ export function useModelSession(modelId: string) {
         queued = viewSaves.current;
         await queued;
       } while (queued !== viewSaves.current);
+      if (layoutSaveFailed.current) throw new Error(t("dataModels.release.layoutFailed"));
       const res = await api.post<{ number: number }>(`/data-models/${modelId}/publish`, {});
       setMessage({ severity: "success", text: t("dataModels.published", { number: res.number }) });
       setDetailKey((k) => k + 1);
@@ -278,6 +302,10 @@ export function useModelSession(modelId: string) {
     redo,
     findings,
     setFindings,
+    validating,
+    validationRevision,
+    validationError,
+    dismissValidation,
     run,
     doUndo,
     doRedo,

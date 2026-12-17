@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import "@/i18n";
+import { dmContent } from "@/test/fixtures/dataModel";
+import { revisionDiff } from "./revisionDiff";
+import ColumnComparisonGrid from "./ColumnComparisonGrid";
+
+describe("compact column comparison", () => {
+  it("shows added and removed columns, captured native types and key badges together", async () => {
+    const before = dmContent({ kind: "physical" });
+    const after = structuredClone(before);
+    before.attributes[0].native_type = "VARCHAR(120)";
+    after.attributes = after.attributes.filter((a) => a.id !== "c-email");
+    after.attributes.push({ id: "new", entity_id: "cust", name: "phone", logical_type: "text", native_type: "NOT REPORTED", nullable: true, nullable_known: false, ordinal: 3, definition: null });
+    after.keys[0].members.push("new");
+    after.relationships[0].fk.push({ child_attribute_id: "new", parent_attribute_id: "c-id" });
+    const changes = revisionDiff(before, after).filter((c) => c.collection === "attributes");
+    render(<ColumnComparisonGrid before={before} after={after} tableName="Customer" changes={changes} renderDetails={(c) => <div>Captured details: {c.id}</div>} />);
+    const grid = screen.getByRole("table", { name: "Changed columns" });
+    expect(screen.getByRole("region", { name: "Column changes for Customer" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByTestId("comparison-grid-scroll")).toHaveStyle({ overflow: "visible" });
+    expect(screen.getByTestId("comparison-grid-context")).toHaveStyle({ position: "sticky", top: "var(--comparison-table-heading-height, 0px)", height: "56px" });
+    expect(within(grid).getByRole("columnheader", { name: "Column" })).toHaveStyle({ position: "sticky", top: "calc(var(--comparison-table-heading-height, 0px) + 56px)" });
+    expect(within(grid).getByRole("columnheader", { name: "Native database type" })).toBeInTheDocument();
+    expect(within(grid).getByRole("columnheader", { name: "Logical mapping" })).toBeInTheDocument();
+    const removed = screen.getByRole("rowheader", { name: "email" }).closest("tr")!;
+    expect(within(removed).getByText("Removed")).toBeInTheDocument();
+    expect(within(removed).getByText("VARCHAR(120)")).toBeInTheDocument();
+    expect(within(removed).getByText("AK")).toBeInTheDocument();
+    const added = screen.getByRole("rowheader", { name: "phone" }).closest("tr")!;
+    expect(within(added).getAllByText("Not recorded")).toHaveLength(2);
+    expect(within(added).getByText("PK · FK")).toBeInTheDocument();
+    expect(screen.queryByText("Not present")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Details for phone" }));
+    expect(screen.getByText("Captured details: new")).toBeInTheDocument();
+  });
+  it("shows inline before/after values for changed columns and retains detailed comparison", async () => {
+    const before = dmContent(); const after = structuredClone(before);
+    after.attributes[0].name = "contact_email";
+    after.attributes[0].logical_type = "identifier";
+    after.attributes[0].nullable = true;
+    render(<ColumnComparisonGrid before={before} after={after} changes={revisionDiff(before, after).filter((c) => c.collection === "attributes")} renderDetails={() => <div>All property changes</div>} />);
+    expect(screen.getByRole("table", { name: "Changed attributes" })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Native database type" })).not.toBeInTheDocument();
+    expect(screen.getByText("Before (baseline): email")).toBeInTheDocument();
+    expect(screen.getByText("After (target): contact_email")).toBeInTheDocument();
+    expect(screen.getByText("After (target): Yes")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Details for contact_email" }));
+    expect(screen.getByText("All property changes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Details for contact_email" })).toHaveAttribute("aria-expanded", "true");
+  });
+});

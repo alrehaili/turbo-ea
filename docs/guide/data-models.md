@@ -201,3 +201,48 @@ A [workspace transfer](../admin/workspace-transfer.md) carries every model, owne
 | `catalog.view` | Explore the connected metadata catalog |
 
 Administrators set these per role under [Users & Roles](../admin/users.md). Creating, editing, publishing, importing and sharing a model are recorded in the [Security & admin log](../admin/audit-log.md).
+
+### Editing concepts safely
+
+Select a concept or group to edit its name, definition and grouping at the top of the inspector. **Apply** saves the changes; **Discard changes** restores the saved values. Relationships, legacy structure and inventory metadata are in collapsible sections below.
+
+If you select another item, clear the selection, or start another modelling action with unapplied changes, choose **Apply**, **Discard changes**, or **Cancel**. Leaving the page or reloading also warns about unapplied changes. Undo and redo become available after applying or discarding the inspector changes.
+
+The labelled toolbar provides **New concept**, **Add from inventory**, and **Add business relationship**. **More actions** contains groups, inventory comparison, auto-arrange, validation, published revisions and role settings. Canvas zoom controls remain in the lower corner.
+
+### Logical and physical workspace
+
+The entity list can be folded with the list button at any screen width. The properties panel opens when you select an entity and floats over the canvas when docking would leave too little room. Use **Expand attribute editor** in its header for a wider grid, or resize the panel. The grid supports attribute search, horizontal scrolling and sticky column headings.
+
+**Add entity**, **Import from inventory** and **Add relationship** are labelled toolbar actions. Select an entity before adding a relationship. **More actions** contains auto-arrange and validation; zoom controls remain on the canvas. You can still drag **Add entity** onto the canvas.
+
+Names save when you leave a field or press Enter; type and checkbox options save immediately. The editor reports editing, saving, saved and failed states. Failed text edits remain in the field: use **Retry** to save again or **Escape** to discard. Leaving the page or switching entities warns about an unsaved draft. Other changes and publishing wait until the text draft has saved or been discarded.
+
+### Relationships and physical database types
+
+The relationship editor separates **Relationship meaning** (participants, cardinality and the sentence preview) from **Key mapping** (referenced key and ordered column pairs). Each mapping previews the direction as `referencing_table.column → referenced_table.column`. An information notice lists any columns that **Apply** will create in the model. Duplicate mappings are blocked. An unreported parent minimum stays unreported unless you explicitly choose a cardinality.
+
+Physical models use **Tables** and **Columns** throughout the browser, canvas and editor. Table names are qualified by schema when recorded. The column grid shows **Native database type** separately from its editable **Logical mapping**, with captured length, precision and scale where available. Missing native types display **Not recorded**, including models created from inventory without database type metadata. The editor never infers a database type from a logical mapping. The canvas uses native types with a nullability legend; schema and source-table details appear in the inspector. These are model edits, not database schema deployments.
+
+
+### Validation and published revisions
+
+The toolbar distinguishes the working draft edit counter from the latest published revision. Publish opens a validation review: errors block publishing, while warnings remain visible. Revalidate if the draft changes or validation fails, then confirm the new revision. The server validates again and captures the saved model and all saved views. Apply or save pending editor changes first. Revision history opens immutable snapshots for conceptual, logical and physical models, with a selector for captured views. Layout changes can differ even when the semantic edit counter matches the latest publication.
+
+
+### Compare revisions
+
+Use **Compare revisions** in the workspace toolbar or revision history. Choose a published baseline and compare it with the saved working draft or another publication. Counts and filters distinguish added, removed and changed objects. Expand a result to see property values before and after, including native database types, key member order, FK mappings and saved view layouts. The comparison reads the whole model, including objects outside the current view. Unapplied editor text and pending layout changes are not included; save changes and refresh the comparison. Live inventory label drift and edit counters are excluded. This is a read-only comparison of data you have access to.
+
+Comparison results are grouped by owning table or entity, with columns, keys, inventory links and outgoing/referencing relationships beneath it. Each changed object is counted once; objects without an owning entity appear under Shared model objects. Model changes and Layout changes have separate tabs and counts. Revision selectors, summary counts and filters remain above the scrolling results. Counts reflect all changes in the selected tab; search and change-type filters narrow the displayed results.
+
+Each table group now lists changed columns in a compact grid: change status, name, native database type (physical models), logical mapping/type, nullability and PK/AK/FK membership. Modified values show before and after inline. Details expands the full property comparison. Added and removed objects show a single details column from their respective snapshot, rather than repeated missing-side values. Physical comparisons use Tables and Columns; missing source database types remain Not recorded and never fall back to the logical mapping.
+
+The fixed comparison header reports “Showing X of Y changes” for the selected tab, including active filters and the current results limit. Clear filters resets both search and change type while preserving the chosen revisions and tab. Column details prioritize additional properties such as definition, position and source metadata. Values already shown in the grid stay available in a separate collapsed section, including full before/after comparisons. Physical-model details consistently use Logical mapping, Table, Referenced/Referencing table and Referenced/Referencing column.
+
+Revision selectors and comparison help are expandable from the compact header; the comparison direction, tabs, filters and counts remain visible. Each table heading stays with its group while scrolling. One keyboard-focusable results scroll region keeps table names and column headings pinned together, with horizontal scrolling for wide grids. Layout changes describe view creation/removal/renaming and object placement, movement, collapse or expansion in plain language. Raw coordinate/property differences remain available under Technical details. Removing an object from a view describes a layout change, not deletion from the model.
+
+
+### Conceptual modelling workflow
+
+Starting Add business relationship from a selected concept or business-context object prefills From. Choose the other endpoint and enter a Relationship verb; the dialog previews the forward and optional reverse sentence, with directed or undirected markers. Existing inventory-backed endpoints retain their restrictions. Concept cards show two lines of the saved model definition, with the full text available on hover and a smaller inventory/draft badge. Their shared layout dimensions include the preview. The inspector keeps Business relationships open, lists readable relationship sentences for selection, and offers Add business relationship. Cross-model links and preserved attributes/keys live under collapsed read-only Technical references; inventory metadata remains separate. Existing Apply/Discard and unsaved-edit protection still apply before changing selection or opening another action.

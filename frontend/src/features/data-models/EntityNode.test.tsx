@@ -165,4 +165,17 @@ describe("EntityNode", () => {
     // A boundary table still collapses: it is placed, not a stub.
     expect(screen.getByRole("button", { name: "Hide attributes" })).toBeInTheDocument();
   });
+  it("labels a physical table and never substitutes logical types for missing native types", () => {
+    setup({ physical: true, namespace: "hr", rows: [
+      { attribute: attr("p-id", "employee_id", { logical_type: "identifier", native_type: null }), badges: ["PK"] },
+      { attribute: attr("p-name", "full_name", { native_type: "NOT REPORTED", physical: { native_type_reported: false } }), badges: [] },
+    ] });
+    expect(screen.getByLabelText("Table Order, 2 columns")).toBeInTheDocument();
+    expect(screen.getByText("hr.Order")).toBeInTheDocument();
+    expect(screen.getAllByText("Not recorded")).toHaveLength(2);
+    expect(screen.queryByText("identifier")).not.toBeInTheDocument();
+    expect(screen.queryByText("NOT REPORTED")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide columns" })).toBeInTheDocument();
+  });
+
 });

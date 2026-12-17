@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import Dialog from "@mui/material/Dialog";
@@ -12,6 +13,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { reportedNativeType } from "./nativeType";
 import type { DmContent, DmOp, DmRelationship } from "@/types";
 
 /** The four Crow's Foot ends as (min, max). ``max`` null = many. */
@@ -79,7 +81,7 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
     existing ? initialMapping(content, existing) : draft?.childAttributeId ? { 0: draft.childAttributeId } : {},
   );
   const [name, setName] = useState(existing?.name ?? "");
-  const [parentEnd, setParentEnd] = useState(existing ? endValue(existing.parent_min, existing.parent_max) : "1:1");
+  const [parentEnd, setParentEnd] = useState(existing?.parent_min_known === false ? "unknown" : existing ? endValue(existing.parent_min, existing.parent_max) : "1:1");
   const [childEnd, setChildEnd] = useState(existing ? endValue(existing.child_min, existing.child_max) : "0:n");
   const [identifying, setIdentifying] = useState(existing?.identifying ?? false);
   // An end outside the four Crow's Foot shapes (min 2, say) is kept as it is.
@@ -90,7 +92,10 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
   }, [parentEnd, childEnd]);
 
   const childId = existing?.child_entity_id ?? draft?.childEntityId ?? "";
-  const entityName = (id: string) => content.entities.find((e) => e.id === id)?.name ?? "";
+  const entityName = (id: string) => {
+    const entity = content.entities.find((e) => e.id === id);
+    return entity ? (content.kind === "physical" && entity.namespace ? `${entity.namespace}.${entity.name}` : entity.name) : "";
+  };
   const keys = content.keys.filter((k) => k.entity_id === parentId);
   const key = keys.find((k) => k.id === keyId) ?? keys.find((k) => k.kind === "primary");
   const childAttrs = useMemo(
@@ -98,7 +103,7 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
     [content.attributes, childId],
   );
   const attrName = (id: string) => content.attributes.find((a) => a.id === id)?.name ?? "";
-  const pe = parseEnd(parentEnd);
+  const pe = parentEnd === "unknown" ? { min: existing?.parent_min ?? 0, max: existing?.parent_max ?? 1 } : parseEnd(parentEnd);
   const ce = parseEnd(childEnd);
 
   /** The column a new FK member would get: the key member's name, unless taken. */
@@ -136,10 +141,14 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
       NEW_COLUMN
     );
   };
-  const complete = !!key && !!name.trim() && !readOnly;
+  const physical = content.kind === "physical";
+  const mappedColumns = key?.members.map((m, i) => mappedTo(i, m)).filter((id) => id !== NEW_COLUMN) ?? [];
+  const duplicateMapping = new Set(mappedColumns).size !== mappedColumns.length;
+  const newColumns = key?.members.filter((m, i) => mappedTo(i, m) === NEW_COLUMN) ?? [];
+  const complete = !!key && !!name.trim() && !readOnly && !duplicateMapping;
 
   const apply = () => {
-    if (!key) return;
+    if (!key || !complete) return;
     const created: DmOp[] = [];
     const fk = key.members.map((m, i) => {
       let child = mappedTo(i, m);
@@ -153,7 +162,8 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
           name: newColumnName(m),
           logical_type: parentAttr?.logical_type ?? "text",
           // A mandatory parent needs a mandatory column (DM_FK_MANDATORY_NULLABLE).
-          nullable: pe.min === 0,
+          nullable: parentEnd === "unknown" || pe.min === 0,
+          ...(parentEnd === "unknown" ? { nullable_known: false } : {}),
         });
       }
       return { child_attribute_id: child, parent_attribute_id: m };
@@ -166,7 +176,7 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
         name: name.trim(),
         parent_entity_id: parentId,
         child_entity_id: childId,
-        parent_min: pe.min,
+        ...(parentEnd === "unknown" ? {} : { parent_min: pe.min }),
         parent_max: pe.max,
         child_min: ce.min,
         child_max: ce.max,
@@ -178,21 +188,25 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
   };
 
   const endLabel = (value: string) => {
+    if (value === "unknown") return t("dataModels.relationshipUi.unknownEnd");
     const known = endOptions.find((o) => o.value === value)?.key;
     if (known) return t(`dataModels.end.${known}`);
     const { min, max } = parseEnd(value);
     return t("dataModels.end.custom", { min, max: max ?? "*" });
   };
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>{existing ? t("dataModels.editRelationship") : t("dataModels.addRelationship")}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          <TextField label={t("dataModels.relationshipName")} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          <TextField label={t("dataModels.referencingEntity")} value={entityName(childId)} disabled />
+      <DialogContent dividers>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 3 }}>
+          <Stack spacing={2}>
+            <Typography variant="subtitle1" component="h3">{t("dataModels.relationshipUi.meaning")}</Typography>
+          <TextField label={t("dataModels.relationshipName")} value={name} onChange={(e) => setName(e.target.value)} autoFocus disabled={readOnly} />
+          <TextField label={t(physical ? "dataModels.physicalUi.referencingTable" : "dataModels.referencingEntity")} value={entityName(childId)} disabled />
           <TextField
             select
-            label={t("dataModels.referencedEntity")}
+            disabled={readOnly}
+            label={t(physical ? "dataModels.physicalUi.referencedTable" : "dataModels.referencedEntity")}
             value={parentId}
             onChange={(e) => {
               setParentId(e.target.value);
@@ -202,14 +216,46 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
           >
             {content.entities.map((e) => (
               <MenuItem key={e.id} value={e.id} dir="auto">
-                {e.name}
+                {entityName(e.id)}
               </MenuItem>
             ))}
           </TextField>
+          <Stack direction={{ xs: "column", sm: "row", md: "column" }} spacing={2}>
+            <TextField select disabled={readOnly} fullWidth label={t("dataModels.parentsPerChild", { child: entityName(childId) })} value={parentEnd} onChange={(e) => setParentEnd(e.target.value)}>
+              {endOptions.map((o) => (
+                <MenuItem key={o.value} value={o.value}>
+                  {endLabel(o.value)}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField select disabled={readOnly} fullWidth label={t("dataModels.childrenPerParent", { parent: entityName(parentId) })} value={childEnd} onChange={(e) => setChildEnd(e.target.value)}>
+              {endOptions.filter((o) => o.value !== "unknown").map((o) => (
+                <MenuItem key={o.value} value={o.value}>
+                  {endLabel(o.value)}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Stack>
+          <FormControlLabel control={<Checkbox disabled={readOnly} checked={identifying} onChange={(e) => setIdentifying(e.target.checked)} />} label={t("dataModels.identifying")} />
+          {parentId && (
+            <Typography variant="body2" color="text.secondary">
+              {t("dataModels.reading", {
+                child: entityName(childId),
+                parent: entityName(parentId),
+                parentEnd: endLabel(parentEnd),
+                childEnd: endLabel(childEnd),
+              })}
+            </Typography>
+          )}
+          </Stack>
+          <Stack spacing={2}>
+            <Typography variant="subtitle1" component="h3">{t("dataModels.relationshipUi.mapping")}</Typography>
+            <Typography variant="body2" color="text.secondary">{t(physical ? "dataModels.physicalUi.mappingHelp" : "dataModels.relationshipUi.mappingHelp")}</Typography>
           {parentId && keys.length === 0 && <Alert severity="warning">{t("dataModels.noKeyOnParent")}</Alert>}
           {keys.length > 0 && (
             <TextField
               select
+              disabled={readOnly}
               label={t("dataModels.referencedKey")}
               value={key?.id ?? ""}
               onChange={(e) => {
@@ -226,9 +272,11 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
             </TextField>
           )}
           {key?.members.map((m, i) => (
+            <Box key={m}>
             <TextField
-              key={m}
+              fullWidth
               select
+              disabled={readOnly}
               label={t("dataModels.mapsTo", { attribute: attrName(m), position: i + 1 })}
               value={mappedTo(i, m)}
               onChange={(e) => setMapping({ ...mapping, [i]: e.target.value })}
@@ -238,39 +286,20 @@ export default function RelationshipDialog({ open, content, draft, onClose, onAp
               </MenuItem>
               {childAttrs.map((a) => (
                 <MenuItem key={a.id} value={a.id} dir="auto">
-                  {a.name} · {a.logical_type}
+                  {a.name} · {physical ? (reportedNativeType(a) ?? t("dataModels.physicalUi.nativeMissing")) : a.logical_type}
                 </MenuItem>
               ))}
             </TextField>
-          ))}
-          <Stack direction="row" spacing={2}>
-            <TextField select fullWidth label={t("dataModels.parentsPerChild", { child: entityName(childId) })} value={parentEnd} onChange={(e) => setParentEnd(e.target.value)}>
-              {endOptions.map((o) => (
-                <MenuItem key={o.value} value={o.value}>
-                  {endLabel(o.value)}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField select fullWidth label={t("dataModels.childrenPerParent", { parent: entityName(parentId) })} value={childEnd} onChange={(e) => setChildEnd(e.target.value)}>
-              {endOptions.map((o) => (
-                <MenuItem key={o.value} value={o.value}>
-                  {endLabel(o.value)}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Stack>
-          <FormControlLabel control={<Checkbox checked={identifying} onChange={(e) => setIdentifying(e.target.checked)} />} label={t("dataModels.identifying")} />
-          {parentId && (
-            <Typography variant="body2" color="text.secondary">
-              {t("dataModels.reading", {
-                child: entityName(childId),
-                parent: entityName(parentId),
-                parentEnd: endLabel(parentEnd),
-                childEnd: endLabel(childEnd),
-              })}
+            <Typography variant="caption" component="div" dir="auto" sx={{ mt: 0.5, overflowWrap: "anywhere", fontFamily: "monospace" }}>
+              {entityName(childId)}.{mappedTo(i, m) === NEW_COLUMN ? newColumnName(m) : attrName(mappedTo(i, m))} → {entityName(parentId)}.{attrName(m)}
             </Typography>
-          )}
-        </Stack>
+            </Box>
+          ))}
+
+            {duplicateMapping && <Alert severity="error">{t("dataModels.relationshipUi.duplicateMapping")}</Alert>}
+            {newColumns.length > 0 && <Alert severity="info">{t("dataModels.relationshipUi.newColumns", { columns: newColumns.map(newColumnName).join(", ") })}</Alert>}
+          </Stack>
+        </Box>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("dataModels.cancel")}</Button>
