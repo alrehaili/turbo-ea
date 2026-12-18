@@ -126,6 +126,17 @@ export default function ConceptualInspector({
   return (
     <Stack spacing={1.5}>
       {dirty && <Alert severity="warning" sx={{ py: 0 }}>{t("dataModels.editing.unsaved")}</Alert>}
+      {(entity || context) && <Accordion disableGutters defaultExpanded>
+        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptualUx.businessRelationships", { count: relationships.length })}</AccordionSummary>
+        <AccordionDetails><Stack spacing={1}>
+          {!relationships.length && <Typography variant="body2">{t("dataModels.conceptual.noRelationships")}</Typography>}
+          {relationships.map((r) => {
+            const sentence = `${endpointName(r.source_entity_id, r.source_context_id)} ${r.directed ? "→" : "↔"} ${r.name} ${r.directed ? "→" : "↔"} ${endpointName(r.target_entity_id, r.target_context_id)}`;
+            return onSelectRelationship ? <Button key={r.id} disabled={busy} onClick={() => onSelectRelationship(r.id)} sx={{ textTransform: "none", justifyContent: "flex-start", textAlign: "start" }}>{sentence}</Button> : <Typography key={r.id} variant="body2"><LinkifiedText text={sentence} /></Typography>;
+          })}
+          {onAddRelationship && <Button size="small" disabled={disabled || content.entities.length + (content.context_refs?.length ?? 0) < 2} onClick={onAddRelationship}>{t("dataModels.conceptual.addRelationship")}</Button>}
+        </Stack></AccordionDetails>
+      </Accordion>}
       {(entity || group) && (
         <>
           <TextField
@@ -201,17 +212,6 @@ export default function ConceptualInspector({
         </Button>
         <Button disabled={disabled || !dirty} onClick={reset}>{t("dataModels.editing.discard")}</Button>
       </Stack>
-      {(entity || context) && <Accordion disableGutters defaultExpanded>
-        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptualUx.businessRelationships", { count: relationships.length })}</AccordionSummary>
-        <AccordionDetails><Stack spacing={1}>
-          {!relationships.length && <Typography variant="body2">{t("dataModels.conceptual.noRelationships")}</Typography>}
-          {relationships.map((r) => {
-            const sentence = `${endpointName(r.source_entity_id, r.source_context_id)} ${r.directed ? "→" : "↔"} ${r.name} ${r.directed ? "→" : "↔"} ${endpointName(r.target_entity_id, r.target_context_id)}`;
-            return onSelectRelationship ? <Button key={r.id} disabled={busy} onClick={() => onSelectRelationship(r.id)} sx={{ textTransform: "none", justifyContent: "flex-start", textAlign: "start" }}>{sentence}</Button> : <Typography key={r.id} variant="body2"><LinkifiedText text={sentence} /></Typography>;
-          })}
-          {onAddRelationship && <Button size="small" disabled={disabled || content.entities.length + (content.context_refs?.length ?? 0) < 2} onClick={onAddRelationship}>{t("dataModels.conceptual.addRelationship")}</Button>}
-        </Stack></AccordionDetails>
-      </Accordion>}
       {entity && <Accordion disableGutters>
         <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptualUx.technicalReferences")}</AccordionSummary>
         <AccordionDetails>

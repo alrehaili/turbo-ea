@@ -5,6 +5,21 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.76.0] - 2026-12-18
+
+### Added
+- Conceptual relationship browsing, endpoint navigation, and searchable model overview counts.
+- Two-card relationship creation with From/To badges, endpoint replacement, swapping, clearing, and focus controls.
+- An affected-test runner and persistent execution/reuse log keyed by test dependencies and runtime.
+
+### Changed
+- Tagged new test-log checksums to avoid secret-scan false positives and removed the unused canvas palette component.
+- Compacted the conceptual toolbar with readable initial framing, explicit zoom controls, and context-aware filter feedback.
+- Simplified concept cards with larger definition previews and moved inventory provenance to the inspector.
+- Kept overview navigation and connection controls accessible while protecting unapplied inspector edits.
+- Simplified relationship details with Back preserving endpoints and draft wording, compatible inventory relation types, inline validation, and optional-detail summaries.
+- Updated English and Arabic interface text and user guidance.
+
 ## [2.75.0] - 2026-12-17
 
 ### Added

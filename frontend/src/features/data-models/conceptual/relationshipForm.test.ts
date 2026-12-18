@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DmConceptRelationship, DmContent } from "@/types";
-import { emptyForm, formFromRelationship, formProblems, relationshipOps } from "./relationshipForm";
+import type { DmConceptRelationship, DmContent, DmRoles, RelationType } from "@/types";
+import { relationTypeCompatible, emptyForm, formFromRelationship, formProblems, relationshipOps } from "./relationshipForm";
 
 const content = {
   entities: [
@@ -10,6 +10,17 @@ const content = {
   context_refs: [{ id: "p", card_id: "process" }],
 } as DmContent;
 describe("conceptual relationship form", () => {
+  it("matches eligible ordered types using draft roles, multiple traces and captured context labels", () => {
+    const roles = { concept_types: ["DataObject"], eligible_relation_types: ["a", "b"] } as DmRoles;
+    const type = { key: "a", source_type_key: "Application", target_type_key: "DataObject" } as RelationType;
+    const linked = { ...content, traces: [{ entity_id: "a", card_id: "app", mapping_kind: "realizes_concept", card: { type: "Application" } }, { entity_id: "a", card_id: "data", mapping_kind: "realizes_concept", card: { type: "DataObject" } }], card_labels: { process: { name: "P", type: "Application" } } } as unknown as DmContent;
+    expect(relationTypeCompatible(emptyForm("entity:a", "entity:b"), linked, roles, type)).toBe(true);
+    expect(relationTypeCompatible(emptyForm("entity:b", "entity:a"), linked, roles, type)).toBe(false);
+    expect(relationTypeCompatible(emptyForm("context:p", "entity:b"), linked, roles, type)).toBe(true);
+    expect(relationTypeCompatible(emptyForm("entity:a", "entity:b"), linked, roles, { ...type, key: "not-eligible" })).toBe(false);
+    expect(relationTypeCompatible(emptyForm("entity:missing", "entity:b"), linked, roles, type)).toBe(false);
+  });
+
   it("keeps unstated cardinalities null and never creates ERD fields", () => {
     const form = { ...emptyForm("entity:a", "entity:b"), name: " is party to " };
     expect(formProblems(form, content)).toEqual([]);
