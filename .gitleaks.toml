@@ -86,3 +86,21 @@ regexes = [
   '''^relNora2PersonaBeneficiary$''',
   '''^relNora2PhaseBeneficiaryJourney$''',
 ]
+
+# Historical affected-test manifests store these seven source-file SHA-256
+# checksums as bare hex. Verified against each finding and its input manifest;
+# these are not credentials. New records prefix checksums with sha256:.
+[[allowlists]]
+description = "Historical affected-test input checksums (seven exact non-secret values)"
+condition = "AND"
+paths = ['''^dev/test-log/data-model-ui\.jsonl$''']
+regexTarget = "secret"
+regexes = [
+  '''^06459afa14acface11ae851eaab1b8a7e315a6886d500cc3c7f22cf5ad3a7224$''',
+  '''^08d722273185336a646b620dcaee217ea1321eab9d055e3d12a248e7d06f5290$''',
+  '''^13ae7167184d422c7a90add017565e42ba3f2056b07c0b52db557ae0580dcb21$''',
+  '''^319b1c92214558b0856842d8cf9683cd3e83902851427bf78f80074894fd8734$''',
+  '''^427fde9085348322a898a19faff8c70ab77cd9646b0dadd25314c09be3d8df2f$''',
+  '''^6a2767c7906465a2ee34b426096df923cd5db4480ee3d145683297759b6f3ae2$''',
+  '''^781979366697129db05f1c31d73f1eefdb75edf5f8dc08dd8e3d1a5fbabab945$''',
+]

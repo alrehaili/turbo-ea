@@ -19,6 +19,10 @@ import type { DiscoveryPlan } from "./discoveryOps";
 
 const rf = vi.hoisted(() => ({
   fitView: vi.fn(),
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
+  zoomTo: vi.fn(),
+  zoom: 0.75,
   props: null as null | {
     nodes: Node[];
     edges: Edge[];
@@ -27,6 +31,9 @@ const rf = vi.hoisted(() => ({
     onEdgeClick?: (e: unknown, ed: Edge) => void;
     onPaneClick?: () => void;
     nodesConnectable?: boolean;
+    elementsSelectable?: boolean;
+    onNodesChange?: (changes: { id: string; type: "select"; selected: boolean }[]) => void;
+    fitViewOptions?: { maxZoom: number };
   },
 }));
 
@@ -54,12 +61,14 @@ vi.mock("@xyflow/react", async (importOriginal) => {
     ...actual,
     ReactFlow,
     ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
+    useViewport: () => ({ x: 0, y: 0, zoom: rf.zoom }),
     useReactFlow: () => ({
       screenToFlowPosition: (p: { x: number; y: number }) => p,
       getNode: () => undefined,
       fitView: rf.fitView,
-      zoomIn: vi.fn(),
-      zoomOut: vi.fn(),
+      zoomIn: rf.zoomIn,
+      zoomOut: rf.zoomOut,
+      zoomTo: rf.zoomTo,
     }),
     // Every box is 200 × 112, spread out by id so no two share a centre.
     useInternalNode: (id: string) => ({
@@ -235,6 +244,10 @@ beforeEach(() => {
   };
   rf.props = null;
   rf.fitView.mockReset();
+  rf.zoomIn.mockReset();
+  rf.zoomOut.mockReset();
+  rf.zoomTo.mockReset();
+  rf.zoom = 0.75;
   picker.onChange = null;
   preview.onApply = null;
   preview.cardIds = null;
@@ -268,6 +281,308 @@ function renderWorkspace() {
 }
 
 describe("ConceptualWorkspaceBody", () => {
+  it("offers inventory guidance instead of ineffective filters without context cards", async () => {
+    content.context_refs = [];
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    expect(screen.getByRole("status")).toHaveTextContent("No context cards");
+    await userEvent.click(screen.getByRole("button", { name: "Context filters" }));
+    const filters = within(screen.getByRole("dialog", { name: "Context filters" }));
+    expect(filters.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(filters.getByText(/Add context cards from inventory/)).toBeInTheDocument();
+    await userEvent.click(filters.getByRole("button", { name: "Add from inventory" }));
+    expect(await screen.findByTestId("card-multi-picker")).toBeInTheDocument();
+    expect(commands()).toHaveLength(0);
+  });
+
+  it("searches overview categories and focuses hidden context without writes", async () => {
+    localStorage.setItem("turboea.conceptual.u1.showContext", "false");
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await userEvent.click(screen.getByRole("button", { name: "Concepts 2" }));
+    await userEvent.type(screen.getByLabelText("Search model objects"), "SUP");
+    const browser = within(screen.getByRole("dialog", { name: "Concepts" }));
+    expect(browser.getByRole("status")).toHaveTextContent("Showing 1 of 2");
+    expect(browser.queryByRole("button", { name: "Contract" })).not.toBeInTheDocument();
+    await userEvent.click(browser.getByRole("button", { name: "Supplier" }));
+    expect(await screen.findByLabelText("Name")).toHaveValue("Supplier");
+    await userEvent.click(await screen.findByRole("button", { name: "Model overview" }));
+    await userEvent.click(screen.getByRole("button", { name: "Context cards 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Manage suppliers" }));
+    expect(await screen.findByTestId("context-ctx")).toBeInTheDocument();
+    await waitFor(() => expect(rf.fitView).toHaveBeenLastCalledWith(expect.objectContaining({ nodes: [{ id: "ctx" }] })));
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("prefills two selected endpoints in click order and never moves them", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await userEvent.click(screen.getByRole("button", { name: "Connect cards" }));
+    expect(screen.getByRole("button", { name: "Continue to relationship details" })).toBeDisabled();
+    act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === "ctx")!));
+    act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === "g1")!));
+    expect(screen.getByRole("button", { name: "Continue to relationship details" })).toBeDisabled();
+    act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === "con")!));
+    expect(rf.props!.nodes.filter((n) => n.selected).map((n) => n.id)).toEqual(expect.arrayContaining(["ctx", "con"]));
+    expect(rf.props!.nodes.find((n) => n.id === "ctx")?.data.connectionRole).toBe("source");
+    expect(rf.props!.nodes.find((n) => n.id === "con")?.data.connectionRole).toBe("target");
+    const connection = within(screen.getByRole("region", { name: "Connect selected cards" }));
+    expect(connection.getByText("Manage suppliers")).toBeInTheDocument();
+    expect(connection.getByText("Contract")).toBeInTheDocument();
+    await userEvent.click(connection.getByRole("button", { name: /Swap endpoints/ }));
+    expect(rf.props!.nodes.find((n) => n.id === "ctx")?.data.connectionRole).toBe("target");
+    expect(rf.props!.nodes.find((n) => n.id === "con")?.data.connectionRole).toBe("source");
+    await userEvent.click(connection.getByRole("button", { name: "Continue to relationship details" }));
+    expect(screen.getByRole("combobox", { name: "From" })).toHaveTextContent("Contract");
+    expect(screen.getByRole("combobox", { name: "To" })).toHaveTextContent("Manage suppliers");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Connect cards" })).toBeInTheDocument();
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("keeps overview and connection actions outside scrolling inspector details", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === "sup")!));
+    const navigation = within(screen.getByTestId("conceptual-inspector-navigation"));
+    expect(navigation.getByRole("button", { name: "Model overview" })).toBeEnabled();
+    expect(screen.getByTestId("conceptual-inspector-content")).not.toContainElement(navigation.getByRole("button"));
+    await userEvent.click(screen.getByRole("button", { name: "Connect cards" }));
+    const connection = screen.getByRole("region", { name: "Connect selected cards" });
+    expect(screen.queryByTestId("conceptual-inspector-content")).not.toBeInTheDocument();
+    expect(within(connection).getByRole("button", { name: /Swap endpoints/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Connect cards" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(navigation.getByRole("button", { name: "Model overview" }));
+    expect(screen.queryByRole("region", { name: "Connect selected cards" })).not.toBeInTheDocument();
+    expect(rf.props!.nodes.every((n) => !n.data.connectionRole)).toBe(true);
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("keeps native and third-card selection aligned with the endpoint pair", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await userEvent.click(screen.getByRole("button", { name: "Connect cards" }));
+    const clickNode = (id: string) => act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === id)!));
+    clickNode("sup"); clickNode("con");
+    expect(rf.props!.elementsSelectable).toBe(false);
+    act(() => rf.props!.onNodesChange!([{ id: "ctx", type: "select", selected: true }, { id: "sup", type: "select", selected: false }]));
+    clickNode("ctx");
+    expect(within(screen.getByRole("region", { name: "Connect selected cards" })).getByRole("status")).toHaveTextContent("Two endpoints are selected");
+    expect(rf.props!.nodes.filter((n) => n.selected).map((n) => n.id).sort()).toEqual(["con", "sup"]);
+    expect(rf.props!.nodes.find((n) => n.id === "ctx")?.data.connectionRole).toBeUndefined();
+    expect(screen.queryByRole("button", { name: "Concepts 2" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add business relationship" })).toBeInTheDocument(); // Toolbar only.
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Focus endpoints" }));
+    await waitFor(() => expect(rf.fitView).toHaveBeenCalledWith(expect.objectContaining({ nodes: [{ id: "sup" }, { id: "con" }] })));
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("replaces a chosen endpoint, rejects duplicates, and preserves To when From is cleared", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await userEvent.click(screen.getByRole("button", { name: "Connect cards" }));
+    const clickNode = (id: string) => act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === id)!));
+    clickNode("sup"); clickNode("con");
+    await userEvent.click(screen.getByRole("button", { name: "Change From" }));
+    expect(screen.getByRole("button", { name: "Continue to relationship details" })).toBeDisabled();
+    clickNode("con");
+    expect(within(screen.getByRole("region", { name: "Connect selected cards" })).getByRole("status")).toHaveTextContent("already the other endpoint");
+    clickNode("ctx");
+    expect(rf.props!.nodes.find((n) => n.id === "ctx")?.data.connectionRole).toBe("source");
+    expect(rf.props!.nodes.find((n) => n.id === "con")?.data.connectionRole).toBe("target");
+    expect(rf.props!.nodes.find((n) => n.id === "sup")?.selected).toBe(false);
+    clickNode("ctx");
+    expect(rf.props!.nodes.find((n) => n.id === "con")?.data.connectionRole).toBe("target");
+    expect(screen.getByRole("button", { name: "Continue to relationship details" })).toBeDisabled();
+    clickNode("sup");
+    await userEvent.click(screen.getByRole("button", { name: "Change To" }));
+    clickNode("ctx");
+    await userEvent.click(screen.getByRole("button", { name: "Continue to relationship details" }));
+    expect(screen.getByRole("combobox", { name: "From" })).toHaveTextContent("Supplier");
+    expect(screen.getByRole("combobox", { name: "To" })).toHaveTextContent("Manage suppliers");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Connect cards" }));
+    clickNode("sup");
+    await userEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(rf.props!.nodes.every((n) => !n.selected && !n.data.connectionRole)).toBe(true);
+    expect(screen.getByRole("button", { name: "Continue to relationship details" })).toBeDisabled();
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("cancels replacement without losing endpoints and separates Continue from endpoint tools", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await userEvent.click(screen.getByRole("button", { name: "Connect cards" }));
+    const clickNode = (id: string) => act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === id)!));
+    clickNode("sup"); clickNode("con");
+    const nextStep = within(screen.getByRole("group", { name: "Next step" }));
+    const endpointActions = within(screen.getByRole("group", { name: "Endpoint actions" }));
+    expect(endpointActions.queryByRole("button", { name: "Continue to relationship details" })).not.toBeInTheDocument();
+    expect(nextStep.getByRole("button", { name: "Continue to relationship details" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Change To" }));
+    expect(nextStep.getByRole("button", { name: "Continue to relationship details" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel replacement" }));
+    expect(screen.queryByRole("button", { name: "Cancel replacement" })).not.toBeInTheDocument();
+    expect(rf.props!.nodes.find((n) => n.id === "sup")?.data.connectionRole).toBe("source");
+    expect(rf.props!.nodes.find((n) => n.id === "con")?.data.connectionRole).toBe("target");
+    expect(nextStep.getByRole("button", { name: "Continue to relationship details" })).toBeEnabled();
+    await userEvent.click(nextStep.getByRole("button", { name: "Continue to relationship details" }));
+    expect(screen.getByRole("combobox", { name: "From" })).toHaveTextContent("Supplier");
+    expect(screen.getByRole("combobox", { name: "To" })).toHaveTextContent("Contract");
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("returns from details with endpoints and unsaved wording preserved, then continues after swapping", async () => {
+    localStorage.setItem("turboea.conceptual.u1.showContext", "false");
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await userEvent.click(screen.getByRole("button", { name: "Connect cards" }));
+    const clickNode = (id: string) => act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === id)!));
+    clickNode("sup"); clickNode("con");
+    await userEvent.click(screen.getByRole("button", { name: "Continue to relationship details" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "To" }));
+    await userEvent.click(screen.getByRole("option", { name: "Manage suppliers" }));
+    await userEvent.type(screen.getByLabelText("Relationship verb"), "signs");
+    await userEvent.click(screen.getByRole("button", { name: "Additional details" }));
+    await userEvent.type(screen.getByLabelText("Definition"), "A contract agreement");
+    await userEvent.click(screen.getByRole("button", { name: "Back to endpoint selection" }));
+    const connection = await screen.findByRole("region", { name: "Connect selected cards" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(rf.props!.nodes.find((n) => n.id === "sup")?.data.connectionRole).toBe("source");
+    expect(rf.props!.nodes.find((n) => n.id === "ctx")?.data.connectionRole).toBe("target");
+    await userEvent.click(within(connection).getByRole("button", { name: /Swap endpoints/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue to relationship details" }));
+    expect(screen.getByRole("combobox", { name: "From" })).toHaveTextContent("Manage suppliers");
+    expect(screen.getByRole("combobox", { name: "To" })).toHaveTextContent("Supplier");
+    expect(screen.getByLabelText("Relationship verb")).toHaveValue("signs");
+    await userEvent.click(screen.getByRole("button", { name: "Additional details" }));
+    expect(screen.getByLabelText("Definition")).toHaveValue("A contract agreement");
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("protects an unapplied draft before entering endpoint selection", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === "sup")!));
+    await userEvent.type(await screen.findByLabelText("Name"), " draft");
+    await userEvent.click(screen.getByRole("button", { name: "Connect cards" }));
+    expect(await screen.findByRole("dialog", { name: /Unsaved|Unapplied/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: "Continue to relationship details" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Supplier draft");
+    expect(commands()).toHaveLength(0);
+  });
+
+  it("shows actual zoom with reset, zoom and fit actions without model writes", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    const controls = within(screen.getByRole("group", { name: "Model zoom" }));
+    expect(controls.getByRole("button", { name: "Reset zoom to 100%" })).toHaveTextContent("75%");
+    await userEvent.click(controls.getByRole("button", { name: "Zoom in" }));
+    await userEvent.click(controls.getByRole("button", { name: "Zoom out" }));
+    await userEvent.click(controls.getByRole("button", { name: "Reset zoom to 100%" }));
+    expect(rf.zoomIn).toHaveBeenCalledWith({ duration: 200 });
+    expect(rf.zoomOut).toHaveBeenCalledWith({ duration: 200 });
+    expect(rf.zoomTo).toHaveBeenCalledWith(1, { duration: 200 });
+    await userEvent.click(controls.getByRole("button", { name: "Fit model" }));
+    await waitFor(() => expect(rf.fitView).toHaveBeenCalledWith(expect.objectContaining({ maxZoom: 1 })));
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("replaces the empty relationship browser with guidance and an overview action", async () => {
+    content.concept_relationships = [];
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    expect(screen.queryByRole("combobox", { name: "Relationships" })).not.toBeInTheDocument();
+    expect(screen.getByText("No relationships yet")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Model overview" })).toBeInTheDocument();
+    expect(screen.getByText(/Connect two concepts or context cards/)).toBeInTheDocument();
+    const overview = screen.getByRole("heading", { name: "Model overview" }).parentElement!;
+    expect(within(overview).getByText("Concepts").nextElementSibling).toHaveTextContent("2");
+    await userEvent.click(within(overview).getByRole("button", { name: "Add business relationship" }));
+    expect(screen.getByRole("combobox", { name: "From" })).toBeInTheDocument();
+    expect(commands()).toHaveLength(0);
+  });
+
+  it("explains why relationship creation needs another endpoint", async () => {
+    content.entities = [content.entities[0]];
+    content.context_refs = [];
+    content.concept_relationships = [];
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    expect(screen.getByText(/Add at least two concepts or context cards/)).toBeInTheDocument();
+    screen.getAllByRole("button", { name: "Add business relationship" }).forEach((b) => expect(b).toBeDisabled());
+  });
+
+  it("shows saved filter status and resets hidden context without changing the model", async () => {
+    localStorage.setItem("turboea.conceptual.u1.showContext", "false");
+    localStorage.setItem("turboea.conceptual.u1.contextType", "BusinessProcess");
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    expect(screen.getByText("Context hidden")).toBeInTheDocument();
+    expect(screen.queryByTestId("context-ctx")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(await screen.findByTestId("context-ctx")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("All context types");
+    expect(localStorage.getItem("turboea.conceptual.u1.contextType")).toBe("");
+    expect(commands()).toHaveLength(0);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("caps initial framing and fits selected relationship endpoints without writing layout", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    expect(rf.props?.fitViewOptions).toEqual(expect.objectContaining({ maxZoom: 1 }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Relationships" }));
+    const options = screen.getAllByRole("option").filter((o) => o.getAttribute("aria-disabled") !== "true");
+    await userEvent.click(options[0]);
+    await waitFor(() => expect(rf.fitView).toHaveBeenCalledWith(expect.objectContaining({ maxZoom: 1, nodes: expect.any(Array) })));
+    expect(rf.props!.edges.some((e) => e.selected)).toBe(true);
+    expect(rf.props!.nodes.filter((n) => n.data.related).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("button", { name: "Focus endpoints" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Next relationship" }));
+    expect(post).not.toHaveBeenCalled();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it("reveals filtered context when navigating to its relationship", async () => {
+    renderWorkspace();
+    await screen.findByTestId("context-ctx");
+    await userEvent.click(screen.getByRole("button", { name: "Context filters" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Business context" }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("context-ctx")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("combobox", { name: "Relationships" }));
+    await userEvent.click(screen.getByRole("option", { name: "Manage suppliers → uses → Supplier" }));
+    expect(await screen.findByTestId("context-ctx")).toBeInTheDocument();
+    expect(rf.props!.nodes.find((n) => n.id === "ctx")?.data.related).toBe(true);
+    await waitFor(() => expect(rf.fitView).toHaveBeenCalledWith(expect.objectContaining({ nodes: [{ id: "ctx" }, { id: "sup" }] })));
+    expect(commands()).toHaveLength(0);
+  });
+
+  it("does not navigate or change framing until an unapplied inspector draft is resolved", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    act(() => rf.props!.onNodeClick!(null, rf.props!.nodes.find((n) => n.id === "sup")!));
+    await userEvent.type(await screen.findByLabelText("Name"), " draft");
+    await userEvent.click(screen.getByRole("combobox", { name: "Relationships" }));
+    await userEvent.click(screen.getByRole("option", { name: "Supplier → is party to → Contract" }));
+    expect(await screen.findByRole("dialog", { name: /Unsaved|Unapplied/ })).toBeInTheDocument();
+    expect(rf.fitView).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Name")).toHaveValue("Supplier draft");
+    expect(commands()).toHaveLength(0);
+  });
+
   it("starts a relationship from the selected concept", async () => {
     renderWorkspace();
     await screen.findByTestId("concept-sup");
@@ -281,8 +596,8 @@ describe("ConceptualWorkspaceBody", () => {
     renderWorkspace();
     expect(await screen.findByTestId("dm-conceptual-body")).toBeInTheDocument();
     expect(screen.getByTestId("concept-sup")).toHaveTextContent("Supplier");
-    expect(screen.getByTestId("concept-sup")).toHaveTextContent("From the inventory");
-    expect(screen.getByTestId("concept-con")).toHaveTextContent("Draft concept");
+    expect(screen.getByTestId("concept-sup")).not.toHaveTextContent("From the inventory");
+    expect(screen.getByTestId("concept-con")).not.toHaveTextContent("Draft concept");
     // Context is its own kind of node, in its card type's name, never an entity.
     expect(screen.getByTestId("context-ctx")).toHaveTextContent("Manage suppliers");
     expect(screen.getByTestId("context-ctx")).toHaveTextContent("Business Process");
@@ -308,7 +623,7 @@ describe("ConceptualWorkspaceBody", () => {
     expect(screen.getByTestId("semantic-edge-r1")).not.toHaveAttribute("stroke-dasharray");
     expect(screen.getAllByLabelText("Accepted from the inventory")).toHaveLength(1);
     // r2's target end was stated; nothing else is drawn, and never 0..*.
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(within(screen.getByTestId("rf")).getByText("1")).toBeInTheDocument();
     expect(screen.queryByText("0..*")).not.toBeInTheDocument();
   });
 
@@ -316,7 +631,9 @@ describe("ConceptualWorkspaceBody", () => {
     const user = userEvent.setup();
     renderWorkspace();
     await screen.findByTestId("context-ctx");
+    await user.click(screen.getByRole("button", { name: "Context filters" }));
     await user.click(screen.getByRole("checkbox", { name: "Business context" }));
+    await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByTestId("context-ctx")).not.toBeInTheDocument());
     expect(screen.queryByTestId("semantic-edge-r3")).not.toBeInTheDocument();
     expect(screen.getByTestId("semantic-edge-r1")).toBeInTheDocument();
@@ -354,7 +671,7 @@ describe("ConceptualWorkspaceBody", () => {
     act(() => rf.props!.onEdgeClick!({}, { id: "r1" } as Edge));
     const panel = await screen.findByTestId("dm-conceptual-panel");
     expect(within(panel).getByText("is party to")).toBeInTheDocument();
-    expect(within(panel).getByText("Supplier → Contract")).toBeInTheDocument();
+    expect(within(panel).getByText("Supplier → is party to → Contract")).toBeInTheDocument();
     expect(within(panel).getByText("Not stated : Not stated")).toBeInTheDocument();
     expect(within(panel).getByText("Designed in this model")).toBeInTheDocument();
     await user.click(within(panel).getByRole("button", { name: /Remove relationship$/ }));
@@ -412,7 +729,7 @@ describe("ConceptualWorkspaceBody", () => {
     act(() => rf.props!.onEdgeClick!({}, { id: "r1" } as Edge));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard changes" }));
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
-    expect(within(screen.getByTestId("dm-conceptual-panel")).getByText("Supplier → Contract")).toBeInTheDocument();
+    expect(within(screen.getByTestId("dm-conceptual-panel")).getByText("Supplier → is party to → Contract")).toBeInTheDocument();
     expect(commands()).toHaveLength(0);
   });
 

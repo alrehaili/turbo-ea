@@ -39,7 +39,6 @@ import { entityNodeCallbacks } from "../EntityNode";
 import ErdCanvas from "../ErdCanvas";
 import ImportFromInventoryDialog from "../ImportFromInventoryDialog";
 import { type ImportPlan } from "../inventoryImport";
-import { NEW_ENTITY_DRAG_TYPE } from "../CanvasPalette";
 import PanelResizer from "../PanelResizer";
 import {
   readConnectHintSeen,
@@ -56,6 +55,9 @@ import { useElementWidth } from "../useElementWidth";
 import { workspaceLayout } from "../workspaceLayout";
 import WorkspaceFrame, { ToolButton, WorkspaceGate } from "../workspace/WorkspaceFrame";
 import { sessionReady, type ModelSession } from "../workspace/useModelSession";
+
+/** Drag payload retained after removal of the unused canvas palette. */
+const NEW_ENTITY_DRAG_TYPE = "application/x-turboea-dm-entity";
 
 export default function ErdWorkspaceBody({ session }: { session: ModelSession }) {
   const { t, i18n } = useTranslation("diagrams");
