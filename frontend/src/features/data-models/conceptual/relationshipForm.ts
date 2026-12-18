@@ -11,7 +11,7 @@
  *   direction-free fields and cardinality may change (``DM_INVENTORY_FIXED``).
  * - An edit sends only what changed, so the audit and undo name exactly that.
  */
-import type { DmCardinality, DmConceptRelationship, DmContent, DmOp } from "@/types";
+import type { DmCardinality, DmConceptRelationship, DmContent, DmOp, DmRoles, RelationType } from "@/types";
 
 export const CARDINALITY_VALUES: DmCardinality[] = ["0..1", "1", "0..*", "1..*"];
 export const MAX_NAME = 200;
@@ -141,4 +141,20 @@ export function endOptions(content: DmContent): { key: string; label: string; ki
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
   return [...concepts, ...contexts];
+}
+
+/** Mirrors manual typed-end rules: linked concepts may realise several cards;
+ * an unlinked draft may represent any configured concept-role type. */
+export function relationTypeCompatible(f: RelationshipForm, content: DmContent, roles: DmRoles, type: RelationType): boolean {
+  const matches = (key: string, wanted: string) => {
+    const end = parseEnd(key);
+    if (end.context_id) {
+      const ref = content.context_refs?.find((c) => c.id === end.context_id);
+      return !!ref && (ref.card?.type ?? content.card_labels?.[ref.card_id]?.type) === wanted;
+    }
+    if (!end.entity_id || !content.entities.some((e) => e.id === end.entity_id)) return false;
+    const traces = (content.traces ?? []).filter((trace) => trace.entity_id === end.entity_id && trace.mapping_kind === "realizes_concept");
+    return traces.length ? traces.some((trace) => (trace.card?.type ?? content.card_labels?.[trace.card_id]?.type) === wanted) : roles.concept_types.includes(wanted);
+  };
+  return roles.eligible_relation_types.includes(type.key) && matches(f.source, type.source_type_key) && matches(f.target, type.target_type_key);
 }
