@@ -10,6 +10,9 @@ import { tmpdir } from "node:os";
 
 export const isTestPath = (file) => /^(src|scripts)\/.+\.test\.tsx?$/.test(file) && !file.split("/").includes("..");
 export const fingerprint = (inputs, runtime) => createHash("sha256").update(JSON.stringify({ runtime, inputs: Object.entries(inputs).sort(([a], [b]) => a.localeCompare(b)) })).digest("hex");
+// Tag recorded digests so paths such as auth.json cannot resemble API keys.
+// Fingerprints still use the raw manifest, preserving existing reuse decisions.
+export const manifestForLog = (inputs) => Object.fromEntries(Object.entries(inputs).map(([path, digest]) => [path, /^[a-f0-9]{64}$/.test(digest) ? `sha256:${digest}` : digest]));
 export function latestPassed(records, test, hash) {
   const last = records.findLast((r) => r.test === test && r.fingerprint === hash);
   return last?.status === "passed" ? last : undefined;
@@ -29,7 +32,7 @@ function main() {
     const prior = latestPassed(records, test, key);
     const result = prior ? null : spawnSync(process.execPath, ["--test", file], { cwd: frontend, stdio: "inherit" });
     mkdirSync(dirname(log), { recursive: true });
-    appendFileSync(log, JSON.stringify({ timestamp: new Date().toISOString(), commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(), test, fingerprint: key, inputs, runtime, runId: randomUUID(), status: prior || result?.status === 0 ? "passed" : "failed", execution: prior ? "reused" : "ran", ...(prior ? { reusedRunId: prior.runId } : {}), command: ["node", "--test", test] }) + "\n");
+    appendFileSync(log, JSON.stringify({ timestamp: new Date().toISOString(), commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(), test, fingerprint: key, inputs: manifestForLog(inputs), runtime, runId: randomUUID(), status: prior || result?.status === 0 ? "passed" : "failed", execution: prior ? "reused" : "ran", ...(prior ? { reusedRunId: prior.runId } : {}), command: ["node", "--test", test] }) + "\n");
     if (prior) console.log(`REUSED ${test} (${prior.runId})`);
     process.exitCode = prior ? 0 : result?.status ?? 1;
     return;
@@ -72,7 +75,7 @@ function main() {
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   const pending = [];
   const now = () => new Date().toISOString();
-  function record(entry) { mkdirSync(dirname(log), { recursive: true }); appendFileSync(log, JSON.stringify({ timestamp: now(), commit, runtime, ...entry }) + "\n"); }
+  function record(entry) { mkdirSync(dirname(log), { recursive: true }); appendFileSync(log, JSON.stringify({ timestamp: now(), commit, runtime, ...entry, inputs: manifestForLog(entry.inputs) }) + "\n"); }
   for (const test of [...new Set(tests)]) {
     const inputs = inputsFor(test), key = fingerprint(inputs, runtime);
     const prior = latestPassed(records, test, key);

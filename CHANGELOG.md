@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - An affected-test runner and persistent execution/reuse log keyed by test dependencies and runtime.
 
 ### Changed
+- Tagged new test-log checksums to avoid secret-scan false positives and removed the unused canvas palette component.
 - Compacted the conceptual toolbar with readable initial framing, explicit zoom controls, and context-aware filter feedback.
 - Simplified concept cards with larger definition previews and moved inventory provenance to the inspector.
 - Kept overview navigation and connection controls accessible while protecting unapplied inspector edits.
