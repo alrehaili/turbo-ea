@@ -30,6 +30,8 @@ const SLOT_GAP = 48;
 
 export interface ConceptNodeData extends Record<string, unknown> {
   entityId: string;
+  related?: boolean;
+  connectionRole?: "source" | "target";
   name: string;
   definition: string | null;
   /** The inventory card the concept realises, when there is one (else a draft concept). */
@@ -39,6 +41,8 @@ export interface ConceptNodeData extends Record<string, unknown> {
 
 export interface ContextNodeData extends Record<string, unknown> {
   contextId: string;
+  related?: boolean;
+  connectionRole?: "source" | "target";
   cardId: string;
   /** Null when the card is hidden from this reader or was deleted since. */
   name: string | null;
@@ -164,6 +168,8 @@ export function projectConceptual(
   view: DmView,
   opts: ProjectOptions = {},
 ): ConceptualProjection {
+  const activeRelationship = content.concept_relationships?.find((r) => r.id === opts.selectedId);
+  const related = new Set(activeRelationship ? [endOf(activeRelationship, "source"), endOf(activeRelationship, "target")] : []);
   const showContext = opts.showContext ?? true;
   const els = view.elements;
   const contexts = showContext ? content.context_refs ?? [] : [];
@@ -195,6 +201,7 @@ export function projectConceptual(
       selected: e.id === opts.selectedId,
       data: {
         entityId: e.id,
+        related: related.has(e.id),
         name: e.name,
         definition: e.definition,
         card: traced.get(e.id) ?? null,
@@ -214,6 +221,7 @@ export function projectConceptual(
       selected: c.id === opts.selectedId,
       data: {
         contextId: c.id,
+        related: related.has(c.id),
         cardId: c.card_id,
         name: c.card?.name ?? captured?.name ?? null,
         type: c.card?.type ?? captured?.type ?? null,

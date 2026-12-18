@@ -64,6 +64,16 @@ const content = (over: Partial<DmContent> = {}): DmContent => ({
 const view = (elements: DmView["elements"]): DmView => ({ id: "v", name: "Main", elements, view_revision: 1 });
 
 describe("projectConceptual", () => {
+  it("highlights relationship endpoints without selecting them as a draggable multi-selection", () => {
+    const model = content({ concept_relationships: [rel({ id: "business", source_entity_id: "a", target_context_id: "x" })] });
+    const result = projectConceptual(model, { id: "v", name: "Main", elements: {}, view_revision: 1 }, { selectedId: "business" });
+    expect(result.nodes.find((n) => n.id === "a")?.data.related).toBe(true);
+    expect(result.nodes.find((n) => n.id === "x")?.data.related).toBe(true);
+    expect(result.nodes.find((n) => n.id === "b")?.data.related).toBe(false);
+    expect(result.nodes.some((n) => n.selected)).toBe(false);
+    expect(result.edges.find((e) => e.id === "business")?.selected).toBe(true);
+  });
+
   it("draws concepts, context cards and group frames, each as its own kind", () => {
     const p = projectConceptual(content(), view({ a: { x: 0, y: 0, collapsed: false }, x: { x: 500, y: 0, collapsed: false } }));
     const byId = new Map(p.nodes.map((n) => [n.id, n]));

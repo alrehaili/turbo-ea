@@ -53,6 +53,7 @@ function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
     <Box
       data-testid={`concept-${data.entityId}`}
       sx={{
+        position: "relative",
         width: CONCEPT_WIDTH,
         height: CONCEPT_HEIGHT,
         display: "flex",
@@ -62,25 +63,23 @@ function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
         borderRadius: 2,
         bgcolor: alpha(CONCEPT_COLOR, theme.palette.mode === "dark" ? 0.35 : 0.14),
         border: 2,
-        borderColor: selected ? "primary.main" : CONCEPT_COLOR,
+        borderColor: selected || data.related ? "primary.main" : CONCEPT_COLOR,
         // A draft concept is not in the inventory yet: the border says so too.
         borderStyle: draft ? "dashed" : "solid",
-        boxShadow: selected ? 3 : 1,
+        boxShadow: selected || data.related ? 3 : 1,
       }}
     >
       <CentreHandles />
+      {data.connectionRole && <Chip size="small" color="primary" label={t(`dataModels.conceptual.${data.connectionRole}`)} sx={{ position: "absolute", top: -14, insetInlineStart: 8, height: 22, pointerEvents: "none" }} />}
       <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }} dir="auto" noWrap title={data.name}>
         {data.name}
       </Typography>
       <Tooltip title={data.definition?.trim() || t("dataModels.conceptualUx.noDefinition")}>
-        <Typography variant="caption" dir="auto" sx={{ mt: 0.5, mb: 0.5, lineHeight: "18px", height: 36, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflowWrap: "anywhere", color: data.definition?.trim() ? "text.primary" : "text.secondary" }}>
+        <Typography variant="body2" dir="auto" sx={{ mt: 0.5, lineHeight: "18px", height: 54, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflowWrap: "anywhere", color: data.definition?.trim() ? "text.primary" : "text.secondary" }}>
           {data.definition?.trim() || t("dataModels.conceptualUx.noDefinition")}
         </Typography>
       </Tooltip>
-      <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: "auto", fontSize: "0.7rem" }} noWrap>
-        <MaterialSymbol icon={draft ? "edit_note" : "inventory_2"} size={14} />
-        {draft ? t("dataModels.conceptual.draftConcept") : t("dataModels.conceptual.inventoryConcept")}
-      </Typography>
+
     </Box>
   );
 }
@@ -98,6 +97,7 @@ function ContextNodeImpl({ data, selected }: NodeProps<Node<ContextNodeData>>) {
     <Box
       data-testid={`context-${data.contextId}`}
       sx={{
+        position: "relative",
         width: CONTEXT_WIDTH,
         minHeight: CONTEXT_HEIGHT,
         px: 1.25,
@@ -106,12 +106,13 @@ function ContextNodeImpl({ data, selected }: NodeProps<Node<ContextNodeData>>) {
         bgcolor: "background.paper",
         border: 2,
         borderStyle: "dashed",
-        borderColor: selected ? "primary.main" : color,
-        boxShadow: selected ? 3 : 0,
+        borderColor: selected || data.related ? "primary.main" : color,
+        boxShadow: selected || data.related ? 3 : 0,
         opacity: data.missing ? 0.7 : 1,
       }}
     >
       <CentreHandles />
+      {data.connectionRole && <Chip size="small" color="primary" label={t(`dataModels.conceptual.${data.connectionRole}`)} sx={{ position: "absolute", top: -14, insetInlineStart: 8, height: 22, pointerEvents: "none" }} />}
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
         <Box sx={{ color, display: "flex" }}>
           <MaterialSymbol icon={ct?.icon || "category"} size={18} />
