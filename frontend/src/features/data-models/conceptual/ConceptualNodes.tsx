@@ -45,6 +45,20 @@ function CentreHandles() {
   );
 }
 
+/** Read by assistive technology, never drawn. */
+const VISUALLY_HIDDEN = {
+  position: "absolute",
+  // A bare 1 in sx means 100%, so the pixel unit is spelled out.
+  width: "1px",
+  height: "1px",
+  p: 0,
+  m: "-1px",
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+} as const;
+
 function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
   const { t } = useTranslation("diagrams");
   const theme = useTheme();
@@ -79,7 +93,10 @@ function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
           {data.definition?.trim() || t("dataModels.conceptualUx.noDefinition")}
         </Typography>
       </Tooltip>
-
+      {/* The dashed border shows a draft only to sighted readers; say it in text too. */}
+      <Box component="span" sx={VISUALLY_HIDDEN}>
+        {draft ? t("dataModels.conceptual.draftConcept") : t("dataModels.conceptual.inventoryConcept")}
+      </Box>
     </Box>
   );
 }

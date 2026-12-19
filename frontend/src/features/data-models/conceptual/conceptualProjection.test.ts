@@ -74,6 +74,14 @@ describe("projectConceptual", () => {
     expect(result.edges.find((e) => e.id === "business")?.selected).toBe(true);
   });
 
+  it("relates nothing when the model has no relationships list at all", () => {
+    const model = content();
+    delete (model as Partial<DmContent>).concept_relationships;
+    const result = projectConceptual(model, view({}), { selectedId: "a" });
+    expect(result.nodes.every((n) => n.data.related === false || n.type === "dmGroup")).toBe(true);
+    expect(result.nodes.find((n) => n.id === "a")?.selected).toBe(true);
+  });
+
   it("draws concepts, context cards and group frames, each as its own kind", () => {
     const p = projectConceptual(content(), view({ a: { x: 0, y: 0, collapsed: false }, x: { x: 500, y: 0, collapsed: false } }));
     const byId = new Map(p.nodes.map((n) => [n.id, n]));

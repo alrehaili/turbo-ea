@@ -78,13 +78,14 @@ export default function ConceptRelationshipDialog({
   const prior = existing ? formFromRelationship(existing) : null;
   const unchangedMapping = !!prior && prior.source === form.source && prior.target === form.target && prior.relationType === form.relationType;
   const mappingLocked = existing?.origin === "inventory";
-  const mappingLoading = !!form.relationType && !mappingLocked && !unchangedMapping && (!!roles.loading || !!metamodelLoading || !roles.data);
+  // A failed roles load leaves the check to the server on Apply rather than blocking it.
+  const mappingLoading = !!form.relationType && !mappingLocked && !unchangedMapping && (!!roles.loading || !!metamodelLoading);
   const compatibleTypes = relationTypes.filter((type) => roles.data && relationTypeCompatible(form, content, roles.data, type));
-  const mappingInvalid = !!form.relationType && !mappingLocked && !unchangedMapping && !mappingLoading && !compatibleTypes.some((type) => type.key === form.relationType);
+  const mappingInvalid = !!form.relationType && !mappingLocked && !unchangedMapping && !mappingLoading && !!roles.data && !compatibleTypes.some((type) => type.key === form.relationType);
   const selectedType = relationTypes.find((type) => type.key === form.relationType);
   const reverseInvalid = problems.includes("reverseNameLength");
   const summaries = [
-    form.reverseName.trim() ? t("dataModels.relationshipFeedback.reverseSet") : null,
+    form.reverseName.trim() ? t("dataModels.relationshipFeedback.reverseValue", { value: form.reverseName.trim() }) : null,
     form.relationType ? t("dataModels.relationshipFeedback.mappingSet", { label: selectedType ? relationLabel(selectedType) : t("dataModels.relationshipFeedback.unavailableType") }) : null,
     cardinalityAllowed(form) && (form.sourceCardinality || form.targetCardinality) ? t("dataModels.relationshipFeedback.cardinalitySet", { source: form.sourceCardinality || t("dataModels.conceptual.notStated"), target: form.targetCardinality || t("dataModels.conceptual.notStated") }) : null,
     form.definition.trim() ? t("dataModels.relationshipFeedback.definitionSet") : null,
@@ -119,6 +120,7 @@ export default function ConceptRelationshipDialog({
             <TextField
               key={side}
               fullWidth
+              required
               select
               autoFocus={!existing && !form.target && (form.source ? side === "target" : side === "source")}
               label={t(`dataModels.conceptual.${side}`)}
@@ -137,7 +139,12 @@ export default function ConceptRelationshipDialog({
             </TextField>
           ))}
           </Stack>
+          <Button size="small" disabled={busy || mappingLocked || !form.source || !form.target} onClick={() => setForm((f) => ({ ...f, source: f.target, target: f.source, sourceCardinality: f.targetCardinality, targetCardinality: f.sourceCardinality }))}>
+            {t("dataModels.relationshipFeedback.swap")}
+          </Button>
+          {!!form.source && form.source === form.target && <Typography variant="body2" color="text.secondary">{t("dataModels.relationshipFeedback.self")}</Typography>}
           <TextField
+            required
             label={t("dataModels.conceptualUx.verb")}
             slotProps={{ htmlInput: { "aria-required": true } }}
             error={nameError}
@@ -148,7 +155,8 @@ export default function ConceptRelationshipDialog({
             onChange={(e) => set("name", e.target.value)}
             autoFocus={!!existing || !!(form.source && form.target)}
           />
-          <Alert severity="info" icon={false}>
+          {problems.some((p) => ["source", "target", "name"].includes(p)) && <Typography variant="body2" color="text.secondary">{t("dataModels.relationshipFeedback.requiredGuidance")}</Typography>}
+          <Alert severity="info" icon={false} role="status">
             <Typography variant="caption">{t("dataModels.conceptualUx.preview")}</Typography>
             <Typography variant="body2" dir="auto" data-testid="concept-relationship-preview">{sourceName} {form.directed ? "→" : "↔"} {form.name.trim() || t("dataModels.conceptualUx.chooseVerb")} {form.directed ? "→" : "↔"} {targetName}</Typography>
             {form.reverseName.trim() && <Typography variant="body2" dir="auto">{targetName} {form.directed ? "→" : "↔"} {form.reverseName.trim()} {form.directed ? "→" : "↔"} {sourceName}</Typography>}
@@ -181,7 +189,7 @@ export default function ConceptRelationshipDialog({
               value={form.relationType ?? ""}
               disabled={busy || !!roles.loading || !!metamodelLoading}
               error={mappingInvalid}
-              helperText={mappingInvalid ? t("dataModels.relationshipFeedback.incompatibleType") : mappingLoading ? t("dataModels.relationshipFeedback.loadingTypes") : t("dataModels.relationshipFeedback.compatibleTypes", { n: compatibleTypes.length })}
+              helperText={mappingInvalid ? t("dataModels.relationshipFeedback.incompatibleType") : roles.loading || metamodelLoading ? t("dataModels.relationshipFeedback.loadingTypes") : !roles.data ? t("dataModels.relationshipFeedback.typesUnavailable") : !form.source || !form.target ? t("dataModels.relationshipFeedback.chooseEnds") : !compatibleTypes.length ? t("dataModels.relationshipFeedback.noCompatible") : t("dataModels.relationshipFeedback.compatibleTypes", { n: compatibleTypes.length })}
               onChange={(e) => set("relationType", e.target.value)}
               slotProps={{
                 select: {
@@ -199,10 +207,12 @@ export default function ConceptRelationshipDialog({
             </TextField>
           )}
           {mappingInvalid && <Button size="small" onClick={() => set("relationType", "")}>{t("dataModels.relationshipFeedback.useModelLocal")}</Button>}
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
           {cardinalityAllowed(form) &&
             (["sourceCardinality", "targetCardinality"] as const).map((side) => (
               <TextField
                 key={side}
+                fullWidth
                 select
                 label={t(`dataModels.conceptual.${side}`)}
                 value={form[side]}
@@ -220,6 +230,7 @@ export default function ConceptRelationshipDialog({
                 ))}
               </TextField>
             ))}
+          </Stack>
           <TextField
             multiline
             minRows={2}
@@ -238,7 +249,7 @@ export default function ConceptRelationshipDialog({
           {t("dataModels.cancel")}
         </Button>
         <Button variant="contained" disabled={busy || problems.length > 0 || mappingInvalid || mappingLoading} onClick={() => void apply()}>
-          {t("dataModels.apply")}
+          {t(existing ? "dataModels.apply" : "dataModels.conceptual.addRelationship")}
         </Button>
       </DialogActions>
     </Dialog>
