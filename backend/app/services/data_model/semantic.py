@@ -1233,7 +1233,26 @@ def _physical_advisories(state: ModelState) -> list[Finding]:
     unmapped = [a.id for a in attrs if a.logical_type == UNMAPPED_TYPE]
     order = [k.id for k in state.keys.values() if not k.order_verified]
     optional = [r.id for r in state.relationships.values() if not r.parent_min_known]
+    # A column with no native database type describes the data but is not yet an
+    # implementable design (assessment F06). A warning, never blocking, and the
+    # type is never inferred.
+    no_native = sorted(a.id for a in attrs if not (a.native_type or "").strip())
+    native_missing = (
+        [
+            Finding(
+                "DM_NATIVE_TYPE_MISSING",
+                "warning",
+                "advisory",
+                f"{len(no_native)} column(s) have no native database type; the model "
+                "describes the data but is not an implementable database design yet",
+                tuple(no_native),
+            )
+        ]
+        if no_native
+        else []
+    )
     return [
+        *native_missing,
         *_advisory(
             "DM_NULLABILITY_UNKNOWN",
             f"The source did not say whether {len(null_unknown)} column(s) are nullable",

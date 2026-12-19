@@ -491,3 +491,36 @@ class TestNoraDashboardLandscape:
         )
         assert resp.status_code == 200
         assert resp.json()["landscape"] == {"current": 2, "transition": 1, "target": 1}
+
+    async def test_gap_tile_excludes_delivery_containers(self, client, db, program_env):
+        """Assessment F03: the dashboard's gap tile applies the same rule as the
+        Gap Analysis report — a transition Initiative is not an untraceable change."""
+        from tests.conftest import create_relation, create_relation_type
+
+        await create_card_type(db, key="Initiative", label="Initiative")
+        await create_card_type(db, key="Application", label="Application")
+        await create_relation_type(
+            db,
+            key="relInitiativeToApp",
+            label="delivers",
+            source_type_key="Initiative",
+            target_type_key="Application",
+        )
+        delivery = await create_card(
+            db, card_type="Initiative", name="Delivery", architecture_state="transition"
+        )
+        target = await create_card(
+            db, card_type="Application", name="Target", architecture_state="target"
+        )
+        await create_relation(
+            db, type_key="relInitiativeToApp", source_id=delivery.id, target_id=target.id
+        )
+        await db.flush()
+        resp = await client.get(
+            "/api/v1/nora-program/dashboard", headers=auth_headers(program_env["admin"])
+        )
+        assert resp.status_code == 200
+        gaps = resp.json()["gaps"]
+        assert gaps["total"] == 1
+        assert gaps["create"] == 1
+        assert gaps["untraceable"] == 0

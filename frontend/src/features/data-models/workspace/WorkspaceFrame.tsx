@@ -289,7 +289,7 @@ export default function WorkspaceFrame({
               <ListItemText
                 key={`${f.code}-${i}`}
                 primary={`${f.severity.toUpperCase()} · ${f.code}`}
-                secondary={[f.message, ...(f.object_ids ?? []).map((id) => content.data?.entities.find((e) => e.id === id)?.name ?? content.data?.attributes.find((a) => a.id === id)?.name ?? content.data?.relationships.find((r) => r.id === id)?.name).filter(Boolean), f.path].filter(Boolean).join(" · ")}
+                secondary={[t(`dataModels.findingMessage.${f.code}`, { n: f.object_ids?.length ?? 0, defaultValue: f.message }), ...(f.object_ids ?? []).map((id) => content.data?.entities.find((e) => e.id === id)?.name ?? content.data?.attributes.find((a) => a.id === id)?.name ?? content.data?.relationships.find((r) => r.id === id)?.name).filter(Boolean), f.path].filter(Boolean).join(" · ")}
                 slotProps={{ primary: { color: f.severity === "error" ? "error" : "text.primary" } }}
               />
             ))}

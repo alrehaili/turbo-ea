@@ -423,6 +423,43 @@
     "deleteRelationship": "Delete relationship",
     "findings": "Validation findings",
     "noFindings": "No findings.",
+    "crossLinks": {
+      "title": {
+        "refines": "Link to the concept this entity refines",
+        "implements": "Link to the logical entity this table implements"
+      },
+      "help": {
+        "refines": "Choose a conceptual model you can view and the concept this logical entity refines. The link is recorded on this model only; nothing is created automatically.",
+        "implements": "Choose a logical model you can view and the entity this physical table implements. The link is recorded on this model only; nothing is created automatically."
+      },
+      "add": {
+        "refines": "Refines a concept…",
+        "implements": "Implements a logical entity…"
+      },
+      "none": {
+        "refines": "This entity does not refine a concept yet.",
+        "implements": "This table does not implement a logical entity yet."
+      },
+      "noModels": {
+        "conceptual": "No conceptual model is available to you.",
+        "logical": "No logical model is available to you."
+      },
+      "targetModel": "Model",
+      "targetEntity": "Entity",
+      "pin": "Version",
+      "pinDraft": "Working draft (follows later changes)",
+      "pinRevision": "Published revision {{number}}",
+      "pinHelp": "Pinning to a published revision keeps the link pointing at that approved baseline.",
+      "noCandidates": "This model has no entity left to link.",
+      "sharedCard": "Same inventory card: {{names}}",
+      "suggested": "Suggested",
+      "remove": "Remove the cross-model link to {{name}}",
+      "loading": "Loading",
+      "conceptualHint": "No logical entity refines this concept yet. Add the link from the entity's panel in a logical model."
+    },
+    "findingMessage": {
+      "DM_NATIVE_TYPE_MISSING": "Columns without a native database type: {{n}}. The model describes the data but is not an implementable database design yet. Record each native type; none is inferred."
+    },
     "close": "Close",
     "cancel": "Cancel",
     "apply": "Apply",

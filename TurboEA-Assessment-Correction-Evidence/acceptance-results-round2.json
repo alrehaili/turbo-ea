@@ -1,0 +1,142 @@
+[
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "physical table panel offers 'Implements a logical entity…'",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "dialog titled for the implements link",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "only logical models are offered as targets",
+    "ok": true,
+    "detail": "Customer orders | Human resources | الخدمات الحكومية"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "revision 1's logical entities are listed",
+    "ok": true,
+    "detail": "Department | Employee | Position"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "link.create recorded an implements link pinned to revision 1",
+    "ok": true,
+    "detail": "[{\"kind\":\"implements\",\"to\":\"Employee\",\"model\":\"Human resources\",\"rev\":1}]"
+  },
+  {
+    "id": "F04",
+    "lang": "-",
+    "name": "pinned link still names revision 1's entity after a draft rename",
+    "ok": false,
+    "detail": "after rename: Employee (draft rename)"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "published revision page offers no link authoring",
+    "ok": true,
+    "detail": "published revision 1"
+  },
+  {
+    "id": "F04",
+    "lang": "-",
+    "name": "a write against an old revision number is refused (no silent edit)",
+    "ok": true,
+    "detail": "HTTP 409"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "view-only user sees the link but add and remove are disabled",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "view-only user's link.delete is refused by the server",
+    "ok": true,
+    "detail": "HTTP 403"
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "view-only user sees the link but add and remove are disabled",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "view-only user's link.delete is refused by the server",
+    "ok": true,
+    "detail": "HTTP 403"
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "Arabic implements dialog",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F11",
+    "lang": "-",
+    "name": "API: assessed population with compliant and violating cards",
+    "ok": true,
+    "detail": "{\"status\":\"ok\",\"assessed\":4,\"compliant\":2,\"violating\":2,\"population\":60,\"compliance_pct\":50,\"coverage_pct\":6.7}"
+  },
+  {
+    "id": "F11",
+    "lang": "en",
+    "name": "coverage chip shows 4 of the population",
+    "ok": true,
+    "detail": "Assessed: 4 of 60 (6.7%)"
+  },
+  {
+    "id": "F11",
+    "lang": "en",
+    "name": "no 'Not assessed' state when assessed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F11",
+    "lang": "en",
+    "name": "both violating cards listed, compliant ones not",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F11",
+    "lang": "ar",
+    "name": "coverage chip shows 4 of the population",
+    "ok": true,
+    "detail": "المُقيَّم: 4 من 60 (6.7%)"
+  },
+  {
+    "id": "F11",
+    "lang": "ar",
+    "name": "no 'Not assessed' state when assessed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F11",
+    "lang": "ar",
+    "name": "both violating cards listed, compliant ones not",
+    "ok": true,
+    "detail": ""
+  }
+]

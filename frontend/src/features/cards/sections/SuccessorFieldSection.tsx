@@ -162,6 +162,9 @@ function SuccessorFieldSection({ card, canEdit, onUpdate }: SuccessorFieldSectio
             sx={{ mt: 1 }}
             label={t("detail.succeeds.search", { type: typeLabel })}
           />
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }} data-testid="succeeds-help">
+            {t("detail.succeeds.help")}
+          </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>{t("common:actions.cancel")}</Button>

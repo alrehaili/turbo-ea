@@ -1,0 +1,205 @@
+[
+  {
+    "id": "setup",
+    "lang": "-",
+    "name": "sign in",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "i18n",
+    "lang": "en",
+    "name": "document direction",
+    "ok": true,
+    "detail": "ltr"
+  },
+  {
+    "id": "F03",
+    "lang": "en",
+    "name": "no Initiative/Project listed as a change (API)",
+    "ok": true,
+    "detail": "changes=2 untraceable=0"
+  },
+  {
+    "id": "F05",
+    "lang": "en",
+    "name": "replacement-classification guidance visible",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F08",
+    "lang": "en",
+    "name": "population note on NORA dashboard",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F11",
+    "lang": "en",
+    "name": "scan state shown matches the API assessment",
+    "ok": true,
+    "detail": "api=unavailable/[object Object] ui=unassessed"
+  },
+  {
+    "id": "F07",
+    "lang": "en",
+    "name": "governance headline shows a percentage and a previous value",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F06",
+    "lang": "en",
+    "name": "native-type advisory is a warning",
+    "ok": true,
+    "detail": "1 column(s) have no native database type; the model describes the data but is not an implementable database design yet"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "cross-model links block on the logical entity panel",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "published revision offered for pinning",
+    "ok": true,
+    "detail": "Working draft (follows later changes) | Published revision 1"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "concept sharing the inventory card is suggested first",
+    "ok": true,
+    "detail": "Employee concept  Same inventory card: Beneficiary Master  Suggested | Unrelated concept"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "no link exists before Link is pressed (no auto-create)",
+    "ok": true,
+    "detail": "links=0"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "link.create recorded a pinned refines link",
+    "ok": true,
+    "detail": "[{\"kind\":\"refines\",\"to\":\"Employee concept\",\"rev\":1}]"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "conceptual entity lists the incoming link",
+    "ok": true,
+    "detail": "incoming=1"
+  },
+  {
+    "id": "F04",
+    "lang": "en",
+    "name": "link.delete removes the link",
+    "ok": true,
+    "detail": "links=0"
+  },
+  {
+    "id": "i18n",
+    "lang": "ar",
+    "name": "document direction",
+    "ok": true,
+    "detail": "rtl"
+  },
+  {
+    "id": "F03",
+    "lang": "ar",
+    "name": "no Initiative/Project listed as a change (API)",
+    "ok": true,
+    "detail": "changes=2 untraceable=0"
+  },
+  {
+    "id": "F05",
+    "lang": "ar",
+    "name": "replacement-classification guidance visible",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F08",
+    "lang": "ar",
+    "name": "population note on NORA dashboard",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F11",
+    "lang": "ar",
+    "name": "scan state shown matches the API assessment",
+    "ok": true,
+    "detail": "api=unavailable/[object Object] ui=unassessed"
+  },
+  {
+    "id": "F07",
+    "lang": "ar",
+    "name": "governance headline shows a percentage and a previous value",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F06",
+    "lang": "ar",
+    "name": "native-type advisory is a warning",
+    "ok": true,
+    "detail": "1 column(s) have no native database type; the model describes the data but is not an implementable database design yet"
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "cross-model links block on the logical entity panel",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "published revision offered for pinning",
+    "ok": true,
+    "detail": "مسودة العمل (تتبع التغييرات اللاحقة) | المراجعة المنشورة 1"
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "concept sharing the inventory card is suggested first",
+    "ok": true,
+    "detail": "Employee concept  بطاقة المستودع نفسها: Beneficiary Master  مقترح | Unrelated concept"
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "no link exists before Link is pressed (no auto-create)",
+    "ok": true,
+    "detail": "links=0"
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "link.create recorded a pinned refines link",
+    "ok": true,
+    "detail": "[{\"kind\":\"refines\",\"to\":\"Employee concept\",\"rev\":1}]"
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "conceptual entity lists the incoming link",
+    "ok": true,
+    "detail": "incoming=1"
+  },
+  {
+    "id": "F04",
+    "lang": "ar",
+    "name": "link.delete removes the link",
+    "ok": true,
+    "detail": "links=0"
+  }
+]

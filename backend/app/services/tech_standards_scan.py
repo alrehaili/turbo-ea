@@ -340,6 +340,36 @@ async def assess_standard_compliance(db: AsyncSession, *, read_scope: CardReadSc
     }
 
 
+ASSESSMENT_SUMMARY_KEYS = (
+    "assessed",
+    "compliant",
+    "violating",
+    "population",
+    "compliance_pct",
+    "coverage_pct",
+)
+
+
+def assessment_summary(assessment: dict) -> dict:
+    """The counts of :func:`assess_standard_compliance`, never its rows.
+
+    Shown beside the violation scan so "0 violations" can be told apart from
+    "nothing was assessed" (assessment finding F11): an unavailable assessment
+    keeps its ``reason``; an available one carries the assessed population and
+    its coverage. Card names stay out — the scan's own rows already list them.
+    """
+    if assessment.get("status") != "ok":
+        return {"status": "unavailable", "reason": assessment.get("reason")}
+    return {"status": "ok", **{k: assessment.get(k) for k in ASSESSMENT_SUMMARY_KEYS}}
+
+
+async def scan_with_assessment(db: AsyncSession, *, read_scope: CardReadScope) -> dict:
+    """The violation scan plus the assessed population behind it (GOV-03's)."""
+    scan = await scan_standard_compliance(db, read_scope=read_scope)
+    assessment = await assess_standard_compliance(db, read_scope=read_scope)
+    return {**scan, "assessment": assessment_summary(assessment)}
+
+
 async def standard_usage_persists(
     db: AsyncSession, standard_id: uuid.UUID, card_id: uuid.UUID | None
 ) -> bool | None:

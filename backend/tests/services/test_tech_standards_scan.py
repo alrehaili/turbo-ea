@@ -14,7 +14,9 @@ from app.models.tech_standard import StandardException, TechStandard
 from app.services.card_read_scope import CardReadScope
 from app.services.tech_standards_scan import (
     assess_standard_compliance,
+    assessment_summary,
     scan_standard_compliance,
+    scan_with_assessment,
     standard_usage_persists,
 )
 from tests.conftest import create_card, create_relation, create_user
@@ -232,3 +234,60 @@ async def test_usage_cannot_be_assessed_without_a_card_a_category_or_an_assessed
     db.add(unmapped)
     await db.flush()
     assert await standard_usage_persists(db, unmapped.id, landscape["app"].id) is None
+
+
+# --- Assessment status beside the scan (assessment finding F11) -------------
+
+
+def test_assessment_summary_keeps_counts_and_reasons_never_rows():
+    assert assessment_summary({"status": "unavailable", "reason": {"code": "type_hidden"}}) == {
+        "status": "unavailable",
+        "reason": {"code": "type_hidden"},
+    }
+    ok = assessment_summary(
+        {
+            "status": "ok",
+            "assessed": 2,
+            "compliant": 1,
+            "violating": 1,
+            "population": 4,
+            "compliance_pct": 50.0,
+            "coverage_pct": 50.0,
+            "violations": [{"card_name": "Billing"}],
+        }
+    )
+    assert ok == {
+        "status": "ok",
+        "assessed": 2,
+        "compliant": 1,
+        "violating": 1,
+        "population": 4,
+        "compliance_pct": 50.0,
+        "coverage_pct": 50.0,
+    }
+
+
+async def test_no_governed_category_is_unassessed_not_compliant(db):
+    """Zero violations with no standard on a category is 'not assessed'."""
+    result = await scan_with_assessment(db, read_scope=CardReadScope.everything())
+    assert result["summary"]["violations"] == 0
+    assert result["violations"] == []
+    assert result["assessment"] == {
+        "status": "unavailable",
+        "reason": {"code": "no_governed_category"},
+    }
+
+
+async def test_assessed_zero_carries_population_and_coverage(db, landscape):
+    """A governing, non-violating standard: a real, assessed zero."""
+    landscape["std"].status = "preferred"
+    await db.flush()
+    result = await scan_with_assessment(db, read_scope=CardReadScope.everything())
+    assert result["summary"]["violations"] == 0
+    a = result["assessment"]
+    assert a["status"] == "ok"
+    assert a["assessed"] == 2
+    assert a["violating"] == 0
+    assert a["population"] == 2
+    assert a["coverage_pct"] == 100.0
+    assert "violations" not in a

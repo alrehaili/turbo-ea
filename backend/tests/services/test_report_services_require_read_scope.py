@@ -34,6 +34,7 @@ SCOPED = [
     data_flow_service.gather_data_flow,
     integration_status_service.gather_integration_status,
     tech_standards_scan.scan_standard_compliance,
+    tech_standards_scan.scan_with_assessment,
     reference_models.scan_domain_card_codes,
     reference_models.explicit_mappings_for_model,
     nora_landscape.resolve_segment,

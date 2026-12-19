@@ -85,3 +85,47 @@ class TestNeaEvidencePack:
         # nora.manage is not → cannot generate.
         gen = await client.post("/api/v1/nea-evidence-packs", json={}, headers=auth_headers(member))
         assert gen.status_code == 403
+
+
+class TestEvidencePackPopulation:
+    """Assessment F08: the pack keeps counting hidden card types, and says so."""
+
+    async def test_overview_labels_hidden_type_cards(self, client, db, nea_env):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        await create_card_type(db, key="Application", label="Application")
+        await create_card_type(db, key="Platform", label="Platform", is_hidden=True)
+        await create_card(db, card_type="Application", name="Visible App")
+        await create_card(db, card_type="Platform", name="Hidden Platform")
+        await create_card(db, card_type="Platform", name="Old Platform", status="ARCHIVED")
+        await db.flush()
+
+        resp = await client.post(
+            "/api/v1/nea-evidence-packs", json={}, headers=auth_headers(nea_env["admin"])
+        )
+        assert resp.status_code == 201
+        pack = resp.json()
+        summary = pack["summary"]
+        # Inclusion policy unchanged: the hidden-type card is still counted.
+        assert summary["cards_total"] == 2
+        assert summary["cards_hidden_types"] == 1
+        assert summary["cards_visible_types"] == 1
+        assert summary["state_current"] == 2
+
+        dl = await client.get(
+            f"/api/v1/nea-evidence-packs/{pack['id']}/download",
+            headers=auth_headers(nea_env["admin"]),
+        )
+        rows = {
+            r[0]: r[1]
+            for r in load_workbook(BytesIO(dl.content))["Overview"].iter_rows(values_only=True)
+            if r and r[0]
+        }
+        assert "hidden card types included" in rows["Card population"]
+        assert rows["Cards counted (non-archived)"] == 2
+        assert rows["  of which in hidden card types"] == 1
+        await client.delete(
+            f"/api/v1/nea-evidence-packs/{pack['id']}", headers=auth_headers(nea_env["admin"])
+        )

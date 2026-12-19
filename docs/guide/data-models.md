@@ -118,6 +118,16 @@ An entity can be linked to one or more cards of the inventory, each with a link 
 
 Linking never changes the card. You only see links to cards you may read.
 
+### Cross-model links
+
+An entity in a logical model can record the concept it **refines** in a conceptual model. A table in a physical model can record the logical entity it **implements**. Open the entity's panel and, under **Cross-model links**, choose **Refines a concept…** or **Implements a logical entity…**. Then pick a model you may view and one of its entities.
+
+- **Version.** Keep *Working draft* to follow later changes to the target model, or pin the link to one of its published revisions.
+- **Suggestions.** Entities that link to the same inventory card as this one are listed first and marked **Suggested**. That is a hint only: a link is created only when you choose one.
+- **Removing.** Remove a link with the icon beside it.
+
+Links are recorded on the logical or physical model, which needs edit access. A conceptual model only shows the logical entities that refine its concepts. A published revision is read-only, so its links cannot be added or removed.
+
 ### Views
 
 A model can have several views of the same entities. A view decides only which entities are shown and where; entities, columns, keys and relationships are shared by every view, so a change made in one view is in all of them. Pick the view in the toolbar. **Show in this view** and **Remove from this view** in the entity list add an entity to the current view or take it out of it, without deleting it.
@@ -138,6 +148,8 @@ Several people can edit the same model. When someone else saves a change first, 
 ## Validating and publishing
 
 **Validate** lists the model's findings. A structural problem — a duplicate name, a key with no members, a relationship whose columns do not match its key — is refused when you make the change, so a saved model is always structurally sound. Publishing adds its own checks: in a logical model every entity needs a primary key, and an entity without a definition is pointed out.
+
+In a physical model, columns without a native database type are reported as a warning. The model still describes the data, but it is not an implementable database design until each column's native type is recorded. The warning does not prevent publishing, and no type is inferred from the logical mapping.
 
 **Publish** saves the model as it is now as a numbered, read-only revision (*Published as revision 1*). Editing continues on the draft; each publish adds the next revision, and a published revision never changes.
 
