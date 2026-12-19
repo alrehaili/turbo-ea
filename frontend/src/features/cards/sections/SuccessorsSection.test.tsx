@@ -160,6 +160,8 @@ describe("SuccessorsSection", () => {
     renderSection();
     expect(await screen.findByText("No predecessors.")).toBeInTheDocument();
     expect(screen.getByText("No successors.")).toBeInTheDocument();
+    // Assessment F05: Lineage says it does not set the Succeeds field.
+    expect(screen.getByTestId("lineage-help")).toHaveTextContent("It does not set the Succeeds field");
     // An empty lineage carries no count chip on the header.
     expect(within(screen.getByRole("button", { name: /Lineage/ })).queryByText("0")).not.toBeInTheDocument();
   });

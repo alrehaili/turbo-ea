@@ -412,3 +412,21 @@ Active filters and grouping options applied at the moment of export are recorded
 The **Process Map** visualizes the organization's business process landscape as a structured map, showing process categories (Management, Core, Support) and their hierarchical relationships.
 
 **Scoping to specific processes** — The chip beside *Display Depth* opens a picker: select one or more processes and the map shows only those and everything beneath them. Sub-processes are included automatically, and **Display Depth** counts from what you selected. Clicking into a process to zoom still works, and now works within the scope. Note this is a different control from the **Scope** row below, which filters by related Organization or Business Context.
+
+## Gap Analysis
+
+The **Gap Analysis** report lists the architecture changes between the current and the target landscape and shows which initiative delivers each one. A change is a card in the *target* or *transition* state, or a *current* card marked to retire. Each change sits in one bucket: **New**, **Replacement**, **Modification** or **Retirement**. A change that no initiative is linked to is flagged **Untraceable**.
+
+**Initiatives and projects are the delivery work, not changes.** They are never listed as changes and never flagged as untraceable for lacking an initiative of their own. The NORA program dashboard's gap tile and the NORA authoring signals count the same way.
+
+**What makes a change a Replacement.** A change is a Replacement when its **Succeeds** field, in the card header, names the card it replaces, or when its change type is *Replace* or *Consolidate*. Predecessors recorded in the card's **Lineage** section document history only. They do not set the Succeeds field and do not change the bucket, and the two are not synchronised. Record the replaced card in Succeeds when a new card replaces an old one.
+
+**Gap Analysis and the Transition Roadmap answer different questions.** Gap Analysis traces each architecture change to the initiative that delivers it. The Transition Roadmap schedules the delivery work, so it still lists initiatives and projects as transition items.
+
+### NORA dashboard figures and the evidence pack
+
+The NORA program dashboard counts the cards you may read, in card types that are visible in the metamodel. The NEA evidence pack counts every non-archived card, hidden card types included. Its **Overview** sheet states this population and gives the number of cards in hidden card types. That number is the difference between the two totals.
+
+## Technology standards compliance
+
+The **Technology Standards** radar's compliance scan lists the cards that use a technology outside its standard. A count of zero means something only when the landscape was assessed. When nothing is in scope yet, for example because no technology category is governed by a standard, the scan shows **Not assessed** with the reason instead of zero. When it was assessed, the scan shows how many cards were assessed out of the population, as a percentage.

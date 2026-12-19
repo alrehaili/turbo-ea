@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -30,6 +31,7 @@ import { useAuthContext } from "@/hooks/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import ExceptionLifecycleActions from "./ExceptionLifecycleActions";
 import TechRadarPolar from "./TechRadarPolar";
+import { assessmentView, type ComplianceAssessment } from "./complianceAssessment";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 const CATEGORIES = ["technology", "cloud", "integration", "data", "security", "other"] as const;
@@ -141,6 +143,8 @@ interface ScanData {
     prohibited_standards: number;
   };
   violations: ScanViolation[];
+  /** The assessed population behind the scan; absent from an older server. */
+  assessment?: ComplianceAssessment;
 }
 
 const EXC_STATUS_COLOR: Record<string, "default" | "info" | "success" | "error" | "warning"> = {
@@ -187,6 +191,9 @@ export default function TechnologyStandardsRadar() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const assessment = assessmentView(scan?.assessment);
+  const unassessed = assessment.kind === "unassessed";
 
   const openCreate = () => {
     setEditingId(null);
@@ -282,7 +289,7 @@ export default function TechnologyStandardsRadar() {
         />
         <Tab
           label={
-            <Badge color="error" badgeContent={scan?.summary.violations || 0}>
+            <Badge color="error" badgeContent={unassessed ? 0 : scan?.summary.violations || 0}>
               <Box sx={{ pr: 1 }}>{t("techStandards.complianceTab")}</Box>
             </Badge>
           }
@@ -474,12 +481,40 @@ export default function TechnologyStandardsRadar() {
       {/* --- Standards-compliance scan --- */}
       {tab === 2 && scan && (
         <Box>
+          {assessment.kind === "unassessed" && (
+            <Alert severity="info" sx={{ mb: 2 }} data-testid="compliance-unassessed">
+              {t("techStandards.scanNotAssessedHelp")}
+              {assessment.reasonCode && (
+                <Box component="span" sx={{ display: "block" }}>
+                  {t(`common:dashboard.executive.reason.${assessment.reasonCode}`, {
+                    defaultValue: assessment.reasonCode,
+                  })}
+                </Box>
+              )}
+            </Alert>
+          )}
           <Box sx={{ display: "flex", gap: 1, mb: 2, flexWrap: "wrap" }}>
-            <Chip
-              size="small"
-              color={scan.summary.violations > 0 ? "error" : "success"}
-              label={`${t("techStandards.scanViolations")}: ${scan.summary.violations}`}
-            />
+            {unassessed ? (
+              <Chip size="small" label={t("techStandards.scanNotAssessed")} />
+            ) : (
+              <Chip
+                size="small"
+                color={scan.summary.violations > 0 ? "error" : "success"}
+                label={`${t("techStandards.scanViolations")}: ${scan.summary.violations}`}
+              />
+            )}
+            {assessment.kind === "assessed" && (
+              <Chip
+                size="small"
+                variant="outlined"
+                data-testid="compliance-coverage"
+                label={t("techStandards.scanAssessedCoverage", {
+                  assessed: assessment.assessed,
+                  population: assessment.population,
+                  pct: assessment.coveragePct ?? "—",
+                })}
+              />
+            )}
             <Chip
               size="small"
               label={`${t("techStandards.scanWaived")}: ${scan.summary.waived}`}
@@ -510,7 +545,7 @@ export default function TechnologyStandardsRadar() {
                 {scan.violations.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} align="center" sx={{ py: 4, color: "text.secondary" }}>
-                      {t("techStandards.scanClean")}
+                      {unassessed ? t("techStandards.scanNothingAssessed") : t("techStandards.scanClean")}
                     </TableCell>
                   </TableRow>
                 ) : (

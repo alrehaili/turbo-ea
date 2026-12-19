@@ -237,6 +237,9 @@ function SuccessorsSection({
         </Box>
       </AccordionSummary>
       <AccordionDetails>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }} data-testid="lineage-help">
+          {t("successors.help")}
+        </Typography>
         {error && (
           <Alert severity="error" onClose={() => setError("")} sx={{ mb: 2 }}>
             {error}

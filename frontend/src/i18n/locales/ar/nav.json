@@ -167,6 +167,7 @@
   "noraProgram.dashInReview": "قيد المراجعة",
   "noraProgram.dashBroken": "معطلة",
   "noraProgram.dashCurrentCards": "بطاقات حالية",
+  "noraProgram.dashPopulationNote": "تشمل أعداد البطاقات البطاقات التي يمكنك قراءتها ضمن أنواع البطاقات الظاهرة في النموذج الوصفي. أما حزمة أدلة مواءمة البنية الوطنية فتعدّ كل بطاقة غير مؤرشفة، بما فيها أنواع البطاقات المخفية، لذا قد تكون مجاميعها أعلى.",
   "noraProgram.dashTargetChanges": "تغييرات مستهدفة",
   "noraProgram.dashUntraceable": "غير قابلة للتتبع",
   "noraProgram.dashNoReport": "بدون تقرير",

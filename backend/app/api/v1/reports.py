@@ -75,6 +75,7 @@ from app.services.eol_service import (
 from app.services.event_cost_scrub import scrub_event_costs
 from app.services.fiscal_year import current_fiscal_year, get_fiscal_year_start
 from app.services.freshness_service import gather_freshness
+from app.services.gap_scope import DELIVERING_TYPE, changed_card_clause
 from app.services.graph_scope import (
     hidden_card_type_keys,
     hidden_neighbour_counts,
@@ -3298,12 +3299,13 @@ async def gap_analysis_report(
     readable = (await CardReadScope.load(db, user)).where(Card, mode="module")
 
     # Every card participating in a change: target/transition cards, plus
-    # current cards flagged for planned retirement.
+    # current cards flagged for planned retirement — never a delivery container
+    # (Initiative / Project), which delivers changes rather than being one
+    # (services/gap_scope.py; assessment finding F03).
     changed_q = select(Card).where(
         Card.status != "ARCHIVED",
         *readable,
-        (Card.architecture_state.in_(("target", "transition")))
-        | ((Card.architecture_state == "current") & (Card.change_type == "retire")),
+        changed_card_clause(Card),
     )
     changed = list((await db.execute(changed_q)).scalars().all())
     changed_ids = {c.id for c in changed}
@@ -3323,7 +3325,7 @@ async def gap_analysis_report(
             .join(
                 Card,
                 ((Relation.source_id == Card.id) | (Relation.target_id == Card.id))
-                & (Card.type == "Initiative"),
+                & (Card.type == DELIVERING_TYPE),
             )
             .where(
                 Relation.source_id.in_(changed_ids) | Relation.target_id.in_(changed_ids),

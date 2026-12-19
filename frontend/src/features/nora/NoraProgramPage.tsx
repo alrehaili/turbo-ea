@@ -601,6 +601,9 @@ export default function NoraProgramPage() {
               />
             </Grid>
           </Grid>
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: -2, mb: 3 }} data-testid="nora-population-note">
+            {t("noraProgram.dashPopulationNote")}
+          </Typography>
 
           {/* Row 2 — Governance and risk */}
           <Typography

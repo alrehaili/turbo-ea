@@ -33,7 +33,7 @@ from app.models.user import User
 from app.services import audit_log, governance_transitions, risk_governance
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.permission_service import PermissionService
-from app.services.tech_standards_scan import scan_standard_compliance, standard_usage_persists
+from app.services.tech_standards_scan import scan_with_assessment, standard_usage_persists
 
 router = APIRouter(prefix="/tech-standards", tags=["tech-standards"])
 
@@ -403,10 +403,11 @@ async def compliance_scan(
 
     Walks Application → ITComponent → TechCategory ← TechStandard and returns
     one row per (card, violated standard), marking rows waived by an approved,
-    non-expired exception.
+    non-expired exception. ``assessment`` (additive) says whether anything was
+    assessed at all, so an empty population is not read as compliance.
     """
     await PermissionService.require_permission(db, user, "tech_standards.view")
-    return await scan_standard_compliance(db, read_scope=await CardReadScope.load(db, user))
+    return await scan_with_assessment(db, read_scope=await CardReadScope.load(db, user))
 
 
 @router.get("/exceptions")

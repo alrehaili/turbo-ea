@@ -284,3 +284,29 @@ def test_the_description_does_not_state_an_unknown_optionality():
     assert sm.describe_relationship(known, known.relationships[FK]).startswith(
         "Each orders has exactly one users;"
     )
+
+
+def test_a_column_without_a_native_type_is_a_non_blocking_warning():
+    """Assessment F06: an inventory-derived physical model has no native types;
+    publication stays possible, and the gap is reported, never guessed."""
+    state = _build(physical_ops())
+    assert "DM_NATIVE_TYPE_MISSING" not in _codes(sm.validate(state, for_publish=True))
+    blank, _ = sm.apply_ops(
+        state,
+        [
+            {"op": "attribute.update", "id": T_USER, "native_type": None},
+            {"op": "attribute.update", "id": U_ID, "native_type": "  "},
+        ],
+    )
+    findings = {f.code: f for f in sm.validate(blank, for_publish=True)}
+    missing = findings["DM_NATIVE_TYPE_MISSING"]
+    assert missing.severity == "warning"
+    assert missing.phase == "advisory"
+    assert missing.object_ids == tuple(sorted((T_USER, U_ID)))
+    assert missing.message.startswith("2 column(s) have no native database type")
+    assert sm.blocking(findings.values()) == []
+    assert blank.attributes[T_USER].native_type is None  # nothing inferred
+    # Draft edits and logical models never see it.
+    assert "DM_NATIVE_TYPE_MISSING" not in _codes(sm.validate(blank))
+    blank.kind = "logical"
+    assert "DM_NATIVE_TYPE_MISSING" not in _codes(sm.validate(blank, for_publish=True))

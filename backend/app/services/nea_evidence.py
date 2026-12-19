@@ -20,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
+from app.models.card_type import CardType
 from app.models.event import Event
 from app.models.maturity import MaturityAssessment, MaturityDimensionScore
 from app.models.nora_program import NORA_STAGE_NUMBERS, EaProgramDeliverable
@@ -113,6 +114,15 @@ async def _gather(db: AsyncSession) -> dict:
 
     data["cards"] = await _safe("cards", _cards()) or []
 
+    # Hidden card types are still counted (the pack's population is unchanged);
+    # they are only named, so the totals can be reconciled with the NORA
+    # dashboard, which leaves hidden types out (assessment F08).
+    async def _hidden_types():
+        rows = await db.execute(select(CardType.key).where(CardType.is_hidden.is_(True)))
+        return {key for (key,) in rows.all()}
+
+    data["hidden_types"] = await _safe("hidden_types", _hidden_types()) or set()
+
     # --- Program deliverables --------------------------------------------
     async def _deliverables():
         rows = await db.execute(
@@ -182,6 +192,13 @@ async def _gather(db: AsyncSession) -> dict:
     return data
 
 
+POPULATION_NOTE = (
+    "Every non-archived card, hidden card types included. The NORA dashboard "
+    "counts visible card types only, so its totals are lower by the hidden-type "
+    "count below."
+)
+
+
 def _sheet_overview(wb: Workbook, data: dict, summary: dict) -> None:
     ws = wb.active
     ws.title = "Overview"
@@ -202,6 +219,11 @@ def _sheet_overview(wb: Workbook, data: dict, summary: dict) -> None:
     ws.append(["Cards — transition state", summary.get("state_transition")])
     ws.append(["Cards — target state", summary.get("state_target")])
     ws.append(["Approved cards", summary.get("approved_cards")])
+    ws.append([])
+    ws.append(["Card population", POPULATION_NOTE])
+    ws.append(["Cards counted (non-archived)", summary.get("cards_total")])
+    ws.append(["  of which in hidden card types", summary.get("cards_hidden_types")])
+    ws.append(["  of which in visible card types", summary.get("cards_visible_types")])
     _autosize(ws)
 
 
@@ -326,6 +348,8 @@ async def build_evidence_pack(db: AsyncSession) -> tuple[bytes, dict]:
     cards = data.get("cards", [])
     state_counts = {"current": 0, "transition": 0, "target": 0}
     approved = 0
+    hidden_types = data.get("hidden_types") or set()
+    hidden_cards = sum(1 for c in cards if c.type in hidden_types)
     for c in cards:
         st = c.architecture_state or "current"
         state_counts[st] = state_counts.get(st, 0) + 1
@@ -369,6 +393,9 @@ async def build_evidence_pack(db: AsyncSession) -> tuple[bytes, dict]:
         "state_transition": state_counts.get("transition", 0),
         "state_target": state_counts.get("target", 0),
         "approved_cards": approved,
+        "cards_total": len(cards),
+        "cards_hidden_types": hidden_cards,
+        "cards_visible_types": len(cards) - hidden_cards,
     }
     # Overview reuses the default active sheet, so it is already first.
     _sheet_overview(wb, data, summary)

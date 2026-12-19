@@ -1,5 +1,7 @@
+import { useTheme } from "@mui/material/styles";
+import { FORK_PALETTE } from "@/theme/tokens";
 
-import { FORK_PALETTE } from "@/theme/tokens";/**
+/**
  * True polar technology radar (RMPlan/plan.md 2.1).
  *
  * Concentric rings = adoption status (preferred innermost → prohibited
@@ -7,7 +9,12 @@ import { FORK_PALETTE } from "@/theme/tokens";/**
  * placed in its (category sector, status ring) cell, coloured by status. This
  * is the classic Thoughtworks-style radar, distinct from the tabular heatmap.
  *
- * Pure inline SVG — no charting dependency. Theme-aware via MUI CSS vars.
+ * Pure inline SVG — no charting dependency. Colours come from the MUI theme
+ * object: the app does not enable MUI's CSS variables, so a palette CSS
+ * variable resolves to nothing and the rings and sector lines disappear.
+ * The view box is padded around the radar so category labels outside the
+ * outer ring are never clipped, and the SVG is laid out left-to-right so that
+ * `textAnchor` keeps its geometric meaning on an Arabic (RTL) page.
  */
 
 interface RadarBlip {
@@ -33,6 +40,9 @@ const CX = SIZE / 2;
 const CY = SIZE / 2;
 const HOLE = 48;
 const MAX_R = 250;
+/** Room around the radar for the category labels (long names, both sides). */
+const PAD_X = 150;
+const PAD_Y = 36;
 
 const polar = (angleDeg: number, r: number): [number, number] => {
   const rad = (angleDeg * Math.PI) / 180;
@@ -48,6 +58,8 @@ export default function TechRadarPolar({
   statusLabel,
   onBlipClick,
 }: Props) {
+  const { palette } = useTheme();
+  const divider = palette.divider;
   const sectorAngle = 360 / categories.length;
   const band = (MAX_R - HOLE) / statuses.length;
 
@@ -92,8 +104,9 @@ export default function TechRadarPolar({
 
   return (
     <svg
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
-      style={{ width: "100%", maxWidth: 640, height: "auto", display: "block", margin: "0 auto" }}
+      viewBox={`${-PAD_X} ${-PAD_Y} ${SIZE + 2 * PAD_X} ${SIZE + 2 * PAD_Y}`}
+      direction="ltr"
+      style={{ width: "100%", maxWidth: 860, height: "auto", display: "block", margin: "0 auto" }}
       role="img"
     >
       {/* Ring fills (subtle) + boundaries */}
@@ -104,11 +117,11 @@ export default function TechRadarPolar({
           cy={CY}
           r={r}
           fill="none"
-          stroke="var(--mui-palette-divider)"
+          stroke={divider}
           strokeWidth={1}
         />
       ))}
-      <circle cx={CX} cy={CY} r={HOLE} fill="none" stroke="var(--mui-palette-divider)" />
+      <circle cx={CX} cy={CY} r={HOLE} fill="none" stroke={divider} />
 
       {/* Sector dividers */}
       {sectorLines.map((l, i) => (
@@ -118,7 +131,7 @@ export default function TechRadarPolar({
           y1={l.y1}
           x2={l.x2}
           y2={l.y2}
-          stroke="var(--mui-palette-divider)"
+          stroke={divider}
           strokeWidth={1}
         />
       ))}
@@ -132,7 +145,7 @@ export default function TechRadarPolar({
             x={CX + 4}
             y={CY - r}
             fontSize={9}
-            fill="var(--mui-palette-text-secondary)"
+            fill={palette.text.secondary}
             dominantBaseline="middle"
           >
             {statusLabel(status)}
@@ -157,7 +170,7 @@ export default function TechRadarPolar({
             fontSize={12}
             fontWeight={600}
             textAnchor={anchor as "start" | "end" | "middle"}
-            fill="var(--mui-palette-text-primary)"
+            fill={palette.text.primary}
             dominantBaseline="middle"
           >
             {catLabel(cat)}
@@ -183,7 +196,7 @@ export default function TechRadarPolar({
               cy={b.cy}
               r={9.5}
               fill="none"
-              stroke="var(--mui-palette-warning-main)"
+              stroke={palette.warning.main}
               strokeWidth={1.5}
             />
           )}

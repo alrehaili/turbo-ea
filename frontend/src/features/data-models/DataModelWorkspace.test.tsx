@@ -900,6 +900,20 @@ describe("DataModelWorkspace", () => {
     expect(screen.getByText("Review description")).toBeInTheDocument();
   });
 
+  it("counts a missing native type as a warning, translated, and keeps Publish enabled (F06)", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    post.mockResolvedValueOnce({
+      revision: 3,
+      findings: [{ code: "DM_NATIVE_TYPE_MISSING", severity: "warning", phase: "advisory", message: "server text", object_ids: ["a", "b"], path: null }],
+    });
+    await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Publish revision 1" })).toBeEnabled());
+    expect(screen.getByText("Warnings: 1")).toBeInTheDocument();
+    expect(screen.getByText(/^Columns without a native database type: 2\./)).toBeInTheDocument();
+    expect(screen.queryByText("server text")).not.toBeInTheDocument();
+  });
+
   it("requires a fresh validation result and exposes errors with a retry", async () => {
     renderWorkspace();
     await revisionChip(3);
