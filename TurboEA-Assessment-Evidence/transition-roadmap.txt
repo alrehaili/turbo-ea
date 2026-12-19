@@ -1,0 +1,133 @@
+Window: "Transition Roadmap | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Transition Roadmap | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) Transition Roadmap | Turbo EA - Google Chrome
+			15612 pane (region)
+				15613 pane (region)
+					15614 pane (region)
+						15615 button Minimize ID: view_1
+						15616 button Restore ID: view_3
+						15617 button Close ID: view_4
+					15618 pane (region)
+						15619 pane (region)
+							15620 toolbar (tool bar) ID: view_1000
+								15621 button Back ID: view_1001
+								15622 button (disabled) Forward ID: view_1002
+								15623 button Reload ID: view_1003
+								15624 group
+									15625 button View site information ID: view_1011
+									15626 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/transition-roadmap ID: view_1012
+									15627 pane (region)
+										15628 button Bookmark this tab
+								15629 pane (region)
+									15630 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									15631 button Open Claude Has access to this site ID: view_1009
+									15632 button Extensions ID: view_1006
+								15633 pane (region)
+								15634 pane (region)
+									15635 button Downloads
+								15636 button Abdulrahim ID: view_1018
+								15637 button Chrome ID: view_1007
+							15638 toolbar (tool bar) Bookmarks ID: view_1025
+								15639 toolbar (tool bar) Saved Tab Groups
+									15640 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									15641 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									15642 button Tab groups
+								15643 separator Separator
+								15644 button (Bookmark folder button) Spring Boot ID: view_1028
+								15645 button (Bookmark folder button) Kotlin ID: view_1028
+								15646 button (Bookmark folder button) Angular ID: view_1028
+								15647 button (Bookmark folder button) Important ID: view_1028
+								15648 button (Bookmark folder button) IOS ID: view_1028
+								15649 button (Bookmark folder button) Android ID: view_1028
+								15650 button (Bookmark folder button) New folder ID: view_1028
+								15651 button (Bookmark folder button) UI/UX ID: view_1028
+								15652 button (Bookmark folder button) Android ID: view_1028
+								15653 button (Bookmark folder button) SQL ID: view_1028
+								15654 button (Bookmark folder button) Servers ID: view_1028
+								15655 button (Bookmark folder button) AI ID: view_1028
+								15656 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								15657 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								15658 button Menu containing hidden bookmarks
+								15659 button (Bookmark folder button) All Bookmarks ID: view_1026
+								15660 separator Separator
+						15661 pane (region)
+							15662 pane (region)
+								15663 pane (region)
+								15664 document Transition Roadmap | Turbo EA Value: http://localhost:8920/reports/transition-roadmap ID: RootWebArea
+									15735 group
+										15910 group ID: root
+											15911 group (header)
+												15912 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													15913 image (graphic) Turbo EA
+												15914 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												15915 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												15916 button layers Architecture expand_more
+												15917 button analytics Reports expand_more
+												15918 button account_balance Governance expand_more
+												15919 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												15920 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												15921 button Search (Ctrl+K)
+												15922 button add Create
+												15923 button Notifications
+												15924 button account_circle
+											15925 group (main)
+												15965 text timeline
+												15966 text (heading) Transition Roadmap by Wave
+												15967 button Print / Save as PDF
+												15968 group More actions
+													15969 button More actions
+												15970 text Plan and track architecture transitions across delivery waves.
+												15971 text (heading) 2
+												15972 text Planned Transitions
+												15973 text (heading) 2
+												15974 text Create
+												15975 text (heading) 0
+												15976 text Retire
+												15977 group
+													15978 text search
+													15979 text field (edit) (settable, string) Search transitions… Description: Search transitions…
+												15980 text (heading) Unscheduled
+												15981 text 2 items
+												15982 table
+													15983 data item (row)
+														15984 data item (column header) Element
+														15985 data item (column header) Type
+														15986 data item (column header) Transition
+														15987 data item (column header) Status
+														15988 data item (column header) Planned Date
+													15989 data item (row)
+														15990 data item (item) QA-20261219 HR Target Platform
+														15991 data item (item) Application
+														15992 data item (item) create
+														15993 data item (item) planned
+														15994 data item (item) —
+													15995 data item (row)
+														15996 data item (item) QA-20261219 HR Replacement Delivery
+														15997 data item (item) Initiative
+														15998 data item (item) create
+														15999 data item (item) in transition
+														16000 data item (item) —
+							15667 pane (region)
+						15668 pane (region)
+							15669 pane (region)
+								15670 button Tab search
+							15671 pane (region) ID: view_21
+								15672 tab
+									15673 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										15674 button Close
+									15675 tab item (selectable) Transition Roadmap | Turbo EA ID: view_20
+										15676 button Close
+								15677 pane (region)
+							15678 button New Tab
+							15679 pane (region)
+						15680 pane (region)
+
+Document text: ```
+￼
+```
+
+Focused element: 15626 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/transition-roadmap ID: view_1012
+
+Document text:
+￼

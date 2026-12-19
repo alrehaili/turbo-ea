@@ -1,0 +1,271 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		12413 pane (disabled)
+		12414 pane (region) Data Models | Turbo EA - Google Chrome
+			12570 pane (region)
+				12571 pane (region)
+					12572 pane (region)
+						12573 button Minimize ID: view_1
+						12574 button Restore ID: view_3
+						12575 button Close ID: view_4
+					12576 pane (region)
+						12577 pane (region)
+							12578 toolbar (tool bar) ID: view_1000
+								12579 button Back ID: view_1001
+								12580 button (disabled) Forward ID: view_1002
+								12581 button Reload ID: view_1003
+								12582 group
+									12583 button View site information ID: view_1011
+									12584 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1/revisions/1 ID: view_1012
+									12585 pane (region)
+										12812 button Bookmark this tab
+								12587 pane (region)
+									12588 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									12589 button Open Claude Has access to this site ID: view_1009
+									12590 button Extensions ID: view_1006
+								12591 pane (region)
+								12592 pane (region)
+									12593 button New download available
+								12594 button Abdulrahim ID: view_1018
+								12595 button Chrome ID: view_1007
+							12596 toolbar (tool bar) Bookmarks ID: view_1025
+								12597 toolbar (tool bar) Saved Tab Groups
+									12598 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									12599 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									12600 button Tab groups
+								12601 separator Separator
+								12602 button (Bookmark folder button) Spring Boot ID: view_1028
+								12603 button (Bookmark folder button) Kotlin ID: view_1028
+								12604 button (Bookmark folder button) Angular ID: view_1028
+								12605 button (Bookmark folder button) Important ID: view_1028
+								12606 button (Bookmark folder button) IOS ID: view_1028
+								12607 button (Bookmark folder button) Android ID: view_1028
+								12608 button (Bookmark folder button) New folder ID: view_1028
+								12609 button (Bookmark folder button) UI/UX ID: view_1028
+								12610 button (Bookmark folder button) Android ID: view_1028
+								12611 button (Bookmark folder button) SQL ID: view_1028
+								12612 button (Bookmark folder button) Servers ID: view_1028
+								12613 button (Bookmark folder button) AI ID: view_1028
+								12614 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								12615 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								12616 button Menu containing hidden bookmarks
+								12617 button (Bookmark folder button) All Bookmarks ID: view_1026
+								12618 separator Separator
+						12619 pane (region)
+							12620 pane (region)
+								12621 pane (region)
+								14391 document Data Models | Turbo EA Value: http://localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1/revisions/1 ID: RootWebArea
+									14392 group ID: root
+										14394 group (header)
+											14395 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												14396 image (graphic) Turbo EA
+											14397 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											14398 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											14399 button layers Architecture expand_more
+											14400 button analytics Reports expand_more
+											14401 button account_balance Governance expand_more
+											14402 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											14403 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											14404 button Search (Ctrl+K)
+											14405 button add Create
+											14406 button Notifications
+											14407 button account_circle
+										14408 group (main)
+											14410 hyperlink (link) BACK TO WORKING DRAFT Value: http://localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1
+											14411 text (alert)
+												14412 text Published revision 1 — published by Demo Admin on 12/19/2026, 8:05:03 PM. Read-only.
+											14413 group
+												14414 text Captured view
+											14415 group
+												14416 combo box (settable, string) Captured view Main Value: Main
+													14417 text Main
+											14418 pane (application)
+												14419 group
+													14420 group
+														14421 group (node)
+															14422 group Entity Employee Data, 7 attributes
+																14423 text table
+																14424 text (heading) Employee Data
+																14425 button (disabled) Hide attributes
+																14426 group Description: Drag to another entity to create a relationship
+																14427 group Description: Drag to another entity to create a relationship
+																14428 group Description: Drag to another entity to create a relationship
+																14429 group Description: Drag to another entity to create a relationship
+																14430 group Primary key Description: Primary key
+																	14431 text key
+																14432 text id
+																14433 text identifier
+																14434 group Description: Drag to another entity to create a relationship
+																14435 group Description: Drag to another entity to create a relationship
+																14436 group Description: Drag to another entity to create a relationship
+																14437 group Description: Drag to another entity to create a relationship
+																14438 text Department
+																14439 text text
+																14440 text ?
+																14441 group Description: Drag to another entity to create a relationship
+																14442 group Description: Drag to another entity to create a relationship
+																14443 group Description: Drag to another entity to create a relationship
+																14444 group Description: Drag to another entity to create a relationship
+																14445 text Employee Email
+																14446 text text
+																14447 text ?
+																14448 group Description: Drag to another entity to create a relationship
+																14449 group Description: Drag to another entity to create a relationship
+																14450 group Description: Drag to another entity to create a relationship
+																14451 group Description: Drag to another entity to create a relationship
+																14452 text Employee Name
+																14453 text text
+																14454 text ?
+																14455 group Description: Drag to another entity to create a relationship
+																14456 group Description: Drag to another entity to create a relationship
+																14457 group Description: Drag to another entity to create a relationship
+																14458 group Description: Drag to another entity to create a relationship
+																14459 text Employee Number
+																14460 text text
+																14461 text ?
+																14462 group Description: Drag to another entity to create a relationship
+																14463 group Description: Drag to another entity to create a relationship
+																14464 group Description: Drag to another entity to create a relationship
+																14465 group Description: Drag to another entity to create a relationship
+																14466 text Hire Date
+																14467 text text
+																14468 text ?
+																14469 group Description: Drag to another entity to create a relationship
+																14470 group Description: Drag to another entity to create a relationship
+																14471 group Description: Drag to another entity to create a relationship
+																14472 group Description: Drag to another entity to create a relationship
+																14473 text Job Title
+																14474 text text
+																14475 text ?
+																14476 group Description: Drag to another entity to create a relationship
+																14477 group Description: Drag to another entity to create a relationship
+																14478 group Description: Drag to another entity to create a relationship
+																14479 group Description: Drag to another entity to create a relationship
+												14480 image (graphic)
+												14481 group Control Panel
+													14482 button (disabled) Zoom In Description: Zoom In
+														14483 image (graphic)
+													14484 button Zoom Out Description: Zoom Out
+														14485 image (graphic)
+													14486 button Fit View Description: Fit View
+														14487 image (graphic)
+													14488 button Toggle Interactivity Description: Toggle Interactivity
+														14489 image (graphic)
+												14490 image (graphic) Mini Map Description: Mini Map
+												14491 hyperlink (link) React Flow attribution Value: https://reactflow.dev/
+												14492 group ID: react-flow__aria-live-1
+							12655 pane (region)
+						12656 pane (region)
+							12657 pane (region)
+								12658 button Tab search
+							12659 pane (region) ID: view_21
+								12660 tab
+									12661 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										12662 button Close
+									12663 tab item (selectable) Data Models | Turbo EA ID: view_20
+										12664 button Close
+								12665 pane (region)
+							12666 button New Tab
+							12667 pane (region)
+						12668 pane (region)
+
+Selected text: ```
+localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1/revisions/1
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 12584 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1/revisions/1 ID: view_1012
+
+Selected text: localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1/revisions/1
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+BACK TO WORKING DRAFT
+Published revision 1 — published by Demo Admin on 12/19/2026, 8:05:03 PM. Read-only.
+Captured view
+Main
+￼
+￼
+table
+Employee Data
+unfold_less
+￼
+￼
+￼
+￼
+key
+id
+identifier
+￼
+￼
+￼
+￼
+Department
+text?
+￼
+￼
+￼
+￼
+Employee Email
+text?
+￼
+￼
+￼
+￼
+Employee Name
+text?
+￼
+￼
+￼
+￼
+Employee Number
+text?
+￼
+￼
+￼
+￼
+Hire Date
+text?
+￼
+￼
+￼
+￼
+Job Title
+text?
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+React Flow
+￼

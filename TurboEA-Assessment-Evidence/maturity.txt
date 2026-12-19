@@ -1,0 +1,209 @@
+Window: "EA Maturity | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window EA Maturity | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) EA Maturity | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/maturity ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								7466 document EA Maturity | Turbo EA Value: http://localhost:8920/maturity ID: RootWebArea
+									8244 group
+										8270 group ID: root
+											8271 group (header)
+												8272 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													8273 image (graphic) Turbo EA
+												8274 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												8275 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												8276 button layers Architecture expand_more
+												8277 button analytics Reports expand_more
+												8278 button account_balance Governance expand_more
+												8279 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												8280 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												8281 button Search (Ctrl+K)
+												8282 button add Create
+												8283 button Notifications
+												8284 button account_circle
+											8285 group (main)
+												9208 text (heading) radar EA Maturity Self-Assessment
+												9209 text Score the EA function across maturity dimensions and track the trend over time.
+												9210 button tune MANAGE DIMENSIONS
+												9211 button add NEW ASSESSMENT
+												9212 text speed
+												9213 text (heading) —
+												9214 text Overall score
+												9215 text category
+												9216 text (heading) 0
+												9217 text Dimensions
+												9218 text trending_down
+												9219 text (heading) 0
+												9220 text Below target
+												9221 text history
+												9222 text (heading) 0
+												9223 text Assessments
+												9224 text (heading) Latest assessment — level vs target
+												9225 text No assessment scored yet
+												9226 text (heading) Overall score trend
+												9227 text Submit an assessment to see the trend
+												9228 text (heading) Assessments
+												9229 text No assessments yet
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) EA Maturity | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+radarEA Maturity Self-Assessment
+Score the EA function across maturity dimensions and track the trend over time.
+tune
+MANAGE DIMENSIONS
+add
+NEW ASSESSMENT
+speed
+—
+Overall score
+category
+0
+Dimensions
+trending_down
+0
+Below target
+history
+0
+Assessments
+Latest assessment — level vs target
+No assessment scored yet
+Overall score trend
+Submit an assessment to see the trend
+Assessments
+No assessments yet
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/maturity ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+radarEA Maturity Self-Assessment
+Score the EA function across maturity dimensions and track the trend over time.
+tune
+MANAGE DIMENSIONS
+add
+NEW ASSESSMENT
+speed
+—
+Overall score
+category
+0
+Dimensions
+trending_down
+0
+Below target
+history
+0
+Assessments
+Latest assessment — level vs target
+No assessment scored yet
+Overall score trend
+Submit an assessment to see the trend
+Assessments
+No assessments yet

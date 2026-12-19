@@ -1,0 +1,505 @@
+Window: "Benefits Register | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Benefits Register | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Benefits Register | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/benefits ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								7466 document Benefits Register | Turbo EA Value: http://localhost:8920/benefits ID: RootWebArea
+									8244 group
+										8270 group ID: root
+											8271 group (header)
+												8272 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													8273 image (graphic) Turbo EA
+												8274 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												8275 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												8276 button layers Architecture expand_more
+												8277 button analytics Reports expand_more
+												8278 button account_balance Governance expand_more
+												8279 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												8280 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												8281 button Search (Ctrl+K)
+												8282 button add Create
+												8283 button Notifications
+												8284 button account_circle
+											8285 group (main)
+												9496 text (heading) Benefits register
+												9497 text Measurable business benefits of digital initiatives. Planned, reported and Finance-confirmed value are kept apart.
+												9498 button add NEW BENEFIT
+												9499 group
+													9500 text Status
+												9501 group
+													9502 combo box (settable, string) Status
+												9503 group
+													9504 text Type
+												9505 group
+													9506 combo box (settable, string) Type
+												9507 table
+													9508 data item (row)
+														9509 data item (column header) Reference
+														9510 data item (column header) Benefit
+														9511 data item (column header) Type
+														9512 data item (column header) Status
+														9513 data item (column header) Owner
+														9514 data item (column header) Planned
+														9515 data item (column header) Confirmed by Finance
+													9516 data item (row)
+														9517 data item (item) B-000012
+														9518 data item (item) Reduced manual reconciliation effort No governance link
+														9519 data item (item) Productivity Qualitative (assessed)
+														9520 data item (item) Planned
+														9521 data item (item) Demo Benefit Owner
+														9522 data item (item) —
+														9523 data item (item) —
+													9524 data item (row)
+														9525 data item (item) B-000011
+														9526 data item (item) Better cross-agency data sharing No governance link
+														9527 data item (item) Other non-financial outcome Qualitative (assessed)
+														9528 data item (item) Planned
+														9529 data item (item) Demo Benefit Owner
+														9530 data item (item) —
+														9531 data item (item) —
+													9532 data item (row)
+														9533 data item (item) B-000010
+														9534 data item (item) Higher citizen satisfaction with digital services No governance link
+														9535 data item (item) Other non-financial outcome Measured by a KPI
+														9536 data item (item) Planned
+														9537 data item (item) Demo Benefit Owner
+														9538 data item (item) —
+														9539 data item (item) —
+													9540 data item (row)
+														9541 data item (item) B-000009
+														9542 data item (item) Shorter service request turnaround
+														9543 data item (item) Productivity Measured by a KPI
+														9544 data item (item) Planned
+														9545 data item (item) Demo Benefit Owner
+														9546 data item (item) —
+														9547 data item (item) —
+													9548 data item (row)
+														9549 data item (item) B-000008
+														9550 data item (item) Faster procurement cycle saving No governance link
+														9551 data item (item) Cost saving Financial
+														9552 data item (item) Planned
+														9553 data item (item) Demo Benefit Owner
+														9554 data item (item) SAR 120,000.00 Annual
+														9555 data item (item) —
+													9556 data item (row)
+														9557 data item (item) B-000007
+														9558 data item (item) Partner data resale revenue
+														9559 data item (item) Revenue Financial
+														9560 data item (item) Not realised
+														9561 data item (item) Demo Benefit Owner
+														9562 data item (item) SAR 250,000.00 Annual
+														9563 data item (item) —
+													9564 data item (row)
+														9565 data item (item) B-000006
+														9566 data item (item) Mainframe hosting saving No governance link
+														9567 data item (item) Cost saving Financial
+														9568 data item (item) Withdrawn
+														9569 data item (item) Demo Benefit Owner
+														9570 data item (item) SAR 900,000.00 Annual
+														9571 data item (item) —
+													9572 data item (row)
+														9573 data item (item) B-000005
+														9574 data item (item) Shared printing service
+														9575 data item (item) Cost saving Financial
+														9576 data item (item) Validated by Finance
+														9577 data item (item) Demo Benefit Owner
+														9578 data item (item) SAR 150,000.00 Annual
+														9579 data item (item) —
+													9580 data item (row)
+														9581 data item (item) B-000004
+														9582 data item (item) Application rationalization saving
+														9583 data item (item) Cost saving Financial
+														9584 data item (item) Planned
+														9585 data item (item) Demo Benefit Owner
+														9586 data item (item) SAR 200,000.00 Annual
+														9587 data item (item) —
+													9588 data item (row)
+														9589 data item (item) B-000003
+														9590 data item (item) Online service fee collection
+														9591 data item (item) Revenue Financial
+														9592 data item (item) Validated by Finance
+														9593 data item (item) Demo Benefit Owner
+														9594 data item (item) SAR 500,000.00 Annual
+														9595 data item (item) SAR 280,000.00
+													9596 data item (row)
+														9597 data item (item) B-000002
+														9598 data item (item) Avoided data-centre extension
+														9599 data item (item) Cost avoidance Financial
+														9600 data item (item) Validated by Finance
+														9601 data item (item) Demo Benefit Owner
+														9602 data item (item) SAR 800,000.00 One-time
+														9603 data item (item) SAR 750,000.00
+													9604 data item (row)
+														9605 data item (item) B-000001
+														9606 data item (item) Licence consolidation on the ERP platform 1 actual awaiting Finance
+														9607 data item (item) Cost saving Financial
+														9608 data item (item) Validated by Finance
+														9609 data item (item) Demo Benefit Owner
+														9610 data item (item) SAR 1,200,000.00 Annual
+														9611 data item (item) SAR 400,000.00
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Benefits Register | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+Benefits register
+Measurable business benefits of digital initiatives. Planned, reported and Finance-confirmed value are kept apart.
+add
+NEW BENEFIT
+Status
+￼
+Type
+￼
+Reference
+Benefit
+Type
+Status
+Owner
+Planned
+Confirmed by Finance
+B-000012
+Reduced manual reconciliation effort
+No governance link
+Productivity
+Qualitative (assessed)
+Planned
+Demo Benefit Owner
+—
+—
+B-000011
+Better cross-agency data sharing
+No governance link
+Other non-financial outcome
+Qualitative (assessed)
+Planned
+Demo Benefit Owner
+—
+—
+B-000010
+Higher citizen satisfaction with digital services
+No governance link
+Other non-financial outcome
+Measured by a KPI
+Planned
+Demo Benefit Owner
+—
+—
+B-000009
+Shorter service request turnaround
+Productivity
+Measured by a KPI
+Planned
+Demo Benefit Owner
+—
+—
+B-000008
+Faster procurement cycle saving
+No governance link
+Cost saving
+Financial
+Planned
+Demo Benefit Owner
+SAR 120,000.00
+Annual
+—
+B-000007
+Partner data resale revenue
+Revenue
+Financial
+Not realised
+Demo Benefit Owner
+SAR 250,000.00
+Annual
+—
+B-000006
+Mainframe hosting saving
+No governance link
+Cost saving
+Financial
+Withdrawn
+Demo Benefit Owner
+SAR 900,000.00
+Annual
+—
+B-000005
+Shared printing service
+Cost saving
+Financial
+Validated by Finance
+Demo Benefit Owner
+SAR 150,000.00
+Annual
+—
+B-000004
+Application rationalization saving
+Cost saving
+Financial
+Planned
+Demo Benefit Owner
+SAR 200,000.00
+Annual
+—
+B-000003
+Online service fee collection
+Revenue
+Financial
+Validated by Finance
+Demo Benefit Owner
+SAR 500,000.00
+Annual
+SAR 280,000.00
+B-000002
+Avoided data-centre extension
+Cost avoidance
+Financial
+Validated by Finance
+Demo Benefit Owner
+SAR 800,000.00
+One-time
+SAR 750,000.00
+B-000001
+Licence consolidation on the ERP platform
+1 actual awaiting Finance
+Cost saving
+Financial
+Validated by Finance
+Demo Benefit Owner
+SAR 1,200,000.00
+Annual
+SAR 400,000.00
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/benefits ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+Benefits register
+Measurable business benefits of digital initiatives. Planned, reported and Finance-confirmed value are kept apart.
+add
+NEW BENEFIT
+Status
+￼
+Type
+￼
+Reference
+Benefit
+Type
+Status
+Owner
+Planned
+Confirmed by Finance
+B-000012
+Reduced manual reconciliation effort
+No governance link
+Productivity
+Qualitative (assessed)
+Planned
+Demo Benefit Owner
+—
+—
+B-000011
+Better cross-agency data sharing
+No governance link
+Other non-financial outcome
+Qualitative (assessed)
+Planned
+Demo Benefit Owner
+—
+—
+B-000010
+Higher citizen satisfaction with digital services
+No governance link
+Other non-financial outcome
+Measured by a KPI
+Planned
+Demo Benefit Owner
+—
+—
+B-000009
+Shorter service request turnaround
+Productivity
+Measured by a KPI
+Planned
+Demo Benefit Owner
+—
+—
+B-000008
+Faster procurement cycle saving
+No governance link
+Cost saving
+Financial
+Planned
+Demo Benefit Owner
+SAR 120,000.00
+Annual
+—
+B-000007
+Partner data resale revenue
+Revenue
+Financial
+Not realised
+Demo Benefit Owner
+SAR 250,000.00
+Annual
+—
+B-000006
+Mainframe hosting saving
+No governance link
+Cost saving
+Financial
+Withdrawn
+Demo Benefit Owner
+SAR 900,000.00
+Annual
+—
+B-000005
+Shared printing service
+Cost saving
+Financial
+Validated by Finance
+Demo Benefit Owner
+SAR 150,000.00
+Annual
+—
+B-000004
+Application rationalization saving
+Cost saving
+Financial
+Planned
+Demo Benefit Owner
+SAR 200,000.00
+Annual
+—
+B-000003
+Online service fee collection
+Revenue
+Financial
+Validated by Finance
+Demo Benefit Owner
+SAR 500,000.00
+Annual
+SAR 280,000.00
+B-000002
+Avoided data-centre extension
+Cost avoidance
+Financial
+Validated by Finance
+Demo Benefit Owner
+SAR 800,000.00
+One-time
+SAR 750,000.00
+B-000001
+Licence consolidation on the ERP platform
+1 actual awaiting Finance
+Cost saving
+Financial
+Validated by Finance
+Demo Benefit Owner
+SAR 1,200,000.00
+Annual
+SAR 400,000.00

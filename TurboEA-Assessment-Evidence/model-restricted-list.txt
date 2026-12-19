@@ -1,0 +1,257 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) Data Models | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models ID: view_1012
+									16272 pane (region)
+										17925 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								18244 document Data Models | Turbo EA Value: http://localhost:8920/data-models ID: RootWebArea
+									18245 group ID: root
+										18247 group (header)
+											18248 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												18249 image (graphic) Turbo EA
+											18250 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											18251 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											18252 button layers Architecture expand_more
+											18253 button analytics Reports expand_more
+											18254 button account_balance Governance expand_more
+											18255 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											18256 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											18257 button Search (Ctrl+K)
+											18258 button add Create
+											18259 button Notifications
+											18260 button account_circle
+										18261 group (main)
+											18263 text schema
+											18264 text (heading) Data models
+											18265 text 9
+											18266 hyperlink (link) CONCEPTUAL MODELLING ROLES Value: http://localhost:8920/admin/conceptual-roles
+											18267 button travel_explore EXPLORE CATALOG
+											18268 button add NEW DATA MODEL
+											18269 text Search models
+											18270 group
+												18271 text search
+												18272 text field (edit) (settable, string) Search models
+											18273 group
+												18274 text Kind
+											18275 group
+												18276 combo box (settable, string) Kind All kinds Value: All kinds
+													18277 text All kinds
+											18278 group
+												18279 text Sort by
+											18280 group
+												18281 combo box (settable, string) Sort by Name (A–Z) Value: Name (A–Z)
+													18282 text Name (A–Z)
+											18283 list Data models
+												18284 list item Customer ordersUpdated 14 Dec 2026Sample model: customers place orders for products, one line per product.LogicalDraftWorking draft · edit 1
+													18285 button Customer orders Updated 14 Dec 2026 Sample model: customers place orders for products, one line per product. Logical Draft Working draft · edit 1
+														18286 text (heading) Customer orders
+													18287 button Options for Customer orders
+												18288 list item HRUpdated 18 Dec 2026PhysicalPublishedWorking draft · edit 5
+													18289 button HR Updated 18 Dec 2026 Physical Published Working draft · edit 5
+														18290 text (heading) HR
+													18291 button Options for HR
+												18292 list item Human resourcesUpdated 14 Dec 2026Sample model: employees work in departments and report to a manager.LogicalDraftWorking draft · edit 1
+													18293 button Human resources Updated 14 Dec 2026 Sample model: employees work in departments and report to a manager. Logical Draft Working draft · edit 1
+														18294 text (heading) Human resources
+													18295 button Options for Human resources
+												18296 list item QA-20261219 Catalog ObservedUpdated 19 Dec 2026PhysicalDrafttravel_exploreObservedWorking draft · edit 0
+													18297 button QA-20261219 Catalog Observed Updated 19 Dec 2026 Physical Draft Reverse-engineered from a catalog: it shows what the database reported, not an approved design. Working draft · edit 0
+														18298 text (heading) QA-20261219 Catalog Observed
+														18299 group Reverse-engineered from a catalog: it shows what the database reported, not an approved design.
+													18300 button Options for QA-20261219 Catalog Observed
+												18301 list item QA-20261219 Employee ConceptualQA-20261219 Employee Concept…Updated 19 Dec 2026ConceptualPublishedlockRestrictedWorking draft · edit 1
+													18302 button QA-20261219 Employee Conceptual Updated 19 Dec 2026 Conceptual Published lock Restricted Working draft · edit 1
+														18303 text (heading) QA-20261219 Employee Conceptual
+													18304 button Options for QA-20261219 Employee Conceptual
+												18305 list item QA-20261219 Employee LogicalUpdated 19 Dec 2026LogicalPublishedWorking draft · edit 3
+													18306 button QA-20261219 Employee Logical Updated 19 Dec 2026 Logical Published Working draft · edit 3
+														18307 text (heading) QA-20261219 Employee Logical
+													18308 button Options for QA-20261219 Employee Logical
+												18309 list item QA-20261219 Employee PhysicalUpdated 19 Dec 2026PhysicalPublishedWorking draft · edit 1
+													18310 button QA-20261219 Employee Physical Updated 19 Dec 2026 Physical Published Working draft · edit 1
+														18311 text (heading) QA-20261219 Employee Physical
+													18312 button Options for QA-20261219 Employee Physical
+												18313 list item testUpdated 18 Dec 2026ConceptualDraftWorking draft · edit 11
+													18314 button test Updated 18 Dec 2026 Conceptual Draft Working draft · edit 11
+														18315 text (heading) test
+													18316 button Options for test
+												18317 list item الخدمات الحكوميةUpdated 14 Dec 2026نموذج تجريبي: جهات حكومية تقدم خدمات يطلبها المستفيدون.LogicalDraftWorking draft · edit 1
+													18318 button الخدمات الحكومية Updated 14 Dec 2026 نموذج تجريبي: جهات حكومية تقدم خدمات يطلبها المستفيدون. Logical Draft Working draft · edit 1
+														18319 text (heading) الخدمات الحكومية
+													18320 button Options for الخدمات الحكومية
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) Data Models | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/data-models
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models ID: view_1012
+
+Selected text: localhost:8920/data-models
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+schema
+Data models
+9
+CONCEPTUAL MODELLING ROLES
+travel_explore
+EXPLORE CATALOG
+add
+NEW DATA MODEL
+Search models
+search
+￼
+Kind
+All kinds
+Sort by
+Name (A–Z)
+Customer orders
+Updated 14 Dec 2026
+Sample model: customers place orders for products, one line per product.
+Logical
+Draft
+Working draft · edit 1
+Options for Customer orders
+HR
+Updated 18 Dec 2026
+Physical
+Published
+Working draft · edit 5
+Options for HR
+Human resources
+Updated 14 Dec 2026
+Sample model: employees work in departments and report to a manager.
+Logical
+Draft
+Working draft · edit 1
+Options for Human resources
+QA-20261219 Catalog Observed
+Updated 19 Dec 2026
+Physical
+Draft
+travel_explore
+Observed
+Working draft · edit 0
+Options for QA-20261219 Catalog Observed
+QA-20261219 Employee ConceptualQA-20261219 Employee Concept…
+Updated 19 Dec 2026
+Conceptual
+Published
+lock
+Restricted
+Working draft · edit 1
+Options for QA-20261219 Employee Conceptual
+QA-20261219 Employee Logical
+Updated 19 Dec 2026
+Logical
+Published
+Working draft · edit 3
+Options for QA-20261219 Employee Logical
+QA-20261219 Employee Physical
+Updated 19 Dec 2026
+Physical
+Published
+Working draft · edit 1
+Options for QA-20261219 Employee Physical
+test
+Updated 18 Dec 2026
+Conceptual
+Draft
+Working draft · edit 11
+Options for test
+الخدمات الحكومية
+Updated 14 Dec 2026
+نموذج تجريبي: جهات حكومية تقدم خدمات يطلبها المستفيدون.
+Logical
+Draft
+Working draft · edit 1
+Options for الخدمات الحكومية

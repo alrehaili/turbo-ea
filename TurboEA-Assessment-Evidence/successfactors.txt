@@ -1,0 +1,1291 @@
+Window: "SAP SuccessFactors | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window SAP SuccessFactors | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) SAP SuccessFactors | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/8431d3dc-f245-41ff-a719-5e31cbdedc7b ID: view_1012
+									18 pane (region)
+										2874 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								2875 document SAP SuccessFactors | Turbo EA Value: http://localhost:8920/cards/8431d3dc-f245-41ff-a719-5e31cbdedc7b ID: RootWebArea
+									2876 group ID: root
+										2877 group (header)
+											2878 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												2879 image (graphic) Turbo EA
+											2880 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											2881 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											2882 button layers Architecture expand_more
+											2883 button analytics Reports expand_more
+											2884 button account_balance Governance expand_more
+											2885 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											2886 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											2887 button Search (Ctrl+K)
+											2888 button add Create
+											2889 button Notifications
+											2890 button account_circle
+										2891 group (main)
+											3966 button arrow_back
+											3967 group Change logo
+												3968 text photo_camera
+											3969 text (heading) SAP SuccessFactors
+											3970 button Edit
+											3971 text Application
+											3972 button Change subtype
+											3973 text settings
+											3974 text System
+											3975 button 72% data quality — show what raises it
+											3976 group Card status
+												3977 button radio_button_checked Current
+												3978 text check_circle
+												3979 text Active
+												3980 button verified Approved arrow_drop_down
+											3981 button More actions
+											3982 tab
+												3983 tab item (selectable) CARD
+												3984 tab item (selectable) COMMENTS
+												3985 tab item (selectable) TODOS
+												3986 tab item (selectable) STAKEHOLDERS
+												3987 tab item (selectable) RESOURCES
+												3988 tab item (selectable) ADRS
+												3991 tab item (selectable) HISTORY
+											3992 button edit_note EDIT ALL FIELDS
+											3993 text (heading) description Description edit expand_more
+												3994 button description Description edit expand_more
+													3995 button edit
+											3996 text Cloud HCM for talent management, payroll, and workforce analytics.
+											3997 text (heading) update End of Life expand_more
+												3998 button update End of Life expand_more
+											3999 text (heading) timeline Lifecycle edit expand_more
+												4000 button timeline Lifecycle edit expand_more
+													4001 button edit
+											4002 text edit_calendar
+											4003 text Plan
+											4004 button Planned or under evaluation: the decision to introduce it has been taken or is being prepared, but nothing is in use yet. The date is when planning started.
+											4005 text Skipped
+											4006 text trending_up
+											4007 text Phase In
+											4008 button Being introduced: implementation, rollout or onboarding is under way and the first users or dependent systems are moving onto it. The date is when the rollout started.
+											4009 text Skipped
+											4010 text check_circle
+											4011 text Active
+											4012 button In productive use and fully supported. The date is the go-live; this stays the current phase until the phase-out date is reached.
+											4013 text 01 Mar 2021
+											4014 text trending_down
+											4015 text Phase Out
+											4016 button Being withdrawn: no new users or dependencies are added, existing ones move to a successor and the item is wound down. The date is when the withdrawal started.
+											4017 text 01 Jan 2029
+											4018 text block
+											4019 text End of Life
+											4020 button No longer in use or supported: retired, decommissioned or replaced. The date is when it was, or will be, switched off.
+											4021 text 28 Jun 2032
+											4022 text (heading) hub Relations 4 expand_more
+												4023 button hub Relations 4 expand_more
+											4024 button add_link ADD RELATION
+											4123 text (heading) supportsBusiness Capability
+											4124 button Add Business Capability · supports
+											4125 list
+												4126 list item Human Capital ManagementLeadinglabelclose
+													4127 hyperlink (link) Human Capital Management Value: http://localhost:8920/cards/70217432-a012-49ff-8927-debbf6513cdd
+													4128 text Leading
+													4129 button Support Type: Leading
+													4130 button Remove
+											4131 text (heading) CRUDData Object
+											4132 button Add Data Object · CRUD
+											4133 list
+												4134 list item Employee DataCreateReadUpdatelabelclose
+													4135 hyperlink (link) Employee Data Value: http://localhost:8920/cards/f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+													4136 text Create
+													4137 text Read
+													4138 text Update
+													4139 button Create, Read, Update
+													4140 button Remove
+											4141 text (heading) supportsBusiness Process
+											4142 button Add Business Process · supports
+											4143 list
+												4144 list item Employee OnboardingOrchestrateslabelclose
+													4145 hyperlink (link) Employee Onboarding Value: http://localhost:8920/cards/eff6433b-9c3e-4792-85df-4f764b6fcb23
+													4146 text Orchestrates
+													4147 button Usage: Orchestrates
+													4148 button Remove
+												4149 list item Recruitment & HiringOrchestrateslabelclose
+													4150 hyperlink (link) Recruitment & Hiring Value: http://localhost:8920/cards/623d71da-4162-48b4-b0e5-d994d4e7131a
+													4151 text Orchestrates
+													4152 button Usage: Orchestrates
+													4153 button Remove
+											4026 text (heading) tune Application Information 2/3 edit expand_more
+												4027 button tune Application Information 2/3 edit expand_more
+													4028 button edit
+											4029 text Hosting Type
+											4030 text Cloud (SaaS)
+											4031 text Commercial Application
+											4032 text Yes
+											4033 text Has AI Features
+											4034 text —
+											4035 text (heading) tune Assessment 4/7 edit expand_more
+												4036 button tune Assessment 4/7 edit expand_more
+													4037 button edit
+											4038 text Business Criticality
+											4039 group Required
+												4040 text *
+											4041 text Business Critical
+											4042 text Recovery Time Objective (RTO)
+											4043 text —
+											4044 text Recovery Point Objective (RPO)
+											4045 text —
+											4046 text Recovery Tier
+											4047 text —
+											4048 text Functional Suitability
+											4049 text Appropriate
+											4050 text Technical Suitability
+											4051 text Fully Appropriate
+											4052 text TIME Model
+											4053 group Required
+												4054 text *
+											4055 text Tolerate
+											4056 text (heading) tune Cost & Ownership 3/3 edit expand_more
+												4057 button tune Cost & Ownership 3/3 edit expand_more
+													4058 button edit
+											4059 text Total Annual Cost
+											4060 text ⃁ 220,000
+											4061 text Number of Users
+											4062 text 2800
+											4063 text Product Name
+											4064 text SuccessFactors
+											4065 text (heading) tune Application Profile 0/8 edit expand_more
+												4066 button tune Application Profile 0/8 edit expand_more
+													4067 button edit
+											4068 text 8 empty fields
+											4069 button edit FILL IN
+											4070 text (heading) tune NORA Alignment 0/7 edit expand_more
+												4071 button tune NORA Alignment 0/7 edit expand_more
+													4072 button edit
+											4073 text 7 empty fields
+											4074 button edit FILL IN
+											4075 text (heading) account_tree Hierarchy Level 1 expand_more
+												4076 button account_tree Hierarchy Level 1 expand_more
+											4091 text Parent
+											4092 text No parent
+											4093 button add SET PARENT
+											4094 text Children
+											4095 text 0
+											4096 text No children
+											4097 button add ADD CHILD
+											4078 text (heading) arrow_forward Lineage expand_more
+												4079 button arrow_forward Lineage expand_more
+											4098 text Predecessors
+											4099 text 0
+											4100 text No predecessors.
+											4101 button add ADD PREDECESSOR
+											4102 text Successors
+											4103 text 0
+											4104 text No successors.
+											4105 button add ADD SUCCESSOR
+											4081 text (heading) Tags (2) expand_more
+												4082 button Tags (2) expand_more
+													4083 text (heading) Tags
+											4084 text Business Domain
+											4085 text Corporate
+											4086 text Cost Center
+											4087 text Corporate
+											4106 button Edit tags Description: Edit tags
+											4107 text (heading) how_to_vote Portfolio Decisions 1 expand_more
+												4108 button how_to_vote Portfolio Decisions 1 expand_more
+													4109 text (heading) Portfolio Decisions
+											4110 text check_circle
+											4111 text Tolerate
+											4112 hyperlink (link) FY26 Application Portfolio Review open_in_new Value: http://localhost:8920/rationalization?assessment=c24dd2b8-26a0-43a1-a500-89a9b15f84b8
+											4113 text Rationale (why)
+											4114 text Leading HCM SaaS; covers workforce management needs.
+											4115 text Execution notes
+											4116 text Keep current configuration; evaluate AI features in 2027.
+											4117 text Annual cost
+											4118 text ⃁350k
+											4119 text Progress
+											4120 text 0
+											4121 text %
+											4122 progress bar (progress indicator) Value: 0
+											4088 text (heading) hub Dependencies expand_more
+												4089 button hub Dependencies expand_more
+											4154 text 2 related cards of hidden card types are not shown here. An administrator hid their types in the metamodel.
+											4155 button Back to card picker
+											4156 group Previous card
+												4157 button (disabled) chevron_left
+											4158 group Next card
+												4159 button (disabled) chevron_right
+											4160 text SAP SuccessFactors
+											4161 text Shift+click or long-press a card to center diagram on it
+											4162 button Filter the view
+											4163 button Show on card
+											4164 button View options
+											4165 button Background: dots
+											4166 button Export image
+											4167 button Create diagram
+											4168 hyperlink (link) Open in Dependencies report Value: http://localhost:8920/reports/dependencies?center=8431d3dc-f245-41ff-a719-5e31cbdedc7b&mode=c4
+											4169 pane (application)
+												4170 group
+													4171 group
+														4172 image (graphic)
+															4173 group (edge) Edge from 8431d3dc-f245-41ff-a719-5e31cbdedc7b to 70217432-a012-49ff-8927-debbf6513cdd
+														4174 image (graphic)
+															4175 group (edge) Edge from 8431d3dc-f245-41ff-a719-5e31cbdedc7b to f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+														4176 image (graphic)
+															4177 group (edge) Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to 70217432-a012-49ff-8927-debbf6513cdd
+														4178 image (graphic)
+															4179 group (edge) Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to 8431d3dc-f245-41ff-a719-5e31cbdedc7b
+														4180 image (graphic)
+															4181 group (edge) Edge from eff6433b-9c3e-4792-85df-4f764b6fcb23 to 8431d3dc-f245-41ff-a719-5e31cbdedc7b
+														4182 image (graphic)
+															4183 group (edge) Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+														4184 group
+															4185 text supports [Leading]
+															4186 text CRUD [Create · Read · Update]
+															4187 text supports [Leading]
+															4188 text is supported by [Orchestrates]
+															4189 text is supported by [Orchestrates]
+															4190 text uses [Create · Read · Update]
+														4191 group (node)
+															4192 text (heading) Business Architecture
+														4193 group (node)
+															4194 button Human Capital Management [Business Capability] Lifecycle: Active Description: Human Capital Management [Business Capability] Lifecycle: Active
+																4195 group Description: Has a parent not shown — use Reveal parent
+																4196 group
+																4197 group
+																4198 group
+																4199 group
+																4200 group
+																4201 group
+																4202 group
+																4203 group
+																4204 group
+																4205 group
+																4206 group
+																4207 group
+																4208 group
+																4209 group
+																4210 group
+																4211 group
+																4212 group
+																4213 group
+																4214 group
+																4215 group
+																4216 group
+																4217 group
+																4218 group
+																4219 group
+														4220 group (node)
+															4221 button Recruitment & Hiring [Business Process] Lifecycle: Active Description: Recruitment & Hiring [Business Process] Lifecycle: Active
+																4222 group Description: Has a parent not shown — use Reveal parent
+																4223 group
+																4224 group
+																4225 group
+																4226 group
+																4227 group
+																4228 group
+																4229 group
+																4230 group
+																4231 group
+																4232 group
+																4233 group
+																4234 group
+																4235 group
+																4236 group
+																4237 group
+																4238 group
+																4239 group
+																4240 group
+																4241 group
+																4242 group
+																4243 group
+																4244 group
+																4245 group
+																4246 group
+														4247 group (node)
+															4248 button Employee Onboarding [Business Process] Lifecycle: Active Description: Employee Onboarding [Business Process] Lifecycle: Active
+																4249 group Description: Has a parent not shown — use Reveal parent
+																4250 group
+																4251 group
+																4252 group
+																4253 group
+																4254 group
+																4255 group
+																4256 group
+																4257 group
+																4258 group
+																4259 group
+																4260 group
+																4261 group
+																4262 group
+																4263 group
+																4264 group
+																4265 group
+																4266 group
+																4267 group
+																4268 group
+																4269 group
+																4270 group
+																4271 group
+																4272 group
+																4273 group
+														4274 group (node)
+															4275 text (heading) Application Architecture
+														4276 group (node)
+															4277 button SAP SuccessFactors [Application] Lifecycle: Active Description: SAP SuccessFactors [Application] Lifecycle: Active
+																4278 group
+																4279 group
+																4280 group
+																4281 group
+																4282 group
+																4283 group
+																4284 group
+																4285 group
+																4286 group
+																4287 group
+																4288 group
+																4289 group
+																4290 group
+																4291 group
+																4292 group
+																4293 group
+																4294 group
+																4295 group
+																4296 group
+																4297 group
+																4298 group
+																4299 group
+																4300 group
+																4301 group
+														4302 group (node)
+															4303 text (heading) Data Architecture
+														4304 group (node)
+															4305 button Employee Data [Data Object] Description: Employee Data [Data Object]
+																4306 group
+																4307 group
+																4308 group
+																4309 group
+																4310 group
+																4311 group
+																4312 group
+																4313 group
+																4314 group
+																4315 group
+																4316 group
+																4317 group
+																4318 group
+																4319 group
+																4320 group
+																4321 group
+																4322 group
+																4323 group
+																4324 group
+																4325 group
+																4326 group
+																4327 group
+																4328 group
+																4329 group
+												4330 image (graphic)
+												4331 group Control Panel
+													4332 button fullscreen Description: Fullscreen
+													4333 button add Description: Zoom in
+													4334 button remove Description: Zoom out
+													4335 button location_on Description: Fit & re-center
+													4336 button restart_alt Description: Reset view
+													4337 button highlight Description: Highlight mode: click a card to highlight its connections
+													4338 button alt_route Description: Expand mode: click a card to reveal all its relations
+													4339 button move_up Description: Reveal-parent mode: click a card to add its hierarchy parent
+													4340 button move_down Description: Reveal-children mode: click a card to add its direct children
+												4341 group ID: react-flow__aria-live-1
+											4342 text 5 nodes · 6 relations
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) SAP SuccessFactors | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+￼
+photo_camera
+SAP SuccessFactors
+edit
+Application
+Business Application
+arrow_drop_down
+settings
+System
+￼
+Quality
+72%
+radio_button_checked
+Current
+check_circle
+Active
+verified
+Approved
+arrow_drop_down
+more_vert
+￼
+CARD
+COMMENTS
+TODOS
+STAKEHOLDERS
+RESOURCES
+ADRS
+HISTORY
+edit_note
+EDIT ALL FIELDS
+description
+Description
+edit
+expand_more
+Cloud HCM for talent management, payroll, and workforce analytics.
+update
+End of Life
+expand_more
+timeline
+Lifecycle
+edit
+expand_more
+￼
+￼
+edit_calendar
+Plan
+help
+Skipped
+trending_up
+Phase In
+help
+Skipped
+check_circle
+Active
+help
+01 Mar 2021
+trending_down
+Phase Out
+help
+01 Jan 2029
+block
+End of Life
+help
+28 Jun 2032
+hub
+Relations
+4
+expand_more
+add_link
+ADD RELATION
+supportsBusiness Capability
+add
+Human Capital Management
+Leading
+label
+close
+CRUDData Object
+add
+Employee Data
+Create
+Read
+Update
+label
+close
+supportsBusiness Process
+add
+Employee Onboarding
+Orchestrates
+label
+close
+Recruitment & Hiring
+Orchestrates
+label
+close
+tune
+Application Information
+2/3
+edit
+expand_more
+Hosting Type
+Cloud (SaaS)
+Commercial Application
+Yes
+Has AI Features
+—
+tune
+Assessment
+4/7
+edit
+expand_more
+Business Criticality*
+Business Critical
+Recovery Time Objective (RTO)
+—
+Recovery Point Objective (RPO)
+—
+Recovery Tier
+—
+Functional Suitability
+Appropriate
+Technical Suitability
+Fully Appropriate
+TIME Model*
+Tolerate
+tune
+Cost & Ownership
+3/3
+edit
+expand_more
+Total Annual Cost
+⃁ 220,000
+Number of Users
+2800
+Product Name
+SuccessFactors
+tune
+Application Profile
+0/8
+edit
+expand_more
+8 empty fields
+edit
+FILL IN
+tune
+NORA Alignment
+0/7
+edit
+expand_more
+7 empty fields
+edit
+FILL IN
+account_tree
+Hierarchy
+Level 1
+expand_more
+Parent
+No parent
+add
+SET PARENT
+Children
+0
+No children
+add
+ADD CHILD
+arrow_forward
+Lineage
+expand_more
+Predecessors
+0
+No predecessors.
+add
+ADD PREDECESSOR
+Successors
+0
+No successors.
+add
+ADD SUCCESSOR
+Tags
+(2)
+expand_more
+Business Domain
+Corporate
+Cost Center
+Corporate
+edit
+how_to_vote
+Portfolio Decisions
+1
+expand_more
+check_circle
+Tolerate
+FY26 Application Portfolio Review
+open_in_new
+Rationale (why)
+Leading HCM SaaS; covers workforce management needs.
+Execution notes
+Keep current configuration; evaluate AI features in 2027.
+Annual cost
+⃁350k
+Progress
+0%
+￼
+hub
+Dependencies
+expand_more
+2 related cards of hidden card types are not shown here. An administrator hid their types in the metamodel.
+home
+chevron_left
+chevron_right
+SAP SuccessFactors
+Shift+click or long-press a card to center diagram on it
+filter_alt
+0
+visibility
+2
+tune
+grain
+download
+note_add
+open_in_new
+Edge from 8431d3dc-f245-41ff-a719-5e31cbdedc7b to 70217432-a012-49ff-8927-debbf6513cdd
+Edge from 8431d3dc-f245-41ff-a719-5e31cbdedc7b to f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to 70217432-a012-49ff-8927-debbf6513cdd
+Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to 8431d3dc-f245-41ff-a719-5e31cbdedc7b
+Edge from eff6433b-9c3e-4792-85df-4f764b6fcb23 to 8431d3dc-f245-41ff-a719-5e31cbdedc7b
+Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+supports [Leading]
+CRUD [Create · Read · Update]
+supports [Leading]
+is supported by [Orchestrates]
+is supported by [Orchestrates]
+uses [Create · Read · Update]
+Business Architecture
+account_tree
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Human Capital Management
+[Business Capability]
+route
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Recruitment & Hiring
+[Business Process]
+route
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Employee Onboarding
+[Business Process]
+Application Architecture
+apps
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+SAP SuccessFactors
+[Application]
+Data Architecture
+database
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Employee Data
+[Data Object]
+￼
+￼
+fullscreen
+add
+remove
+location_on
+restart_alt
+highlight
+alt_route
+move_up
+move_down
+￼
+5 nodes · 6 relations
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/8431d3dc-f245-41ff-a719-5e31cbdedc7b ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+￼
+photo_camera
+SAP SuccessFactors
+edit
+Application
+Business Application
+arrow_drop_down
+settings
+System
+￼
+Quality
+72%
+radio_button_checked
+Current
+check_circle
+Active
+verified
+Approved
+arrow_drop_down
+more_vert
+￼
+CARD
+COMMENTS
+TODOS
+STAKEHOLDERS
+RESOURCES
+ADRS
+HISTORY
+edit_note
+EDIT ALL FIELDS
+description
+Description
+edit
+expand_more
+Cloud HCM for talent management, payroll, and workforce analytics.
+update
+End of Life
+expand_more
+timeline
+Lifecycle
+edit
+expand_more
+￼
+￼
+edit_calendar
+Plan
+help
+Skipped
+trending_up
+Phase In
+help
+Skipped
+check_circle
+Active
+help
+01 Mar 2021
+trending_down
+Phase Out
+help
+01 Jan 2029
+block
+End of Life
+help
+28 Jun 2032
+hub
+Relations
+4
+expand_more
+add_link
+ADD RELATION
+supportsBusiness Capability
+add
+Human Capital Management
+Leading
+label
+close
+CRUDData Object
+add
+Employee Data
+Create
+Read
+Update
+label
+close
+supportsBusiness Process
+add
+Employee Onboarding
+Orchestrates
+label
+close
+Recruitment & Hiring
+Orchestrates
+label
+close
+tune
+Application Information
+2/3
+edit
+expand_more
+Hosting Type
+Cloud (SaaS)
+Commercial Application
+Yes
+Has AI Features
+—
+tune
+Assessment
+4/7
+edit
+expand_more
+Business Criticality*
+Business Critical
+Recovery Time Objective (RTO)
+—
+Recovery Point Objective (RPO)
+—
+Recovery Tier
+—
+Functional Suitability
+Appropriate
+Technical Suitability
+Fully Appropriate
+TIME Model*
+Tolerate
+tune
+Cost & Ownership
+3/3
+edit
+expand_more
+Total Annual Cost
+⃁ 220,000
+Number of Users
+2800
+Product Name
+SuccessFactors
+tune
+Application Profile
+0/8
+edit
+expand_more
+8 empty fields
+edit
+FILL IN
+tune
+NORA Alignment
+0/7
+edit
+expand_more
+7 empty fields
+edit
+FILL IN
+account_tree
+Hierarchy
+Level 1
+expand_more
+Parent
+No parent
+add
+SET PARENT
+Children
+0
+No children
+add
+ADD CHILD
+arrow_forward
+Lineage
+expand_more
+Predecessors
+0
+No predecessors.
+add
+ADD PREDECESSOR
+Successors
+0
+No successors.
+add
+ADD SUCCESSOR
+Tags
+(2)
+expand_more
+Business Domain
+Corporate
+Cost Center
+Corporate
+edit
+how_to_vote
+Portfolio Decisions
+1
+expand_more
+check_circle
+Tolerate
+FY26 Application Portfolio Review
+open_in_new
+Rationale (why)
+Leading HCM SaaS; covers workforce management needs.
+Execution notes
+Keep current configuration; evaluate AI features in 2027.
+Annual cost
+⃁350k
+Progress
+0%
+￼
+hub
+Dependencies
+expand_more
+2 related cards of hidden card types are not shown here. An administrator hid their types in the metamodel.
+home
+chevron_left
+chevron_right
+SAP SuccessFactors
+Shift+click or long-press a card to center diagram on it
+filter_alt
+0
+visibility
+2
+tune
+grain
+download
+note_add
+open_in_new
+Edge from 8431d3dc-f245-41ff-a719-5e31cbdedc7b to 70217432-a012-49ff-8927-debbf6513cdd
+Edge from 8431d3dc-f245-41ff-a719-5e31cbdedc7b to f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to 70217432-a012-49ff-8927-debbf6513cdd
+Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to 8431d3dc-f245-41ff-a719-5e31cbdedc7b
+Edge from eff6433b-9c3e-4792-85df-4f764b6fcb23 to 8431d3dc-f245-41ff-a719-5e31cbdedc7b
+Edge from 623d71da-4162-48b4-b0e5-d994d4e7131a to f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+supports [Leading]
+CRUD [Create · Read · Update]
+supports [Leading]
+is supported by [Orchestrates]
+is supported by [Orchestrates]
+uses [Create · Read · Update]
+Business Architecture
+account_tree
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Human Capital Management
+[Business Capability]
+route
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Recruitment & Hiring
+[Business Process]
+route
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Employee Onboarding
+[Business Process]
+Application Architecture
+apps
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+SAP SuccessFactors
+[Application]
+Data Architecture
+database
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Employee Data
+[Data Object]
+￼
+￼
+fullscreen
+add
+remove
+location_on
+restart_alt
+highlight
+alt_route
+move_up
+move_down
+￼
+5 nodes · 6 relations

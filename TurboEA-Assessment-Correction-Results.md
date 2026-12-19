@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Branch | `fix/assessment-corrections` (local commit only; not pushed, not merged, not released) |
+| Branch | `fix/assessment-corrections` (pushed; pull request opened 2026-12-19; not merged, not released) |
 | Target version | 2.78.0 (`VERSION`, `CHANGELOG.md` heading `## [2.78.0] - 2026-12-19`) |
 | Approved scope | F03, F04, F06, F07, F11 corrected; F05 limited to guidance; F08 conditional (investigate, then label); F01, F02, F09, F10 out of software scope |
 | Plan | `TurboEA-Assessment-Correction-Plan.md` |
@@ -375,7 +375,7 @@ One unrelated flaky result: a run of the whole `features/data-models` folder fai
 - **F06, Arabic finding header.** The severity and code line in the review dialog ("WARNING · DM_NATIVE_TYPE_MISSING") stays in English. This is existing behaviour for every finding and was left unchanged.
 - **F06, API-created tables.** Entities created through the API have no layout in the Main view, so the canvas reads "This model is empty" for the fixture model. This is existing behaviour, unrelated to the change.
 - **Docs build.** `mkdocs build --strict` was not run because MkDocs is not installed here. The additions are plain text with no new images or links.
-- **Mutation testing.** Not run locally, per the repository rule. It runs in CI on a pull request, and no pull request was opened.
+- **Mutation testing.** Not run locally, per the repository rule. It runs in CI on the pull request; read the `Backend` / `Frontend` / `MCP Mutation Tests` results there.
 - **Other locales.** Dormant locales (de, fr, es, it, pt, zh, ru, da) were not translated, per the fork's EN/AR rule.
 - **Full suites.** Not run, per the instruction to avoid full-suite repetition.
 

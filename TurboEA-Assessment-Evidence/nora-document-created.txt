@@ -1,0 +1,341 @@
+Window: "QA-20261219 NORA architecture work evidence | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window QA-20261219 NORA architecture work evidence | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) QA-20261219 NORA architecture work evidence | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/ea-delivery/soaw/9343713b-9126-45bd-bba7-c0cddbeb3812 ID: view_1012
+									16272 pane (region)
+										16938 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								17231 document QA-20261219 NORA architecture work evidence | Turbo EA Value: http://localhost:8920/ea-delivery/soaw/9343713b-9126-45bd-bba7-c0cddbeb3812 ID: RootWebArea
+									17338 group
+										17358 group ID: root
+											17359 group (header)
+												17360 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													17361 image (graphic) Turbo EA
+												17362 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												17363 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												17364 button layers Architecture expand_more
+												17365 button analytics Reports expand_more
+												17366 button account_balance Governance expand_more
+												17367 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												17368 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												17369 button Search (Ctrl+K)
+												17370 button add Create
+												17371 button Notifications
+												17372 button account_circle
+											17373 group (main)
+												17672 button Back to EA Delivery
+												17673 text description
+												17674 text (heading) QA-20261219 NORA architecture work evidence
+												17675 button history History
+												17676 button visibility Preview
+												17677 button picture_as_pdf PDF
+												17678 button article Word
+												17679 button save Save
+												17680 button draw Request Signatures
+												17681 button cancel Withdraw Description: Close this document without signing it; any pending signature requests are cancelled
+												17682 text (heading) Document Information
+												17683 text Document Name
+												17684 group
+													17685 text field (edit) (settable, string) Document Name Value: QA-20261219 NORA architecture work evidence
+												17686 group
+													17687 text Initiative
+												17688 group
+													17689 combo box (settable, string) Initiative
+												17690 text Prepared By
+												17691 group
+													17692 text field (edit) (settable, string) Prepared By Value: QA assessment — Demo Admin
+												17693 text Reviewed By
+												17694 group
+													17695 text field (edit) (settable, string) Reviewed By
+												17696 text Review Date
+												17697 group
+													17698 text field (date picker) (settable, string) Review Date
+														17699 spinner (spin button) (settable, float) Month Review Date Description: mm Value: 0
+														17700 text /
+														17701 spinner (spin button) (settable, float) Day Review Date Description: dd Value: 0
+														17702 text /
+														17703 spinner (spin button) (settable, float) Year Review Date Description: yyyy Value: 0
+														17704 button Show date picker Review Date Description: Show date picker Review Date ID: picker
+												17705 text Draft
+												17706 text (heading) Document Version History
+												17707 button Add version entry
+												17708 table
+													17709 data item (row)
+														17710 data item (column header) Version
+														17711 data item (column header) Date
+														17712 data item (column header) Revised By
+														17713 data item (column header) Description
+													17714 data item (row)
+														17715 data item (item)
+															17716 group
+																17717 text field (edit) (settable, string)
+														17718 data item (item)
+															17719 group
+																17720 text field (date picker) (settable, string)
+																	17721 spinner (spin button) (settable, float) Month Description: mm Value: 0
+																	17722 spinner (spin button) (settable, float) Day Description: dd Value: 0
+																	17723 spinner (spin button) (settable, float) Year Description: yyyy Value: 0
+																	17724 button Show date picker Description: Show date picker ID: picker
+														17725 data item (item)
+															17726 group
+																17727 text field (edit) (settable, string)
+														17728 data item (item)
+															17729 group
+																17730 text field (edit) (settable, string)
+														17731 data item (item)
+												17732 separator
+												17733 text (heading) Part I: Statement of Architecture Work
+												17734 button expand_more
+												17735 text Value Proposition
+												17889 button Comment on this section
+												17736 button Hide section
+												17737 button Bold
+												17738 button Italic
+												17739 button Underline
+												17740 button Strikethrough
+												17741 button Inline code
+												17742 button Link
+												17743 separator
+												17744 button Heading
+												17745 button Sub-heading
+												17746 button Bullet list
+												17747 button Numbered list
+												17748 separator
+												17749 button Blockquote
+												17750 button Code block
+												17751 button Divider
+												17752 button Table
+												17753 separator
+												17754 button Mention…
+												17755 separator
+												17756 button Insert picture
+												17757 separator
+												17758 button Undo
+												17759 button Redo
+												17760 text field (edit) (settable, string) Value: Start typing...
+													17890 text Start typing...
+													17762 text 
+												17763 button expand_more
+												17764 text Goals & Objectives
+												17891 button Comment on this section
+												17765 button Hide section
+												17766 button Bold
+												17767 button Italic
+												17768 button Underline
+												17769 button Strikethrough
+												17770 button Inline code
+												17771 button Link
+												17772 separator
+												17773 button Heading
+												17774 button Sub-heading
+												17775 button Bullet list
+												17776 button Numbered list
+												17777 separator
+												17778 button Blockquote
+												17779 button Code block
+												17780 button Divider
+												17781 button Table
+												17782 separator
+												17783 button Mention…
+												17784 separator
+												17785 button Insert picture
+												17786 separator
+												17787 button Undo
+												17788 button Redo
+												17789 text field (edit) (settable, string) Value: Start typing...
+													17892 text Start typing...
+													17791 text 
+												17792 button expand_more
+												17793 text Scope & Schedule
+												17893 button Comment on this section
+												17794 button Hide section
+												17795 button Bold
+												17796 button Italic
+												17797 button Underline
+												17798 button Strikethrough
+												17799 button Inline code
+												17800 button Link
+												17801 separator
+												17802 button Heading
+												17803 button Sub-heading
+												17804 button Bullet list
+												17805 button Numbered list
+												17806 separator
+												17807 button Blockquote
+												17808 button Code block
+												17809 button Divider
+												17810 button Table
+												17811 separator
+												17812 button Mention…
+												17813 separator
+												17814 button Insert picture
+												17815 separator
+												17816 button Undo
+												17817 button Redo
+												17818 text field (edit) (settable, string) Value: Start typing...
+													17894 text Start typing...
+													17820 text 
+												17821 button expand_more
+												17822 text Development Approach & Sourcing
+												17895 button Comment on this section
+												17823 button Hide section
+												17824 button Bold
+												17825 button Italic
+												17826 button Underline
+												17827 button Strikethrough
+												17828 button Inline code
+												17829 button Link
+												17830 separator
+												17831 button Heading
+												17832 button Sub-heading
+												17833 button Bullet list
+												17834 button Numbered list
+												17835 separator
+												17836 button Blockquote
+												17837 button Code block
+												17838 button Divider
+												17839 button Table
+												17840 separator
+												17841 button Mention…
+												17842 separator
+												17843 button Insert picture
+												17844 separator
+												17845 button Undo
+												17846 button Redo
+												17847 text field (edit) (settable, string) Value: Start typing...
+													17896 text Start typing...
+													17849 text 
+												17850 button expand_more
+												17851 text Cost & Resource Estimate
+												17897 button Comment on this section
+												17852 button Hide section
+												17853 button Bold
+												17854 button Italic
+												17855 button Underline
+												17856 button Strikethrough
+												17857 button Inline code
+												17858 button Link
+												17859 separator
+												17860 button Heading
+												17861 button Sub-heading
+												17862 button Bullet list
+												17863 button Numbered list
+												17864 separator
+												17865 button Blockquote
+												17866 button Code block
+												17867 button Divider
+												17868 button Table
+												17869 separator
+												17870 button Mention…
+												17871 separator
+												17872 button Insert picture
+												17873 separator
+												17874 button Undo
+												17875 button Redo
+												17876 text field (edit) (settable, string) Value: Start typing...
+													17898 text Start typing...
+													17878 text 
+												17879 button add Add Custom Section
+												17880 button Back
+												17881 button save Save
+												17884 group (complementary) Discussion
+													17885 text forum
+													17886 text (heading) Discussion
+													17887 button Close the panel
+													17899 group Section
+														17900 text Section
+														17901 button add More…
+													17902 button Bold
+													17903 button Italic
+													17904 button Strikethrough
+													17905 button Inline code
+													17906 button Link
+													17907 separator
+													17908 button Bullet list
+													17909 button Numbered list
+													17910 separator
+													17911 button Blockquote
+													17912 separator
+													17913 button Mention…
+													17914 separator
+													17915 button Undo
+													17916 button Redo
+													17917 text field (edit) (settable, string) Value: Start a thread… type @ to mention a card, a decision or a colleague
+														17918 text Start a thread… type @ to mention a card, a decision or a colleague
+														17919 text 
+													17920 button (disabled) POST
+													17921 text No discussion yet.
+													17922 checkbox (check box) (settable, string) Show discussion on earlier revisions
+													17923 text Show discussion on earlier revisions
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) QA-20261219 NORA architecture work evidence | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Document text: ```
+Start a thread… type @ to mention a card, a decision or a colleague
+```
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/ea-delivery/soaw/9343713b-9126-45bd-bba7-c0cddbeb3812 ID: view_1012
+
+Document text:
+Start a thread… type @ to mention a card, a decision or a colleague

@@ -1,0 +1,360 @@
+Window: "View Library | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window View Library | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) View Library | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/view-library ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								7466 document View Library | Turbo EA Value: http://localhost:8920/view-library ID: RootWebArea
+									8244 group
+										8270 group ID: root
+											8271 group (header)
+												8272 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													8273 image (graphic) Turbo EA
+												8274 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												8275 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												8276 button layers Architecture expand_more
+												8277 button analytics Reports expand_more
+												8278 button account_balance Governance expand_more
+												8279 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												8280 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												8281 button Search (Ctrl+K)
+												8282 button add Create
+												8283 button Notifications
+												8284 button account_circle
+											8285 group (main)
+												8545 text grid_view
+												8546 text (heading) View Library
+												8547 text NORA/DGA EA viewpoints — 67 viewpoints across 7 domains
+												8548 progress bar (progress indicator) Value: 100
+												8549 text 67/67 views can be drawn
+												8808 progress bar (progress indicator) Value: 42
+												8809 text 22/52 have data for every building block
+												8550 text "Can be drawn" means the view's renderer exists — not that the repository holds its data, and not that the data conforms. Data coverage counts the active cards you can read for each building block; blocks that are settings (such as Vision) or hidden card types are left out of the count.
+												8551 group
+													8552 text search
+													8553 text field (edit) (settable, string) Search name, code, or block… Description: Search name, code, or block…
+												8554 group
+													8555 text Domain
+												8556 group
+													8557 combo box (settable, string) Domain
+												8558 group
+													8559 text Level
+												8560 group
+													8561 combo box (settable, string) Level
+												8562 group
+													8563 text Type
+												8564 group
+													8565 combo box (settable, string) Type
+												8810 text (alert)
+													8811 text No conformance policy is active.
+													8812 button POLICY VERSIONS
+												8567 text flag
+												8568 text (heading) Strategic Alignment
+												8569 text 3
+												8570 text CONCEPTUAL
+												8571 button table_rows List Available Strategic Objectives catalog Data: all 1 blocks List of strategic objectives with code, pillar, owner, KPI and current/target values Objective SA_OBJ_LIST
+													8572 group Available
+													8573 text (heading) Strategic Objectives catalog
+												8574 button grid_on Matrix Available Objectives/Pillars Data: 1 of 2 blocks Matrix showing intersections between strategic objectives and pillars Objective Pillar SA_OBJ_PILLAR_MTX
+													8575 group Available
+													8576 text (heading) Objectives/Pillars
+												8577 button account_tree Diagram Available Strategic House Data: 2 of 5 blocks Diagram summarizing strategy including vision, mission, pillars, objectives, and KPIs Vision Mission Objective +2 SA_STRATEGIC_HOUSE
+													8578 group Available
+													8579 text (heading) Strategic House
+												8580 text corporate_fare
+												8581 text (heading) Business
+												8582 text 14
+												8583 text CONCEPTUAL
+												8584 button table_rows List Available Service catalog No data yet List of government services with code, name, description, and organization Government Service BIZ_SVC_LIST
+													8585 group Available
+													8586 text (heading) Service catalog
+												8587 button account_tree Diagram Available Organizational Structure Not measured from cards Diagram of organizational hierarchy and reporting lines Organizational Unit BIZ_ORG_STRUCTURE
+													8588 group Available
+													8589 text (heading) Organizational Structure
+												8590 button account_tree Diagram Available Business Value Chain Data: 2 of 3 blocks Diagram showing value chain with capabilities, services, and processes Business Capability Government Service Business Process BIZ_VALUE_CHAIN
+													8591 group Available
+													8592 text (heading) Business Value Chain
+												8593 text LOGICAL
+												8594 button table_rows List Available Business Processes Catalog Data: all 1 blocks List of business processes with owner, service, capability, automation level, and status Business Process BIZ_PROC_LIST
+													8595 group Available
+													8596 text (heading) Business Processes Catalog
+												8597 button table_rows List Available Model/Template Catalog No data yet List of business models and templates used by services and processes Model/Template BIZ_TEMPLATE_LIST
+													8598 group Available
+													8599 text (heading) Model/Template Catalog
+												8600 button table_rows List Available Policy Catalog No data yet List of business policies governing services and processes Policy BIZ_POLICY_LIST
+													8601 group Available
+													8602 text (heading) Policy Catalog
+												8603 button grid_on Matrix Available Organizational Units/Services No data yet Matrix showing which services are provided by each organizational unit Organizational Unit Government Service BIZ_ORG_SVC_MTX
+													8604 group Available
+													8605 text (heading) Organizational Units/Services
+												8606 button grid_on Matrix Available Business Capabilities/Organizational Units Data: all 1 blocks Matrix showing capabilities delivered by organizational units Business Capability Organizational Unit BIZ_CAP_ORG_MTX
+													8607 group Available
+													8608 text (heading) Business Capabilities/Organizational Units
+												8609 button account_tree Diagram Available Interaction Model for the Entity / Organizational Unit Not measured from cards Diagram showing interactions between an entity and external/internal stakeholders Organizational Unit BIZ_INTERACTION_DIAG
+													8610 group Available
+													8611 text (heading) Interaction Model for the Entity / Organizational Unit
+												8612 text PHYSICAL
+												8613 button grid_on Matrix Available Mandates/Positions No data yet Matrix showing mandates assigned to each position in organizational units Mandate Position Organizational Unit BIZ_MANDATE_POS_MTX
+													8614 group Available
+													8615 text (heading) Mandates/Positions
+												8616 button grid_on Matrix Available Services/Models No data yet Matrix showing relationship between services and their supporting models/templates Government Service Model/Template BIZ_SVC_TEMPLATE_MTX
+													8617 group Available
+													8618 text (heading) Services/Models
+												8619 button grid_on Matrix Available Services/Business Processes Data: 1 of 2 blocks Matrix showing which processes execute each service Government Service Business Process BIZ_SVC_PROC_MTX
+													8620 group Available
+													8621 text (heading) Services/Business Processes
+												8622 button grid_on Matrix Available Services/Applications Data: 1 of 2 blocks Matrix showing which applications support each service Government Service Application BIZ_SVC_APP_MTX
+													8623 group Available
+													8624 text (heading) Services/Applications
+												8625 button account_tree Diagram Available Business Process Diagram Data: all 1 blocks Full BPMN 2.0 diagram of a business process with versioning and approval workflow Business Process BIZ_PROC_DIAG
+													8626 group Available
+													8627 text (heading) Business Process Diagram
+												8628 text sentiment_satisfied
+												8629 text (heading) Beneficiary Experience
+												8630 text 8
+												8631 text CONCEPTUAL
+												8632 button account_tree Diagram Available Beneficiary Persona Card Not measured from cards Card showing a beneficiary persona with demographics, needs, goals, and pain points Persona BEN_PERSONA_CARD
+													8633 group Available
+													8634 text (heading) Beneficiary Persona Card
+												8635 text LOGICAL
+												8636 button table_rows List Available List of Improvements to Beneficiary Journeys Not measured from cards List of proposed improvements to beneficiary journeys with impact and effort Journey Improvement BEN_JOURNEY_IMPROVE_LIST
+													8637 group Available
+													8638 text (heading) List of Improvements to Beneficiary Journeys
+												8639 button grid_on Matrix Available Beneficiaries/Beneficiary Personas No data yet Matrix showing beneficiary segments and their associated personas Beneficiary Persona BEN_BENEF_PERSONA_MTX
+													8640 group Available
+													8641 text (heading) Beneficiaries/Beneficiary Personas
+												8642 button grid_on Matrix Available Services/Beneficiary Personas No data yet Matrix showing which services are used by each beneficiary persona Government Service Persona BEN_SVC_PERSONA_MTX
+													8643 group Available
+													8644 text (heading) Services/Beneficiary Personas
+												8645 button grid_on Matrix Available Services/Beneficiary Journeys No data yet Matrix showing which journeys involve each service Government Service Beneficiary Journey BEN_SVC_JOURNEY_MTX
+													8646 group Available
+													8647 text (heading) Services/Beneficiary Journeys
+												8648 button grid_on Matrix Available Beneficiary Personas/Beneficiary Journeys No data yet Matrix showing which journeys each persona experiences Persona Beneficiary Journey BEN_PERSONA_JOURNEY_MTX
+													8649 group Available
+													8650 text (heading) Beneficiary Personas/Beneficiary Journeys
+												8651 button account_tree Diagram Available Beneficiary Journey Map No data yet Diagram showing beneficiary journey stages, touchpoints, pain points, and channels Beneficiary Journey BEN_JOURNEY_MAP
+													8652 group Available
+													8653 text (heading) Beneficiary Journey Map
+												8654 text PHYSICAL
+												8655 button grid_on Matrix Available Beneficiary Journeys / Experience Improvement Priorities No data yet Matrix showing journey improvement priorities with scores and owners Beneficiary Journey Journey Improvement BEN_JOURNEY_PRIORITY_MTX
+													8656 group Available
+													8657 text (heading) Beneficiary Journeys / Experience Improvement Priorities
+												8658 text database
+												8659 text (heading) Data
+												8660 text 8
+												8661 text CONCEPTUAL
+												8662 button account_tree Diagram Available Data Entities Landscape Data: all 1 blocks Diagram showing data domains, entities, ownership, and application usage Data Object DAT_ENTITIES_LAND
+													8663 group Available
+													8664 text (heading) Data Entities Landscape
+												8665 text LOGICAL
+												8666 button table_rows List Available List of Data Owners Data: all 1 blocks List of data owners and stewards with responsibilities and organization Data Object DAT_OWNER_LIST
+													8667 group Available
+													8668 text (heading) List of Data Owners
+												8669 button grid_on Matrix Available Data Entity/Business Capability Data: all 2 blocks Matrix showing data entities used by each business capability Data Object Business Capability DAT_ENTITY_CAP_MTX
+													8670 group Available
+													8671 text (heading) Data Entity/Business Capability
+												8672 button grid_on Matrix Available Data Entity/Applications Data: all 2 blocks Matrix showing CRUD relationships between data entities and applications Data Object Application DAT_ENTITY_APP_MTX
+													8673 group Available
+													8674 text (heading) Data Entity/Applications
+												8675 text PHYSICAL
+												8676 button table_rows List Available Data Vocabulary Not measured from cards Dictionary of data terms, definitions, and business meanings Data Dictionary Data Term DAT_VOCAB_LIST
+													8677 group Available
+													8678 text (heading) Data Vocabulary
+												8679 button table_rows List Available Data Vaults Catalog No data yet List of data storage locations, technologies, and capacity Data Vault DAT_VAULT_LIST
+													8680 group Available
+													8681 text (heading) Data Vaults Catalog
+												8682 button grid_on Matrix Available Data Entity/Data Attributes Data: all 2 blocks Matrix showing attributes of each data entity with types and constraints Data Object Data Attribute DAT_ENTITY_ATTR_MTX
+													8683 group Available
+													8684 text (heading) Data Entity/Data Attributes
+												8685 button grid_on Matrix Available Data Entity/Data Vault Data: 1 of 2 blocks Matrix showing which data entities are stored in which data vaults Data Object Data Vault DAT_ENTITY_VAULT_MTX
+													8686 group Available
+													8687 text (heading) Data Entity/Data Vault
+												8688 text apps
+												8689 text (heading) Applications
+												8690 text 14
+												8691 text CONCEPTUAL
+												8692 button account_tree Diagram Available Applications Landscape Data: all 1 blocks Diagram showing application portfolio with current/target state and organization filters Application APP_LANDSCAPE
+													8693 group Available
+													8694 text (heading) Applications Landscape
+												8695 text LOGICAL
+												8696 button table_rows List Available Applications Catalog Data: all 1 blocks Inventory of applications with ARM fields and required columns Application APP_CATALOG
+													8697 group Available
+													8698 text (heading) Applications Catalog
+												8699 button grid_on Matrix Available Application/Beneficiary Data: 1 of 2 blocks Matrix showing which applications serve each beneficiary segment Application Beneficiary APP_BENEF_MTX
+													8700 group Available
+													8701 text (heading) Application/Beneficiary
+												8702 button grid_on Matrix Available Application/Organizational Unit Data: all 1 blocks Matrix showing application ownership and usage by organizational units Application Organizational Unit APP_ORG_MTX
+													8703 group Available
+													8704 text (heading) Application/Organizational Unit
+												8705 button grid_on Matrix Available Application/Business Service Data: 1 of 2 blocks Matrix showing applications supporting each government service Application Government Service APP_SVC_MTX
+													8706 group Available
+													8707 text (heading) Application/Business Service
+												8708 button grid_on Matrix Available Application/Business Process Data: all 2 blocks Matrix showing applications used in each business process Application Business Process APP_PROC_MTX
+													8709 group Available
+													8710 text (heading) Application/Business Process
+												8711 button grid_on Matrix Available Application/Server Data: all 1 blocks Matrix showing application deployment to server infrastructure Application ITComponent APP_SERVER_MTX
+													8712 group Available
+													8713 text (heading) Application/Server
+												8714 button account_tree Diagram Available Applications Viewpoint by Organizational Unit Data: all 1 blocks Diagram showing application landscape filtered by organizational unit Application Organizational Unit APP_ORG_LAND
+													8715 group Available
+													8716 text (heading) Applications Viewpoint by Organizational Unit
+												8717 button account_tree Diagram Available Landscape of Application Modules Data: all 1 blocks Diagram showing application components and module hierarchy Application APP_MODULES_LAND
+													8718 group Available
+													8719 text (heading) Landscape of Application Modules
+												8720 button account_tree Diagram Available Integration Landscape Data: all 2 blocks Diagram showing interoperability and integration patterns between applications Application Interface APP_INTEGRATION_LAND
+													8721 group Available
+													8722 text (heading) Integration Landscape
+												8723 button account_tree Diagram Available Applications Integration Viewpoint Data: all 1 blocks Diagram showing app-to-app relationships with protocol, direction, frequency overlays Application APP_INTEGRATION_VIEWPOINT
+													8724 group Available
+													8725 text (heading) Applications Integration Viewpoint
+												8726 text PHYSICAL
+												8727 button table_rows List Available Technical Integration Point Register Data: all 1 blocks Inventory of interfaces/APIs with protocols, endpoints, and data contracts Interface APP_INTEGRATION_POINTS
+													8728 group Available
+													8729 text (heading) Technical Integration Point Register
+												8730 button grid_on Matrix Available Application/Security Software Data: all 1 blocks Matrix showing security software protecting each application Application ITComponent APP_SECURITY_SW_MTX
+													8731 group Available
+													8732 text (heading) Application/Security Software
+												8733 button account_tree Diagram Available Applications Viewpoint by Development Type Showing the Source Type Data: all 1 blocks Diagram showing applications grouped by development type and source (custom/COTS/SaaS) Application APP_DEVTYPE_SRCTYPE
+													8734 group Available
+													8735 text (heading) Applications Viewpoint by Development Type Showing the Source Type
+												8736 text memory
+												8737 text (heading) Technology
+												8738 text 12
+												8739 text CONCEPTUAL
+												8740 button account_tree Diagram Available Landscape of Datacenter Distribution No data yet Diagram showing geographical distribution of data centers and infrastructure Datacenter Location TECH_DATACENTER_DIST
+													8741 group Available
+													8742 text (heading) Landscape of Datacenter Distribution
+												8743 button account_tree Diagram Available Landscape of Technology Architecture Capabilities Not measured from cards Diagram showing technology reference models and capability landscape Tech Category TECH_CAP_LAND
+													8744 group Available
+													8745 text (heading) Landscape of Technology Architecture Capabilities
+												8746 text LOGICAL
+												8747 button table_rows List Available Infrastructure Tools Catalog Not measured from cards Inventory of infrastructure tools, software, and platforms with lifecycle ITComponent TECH_TOOLS_CATALOG
+													8748 group Available
+													8749 text (heading) Infrastructure Tools Catalog
+												8750 button table_rows List Available Infrastructure Services Catalog Not measured from cards Catalog of cloud services (IaaS, PaaS, SaaS) with provider and pricing ITComponent TECH_SERVICES_CATALOG
+													8751 group Available
+													8752 text (heading) Infrastructure Services Catalog
+												8753 button grid_on Matrix Available Datacenter/Service Provider No data yet Matrix showing datacenters and their service providers Datacenter Provider TECH_DC_PROVIDER_MTX
+													8754 group Available
+													8755 text (heading) Datacenter/Service Provider
+												8756 button grid_on Matrix Available Datacenter/Application Data: 1 of 2 blocks Matrix showing applications deployed to each datacenter Datacenter Application TECH_DC_APP_MTX
+													8757 group Available
+													8758 text (heading) Datacenter/Application
+												8759 button account_tree Diagram Available Network Architecture Landscape No data yet Diagram showing network topology, circuits, and connectivity Network Circuit TECH_NETWORK_ARCH
+													8760 group Available
+													8761 text (heading) Network Architecture Landscape
+												8762 text PHYSICAL
+												8763 button table_rows List Available Physical Host Hardware Catalog Not measured from cards Inventory of physical servers and hardware with EOL tracking ITComponent TECH_HOST_CATALOG
+													8764 group Available
+													8765 text (heading) Physical Host Hardware Catalog
+												8766 button table_rows List Available Servers Catalog Not measured from cards Inventory of server infrastructure with specifications and locations ITComponent TECH_SERVERS_CATALOG
+													8767 group Available
+													8768 text (heading) Servers Catalog
+												8769 button table_rows List Available Network Devices Catalog Not measured from cards Inventory of network switches, routers, and connectivity devices ITComponent TECH_NETWORK_DEVICES_CATALOG
+													8770 group Available
+													8771 text (heading) Network Devices Catalog
+												8772 button table_rows List Available Storage Catalog Not measured from cards Inventory of storage systems and devices with capacity and performance ITComponent TECH_STORAGE_CATALOG
+													8773 group Available
+													8774 text (heading) Storage Catalog
+												8775 button account_tree Diagram Available Diagram of Network Connectivity Circuits No data yet Diagram showing network circuits, endpoints, bandwidth, and redundancy Network Circuit TECH_NETWORK_CIRCUITS
+													8776 group Available
+													8777 text (heading) Diagram of Network Connectivity Circuits
+												8778 text security
+												8779 text (heading) Security
+												8780 text 8
+												8781 text CONCEPTUAL
+												8782 button grid_on Matrix Available Security Service/Service Provider No data yet Matrix showing security services and their providers Security Service Provider SEC_SERVICE_PROVIDER_MTX
+													8783 group Available
+													8784 text (heading) Security Service/Service Provider
+												8785 button account_tree Diagram Available Landscape of Security Architecture Capabilities No data yet Diagram showing security capabilities and reference models Security Service SEC_ARCHITECTURE_CAP_LAND
+													8786 group Available
+													8787 text (heading) Landscape of Security Architecture Capabilities
+												8788 text LOGICAL
+												8789 button table_rows List Available Security Hardware Catalog Not measured from cards Inventory of security hardware (firewalls, IDS, encryption devices) ITComponent SEC_HW_CATALOG
+													8790 group Available
+													8791 text (heading) Security Hardware Catalog
+												8792 button table_rows List Available Security Software Catalog Not measured from cards Inventory of security software (antivirus, WAF, SIEM) ITComponent SEC_SW_CATALOG
+													8793 group Available
+													8794 text (heading) Security Software Catalog
+												8795 button table_rows List Available Security Services Catalog No data yet Catalog of security services (managed security, consulting, monitoring) Security Service SEC_SERVICES_CATALOG
+													8796 group Available
+													8797 text (heading) Security Services Catalog
+												8798 button grid_on Matrix Available Security Hardware and Software Function / Application Locations Not measured from cards Matrix showing security functions and their deployment locations Security Function Location SEC_HW_SW_FUNC_LOCATIONS_MTX
+													8799 group Available
+													8800 text (heading) Security Hardware and Software Function / Application Locations
+												8801 button grid_on Matrix Available Security Hardware and Software Functions / Related Applications Data: all 1 blocks Matrix showing security functions protecting applications Security Function Application SEC_HW_SW_FUNC_APPS_MTX
+													8802 group Available
+													8803 text (heading) Security Hardware and Software Functions / Related Applications
+												8804 text PHYSICAL
+												8805 button account_tree Diagram Available Distribution of Security Hardware in Datacenters No data yet Diagram showing security hardware deployment across datacenters Security Hardware Datacenter SEC_HW_DC_DIST
+													8806 group Available
+													8807 text (heading) Distribution of Security Hardware in Datacenters
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) View Library | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/view-library ID: view_1012
+
+Document text:
+￼

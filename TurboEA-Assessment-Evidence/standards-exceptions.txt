@@ -1,0 +1,208 @@
+Window: "Technology Radar | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Technology Radar | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) Technology Radar | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/tech-standards ID: view_1012
+									16272 pane (region)
+										19447 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								19448 document Technology Radar | Turbo EA Value: http://localhost:8920/tech-standards ID: RootWebArea
+									19449 group ID: root
+										19451 group (header)
+											19452 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												19453 image (graphic) Turbo EA
+											19454 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											19455 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											19456 button layers Architecture expand_more
+											19457 button analytics Reports expand_more
+											19458 button account_balance Governance expand_more
+											19459 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											19460 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											19461 button Search (Ctrl+K)
+											19462 button add Create
+											19463 button Notifications
+											19464 button account_circle
+										19465 group (main)
+											19468 text radar
+											19469 text (heading) Technology Standards
+											19470 button add NEW STANDARD
+											19471 tab
+												19472 tab item (selectable) RADAR
+												19473 tab item (selectable) EXCEPTIONS 1
+												19474 tab item (selectable) COMPLIANCE 0
+											19484 table
+												19485 data item (row)
+													19486 data item (column header) Application
+													19487 data item (column header) Justification
+													19488 data item (column header) Compensating controls
+													19489 data item (column header) Expiry
+													19490 data item (column header) Status
+												19491 data item (row)
+													19492 data item (item) PTC Windchill
+														19493 hyperlink (link) PTC Windchill Value: http://localhost:8920/cards/991f5ac5-6330-43c0-b411-3c6148c14539
+													19494 data item (item) Windchill requires Oracle until the PLM platform is retired.
+													19495 data item (item) Network isolation + quarterly DBA security review.
+													19496 data item (item) 2027-06-30
+													19497 data item (item) Approved
+													19498 data item (item) SUBMIT REMEDIATION WITHDRAW Delete permanently (record created in error)
+														19499 button SUBMIT REMEDIATION
+														19500 button WITHDRAW
+														19501 button Delete permanently (record created in error)
+												19502 data item (row)
+													19503 data item (item) SAP S/4HANA
+														19504 hyperlink (link) SAP S/4HANA Value: http://localhost:8920/cards/c2df4886-1f15-4e8b-8d16-ae99921155af
+													19505 data item (item) Partner EDI gateway still consumes SOAP services.
+													19506 data item (item) Gateway behind WAF; scheduled migration to REST in 2027.
+													19507 data item (item) 2027-12-31
+													19508 data item (item) Approved
+													19509 data item (item) SUBMIT REMEDIATION WITHDRAW Delete permanently (record created in error)
+														19510 button SUBMIT REMEDIATION
+														19511 button WITHDRAW
+														19512 button Delete permanently (record created in error)
+												19513 data item (row)
+													19514 data item (item) NexaSCADA
+														19515 hyperlink (link) NexaSCADA Value: http://localhost:8920/cards/bfb2da0b-e456-4beb-8167-6f03c255c8a0
+													19516 data item (item) OT workload not yet certified for AKS.
+													19517 data item (item) Segmented OT network; compensating monitoring in place.
+													19518 data item (item) 2028-03-31
+													19519 data item (item) Requested
+													19520 data item (item) APPROVE REJECT WITHDRAW Delete permanently (record created in error)
+														19521 button APPROVE
+														19522 button REJECT
+														19523 button WITHDRAW
+														19524 button Delete permanently (record created in error)
+												19525 data item (row)
+													19526 data item (item) Azure IoT Hub
+														19527 hyperlink (link) Azure IoT Hub Value: http://localhost:8920/cards/aa3b6d15-5245-444a-a6e7-9b68d0b8c882
+													19528 data item (item) Migration scheduled with the platform upgrade.
+													19529 data item (item) Additional monitoring and restricted access.
+													19530 data item (item) —
+													19531 data item (item) Rejected
+													19532 data item (item) Delete permanently (record created in error)
+														19533 button Delete permanently (record created in error)
+												19534 data item (row)
+													19535 data item (item) Anomaly Detection Service
+														19536 hyperlink (link) Anomaly Detection Service Value: http://localhost:8920/cards/5498267f-53b9-4d0f-83fe-218a6102664c
+													19537 data item (item) Migration scheduled with the platform upgrade.
+													19538 data item (item) Additional monitoring and restricted access.
+													19539 data item (item) 2026-10-15
+													19540 data item (item) Remediation submitted Expired
+													19541 data item (item) Verification must be done by someone other than the requester and the remediation submitter. WITHDRAW Delete permanently (record created in error)
+														19542 group Verification must be done by someone other than the requester and the remediation submitter.
+															19543 button (disabled) VERIFY
+															19544 button (disabled) RETURN
+														19545 button WITHDRAW
+														19546 button Delete permanently (record created in error)
+												19547 data item (row)
+													19548 data item (item) Apache Kafka
+														19549 hyperlink (link) Apache Kafka Value: http://localhost:8920/cards/d147391e-e8c4-4a0c-aae7-8f184c1128b1
+													19550 data item (item) Migration scheduled with the platform upgrade.
+													19551 data item (item) Additional monitoring and restricted access.
+													19552 data item (item) 2026-10-12
+													19553 data item (item) Expired
+													19554 data item (item) SUBMIT REMEDIATION WITHDRAW Delete permanently (record created in error)
+														19555 button SUBMIT REMEDIATION
+														19556 button WITHDRAW
+														19557 button Delete permanently (record created in error)
+												19558 data item (row)
+													19559 data item (item) Altium Designer
+														19560 hyperlink (link) Altium Designer Value: http://localhost:8920/cards/898de6e7-17c5-4b91-89ea-78ee76da35b9
+													19561 data item (item) Migration scheduled with the platform upgrade.
+													19562 data item (item) Additional monitoring and restricted access.
+													19563 data item (item) 2026-10-08
+													19564 data item (item) Remediated
+													19565 data item (item) Delete permanently (record created in error)
+														19566 button Delete permanently (record created in error)
+												19567 data item (row)
+													19568 data item (item) AI Sales Development Agent
+														19569 hyperlink (link) AI Sales Development Agent Value: http://localhost:8920/cards/9c2d71a9-bfa3-478d-88b9-0af161d12745
+													19570 data item (item) Migration scheduled with the platform upgrade.
+													19571 data item (item) Additional monitoring and restricted access.
+													19572 data item (item) 2026-10-06
+													19573 data item (item) Remediated
+													19574 data item (item) Delete permanently (record created in error)
+														19575 button Delete permanently (record created in error)
+												19576 data item (row)
+													19577 data item (item) Altify Account Planning
+														19578 hyperlink (link) Altify Account Planning Value: http://localhost:8920/cards/f2204fe9-171d-4692-9cc9-273d9ae6c806
+													19579 data item (item) Migration scheduled with the platform upgrade.
+													19580 data item (item) Additional monitoring and restricted access.
+													19581 data item (item) 2026-10-10
+													19582 data item (item) Remediated
+													19583 data item (item) Delete permanently (record created in error)
+														19584 button Delete permanently (record created in error)
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) Technology Radar | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/tech-standards
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/tech-standards ID: view_1012
+
+Selected text: localhost:8920/tech-standards
+
+Document text:
+localhost:8920/tech-standards

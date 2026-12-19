@@ -1,0 +1,239 @@
+Window: "Manage Reference Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Manage Reference Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Manage Reference Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reference-models/manage ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								7466 document Manage Reference Models | Turbo EA Value: http://localhost:8920/reference-models/manage ID: RootWebArea
+									8244 group
+										8270 group ID: root
+											8271 group (header)
+												8272 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													8273 image (graphic) Turbo EA
+												8274 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												8275 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												8276 button layers Architecture expand_more
+												8277 button analytics Reports expand_more
+												8278 button account_balance Governance expand_more
+												8279 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												8280 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												8281 button Search (Ctrl+K)
+												8282 button add Create
+												8283 button Notifications
+												8284 button account_circle
+											8285 group (main)
+												9629 text schema
+												9630 text (heading) Reference Models
+												9631 text Per-domain classification schemes (NEA National Reference Models). Publish a model to back the code fields on cards.
+												9632 tab
+													9633 tab item (selectable) BUSINESS (1)
+													9634 tab item (selectable) BENEFICIARY EXPERIENCE (0)
+													9635 tab item (selectable) APPLICATIONS (1)
+													9636 tab item (selectable) DATA (0)
+													9637 tab item (selectable) TECHNOLOGY (0)
+													9638 tab item (selectable) SECURITY (0)
+												9639 text (heading) Models — Business
+												9640 button upload_file IMPORT FROM FILE
+												9641 button add NEW MODEL
+												9642 table
+													9643 data item (row)
+														9644 data item (column header) Name
+														9645 data item (column header) Version
+														9646 data item (column header) Source
+														9647 data item (column header) Status
+														9648 data item (column header) Items
+													9649 data item (row)
+														9650 data item (item) National Business RM (kit preview) النموذج المرجعي الوطني للأعمال (معاينة)
+														9651 data item (item) preview
+														9652 data item (item) National
+														9653 data item (item) Draft
+														9654 data item (item) 5
+														9655 data item (item) Export (.xlsx) Submit for review Publish Poster content Edit Delete
+															9656 button Export (.xlsx)
+															9657 button Submit for review
+															9658 group Publish
+																9659 button verified
+															9660 button Poster content
+															9661 button Edit
+															9662 button Delete
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Manage Reference Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+schema
+Reference Models
+Per-domain classification schemes (NEA National Reference Models). Publish a model to back the code fields on cards.
+￼
+BUSINESS (1)
+BENEFICIARY EXPERIENCE (0)
+APPLICATIONS (1)
+DATA (0)
+TECHNOLOGY (0)
+SECURITY (0)
+Models — Business
+upload_file
+IMPORT FROM FILE
+add
+NEW MODEL
+Name
+Version
+Source
+Status
+Items
+￼
+National Business RM (kit preview)
+النموذج المرجعي الوطني للأعمال (معاينة)
+preview
+National
+Draft
+5
+download
+send
+verified
+dashboard_customize
+edit
+delete
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reference-models/manage ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+schema
+Reference Models
+Per-domain classification schemes (NEA National Reference Models). Publish a model to back the code fields on cards.
+￼
+BUSINESS (1)
+BENEFICIARY EXPERIENCE (0)
+APPLICATIONS (1)
+DATA (0)
+TECHNOLOGY (0)
+SECURITY (0)
+Models — Business
+upload_file
+IMPORT FROM FILE
+add
+NEW MODEL
+Name
+Version
+Source
+Status
+Items
+￼
+National Business RM (kit preview)
+النموذج المرجعي الوطني للأعمال (معاينة)
+preview
+National
+Draft
+5
+download
+send
+verified
+dashboard_customize
+edit
+delete

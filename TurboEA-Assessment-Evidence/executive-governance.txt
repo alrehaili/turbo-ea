@@ -1,0 +1,578 @@
+Window: "Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive&page=governance ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button New download available
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								9669 document Turbo EA Value: http://localhost:8920/?tab=executive&page=governance ID: RootWebArea
+									9670 group ID: root
+										9672 group (header)
+											9673 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												9674 image (graphic) Turbo EA
+											9675 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											9676 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											9677 button layers Architecture expand_more
+											9678 button analytics Reports expand_more
+											9679 button account_balance Governance expand_more
+											9680 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											9681 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											9682 button Search (Ctrl+K)
+											9683 button add Create
+											9684 button Notifications
+											9685 button account_circle
+										9686 group (main)
+											9711 text (heading) Dashboard
+											9712 button Manage dashboards
+											9713 tab
+												9714 tab item (selectable) OVERVIEW Unpin default tab
+												9715 tab item (selectable) MY WORKSPACE Pin as default tab
+												9716 tab item (selectable) ADMIN Pin as default tab
+												9717 tab item (selectable) EXECUTIVE Pin as default tab
+												9718 tab item (selectable) CLASSIC OVERVIEW Pin as default tab
+											9719 tab Executive pages
+												9720 tab item (selectable) Overview
+												9721 tab item (selectable) Strategy
+												9722 tab item (selectable) Governance
+												9723 tab item (selectable) Benefits
+												9724 tab item (selectable) Decisions
+												9725 tab item (selectable) Details
+											9852 text (heading) EA Governance
+											9853 text Governance activity, effectiveness and impact — shown separately
+											9854 text ·
+											9855 text 
+											9856 text Generated 19 Dec 2026 20:08
+											9857 text ·
+											9858 text Q4 · FY 2026 · as of 19 Dec 2026
+											9859 text history_edu
+											9860 text (heading) Activity
+											9861 text What governance happened this period — counts only, with no performance claim.
+											9862 text fact_check
+											9863 text (heading) EA review coverage
+											9864 group Initiatives assessed as requiring EA review whose approved architecture review exists, as a share of those assessed as requiring review. Current state.
+												9865 text info
+											9866 text 50%
+											9867 text Current state · counts only an approved architecture review of the initiative itself; undetermined initiatives are never treated as exempt or compliant.
+											9868 text Requiring review: 10
+											9869 text Review completed: 5
+											9870 text Awaiting review: 5 (review in progress: 1)
+											9871 text Exempt (assessed not required): 1
+											9872 text Applicability undetermined: 12
+											9873 text Assessment coverage: 11 of 23 initiatives (47.8%)
+											9874 list
+												9875 list item (term) Target
+													9876 text Target
+												9877 text 90 % · Ratified
+												9878 list item (term) Previous
+													9879 text Previous
+												9880 text 40% in Q3 · FY 2026
+												9881 list item (term) Period
+													9882 text Period
+												9883 text Current state · as of 19 Dec 2026
+												9884 list item (term) Freshness
+													9885 text Freshness
+												9886 text as of 19 Dec 2026
+												9887 list item (term) Owner
+													9888 text Owner
+												9889 text Demo PMO Lead
+											9890 group Describes today's position whatever reporting period is selected. It is not a result for that period.
+												9891 text schedule
+												9892 text Current state
+											9893 text Below target
+											9894 group How far the figure can be relied on: high for system-derived data with at least 90% completeness, medium for self-reported data or 70-90% completeness, low below 70%.
+												9895 text Low confidence
+											9896 text Recorded
+											9897 hyperlink (link) KPI card Value: http://localhost:8920/cards/d2f3f9ed-b052-4f6e-ac12-d0447e499c2f
+											9898 hyperlink (link) View records Value: http://localhost:8920/?tab=executive&page=governance
+											9899 text (heading) Decisions signed
+											9900 text (heading) 7
+											9901 text (heading) Architecture review board
+											9902 text Approved 8
+											9903 text Rejected 2
+											9904 text Deferred 2
+											9905 text Counted by their latest decision date; deferred reviews are kept apart and never counted as decisions.
+											9906 text (heading) Standard exceptions
+											9907 text Requested 1
+											9908 text Approved, active 2
+											9909 text Expired 1
+											9910 text Awaiting verification 1
+											9911 text Remediated (verified) 3
+											9912 text Rejected 1
+											9913 text Withdrawn 0
+											9914 text Current state, not this period.
+											10100 text (heading) Initiatives and EA review applicability
+											10101 table
+												10102 data item (row)
+													10103 data item (column header) Initiative
+													10104 data item (column header) Governance status
+													10105 data item (column header) Criteria · assessed
+													10106 data item (column header) Architecture reviews
+												10107 data item (row)
+													10108 data item (item) AI Go-to-Market
+														10109 hyperlink (link) AI Go-to-Market Value: http://localhost:8920/cards/2c70b622-fbd1-4919-ba40-5f1b6c9ebdda
+													10110 data item (item) Governed
+													10111 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10112 data item (item) Architecture review: AI Go-to-Market · approved
+													10113 data item (item) ASSESS
+														10114 button ASSESS
+												10115 data item (row)
+													10116 data item (item) AI/ML for Predictive Maintenance
+														10117 hyperlink (link) AI/ML for Predictive Maintenance Value: http://localhost:8920/cards/3c4eba43-55cc-4030-81fc-997b9ca7d2a3
+													10118 data item (item) Governed
+													10119 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10120 data item (item) Architecture review: AI/ML for Predictive Maintenance · approved
+													10121 data item (item) ASSESS
+														10122 button ASSESS
+												10123 data item (row)
+													10124 data item (item) CRM Foundation Programme
+														10125 hyperlink (link) CRM Foundation Programme Value: http://localhost:8920/cards/1d6ec6f3-4b4c-42d9-ab2d-f42e9e80e75c
+													10126 data item (item) Governed
+													10127 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10128 data item (item) Architecture review: CRM Foundation Programme · approved
+													10129 data item (item) ASSESS
+														10130 button ASSESS
+												10131 data item (row)
+													10132 data item (item) Customer Portal Redesign
+														10133 hyperlink (link) Customer Portal Redesign Value: http://localhost:8920/cards/a3f14352-bce9-40bc-b26a-5abe8ad2a53d
+													10134 data item (item) Governed
+													10135 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10136 data item (item) Architecture review: Customer Portal Redesign · approved
+													10137 data item (item) ASSESS
+														10138 button ASSESS
+												10139 data item (row)
+													10140 data item (item) Cybersecurity Enhancement
+														10141 hyperlink (link) Cybersecurity Enhancement Value: http://localhost:8920/cards/898039a3-24e7-484c-8e9b-c7ccfa166d26
+													10142 data item (item) Governed
+													10143 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10144 data item (item) Architecture review: Cybersecurity Enhancement · approved Signed decision records linked: 2 (context, not counted)
+													10145 data item (item) ASSESS
+														10146 button ASSESS
+												10147 data item (row)
+													10148 data item (item) Data Warehouse Consolidation
+														10149 hyperlink (link) Data Warehouse Consolidation Value: http://localhost:8920/cards/b3dc1960-11a6-48d7-9995-5100792e9233
+													10150 data item (item) Ungoverned (review required, not completed)
+													10151 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10152 data item (item) Architecture review: Data Warehouse Consolidation · rejected
+													10153 data item (item) ASSESS
+														10154 button ASSESS
+												10155 data item (row)
+													10156 data item (item) DevOps Pipeline Modernization
+														10157 hyperlink (link) DevOps Pipeline Modernization Value: http://localhost:8920/cards/5f510806-c7ec-41cd-93ad-2d82039ad711
+													10158 data item (item) Ungoverned (review required, not completed) · review in progress
+													10159 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10160 data item (item) Architecture review: DevOps Pipeline Modernization · deferred
+													10161 data item (item) ASSESS
+														10162 button ASSESS
+												10163 data item (row)
+													10164 data item (item) Digital Sales Channel
+														10165 hyperlink (link) Digital Sales Channel Value: http://localhost:8920/cards/cd4d1c0b-a12c-4e15-82fa-9e1db3d40dd9
+													10166 data item (item) Ungoverned (review required, not completed)
+													10167 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10168 data item (item)
+													10169 data item (item) ASSESS
+														10170 button ASSESS
+												10171 data item (row)
+													10172 data item (item) Digital Transformation Program
+														10173 hyperlink (link) Digital Transformation Program Value: http://localhost:8920/cards/5e7c9076-06e7-4b99-b2a0-f734eec7da0c
+													10174 data item (item) Ungoverned (review required, not completed)
+													10175 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10176 data item (item) Signed decision records linked: 4 (context, not counted)
+													10177 data item (item) ASSESS
+														10178 button ASSESS
+												10179 data item (row)
+													10180 data item (item) Go-to-Market Modernisation
+														10181 hyperlink (link) Go-to-Market Modernisation Value: http://localhost:8920/cards/7e3998c3-7f42-4e65-927d-b3bdeeadda00
+													10182 data item (item) Ungoverned (review required, not completed)
+													10183 data item (item) EA applicability criteria v1 §2 (budget and integration scope) · 01 Sep 2026
+													10184 data item (item)
+													10185 data item (item) ASSESS
+														10186 button ASSESS
+												10187 data item (row)
+													10188 data item (item) Records digitisation pilot
+														10189 hyperlink (link) Records digitisation pilot Value: http://localhost:8920/cards/e474e227-e67a-41c6-a9a9-f8b4240d9d6b
+													10190 data item (item) Exempt
+													10191 data item (item) EA applicability criteria v1 §3 (pilot exemption) · 06 Sep 2026
+													10192 data item (item)
+													10193 data item (item) ASSESS
+														10194 button ASSESS
+												10195 data item (row)
+													10196 data item (item) Contact-centre refresh
+														10197 hyperlink (link) Contact-centre refresh Value: http://localhost:8920/cards/f667c3ec-4d2b-485e-8c75-a4e9bde1eb14
+													10198 data item (item) Undetermined
+													10199 data item (item) Undetermined
+													10200 data item (item)
+													10201 data item (item) ASSESS
+														10202 button ASSESS
+												10203 data item (row)
+													10204 data item (item) IoT Platform Modernization
+														10205 hyperlink (link) IoT Platform Modernization Value: http://localhost:8920/cards/4ed81685-7bbe-420c-a7c1-590badb15d41
+													10206 data item (item) Undetermined
+													10207 data item (item) Undetermined
+													10208 data item (item)
+													10209 data item (item) ASSESS
+														10210 button ASSESS
+												10211 data item (row)
+													10212 data item (item) Legacy PLM Retirement
+														10213 hyperlink (link) Legacy PLM Retirement Value: http://localhost:8920/cards/e73cfd21-cf83-4450-884a-1112195d7078
+													10214 data item (item) Undetermined
+													10215 data item (item) Undetermined
+													10216 data item (item)
+													10217 data item (item) ASSESS
+														10218 button ASSESS
+												10219 data item (row)
+													10220 data item (item) Manufacturing Excellence Program
+														10221 hyperlink (link) Manufacturing Excellence Program Value: http://localhost:8920/cards/d9abeb41-da78-43d6-9a5d-1f4dbc77d531
+													10222 data item (item) Undetermined
+													10223 data item (item) Undetermined
+													10224 data item (item) Signed decision records linked: 1 (context, not counted)
+													10225 data item (item) ASSESS
+														10226 button ASSESS
+												10227 data item (row)
+													10228 data item (item) Omni-channel Engagement
+														10229 hyperlink (link) Omni-channel Engagement Value: http://localhost:8920/cards/a31bec53-eac1-407f-8f8d-640b7a0186f6
+													10230 data item (item) Undetermined
+													10231 data item (item) Undetermined
+													10232 data item (item)
+													10233 data item (item) ASSESS
+														10234 button ASSESS
+												10235 data item (row)
+													10236 data item (item) Partner Channel Expansion
+														10237 hyperlink (link) Partner Channel Expansion Value: http://localhost:8920/cards/964704c5-e66d-4749-9559-113f1e24df25
+													10238 data item (item) Undetermined
+													10239 data item (item) Undetermined
+													10240 data item (item) Signed decision records linked: 1 (context, not counted)
+													10241 data item (item) ASSESS
+														10242 button ASSESS
+												10243 data item (row)
+													10244 data item (item) QA-20261219 ITSM Modernisation
+														10245 hyperlink (link) QA-20261219 ITSM Modernisation Value: http://localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a
+													10246 data item (item) Undetermined
+													10247 data item (item) Undetermined
+													10248 data item (item) QA-20261219 ITSM architecture assessment · scheduled
+													10249 data item (item) ASSESS
+														10250 button ASSESS
+												10251 data item (row)
+													10252 data item (item) Revenue Growth Program
+														10253 hyperlink (link) Revenue Growth Program Value: http://localhost:8920/cards/99a83dd3-dec0-4399-a77b-eedc17481534
+													10254 data item (item) Undetermined
+													10255 data item (item) Undetermined
+													10256 data item (item)
+													10257 data item (item) ASSESS
+														10258 button ASSESS
+												10259 data item (row)
+													10260 data item (item) Revenue Intelligence
+														10261 hyperlink (link) Revenue Intelligence Value: http://localhost:8920/cards/fb0063c4-6306-45ee-a349-b38e7a3056e6
+													10262 data item (item) Undetermined
+													10263 data item (item) Undetermined
+													10264 data item (item)
+													10265 data item (item) ASSESS
+														10266 button ASSESS
+												10267 data item (row)
+													10268 data item (item) Salesforce CRM Implementation
+														10269 hyperlink (link) Salesforce CRM Implementation Value: http://localhost:8920/cards/d16a1c8c-9dd8-4241-b5cc-b19c00dfb22a
+													10270 data item (item) Undetermined
+													10271 data item (item) Undetermined
+													10272 data item (item)
+													10273 data item (item) ASSESS
+														10274 button ASSESS
+												10275 data item (row)
+													10276 data item (item) SAP S/4HANA Migration
+														10277 hyperlink (link) SAP S/4HANA Migration Value: http://localhost:8920/cards/c9b8bfd2-c50f-494f-b968-77cdbcc376a0
+													10278 data item (item) Undetermined
+													10279 data item (item) Undetermined
+													10280 data item (item) SAP S/4HANA Cloud migration target architecture · scheduled
+													10281 data item (item) ASSESS
+														10282 button ASSESS
+												10283 data item (row)
+													10284 data item (item) Zero Trust Network Implementation
+														10285 hyperlink (link) Zero Trust Network Implementation Value: http://localhost:8920/cards/c460be32-c1bc-4261-9f7d-437666c54742
+													10286 data item (item) Undetermined
+													10287 data item (item) Undetermined
+													10288 data item (item) Signed decision records linked: 3 (context, not counted)
+													10289 data item (item) ASSESS
+														10290 button ASSESS
+											9915 text rule
+											9916 text (heading) Effectiveness
+											9917 text Whether governance is being acted on.
+											9918 text verified
+											9919 text (heading) Technology standards compliance
+											9920 group Rule-based: the share of assessed applications and IT components with no un-waived use of a sunset or prohibited standard. Reported beside assessment coverage, never merged with it.
+												9921 text info
+											9922 text Not available
+											9923 text No technology standard references a category yet, so there is nothing to assess.
+											9924 text Assessment coverage is not available.
+											9925 list
+												9926 list item (term) Target
+													9927 text Target
+												9928 text No approved target yet
+												9929 list item (term) Previous
+													9930 text Previous
+												9931 text No history yet
+												9932 list item (term) Period
+													9933 text Period
+												9934 text Q4 · FY 2026 · as of 19 Dec 2026
+												9935 list item (term) Freshness
+													9936 text Freshness
+												9937 text as of 19 Dec 2026
+												9938 list item (term) Owner
+													9939 text Owner
+												9940 text Not assigned yet
+											9941 text (heading) Exception resolution
+											9942 text (heading) 40%
+											9943 text Due exceptions in this period: 5 — counted only when the remediation was verified by the expiry date.
+											9944 text Exceptions (each counted once)
+											9945 text Remediated and verified by expiry: 2
+											9946 text Remediated after expiry: 1
+											9947 text Remediation awaiting verification: 1
+											9948 text Expired, unresolved: 1
+											9949 text Withdrawn (not a remediation): 0
+											9950 text Rejected after approval (not a remediation): 0
+											9951 text Requests rejected in this period: 1
+											9952 text Approval cycles due in this period: 5
+											9953 text Counted in approval cycles, including earlier approvals that were later rejected. An exception approved more than once appears once per cycle here, so these counts can exceed the exception counts above and are never added to them.
+											9954 text Remediated and verified by expiry: 2
+											9955 text Remediated after expiry: 1
+											9956 text Remediation awaiting verification: 1
+											9957 text Expired, unresolved: 1
+											9958 text task_alt
+											9959 text (heading) Decision implementation
+											9960 group Approved decisions independently verified as implemented by their original approved deadline, as a share of the decisions due in the period. Completed actions alone never count.
+												9961 text info
+											9962 text 42.9%
+											9963 text Decisions due in this period: 7 · counted only when independently verified by the original approved deadline.
+											9964 text Verified by the original deadline: 3
+											9965 text Verified after the original deadline: 1
+											9966 text Awaiting verification: 1
+											9967 text In progress, not verified: 1
+											9968 text No actions (no plan): 1
+											9969 text Planning coverage: 6 of 26 approved decisions (23.1%) have a deadline and actions
+											9970 text Approved decisions without a deadline (outside the rate): 19
+											9971 text Approved decisions without actions: 20
+											9972 text Current state. A decision without a deadline cannot be timed, so it is disclosed here instead of being counted in the rate.
+											9973 list
+												9974 list item (term) Target
+													9975 text Target
+												9976 text 75 % · Ratified
+												9977 list item (term) Previous
+													9978 text Previous
+												9979 text 50% in Q3 · FY 2026
+												9980 list item (term) Period
+													9981 text Period
+												9982 text Q4 · FY 2026 · as of 19 Dec 2026
+												9983 list item (term) Freshness
+													9984 text Freshness
+												9985 text as of 19 Dec 2026
+												9986 list item (term) Owner
+													9987 text Owner
+												9988 text Demo PMO Lead
+											9989 text Below target
+											9990 group How far the figure can be relied on: high for system-derived data with at least 90% completeness, medium for self-reported data or 70-90% completeness, low below 70%.
+												9991 text Low confidence
+											9992 text Recorded
+											9993 hyperlink (link) KPI card Value: http://localhost:8920/cards/790c6633-352b-4a55-8b4e-7e3a40e793c8
+											9994 hyperlink (link) View records Value: http://localhost:8920/?tab=executive&page=governance
+											9995 text (heading) Governance turnaround (elapsed)
+											9996 text Calendar days from request to decision, for each instrument separately. This is elapsed time, not the time governance controlled.
+											9997 text Architecture decisions
+											9998 text (heading) Median: 21 calendar days
+											9999 text Slowest: 30 calendar days
+											10000 text Decisions timed: 3
+											10001 text Lifecycle not recorded: 4
+											10002 text From creation to signature
+											10003 text Under governance control: median 21 calendar days
+											10004 text Under governance control: slowest 30 calendar days
+											10005 text Working days: median 14
+											10006 text Slowest: 21 working days
+											10007 text Architecture review board
+											10008 text (heading) Median: 13 calendar days
+											10009 text Slowest: 18 calendar days
+											10010 text Decisions timed: 6
+											10011 text Lifecycle not recorded: 4
+											10012 text From scheduling to the first approval or rejection; a deferral is not a decision
+											10013 text Under governance control: median 13 calendar days
+											10014 text Under governance control: slowest 18 calendar days
+											10015 text Working days: median 9
+											10016 text Slowest: 14 working days
+											10017 text Standard exceptions
+											10018 text (heading) Median: 15 calendar days
+											10019 text Slowest: 15 calendar days
+											10020 text Decisions timed: 1
+											10021 text Decided before history was kept (current state): 2
+											10022 text From request to the first approval or rejection
+											10023 text Under governance control: median 15 calendar days
+											10024 text Under governance control: slowest 15 calendar days
+											10025 text Working days: median 10
+											10026 text Slowest: 10 working days
+											10027 text Time under governance control leaves out only waits explicitly recorded as due to the requester or an external dependency, with a reason. A wait with no recorded reason makes the record untimed.
+											10028 text trending_up
+											10029 text (heading) Impact
+											10030 text Whether governed work performs better — a contribution, not a cause.
+											10031 text warning
+											10032 text (heading) Architecture risks
+											10033 group Open architecture-related risks: an observed count of risks explicitly linked to a decision record, architecture review or standard exception. Current state — not an enterprise risk inventory and not evidence of risk reduction.
+												10034 text info
+											10035 text 4
+											10036 text Current state · an observed count from recorded governance links — not an enterprise risk inventory and not evidence of risk reduction.
+											10037 text Architecture-related risks (each counted once): 4
+											10038 text Open: 4
+											10039 text Escalated (executive rule): 1
+											10040 text Mitigated, still open: 0
+											10041 text Linked governance records (overlapping)
+											10042 text Decision records: 2 · Reviews: 1 · Exceptions: 1
+											10043 text Linked to an approved decision, review or exception: 3
+											10044 text A risk linked to several records appears under each, so these figures do not add up to the total.
+											10045 text Only risks with an explicit governance link are counted; no risk is classified by its category or wording.
+											10046 list
+												10047 list item (term) Target
+													10048 text Target
+												10049 text 3 risks · Ratified
+												10050 list item (term) Previous
+													10051 text Previous
+												10052 text 5 in Q3 · FY 2026
+												10053 list item (term) Period
+													10054 text Period
+												10055 text Current state · as of 19 Dec 2026
+												10056 list item (term) Freshness
+													10057 text Freshness
+												10058 text as of 19 Dec 2026
+												10059 list item (term) Owner
+													10060 text Owner
+												10061 text Demo PMO Lead
+											10062 group Describes today's position whatever reporting period is selected. It is not a result for that period.
+												10063 text schedule
+												10064 text Current state
+											10065 text Below target
+											10066 group How far the figure can be relied on: high for system-derived data with at least 90% completeness, medium for self-reported data or 70-90% completeness, low below 70%.
+												10067 text Medium confidence
+											10068 text Recorded
+											10069 hyperlink (link) KPI card Value: http://localhost:8920/cards/8e15c309-050b-4e5a-83a5-50e443d2ccad
+											10070 hyperlink (link) View records Value: http://localhost:8920/?tab=executive&page=governance
+											10071 text (heading) Verified architecture-risk reduction
+											10072 text (heading) Not available
+											10073 text No approved rule verifies risk reduction. Closing a risk, mitigating it or lowering its residual rating is not shown as reduction.
+											10074 text (heading) Governed vs ungoverned delivery
+											10075 text Current state · delivery health of initiatives by governance status; a group's rate is shown only when at least 5 of its initiatives reported.
+											10076 text Governed
+											10077 text In flight: 4
+											10078 text Rate not shown: fewer than 5 reported
+											10079 text Reporting: 4 of 4 (100%)
+											10080 text Ungoverned (review required, not completed)
+											10081 text In flight: 4
+											10082 text Rate not shown: fewer than 5 reported
+											10083 text Reporting: 4 of 4 (100%)
+											10084 text Exempt
+											10085 text In flight: 1
+											10086 text Rate not shown: fewer than 5 reported
+											10087 text Reporting: 0 of 1 (0%)
+											10088 text Shown for context; not compared.
+											10089 text Undetermined
+											10090 text In flight: 11
+											10091 text Rate not shown: fewer than 5 reported
+											10092 text Reporting: 3 of 11 (27.3%)
+											10093 text Shown for context; not compared.
+											10094 text No comparison: each compared group needs at least 5 reporting initiatives.
+											10095 text An association, not causation: governance status is not shown to cause any difference in delivery.
+											10096 text (heading) Business value of governance
+											10097 text (heading) Not available
+											10098 text Arrives with the benefits register.
+											10291 text (heading) Architecture-related risks
+											10292 table
+												10293 data item (row)
+													10294 data item (column header) Risk
+													10295 data item (column header) Status · level
+													10296 data item (column header) Governance records
+												10297 data item (row)
+													10298 data item (item) R-000001 — EU AI Act: high-risk AI registry missing
+														10299 hyperlink (link) R-000001 — EU AI Act: high-risk AI registry missing Value: http://localhost:8920/grc/risks/edd94f35-bf26-4f16-ba0c-2869101f6a6a
+													10300 data item (item) analysed · high
+													10301 data item (item) ADR-D01 — Adopt the government cloud as the default hosting platform
+														10302 hyperlink (link) ADR-D01 — Adopt the government cloud as the default hosting platform Value: http://localhost:8920/ea-delivery/adr/bf2f72cc-851f-428d-97b5-006dbef68c0a/preview
+												10303 data item (row)
+													10304 data item (item) R-000002 — GDPR: CRM lacks documented cross-border transfer clauses
+														10305 hyperlink (link) R-000002 — GDPR: CRM lacks documented cross-border transfer clauses Value: http://localhost:8920/grc/risks/34a3e19a-17d8-4d78-94be-0f43ce3be626
+													10306 data item (item) mitigation_planned · high
+													10307 data item (item) ADR-D02 — Use the national integration bus for inter-agency exchange
+														10308 hyperlink (link) ADR-D02 — Use the national integration bus for inter-agency exchange Value: http://localhost:8920/ea-delivery/adr/87849276-5a19-41b8-8b0d-c9ac9df9493e/preview
+												10309 data item (row)
+													10310 data item (item) R-000003 — Single-vendor concentration — payments platform
+														10311 hyperlink (link) R-000003 — Single-vendor concentration — payments platform Value: http://localhost:8920/grc/risks/e622be23-0ce0-4b05-95ce-ed9ccff98f12
+													10312 data item (item) in_progress · medium
+													10313 data item (item) Architecture review: AI Go-to-Market
+														10314 hyperlink (link) Architecture review: AI Go-to-Market Value: http://localhost:8920/arb?review=cf6170ea-ba2c-4201-9def-bf9bc4481124
+												10315 data item (row)
+													10316 data item (item) R-000004 — Overdue: Jenkins credentials stored in plain-text config
+														10317 hyperlink (link) R-000004 — Overdue: Jenkins credentials stored in plain-text config Value: http://localhost:8920/grc/risks/07339b66-589d-47ad-b5d0-ce5be8b29b1b
+													10318 data item (item) in_progress · high · escalated
+													10319 data item (item) Legacy on-premise database engine
+														10320 hyperlink (link) Legacy on-premise database engine Value: http://localhost:8920/tech-standards
+											10099 text Activity, effectiveness and impact are measured separately and never combined. The absence of detected violations is not full compliance.
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+localhost:8920/?tab=executive&page=governance
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive&page=governance ID: view_1012
+
+Document text:
+localhost:8920/?tab=executive&page=governance

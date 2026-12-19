@@ -1,0 +1,345 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/80f962e8-fc84-4876-869f-50314e382829 ID: view_1012
+									18 pane (region)
+										4798 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								4799 document Data Models | Turbo EA Value: http://localhost:8920/data-models/80f962e8-fc84-4876-869f-50314e382829 ID: RootWebArea
+									4859 group
+										5101 group ID: root
+											5102 group (header)
+												5103 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													5104 image (graphic) Turbo EA
+												5105 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												5106 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												5107 button layers Architecture expand_more
+												5108 button analytics Reports expand_more
+												5109 button account_balance Governance expand_more
+												5110 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												5111 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												5112 button Search (Ctrl+K)
+												5113 button add Create
+												5114 button Notifications
+												5115 button account_circle
+											5116 group (main)
+												5117 hyperlink (link) Back to data models Value: http://localhost:8920/data-models
+												5118 text schema
+												5119 text (heading) QA-20261219 Employee Conceptual
+												5120 text Conceptual
+												5121 text Working draft · edit 1
+												5122 text Not yet published
+												5123 button (disabled) COMPARE REVISIONS
+												5124 button REVISION HISTORY
+												5125 separator
+												5126 group Undo (Ctrl+Z)
+													5127 button Undo
+												5128 group Redo (Ctrl+Y)
+													5129 button (disabled) Redo
+												5130 separator
+												5131 group Hide the side panel
+													5132 button Hide the side panel
+												5133 button Share…
+												5134 button publish PUBLISH
+												5135 text You are viewing the working draft. Publishing captures an immutable snapshot of the model and all views.
+												5136 button NEW CONCEPT
+												5137 button ADD FROM INVENTORY
+												5138 button ADD BUSINESS RELATIONSHIP
+												5139 button (toggle button) CONNECT CARDS
+												5140 text No relationships yet
+												5141 group About conceptual modelling
+													5142 text info
+												5143 group Model zoom
+													5144 group Zoom out
+														5145 button Zoom out
+													5146 button Reset zoom to 100%
+													5147 group Zoom in
+														5148 button Zoom in
+													5149 button FIT MODEL
+												5150 status bar (status)
+													5151 text All context types
+												5152 button CONTEXT FILTERS
+												5153 button MORE ACTIONS
+													5154 text MORE ACTIONS
+												5155 pane (application)
+													5156 group
+														5157 group
+															5186 group (node)
+																5187 group
+																5188 group
+																5189 text (heading) Employee Data Description: Employee Data
+																5190 group HR records: personal info, contracts, compensation, performance reviews.
+																	5191 text HR records: personal info, contracts, compensation, performance reviews.
+																5192 text From the inventory
+															5158 group (node)
+																5159 group
+																5160 group
+																5161 text route
+																5162 text Employee Onboarding
+																5163 text Business Process
+																5164 text ·
+																5165 text Business context
+													5166 image (graphic)
+													5167 image (graphic) Mini Map Description: Mini Map
+													5168 group Control Panel
+														5169 button Toggle Interactivity Description: Toggle Interactivity
+															5170 image (graphic)
+													5171 hyperlink (link) React Flow attribution Value: https://reactflow.dev/
+													5172 group ID: react-flow__aria-live-1
+												5173 thumb Resize inspector Value: 360
+												5174 text INSPECTOR
+												5175 button Hide the side panel
+												5176 button (disabled) MODEL OVERVIEW
+												5177 text (heading) Model overview
+												5178 button Concepts 1
+												5179 button Context cards 1
+												5180 button Relationships 0
+												5181 button Groups 0
+												5182 text Select a concept, business context card, group or relationship to see its details.
+												5183 text Connect two concepts or context cards with a business relationship. Use Add business relationship to get started.
+												5184 button ADD BUSINESS RELATIONSHIP
+												5185 button FIT MODEL
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+schema
+QA-20261219 Employee Conceptual
+Conceptual
+Working draft · edit 1
+Not yet published
+COMPARE REVISIONS
+REVISION HISTORY
+￼
+undo
+redo
+￼
+view_sidebar
+share
+publish
+PUBLISH
+You are viewing the working draft. Publishing captures an immutable snapshot of the model and all views.
+NEW CONCEPT
+ADD FROM INVENTORY
+ADD BUSINESS RELATIONSHIP
+CONNECT CARDS
+No relationships yet
+info
+remove
+100%
+add
+FIT MODEL
+All context types
+CONTEXT FILTERS
+MORE ACTIONS
+￼
+￼
+￼
+￼
+Employee Data
+HR records: personal info, contracts, compensation, …performance reviews.
+From the inventory
+￼
+￼
+route
+Employee OnboardingEmployee Onboard…
+Business Process · Business contextBusines…
+￼
+￼
+￼
+￼
+React Flow
+￼
+Resize inspector
+INSPECTOR
+right_panel_close
+MODEL OVERVIEW
+Model overview
+Concepts
+1
+Context cards
+1
+Relationships
+0
+Groups
+0
+Select a concept, business context card, group or relationship to see its details.
+Connect two concepts or context cards with a business relationship. Use Add business relationship to get started.
+ADD BUSINESS RELATIONSHIP
+FIT MODEL
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/80f962e8-fc84-4876-869f-50314e382829 ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+schema
+QA-20261219 Employee Conceptual
+Conceptual
+Working draft · edit 1
+Not yet published
+COMPARE REVISIONS
+REVISION HISTORY
+￼
+undo
+redo
+￼
+view_sidebar
+share
+publish
+PUBLISH
+You are viewing the working draft. Publishing captures an immutable snapshot of the model and all views.
+NEW CONCEPT
+ADD FROM INVENTORY
+ADD BUSINESS RELATIONSHIP
+CONNECT CARDS
+No relationships yet
+info
+remove
+100%
+add
+FIT MODEL
+All context types
+CONTEXT FILTERS
+MORE ACTIONS
+￼
+￼
+￼
+￼
+Employee Data
+HR records: personal info, contracts, compensation, …performance reviews.
+From the inventory
+￼
+￼
+route
+Employee OnboardingEmployee Onboard…
+Business Process · Business contextBusines…
+￼
+￼
+￼
+￼
+React Flow
+￼
+Resize inspector
+INSPECTOR
+right_panel_close
+MODEL OVERVIEW
+Model overview
+Concepts
+1
+Context cards
+1
+Relationships
+0
+Groups
+0
+Select a concept, business context card, group or relationship to see its details.
+Connect two concepts or context cards with a business relationship. Use Add business relationship to get started.
+ADD BUSINESS RELATIONSHIP
+FIT MODEL

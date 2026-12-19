@@ -1,0 +1,546 @@
+Window: "Change Impact | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Change Impact | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Change Impact | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/impact?card_id=8431d3dc-f245-41ff-a719-5e31cbdedc7b&change_type=retire&depth=2&mode=connected ID: view_1012
+									18 pane (region)
+										10486 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button Downloads
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								10487 document Change Impact | Turbo EA Value: http://localhost:8920/reports/impact?card_id=8431d3dc-f245-41ff-a719-5e31cbdedc7b&change_type=retire&depth=2&mode=connected ID: RootWebArea
+									10720 group
+										11438 group ID: root
+											11439 group (header)
+												11440 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													11441 image (graphic) Turbo EA
+												11442 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												11443 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												11444 button layers Architecture expand_more
+												11445 button analytics Reports expand_more
+												11446 button account_balance Governance expand_more
+												11447 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												11448 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												11449 button Search (Ctrl+K)
+												11450 button add Create
+												11451 button Notifications
+												11452 button account_circle
+											11453 group (main)
+												11567 text electric_bolt
+												11568 text (heading) Change Impact Workbench
+												11569 button Print / Save as PDF
+												11570 group More actions
+													11571 button More actions
+												11572 group
+													11573 text Select card
+													11574 group
+														11575 combo box (settable, string) Select card Description: Search cards… Value: SAP SuccessFactors
+														11606 button Clear Description: Clear
+														11576 button Open Description: Open
+												11577 group
+													11578 button (toggle button) RETIRE
+													11579 button (toggle button) REPLACE
+													11580 button (toggle button) MODIFY
+												11581 group Analysis mode
+													11582 button (toggle button) CONNECTED CONTEXT
+													11583 button (toggle button) DEPENDENCY IMPACT
+												11584 group
+													11585 text Depth
+												11586 group
+													11587 combo box (settable, string) Depth 2 Value: 2
+														11588 text 2
+												11589 text Analysis date
+												11590 group
+													11591 text field (date picker) (settable, string) Analysis date
+														11592 spinner (spin button) (settable, float) Month Analysis date Description: mm Value: 0
+														11593 text /
+														11594 spinner (spin button) (settable, float) Day Analysis date Description: dd Value: 0
+														11595 text /
+														11596 spinner (spin button) (settable, float) Year Analysis date Description: yyyy Value: 0
+														11597 button Show date picker Analysis date Description: Show date picker Analysis date ID: picker
+												11598 text Today
+												11608 text (heading) 12 cards connected to «SAP SuccessFactors»
+												11609 text (alert)
+													11610 text Connected context: the cards reachable from this card within 2 hops through relations in effect on 2026-12-19, followed in both directions. It shows what to review, not which cards will fail.
+													11611 text The change type labels your analysis; it does not change which cards are listed.
+													11612 text 2 connected cards of hidden card types are not listed.
+												11613 group Affected cards: 12
+													11614 text account_tree
+													11615 text Affected cards
+													11616 text (heading) 12
+												11617 group Mission- or business-critical: 1
+													11618 text priority_high
+													11619 text Mission- or business-critical
+													11620 text (heading) 1
+												11621 group Linked risks: 0
+													11622 text warning
+													11623 text Linked risks
+													11624 text (heading) 0
+												11625 group Linked initiatives: 0
+													11626 text rocket_launch
+													11627 text Linked initiatives
+													11628 text (heading) 0
+												11629 text (heading) Business Architecture
+												11630 text 4
+												11631 table
+													11632 data item (row)
+														11633 data item (column header) Card
+														11634 data item (column header) Type
+														11635 data item (column header) Hops
+														11636 data item (column header) Path
+														11637 data item (column header) Criticality
+													11638 data item (row)
+														11639 data item (item) Human Capital Management
+															11640 hyperlink (link) Human Capital Management Value: http://localhost:8920/cards/70217432-a012-49ff-8927-debbf6513cdd
+														11641 data item (item) Business Capability
+														11642 data item (item) 1
+														11643 data item (item) Human Capital Management
+														11644 data item (item)
+													11645 data item (row)
+														11646 data item (item) Recruitment & Hiring
+															11647 hyperlink (link) Recruitment & Hiring Value: http://localhost:8920/cards/623d71da-4162-48b4-b0e5-d994d4e7131a
+														11648 data item (item) Business Process
+														11649 data item (item) 1
+														11650 data item (item) Recruitment & Hiring
+														11651 data item (item)
+													11652 data item (row)
+														11653 data item (item) Employee Onboarding
+															11654 hyperlink (link) Employee Onboarding Value: http://localhost:8920/cards/eff6433b-9c3e-4792-85df-4f764b6fcb23
+														11655 data item (item) Business Process
+														11656 data item (item) 1
+														11657 data item (item) Employee Onboarding
+														11658 data item (item)
+													11659 data item (row)
+														11660 data item (item) Hire to Retire
+															11661 hyperlink (link) Hire to Retire Value: http://localhost:8920/cards/da9be4c9-0128-45fc-a9f5-0672f63c1106
+														11662 data item (item) Business Process
+														11663 data item (item) 2
+														11664 data item (item) Human Capital Management → Hire to Retire
+														11665 data item (item)
+												11666 text (heading) Application Architecture
+												11667 text 1
+												11668 table
+													11669 data item (row)
+														11670 data item (column header) Card
+														11671 data item (column header) Type
+														11672 data item (column header) Hops
+														11673 data item (column header) Path
+														11674 data item (column header) Criticality
+													11675 data item (row)
+														11676 data item (item) ServiceNow
+															11677 hyperlink (link) ServiceNow Value: http://localhost:8920/cards/9df3063b-d938-41a1-80ad-2f84e01e2964
+														11678 data item (item) Application
+														11679 data item (item) 2
+														11680 data item (item) Employee Onboarding → ServiceNow
+														11681 data item (item) Business Critical
+												11682 text (heading) Data Architecture
+												11683 text 7
+												11684 table
+													11685 data item (row)
+														11686 data item (column header) Card
+														11687 data item (column header) Type
+														11688 data item (column header) Hops
+														11689 data item (column header) Path
+														11690 data item (column header) Criticality
+													11691 data item (row)
+														11692 data item (item) Employee Data
+															11693 hyperlink (link) Employee Data Value: http://localhost:8920/cards/f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+														11694 data item (item) Data Object
+														11695 data item (item) 1
+														11696 data item (item) Employee Data
+														11697 data item (item)
+													11698 data item (row)
+														11699 data item (item) Employee Number
+															11700 hyperlink (link) Employee Number Value: http://localhost:8920/cards/57eb2854-15d6-4ee9-ac2b-b5ec33a4d4f4
+														11701 data item (item) Data Attribute
+														11702 data item (item) 2
+														11703 data item (item) Employee Data → Employee Number
+														11704 data item (item)
+													11705 data item (row)
+														11706 data item (item) Employee Name
+															11707 hyperlink (link) Employee Name Value: http://localhost:8920/cards/afc460a1-be9d-4677-b272-00d517485f57
+														11708 data item (item) Data Attribute
+														11709 data item (item) 2
+														11710 data item (item) Employee Data → Employee Name
+														11711 data item (item)
+													11712 data item (row)
+														11713 data item (item) Employee Email
+															11714 hyperlink (link) Employee Email Value: http://localhost:8920/cards/3bdb5eda-3d5c-40be-81e2-de1b7f8294b4
+														11715 data item (item) Data Attribute
+														11716 data item (item) 2
+														11717 data item (item) Employee Data → Employee Email
+														11718 data item (item)
+													11719 data item (row)
+														11720 data item (item) Hire Date
+															11721 hyperlink (link) Hire Date Value: http://localhost:8920/cards/6f679a01-0010-485d-bd9a-86b6f0b65c1d
+														11722 data item (item) Data Attribute
+														11723 data item (item) 2
+														11724 data item (item) Employee Data → Hire Date
+														11725 data item (item)
+													11726 data item (row)
+														11727 data item (item) Job Title
+															11728 hyperlink (link) Job Title Value: http://localhost:8920/cards/5310be04-0cfe-4d6c-92c6-e2f2710df0fc
+														11729 data item (item) Data Attribute
+														11730 data item (item) 2
+														11731 data item (item) Employee Data → Job Title
+														11732 data item (item)
+													11733 data item (row)
+														11734 data item (item) Department
+															11735 hyperlink (link) Department Value: http://localhost:8920/cards/c2fc6e94-cbe0-4de0-b86c-916e2f78e8a4
+														11736 data item (item) Data Attribute
+														11737 data item (item) 2
+														11738 data item (item) Employee Data → Department
+														11739 data item (item)
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Change Impact | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+electric_bolt
+Change Impact Workbench
+print
+more_vert
+Select card
+SAP SuccessFactors
+Clear
+Open
+RETIRE
+REPLACE
+MODIFY
+CONNECTED CONTEXT
+DEPENDENCY IMPACT
+Depth
+2
+Analysis date
+Month Analysis date
+/
+Day Analysis date
+/
+Year Analysis date
+￼
+Today
+12 cards connected to «SAP SuccessFactors»
+Connected context: the cards reachable from this card within 2 hops through relations in effect on 2026-12-19, followed in both directions. It shows what to review, not which cards will fail.
+The change type labels your analysis; it does not change which cards are listed.
+2 connected cards of hidden card types are not listed.
+account_tree
+Affected cards
+12
+priority_high
+Mission- or business-critical
+1
+warning
+Linked risks
+0
+rocket_launch
+Linked initiatives
+0
+Business Architecture
+4
+Card
+Type
+Hops
+Path
+Criticality
+Human Capital Management
+Business Capability
+1
+Human Capital Management
+￼
+Recruitment & Hiring
+Business Process
+1
+Recruitment & Hiring
+￼
+Employee Onboarding
+Business Process
+1
+Employee Onboarding
+￼
+Hire to Retire
+Business Process
+2
+Human Capital Management → Hire to Retire
+￼
+Application Architecture
+1
+Card
+Type
+Hops
+Path
+Criticality
+ServiceNow
+Application
+2
+Employee Onboarding → ServiceNow
+Business Critical
+Data Architecture
+7
+Card
+Type
+Hops
+Path
+Criticality
+Employee Data
+Data Object
+1
+Employee Data
+￼
+Employee Number
+Data Attribute
+2
+Employee Data → Employee Number
+￼
+Employee Name
+Data Attribute
+2
+Employee Data → Employee Name
+￼
+Employee Email
+Data Attribute
+2
+Employee Data → Employee Email
+￼
+Hire Date
+Data Attribute
+2
+Employee Data → Hire Date
+￼
+Job Title
+Data Attribute
+2
+Employee Data → Job Title
+￼
+Department
+Data Attribute
+2
+Employee Data → Department
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/impact?card_id=8431d3dc-f245-41ff-a719-5e31cbdedc7b&change_type=retire&depth=2&mode=connected ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+electric_bolt
+Change Impact Workbench
+print
+more_vert
+Select card
+SAP SuccessFactors
+Clear
+Open
+RETIRE
+REPLACE
+MODIFY
+CONNECTED CONTEXT
+DEPENDENCY IMPACT
+Depth
+2
+Analysis date
+Month Analysis date
+/
+Day Analysis date
+/
+Year Analysis date
+￼
+Today
+12 cards connected to «SAP SuccessFactors»
+Connected context: the cards reachable from this card within 2 hops through relations in effect on 2026-12-19, followed in both directions. It shows what to review, not which cards will fail.
+The change type labels your analysis; it does not change which cards are listed.
+2 connected cards of hidden card types are not listed.
+account_tree
+Affected cards
+12
+priority_high
+Mission- or business-critical
+1
+warning
+Linked risks
+0
+rocket_launch
+Linked initiatives
+0
+Business Architecture
+4
+Card
+Type
+Hops
+Path
+Criticality
+Human Capital Management
+Business Capability
+1
+Human Capital Management
+￼
+Recruitment & Hiring
+Business Process
+1
+Recruitment & Hiring
+￼
+Employee Onboarding
+Business Process
+1
+Employee Onboarding
+￼
+Hire to Retire
+Business Process
+2
+Human Capital Management → Hire to Retire
+￼
+Application Architecture
+1
+Card
+Type
+Hops
+Path
+Criticality
+ServiceNow
+Application
+2
+Employee Onboarding → ServiceNow
+Business Critical
+Data Architecture
+7
+Card
+Type
+Hops
+Path
+Criticality
+Employee Data
+Data Object
+1
+Employee Data
+￼
+Employee Number
+Data Attribute
+2
+Employee Data → Employee Number
+￼
+Employee Name
+Data Attribute
+2
+Employee Data → Employee Name
+￼
+Employee Email
+Data Attribute
+2
+Employee Data → Employee Email
+￼
+Hire Date
+Data Attribute
+2
+Employee Data → Hire Date
+￼
+Job Title
+Data Attribute
+2
+Employee Data → Job Title
+￼
+Department
+Data Attribute
+2
+Employee Data → Department
+￼

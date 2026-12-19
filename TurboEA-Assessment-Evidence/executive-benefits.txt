@@ -1,0 +1,284 @@
+Window: "Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive&page=benefits ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button New download available
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								9669 document Turbo EA Value: http://localhost:8920/?tab=executive&page=benefits ID: RootWebArea
+									9670 group ID: root
+										9672 group (header)
+											9673 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												9674 image (graphic) Turbo EA
+											9675 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											9676 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											9677 button layers Architecture expand_more
+											9678 button analytics Reports expand_more
+											9679 button account_balance Governance expand_more
+											9680 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											9681 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											9682 button Search (Ctrl+K)
+											9683 button add Create
+											9684 button Notifications
+											9685 button account_circle
+										9686 group (main)
+											9711 text (heading) Dashboard
+											9712 button Manage dashboards
+											9713 tab
+												9714 tab item (selectable) OVERVIEW Unpin default tab
+												9715 tab item (selectable) MY WORKSPACE Pin as default tab
+												9716 tab item (selectable) ADMIN Pin as default tab
+												9717 tab item (selectable) EXECUTIVE Pin as default tab
+												9718 tab item (selectable) CLASSIC OVERVIEW Pin as default tab
+											9719 tab Executive pages
+												9720 tab item (selectable) Overview
+												9721 tab item (selectable) Strategy
+												9722 tab item (selectable) Governance
+												9723 tab item (selectable) Benefits
+												9724 tab item (selectable) Decisions
+												9725 tab item (selectable) Details
+											9726 text (heading) Benefits realisation
+											9727 text FY 2026
+											9728 hyperlink (link) Open the benefits register Value: http://localhost:8920/benefits
+											9729 text (alert)
+												9730 text Benefits are confirmed by fiscal year, so a quarter shows the figures of its fiscal year.
+											9731 text (heading) Planned value
+											9732 text Forecast
+											9733 text Planned amounts of open benefits. One-time and annual amounts are never added together.
+											9734 text Validated by Finance
+											9735 text Annual
+											9736 text :
+											9737 text SAR 1,850,000.00
+											9738 text 
+											9739 text (
+											9740 text 3 benefits
+											9741 text )
+											9742 text One-time
+											9743 text :
+											9744 text SAR 800,000.00
+											9745 text 
+											9746 text (
+											9747 text 1 benefit
+											9748 text )
+											9749 text Not yet validated
+											9750 text Annual
+											9751 text :
+											9752 text SAR 320,000.00
+											9753 text 
+											9754 text (
+											9755 text 2 benefits
+											9756 text )
+											9757 text One-time
+											9758 text :
+											9759 text SAR 0.00
+											9760 text 
+											9761 text (
+											9762 text 0 benefits
+											9763 text )
+											9764 text (heading) Reported, awaiting Finance
+											9765 text Reported
+											9766 text Actuals reported for this fiscal year that Finance has not yet confirmed. They are not counted as realised.
+											9767 text Reported, awaiting Finance
+											9768 text SAR 450,000.00
+											9769 text 1 actual
+											9770 text (heading) Confirmed by Finance
+											9771 text Verified
+											9772 text Realised value Finance confirmed for FY2026. Each benefit is counted once.
+											9773 text Cost savings and revenue (FIN-01)
+											9774 text SAR 280,000.00
+											9775 text 1 actual
+											9776 text Cost avoidance (FIN-02)
+											9777 text SAR 750,000.00
+											9778 text 1 actual
+											9779 text Realisation rate (FIN-04)
+											9780 text 41.2%
+											9781 text Confirmed value ÷ validated planned value of the benefits expected this fiscal year.
+											9782 text (heading) Attribution to initiatives
+											9783 text Amounts Finance allocated, with a rationale, when confirming actuals. Allocations never exceed the confirmed value.
+											9784 text Allocated, direct
+											9785 text SAR 600,000.00
+											9786 text Allocated, contributing
+											9787 text SAR 100,000.00
+											9788 text Not allocated
+											9789 text SAR 330,000.00
+											9790 text Confirmed actuals with a governance link: 2 of 2
+											9791 text EA contribution is reported as counts only, never as money, and never enters ROI.
+											9792 table
+												9793 data item (row)
+													9794 data item (column header) Initiative
+													9795 data item (column header) Allocated, direct
+													9796 data item (column header) Allocated, contributing
+												9797 data item (row)
+													9798 data item (item) CRM Foundation Programme
+														9799 hyperlink (link) CRM Foundation Programme Value: http://localhost:8920/cards/1d6ec6f3-4b4c-42d9-ab2d-f42e9e80e75c
+													9800 data item (item) SAR 600,000.00
+													9801 data item (item) SAR 0.00
+												9802 data item (row)
+													9803 data item (item) AI/ML for Predictive Maintenance
+														9804 hyperlink (link) AI/ML for Predictive Maintenance Value: http://localhost:8920/cards/3c4eba43-55cc-4030-81fc-997b9ca7d2a3
+													9805 data item (item) SAR 0.00
+													9806 data item (item) SAR 100,000.00
+											9807 text (heading) Rationalization run-rate forecast
+											9808 text Current state
+											9809 text Annual run-rate from TIME decisions, not tied to a fiscal year. It is never counted as realised or used for ROI. Decisions already in the register are left out.
+											9810 text Annual run-rate
+											9811 text SAR 390,000.00
+											9812 text 12 applications
+											9813 text (heading) Return on investment
+											9814 text FIN-08
+											9815 text Initiatives tagged roiScope: 0. Benefit is Finance-confirmed value allocated to them; cost is their actual project spend. Forecasts and the EA office's own cost are not included.
+											9816 text No initiative is in the ROI scope yet. Tag the initiatives to measure with a tag named roiScope to calculate ROI.
+											9817 text (heading) Non-financial outcomes
+											9818 text KPI-verified results and business-owner assessments are shown apart and never converted to money.
+											9819 text (heading) Productivity
+											9820 text Measured by KPI (verified values)
+											9821 text No verified measurement: 1
+											9822 text Assessed by the business owner (not verified)
+											9823 text Not assessed: 1
+											9824 table
+												9825 data item (row)
+													9826 data item (item) B-000009
+														9827 hyperlink (link) B-000009 Value: http://localhost:8920/benefits?benefit=9b4562b7-499f-4f83-bf13-8213bc225519
+													9828 data item (item) Shorter service request turnaround
+													9829 data item (item) KPI No verified measurement
+												9830 data item (row)
+													9831 data item (item) B-000012
+														9832 hyperlink (link) B-000012 Value: http://localhost:8920/benefits?benefit=71e96e8f-28b3-4747-a6b3-c0dc9d0a6cfa
+													9833 data item (item) Reduced manual reconciliation effort
+													9834 data item (item) Assessed Not assessed
+											9835 text (heading) Other outcomes
+											9836 text Measured by KPI (verified values)
+											9837 text No verified measurement: 1
+											9838 text Assessed by the business owner (not verified)
+											9839 text Achieved: 1
+											9840 table
+												9841 data item (row)
+													9842 data item (item) B-000010
+														9843 hyperlink (link) B-000010 Value: http://localhost:8920/benefits?benefit=bff9591a-2ac5-4cce-8ff5-bed63490e867
+													9844 data item (item) Higher citizen satisfaction with digital services
+													9845 data item (item) KPI No verified measurement
+												9846 data item (row)
+													9847 data item (item) B-000011
+														9848 hyperlink (link) B-000011 Value: http://localhost:8920/benefits?benefit=ade1cd34-cea9-4db9-9738-219c59c017e2
+													9849 data item (item) Better cross-agency data sharing
+													9850 data item (item) Assessed Achieved
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+			9688 pane Recent download history
+				9689 pane (disabled)
+				9690 window (dialog) Recent download history Secondary Actions: Raise
+					9691 pane (region)
+						9692 pane (region)
+							9693 pane (region)
+							9694 pane (region)
+								9695 pane (region)
+									9696 pane (region)
+										9697 pane (region)
+											9698 pane (region)
+												9699 pane (region)
+													9700 pane (region)
+														9701 pane (region)
+														9702 button National_Business_RM_kit_preview_ (1).xlsx 5.1 KB • Done
+														9703 text National_Business_RM_kit_preview_ (1).xlsx
+														9704 pane (region)
+														9705 pane (region)
+														9706 text 5.1 KB • Done
+														9707 pane (region)
+											9708 pane (region)
+									9709 text field (edit) (settable, string) File password
+								9710 pane (region)
+		9688 pane Recent download history
+			9689 pane (disabled)
+			9690 window (dialog) Recent download history Secondary Actions: Raise
+				9691 pane (region)
+					9692 pane (region)
+						9693 pane (region)
+						9694 pane (region)
+							9695 pane (region)
+								9696 pane (region)
+									9697 pane (region)
+										9698 pane (region)
+											9699 pane (region)
+												9700 pane (region)
+													9701 pane (region)
+													9702 button National_Business_RM_kit_preview_ (1).xlsx 5.1 KB • Done
+													9703 text National_Business_RM_kit_preview_ (1).xlsx
+													9704 pane (region)
+													9705 pane (region)
+													9706 text 5.1 KB • Done
+													9707 pane (region)
+										9708 pane (region)
+								9709 text field (edit) (settable, string) File password
+							9710 pane (region)
+
+Selected text: ```
+localhost:8920/?tab=executive&page=benefits
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive&page=benefits ID: view_1012
+
+Selected text: localhost:8920/?tab=executive&page=benefits
+
+Document text:
+File password

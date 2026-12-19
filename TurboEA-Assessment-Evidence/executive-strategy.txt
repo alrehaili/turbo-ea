@@ -1,0 +1,386 @@
+Window: "Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive&page=strategy ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button New download available
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								10321 document Turbo EA Value: http://localhost:8920/?tab=executive&page=strategy ID: RootWebArea
+									10322 group ID: root
+										10324 group (header)
+											10325 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												10326 image (graphic) Turbo EA
+											10327 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											10328 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											10329 button layers Architecture expand_more
+											10330 button analytics Reports expand_more
+											10331 button account_balance Governance expand_more
+											10332 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											10333 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											10334 button Search (Ctrl+K)
+											10335 button add Create
+											10336 button Notifications
+											10337 button account_circle
+										10338 group (main)
+											10340 text (heading) Dashboard
+											10341 button Manage dashboards
+											10342 tab
+												10343 tab item (selectable) OVERVIEW Unpin default tab
+												10344 tab item (selectable) MY WORKSPACE Pin as default tab
+												10345 tab item (selectable) ADMIN Pin as default tab
+												10346 tab item (selectable) EXECUTIVE Pin as default tab
+												10347 tab item (selectable) CLASSIC OVERVIEW Pin as default tab
+											10348 tab Executive pages
+												10349 tab item (selectable) Overview
+												10350 tab item (selectable) Strategy
+												10351 tab item (selectable) Governance
+												10352 tab item (selectable) Benefits
+												10353 tab item (selectable) Decisions
+												10354 tab item (selectable) Details
+											10356 text (heading) Strategy achievement
+											10357 text Current period · strategic outcomes from verified measurements against ratified targets
+											10358 text ·
+											10359 text 
+											10360 text Generated 19 Dec 2026 20:08
+											10361 text (heading) Strategic outcomes
+											10362 text (heading) 2 of 5 on target
+											10363 text 5 of 6 strategic KPIs measured with verified data
+											10364 text Target not ratified: 1
+											10365 text On target: 2
+											10366 text Below target: 3
+											10367 text 3 strategic objectives have no KPI linked.
+											10368 text (heading) Strategy execution
+											10369 text Delivery health of the initiatives supporting the strategic objectives. Shown separately: delivery is not evidence that an objective was achieved.
+											10370 text (heading) 63.6%
+											10371 text 11 of 17 in-flight initiatives reported
+											10372 text (heading) Strategic objectives
+											10373 text flag
+											10374 hyperlink (link) Accelerate Digital Transformation Value: http://localhost:8920/cards/397cb4b9-bf75-4cd2-b6c4-23f54e693308
+											10375 text 0 of 1 measured on target · 2 linked
+											10376 table
+												10377 data item (row)
+													10378 data item (column header) KPI
+													10379 data item (column header) Actual
+													10380 data item (column header) Target
+													10381 data item (column header) Attainment
+													10382 data item (column header) State
+												10383 data item (row)
+													10384 data item (item) % transactions via digital channels owner Demo PMO Lead
+														10385 hyperlink (link) % transactions via digital channels Value: http://localhost:8920/cards/a49f32d7-1460-4200-9d81-9aaa43fe2b19
+													10386 data item (item) 81
+													10387 data item (item) 92 Ratified
+													10388 data item (item) 70.3%
+													10389 data item (item) Below target
+												10390 data item (row)
+													10391 data item (item) Shared services adoption
+														10392 hyperlink (link) Shared services adoption Value: http://localhost:8920/cards/9521151c-c3e1-4fd9-a8e9-c1ce5253a86f
+													10393 data item (item) —
+													10394 data item (item) 60 Not ratified
+													10395 data item (item) —
+													10396 data item (item) Target not ratified
+											10397 text flag
+											10398 hyperlink (link) Achieve Industry 4.0 Manufacturing Value: http://localhost:8920/cards/4778b2e4-9986-408f-990d-b64176982b10
+											10399 text 1 of 1 measured on target · 1 linked
+											10400 table
+												10401 data item (row)
+													10402 data item (column header) KPI
+													10403 data item (column header) Actual
+													10404 data item (column header) Target
+													10405 data item (column header) Attainment
+													10406 data item (column header) State
+												10407 data item (row)
+													10408 data item (item) Average CR issuance time owner Demo PMO Lead
+														10409 hyperlink (link) Average CR issuance time Value: http://localhost:8920/cards/ad699c40-f220-4d89-b206-d74b0a459a72
+													10410 data item (item) 3.5
+													10411 data item (item) 4 Ratified
+													10412 data item (item) 100%
+													10413 data item (item) On target
+											10414 text flag
+											10415 hyperlink (link) Enable Data-Driven Decision Making Value: http://localhost:8920/cards/ea861e58-2638-4327-a3ab-9f93e1d065b3
+											10416 text 0 of 1 measured on target · 1 linked
+											10417 table
+												10418 data item (row)
+													10419 data item (column header) KPI
+													10420 data item (column header) Actual
+													10421 data item (column header) Target
+													10422 data item (column header) Attainment
+													10423 data item (column header) State
+												10424 data item (row)
+													10425 data item (item) Duplicated systems retired owner Demo PMO Lead
+														10426 hyperlink (link) Duplicated systems retired Value: http://localhost:8920/cards/1a548f9b-aa36-471b-9172-8a104d7d970d
+													10427 data item (item) 4
+													10428 data item (item) 6 Ratified
+													10429 data item (item) 66.7%
+													10430 data item (item) Below target
+											10431 text flag
+											10432 hyperlink (link) Expand IoT Product Portfolio Value: http://localhost:8920/cards/8397e89f-53db-4f17-a129-b8df4cffb060
+											10433 text 1 of 1 measured on target · 1 linked
+											10434 table
+												10435 data item (row)
+													10436 data item (column header) KPI
+													10437 data item (column header) Actual
+													10438 data item (column header) Target
+													10439 data item (column header) Attainment
+													10440 data item (column header) State
+												10441 data item (row)
+													10442 data item (item) Citizen satisfaction with e-services owner Demo PMO Lead
+														10443 hyperlink (link) Citizen satisfaction with e-services Value: http://localhost:8920/cards/fdb689f3-6c27-424f-a191-2b447b032616
+													10444 data item (item) 86.5
+													10445 data item (item) 85 Ratified
+													10446 data item (item) 100%
+													10447 data item (item) On target
+											10448 text flag
+											10449 hyperlink (link) Improve Customer Experience (NPS > 70) Value: http://localhost:8920/cards/84dac38f-2845-4140-ac40-f448b4549ad5
+											10450 text 0 of 1 measured on target · 1 linked
+											10451 table
+												10452 data item (row)
+													10453 data item (column header) KPI
+													10454 data item (column header) Actual
+													10455 data item (column header) Target
+													10456 data item (column header) Attainment
+													10457 data item (column header) State
+												10458 data item (row)
+													10459 data item (item) Workloads on government cloud owner Demo PMO Lead
+														10460 hyperlink (link) Workloads on government cloud Value: http://localhost:8920/cards/7a3d54ec-f743-46ac-88e0-91df5417f098
+													10461 data item (item) 62
+													10462 data item (item) 80 Ratified
+													10463 data item (item) 70%
+													10464 data item (item) Below target
+											10465 text flag
+											10466 hyperlink (link) Increase Sales by 25% Value: http://localhost:8920/cards/32671268-211e-47bd-8ede-fa30daa58290
+											10467 text 0 of 0 measured on target · 0 linked
+											10468 text No KPI linked to this objective.
+											10469 text flag
+											10470 hyperlink (link) Reduce Time-to-Market by 30% Value: http://localhost:8920/cards/84d751ab-dd9c-45ee-9833-b9beb61309d0
+											10471 text 0 of 0 measured on target · 0 linked
+											10472 text No KPI linked to this objective.
+											10473 text flag
+											10474 hyperlink (link) Strengthen Cybersecurity Posture Value: http://localhost:8920/cards/4f012f7a-bb88-4ad1-a0ef-e5b34a127718
+											10475 text 0 of 0 measured on target · 0 linked
+											10476 text No KPI linked to this objective.
+											10477 text A KPI counts only with an approved definition, a target ratified by its approver and a verified measurement for the period. There are no weights: each KPI is shown on its own and the headline is a count, not an index. Self-reported objective progress is not used.
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Selected text: ```
+localhost:8920/?tab=executive&page=strategy
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive&page=strategy ID: view_1012
+
+Selected text: localhost:8920/?tab=executive&page=strategy
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+Dashboard
+more_vert
+￼
+OVERVIEW
+push_pin
+MY WORKSPACE
+push_pin
+ADMIN
+push_pin
+EXECUTIVE
+push_pin
+CLASSIC OVERVIEW
+push_pin
+￼
+Overview
+Strategy
+Governance
+Benefits
+Decisions
+Details
+Strategy achievement
+Current period · strategic outcomes from verified measurements against ratified targets · Generated 19 Dec 2026 20:08
+Strategic outcomes
+2 of 5 on target
+5 of 6 strategic KPIs measured with verified data
+Target not ratified: 1
+On target: 2
+Below target: 3
+3 strategic objectives have no KPI linked.
+Strategy execution
+Delivery health of the initiatives supporting the strategic objectives. Shown separately: delivery is not evidence that an objective was achieved.
+63.6%
+11 of 17 in-flight initiatives reported
+Strategic objectives
+flag
+Accelerate Digital Transformation
+0 of 1 measured on target · 2 linked
+KPI
+Actual
+Target
+Attainment
+State
+% transactions via digital channels
+owner Demo PMO Lead
+81
+92
+Ratified
+70.3%
+Below target
+Shared services adoption
+—
+60
+Not ratified
+—
+Target not ratified
+flag
+Achieve Industry 4.0 Manufacturing
+1 of 1 measured on target · 1 linked
+KPI
+Actual
+Target
+Attainment
+State
+Average CR issuance time
+owner Demo PMO Lead
+3.5
+4
+Ratified
+100%
+On target
+flag
+Enable Data-Driven Decision Making
+0 of 1 measured on target · 1 linked
+KPI
+Actual
+Target
+Attainment
+State
+Duplicated systems retired
+owner Demo PMO Lead
+4
+6
+Ratified
+66.7%
+Below target
+flag
+Expand IoT Product Portfolio
+1 of 1 measured on target · 1 linked
+KPI
+Actual
+Target
+Attainment
+State
+Citizen satisfaction with e-services
+owner Demo PMO Lead
+86.5
+85
+Ratified
+100%
+On target
+flag
+Improve Customer Experience (NPS > 70)
+0 of 1 measured on target · 1 linked
+KPI
+Actual
+Target
+Attainment
+State
+Workloads on government cloud
+owner Demo PMO Lead
+62
+80
+Ratified
+70%
+Below target
+flag
+Increase Sales by 25%
+0 of 0 measured on target · 0 linked
+No KPI linked to this objective.
+flag
+Reduce Time-to-Market by 30%
+0 of 0 measured on target · 0 linked
+No KPI linked to this objective.
+flag
+Strengthen Cybersecurity Posture
+0 of 0 measured on target · 0 linked
+No KPI linked to this objective.
+A KPI counts only with an approved definition, a target ratified by its approver and a verified measurement for the period. There are no weights: each KPI is shown on its own and the headline is a count, not an index. Self-reported objective progress is not used.

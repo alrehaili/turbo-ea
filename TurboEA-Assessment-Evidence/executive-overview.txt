@@ -1,0 +1,683 @@
+Window: "Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive ID: view_1012
+									18 pane (region)
+										19 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								53 document Turbo EA Value: http://localhost:8920/?tab=executive ID: RootWebArea
+									54 group
+										55 group ID: root
+											56 group (header)
+												57 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													58 image (graphic) Turbo EA
+												59 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												60 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												61 button layers Architecture expand_more
+												62 button analytics Reports expand_more
+												63 button account_balance Governance expand_more
+												64 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												65 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												66 button Search (Ctrl+K)
+												67 button add Create
+												68 button Notifications
+												69 button account_circle
+											70 group (main)
+												322 text (heading) Dashboard
+												323 button Manage dashboards
+												331 tab
+													332 tab item (selectable) OVERVIEW Unpin default tab
+													333 tab item (selectable) MY WORKSPACE Pin as default tab
+													334 tab item (selectable) ADMIN Pin as default tab
+													335 tab item (selectable) EXECUTIVE Pin as default tab
+													336 tab item (selectable) CLASSIC OVERVIEW Pin as default tab
+												522 tab Executive pages
+													523 tab item (selectable) Overview
+													524 tab item (selectable) Strategy
+													525 tab item (selectable) Governance
+													526 tab item (selectable) Benefits
+													527 tab item (selectable) Decisions
+													528 tab item (selectable) Details
+												530 text (heading) CEO executive overview
+												531 text Generated 19 Dec 2026 19:51
+												532 text ·
+												533 text compared with Q3 · FY 2026
+												534 group
+													535 text Reporting period
+												536 group
+													537 combo box (settable, string) Reporting period Q4 · FY 2026 Value: Q4 · FY 2026
+														538 text Q4 · FY 2026
+												539 text flag
+												540 text (heading) Strategy achievement
+												541 group Strategic KPIs at or above their ratified target, among those with a verified measurement this period. Coverage is shown beside it; delivery of the supporting initiatives is shown separately and never counted as achievement.
+													542 text info
+												543 text 2 of 5 on target
+												544 text 5 of 6 strategic KPIs measured with verified data
+												545 text Execution, shown separately: 63.6% of 20 supporting initiatives on track
+												546 list
+													547 list item (term) Target
+														548 text Target
+													549 text No approved target yet
+													550 list item (term) Previous
+														551 text Previous
+													552 text No history yet
+													553 list item (term) Period
+														554 text Period
+													555 text Q4 · FY 2026 · as of 19 Dec 2026
+													556 list item (term) Freshness
+														557 text Freshness
+													558 text as of 19 Dec 2026
+													559 list item (term) Owner
+														560 text Owner
+													561 text Not assigned yet
+												562 group How far the figure can be relied on: high for system-derived data with at least 90% completeness, medium for self-reported data or 70-90% completeness, low below 70%.
+													563 text Medium confidence
+												564 text Recorded
+												565 hyperlink (link) View records Value: http://localhost:8920/?tab=executive&page=strategy
+												566 text gavel
+												567 text (heading) EA governance effectiveness
+												568 group Share of approved architecture decisions independently verified as implemented by their original deadline.
+													569 text info
+												570 list
+													571 list item (term) Target
+														572 text Target
+													573 text 75 % · Ratified
+													574 list item (term) Previous
+														575 text Previous
+													576 text Not available for Q3 · FY 2026
+													577 list item (term) Period
+														578 text Period
+													579 text Q4 · FY 2026 · as of 19 Dec 2026
+													580 list item (term) Freshness
+														581 text Freshness
+													582 text as of 19 Dec 2026
+													583 list item (term) Owner
+														584 text Owner
+													585 text Demo PMO Lead
+												586 text Below target
+												587 group How far the figure can be relied on: high for system-derived data with at least 90% completeness, medium for self-reported data or 70-90% completeness, low below 70%.
+													588 text Low confidence
+												589 text Recorded
+												590 hyperlink (link) KPI card Value: http://localhost:8920/cards/790c6633-352b-4a55-8b4e-7e3a40e793c8
+												591 hyperlink (link) View records Value: http://localhost:8920/?tab=executive&page=governance
+												592 text rocket_launch
+												593 text (heading) Initiative delivery
+												594 group Of the in-flight initiatives that reported, the share whose latest status report is on track on schedule, cost and scope, as of the end of the period. Reporting coverage is shown beside it.
+													595 text info
+												596 text 63.6% on track
+												597 text Reporting coverage 57.9%: 11 of 19 in-flight initiatives
+												598 text (alert)
+													599 text 8 of 19 in-flight initiatives have no current status report; the on-track share covers only the 11 that reported.
+													600 text No report staleness threshold is configured, so a report of any age counts as current. Oldest report counted: 01 Feb 2026.
+												601 text On track: 7 · At risk: 2 · Off track: 2 · Unknown / not reported: 8
+												602 list
+													603 list item (term) Target
+														604 text Target
+													605 text 80 % · Ratified
+													606 list item (term) Previous
+														607 text Previous
+													608 text 62.5% in Q3 · FY 2026
+													609 list item (term) Period
+														610 text Period
+													611 text Q4 · FY 2026 · as of 19 Dec 2026
+													612 list item (term) Freshness
+														613 text Freshness
+													614 text latest record 08 Dec 2026
+													615 list item (term) Owner
+														616 text Owner
+													617 text Demo PMO Lead
+												618 text Below target
+												619 group How far the figure can be relied on: high for system-derived data with at least 90% completeness, medium for self-reported data or 70-90% completeness, low below 70%.
+													620 text Low confidence
+												621 text Self-reported
+												622 hyperlink (link) KPI card Value: http://localhost:8920/cards/acd9c67f-317f-44f5-9edc-00a65a94a362
+												623 hyperlink (link) View records Value: http://localhost:8920/ppm
+												624 text settings_suggest
+												625 text (heading) Services and automation
+												626 group Digital share of government services and the automation level of eligible business processes, reported separately.
+													627 text info
+												628 text Not available
+												629 text Shown once the source for service digitalisation and the processes in scope are agreed.
+												630 list
+													631 list item (term) Target
+														632 text Target
+													633 text No approved target yet
+													634 list item (term) Previous
+														635 text Previous
+													636 text No history yet
+													637 list item (term) Period
+														638 text Period
+													639 text Q4 · FY 2026 · as of 19 Dec 2026
+													640 list item (term) Freshness
+														641 text Freshness
+													642 text as of 19 Dec 2026
+													643 list item (term) Owner
+														644 text Owner
+													645 text Not assigned yet
+												646 text savings
+												647 text (heading) Business value
+												648 group Realised financial benefits confirmed by Finance. Planned savings are shown as a forecast only and are never counted as realised or used for ROI.
+													649 text info
+												650 text ⃁ 280K
+												651 text Confirmed by Finance · FY2026
+												652 text Planned savings
+												653 text Forecast
+												654 text Current state
+												655 text ⃁ 390K
+												656 text Forecast, not realised: an annual run-rate not tied to a fiscal year. 0 conflicting estimates are excluded.
+												657 list
+													658 list item (term) Target
+														659 text Target
+													660 text No approved target yet
+													661 list item (term) Previous
+														662 text Previous
+													663 text No history yet
+													664 list item (term) Period
+														665 text Period
+													666 text Q4 · FY 2026 · as of 19 Dec 2026
+													667 list item (term) Freshness
+														668 text Freshness
+													669 text as of 19 Dec 2026
+													670 list item (term) Owner
+														671 text Owner
+													672 text Not assigned yet
+												673 group How far the figure can be relied on: high for system-derived data with at least 90% completeness, medium for self-reported data or 70-90% completeness, low below 70%.
+													674 text High confidence
+												675 text Recorded
+												676 hyperlink (link) View records Value: http://localhost:8920/?tab=executive&page=benefits
+												677 text priority_high
+												678 text (heading) Decisions and escalations
+												679 group Risks that need executive attention: open risks rated critical, or high and past their target date. Open and mitigated risks and pending governance decisions are shown beside it.
+													680 text info
+												681 text 3 escalated
+												682 text 8 open risks, of which 1 mitigated
+												683 text Operational governance pipeline: 5 items, not escalated
+												684 list
+													685 list item (term) Target
+														686 text Target
+													687 text 1 risks · Ratified
+													688 list item (term) Previous
+														689 text Previous
+													690 text No history yet
+													691 list item (term) Period
+														692 text Period
+													693 text Current state · as of 19 Dec 2026
+													694 list item (term) Freshness
+														695 text Freshness
+													696 text as of 19 Dec 2026
+													697 list item (term) Owner
+														698 text Owner
+													699 text Demo PMO Lead
+												700 group Describes today's position whatever reporting period is selected. It is not a result for that period.
+													701 text schedule
+													702 text Current state
+												703 text Below target
+												704 group How far the figure can be relied on: high for system-derived data with at least 90% completeness, medium for self-reported data or 70-90% completeness, low below 70%.
+													705 text High confidence
+												706 text Recorded
+												707 hyperlink (link) KPI card Value: http://localhost:8920/cards/3dba497f-40ac-4e62-afe2-ab9eeaadf737
+												708 hyperlink (link) View records Value: http://localhost:8920/?tab=executive&page=decisions
+												709 text notification_important
+												710 text (heading) Executive escalations
+												711 text Current state
+												712 text Open risks that meet the approved escalation criteria. Routine governance activity is on the Decisions page.
+												713 list
+													714 list item R-000009 · DORA: third-party resilience testing plan missingRisk · Critical · due 04 Jan 2027 · 5 days old
+														715 hyperlink (link) R-000009 · DORA: third-party resilience testing plan missing Value: http://localhost:8920/grc/risks/651c6229-b649-4e00-8d4f-82375f50906c
+														716 text Risk
+														717 text ·
+														718 text Critical
+														719 text ·
+														720 text due 04 Jan 2027
+														721 text ·
+														722 text 5 days old
+													723 list item R-000004 · Overdue: Jenkins credentials stored in plain-text configRisk · High · due 07 Dec 2026 · 5 days old
+														724 hyperlink (link) R-000004 · Overdue: Jenkins credentials stored in plain-text config Value: http://localhost:8920/grc/risks/07339b66-589d-47ad-b5d0-ce5be8b29b1b
+														725 text Risk
+														726 text ·
+														727 text High
+														728 text ·
+														729 text due 07 Dec 2026
+														730 text ·
+														731 text 5 days old
+													732 list item R-000010 · Risk: Article 21 requires essential and important entities to implement appropriate and proportionate technical, operational and organisational measures to manage risks to network and information systems.Risk · High · owner Demo Administrator · due 24 Nov 2026 · 5 days old
+														733 hyperlink (link) R-000010 · Risk: Article 21 requires essential and important entities to implement appropriate and proportionate technical, operational and organisational measures to manage risks to network and information systems. Value: http://localhost:8920/grc/risks/46b029bb-b643-43bd-837b-f61a1f6cde9d
+														734 text Risk
+														735 text ·
+														736 text High
+														737 text ·
+														738 text owner Demo Administrator
+														739 text ·
+														740 text due 24 Nov 2026
+														741 text ·
+														742 text 5 days old
+												743 hyperlink (link) All decisions and escalations Value: http://localhost:8920/?tab=executive&page=decisions
+												744 text Figures count only the records you are allowed to see. Targets and owners appear once each indicator has a target approved by its owner. A figure without an agreed source shows Not available, never zero.
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+Dashboard
+more_vert
+￼
+OVERVIEW
+push_pin
+MY WORKSPACE
+push_pin
+ADMIN
+push_pin
+EXECUTIVE
+push_pin
+CLASSIC OVERVIEW
+push_pin
+￼
+Overview
+Strategy
+Governance
+Benefits
+Decisions
+Details
+CEO executive overview
+Generated 19 Dec 2026 19:51 · compared with Q3 · FY 2026
+Reporting period
+Q4 · FY 2026
+flag
+Strategy achievement
+info
+2 of 5 on target
+5 of 6 strategic KPIs measured with verified data
+Execution, shown separately: 63.6% of 20 supporting initiatives on track
+Target
+No approved target yet
+Previous
+No history yet
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Not assigned yet
+Medium confidence
+Recorded
+View records
+gavel
+EA governance effectiveness
+info
+Target
+75 % · Ratified
+Previous
+Not available for Q3 · FY 2026
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Demo PMO Lead
+Below target
+Low confidence
+Recorded
+KPI card
+View records
+rocket_launch
+Initiative delivery
+info
+63.6% on track
+Reporting coverage 57.9%: 11 of 19 in-flight initiatives
+8 of 19 in-flight initiatives have no current status report; the on-track share covers only the 11 that reported.
+No report staleness threshold is configured, so a report of any age counts as current. Oldest report counted: 01 Feb 2026.
+On track: 7 · At risk: 2 · Off track: 2 · Unknown / not reported: 8
+Target
+80 % · Ratified
+Previous
+62.5% in Q3 · FY 2026
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+latest record 08 Dec 2026
+Owner
+Demo PMO Lead
+Below target
+Low confidence
+Self-reported
+KPI card
+View records
+settings_suggest
+Services and automation
+info
+Not available
+Shown once the source for service digitalisation and the processes in scope are agreed.
+Target
+No approved target yet
+Previous
+No history yet
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Not assigned yet
+savings
+Business value
+info
+⃁ 280K
+Confirmed by Finance · FY2026
+Planned savings
+Forecast
+Current state
+⃁ 390K
+Forecast, not realised: an annual run-rate not tied to a fiscal year. 0 conflicting estimates are excluded.
+Target
+No approved target yet
+Previous
+No history yet
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Not assigned yet
+High confidence
+Recorded
+View records
+priority_high
+Decisions and escalations
+info
+3 escalated
+8 open risks, of which 1 mitigated
+Operational governance pipeline: 5 items, not escalated
+Target
+1 risks · Ratified
+Previous
+No history yet
+Period
+Current state · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Demo PMO Lead
+schedule
+Current state
+Below target
+High confidence
+Recorded
+KPI card
+View records
+notification_important
+Executive escalations
+Current state
+Open risks that meet the approved escalation criteria. Routine governance activity is on the Decisions page.
+R-000009 · DORA: third-party resilience testing plan missing
+Risk · Critical · due 04 Jan 2027 · 5 days old
+R-000004 · Overdue: Jenkins credentials stored in plain-text config
+Risk · High · due 07 Dec 2026 · 5 days old
+R-000010 · Risk: Article 21 requires essential and important entities to implement appropriate and proportionate technical, operational and organisational measures to manage risks to network and information systems.
+Risk · High · owner Demo Administrator · due 24 Nov 2026 · 5 days old
+All decisions and escalations
+Figures count only the records you are allowed to see. Targets and owners appear once each indicator has a target approved by its owner. A figure without an agreed source shows Not available, never zero.
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+Dashboard
+more_vert
+￼
+OVERVIEW
+push_pin
+MY WORKSPACE
+push_pin
+ADMIN
+push_pin
+EXECUTIVE
+push_pin
+CLASSIC OVERVIEW
+push_pin
+￼
+Overview
+Strategy
+Governance
+Benefits
+Decisions
+Details
+CEO executive overview
+Generated 19 Dec 2026 19:51 · compared with Q3 · FY 2026
+Reporting period
+Q4 · FY 2026
+flag
+Strategy achievement
+info
+2 of 5 on target
+5 of 6 strategic KPIs measured with verified data
+Execution, shown separately: 63.6% of 20 supporting initiatives on track
+Target
+No approved target yet
+Previous
+No history yet
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Not assigned yet
+Medium confidence
+Recorded
+View records
+gavel
+EA governance effectiveness
+info
+Target
+75 % · Ratified
+Previous
+Not available for Q3 · FY 2026
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Demo PMO Lead
+Below target
+Low confidence
+Recorded
+KPI card
+View records
+rocket_launch
+Initiative delivery
+info
+63.6% on track
+Reporting coverage 57.9%: 11 of 19 in-flight initiatives
+8 of 19 in-flight initiatives have no current status report; the on-track share covers only the 11 that reported.
+No report staleness threshold is configured, so a report of any age counts as current. Oldest report counted: 01 Feb 2026.
+On track: 7 · At risk: 2 · Off track: 2 · Unknown / not reported: 8
+Target
+80 % · Ratified
+Previous
+62.5% in Q3 · FY 2026
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+latest record 08 Dec 2026
+Owner
+Demo PMO Lead
+Below target
+Low confidence
+Self-reported
+KPI card
+View records
+settings_suggest
+Services and automation
+info
+Not available
+Shown once the source for service digitalisation and the processes in scope are agreed.
+Target
+No approved target yet
+Previous
+No history yet
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Not assigned yet
+savings
+Business value
+info
+⃁ 280K
+Confirmed by Finance · FY2026
+Planned savings
+Forecast
+Current state
+⃁ 390K
+Forecast, not realised: an annual run-rate not tied to a fiscal year. 0 conflicting estimates are excluded.
+Target
+No approved target yet
+Previous
+No history yet
+Period
+Q4 · FY 2026 · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Not assigned yet
+High confidence
+Recorded
+View records
+priority_high
+Decisions and escalations
+info
+3 escalated
+8 open risks, of which 1 mitigated
+Operational governance pipeline: 5 items, not escalated
+Target
+1 risks · Ratified
+Previous
+No history yet
+Period
+Current state · as of 19 Dec 2026
+Freshness
+as of 19 Dec 2026
+Owner
+Demo PMO Lead
+schedule
+Current state
+Below target
+High confidence
+Recorded
+KPI card
+View records
+notification_important
+Executive escalations
+Current state
+Open risks that meet the approved escalation criteria. Routine governance activity is on the Decisions page.
+R-000009 · DORA: third-party resilience testing plan missing
+Risk · Critical · due 04 Jan 2027 · 5 days old
+R-000004 · Overdue: Jenkins credentials stored in plain-text config
+Risk · High · due 07 Dec 2026 · 5 days old
+R-000010 · Risk: Article 21 requires essential and important entities to implement appropriate and proportionate technical, operational and organisational measures to manage risks to network and information systems.
+Risk · High · owner Demo Administrator · due 24 Nov 2026 · 5 days old
+All decisions and escalations
+Figures count only the records you are allowed to see. Targets and owners appear once each indicator has a target approved by its owner. A figure without an agreed source shows Not available, never zero.

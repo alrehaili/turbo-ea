@@ -1,0 +1,461 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a ID: view_1012
+									18 pane (region)
+										4343 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								4344 document Data Models | Turbo EA Value: http://localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a ID: RootWebArea
+									4345 group ID: root
+										4346 group (header)
+											4347 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												4348 image (graphic) Turbo EA
+											4349 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											4350 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											4351 button layers Architecture expand_more
+											4352 button analytics Reports expand_more
+											4353 button account_balance Governance expand_more
+											4354 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											4355 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											4356 button Search (Ctrl+K)
+											4357 button add Create
+											4358 button Notifications
+											4359 button account_circle
+										4360 group (main)
+											4363 hyperlink (link) Back to data models Value: http://localhost:8920/data-models
+											4364 text schema
+											4365 text (heading) HR
+											4366 text Physical
+											4367 text Working draft · edit 5
+											4368 text Latest published · revision 1
+											4369 button COMPARE REVISIONS
+											4370 button REVISION HISTORY
+											4371 separator
+											4372 group Undo (Ctrl+Z)
+												4373 button (disabled) Undo
+											4374 group Redo (Ctrl+Y)
+												4375 button (disabled) Redo
+											4376 separator
+											4377 group
+												4378 text View
+											4379 group
+												4380 combo box (settable, string) View Main Value: Main
+													4381 text Main
+											4382 button (toggle button) Hide the table list
+											4383 button (toggle button) Show the side panel
+											4384 button Share…
+											4385 button publish PUBLISH
+											4386 text You are viewing the working draft. Publishing captures an immutable snapshot of the model and all views.
+											4387 text · Edited since latest publication
+											4388 toolbar (tool bar) Create
+												4389 button Add table
+												4390 button Import from inventory
+												4391 button (disabled) Add relationship to selected table
+												4392 status bar (status)
+													4393 text Saved
+												4394 button MORE ACTIONS
+													4395 text MORE ACTIONS
+											4396 text Canvas rows show native database types. ● Not null · ○ Nullable · ? Not reported.
+											4397 text Find table
+											4398 group
+												4399 text field (edit) (settable, string) Find table
+											4400 list Tables
+												4401 button Bill of Materials Remove from this view
+													4402 button Remove from this view
+												4403 button Employee Data Remove from this view
+													4404 button Remove from this view
+											4405 pane (application)
+												4406 group
+													4407 group
+														4408 image (graphic)
+															4409 group (edge) Edge from b031b560-5610-4db3-b1e7-914f5163d4a8 to 6ff02f24-522f-439d-8a41-3dbb511aeeab
+																4410 image (graphic) Each Bill of Materials has exactly one Employee Data; each Employee Data has zero or many Bill of Materials. Description: Each Bill of Materials has exactly one Employee Data; each Employee Data has zero or many Bill of Materials.
+														4411 group
+															4412 text kjugil;ukhbnikl
+														4413 group (node)
+															4414 group Table Employee Data, 7 columns
+																4415 text table
+																4416 text (heading) Employee Data Description: Employee Data
+																4417 button Hide columns
+																4418 group Description: Drag to another entity to create a relationship
+																4419 group Description: Drag to another entity to create a relationship
+																4420 group Description: Drag to another entity to create a relationship
+																4421 group Description: Drag to another entity to create a relationship
+																4422 group Primary key Description: Primary key
+																	4423 text key
+																4424 text id
+																4425 text Not recorded
+																4426 group Not null Description: Not null
+																	4427 text ●
+																4428 group Description: Drag to another entity to create a relationship
+																4429 group Description: Drag to another entity to create a relationship
+																4430 group Description: Drag to another entity to create a relationship
+																4431 group Description: Drag to another entity to create a relationship
+																4432 text Department
+																4433 text Not recorded
+																4434 group Nullable Description: Nullable
+																	4435 text ○
+																4436 group Description: Drag to another entity to create a relationship
+																4437 group Description: Drag to another entity to create a relationship
+																4438 group Description: Drag to another entity to create a relationship
+																4439 group Description: Drag to another entity to create a relationship
+																4440 text Employee Email
+																4441 text Not recorded
+																4442 group Nullable Description: Nullable
+																	4443 text ○
+																4444 group Description: Drag to another entity to create a relationship
+																4445 group Description: Drag to another entity to create a relationship
+																4446 group Description: Drag to another entity to create a relationship
+																4447 group Description: Drag to another entity to create a relationship
+																4448 text Employee Name
+																4449 text Not recorded
+																4450 group Nullable Description: Nullable
+																	4451 text ○
+																4452 group Description: Drag to another entity to create a relationship
+																4453 group Description: Drag to another entity to create a relationship
+																4454 group Description: Drag to another entity to create a relationship
+																4455 group Description: Drag to another entity to create a relationship
+																4456 text Employee Number
+																4457 text Not recorded
+																4458 group Nullable Description: Nullable
+																	4459 text ○
+																4460 group Description: Drag to another entity to create a relationship
+																4461 group Description: Drag to another entity to create a relationship
+																4462 group Description: Drag to another entity to create a relationship
+																4463 group Description: Drag to another entity to create a relationship
+																4464 text Hire Date
+																4465 text Not recorded
+																4466 group Nullable Description: Nullable
+																	4467 text ○
+																4468 group Description: Drag to another entity to create a relationship
+																4469 group Description: Drag to another entity to create a relationship
+																4470 group Description: Drag to another entity to create a relationship
+																4471 group Description: Drag to another entity to create a relationship
+																4472 text Job Title
+																4473 text Not recorded
+																4474 group Nullable Description: Nullable
+																	4475 text ○
+																4476 group Description: Drag to another entity to create a relationship
+																4477 group Description: Drag to another entity to create a relationship
+																4478 group Description: Drag to another entity to create a relationship
+																4479 group Description: Drag to another entity to create a relationship
+														4480 group (node)
+															4481 group Table Bill of Materials, 6 columns
+																4482 text table
+																4483 text (heading) Bill of Materials Description: Bill of Materials
+																4484 button Hide columns
+																4485 group Description: Drag to another entity to create a relationship
+																4486 group Description: Drag to another entity to create a relationship
+																4487 group Description: Drag to another entity to create a relationship
+																4488 group Description: Drag to another entity to create a relationship
+																4489 group Primary key Description: Primary key
+																	4490 text key
+																4491 group Foreign key Description: Foreign key
+																	4492 text link
+																4493 text id
+																4494 text Not recorded
+																4495 group Not null Description: Not null
+																	4496 text ●
+																4497 group Description: Drag to another entity to create a relationship
+																4498 group Description: Drag to another entity to create a relationship
+																4499 group Description: Drag to another entity to create a relationship
+																4500 group Description: Drag to another entity to create a relationship
+																4501 text BOM Component Part
+																4502 text Not recorded
+																4503 group Nullable Description: Nullable
+																	4504 text ○
+																4505 group Description: Drag to another entity to create a relationship
+																4506 group Description: Drag to another entity to create a relationship
+																4507 group Description: Drag to another entity to create a relationship
+																4508 group Description: Drag to another entity to create a relationship
+																4509 text BOM Component Quantity
+																4510 text Not recorded
+																4511 group Nullable Description: Nullable
+																	4512 text ○
+																4513 group Description: Drag to another entity to create a relationship
+																4514 group Description: Drag to another entity to create a relationship
+																4515 group Description: Drag to another entity to create a relationship
+																4516 group Description: Drag to another entity to create a relationship
+																4517 text BOM Number
+																4518 text Not recorded
+																4519 group Nullable Description: Nullable
+																	4520 text ○
+																4521 group Description: Drag to another entity to create a relationship
+																4522 group Description: Drag to another entity to create a relationship
+																4523 group Description: Drag to another entity to create a relationship
+																4524 group Description: Drag to another entity to create a relationship
+																4525 text BOM Parent Part
+																4526 text Not recorded
+																4527 group Nullable Description: Nullable
+																	4528 text ○
+																4529 group Description: Drag to another entity to create a relationship
+																4530 group Description: Drag to another entity to create a relationship
+																4531 group Description: Drag to another entity to create a relationship
+																4532 group Description: Drag to another entity to create a relationship
+																4533 text BOM View
+																4534 text Not recorded
+																4535 group Nullable Description: Nullable
+																	4536 text ○
+																4537 group Description: Drag to another entity to create a relationship
+																4538 group Description: Drag to another entity to create a relationship
+																4539 group Description: Drag to another entity to create a relationship
+																4540 group Description: Drag to another entity to create a relationship
+												4541 image (graphic)
+												4542 group Control Panel
+													4543 button Zoom In Description: Zoom In
+														4544 image (graphic)
+													4545 button Zoom Out Description: Zoom Out
+														4546 image (graphic)
+													4547 button Fit View Description: Fit View
+														4548 image (graphic)
+													4549 button Toggle Interactivity Description: Toggle Interactivity
+														4550 image (graphic)
+												4551 image (graphic) Mini Map Description: Mini Map
+												4552 hyperlink (link) React Flow attribution Value: https://reactflow.dev/
+												4553 group ID: react-flow__aria-live-1
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Selected text: ```
+localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a ID: view_1012
+
+Selected text: localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+schema
+HR
+Physical
+Working draft · edit 5
+Latest published · revision 1
+COMPARE REVISIONS
+REVISION HISTORY
+￼
+undo
+redo
+￼
+View
+Main
+Hide the table list
+Show the side panel
+share
+publish
+PUBLISH
+You are viewing the working draft. Publishing captures an immutable snapshot of the model and all views. · Edited since latest publication
+ADD TABLE
+IMPORT FROM INVENTORY
+ADD RELATIONSHIP
+Saved
+MORE ACTIONS
+Canvas rows show native database types. ● Not null · ○ Nullable · ? Not reported.
+Find table
+￼
+Bill of Materials
+visibility_off
+Employee Data
+visibility_off
+￼
+kjugil;ukhbnikl
+table
+Employee Data
+unfold_less
+￼
+￼
+￼
+￼
+key
+id
+Not recorded
+●
+￼
+￼
+￼
+￼
+Department
+Not recorded
+○
+￼
+￼
+￼
+￼
+Employee Email
+Not recorded
+○
+￼
+￼
+￼
+￼
+Employee Name
+Not recorded
+○
+￼
+￼
+￼
+￼
+Employee NumberEmployee Num…
+Not recorded
+○
+￼
+￼
+￼
+￼
+Hire Date
+Not recorded
+○
+￼
+￼
+￼
+￼
+Job Title
+Not recorded
+○
+￼
+￼
+￼
+￼
+table
+Bill of Materials
+unfold_less
+￼
+￼
+￼
+￼
+key
+link
+id
+Not recorded
+●
+￼
+￼
+￼
+￼
+BOM Component PartBOM Compone…
+Not recorded
+○
+￼
+￼
+￼
+￼
+BOM Component QuantityBOM Compone…
+Not recorded
+○
+￼
+￼
+￼
+￼
+BOM Number
+Not recorded
+○
+￼
+￼
+￼
+￼
+BOM Parent Part
+Not recorded
+○
+￼
+￼
+￼
+￼
+BOM View
+Not recorded
+○
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+React Flow
+￼

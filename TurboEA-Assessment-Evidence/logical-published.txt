@@ -1,0 +1,348 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1 ID: view_1012
+									18 pane (region)
+										5437 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								5438 document Data Models | Turbo EA Value: http://localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1 ID: RootWebArea
+									5502 group
+										6273 group ID: root
+											6274 group (header)
+												6275 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													6276 image (graphic) Turbo EA
+												6277 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												6278 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												6279 button layers Architecture expand_more
+												6280 button analytics Reports expand_more
+												6281 button account_balance Governance expand_more
+												6282 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												6283 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												6284 button Search (Ctrl+K)
+												6285 button add Create
+												6286 button Notifications
+												6287 button account_circle
+											6288 group (main)
+												6289 hyperlink (link) Back to data models Value: http://localhost:8920/data-models
+												6290 text schema
+												6291 text (heading) QA-20261219 Employee Logical
+												6292 text Logical
+												6293 text Working draft · edit 1
+												6294 text Latest published · revision 1
+												6295 button COMPARE REVISIONS
+												6296 button REVISION HISTORY
+												6297 separator
+												6298 group Undo (Ctrl+Z)
+													6299 button Undo
+												6300 group Redo (Ctrl+Y)
+													6301 button (disabled) Redo
+												6302 separator
+												6303 group
+													6304 text View
+												6305 group
+													6306 combo box (settable, string) View Main Value: Main
+														6307 text Main
+												6308 button (toggle button) Hide the entity list
+												6309 button (toggle button) Hide the side panel
+												6310 button Share…
+												6311 button publish PUBLISH
+												6312 text (alert)
+													6313 text Published as revision 1.
+													6314 button Close Description: Close
+												6315 text You are viewing the working draft. Publishing captures an immutable snapshot of the model and all views.
+												6316 text · Same semantic edit as latest publication; layout may differ
+												6317 toolbar (tool bar) Create
+													6318 button Add entity
+													6319 button Import from inventory
+													6320 button Add relationship to selected entity
+													6321 status bar (status)
+														6322 text Saved
+													6323 button MORE ACTIONS
+														6324 text MORE ACTIONS
+												6325 text Find entity
+												6326 group
+													6327 text field (edit) (settable, string) Find entity
+												6328 list Entities
+													6329 button Employee Data Remove from this view
+														6330 button Remove from this view
+												6331 pane (application)
+													6332 group
+														6333 group
+															6334 group (node)
+																6335 group Entity Employee Data, 7 attributes
+																	6336 text table
+																	6337 text (heading) Employee Data
+																	6338 button Hide attributes
+																	6339 group Description: Drag to another entity to create a relationship
+																	6340 group Description: Drag to another entity to create a relationship
+																	6341 group Description: Drag to another entity to create a relationship
+																	6342 group Description: Drag to another entity to create a relationship
+																	6343 group Primary key Description: Primary key
+																		6344 text key
+																	6345 text id
+																	6346 text identifier
+																	6347 group Description: Drag to another entity to create a relationship
+																	6348 group Description: Drag to another entity to create a relationship
+																	6349 group Description: Drag to another entity to create a relationship
+																	6350 group Description: Drag to another entity to create a relationship
+																	6351 text Department
+																	6352 text text
+																	6353 text ?
+																	6354 group Description: Drag to another entity to create a relationship
+																	6355 group Description: Drag to another entity to create a relationship
+																	6356 group Description: Drag to another entity to create a relationship
+																	6357 group Description: Drag to another entity to create a relationship
+																	6358 text Employee Email
+																	6359 text text
+																	6360 text ?
+																	6361 group Description: Drag to another entity to create a relationship
+																	6362 group Description: Drag to another entity to create a relationship
+																	6363 group Description: Drag to another entity to create a relationship
+																	6364 group Description: Drag to another entity to create a relationship
+																	6365 text Employee Name
+																	6366 text text
+																	6367 text ?
+																	6368 group Description: Drag to another entity to create a relationship
+																	6369 group Description: Drag to another entity to create a relationship
+																	6370 group Description: Drag to another entity to create a relationship
+																	6371 group Description: Drag to another entity to create a relationship
+																	6372 text Employee Number
+																	6373 text text
+																	6374 text ?
+																	6375 group Description: Drag to another entity to create a relationship
+																	6376 group Description: Drag to another entity to create a relationship
+																	6377 group Description: Drag to another entity to create a relationship
+																	6378 group Description: Drag to another entity to create a relationship
+																	6379 text Hire Date
+																	6380 text text
+																	6381 text ?
+																	6382 group Description: Drag to another entity to create a relationship
+																	6383 group Description: Drag to another entity to create a relationship
+																	6384 group Description: Drag to another entity to create a relationship
+																	6385 group Description: Drag to another entity to create a relationship
+																	6386 text Job Title
+																	6387 text text
+																	6388 text ?
+																	6389 group Description: Drag to another entity to create a relationship
+																	6390 group Description: Drag to another entity to create a relationship
+																	6391 group Description: Drag to another entity to create a relationship
+																	6392 group Description: Drag to another entity to create a relationship
+													6393 image (graphic)
+													6394 group Control Panel
+														6395 button (disabled) Zoom In Description: Zoom In
+															6396 image (graphic)
+														6397 button Zoom Out Description: Zoom Out
+															6398 image (graphic)
+														6399 button Fit View Description: Fit View
+															6400 image (graphic)
+														6401 button Toggle Interactivity Description: Toggle Interactivity
+															6402 image (graphic)
+													6403 image (graphic) Mini Map Description: Mini Map
+													6404 hyperlink (link) React Flow attribution Value: https://reactflow.dev/
+													6405 group ID: react-flow__aria-live-1
+												6406 thumb Resize the side panel Value: 460
+												6407 text (heading) Properties
+												6408 group Expand attribute editor
+													6409 button Expand attribute editor
+												6410 group Close properties
+													6411 button Close properties
+												6412 group ID: dm-side-panel
+													6413 text Names save on blur or Enter. Options save immediately.
+													6414 group
+														6415 text 
+														6416 text field (edit) (settable, string) Entity name Value: Employee Data
+													6417 status bar (status)
+													6418 text Find attribute
+													6419 group
+														6420 text field (edit) (settable, string) Find attribute
+													6421 table Attributes of Employee Data
+														6422 data item (row)
+															6423 data item (column header) PK
+																6424 group Primary key Description: Primary key
+															6425 data item (column header) Attribute
+															6426 data item (column header) Type
+															6427 data item (column header) Nullable
+														6428 data item (row)
+															6429 data item (item) id is part of the primary key
+																6430 checkbox (check box) (settable, string) id is part of the primary key
+															6431 data item (item) id
+																6432 group
+																	6433 text field (edit) (settable, string) Attribute name Description: id Value: id
+																6434 status bar (status)
+															6435 data item (item) identifier
+																6436 group
+																	6437 combo box (settable, string) Type Value: identifier
+															6438 data item (item) id may be empty
+																6439 checkbox (check box) (settable, string) id may be empty
+															6440 data item (item) Actions for id
+																6441 button Actions for id
+														6442 data item (row)
+															6443 data item (item) Department is part of the primary key
+																6444 checkbox (check box) (settable, string) Department is part of the primary key
+															6445 data item (item) Department
+																6446 group
+																	6447 text field (edit) (settable, string) Attribute name Description: Department Value: Department
+																6448 status bar (status)
+															6449 data item (item) text
+																6450 group
+																	6451 combo box (settable, string) Type Value: text
+															6452 data item (item) Department may be empty
+																6453 checkbox (check box) (settable, string) Department may be empty
+															6454 data item (item) Actions for Department
+																6455 button Actions for Department
+														6456 data item (row)
+															6457 data item (item) Employee Email is part of the primary key
+																6458 checkbox (check box) (settable, string) Employee Email is part of the primary key
+															6459 data item (item) Employee Email
+																6460 group
+																	6461 text field (edit) (settable, string) Attribute name Description: Employee Email Value: Employee Email
+																6462 status bar (status)
+															6463 data item (item) text
+																6464 group
+																	6465 combo box (settable, string) Type Value: text
+															6466 data item (item) Employee Email may be empty
+																6467 checkbox (check box) (settable, string) Employee Email may be empty
+															6468 data item (item) Actions for Employee Email
+																6469 button Actions for Employee Email
+														6470 data item (row)
+															6471 data item (item) Employee Name is part of the primary key
+																6472 checkbox (check box) (settable, string) Employee Name is part of the primary key
+															6473 data item (item) Employee Name
+																6474 group
+																	6475 text field (edit) (settable, string) Attribute name Description: Employee Name Value: Employee Name
+																6476 status bar (status)
+															6477 data item (item) text
+																6478 group
+																	6479 combo box (settable, string) Type Value: text
+															6480 data item (item) Employee Name may be empty
+																6481 checkbox (check box) (settable, string) Employee Name may be empty
+															6482 data item (item) Actions for Employee Name
+																6483 button Actions for Employee Name
+														6484 data item (row)
+															6485 data item (item) Employee Number is part of the primary key
+																6486 checkbox (check box) (settable, string) Employee Number is part of the primary key
+															6487 data item (item) Employee Number
+																6488 group
+																	6489 text field (edit) (settable, string) Attribute name Description: Employee Number Value: Employee Number
+																6490 status bar (status)
+															6491 data item (item) text
+																6492 group
+																	6493 combo box (settable, string) Type Value: text
+															6494 data item (item) Employee Number may be empty
+																6495 checkbox (check box) (settable, string) Employee Number may be empty
+															6496 data item (item) Actions for Employee Number
+																6497 button Actions for Employee Number
+														6498 data item (row)
+															6499 data item (item) Hire Date is part of the primary key
+																6500 checkbox (check box) (settable, string) Hire Date is part of the primary key
+															6501 data item (item) Hire Date
+																6502 group
+																	6503 text field (edit) (settable, string) Attribute name Description: Hire Date Value: Hire Date
+																6504 status bar (status)
+															6505 data item (item) text
+																6506 group
+																	6507 combo box (settable, string) Type Value: text
+															6508 data item (item) Hire Date may be empty
+																6509 checkbox (check box) (settable, string) Hire Date may be empty
+															6510 data item (item) Actions for Hire Date
+																6511 button Actions for Hire Date
+														6512 data item (row)
+															6513 data item (item) Job Title is part of the primary key
+																6514 checkbox (check box) (settable, string) Job Title is part of the primary key
+															6515 data item (item) Job Title
+																6516 group
+																	6517 text field (edit) (settable, string) Attribute name Description: Job Title Value: Job Title
+																6518 status bar (status)
+															6519 data item (item) text
+																6520 group
+																	6521 combo box (settable, string) Type Value: text
+															6522 data item (item) Job Title may be empty
+																6523 checkbox (check box) (settable, string) Job Title may be empty
+															6524 data item (item) Actions for Job Title
+																6525 button Actions for Job Title
+													6526 button add ADD ATTRIBUTE
+													6527 button link ADD RELATIONSHIP
+													6528 text ALTERNATE KEYS
+													6529 button add ADD ALTERNATE KEY
+													6530 text No alternate keys.
+													6531 list ALTERNATE KEYS
+													6532 text TRACES TO EA CARDS
+													6533 button add_link LINK TO CARD
+													6534 text link
+													6535 hyperlink (link) Employee Data Value: http://localhost:8920/cards/f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+													6536 text ·
+													6537 text realizes
+													6538 button Remove the link to Employee Data
+													6539 group Deletes the entity with its keys and relationships. Undo restores them.
+														6540 button delete DELETE ENTITY
+													6541 separator
+													6542 text RELATIONSHIPS OF EMPLOYEE DATA
+													6543 list Relationships
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+Job Title
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/fcd0e41c-054d-4af9-8a71-133ff89201c1 ID: view_1012
+
+Document text:
+Job Title

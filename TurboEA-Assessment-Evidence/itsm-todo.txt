@@ -1,0 +1,185 @@
+Window: "QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: view_1012
+									18 pane (region)
+										10486 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button Downloads
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								11815 document QA-20261219 ITSM Modernisation | Turbo EA Value: http://localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: RootWebArea
+									12016 group
+										12055 group ID: root
+											12056 group (header)
+												12057 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													12058 image (graphic) Turbo EA
+												12059 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												12060 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												12061 button layers Architecture expand_more
+												12062 button analytics Reports expand_more
+												12063 button account_balance Governance expand_more
+												12064 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												12065 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												12066 button Search (Ctrl+K)
+												12067 button add Create
+												12068 button Notifications
+												12069 button account_circle
+											12070 group (main)
+												12071 button arrow_back
+												12072 group
+												12073 text (heading) QA-20261219 ITSM Modernisation
+												12074 button Edit
+												12075 text Initiative
+												12076 button Change subtype
+												12077 button 10% data quality — show what raises it
+												12078 group Card status
+													12079 button radio_button_checked Current
+													12080 button edit_note Draft arrow_drop_down
+												12081 button More actions
+												12082 group
+												12083 tab
+													12084 tab item (selectable) CARD
+													12085 tab item (selectable) SOAW
+													12086 tab item (selectable) COMMENTS (1)
+													12087 tab item (selectable) TODOS
+													12088 tab item (selectable) STAKEHOLDERS
+													12089 tab item (selectable) RESOURCES
+													12090 tab item (selectable) ADRS
+													12091 tab item (selectable) HISTORY
+													12092 tab item (selectable) PPM
+												12093 group
+												12094 button add Add Todo
+												12095 list
+													12097 list item radio_button_uncheckedQA: document ServiceNow reuse fit, HR identity mappings, migration reconciliation and independent acceptance evidence before procurement.personDemo Adminclose
+														12098 button radio_button_unchecked
+														12099 button Delete
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) QA-20261219 ITSM Modernisation | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Selected text: ```
+localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: view_1012
+
+Selected text: localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+arrow_back
+￼
+QA-20261219 ITSM Modernisation
+edit
+Initiative
+Set subtype
+arrow_drop_down
+￼
+Quality
+10%
+radio_button_checked
+Current
+edit_note
+Draft
+arrow_drop_down
+more_vert
+￼
+￼
+CARD
+SOAW
+COMMENTS (1)
+TODOS
+STAKEHOLDERS
+RESOURCES
+ADRS
+HISTORY
+PPM
+￼
+add
+Add Todo
+radio_button_unchecked
+QA: document ServiceNow reuse fit, HR identity mappings, migration reconciliation and independent acceptance evidence before procurement.
+person
+Demo Admin
+close

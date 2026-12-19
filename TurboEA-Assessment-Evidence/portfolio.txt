@@ -1,0 +1,613 @@
+Window: "Projects · Portfolio | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Projects · Portfolio | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Projects · Portfolio | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/ppm ID: view_1012
+									18 pane (region)
+										19 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								53 document Projects · Portfolio | Turbo EA Value: http://localhost:8920/ppm ID: RootWebArea
+									54 group
+										762 group ID: root
+											763 group (header)
+												764 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													765 image (graphic) Turbo EA
+												766 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												767 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												768 button layers Architecture expand_more
+												769 button analytics Reports expand_more
+												770 button account_balance Governance expand_more
+												771 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												772 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												773 button Search (Ctrl+K)
+												774 button add Create
+												775 button Notifications
+												776 button account_circle
+											777 group (main)
+												1101 tab
+													1102 tab item (selectable) view_timeline Portfolio
+													1103 tab item (selectable) architecture EA Delivery
+												1105 text view_timeline
+												1106 text (heading) Project Portfolio Management
+												1107 button Reset to defaults
+												1108 button Print / Save as PDF
+												1109 group More actions
+													1110 button More actions
+												1111 group
+													1112 text field (edit) (settable, string) Search initiatives... Description: Search initiatives...
+												1113 text Group by
+												1114 group
+													1115 combo box (settable, string) Value: Organization
+														1116 text Organization
+												1117 text Subtype
+												1118 group
+													1119 combo box (settable, string)
+												1120 checkbox (check box) (settable, string) Show hierarchy
+												1121 text Show hierarchy
+												1122 group
+													1123 checkbox (check box) (settable, string) Sub-group by subtype
+													1124 text Sub-group by subtype
+												1125 checkbox (check box) (settable, string) Transition Only
+												1126 text Transition Only
+												1127 button chevron_right filter_alt Initiative Filters
+												1128 text Total Initiatives
+												1129 text (heading) 22
+												1130 text Total Budget
+												1131 text (heading) ⃁37.9M
+												1132 text 10
+												1133 text On Track
+												1134 text 2
+												1135 text At Risk
+												1136 text 1
+												1137 text Off Track
+												1138 text Initiative
+												1139 text PM
+												1140 text Plan
+												1141 text Q2'26
+												1142 text Q4'26
+												1143 text Q1'27
+												1144 text Q2'27
+												1145 text Q3'27
+												1146 text Q4'27
+												1147 group Schedule
+													1148 text On Time
+												1149 group Cost
+													1150 text On Cost
+												1151 group Scope
+													1152 text On Scope
+												1153 text CapEx
+												1154 text OpEx
+												1155 text Report
+												1156 group
+													1157 button Corporate
+													1158 text folder
+													1159 text Corporate
+													1160 text —
+													1161 text 1 project
+												1162 group
+													1163 text Digital Transformation Program
+												1164 text Demo Admin
+												1165 text Q1'24 / Q4'28
+												1166 group 2024-01-01 → 2028-12-31
+												1167 text 1.6
+												1168 text /
+												1169 text 2.4
+												1170 text 
+												1171 text MSAR
+												1172 text 0.7
+												1173 text /
+												1174 text 1.6
+												1175 text 
+												1176 text MSAR
+												1177 group
+													1178 text Nov-26
+												1179 text Σ
+												1180 text Totals
+												1181 text 1.6
+												1182 text /
+												1183 text 2.4
+												1184 text 
+												1185 text MSAR
+												1186 text 0.7
+												1187 text /
+												1188 text 1.6
+												1189 text 
+												1190 text MSAR
+												1191 group
+													1192 button Customer Support
+													1193 text folder
+													1194 text Customer Support
+													1195 text —
+													1196 text 1 project
+												1197 group
+													1198 text Customer Portal Redesign
+												1199 text —
+												1200 text Q2'25 / Q3'26
+												1201 group 2025-06-01 → 2026-09-30
+												1202 text 1.3
+												1203 text /
+												1204 text 1.6
+												1205 text 
+												1206 text MSAR
+												1207 text 0.6
+												1208 text /
+												1209 text 1.1
+												1210 text 
+												1211 text MSAR
+												1212 group
+													1213 text Dec-26
+												1214 text Σ
+												1215 text Totals
+												1216 text 1.3
+												1217 text /
+												1218 text 1.6
+												1219 text 
+												1220 text MSAR
+												1221 text 0.6
+												1222 text /
+												1223 text 1.1
+												1224 text 
+												1225 text MSAR
+												1226 group
+													1227 button Engineering Division
+													1228 text folder
+													1229 text Engineering Division
+													1230 text —
+													1231 text 2 projects
+												1232 group
+													1233 text DevOps Pipeline Modernization
+												1234 text Demo Admin
+												1235 text Q1'25 / Q2'26
+												1236 group 2025-01-01 → 2026-06-30
+												1237 text 1.6
+												1238 text /
+												1239 text 2.2
+												1240 text 
+												1241 text MSAR
+												1242 text 0.7
+												1243 text /
+												1244 text 1.6
+												1245 text 
+												1246 text MSAR
+												1247 group
+													1248 text Dec-26
+												1249 group
+													1250 text Legacy PLM Retirement
+												1251 text —
+												1252 text Q1'24 / Q1'27
+												1253 group 2024-01-01 → 2027-01-31
+												1254 text —
+												1255 text —
+												1256 text —
+												1257 text Σ
+												1258 text Totals
+												1259 text 1.6
+												1260 text /
+												1261 text 2.2
+												1262 text 
+												1263 text MSAR
+												1264 text 0.7
+												1265 text /
+												1266 text 1.6
+												1267 text 
+												1268 text MSAR
+												1269 group
+													1270 button IT Operations
+													1271 text folder
+													1272 text IT Operations
+													1273 text —
+													1274 text 4 projects
+												1275 group
+													1276 text Zero Trust Network Implementation
+												1277 text —
+												1278 text Q3'25 / Q2'27
+												1279 group 2025-09-01 → 2027-06-30
+												1280 text —
+												1281 text —
+												1282 text —
+												1283 group
+													1284 text Data Warehouse Consolidation
+												1285 text —
+												1286 text Q1'25 / Q4'26
+												1287 group 2025-01-01 → 2026-12-31
+												1288 text 1.5
+												1289 text /
+												1290 text 2.3
+												1291 text 
+												1292 text MSAR
+												1293 text 0.7
+												1294 text /
+												1295 text 1.4
+												1296 text 
+												1297 text MSAR
+												1298 group
+													1299 text Dec-26
+												1300 group
+													1301 text Cybersecurity Enhancement
+												1302 text Demo Admin
+												1303 text Q2'24 / Q2'26
+												1304 group 2024-06-01 → 2026-06-30
+												1305 text 1.4
+												1306 text /
+												1307 text 2.1
+												1308 text 
+												1309 text MSAR
+												1310 text 0.7
+												1311 text /
+												1312 text 1.5
+												1313 text 
+												1314 text MSAR
+												1315 group
+													1316 text Dec-26
+												1317 group
+													1318 text SAP S/4HANA Migration
+												1319 text Demo Admin
+												1320 text Q1'23 / Q2'26
+												1321 group 2023-01-15 → 2026-06-30
+												1322 text 1.5
+												1323 text /
+												1324 text 2.1
+												1325 text 
+												1326 text MSAR
+												1327 text 223
+												1328 text /
+												1329 text 400
+												1330 text 
+												1331 text kSAR
+												1332 group
+													1333 text Mar-26
+												1334 text Σ
+												1335 text Totals
+												1336 text 4.4
+												1337 text /
+												1338 text 6.5
+												1339 text 
+												1340 text MSAR
+												1341 text 1.6
+												1342 text /
+												1343 text 3.4
+												1344 text 
+												1345 text MSAR
+												1346 group
+													1347 button Manufacturing Division
+													1348 text folder
+													1349 text Manufacturing Division
+													1350 text —
+													1351 text 1 project
+												1352 group
+													1353 text Manufacturing Excellence Program
+												1354 text —
+												1355 text Q2'24 / Q2'28
+												1356 group 2024-06-01 → 2028-06-30
+												1357 group No budget or cost lines of its own: total of the 1 initiative beneath it
+													1358 text 1.0
+													1359 text /
+													1360 text 1.4
+													1361 text 
+													1362 text MSAR
+												1363 group No budget or cost lines of its own: total of the 1 initiative beneath it
+													1364 text 428
+													1365 text /
+													1366 text 900
+													1367 text 
+													1368 text kSAR
+												1369 text —
+												1370 group
+													1371 button Marketing & Communications
+													1372 text folder
+													1373 text Marketing & Communications
+													1374 text —
+													1375 text 1 project
+												1376 group
+													1377 text AI Go-to-Market
+												1378 text —
+												1379 text Q1'27 / Q2'29
+												1380 group 2027-01-01 → 2029-06-30
+												1381 text 0.8
+												1382 text /
+												1383 text 1.2
+												1384 text 
+												1385 text MSAR
+												1386 text 360
+												1387 text /
+												1388 text 800
+												1389 text 
+												1390 text kSAR
+												1391 group
+													1392 text Dec-26
+												1393 text Σ
+												1394 text Totals
+												1395 text 0.8
+												1396 text /
+												1397 text 1.2
+												1398 text 
+												1399 text MSAR
+												1400 text 360
+												1401 text /
+												1402 text 800
+												1403 text 
+												1404 text kSAR
+												1405 group
+													1406 button R&D
+													1407 text folder
+													1408 text R&D
+													1409 text —
+													1410 text 2 projects
+												1411 group
+													1412 text IoT Platform Modernization
+												1413 text Demo Admin
+												1414 text Q1'24 / Q4'26
+												1415 group 2024-03-01 → 2026-12-31
+												1416 text 0.6
+												1417 text /
+												1418 text 1.4
+												1419 text 
+												1420 text MSAR
+												1421 text 205
+												1422 text /
+												1423 text 400
+												1424 text 
+												1425 text kSAR
+												1426 group
+													1427 text Feb-26
+												1428 group
+													1429 text AI/ML for Predictive Maintenance
+												1430 text —
+												1431 text Q1'25 / Q4'26
+												1432 group 2025-01-01 → 2026-12-31
+												1433 text 1.0
+												1434 text /
+												1435 text 1.4
+												1436 text 
+												1437 text MSAR
+												1438 text 428
+												1439 text /
+												1440 text 900
+												1441 text 
+												1442 text kSAR
+												1443 group
+													1444 text Dec-26
+												1445 text Σ
+												1446 text Totals
+												1447 text 1.6
+												1448 text /
+												1449 text 2.8
+												1450 text 
+												1451 text MSAR
+												1452 text 0.6
+												1453 text /
+												1454 text 1.3
+												1455 text 
+												1456 text MSAR
+												1457 group
+													1458 button Sales & Marketing
+													1459 text folder
+													1460 text Sales & Marketing
+													1461 text —
+													1462 text 3 projects
+												1463 group
+													1464 text Revenue Growth Program
+												1465 text —
+												1466 text Q1'25 / Q4'30
+												1467 group 2025-01-01 → 2030-12-31
+												1468 group No budget or cost lines of its own: total of the 5 initiatives beneath it
+													1469 text 2.6
+													1470 text /
+													1471 text 3.5
+													1472 text 
+													1473 text MSAR
+												1474 group No budget or cost lines of its own: total of the 5 initiatives beneath it
+													1475 text 1.1
+													1476 text /
+													1477 text 2.3
+													1478 text 
+													1479 text MSAR
+												1480 text —
+												1481 group
+													1482 text CRM Foundation Programme
+												1483 text —
+												1484 text Q1'16 / Q2'17
+												1485 group 2016-01-01 → 2017-06-30
+												1486 text 1.1
+												1487 text /
+												1488 text 1.5
+												1489 text 
+												1490 text MSAR
+												1491 text 0.5
+												1492 text /
+												1493 text 1.0
+												1494 text 
+												1495 text MSAR
+												1496 group
+													1497 text Dec-26
+												1498 group
+													1499 text Salesforce CRM Implementation
+												1500 text Demo Admin
+												1501 text Q1'24 / Q1'26
+												1502 group 2024-01-01 → 2026-03-31
+												1503 text 270
+												1504 text /
+												1505 text 500
+												1506 text 
+												1507 text kSAR
+												1508 text 180
+												1509 text /
+												1510 text 400
+												1511 text 
+												1512 text kSAR
+												1513 group
+													1514 text Feb-26
+												1515 text Σ
+												1516 text Totals
+												1517 text 1.4
+												1518 text /
+												1519 text 2.0
+												1520 text 
+												1521 text MSAR
+												1522 text 0.7
+												1523 text /
+												1524 text 1.4
+												1525 text 
+												1526 text MSAR
+												1527 group
+													1528 button Ungrouped
+													1529 text folder
+													1530 text Ungrouped
+													1531 text —
+													1532 text 7 projects
+												1533 group
+													1534 text Revenue Intelligence
+												1535 text —
+												1536 text Q1'27 / Q4'28
+												1537 group 2027-01-01 → 2028-12-31
+												1538 text —
+												1539 text —
+												1540 text —
+												1541 group
+													1542 text Digital Sales Channel
+												1543 text —
+												1544 text Q3'25 / Q2'27
+												1545 group 2025-07-01 → 2027-06-30
+												1546 text 1.8
+												1547 text /
+												1548 text 2.3
+												1549 text 
+												1550 text MSAR
+												1551 text 0.8
+												1552 text /
+												1553 text 1.5
+												1554 text 
+												1555 text MSAR
+												1556 group
+													1557 text Dec-26
+												1558 group
+													1559 text Omni-channel Engagement
+												1560 text —
+												1561 text Q1'25 / Q2'27
+												1562 group 2025-01-01 → 2027-06-30
+												1563 text —
+												1564 text —
+												1565 text —
+												1566 group
+													1567 text Partner Channel Expansion
+												1568 text —
+												1569 text Q3'26 / Q2'28
+												1570 group 2026-07-01 → 2028-06-30
+												1571 text —
+												1572 text —
+												1573 text —
+												1574 group
+													1575 text Go-to-Market Modernisation
+												1576 text —
+												1577 text Q1'19 / Q4'23
+												1578 group 2019-01-01 → 2023-12-31
+												1579 text 1.8
+												1580 text /
+												1581 text 2.5
+												1582 text 
+												1583 text MSAR
+												1584 text 0.8
+												1585 text /
+												1586 text 1.7
+												1587 text 
+												1588 text MSAR
+												1589 group
+													1590 text Nov-26
+												1591 group
+													1592 text Records digitisation pilot
+												1593 text —
+												1594 text — / —
+												1595 text —
+												1596 text —
+												1597 text —
+												1598 group
+													1599 text Contact-centre refresh
+												1600 text —
+												1601 text — / —
+												1602 text —
+												1603 text —
+												1604 text —
+												1605 text Σ
+												1606 text Totals
+												1607 text 3.6
+												1608 text /
+												1609 text 4.8
+												1610 text 
+												1611 text MSAR
+												1612 text 1.6
+												1613 text /
+												1614 text 3.2
+												1615 text 
+												1616 text MSAR
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Projects · Portfolio | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+			1096 pane
+				1097 pane (disabled)
+				1098 pane (region)
+					1099 pane (region)
+						1100 text localhost:8920/ppm
+
+Document text: ```
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/ppm ID: view_1012
+
+Document text:
+￼

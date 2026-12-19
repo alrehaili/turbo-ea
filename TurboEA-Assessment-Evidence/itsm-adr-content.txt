@@ -1,0 +1,336 @@
+Window: "QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 document Search icon ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Press tab then enter to ask AI Mode. Press up or down arrow for auto completions. Type to autocomplete.. Value: localhost:8920/ea-delivery/adr/d4c53830-f813-4805-9953-101e70b0df5d ID: view_1012
+									18 pane (region)
+										12403 button AI Mode button, press Enter to ask AI Mode
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button Downloads
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								11815 document QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA Value: http://localhost:8920/ea-delivery/adr/d4c53830-f813-4805-9953-101e70b0df5d ID: RootWebArea
+									12016 group
+										12055 group ID: root
+											12056 group (header)
+												12057 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													12058 image (graphic) Turbo EA
+												12059 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												12060 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												12061 button layers Architecture expand_more
+												12062 button analytics Reports expand_more
+												12063 button account_balance Governance expand_more
+												12064 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												12065 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												12066 button Search (Ctrl+K)
+												12067 button add Create
+												12068 button Notifications
+												12069 button account_circle
+											12070 group (main)
+												12138 button Back to EA Delivery
+												12139 text ADR-017
+												12140 text (heading) QA-20261219 Assess ServiceNow reuse before ITSM procurement
+												12141 text Draft
+												12142 button history History
+												12143 button visibility Preview
+												12144 button picture_as_pdf PDF
+												12145 button article Word
+												12146 button save Save
+												12147 button send Request Signatures
+												12148 button history_edu Record as decided
+												12149 button cancel Withdraw Description: Close this decision without signing it; any pending signature requests are cancelled
+												12150 button content_copy Duplicate
+												12151 text Title
+												12152 group
+													12153 text field (edit) (settable, string) Title Value: QA-20261219 Assess ServiceNow reuse before ITSM procurement
+												12154 text (heading) Context
+												12335 button Comment on this section
+												12155 text Why is this decision needed? What is the context and problem statement?
+												12156 button Bold
+												12157 button Italic
+												12158 button Underline
+												12159 button Strikethrough
+												12160 button Inline code
+												12161 button Link
+												12162 separator
+												12163 button Heading
+												12164 button Sub-heading
+												12165 button Bullet list
+												12166 button Numbered list
+												12167 separator
+												12168 button Blockquote
+												12169 button Code block
+												12170 button Divider
+												12171 button Table
+												12172 separator
+												12173 button Mention…
+												12174 separator
+												12175 button Insert picture
+												12176 separator
+												12177 button Undo
+												12178 button Redo
+												12179 text field (edit) (settable, string) Value: Synthetic QA decision. Existing ServiceNow supports Employee Onboarding and must be assessed for reuse. SuccessFactors and Employee Data integration scope is material; visible impact is incomplete where types are hidden.
+													12374 text Synthetic QA decision. Existing ServiceNow supports Employee Onboarding and must be assessed for reuse. SuccessFactors and Employee Data integration scope is material; visible impact is incomplete where types are hidden.
+												12182 text (heading) Decision
+												12337 button Comment on this section
+												12183 text What is the decision that was made?
+												12184 button Bold
+												12185 button Italic
+												12186 button Underline
+												12187 button Strikethrough
+												12188 button Inline code
+												12189 button Link
+												12190 separator
+												12191 button Heading
+												12192 button Sub-heading
+												12193 button Bullet list
+												12194 button Numbered list
+												12195 separator
+												12196 button Blockquote
+												12197 button Code block
+												12198 button Divider
+												12199 button Table
+												12200 separator
+												12201 button Mention…
+												12202 separator
+												12203 button Insert picture
+												12204 separator
+												12205 button Undo
+												12206 button Redo
+												12207 text field (edit) (settable, string) Value: Proposed decision: assess ServiceNow reuse before new procurement. Require capability fit, reconciled costs, data retention, integration evidence and independent architecture review before implementation approval.
+													12402 text Proposed decision: assess ServiceNow reuse before new procurement. Require capability fit, reconciled costs, data retention, integration evidence and independent architecture review before implementation approval.
+												12210 text (heading) Committee Decision
+												12211 text Deciding committee
+												12212 group
+													12213 text field (edit) (settable, string) Deciding committee
+												12214 text Meeting date
+												12215 group
+													12216 text field (date picker) (settable, string) Meeting date
+														12217 spinner (spin button) (settable, float) Month Meeting date Description: mm Value: 0
+														12218 text /
+														12219 spinner (spin button) (settable, float) Day Meeting date Description: dd Value: 0
+														12220 text /
+														12221 spinner (spin button) (settable, float) Year Meeting date Description: yyyy Value: 0
+														12222 button Show date picker Meeting date Description: Show date picker Meeting date ID: picker
+												12223 text (heading) Alternatives Considered
+												12339 button Comment on this section
+												12224 text What alternatives were evaluated before making this decision?
+												12225 button Bold
+												12226 button Italic
+												12227 button Underline
+												12228 button Strikethrough
+												12229 button Inline code
+												12230 button Link
+												12231 separator
+												12232 button Heading
+												12233 button Sub-heading
+												12234 button Bullet list
+												12235 button Numbered list
+												12236 separator
+												12237 button Blockquote
+												12238 button Code block
+												12239 button Divider
+												12240 button Table
+												12241 separator
+												12242 button Mention…
+												12243 separator
+												12244 button Insert picture
+												12245 separator
+												12246 button Undo
+												12247 button Redo
+												12248 text field (edit) (settable, string) Value: Options: reuse ServiceNow; extend an existing platform; procure another ITSM suite. Compare capability fit, integration effort, lifecycle cost and evidence obligations before selection.
+													12400 text Options: reuse ServiceNow; extend an existing platform; procure another ITSM suite. Compare capability fit, integration effort, lifecycle cost and evidence obligations before selection.
+												12251 text (heading) Consequences
+												12341 button Comment on this section
+												12252 text What are the consequences of this decision?
+												12253 button Bold
+												12254 button Italic
+												12255 button Underline
+												12256 button Strikethrough
+												12257 button Inline code
+												12258 button Link
+												12259 separator
+												12260 button Heading
+												12261 button Sub-heading
+												12262 button Bullet list
+												12263 button Numbered list
+												12264 separator
+												12265 button Blockquote
+												12266 button Code block
+												12267 button Divider
+												12268 button Table
+												12269 separator
+												12270 button Mention…
+												12271 separator
+												12272 button Insert picture
+												12273 separator
+												12274 button Undo
+												12275 button Redo
+												12276 text field (edit) (settable, string) Value: Pilot only. Independent review, migration reconciliation, privacy checks and rollback evidence are required before rollout; approval is not proof of implementation.
+													12401 text Pilot only. Independent review, migration reconciliation, privacy checks and rollback evidence are required before rollout; approval is not proof of implementation.
+												12279 text (heading) Dates
+												12280 text Decided on
+												12281 group
+													12282 text field (date picker) (settable, string) Decided on
+														12283 spinner (spin button) (settable, float) Month Decided on Description: mm Value: 0
+														12284 text /
+														12285 spinner (spin button) (settable, float) Day Decided on Description: dd Value: 0
+														12286 text /
+														12287 spinner (spin button) (settable, float) Year Decided on Description: yyyy Value: 0
+														12288 button Show date picker Decided on Description: Show date picker Decided on ID: picker
+												12289 text Effective from
+												12290 group
+													12291 text field (date picker) (settable, string) Effective from
+														12292 spinner (spin button) (settable, float) Month Effective from Description: mm Value: 0
+														12293 text /
+														12294 spinner (spin button) (settable, float) Day Effective from Description: dd Value: 0
+														12295 text /
+														12296 spinner (spin button) (settable, float) Year Effective from Description: yyyy Value: 0
+														12297 button Show date picker Effective from Description: Show date picker Effective from ID: picker
+												12298 text Valid until
+												12299 group
+													12300 text field (date picker) (settable, string) Valid until
+														12301 spinner (spin button) (settable, float) Month Valid until Description: mm Value: 0
+														12302 text /
+														12303 spinner (spin button) (settable, float) Day Valid until Description: dd Value: 0
+														12304 text /
+														12305 spinner (spin button) (settable, float) Year Valid until Description: yyyy Value: 0
+														12306 button Show date picker Valid until Description: Show date picker Valid until ID: picker
+												12307 text Optional: for a time-boxed decision, such as a waiver
+												12308 text (heading) People
+												12309 group
+													12310 text Decision makers
+													12311 group
+														12312 combo box (settable, string) Decision makers Description: Pick a user, or type a name and press Enter
+												12313 group
+													12314 text Participants
+													12315 group
+														12316 combo box (settable, string) Participants Description: Pick a user, or type a name and press Enter
+												12317 text (heading) This decision…
+												12318 button add Add a link
+												12319 text (heading) Files
+												12320 text No files attached.
+												12321 button upload Upload File
+												12322 text Maximum file size: 20 MB
+												12343 text (heading) Diagrams
+												12344 button add Attach diagram
+												12345 text No diagrams attached.
+												12323 text (heading) Linked Cards
+												12324 button add Add Card
+												12325 list
+													12326 list item QA-20261219 ITSM ModernisationInitiativelink_off
+														12327 hyperlink (link) QA-20261219 ITSM Modernisation Value: http://localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a
+														12328 text Initiative
+														12329 button Unlink
+												12330 group (complementary) Discussion
+													12331 text forum
+													12332 text (heading) Discussion
+													12333 button Close the panel
+													12346 group Section
+														12347 text Section
+														12348 button (toggle button) Context
+														12349 button (toggle button) Decision
+														12350 button (toggle button) Alternatives Considered
+														12351 button (toggle button) Consequences
+													12352 button Bold
+													12353 button Italic
+													12354 button Strikethrough
+													12355 button Inline code
+													12356 button Link
+													12357 separator
+													12358 button Bullet list
+													12359 button Numbered list
+													12360 separator
+													12361 button Blockquote
+													12362 separator
+													12363 button Mention…
+													12364 separator
+													12365 button Undo
+													12366 button Redo
+													12367 text field (edit) (settable, string) Value: Start a thread… type @ to mention a card, a decision or a colleague
+														12399 text Start a thread… type @ to mention a card, a decision or a colleague
+														12369 text 
+													12370 button (disabled) POST
+													12371 text No discussion yet.
+													12372 checkbox (check box) (settable, string) Show discussion on earlier revisions
+													12373 text Show discussion on earlier revisions
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+			12404 pane (region)
+				12405 pane (region)
+					12406 pane (region)
+						12407 pane (region)
+						12408 pane (region)
+							12409 document Omnibox Popup Value: chrome://omnibox-popup.top-chrome/ ID: RootWebArea
+								12411 list (settable, string)
+									12412 list item (option) (selectable) Ask Google about this page button, activate to ask Google about this page, 1 of 1 ID: match-0
+								12410 button Enhance your search with tabs, files, or an AI tool Description: Enhance your search with tabs, files, or an AI tool ID: entrypoint
+
+Selected text: ```
+localhost:8920/ea-delivery/adr/d4c53830-f813-4805-9953-101e70b0df5d
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Press tab then enter to ask AI Mode. Press up or down arrow for auto completions. Type to autocomplete.. Value: localhost:8920/ea-delivery/adr/d4c53830-f813-4805-9953-101e70b0df5d ID: view_1012
+
+Selected text: localhost:8920/ea-delivery/adr/d4c53830-f813-4805-9953-101e70b0df5d
+
+Document text:
+￼
+￼

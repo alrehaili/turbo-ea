@@ -1,0 +1,369 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/563d692b-33d8-468d-9aff-33d6cdc30234 ID: view_1012
+									18 pane (region)
+										6544 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								6545 document Data Models | Turbo EA Value: http://localhost:8920/data-models/563d692b-33d8-468d-9aff-33d6cdc30234 ID: RootWebArea
+									6612 group
+										7173 group ID: root
+											7174 group (header)
+												7175 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													7176 image (graphic) Turbo EA
+												7177 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												7178 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												7179 button layers Architecture expand_more
+												7180 button analytics Reports expand_more
+												7181 button account_balance Governance expand_more
+												7182 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												7183 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												7184 button Search (Ctrl+K)
+												7185 button add Create
+												7186 button Notifications
+												7187 button account_circle
+											7188 group (main)
+												7189 hyperlink (link) Back to data models Value: http://localhost:8920/data-models
+												7190 text schema
+												7191 text (heading) QA-20261219 Employee Physical
+												7192 text Physical
+												7193 text Working draft · edit 1
+												7194 text Latest published · revision 1
+												7195 button COMPARE REVISIONS
+												7196 button REVISION HISTORY
+												7197 separator
+												7198 group Undo (Ctrl+Z)
+													7199 button Undo
+												7200 group Redo (Ctrl+Y)
+													7201 button (disabled) Redo
+												7202 separator
+												7203 group
+													7204 text View
+												7205 group
+													7206 combo box (settable, string) View Main Value: Main
+														7207 text Main
+												7208 button (toggle button) Hide the table list
+												7209 button (toggle button) Hide the side panel
+												7210 button Share…
+												7211 button publish PUBLISH
+												7212 text (alert)
+													7213 text Published as revision 1.
+													7214 button Close Description: Close
+												7215 text You are viewing the working draft. Publishing captures an immutable snapshot of the model and all views.
+												7216 text · Same semantic edit as latest publication; layout may differ
+												7217 toolbar (tool bar) Create
+													7218 button Add table
+													7219 button Import from inventory
+													7220 button Add relationship to selected table
+													7221 status bar (status)
+														7222 text Saved
+													7223 button MORE ACTIONS
+														7224 text MORE ACTIONS
+												7225 text Canvas rows show native database types. ● Not null · ○ Nullable · ? Not reported.
+												7226 text Find table
+												7227 group
+													7228 text field (edit) (settable, string) Find table
+												7229 list Tables
+													7230 button Employee Data Remove from this view
+														7231 button Remove from this view
+												7232 pane (application)
+													7233 group
+														7234 group
+															7235 group (node)
+																7236 group Table Employee Data, 7 columns
+																	7237 text table
+																	7238 text (heading) Employee Data Description: Employee Data
+																	7239 button Hide columns
+																	7240 group Description: Drag to another entity to create a relationship
+																	7241 group Description: Drag to another entity to create a relationship
+																	7242 group Description: Drag to another entity to create a relationship
+																	7243 group Description: Drag to another entity to create a relationship
+																	7244 group Primary key Description: Primary key
+																		7245 text key
+																	7246 text id
+																	7247 text Not recorded
+																	7248 group Not null Description: Not null
+																		7249 text ●
+																	7250 group Description: Drag to another entity to create a relationship
+																	7251 group Description: Drag to another entity to create a relationship
+																	7252 group Description: Drag to another entity to create a relationship
+																	7253 group Description: Drag to another entity to create a relationship
+																	7254 text Department
+																	7255 text Not recorded
+																	7256 group Nullable Description: Nullable
+																		7257 text ○
+																	7258 group Description: Drag to another entity to create a relationship
+																	7259 group Description: Drag to another entity to create a relationship
+																	7260 group Description: Drag to another entity to create a relationship
+																	7261 group Description: Drag to another entity to create a relationship
+																	7262 text Employee Email
+																	7263 text Not recorded
+																	7264 group Nullable Description: Nullable
+																		7265 text ○
+																	7266 group Description: Drag to another entity to create a relationship
+																	7267 group Description: Drag to another entity to create a relationship
+																	7268 group Description: Drag to another entity to create a relationship
+																	7269 group Description: Drag to another entity to create a relationship
+																	7270 text Employee Name
+																	7271 text Not recorded
+																	7272 group Nullable Description: Nullable
+																		7273 text ○
+																	7274 group Description: Drag to another entity to create a relationship
+																	7275 group Description: Drag to another entity to create a relationship
+																	7276 group Description: Drag to another entity to create a relationship
+																	7277 group Description: Drag to another entity to create a relationship
+																	7278 text Employee Number
+																	7279 text Not recorded
+																	7280 group Nullable Description: Nullable
+																		7281 text ○
+																	7282 group Description: Drag to another entity to create a relationship
+																	7283 group Description: Drag to another entity to create a relationship
+																	7284 group Description: Drag to another entity to create a relationship
+																	7285 group Description: Drag to another entity to create a relationship
+																	7286 text Hire Date
+																	7287 text Not recorded
+																	7288 group Nullable Description: Nullable
+																		7289 text ○
+																	7290 group Description: Drag to another entity to create a relationship
+																	7291 group Description: Drag to another entity to create a relationship
+																	7292 group Description: Drag to another entity to create a relationship
+																	7293 group Description: Drag to another entity to create a relationship
+																	7294 text Job Title
+																	7295 text Not recorded
+																	7296 group Nullable Description: Nullable
+																		7297 text ○
+																	7298 group Description: Drag to another entity to create a relationship
+																	7299 group Description: Drag to another entity to create a relationship
+																	7300 group Description: Drag to another entity to create a relationship
+																	7301 group Description: Drag to another entity to create a relationship
+													7302 image (graphic)
+													7303 group Control Panel
+														7304 button (disabled) Zoom In Description: Zoom In
+															7305 image (graphic)
+														7306 button Zoom Out Description: Zoom Out
+															7307 image (graphic)
+														7308 button Fit View Description: Fit View
+															7309 image (graphic)
+														7310 button Toggle Interactivity Description: Toggle Interactivity
+															7311 image (graphic)
+													7312 image (graphic) Mini Map Description: Mini Map
+													7313 hyperlink (link) React Flow attribution Value: https://reactflow.dev/
+													7314 group ID: react-flow__aria-live-1
+												7315 thumb Resize the side panel Value: 460
+												7316 text (heading) Properties
+												7317 group Expand column editor
+													7318 button Expand column editor
+												7319 group Close properties
+													7320 button Close properties
+												7321 group ID: dm-side-panel
+													7322 text Names save on blur or Enter. Options save immediately.
+													7323 group
+														7324 text 
+														7325 text field (edit) (settable, string) Table name Value: Employee Data
+													7326 status bar (status)
+													7327 text Schema
+													7328 text :
+													7329 text Not recorded
+													7330 text Native types are shown as recorded. Changing a logical mapping does not change the database type.
+													7331 text Find column
+													7332 group
+														7333 text field (edit) (settable, string) Find column
+													7334 table Columns of Employee Data
+														7335 data item (row)
+															7336 data item (column header) PK
+																7337 group Primary key Description: Primary key
+															7338 data item (column header) Column
+															7339 data item (column header) Native database type
+															7340 data item (column header) Logical mapping
+															7341 data item (column header) Nullable
+														7342 data item (row)
+															7343 data item (item) id is part of the primary key
+																7344 checkbox (check box) (settable, string) id is part of the primary key
+															7345 data item (item) id
+																7346 group
+																	7347 text field (edit) (settable, string) Column name Description: id Value: id
+																7348 status bar (status)
+															7349 data item (item) Not recorded
+															7350 data item (item) identifier
+																7351 group
+																	7352 combo box (settable, string) Logical mapping Value: identifier
+															7353 data item (item) id may be empty
+																7354 checkbox (check box) (settable, string) id may be empty
+															7355 data item (item) Actions for column id
+																7356 button Actions for column id
+														7357 data item (row)
+															7358 data item (item) Department is part of the primary key
+																7359 checkbox (check box) (settable, string) Department is part of the primary key
+															7360 data item (item) Department
+																7361 group
+																	7362 text field (edit) (settable, string) Column name Description: Department Value: Department
+																7363 status bar (status)
+															7364 data item (item) Not recorded
+															7365 data item (item) text
+																7366 group
+																	7367 combo box (settable, string) Logical mapping Value: text
+															7368 data item (item) Department may be empty
+																7369 checkbox (check box) (settable, string) Department may be empty
+															7370 data item (item) Actions for column Department
+																7371 button Actions for column Department
+														7372 data item (row)
+															7373 data item (item) Employee Email is part of the primary key
+																7374 checkbox (check box) (settable, string) Employee Email is part of the primary key
+															7375 data item (item) Employee Email
+																7376 group
+																	7377 text field (edit) (settable, string) Column name Description: Employee Email Value: Employee Email
+																7378 status bar (status)
+															7379 data item (item) Not recorded
+															7380 data item (item) text
+																7381 group
+																	7382 combo box (settable, string) Logical mapping Value: text
+															7383 data item (item) Employee Email may be empty
+																7384 checkbox (check box) (settable, string) Employee Email may be empty
+															7385 data item (item) Actions for column Employee Email
+																7386 button Actions for column Employee Email
+														7387 data item (row)
+															7388 data item (item) Employee Name is part of the primary key
+																7389 checkbox (check box) (settable, string) Employee Name is part of the primary key
+															7390 data item (item) Employee Name
+																7391 group
+																	7392 text field (edit) (settable, string) Column name Description: Employee Name Value: Employee Name
+																7393 status bar (status)
+															7394 data item (item) Not recorded
+															7395 data item (item) text
+																7396 group
+																	7397 combo box (settable, string) Logical mapping Value: text
+															7398 data item (item) Employee Name may be empty
+																7399 checkbox (check box) (settable, string) Employee Name may be empty
+															7400 data item (item) Actions for column Employee Name
+																7401 button Actions for column Employee Name
+														7402 data item (row)
+															7403 data item (item) Employee Number is part of the primary key
+																7404 checkbox (check box) (settable, string) Employee Number is part of the primary key
+															7405 data item (item) Employee Number
+																7406 group
+																	7407 text field (edit) (settable, string) Column name Description: Employee Number Value: Employee Number
+																7408 status bar (status)
+															7409 data item (item) Not recorded
+															7410 data item (item) text
+																7411 group
+																	7412 combo box (settable, string) Logical mapping Value: text
+															7413 data item (item) Employee Number may be empty
+																7414 checkbox (check box) (settable, string) Employee Number may be empty
+															7415 data item (item) Actions for column Employee Number
+																7416 button Actions for column Employee Number
+														7417 data item (row)
+															7418 data item (item) Hire Date is part of the primary key
+																7419 checkbox (check box) (settable, string) Hire Date is part of the primary key
+															7420 data item (item) Hire Date
+																7421 group
+																	7422 text field (edit) (settable, string) Column name Description: Hire Date Value: Hire Date
+																7423 status bar (status)
+															7424 data item (item) Not recorded
+															7425 data item (item) text
+																7426 group
+																	7427 combo box (settable, string) Logical mapping Value: text
+															7428 data item (item) Hire Date may be empty
+																7429 checkbox (check box) (settable, string) Hire Date may be empty
+															7430 data item (item) Actions for column Hire Date
+																7431 button Actions for column Hire Date
+														7432 data item (row)
+															7433 data item (item) Job Title is part of the primary key
+																7434 checkbox (check box) (settable, string) Job Title is part of the primary key
+															7435 data item (item) Job Title
+																7436 group
+																	7437 text field (edit) (settable, string) Column name Description: Job Title Value: Job Title
+																7438 status bar (status)
+															7439 data item (item) Not recorded
+															7440 data item (item) text
+																7441 group
+																	7442 combo box (settable, string) Logical mapping Value: text
+															7443 data item (item) Job Title may be empty
+																7444 checkbox (check box) (settable, string) Job Title may be empty
+															7445 data item (item) Actions for column Job Title
+																7446 button Actions for column Job Title
+													7447 button add ADD COLUMN
+													7448 button link ADD RELATIONSHIP
+													7449 text ALTERNATE KEYS
+													7450 button add ADD ALTERNATE KEY
+													7451 text No alternate keys.
+													7452 list ALTERNATE KEYS
+													7453 text TRACES TO EA CARDS
+													7454 button add_link LINK TO CARD
+													7455 text link
+													7456 hyperlink (link) Employee Data Value: http://localhost:8920/cards/f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+													7457 text ·
+													7458 text realizes
+													7459 button Remove the link to Employee Data
+													7460 group Deletes this model table with its keys and relationships. The source database is unchanged. Undo restores the model table.
+														7461 button delete DELETE TABLE
+													7462 separator
+													7463 text RELATIONSHIPS OF EMPLOYEE DATA
+													7464 list Relationships
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+Job Title
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/563d692b-33d8-468d-9aff-33d6cdc30234 ID: view_1012
+
+Document text:
+Job Title

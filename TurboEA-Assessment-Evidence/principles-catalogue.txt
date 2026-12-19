@@ -1,0 +1,403 @@
+Window: "Principles Catalogue | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Principles Catalogue | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) Principles Catalogue | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/principles-catalogue ID: view_1012
+									16272 pane (region)
+										19273 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								19274 document Principles Catalogue | Turbo EA Value: http://localhost:8920/principles-catalogue ID: RootWebArea
+									19275 group ID: root
+										19277 group (header)
+											19278 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												19279 image (graphic) Turbo EA
+											19280 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											19281 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											19282 button layers Architecture expand_more
+											19283 button analytics Reports expand_more
+											19284 button account_balance Governance expand_more
+											19285 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											19286 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											19287 button Search (Ctrl+K)
+											19288 button add Create
+											19289 button Notifications
+											19290 button account_circle
+										19291 group (main)
+											19293 text bookmark_star
+											19294 text (heading) Principles Catalogue
+											19295 text Curated reference set of industry-standard EA principles. Pick the ones that fit your organisation and import them into your principles register.
+											19296 text Catalogue v1.0.0
+											19297 group
+												19298 text search
+												19299 text field (edit) (settable, string) Search principles... Description: Search principles...
+											19300 button SELECT ALL VISIBLE
+											19301 button (disabled) CLEAR
+											19302 text Showing 10 of 10 — 5 not yet imported
+											19303 group Already imported
+												19304 text check_circle
+											19305 text (heading) Reuse before Buy before Build
+											19306 text PR-001
+											19307 text Already imported
+											19308 text Consider reusing existing solutions before purchasing new ones and only consider building new solutions as a last resort.
+											19309 text Rationale
+											19310 list
+												19311 list item Improves cost efficiency, reduces complexity and time to market
+												19312 list item Packaged solutions are well tested and based on market standards
+												19313 list item Highly customized solutions lead to high maintenance costs
+											19314 text Implications
+											19315 list
+												19316 list item Always look at existing solutions within the company first to solve a new business need
+												19317 list item Architectural components should be centralized and designed for reuse in order to minimize the cost of purchasing/developing new ones
+												19318 list item If opting for a packaged solution, limit customization to less than 30% of the package's overall functionality
+											19319 group Already imported
+												19320 text check_circle
+											19321 text (heading) Prefer fully managed Services
+											19322 text PR-002
+											19323 text Already imported
+											19324 text Prioritize the adoption of fully managed services over self-managed infrastructure solutions (SaaS before PaaS, before IaaS).
+											19325 text Rationale
+											19326 list
+												19327 list item Reduces operational burden as managed services offer built-in maintenance, support and scalability
+												19328 list item Accelerates time-to-market and fosters innovation by freeing up internal resources
+											19329 text Implications
+											19330 list
+												19331 list item Always scout the market for fully managed services (SaaS) to solve a business need
+												19332 list item Opt for PaaS when SaaS solutions are unavailable in the market or deemed unsuitable due to compliance considerations
+												19333 list item Utilize IaaS sparingly, reserving it as a fallback option, while ensuring a strategy is in place for ultimately transitioning towards PaaS or SaaS
+											19334 group Already imported
+												19335 text check_circle
+											19336 text (heading) Business value-driven Architecture
+											19337 text PR-003
+											19338 text Already imported
+											19339 text All architecture decisions should be driven by business drivers and goals.
+											19340 text Rationale
+											19341 list
+												19342 list item Drives business value
+												19343 list item Avoid the cost of implementing technology for technology's sake
+												19344 list item All IT investments should be aligned with business strategy and anchored to clear business objectives
+												19345 list item Clarifies responsibilities and ownership
+											19346 text Implications
+											19347 list
+												19348 list item Seek to understand business drivers and goals
+												19349 list item Link all architecture decisions to business objectives
+												19350 list item Always have a business case, business requirements and clear business value in mind
+											19351 group Already imported
+												19352 text check_circle
+											19353 text (heading) One capability, One solution
+											19354 text PR-004
+											19355 text Already imported
+											19356 text Implement one solution per business capability.
+											19357 text Rationale
+											19358 list
+												19359 list item Ensures cost efficiency and optimal use of resources by avoiding functional redundancy
+												19360 list item Simplifies IT portfolio and minimizes maintenance/support efforts (less applications to manage)
+											19361 text Implications
+											19362 list
+												19363 list item Always look at existing solutions within the company when addressing a new requirement
+												19364 list item Ensure that existing solutions cannot be utilized before implementing a new solution
+											19365 group Already imported
+												19366 text check_circle
+											19367 text (heading) Exit Strategy
+											19368 text PR-005
+											19369 text Already imported
+											19370 text Have an exit strategy in place when selecting solutions.
+											19371 text Rationale
+											19372 list
+												19373 list item Avoid vendor/solution lock-in
+												19374 list item Acknowledges the dynamic nature of business strategies and tech landscapes where solutions may need to be replaced or retired over time
+												19375 list item Mitigates risks associated with vendor discontinuations, EOL scenarios, pricing or changes in business/technical needs
+											19376 text Implications
+											19377 list
+												19378 list item Develop data migration strategies and contingency plans to accommodate for exit scenarios
+												19379 list item Regularly review and update exit strategies to align with evolving business needs and technology landscapes
+											19380 checkbox (check box) (settable, string)
+											19381 text (heading) Total Cost of Ownership (TCO)
+											19382 text PR-006
+											19383 text Consider all direct and indirect costs associated with acquiring, implementing, operating and maintaining technology solutions throughout their lifecycle.
+											19384 text Rationale
+											19385 list
+												19386 list item Ensures that overall solution costs have been considered for value for money
+												19387 list item The initial purchase cost of a technology solution represents only a fraction of its total cost over its entire lifecycle
+												19388 list item TCO analysis provides a more comprehensive assessment of the financial implications and long-term value of IT-related investments
+											19389 text Implications
+											19390 list
+												19391 list item Analyze and document thoroughly all financial implications when selecting solutions
+												19392 list item Consider alternative solutions or deployment models based on TCO
+											19393 checkbox (check box) (settable, string)
+											19394 text (heading) Seamless Integration
+											19395 text PR-007
+											19396 text Prioritize solutions that offer seamless integration capabilities out of the box, utilizing open protocols and standards.
+											19397 text Rationale
+											19398 list
+												19399 list item Facilitates interoperability with existing solutions
+												19400 list item Minimizes the need for custom development and reduces integration complexity
+												19401 list item Enables (OOTB) efficient data exchange across diverse technology landscapes
+											19402 text Implications
+											19403 list
+												19404 list item Assess integration capabilities considering support for open standards such as HTTP, REST etc.
+												19405 list item Leverage pre-built connectors, adapters and integration patterns for commonly used solutions
+											19406 checkbox (check box) (settable, string)
+											19407 text (heading) Technical Debt
+											19408 text PR-008
+											19409 text Be mindful of the impact that accumulated technical debt has and prioritize solutions with limited technical debt impact.
+											19410 text Rationale
+											19411 list
+												19412 list item Promotes architecture standardization and consistency
+												19413 list item Reduces architectural complexity and maintainability efforts
+												19414 list item Supports long-term cost savings and agility by reducing the need for refactoring and rework
+											19415 text Implications
+											19416 list
+												19417 list item Be mindful of what constitutes technical debt
+												19418 list item Thoroughly evaluate solutions for potential technical debt
+												19419 list item Track and monitor technical debt over time
+											19420 checkbox (check box) (settable, string)
+											19421 text (heading) Legal & Regulatory Compliance
+											19422 text PR-009
+											19423 text All solutions must adhere to applicable legal and regulatory requirements.
+											19424 text Rationale
+											19425 list
+												19426 list item Ensures compliance with relevant laws, standards and industry regulations
+												19427 list item Mitigates legal risks and protects sensitive data
+												19428 list item Supports integrity, accountability and responsible business practices
+											19429 text Implications
+											19430 list
+												19431 list item Engage legal and compliance experts
+												19432 list item Thoroughly evaluate solutions against relevant legal and regulatory frameworks
+											19433 checkbox (check box) (settable, string)
+											19434 text (heading) Security by Design
+											19435 text PR-010
+											19436 text All solutions must adhere to the enterprise's security and cybersecurity standards.
+											19437 text Rationale
+											19438 list
+												19439 list item Mitigates security/cybersecurity risks and safeguards the organization's assets
+												19440 list item Security measures implemented during design are more effective and cost-efficient than retroactive security fixes applied after deployment
+											19441 text Implications
+											19442 list
+												19443 list item Embed security requirements into solution design from the outset rather than bolting them on later
+												19444 list item Engage security experts during architecture and solution design reviews
+												19445 list item Continuously assess solutions against the enterprise's security and cybersecurity standards throughout their lifecycle
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) Principles Catalogue | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/principles-catalogue
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/principles-catalogue ID: view_1012
+
+Selected text: localhost:8920/principles-catalogue
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+bookmark_star
+Principles Catalogue
+Curated reference set of industry-standard EA principles. Pick the ones that fit your organisation and import them into your principles register.
+Catalogue v1.0.0
+search
+￼
+SELECT ALL VISIBLE
+CLEAR
+Showing 10 of 10 — 5 not yet imported
+check_circle
+Reuse before Buy before Build
+PR-001
+Already imported
+Consider reusing existing solutions before purchasing new ones and only consider building new solutions as a last resort.
+Rationale
+• Improves cost efficiency, reduces complexity and time to market
+• Packaged solutions are well tested and based on market standards
+• Highly customized solutions lead to high maintenance costs
+Implications
+• Always look at existing solutions within the company first to solve a new business need
+• Architectural components should be centralized and designed for reuse in order to minimize the cost of purchasing/developing new ones
+• If opting for a packaged solution, limit customization to less than 30% of the package's overall functionality
+check_circle
+Prefer fully managed Services
+PR-002
+Already imported
+Prioritize the adoption of fully managed services over self-managed infrastructure solutions (SaaS before PaaS, before IaaS).
+Rationale
+• Reduces operational burden as managed services offer built-in maintenance, support and scalability
+• Accelerates time-to-market and fosters innovation by freeing up internal resources
+Implications
+• Always scout the market for fully managed services (SaaS) to solve a business need
+• Opt for PaaS when SaaS solutions are unavailable in the market or deemed unsuitable due to compliance considerations
+• Utilize IaaS sparingly, reserving it as a fallback option, while ensuring a strategy is in place for ultimately transitioning towards PaaS or SaaS
+check_circle
+Business value-driven Architecture
+PR-003
+Already imported
+All architecture decisions should be driven by business drivers and goals.
+Rationale
+• Drives business value
+• Avoid the cost of implementing technology for technology's sake
+• All IT investments should be aligned with business strategy and anchored to clear business objectives
+• Clarifies responsibilities and ownership
+Implications
+• Seek to understand business drivers and goals
+• Link all architecture decisions to business objectives
+• Always have a business case, business requirements and clear business value in mind
+check_circle
+One capability, One solution
+PR-004
+Already imported
+Implement one solution per business capability.
+Rationale
+• Ensures cost efficiency and optimal use of resources by avoiding functional redundancy
+• Simplifies IT portfolio and minimizes maintenance/support efforts (less applications to manage)
+Implications
+• Always look at existing solutions within the company when addressing a new requirement
+• Ensure that existing solutions cannot be utilized before implementing a new solution
+check_circle
+Exit Strategy
+PR-005
+Already imported
+Have an exit strategy in place when selecting solutions.
+Rationale
+• Avoid vendor/solution lock-in
+• Acknowledges the dynamic nature of business strategies and tech landscapes where solutions may need to be replaced or retired over time
+• Mitigates risks associated with vendor discontinuations, EOL scenarios, pricing or changes in business/technical needs
+Implications
+• Develop data migration strategies and contingency plans to accommodate for exit scenarios
+• Regularly review and update exit strategies to align with evolving business needs and technology landscapes
+￼
+Total Cost of Ownership (TCO)
+PR-006
+Consider all direct and indirect costs associated with acquiring, implementing, operating and maintaining technology solutions throughout their lifecycle.
+Rationale
+• Ensures that overall solution costs have been considered for value for money
+• The initial purchase cost of a technology solution represents only a fraction of its total cost over its entire lifecycle
+• TCO analysis provides a more comprehensive assessment of the financial implications and long-term value of IT-related investments
+Implications
+• Analyze and document thoroughly all financial implications when selecting solutions
+• Consider alternative solutions or deployment models based on TCO
+￼
+Seamless Integration
+PR-007
+Prioritize solutions that offer seamless integration capabilities out of the box, utilizing open protocols and standards.
+Rationale
+• Facilitates interoperability with existing solutions
+• Minimizes the need for custom development and reduces integration complexity
+• Enables (OOTB) efficient data exchange across diverse technology landscapes
+Implications
+• Assess integration capabilities considering support for open standards such as HTTP, REST etc.
+• Leverage pre-built connectors, adapters and integration patterns for commonly used solutions
+￼
+Technical Debt
+PR-008
+Be mindful of the impact that accumulated technical debt has and prioritize solutions with limited technical debt impact.
+Rationale
+• Promotes architecture standardization and consistency
+• Reduces architectural complexity and maintainability efforts
+• Supports long-term cost savings and agility by reducing the need for refactoring and rework
+Implications
+• Be mindful of what constitutes technical debt
+• Thoroughly evaluate solutions for potential technical debt
+• Track and monitor technical debt over time
+￼
+Legal & Regulatory Compliance
+PR-009
+All solutions must adhere to applicable legal and regulatory requirements.
+Rationale
+• Ensures compliance with relevant laws, standards and industry regulations
+• Mitigates legal risks and protects sensitive data
+• Supports integrity, accountability and responsible business practices
+Implications
+• Engage legal and compliance experts
+• Thoroughly evaluate solutions against relevant legal and regulatory frameworks
+￼
+Security by Design
+PR-010
+All solutions must adhere to the enterprise's security and cybersecurity standards.
+Rationale
+• Mitigates security/cybersecurity risks and safeguards the organization's assets
+• Security measures implemented during design are more effective and cost-efficient than retroactive security fixes applied after deployment
+Implications
+• Embed security requirements into solution design from the outset rather than bolting them on later
+• Engage security experts during architecture and solution design reviews
+• Continuously assess solutions against the enterprise's security and cybersecurity standards throughout their lifecycle

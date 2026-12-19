@@ -1,0 +1,112 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/563d692b-33d8-468d-9aff-33d6cdc30234 ID: view_1012
+									18 pane (region)
+										6544 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								6545 document Data Models | Turbo EA Value: http://localhost:8920/data-models/563d692b-33d8-468d-9aff-33d6cdc30234 ID: RootWebArea
+									6612 group
+										7158 group
+										7159 group Review before publishing
+											7160 window (dialog) Review before publishing Secondary Actions: Raise
+												7161 text (heading) Review before publishing
+												7162 text (alert)
+													7163 text Publish revision 1 from the saved working draft and all saved views. Existing publications remain available. The server validates again when publishing.
+												7164 text Blocking errors: 0
+												7165 text Warnings: 0
+												7166 text (alert)
+													7167 text No findings.
+												7168 list
+												7169 button VALIDATE
+												7170 button CLOSE
+												7171 button PUBLISH REVISION 1
+										7172 group
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+Review before publishing
+Publish revision 1 from the saved working draft and all saved views. Existing publications remain available. The server validates again when publishing.
+Blocking errors: 0
+Warnings: 0
+No findings.
+￼
+VALIDATE
+CLOSE
+PUBLISH REVISION 1
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/563d692b-33d8-468d-9aff-33d6cdc30234 ID: view_1012
+
+Document text:
+￼
+Review before publishing
+Publish revision 1 from the saved working draft and all saved views. Existing publications remain available. The server validates again when publishing.
+Blocking errors: 0
+Warnings: 0
+No findings.
+￼
+VALIDATE
+CLOSE
+PUBLISH REVISION 1
+￼

@@ -1,0 +1,449 @@
+Window: "NORA Program | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window NORA Program | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) NORA Program | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/nora-program ID: view_1012
+									18 pane (region)
+										19 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								53 document NORA Program | Turbo EA Value: http://localhost:8920/nora-program ID: RootWebArea
+									54 group
+										762 group ID: root
+											763 group (header)
+												764 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													765 image (graphic) Turbo EA
+												766 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												767 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												768 button layers Architecture expand_more
+												769 button analytics Reports expand_more
+												770 button account_balance Governance expand_more
+												771 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												772 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												773 button Search (Ctrl+K)
+												774 button add Create
+												775 button Notifications
+												776 button account_circle
+											777 group (main)
+												1008 text (heading) NORA EA Program
+												1009 text 0/44 · 0%
+												1010 text route
+												1011 text Updated 7-phase methodology
+												1012 button post_add NEW NORA DOCUMENT
+												1013 text The updated National EA Framework — seven phases with per-domain diagnosis and target design, plus continuous EA requirements management.
+												1014 text dashboard
+												1015 text (heading) Executive Dashboard
+												1016 text Real-time NORA program view
+												1019 text PROGRAM & LANDSCAPE
+												1020 text checklist
+												1021 text Program Progress
+												1022 text (heading) 0%
+												1023 text 0/44 approved
+												1024 progress bar (progress indicator) Value: 0
+												1025 button verified Card Approvals 99% 360 approved · 0 in review 99
+													1026 text (heading) 99%
+													1027 progress bar (progress indicator) Value: 99
+												1028 button account_tree Landscape 362 current cards +0 target changes (0 T · 0 F)
+													1029 text (heading) 362
+												1030 button difference Gaps & Changes 0 0 new · 0 replace · 0 modify · 0 retire
+													1031 text (heading) 0
+												1032 text GOVERNANCE & RISK
+												1033 button rocket_launch Initiative Health 8 / 3 / 2 On Track / At Risk / Off Track 9 no report
+													1034 text (heading) 8 / 3 / 2
+												1035 button gavel Standard Waivers 2 1 pending · 2 expired
+													1036 text (heading) 2
+												1037 button trending_up Opportunities 0 0 proposed · 0 approved 0 realized
+													1038 text (heading) 0
+												1039 button shield Open Findings 3 2 high
+													1040 text (heading) 3
+												1041 button foundation Strategic Pillars 0 9 objectives · 9 not aligned to a pillar
+													1042 text (heading) 0
+												1043 text (heading) flag Phase 1 — Define Cycle Scope 0 0% expand_more
+													1044 button flag Phase 1 — Define Cycle Scope 0 0% expand_more
+														1045 progress bar (progress indicator) Value: 0
+												1046 text (heading) flag Phase 2 — Current-State Diagnosis 0 0% expand_more
+													1047 button flag Phase 2 — Current-State Diagnosis 0 0% expand_more
+														1048 progress bar (progress indicator) Value: 0
+												1049 text (heading) flag Phase 3 — Future Trends 0 0% expand_more
+													1050 button flag Phase 3 — Future Trends 0 0% expand_more
+														1051 progress bar (progress indicator) Value: 0
+												1052 text (heading) flag Phase 4 — Target-State Design 0 0% expand_more
+													1053 button flag Phase 4 — Target-State Design 0 0% expand_more
+														1054 progress bar (progress indicator) Value: 0
+												1055 text (heading) flag Phase 5 — Gap Analysis 0 0% expand_more
+													1056 button flag Phase 5 — Gap Analysis 0 0% expand_more
+														1057 progress bar (progress indicator) Value: 0
+												1058 text (heading) flag Phase 6 — Roadmap Development 0 0% expand_more
+													1059 button flag Phase 6 — Roadmap Development 0 0% expand_more
+														1060 progress bar (progress indicator) Value: 0
+												1061 text (heading) flag Phase 7 — EA Requirements Management (continuous) 0 0% expand_more
+													1062 button flag Phase 7 — EA Requirements Management (continuous) 0 0% expand_more
+														1063 progress bar (progress indicator) Value: 0
+												1064 text (heading) flag Practice establishment (operating model) 0 0% expand_more
+													1065 button flag Practice establishment (operating model) 0 0% expand_more
+														1066 progress bar (progress indicator) Value: 0
+												1067 text fact_check
+												1068 text (heading) EA Requirements
+												1069 button add ADD REQUIREMENT
+												1070 text The continuous register (phase 7): requirements are proposed, approved by governance, tracked through development cycles, and impact-assessed via their linked cards.
+												1071 text No requirements registered yet.
+												1072 text (heading) inventory_2 NEA Evidence Packs
+												1073 text Generate an immutable .xlsx snapshot of your NORA posture for NEA federation and audit.
+												1074 button download_for_offline GENERATE PACK
+												1075 text No evidence packs generated yet.
+												1076 text (heading) dashboard Plateaus & Segments
+												1077 text Time-slice the landscape at named target dates and define reusable segment scopes.
+												1078 text (heading) Segments
+												1079 button add ADD
+												1080 text No segments defined.
+												1081 text (heading) Plateaus
+												1082 button add ADD
+												1083 text No plateaus defined.
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) NORA Program | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+NORA EA Program
+0/44 · 0%
+route
+Updated 7-phase methodology
+post_add
+NEW NORA DOCUMENT
+The updated National EA Framework — seven phases with per-domain diagnosis and target design, plus continuous EA requirements management.
+dashboard
+Executive Dashboard
+Real-time NORA program view
+PROGRAM & LANDSCAPE
+checklist
+Program Progress
+0%
+0/44 approved
+￼
+verified
+Card Approvals
+99%
+360 approved · 0 in review
+￼
+account_tree
+Landscape
+362
+current cards
++0 target changes (0 T · 0 F)
+difference
+Gaps & Changes
+0
+0 new · 0 replace · 0 modify · 0 retire
+GOVERNANCE & RISK
+rocket_launch
+Initiative Health
+8
+/
+3
+/
+2
+On Track / At Risk / Off Track
+9 no report
+gavel
+Standard Waivers
+2
+1 pending · 2 expired
+trending_up
+Opportunities
+0
+0 proposed · 0 approved
+0 realized
+shield
+Open Findings
+3
+2 high
+foundation
+Strategic Pillars
+0
+9 objectives · 9 not aligned to a pillar
+flag
+Phase 1 — Define Cycle Scope
+￼
+0%
+expand_more
+flag
+Phase 2 — Current-State Diagnosis
+￼
+0%
+expand_more
+flag
+Phase 3 — Future Trends
+￼
+0%
+expand_more
+flag
+Phase 4 — Target-State Design
+￼
+0%
+expand_more
+flag
+Phase 5 — Gap Analysis
+￼
+0%
+expand_more
+flag
+Phase 6 — Roadmap Development
+￼
+0%
+expand_more
+flag
+Phase 7 — EA Requirements Management (continuous)
+￼
+0%
+expand_more
+flag
+Practice establishment (operating model)
+￼
+0%
+expand_more
+fact_check
+EA Requirements
+add
+ADD REQUIREMENT
+The continuous register (phase 7): requirements are proposed, approved by governance, tracked through development cycles, and impact-assessed via their linked cards.
+No requirements registered yet.
+inventory_2NEA Evidence Packs
+Generate an immutable .xlsx snapshot of your NORA posture for NEA federation and audit.
+download_for_offline
+GENERATE PACK
+No evidence packs generated yet.
+dashboardPlateaus & Segments
+Time-slice the landscape at named target dates and define reusable segment scopes.
+Segments
+add
+ADD
+No segments defined.
+Plateaus
+add
+ADD
+No plateaus defined.
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/nora-program ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+NORA EA Program
+0/44 · 0%
+route
+Updated 7-phase methodology
+post_add
+NEW NORA DOCUMENT
+The updated National EA Framework — seven phases with per-domain diagnosis and target design, plus continuous EA requirements management.
+dashboard
+Executive Dashboard
+Real-time NORA program view
+PROGRAM & LANDSCAPE
+checklist
+Program Progress
+0%
+0/44 approved
+￼
+verified
+Card Approvals
+99%
+360 approved · 0 in review
+￼
+account_tree
+Landscape
+362
+current cards
++0 target changes (0 T · 0 F)
+difference
+Gaps & Changes
+0
+0 new · 0 replace · 0 modify · 0 retire
+GOVERNANCE & RISK
+rocket_launch
+Initiative Health
+8
+/
+3
+/
+2
+On Track / At Risk / Off Track
+9 no report
+gavel
+Standard Waivers
+2
+1 pending · 2 expired
+trending_up
+Opportunities
+0
+0 proposed · 0 approved
+0 realized
+shield
+Open Findings
+3
+2 high
+foundation
+Strategic Pillars
+0
+9 objectives · 9 not aligned to a pillar
+flag
+Phase 1 — Define Cycle Scope
+￼
+0%
+expand_more
+flag
+Phase 2 — Current-State Diagnosis
+￼
+0%
+expand_more
+flag
+Phase 3 — Future Trends
+￼
+0%
+expand_more
+flag
+Phase 4 — Target-State Design
+￼
+0%
+expand_more
+flag
+Phase 5 — Gap Analysis
+￼
+0%
+expand_more
+flag
+Phase 6 — Roadmap Development
+￼
+0%
+expand_more
+flag
+Phase 7 — EA Requirements Management (continuous)
+￼
+0%
+expand_more
+flag
+Practice establishment (operating model)
+￼
+0%
+expand_more
+fact_check
+EA Requirements
+add
+ADD REQUIREMENT
+The continuous register (phase 7): requirements are proposed, approved by governance, tracked through development cycles, and impact-assessed via their linked cards.
+No requirements registered yet.
+inventory_2NEA Evidence Packs
+Generate an immutable .xlsx snapshot of your NORA posture for NEA federation and audit.
+download_for_offline
+GENERATE PACK
+No evidence packs generated yet.
+dashboardPlateaus & Segments
+Time-slice the landscape at named target dates and define reusable segment scopes.
+Segments
+add
+ADD
+No segments defined.
+Plateaus
+add
+ADD
+No plateaus defined.

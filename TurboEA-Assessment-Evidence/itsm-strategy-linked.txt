@@ -1,0 +1,283 @@
+Window: "QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: view_1012
+									16272 pane (region)
+										17925 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								18321 document QA-20261219 ITSM Modernisation | Turbo EA Value: http://localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: RootWebArea
+									18499 group
+										18547 group ID: root
+											18548 group (header)
+												18549 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													18550 image (graphic) Turbo EA
+												18551 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												18552 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												18553 button layers Architecture expand_more
+												18554 button analytics Reports expand_more
+												18555 button account_balance Governance expand_more
+												18556 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												18557 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												18558 button Search (Ctrl+K)
+												18559 button add Create
+												18560 button Notifications
+												18561 button account_circle
+											18562 group (main)
+												18563 button arrow_back
+												18564 group
+												18565 text (heading) QA-20261219 ITSM Modernisation
+												18566 button Edit
+												18567 text Initiative
+												18568 button Change subtype
+												18569 button 10% data quality — show what raises it
+												18570 group Card status
+													18571 button radio_button_checked Current
+													18572 button edit_note Draft arrow_drop_down
+												18573 button More actions
+												18574 group
+												18575 tab
+													18576 tab item (selectable) CARD
+													18577 tab item (selectable) SOAW
+													18578 tab item (selectable) COMMENTS (1)
+													18579 tab item (selectable) TODOS (1)
+													18580 tab item (selectable) STAKEHOLDERS
+													18581 tab item (selectable) RESOURCES
+													18582 tab item (selectable) ADRS (1)
+													18583 tab item (selectable) HISTORY
+													18584 tab item (selectable) PPM
+												18585 group
+												18586 button edit_note EDIT ALL FIELDS
+												18587 text (heading) description Description edit expand_more
+													18588 button description Description edit expand_more
+														18589 button edit
+												18590 text Synthetic architecture assessment: consolidate service management, reduce duplicate tools, preserve Employee identity integrations. Proposed pilot with evidence and independent verification required before rollout.
+												18591 text (heading) timeline Lifecycle edit expand_more
+													18592 button timeline Lifecycle edit expand_more
+														18593 button edit
+												18594 text edit_calendar
+												18595 text Plan
+												18596 button Planned or under evaluation: the decision to introduce it has been taken or is being prepared, but nothing is in use yet. The date is when planning started.
+												18597 text —
+												18598 text trending_up
+												18599 text Phase In
+												18600 button Being introduced: implementation, rollout or onboarding is under way and the first users or dependent systems are moving onto it. The date is when the rollout started.
+												18601 text —
+												18602 text check_circle
+												18603 text Active
+												18604 button In productive use and fully supported. The date is the go-live; this stays the current phase until the phase-out date is reached.
+												18605 text —
+												18606 text trending_down
+												18607 text Phase Out
+												18608 button Being withdrawn: no new users or dependencies are added, existing ones move to a successor and the item is wound down. The date is when the withdrawal started.
+												18609 text —
+												18610 text block
+												18611 text End of Life
+												18612 button No longer in use or supported: retired, decommissioned or replaced. The date is when it was, or will be, switched off.
+												18613 text —
+												18614 text (heading) hub Relations 1 expand_more
+													18615 button hub Relations 1 expand_more
+												18616 button add_link ADD RELATION
+												18617 text (heading) supportsObjective
+												18618 button Add Objective · supports
+												18619 list
+													18620 list item Accelerate Digital Transformationlabelclose
+														18621 hyperlink (link) Accelerate Digital Transformation Value: http://localhost:8920/cards/397cb4b9-bf75-4cd2-b6c4-23f54e693308
+														18622 button Edit details
+														18623 button Remove
+												18624 text (heading) tune Initiative Information 0/3 edit expand_more
+													18625 button tune Initiative Information 0/3 edit expand_more
+														18626 button edit
+												18627 text 3 empty fields
+												18628 button edit FILL IN
+												18629 text (heading) tune Cost & Timeline 0/4 edit expand_more
+													18630 button tune Cost & Timeline 0/4 edit expand_more
+														18631 button edit
+												18632 text 4 empty fields
+												18633 button edit FILL IN
+												18634 text (heading) tune NORA Alignment 0/9 edit expand_more
+													18635 button tune NORA Alignment 0/9 edit expand_more
+														18636 button edit
+												18637 text 9 empty fields
+												18638 button edit FILL IN
+												18639 text (heading) account_tree Hierarchy Level 1 expand_more
+													18640 button account_tree Hierarchy Level 1 expand_more
+												18641 text Parent
+												18642 text No parent
+												18643 button add SET PARENT
+												18644 text Children
+												18645 text 0
+												18646 text No children
+												18647 button add ADD CHILD
+												18648 text (heading) arrow_forward Lineage expand_more
+													18649 button arrow_forward Lineage expand_more
+												18650 text Predecessors
+												18651 text 0
+												18652 text No predecessors.
+												18653 button add ADD PREDECESSOR
+												18654 text Successors
+												18655 text 0
+												18656 text No successors.
+												18657 button add ADD SUCCESSOR
+												18658 text (heading) Tags (0) expand_more
+													18659 button Tags (0) expand_more
+														18660 text (heading) Tags
+												18661 text No tags yet
+												18662 button Edit tags Description: Edit tags
+												18663 text (heading) hub Dependencies expand_more
+													18664 button hub Dependencies expand_more
+												18665 button Back to card picker
+												18666 group Previous card
+													18667 button (disabled) chevron_left
+												18668 group Next card
+													18669 button (disabled) chevron_right
+												18670 text QA-20261219 ITSM Modernisation
+												18671 text Shift+click or long-press a card to center diagram on it
+												18672 button Filter the view
+												18673 button Show on card
+												18674 button View options
+												18675 button Background: dots
+												18676 button Export image
+												18677 button Create diagram
+												18678 hyperlink (link) Open in Dependencies report Value: http://localhost:8920/reports/dependencies?center=30343d1f-cb68-4332-b77f-51a58bd2ef1a&mode=c4
+												18679 pane (application)
+													18680 group
+														18681 group
+															18682 group (node)
+																18683 text (heading) Strategy Architecture
+															18684 group (node)
+																18685 button QA-20261219 ITSM Modernisation [Initiative] Description: QA-20261219 ITSM Modernisation [Initiative]
+																	18686 group
+																	18687 group
+																	18688 group
+																	18689 group
+																	18690 group
+																	18691 group
+																	18692 group
+																	18693 group
+																	18694 group
+																	18695 group
+																	18696 group
+																	18697 group
+																	18698 group
+																	18699 group
+																	18700 group
+																	18701 group
+																	18702 group
+																	18703 group
+																	18704 group
+																	18705 group
+																	18706 group
+																	18707 group
+																	18708 group
+																	18709 group
+													18710 image (graphic)
+													18711 group Control Panel
+														18712 button fullscreen Description: Fullscreen
+														18713 button add Description: Zoom in
+														18714 button remove Description: Zoom out
+														18715 button location_on Description: Fit & re-center
+														18716 button restart_alt Description: Reset view
+														18717 button highlight Description: Highlight mode: click a card to highlight its connections
+														18718 button alt_route Description: Expand mode: click a card to reveal all its relations
+														18719 button move_up Description: Reveal-parent mode: click a card to add its hierarchy parent
+														18720 button move_down Description: Reveal-children mode: click a card to add its direct children
+													18721 group ID: react-flow__aria-live-1
+												18722 text 1 nodes · 0 relations
+										18515 group
+										18516 group
+											18517 window (dialog) Add Objective · supports Close Secondary Actions: Raise
+												18518 text (heading) Add Objective · supports Close
+													18519 button Close
+												18520 group ID: rel-attr-relInitiativeToObjective-transitionRole
+													18521 text Transition Role
+												18522 group
+													18523 combo box (settable, string) Transition Role
+												18543 group
+													18544 text 1 added
+													18545 button Accelerate Digital Transformation
+												18524 group
+													18525 text search
+													18526 text field (edit) (settable, string) Search Objective Description: Search Objective Value: Accelerate
+												18546 text 1 already linked — hidden from this list
+												18723 text No results
+												18529 group
+													18530 text field (edit) (settable, string) Create new Objective Description: Create new Objective
+												18531 button add CREATE & ADD
+												18532 button DONE
+										18533 group
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) QA-20261219 ITSM Modernisation | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: view_1012
+
+Selected text: localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a
+
+Document text:
+￼
