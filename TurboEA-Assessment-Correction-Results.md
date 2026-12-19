@@ -6,7 +6,8 @@
 | Target version | 2.78.0 (`VERSION`, `CHANGELOG.md` heading `## [2.78.0] - 2026-12-19`) |
 | Approved scope | F03, F04, F06, F07, F11 corrected; F05 limited to guidance; F08 conditional (investigate, then label); F01, F02, F09, F10 out of software scope |
 | Plan | `TurboEA-Assessment-Correction-Plan.md` |
-| Browser evidence | `TurboEA-Assessment-Correction-Evidence/` (20 screenshots, EN and AR, plus `acceptance-results.json`) |
+| Browser evidence | `TurboEA-Assessment-Correction-Evidence/`: round 1 (20 screenshots, `acceptance-results.json`), Technology Radar fix (2 screenshots), round 2 (8 screenshots, `acceptance-results-round2.json`); EN and AR |
+| Review decisions | Correction package and Radar fix accepted. The evidence-pack inclusion policy for hidden card types is **retained**; no further F08 change. |
 
 ## 1. Summary by finding
 
@@ -20,6 +21,7 @@
 | F08 | **Reconciled and labelled** | The whole difference is hidden card types (118 cards). Both populations are now named. Inclusion policy unchanged. |
 | F11 | **Fixed** | The compliance scan says "Not assessed" with the reason instead of a bare zero, and shows coverage when it was assessed. |
 | F01, F02, F09, F10 | **No software change** (as approved) | Configuration or data findings; see §4. |
+| Radar | **Fixed** (found during acceptance) | The Technology Standards radar draws its rings and sector lines again and no longer cuts off category names, in English and Arabic. |
 
 ## 2. Details per corrected finding
 
@@ -229,13 +231,43 @@ No card has a type missing from the metamodel.
 - **NORA dashboard.** A caption under the first tile row states its population and why the pack's totals can be higher.
 - Evidence: `F08-nora-population-{en,ar}.png`.
 
-**Policy implication, not changed and awaiting your decision.** Excluding hidden types from the pack would make the two totals agree. It would also remove 118 cards from evidence an auditor receives, including ITComponent and Organization records. That is why the pack was only labelled.
+**Policy decision: retained.** Excluding hidden types from the pack would make the two totals agree, but would remove 118 cards from evidence an auditor receives, including ITComponent and Organization records. The reviewer decided to keep the existing inclusion policy; the pack is only labelled.
 
 **Changed files.**
 
 - `backend/app/services/nea_evidence.py`
 - `frontend/src/features/nora/NoraProgramPage.tsx`
 - `en|ar/nav.json`
+
+### Technology Radar — rings missing and category names clipped
+
+Found while checking F11 in the browser, then approved.
+
+**Confirmed root cause.** `TechRadarPolar.tsx` has three defects:
+
+1. It drew the rings, sector lines and label colours with MUI CSS variables (`var(--mui-palette-divider)` and others). This app's theme does not enable those variables, so the strokes resolved to nothing and only loose dots were drawn.
+2. Category names sit outside the outer ring, but the SVG view box ended at the ring's edge, so long names were cut off ("gration", "Techno").
+3. On an Arabic page the SVG inherited right-to-left direction, which reverses the meaning of `textAnchor` and would push the names into the rings.
+
+**Resolution.**
+
+- Colours are taken from the theme object (`useTheme().palette`).
+- The view box is padded around the radar.
+- The SVG is laid out left to right; Arabic text still reads correctly.
+- The radar's layout, rings and placement rules are unchanged. This is not a redesign.
+
+**Before / after.**
+
+- Before: dots only, no rings or sector lines, and clipped names (`F11-tech-standards-en.png` from round 1, Radar tab).
+- After: rings and sector lines drawn (34 visible strokes), and all six category names fully inside the radar in English and Arabic.
+- Evidence: `radar-fixed-{en,ar}.png`.
+
+**Test.** New `TechRadarPolar.test.tsx`, 4 tests. 3 of them fail on the old code and all pass with the fix.
+
+**Changed files.**
+
+- `frontend/src/features/tech-standards/TechRadarPolar.tsx`
+- `frontend/src/features/tech-standards/TechRadarPolar.test.tsx` (new)
 
 ### F11 — Zero violations vs an unassessed population
 
@@ -290,6 +322,42 @@ No card has a type missing from the metamodel.
 - Fixtures were created through the API in that database only: a conceptual model with one published revision, a physical model, and one inventory link on the HR model.
 - The user's running instance and its database were only read for F08, never written.
 
+**Round 2 (outstanding verification), on a fresh throwaway database with `SEED_DEMO=true`.**
+
+Test data was created through the API in that database only:
+
+- **F04:** HR logical model published as revision 1; a physical model; a view-only role and user.
+- **F11:** two technology categories, one governed by a *preferred* standard and one by a *prohibited* standard. Each has one IT component and one application using it.
+
+21 checks were run: 20 passed and 1 failed, with no page errors.
+
+| Area | Check | Result |
+|---|---|---|
+| F04 Implements (EN) | A physical table's panel offers **Implements a logical entity…**; the dialog is titled for the implements link | Pass |
+| F04 Implements (EN) | Only logical models are offered as targets (Customer orders, Human resources, الخدمات الحكومية) | Pass |
+| F04 Implements (EN) | Pinning to Published revision 1 lists that revision's entities (Department, Employee, Position) | Pass |
+| F04 Implements (EN) | `link.create` records one `implements` link to Human resources / Employee, pinned to revision 1 | Pass |
+| F04 Implements (AR) | The dialog opens in Arabic | Pass |
+| F04 read-only | The published revision page (`/data-models/{id}/revisions/1`) offers no link authoring and no links block | Pass |
+| F04 read-only | A write sent against an old revision number is refused (HTTP 409) | Pass |
+| F04 read-only (EN, AR) | A view-only user sees the link, but **Implements…** and remove are disabled | Pass |
+| F04 read-only (EN, AR) | That user's `link.delete` sent directly to the API is refused (HTTP 403) | Pass |
+| F04 pinning label | After renaming the target entity in the logical **draft**, the pinned link should still show revision 1's name | **Fail**: it shows the draft's new name (see §5) |
+| F11 assessed (API) | `status: ok`, assessed 4, compliant 2, violating 2, population 60, coverage 6.7% | Pass |
+| F11 assessed (EN, AR) | Coverage chip "Assessed: 4 of 60 (6.7%)" / "المُقيَّم: 4 من 60 (6.7%)"; no "Not assessed" state | Pass |
+| F11 assessed (EN, AR) | Both violating cards are listed (the Oracle component directly, the application via that component); both compliant cards are absent | Pass |
+
+Evidence:
+
+- `F04-implements-dialog-{en,ar}.png`
+- `F04-implements-linked-en.png`
+- `F04-published-revision-readonly-en.png`
+- `F04-readonly-viewer-{en,ar}.png`
+- `F11-assessed-{en,ar}.png`
+- `acceptance-results-round2.json`
+
+The throwaway database was removed afterwards.
+
 One unrelated flaky result: a run of the whole `features/data-models` folder failed 3 `ConceptRelationshipDialog` tests (one took 15 s). The file was not changed, and it passed 27/27 when run alone.
 
 ## 4. Findings with no software change (as approved)
@@ -299,8 +367,11 @@ One unrelated flaky result: a run of the whole `features/data-models` folder fai
 
 ## 5. Remaining limitations and untested parts
 
-- **F11 assessed state not seen in the browser.** The demo data governs no category, so only the unassessed state was seen. The assessed state (coverage chip) is covered by service, API and component tests.
-- **F04, published-revision read-only state not exercised in the browser.** That the add and remove buttons are disabled is covered by component tests. The physical-model **Implements** path is likewise covered by component tests; the browser exercised the logical **Refines** path.
+- **F04, label of a pinned link (existing backend behaviour, not changed).**
+  - **What works:** a link pinned to a published revision stores that revision, the server checks the target entity against it, and the link opens that revision.
+  - **What does not:** the target's displayed *name* is looked up in the target model's current draft (`_shape_links` → `entity_names`, `backend/app/services/data_model/conceptual.py`). After a draft rename, a pinned link shows the new name. If the entity were deleted from the draft, it would likely show "Entity removed" although the pinned revision still holds it; this case was not tested.
+  - **Why it was left:** fixing it is a backend change outside the approved F04 scope ("no backend redesign"). It is recorded here for a separate decision.
+- **F11 and F04 verification gaps from round 1** are closed by round 2 (§3).
 - **F06, Arabic finding header.** The severity and code line in the review dialog ("WARNING · DM_NATIVE_TYPE_MISSING") stays in English. This is existing behaviour for every finding and was left unchanged.
 - **F06, API-created tables.** Entities created through the API have no layout in the Main view, so the canvas reads "This model is empty" for the fixture model. This is existing behaviour, unrelated to the change.
 - **Docs build.** `mkdocs build --strict` was not run because MkDocs is not installed here. The additions are plain text with no new images or links.
@@ -309,6 +380,8 @@ One unrelated flaky result: a run of the whole `features/data-models` folder fai
 - **Full suites.** Not run, per the instruction to avoid full-suite repetition.
 
 ## 6. Deviations from the plan
+
+- **Technology Radar.** The radar fix was not in the plan. It was found during acceptance, reported, and approved.
 
 - **F08.** Beyond the pack Overview rows, the pack summary gained three additive count keys. The labelling uses the NORA dashboard caption rather than a per-tile caption: one note covers every count on the page.
 - **F05.** Guidance was placed in three spots (report, Succeeds dialog, Lineage section) and the user guide, with no other change.

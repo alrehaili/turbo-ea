@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 - Initiatives and Projects are no longer counted as architecture changes, or as untraceable, in Gap Analysis, the NORA gap tile and the NORA authoring signals.
 - The executive overview's governance headline shows its value and the previous period's value.
+- The Technology Standards radar draws its rings and sector lines again, and no longer cuts off category names (in Arabic too).
 
 ## [2.77.0] - 2026-12-19
 
