@@ -21,6 +21,55 @@ describe("conceptual relationship form", () => {
     expect(relationTypeCompatible(emptyForm("entity:missing", "entity:b"), linked, roles, type)).toBe(false);
   });
 
+  it("leaves an end whose card type the reader cannot see to the server", () => {
+    const roles = { concept_types: ["DataObject"], eligible_relation_types: ["a"] } as DmRoles;
+    const type = { key: "a", source_type_key: "Application", target_type_key: "DataObject" } as RelationType;
+    const hidden = { ...content, traces: [{ entity_id: "a", card_id: "secret", mapping_kind: "realizes_concept", card: null }] } as unknown as DmContent;
+    // Neither the trace nor the context ref says its type: neither rules the type out.
+    expect(relationTypeCompatible(emptyForm("entity:a", "entity:b"), hidden, roles, type)).toBe(true);
+    expect(relationTypeCompatible(emptyForm("context:p", "entity:b"), hidden, roles, type)).toBe(true);
+    // A known type that does not fit still rules it out.
+    const known = { ...hidden, card_labels: { secret: { name: "S", type: "Process" }, process: { name: "P", type: "Process" } } } as unknown as DmContent;
+    expect(relationTypeCompatible(emptyForm("entity:a", "entity:b"), known, roles, type)).toBe(false);
+    expect(relationTypeCompatible(emptyForm("context:p", "entity:b"), known, roles, type)).toBe(false);
+  });
+
+  it("checks each end against its own side of the type and ignores traces that do not realise the concept", () => {
+    const roles = { concept_types: ["DataObject"], eligible_relation_types: ["a"] } as DmRoles;
+    const type = { key: "a", source_type_key: "DataObject", target_type_key: "Process" } as RelationType;
+    const model = {
+      ...content,
+      context_refs: [
+        { id: "p", card_id: "process", card: { type: "Process" } },
+        { id: "q", card_id: "labelled" },
+      ],
+      card_labels: { labelled: { name: "L", type: "Process" }, process: { name: "P", type: "Application" } },
+      traces: [
+        { entity_id: "b", card_id: "other", mapping_kind: "describes", card: { type: "Application" } },
+        { entity_id: "a", card_id: "labelled-trace", mapping_kind: "realizes_concept" },
+      ],
+    } as unknown as DmContent;
+    const withLabels = { ...model, card_labels: { ...model.card_labels, "labelled-trace": { name: "T", type: "DataObject" } } } as unknown as DmContent;
+    // The card itself wins over a captured label that disagrees.
+    expect(relationTypeCompatible(emptyForm("entity:b", "context:p"), model, roles, type)).toBe(true);
+    // A context ref with no card falls back to its captured label.
+    expect(relationTypeCompatible(emptyForm("entity:b", "context:q"), model, roles, type)).toBe(true);
+    // A trace of another kind does not tie the draft concept "b" to Application.
+    expect(relationTypeCompatible(emptyForm("entity:b", "context:p"), model, roles, { ...type, source_type_key: "Application" })).toBe(false);
+    // A trace without its card takes its type from the label.
+    expect(relationTypeCompatible(emptyForm("entity:a", "context:p"), withLabels, roles, type)).toBe(true);
+    expect(relationTypeCompatible(emptyForm("entity:a", "context:p"), { ...withLabels, card_labels: { ...withLabels.card_labels, "labelled-trace": { name: "T", type: "Process" } } } as unknown as DmContent, roles, type)).toBe(false);
+    // The target is checked against the target type, not the source type.
+    expect(relationTypeCompatible(emptyForm("entity:b", "entity:b"), model, roles, type)).toBe(false);
+    // An end that names a missing context ref or no id at all never fits.
+    expect(relationTypeCompatible(emptyForm("entity:b", "context:gone"), model, roles, type)).toBe(false);
+    expect(relationTypeCompatible(emptyForm("entity:", "context:p"), model, roles, type)).toBe(false);
+    expect(relationTypeCompatible(emptyForm("entity:b", "context:p"), { ...model, context_refs: undefined } as unknown as DmContent, roles, type)).toBe(false);
+    // A draft concept fits only a concept-role type.
+    expect(relationTypeCompatible(emptyForm("entity:b", "context:p"), model, { ...roles, concept_types: ["Other"] }, type)).toBe(false);
+    expect(relationTypeCompatible(emptyForm("entity:b", "context:p"), { ...model, traces: undefined, card_labels: undefined } as unknown as DmContent, roles, type)).toBe(true);
+  });
+
   it("keeps unstated cardinalities null and never creates ERD fields", () => {
     const form = { ...emptyForm("entity:a", "entity:b"), name: " is party to " };
     expect(formProblems(form, content)).toEqual([]);

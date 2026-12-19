@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Link as RouterLink } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -21,11 +21,14 @@ import MenuItem from "@mui/material/MenuItem";
 import Tooltip from "@mui/material/Tooltip";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import InputAdornment from "@mui/material/InputAdornment";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useAuthContext } from "@/hooks/AuthContext";
+import { useDateFormat } from "@/hooks/useDateFormat";
+import { searchRank } from "@/lib/searchRank";
 import type { DmModelSummary } from "@/types";
 import { alpha } from "@mui/material/styles";
 import { MODEL_KIND_ICON, MODEL_KIND_PALETTE, MODEL_KINDS } from "./modelKind";
@@ -43,6 +46,8 @@ function downloadJson(data: unknown, name: string) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+type SortKey = "name" | "updated";
 
 /** Data Model Designer — list and create. Each model is a bordered card with an options menu. */
 export default function DataModelsPage() {
@@ -68,6 +73,26 @@ export default function DataModelsPage() {
     }
   };
   const { data, loading, error } = useApiQuery<DmModelSummary[]>("/data-models", { refetchKey: listKey });
+  const { formatDate } = useDateFormat();
+  /** The whole list is already loaded, so search filters the raw input at once (no debounce). */
+  const [search, setSearch] = useState("");
+  const [kindFilter, setKindFilter] = useState<"" | DmModelSummary["kind"]>("");
+  const [sortBy, setSortBy] = useState<SortKey>("name");
+  const models = useMemo(() => {
+    const q = search.trim();
+    const shown = (data ?? []).filter(
+      (m) =>
+        (!kindFilter || m.kind === kindFilter) &&
+        (!q || searchRank(m.name, q) >= 0 || searchRank(m.description ?? "", q) >= 0),
+    );
+    // An explicit Sort control wins over relevance: search only narrows the list.
+    return shown.sort((a, b) =>
+      sortBy === "updated"
+        ? (b.updated_at ?? "").localeCompare(a.updated_at ?? "") || a.name.localeCompare(b.name)
+        : a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+    );
+  }, [data, search, kindFilter, sortBy]);
+  const filtering = !!search.trim() || !!kindFilter;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState("logical");
@@ -77,6 +102,16 @@ export default function DataModelsPage() {
   const [scopeCard, setScopeCard] = useState<CardOption | null>(null);
   const roles = useApiQuery<DmRoles>(open && kind === "conceptual" ? "/data-models/roles" : null);
   const [createError, setCreateError] = useState<string | null>(null);
+  /** Each New data model starts empty: nothing typed before a Cancel carries over. */
+  const openCreate = () => {
+    setName("");
+    setKind("logical");
+    setDescription("");
+    setArchitectureState("none");
+    setScopeCard(null);
+    setCreateError(null);
+    setOpen(true);
+  };
 
   const create = async () => {
     if (creating) return;
@@ -100,11 +135,17 @@ export default function DataModelsPage() {
 
   return (
     <Box sx={{ p: 3 }}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
-        <MaterialSymbol icon="schema" size={28} />
-        <Typography variant="h5" sx={{ flex: 1 }}>
-          {t("dataModels.title")}
-        </Typography>
+      <Stack direction="row" alignItems="center" spacing={1} useFlexGap sx={{ mb: 2, flexWrap: "wrap", rowGap: 1 }}>
+        <MaterialSymbol icon="schema" size={32} />
+        <Typography variant="h5">{t("dataModels.title")}</Typography>
+        {data && (
+          <Chip
+            size="small"
+            label={filtering ? t("dataModels.list.countFiltered", { n: models.length, total: data.length }) : data.length}
+            data-testid="dm-count"
+          />
+        )}
+        <Box sx={{ flex: 1 }} />
         {(user?.permissions?.["*"] || user?.permissions?.["admin.metamodel"]) && (
           <Button component={RouterLink} to="/admin/conceptual-roles">
             {t("dataModels.setup.rolesTitle")}
@@ -120,14 +161,83 @@ export default function DataModelsPage() {
           </Button>
         )}
         {canEdit && (
-          <Button variant="contained" startIcon={<MaterialSymbol icon="add" size={18} />} onClick={() => setOpen(true)}>
+          <Button variant="contained" startIcon={<MaterialSymbol icon="add" size={18} />} onClick={openCreate}>
             {t("dataModels.create")}
           </Button>
         )}
       </Stack>
+      {!!data?.length && (
+        <Stack direction="row" spacing={1} useFlexGap sx={{ mb: 2, flexWrap: "wrap", rowGap: 1 }}>
+          <TextField
+            size="small"
+            label={t("dataModels.list.search")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{ flexGrow: 1, flexBasis: { xs: "100%", sm: 320 }, maxWidth: { sm: 420 } }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <MaterialSymbol icon="search" size={18} />
+                  </InputAdornment>
+                ),
+                endAdornment: search ? (
+                  <InputAdornment position="end">
+                    <IconButton size="small" aria-label={t("dataModels.list.clearSearch")} onClick={() => setSearch("")}>
+                      <MaterialSymbol icon="close" size={16} />
+                    </IconButton>
+                  </InputAdornment>
+                ) : undefined,
+              },
+            }}
+          />
+          <TextField
+            select
+            size="small"
+            label={t("dataModels.kindLabel")}
+            value={kindFilter}
+            onChange={(e) => setKindFilter(e.target.value as typeof kindFilter)}
+            sx={{ minWidth: 160 }}
+            slotProps={{ select: { displayEmpty: true } }}
+          >
+            <MenuItem value="">{t("dataModels.list.allKinds")}</MenuItem>
+            {MODEL_KINDS.map((k) => (
+              <MenuItem key={k} value={k}>
+                {t(`dataModels.kind.${k}`)}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            size="small"
+            label={t("dataModels.list.sortBy")}
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            sx={{ minWidth: 170 }}
+          >
+            <MenuItem value="name">{t("dataModels.list.sortName")}</MenuItem>
+            <MenuItem value="updated">{t("dataModels.list.sortUpdated")}</MenuItem>
+          </TextField>
+        </Stack>
+      )}
       {loading && <LinearProgress />}
       {error && <Alert severity="error">{error.message}</Alert>}
       {data?.length === 0 && <Typography color="text.secondary">{t("dataModels.empty")}</Typography>}
+      {!!data?.length && models.length === 0 && (
+        <Stack alignItems="center" spacing={1} sx={{ py: 4 }}>
+          <Typography variant="body2" color="text.secondary" role="status">
+            {t("dataModels.list.noMatches")}
+          </Typography>
+          <Button
+            onClick={() => {
+              setSearch("");
+              setKindFilter("");
+            }}
+          >
+            {t("dataModels.list.clearFilters")}
+          </Button>
+        </Stack>
+      )}
       {actionError && (
         <Alert severity="error" onClose={() => setActionError(null)} sx={{ mb: 2 }}>
           {actionError}
@@ -146,7 +256,7 @@ export default function DataModelsPage() {
           gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
         }}
       >
-        {data?.map((m) => (
+        {models.map((m) => (
           <Card
             component="li"
             key={m.id}
@@ -180,9 +290,16 @@ export default function DataModelsPage() {
                 >
                   <MaterialSymbol icon={MODEL_KIND_ICON[m.kind]} size={22} />
                 </Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, minWidth: 0 }} noWrap dir="auto">
-                  {m.name}
-                </Typography>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap dir="auto">
+                    {m.name}
+                  </Typography>
+                  {m.updated_at && (
+                    <Typography variant="caption" color="text.secondary" noWrap component="div">
+                      {t("dataModels.list.updated", { date: formatDate(m.updated_at) })}
+                    </Typography>
+                  )}
+                </Box>
               </Stack>
               <Typography
                 variant="body2"
@@ -233,7 +350,8 @@ export default function DataModelsPage() {
                 )}
                 <Box sx={{ flex: 1 }} />
                 <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
-                  {t("dataModels.revision", { n: m.revision })}
+                  {/* The model's revision counts working-draft edits: the same words as the workspace header. */}
+                  {t("dataModels.release.draft", { n: m.revision })}
                 </Typography>
               </Stack>
             </CardActionArea>

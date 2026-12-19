@@ -144,17 +144,21 @@ export function endOptions(content: DmContent): { key: string; label: string; ki
 }
 
 /** Mirrors manual typed-end rules: linked concepts may realise several cards;
- * an unlinked draft may represent any configured concept-role type. */
+ * an unlinked draft may represent any configured concept-role type. A card
+ * whose type this reader cannot see is not ruled out here: the server knows
+ * its type and decides on Apply. */
 export function relationTypeCompatible(f: RelationshipForm, content: DmContent, roles: DmRoles, type: RelationType): boolean {
+  const cardType = (cardId: string, card?: { type?: string | null } | null) => card?.type ?? content.card_labels?.[cardId]?.type ?? null;
+  const fits = (actual: string | null, wanted: string) => actual === null || actual === wanted;
   const matches = (key: string, wanted: string) => {
     const end = parseEnd(key);
     if (end.context_id) {
       const ref = content.context_refs?.find((c) => c.id === end.context_id);
-      return !!ref && (ref.card?.type ?? content.card_labels?.[ref.card_id]?.type) === wanted;
+      return !!ref && fits(cardType(ref.card_id, ref.card), wanted);
     }
     if (!end.entity_id || !content.entities.some((e) => e.id === end.entity_id)) return false;
     const traces = (content.traces ?? []).filter((trace) => trace.entity_id === end.entity_id && trace.mapping_kind === "realizes_concept");
-    return traces.length ? traces.some((trace) => (trace.card?.type ?? content.card_labels?.[trace.card_id]?.type) === wanted) : roles.concept_types.includes(wanted);
+    return traces.length ? traces.some((trace) => fits(cardType(trace.card_id, trace.card), wanted)) : roles.concept_types.includes(wanted);
   };
   return roles.eligible_relation_types.includes(type.key) && matches(f.source, type.source_type_key) && matches(f.target, type.target_type_key);
 }

@@ -10,10 +10,11 @@ export const MODEL_KIND_ICON: Record<Kind, string> = {
 };
 
 /** The theme palette entry each kind is tinted with (no fixed colours). */
-export const MODEL_KIND_PALETTE: Record<Kind, "secondary" | "primary" | "info"> = {
+export const MODEL_KIND_PALETTE: Record<Kind, "secondary" | "primary" | "success"> = {
   conceptual: "secondary",
   logical: "primary",
-  physical: "info",
+  // Not "info": its blue is too close to primary's to tell Logical from Physical.
+  physical: "success",
 };
 
 export const MODEL_KINDS: Kind[] = ["conceptual", "logical", "physical"];
