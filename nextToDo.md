@@ -1,5 +1,31 @@
 # Next to do
 
+## 0. Handover — assessment corrections (v2.78.0), 2026-12-19
+
+State: the code fixes are on `main` (PR #29, squash-merged). Follow-up PR #30 on
+`fix/assessment-corrections` adds only the reports, evidence and this handover. Not yet redeployed. Details: `TurboEA-Assessment-Correction-Results.md` (plan:
+`TurboEA-Assessment-Correction-Plan.md`; assessment: `TurboEA-End-to-End-Assessment.md`,
+`TurboEA-Assessment-Findings.md`, `TurboEA-Assessment-Summary.md`; raw evidence:
+`TurboEA-Assessment-Evidence/` and its `.zip`; browser evidence for the fixes:
+`TurboEA-Assessment-Correction-Evidence/`; metamodel snapshot: `Metamodel-Export/`).
+
+To pick up on another PC:
+
+1. `git fetch && git switch fix/assessment-corrections && git pull`
+2. Check PR #29's mutation jobs and note any surviving mutants (mutation is CI-only, never local).
+3. Run `mkdocs build --strict` once where MkDocs is installed (never run for these changes).
+4. Merge PR #30 (docs/evidence only) with the owner's go-ahead; redeploy the `:main` images via Coolify.
+
+Open decisions / known gaps:
+
+- [ ] F04: a link pinned to a published revision shows the target entity's **draft** name
+      (`_shape_links` in `backend/app/services/data_model/conceptual.py`). Backend change, needs a decision.
+- [ ] F06: Arabic review dialog keeps the "WARNING · CODE" line in English (existing behaviour, all findings).
+- [ ] F01, F02, F09, F10: configuration / content / process items, no code — see the correction plan.
+- [ ] Full backend and frontend suites not run; only change-scoped tests (160 backend, 235 frontend passed).
+
+---
+
 Updated 2026-12-04, after v2.57.0 (audit fixes FR-01 to FR-05 and executive ROI, Batch 4.4).
 
 Sources: `docs/audits/final-readiness/09-MINIMUM-REMEDIATION-PLAN.md`,
