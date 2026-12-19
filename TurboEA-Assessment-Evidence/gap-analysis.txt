@@ -1,0 +1,183 @@
+Window: "Gap Analysis | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Gap Analysis | Turbo EA - Google Chrome Secondary Actions: Raise
+		12413 pane (disabled)
+		12414 pane (region) Gap Analysis | Turbo EA - Google Chrome
+			12570 pane (region)
+				12571 pane (region)
+					12572 pane (region)
+						12573 button Minimize ID: view_1
+						12574 button Restore ID: view_3
+						12575 button Close ID: view_4
+					12576 pane (region)
+						12577 pane (region)
+							12578 toolbar (tool bar) ID: view_1000
+								12579 button Back ID: view_1001
+								12580 button (disabled) Forward ID: view_1002
+								12581 button Reload ID: view_1003
+								12582 group
+									12583 button View site information ID: view_1011
+									12584 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/gap-analysis ID: view_1012
+									12585 pane (region)
+										12812 button Bookmark this tab
+								12587 pane (region)
+									12588 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									12589 button Open Claude Has access to this site ID: view_1009
+									12590 button Extensions ID: view_1006
+								12591 pane (region)
+								12592 pane (region)
+									12593 button Downloads
+								12594 button Abdulrahim ID: view_1018
+								12595 button Chrome ID: view_1007
+							12596 toolbar (tool bar) Bookmarks ID: view_1025
+								12597 toolbar (tool bar) Saved Tab Groups
+									12598 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									12599 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									12600 button Tab groups
+								12601 separator Separator
+								12602 button (Bookmark folder button) Spring Boot ID: view_1028
+								12603 button (Bookmark folder button) Kotlin ID: view_1028
+								12604 button (Bookmark folder button) Angular ID: view_1028
+								12605 button (Bookmark folder button) Important ID: view_1028
+								12606 button (Bookmark folder button) IOS ID: view_1028
+								12607 button (Bookmark folder button) Android ID: view_1028
+								12608 button (Bookmark folder button) New folder ID: view_1028
+								12609 button (Bookmark folder button) UI/UX ID: view_1028
+								12610 button (Bookmark folder button) Android ID: view_1028
+								12611 button (Bookmark folder button) SQL ID: view_1028
+								12612 button (Bookmark folder button) Servers ID: view_1028
+								12613 button (Bookmark folder button) AI ID: view_1028
+								12614 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								12615 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								12616 button Menu containing hidden bookmarks
+								12617 button (Bookmark folder button) All Bookmarks ID: view_1026
+								12618 separator Separator
+						12619 pane (region)
+							12620 pane (region)
+								12621 pane (region)
+								14391 document Gap Analysis | Turbo EA Value: http://localhost:8920/reports/gap-analysis ID: RootWebArea
+									14493 group
+										14574 group ID: root
+											14575 group (header)
+												14576 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													14577 image (graphic) Turbo EA
+												14578 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												14579 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												14580 button layers Architecture expand_more
+												14581 button analytics Reports expand_more
+												14582 button account_balance Governance expand_more
+												14583 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												14584 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												14585 button Search (Ctrl+K)
+												14586 button add Create
+												14587 button Notifications
+												14588 button account_circle
+											14589 group (main)
+												14673 text (heading) Gap Analysis
+												14674 text Current vs target architecture deltas and the transition initiatives that deliver them.
+												14675 text add_circle
+												14676 text New: 0
+												14677 text swap_horiz
+												14678 text Replacements: 0
+												14679 text edit
+												14680 text Modifications: 0
+												14681 text do_not_disturb_on
+												14682 text Retirements: 0
+												14683 text link_off
+												14684 text Untraceable: 0
+												14685 text (alert)
+													14686 text No target or transition changes yet. Mark cards with an architecture state to start planning.
+							12655 pane (region)
+						12656 pane (region)
+							12657 pane (region)
+								12658 button Tab search
+							12659 pane (region) ID: view_21
+								12660 tab
+									12661 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										12662 button Close
+									12663 tab item (selectable) Gap Analysis | Turbo EA ID: view_20
+										12664 button Close
+								12665 pane (region)
+							12666 button New Tab
+							12667 pane (region)
+						12668 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+Gap Analysis
+Current vs target architecture deltas and the transition initiatives that deliver them.
+add_circle
+New: 0
+swap_horiz
+Replacements: 0
+edit
+Modifications: 0
+do_not_disturb_on
+Retirements: 0
+link_off
+Untraceable: 0
+No target or transition changes yet. Mark cards with an architecture state to start planning.
+```
+
+Focused element: 12584 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/gap-analysis ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+Gap Analysis
+Current vs target architecture deltas and the transition initiatives that deliver them.
+add_circle
+New: 0
+swap_horiz
+Replacements: 0
+edit
+Modifications: 0
+do_not_disturb_on
+Retirements: 0
+link_off
+Untraceable: 0
+No target or transition changes yet. Mark cards with an architecture state to start planning.

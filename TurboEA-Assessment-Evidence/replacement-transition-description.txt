@@ -1,0 +1,256 @@
+Window: "Scenarios | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Scenarios | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Scenarios | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/scenarios ID: view_1012
+									18 pane (region)
+										10486 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button Downloads
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								10487 document Scenarios | Turbo EA Value: http://localhost:8920/scenarios ID: RootWebArea
+									10720 group
+										11438 group ID: root
+											11439 group (header)
+												11440 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													11441 image (graphic) Turbo EA
+												11442 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												11443 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												11444 button layers Architecture expand_more
+												11445 button analytics Reports expand_more
+												11446 button account_balance Governance expand_more
+												11447 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												11448 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												11449 button Search (Ctrl+K)
+												11450 button add Create
+												11451 button Notifications
+												11452 button account_circle
+											11453 group (main)
+												11455 button arrow_back
+												11456 text (heading) QA-20261219 HR replacement transition
+												11457 text Draft
+												11458 button add ADD CHANGE
+												11459 button Edit
+												11460 button Delete
+												11461 group Added: 1
+													11462 text add_circle
+													11463 text Added
+													11464 text (heading) 1
+												11465 group Modified: 0
+													11466 text edit
+													11467 text Modified
+													11468 text (heading) 0
+												11469 group Retired: 1
+													11470 text cancel
+													11471 text Retired
+													11472 text (heading) 1
+												11473 group Cards impacted: 4
+													11474 text electric_bolt
+													11475 text Cards impacted
+													11476 text (heading) 4
+												11477 table
+													11478 data item (row)
+														11479 data item (column header) Operation
+														11480 data item (column header) Card
+														11481 data item (column header) Type
+														11482 data item (column header) Impact
+													11483 data item (row)
+														11484 data item (item) Add
+														11485 data item (item) QA-20261219 Unified HR successor
+														11486 data item (item) Application
+														11487 data item (item) —
+														11488 data item (item) delete
+															11489 button delete
+													11490 data item (row)
+														11491 data item (item) Retire
+														11492 data item (item) SAP SuccessFactors
+														11493 data item (item) Application
+														11494 data item (item) 4
+														11495 data item (item) delete
+															11496 button delete
+												11497 button merge MERGE INTO REPOSITORY
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Scenarios | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+QA-20261219 HR replacement transition
+Draft
+add
+ADD CHANGE
+edit
+delete
+add_circle
+Added
+1
+edit
+Modified
+0
+cancel
+Retired
+1
+electric_bolt
+Cards impacted
+4
+Operation
+Card
+Type
+Impact
+￼
+Add
+QA-20261219 Unified HR successor
+Application
+—
+delete
+Retire
+SAP SuccessFactors
+Application
+4
+delete
+merge
+MERGE INTO REPOSITORY
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/scenarios ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+QA-20261219 HR replacement transition
+Draft
+add
+ADD CHANGE
+edit
+delete
+add_circle
+Added
+1
+edit
+Modified
+0
+cancel
+Retired
+1
+electric_bolt
+Cards impacted
+4
+Operation
+Card
+Type
+Impact
+￼
+Add
+QA-20261219 Unified HR successor
+Application
+—
+delete
+Retire
+SAP SuccessFactors
+Application
+4
+delete
+merge
+MERGE INTO REPOSITORY

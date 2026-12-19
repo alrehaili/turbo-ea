@@ -1,0 +1,2 @@
+Logical model JSON parses; top-level keys: format, format_version, model, semantic, semantic_hash, views, revisions
+Catalog PNG downloaded: 35717 bytes

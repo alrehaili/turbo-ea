@@ -1,0 +1,144 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/80f962e8-fc84-4876-869f-50314e382829 ID: view_1012
+									18 pane (region)
+										4798 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								4799 document Data Models | Turbo EA Value: http://localhost:8920/data-models/80f962e8-fc84-4876-869f-50314e382829 ID: RootWebArea
+									4859 group
+										5410 group
+										5411 group Share data model QA-20261219 Employee Conceptual
+											5412 window (dialog) Share data model QA-20261219 Employee Conceptual Secondary Actions: Raise
+												5413 text (heading) Share data model QA-20261219 Employee Conceptual
+												5414 group (radio group) (settable, string) Who can open it
+													5415 radio button (selectable, settable, string) Open Everyone whose role can use data models can open it, and edit it if their role allows.
+													5416 text Open
+													5417 text Everyone whose role can use data models can open it, and edit it if their role allows.
+													5418 radio button (selectable, settable, string) Restricted Only its owner, the people below and administrators can see it.
+													5419 text Restricted
+													5420 text Only its owner, the people below and administrators can see it.
+												5421 group
+													5422 text Owner
+													5423 group
+														5424 combo box (settable, string) Owner Value: Demo Admin
+														5425 button Open Description: Open
+												5426 text (heading) Shared with
+												5427 group
+													5428 text Add people
+													5429 group
+														5430 combo box (settable, string) Add people
+														5431 button Open Description: Open
+												5432 text Not shared with anyone yet.
+												5433 text Edit only lets someone change the model if their role can edit data models.
+												5434 button CANCEL
+												5435 button SAVE
+										5436 group
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+Share data model
+QA-20261219 Employee Conceptual
+￼
+Open
+Everyone whose role can use data models can open it, and edit it if their role allows.
+￼
+Restricted
+Only its owner, the people below and administrators can see it.
+Owner
+Demo Admin
+Open
+Shared with
+Add people
+￼
+Open
+Not shared with anyone yet.
+Edit only lets someone change the model if their role can edit data models.
+CANCEL
+SAVE
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/80f962e8-fc84-4876-869f-50314e382829 ID: view_1012
+
+Document text:
+￼
+Share data model
+QA-20261219 Employee Conceptual
+￼
+Open
+Everyone whose role can use data models can open it, and edit it if their role allows.
+￼
+Restricted
+Only its owner, the people below and administrators can see it.
+Owner
+Demo Admin
+Open
+Shared with
+Add people
+￼
+Open
+Not shared with anyone yet.
+Edit only lets someone change the model if their role can edit data models.
+CANCEL
+SAVE
+￼

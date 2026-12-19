@@ -1,0 +1,269 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		12413 pane (disabled)
+		12414 pane (region) Data Models | Turbo EA - Google Chrome
+			12570 pane (region)
+				12571 pane (region)
+					12572 pane (region)
+						12573 button Minimize ID: view_1
+						12574 button Restore ID: view_3
+						12575 button Close ID: view_4
+					12576 pane (region)
+						12577 pane (region)
+							12578 toolbar (tool bar) ID: view_1000
+								12579 button Back ID: view_1001
+								12580 button (disabled) Forward ID: view_1002
+								12581 button Reload ID: view_1003
+								12582 group
+									12583 button View site information ID: view_1011
+									12584 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/explore?connection=578e3306-8c6b-4531-a994-9d8a6f5a9a61&schema=2aa7d49c-77a3-47a8-816b-744199b085f1 ID: view_1012
+									12585 pane (region)
+										12812 button Bookmark this tab
+								12587 pane (region)
+									12588 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									12589 button Open Claude Has access to this site ID: view_1009
+									12590 button Extensions ID: view_1006
+								12591 pane (region)
+								12592 pane (region)
+									12593 button Downloads
+								12594 button Abdulrahim ID: view_1018
+								12595 button Chrome ID: view_1007
+							12596 toolbar (tool bar) Bookmarks ID: view_1025
+								12597 toolbar (tool bar) Saved Tab Groups
+									12598 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									12599 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									12600 button Tab groups
+								12601 separator Separator
+								12602 button (Bookmark folder button) Spring Boot ID: view_1028
+								12603 button (Bookmark folder button) Kotlin ID: view_1028
+								12604 button (Bookmark folder button) Angular ID: view_1028
+								12605 button (Bookmark folder button) Important ID: view_1028
+								12606 button (Bookmark folder button) IOS ID: view_1028
+								12607 button (Bookmark folder button) Android ID: view_1028
+								12608 button (Bookmark folder button) New folder ID: view_1028
+								12609 button (Bookmark folder button) UI/UX ID: view_1028
+								12610 button (Bookmark folder button) Android ID: view_1028
+								12611 button (Bookmark folder button) SQL ID: view_1028
+								12612 button (Bookmark folder button) Servers ID: view_1028
+								12613 button (Bookmark folder button) AI ID: view_1028
+								12614 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								12615 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								12616 button Menu containing hidden bookmarks
+								12617 button (Bookmark folder button) All Bookmarks ID: view_1026
+								12618 separator Separator
+						12619 pane (region)
+							12620 pane (region)
+								12621 pane (region)
+								12813 document Data Models | Turbo EA Value: http://localhost:8920/data-models/explore?connection=578e3306-8c6b-4531-a994-9d8a6f5a9a61&schema=2aa7d49c-77a3-47a8-816b-744199b085f1 ID: RootWebArea
+									13589 group
+										12814 group ID: root
+											12816 group (header)
+												12817 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													12818 image (graphic) Turbo EA
+												12819 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												12820 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												12821 button layers Architecture expand_more
+												12822 button analytics Reports expand_more
+												12823 button account_balance Governance expand_more
+												12824 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												12825 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												12826 button Search (Ctrl+K)
+												12827 button add Create
+												12828 button Notifications
+												12829 button account_circle
+											12830 group (main)
+												12832 group (navigation)
+													12833 list
+														12834 list item Architecture
+															12835 text Architecture
+														12836 list item Data models
+															12837 hyperlink (link) Data models Value: http://localhost:8920/data-models
+														12838 list item Explore catalog
+															12839 text Explore catalog
+												12840 text (heading) Explore catalog
+												12841 text visibility
+												12842 text Read-only
+												12843 text hub
+												12844 text OpenMetadata
+												12845 group Checked 12/17/2026, 9:56:25 PM
+													12846 text ●
+													12847 text Connected
+												13430 text 3 tables · 15 columns · 2 relationships
+												13431 button warning 2 metadata findings
+												13432 text Read from the catalog 12/19/2026, 8:15:10 PM
+												13433 button Read the same tables from the catalog again.
+												12849 group Save the open diagram's tables as a new physical draft data model. You review a preview first; the catalog is not changed.
+													12850 button save SAVE AS PHYSICAL DRAFT
+												12851 text CATALOG
+												12852 button Hide the catalog panel
+												12853 text Search tables in public
+												12854 group
+													12855 text search
+													12856 text field (edit) (settable, string) Search tables in public Description: Part of a table name Value: act_id_membership
+													13420 button Clear the search
+												12857 text 1 matching table out of 131
+												12858 group Adds every table that matches the search to the selection.
+													12859 button (disabled) select_all SELECT MATCHING (0)
+												13434 group Adds the tables the open diagram shows because a selected table references them (same schema only).
+													13435 button account_tree ADD REFERENCED (2)
+												12860 checkbox (check box) (settable, string) Show selected only
+												12861 text Show selected only
+												12863 separator
+												12864 tree Catalog tree
+													12865 tree item expand_more dns Digital Work
+													12866 group
+														12867 tree item expand_more database worktask_dev
+														12868 group
+															12869 tree item (selectable) expand_more folder_data public 1
+															12870 group
+																12871 tree item expand_more table Tables 1
+																12872 group
+																	13424 tree item (selectable) act_id_membership act_ id_ membership 2 columns 2 foreign keys Shown in the open diagram
+																		13425 group
+																			13426 checkbox (check box) (settable, string) act_id_membership
+																		13427 image (graphic) 2 columns
+																		13428 image (graphic) 2 foreign keys
+																		13436 group Shown in the open diagram
+															12873 tree item chevron_right folder_data testing
+													12874 tree item expand_more dns Turbo EA
+													12875 group
+														12876 tree item expand_more database turboea
+														12877 group
+															12878 tree item chevron_right folder_data public
+												12879 separator
+												12880 group One diagram shows at most 50 selected tables.
+													12881 text 1 selected
+													12882 text Limit: 50
+												12883 group Clear selection
+													12884 button Clear selection
+												12885 checkbox (check box) (settable, string) Include referenced parents
+												12886 text Include referenced parents
+												12887 button (disabled) check_circle DIAGRAM UP TO DATE
+												12888 thumb Resize the catalog panel Value: 300
+												13437 toolbar (tool bar) Diagram tools
+													13438 group View
+														13439 group Auto layout
+															13440 button Auto layout
+														13441 group Zoom in
+															13442 button Zoom in
+														13443 group Zoom out
+															13444 button Zoom out
+														13445 group Fit to screen
+															13446 button Fit to screen
+														13447 group Full screen
+															13448 button (toggle button) Full screen
+													13449 separator
+													13450 group Display
+														13451 group Display mode
+															13452 button (toggle button) Tables
+															13453 button (toggle button) Keys
+															13454 button (toggle button) All columns
+														13455 group Relationship labels
+															13456 button (toggle button) Relationship labels
+														13457 group Minimap (shown automatically for larger diagrams)
+															13458 button (toggle button) Minimap (shown automatically for larger diagrams)
+													13459 group Legend
+														13460 button Legend
+													13461 group Export as PNG
+														13462 button Export as PNG
+												13463 pane (application)
+													13464 group
+														13465 group
+															13466 image (graphic)
+																13467 group (edge) Edge from 1d46ea21-6cdb-5d78-9324-76f2e8da94cb to 1e828edf-b6e7-586b-898e-1bcec4e1b864
+																	13468 image (graphic) act_id_membership (user_id_) references act_id_user (id_). Parent: mandatory. Children per parent: zero to many. Description: act_id_membership (user_id_) references act_id_user (id_). Parent: mandatory. Children per parent: zero to many.
+															13469 image (graphic)
+																13470 group (edge) Edge from 1d46ea21-6cdb-5d78-9324-76f2e8da94cb to 74e84115-e008-571a-a7a6-caa527953e0d
+																	13471 image (graphic) act_id_membership (group_id_) references act_id_group (id_). Parent: mandatory. Children per parent: zero to many. Description: act_id_membership (group_id_) references act_id_group (id_). Parent: mandatory. Children per parent: zero to many.
+															13472 group (node)
+																13473 group Table act_id_membership, 2 columns
+																	13474 text table
+																	13475 text act_id_membership
+																	13476 button Hide attributes
+																	13477 text Digital Work.worktask_dev.public
+																	13478 text ·
+																	13479 text 2 columns
+																	13480 text v
+																	13481 text 0.2
+																	13482 group
+																	13483 group
+																	13484 group
+																	13485 group
+															13486 group (node)
+																13487 group Table act_id_group, 4 columns
+																	13488 text table
+																	13489 text act_id_group
+																	13490 button Hide attributes
+																	13491 text Digital Work.worktask_dev.public
+																	13492 text ·
+																	13493 text 4 columns
+																	13494 text v
+																	13495 text 0.1
+																	13496 group
+																	13497 group
+																	13498 group
+																	13499 group
+															13500 group (node)
+																13501 group Table act_id_user, 9 columns
+																	13502 text table
+																	13503 text act_id_user
+																	13504 button Hide attributes
+																	13505 text Digital Work.worktask_dev.public
+																	13506 text ·
+																	13507 text 9 columns
+																	13508 text v
+																	13509 text 0.1
+																	13510 group
+																	13511 group
+																	13512 group
+																	13513 group
+													13514 image (graphic)
+													13515 hyperlink (link) React Flow attribution Value: https://reactflow.dev/
+													13516 group ID: react-flow__aria-live-1
+												12897 thumb Resize the inspector Value: 360
+												12898 text INSPECTOR
+												12899 button Hide the inspector
+												13555 text (alert)
+													13556 text 2 metadata findings
+													13557 button REVIEW
+												13558 text table
+												13559 text (heading) act_id_membership
+												13560 text Digital Work.worktask_dev.public.act_id_membership
+												13561 text Selected
+												13562 text 2 columns
+												13563 tab Inspector
+													13564 tab item (selectable) Overview
+													13565 tab item (selectable) Columns
+													13566 tab item (selectable) Relationships
+													13567 tab item (selectable) Lineage
+													13568 tab item (selectable) Governance
+													13569 tab item (selectable) Metadata quality warning
+												13593 text The catalog records no lineage for this table. That does not prove there is none.
+												13594 hyperlink (link) Open in the catalog open_in_new Description: Opens host.docker.internal:8585. If your browser cannot reach that address, ask an administrator which address the catalog uses for people. Value: http://host.docker.internal:8585/table/Digital%20Work.worktask_dev.public.act_id_membership
+							12655 pane (region)
+						12656 pane (region)
+							12657 pane (region)
+								12658 button Tab search
+							12659 pane (region) ID: view_21
+								12660 tab
+									12661 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										12662 button Close
+									12663 tab item (selectable) Data Models | Turbo EA ID: view_20
+										12664 button Close
+								12665 pane (region)
+							12666 button New Tab
+							12667 pane (region)
+						12668 pane (region)
+
+Selected text: ```
+localhost:8920/data-models/explore?connection=578e3306-8c6b-4531-a994-9d8a6f5a9a61&schema=2aa7d49c-77a3-47a8-816b-744199b085f1
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 12584 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/explore?connection=578e3306-8c6b-4531-a994-9d8a6f5a9a61&schema=2aa7d49c-77a3-47a8-816b-744199b085f1 ID: view_1012
+
+Selected text: localhost:8920/data-models/explore?connection=578e3306-8c6b-4531-a994-9d8a6f5a9a61&schema=2aa7d49c-77a3-47a8-816b-744199b085f1
+
+Document text:
+act_id_membership

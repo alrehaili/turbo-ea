@@ -1,0 +1,296 @@
+Window: "Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive&page=decisions ID: view_1012
+									16272 pane (region)
+										18984 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								18985 document Turbo EA Value: http://localhost:8920/?tab=executive&page=decisions ID: RootWebArea
+									18986 group ID: root
+										18988 group (header)
+											18989 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												18990 image (graphic) Turbo EA
+											18991 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											18992 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											18993 button layers Architecture expand_more
+											18994 button analytics Reports expand_more
+											18995 button account_balance Governance expand_more
+											18996 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											18997 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											18998 button Search (Ctrl+K)
+											18999 button add Create
+											19000 button Notifications
+											19001 button account_circle
+										19002 group (main)
+											19004 text (heading) Dashboard
+											19005 button Manage dashboards
+											19006 tab
+												19007 tab item (selectable) OVERVIEW Unpin default tab
+												19008 tab item (selectable) MY WORKSPACE Pin as default tab
+												19009 tab item (selectable) ADMIN Pin as default tab
+												19010 tab item (selectable) EXECUTIVE Pin as default tab
+												19011 tab item (selectable) CLASSIC OVERVIEW Pin as default tab
+											19012 tab Executive pages
+												19013 tab item (selectable) Overview
+												19014 tab item (selectable) Strategy
+												19015 tab item (selectable) Governance
+												19016 tab item (selectable) Benefits
+												19017 tab item (selectable) Decisions
+												19018 tab item (selectable) Details
+											19019 text (heading) Decisions and escalations
+											19020 text Current state, not a period figure
+											19021 text ·
+											19022 text 
+											19023 text Generated 19 Dec 2026 20:23
+											19024 text (heading) Executive escalations
+											19025 text Records that meet an approved executive-escalation rule.
+											19026 text warning
+											19027 text (heading) Executive-escalated risks
+											19028 text 3
+											19029 text Open risks rated critical, or high and past their target date. A strategic category alone does not escalate a risk.
+											19030 text 8 open
+											19031 text 1 mitigated
+											19032 text 3 escalated
+											19033 list
+												19034 list item R-000009 · DORA: third-party resilience testing plan missingRisk · Critical · due 04 Jan 2027 · 5 days old
+													19035 hyperlink (link) R-000009 · DORA: third-party resilience testing plan missing Value: http://localhost:8920/grc/risks/651c6229-b649-4e00-8d4f-82375f50906c
+													19036 text Risk
+													19037 text ·
+													19038 text Critical
+													19039 text ·
+													19040 text due 04 Jan 2027
+													19041 text ·
+													19042 text 5 days old
+												19043 list item R-000004 · Overdue: Jenkins credentials stored in plain-text configRisk · High · due 07 Dec 2026 · 5 days old
+													19044 hyperlink (link) R-000004 · Overdue: Jenkins credentials stored in plain-text config Value: http://localhost:8920/grc/risks/07339b66-589d-47ad-b5d0-ce5be8b29b1b
+													19045 text Risk
+													19046 text ·
+													19047 text High
+													19048 text ·
+													19049 text due 07 Dec 2026
+													19050 text ·
+													19051 text 5 days old
+												19052 list item R-000010 · Risk: Article 21 requires essential and important entities to implement appropriate and proportionate technical, operational and organisational measures to manage risks to network and information systems.Risk · High · owner Demo Administrator · due 24 Nov 2026 · 5 days old
+													19053 hyperlink (link) R-000010 · Risk: Article 21 requires essential and important entities to implement appropriate and proportionate technical, operational and organisational measures to manage risks to network and information systems. Value: http://localhost:8920/grc/risks/46b029bb-b643-43bd-837b-f61a1f6cde9d
+													19054 text Risk
+													19055 text ·
+													19056 text High
+													19057 text ·
+													19058 text owner Demo Administrator
+													19059 text ·
+													19060 text due 24 Nov 2026
+													19061 text ·
+													19062 text 5 days old
+											19063 text (heading) Operational governance pipeline
+											19064 text Routine governance activity awaiting action. Shown for awareness; these are not executive escalations.
+											19065 text draw
+											19066 text (heading) Decision records awaiting signatures
+											19067 text 1
+											19068 text Architecture decision records in review.
+											19069 list
+												19070 list item ADR-006 · Consolidate Data Warehouse on Cloud-Native PlatformDecision record · 2 signatures pending · 5 days old
+													19071 hyperlink (link) ADR-006 · Consolidate Data Warehouse on Cloud-Native Platform Value: http://localhost:8920/ea-delivery/adr/5d22d9d9-2bdf-45e3-b6a0-2136361b5495/preview
+													19072 text Decision record
+													19073 text ·
+													19074 text 2 signatures pending
+													19075 text ·
+													19076 text 5 days old
+											19077 text groups
+											19078 text (heading) Architecture reviews pending
+											19079 text 4
+											19080 text Reviews scheduled or deferred.
+											19081 list
+												19082 list item Architecture review: DevOps Pipeline ModernizationArchitecture review · 69 days old
+													19083 hyperlink (link) Architecture review: DevOps Pipeline Modernization Value: http://localhost:8920/arb
+													19084 text Architecture review
+													19085 text ·
+													19086 text 69 days old
+												19087 list item SAP S/4HANA Cloud migration target architectureArchitecture review · 5 days old
+													19088 hyperlink (link) SAP S/4HANA Cloud migration target architecture Value: http://localhost:8920/arb
+													19089 text Architecture review
+													19090 text ·
+													19091 text 5 days old
+												19092 list item NexaSCADA real-time analytics modernizationArchitecture review · 5 days old
+													19093 hyperlink (link) NexaSCADA real-time analytics modernization Value: http://localhost:8920/arb
+													19094 text Architecture review
+													19095 text ·
+													19096 text 5 days old
+												19097 list item QA-20261219 ITSM architecture assessmentArchitecture review · 0 days old
+													19098 hyperlink (link) QA-20261219 ITSM architecture assessment Value: http://localhost:8920/arb
+													19099 text Architecture review
+													19100 text ·
+													19101 text 0 days old
+											19102 text rule
+											19103 text (heading) Standard exceptions requested
+											19104 text 1
+											19105 text Exceptions from technology standards waiting for a decision.
+											19106 list
+												19107 list item On-prem VMwareStandard exception · due 31 Mar 2028 · 5 days old
+													19108 hyperlink (link) On-prem VMware Value: http://localhost:8920/tech-standards
+													19109 text Standard exception
+													19110 text ·
+													19111 text due 31 Mar 2028
+													19112 text ·
+													19113 text 5 days old
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/?tab=executive&page=decisions
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/?tab=executive&page=decisions ID: view_1012
+
+Selected text: localhost:8920/?tab=executive&page=decisions
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+Dashboard
+more_vert
+￼
+OVERVIEW
+push_pin
+MY WORKSPACE
+push_pin
+ADMIN
+push_pin
+EXECUTIVE
+push_pin
+CLASSIC OVERVIEW
+push_pin
+￼
+Overview
+Strategy
+Governance
+Benefits
+Decisions
+Details
+Decisions and escalations
+Current state, not a period figure · Generated 19 Dec 2026 20:23
+Executive escalations
+Records that meet an approved executive-escalation rule.
+warning
+Executive-escalated risks
+3
+Open risks rated critical, or high and past their target date. A strategic category alone does not escalate a risk.
+8 open
+1 mitigated
+3 escalated
+R-000009 · DORA: third-party resilience testing plan missing
+Risk · Critical · due 04 Jan 2027 · 5 days old
+R-000004 · Overdue: Jenkins credentials stored in plain-text config
+Risk · High · due 07 Dec 2026 · 5 days old
+R-000010 · Risk: Article 21 requires essential and important entities to implement appropriate and proportionate technical, operational and organisational measures to manage risks to network and information systems.
+Risk · High · owner Demo Administrator · due 24 Nov 2026 · 5 days old
+Operational governance pipeline
+Routine governance activity awaiting action. Shown for awareness; these are not executive escalations.
+draw
+Decision records awaiting signatures
+1
+Architecture decision records in review.
+ADR-006 · Consolidate Data Warehouse on Cloud-Native Platform
+Decision record · 2 signatures pending · 5 days old
+groups
+Architecture reviews pending
+4
+Reviews scheduled or deferred.
+Architecture review: DevOps Pipeline Modernization
+Architecture review · 69 days old
+SAP S/4HANA Cloud migration target architecture
+Architecture review · 5 days old
+NexaSCADA real-time analytics modernization
+Architecture review · 5 days old
+QA-20261219 ITSM architecture assessment
+Architecture review · 0 days old
+rule
+Standard exceptions requested
+1
+Exceptions from technology standards waiting for a decision.
+On-prem VMware
+Standard exception · due 31 Mar 2028 · 5 days old

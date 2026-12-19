@@ -1,0 +1,661 @@
+Window: "QA-20261219 HR Replacement Delivery | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window QA-20261219 HR Replacement Delivery | Turbo EA - Google Chrome Secondary Actions: Raise
+		12413 pane (disabled)
+		12414 pane (region) QA-20261219 HR Replacement Delivery | Turbo EA - Google Chrome
+			12570 pane (region)
+				12571 pane (region)
+					12572 pane (region)
+						12573 button Minimize ID: view_1
+						12574 button Restore ID: view_3
+						12575 button Close ID: view_4
+					12576 pane (region)
+						12577 pane (region)
+							12578 toolbar (tool bar) ID: view_1000
+								12579 button Back ID: view_1001
+								12580 button (disabled) Forward ID: view_1002
+								12581 button Reload ID: view_1003
+								12582 group
+									12583 button View site information ID: view_1011
+									12584 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/695b51d6-7ebf-4c6a-b938-88b0adec56b1 ID: view_1012
+									12585 pane (region)
+										15188 button Bookmark this tab
+								12587 pane (region)
+									12588 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									12589 button Open Claude Has access to this site ID: view_1009
+									12590 button Extensions ID: view_1006
+								12591 pane (region)
+								12592 pane (region)
+									12593 button Downloads
+								12594 button Abdulrahim ID: view_1018
+								12595 button Chrome ID: view_1007
+							12596 toolbar (tool bar) Bookmarks ID: view_1025
+								12597 toolbar (tool bar) Saved Tab Groups
+									12598 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									12599 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									12600 button Tab groups
+								12601 separator Separator
+								12602 button (Bookmark folder button) Spring Boot ID: view_1028
+								12603 button (Bookmark folder button) Kotlin ID: view_1028
+								12604 button (Bookmark folder button) Angular ID: view_1028
+								12605 button (Bookmark folder button) Important ID: view_1028
+								12606 button (Bookmark folder button) IOS ID: view_1028
+								12607 button (Bookmark folder button) Android ID: view_1028
+								12608 button (Bookmark folder button) New folder ID: view_1028
+								12609 button (Bookmark folder button) UI/UX ID: view_1028
+								12610 button (Bookmark folder button) Android ID: view_1028
+								12611 button (Bookmark folder button) SQL ID: view_1028
+								12612 button (Bookmark folder button) Servers ID: view_1028
+								12613 button (Bookmark folder button) AI ID: view_1028
+								12614 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								12615 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								12616 button Menu containing hidden bookmarks
+								12617 button (Bookmark folder button) All Bookmarks ID: view_1026
+								12618 separator Separator
+						12619 pane (region)
+							12620 pane (region)
+								12621 pane (region)
+								15189 document QA-20261219 HR Replacement Delivery | Turbo EA Value: http://localhost:8920/cards/695b51d6-7ebf-4c6a-b938-88b0adec56b1 ID: RootWebArea
+									15238 group
+										15280 group ID: root
+											15281 group (header)
+												15282 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													15283 image (graphic) Turbo EA
+												15284 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												15285 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												15286 button layers Architecture expand_more
+												15287 button analytics Reports expand_more
+												15288 button account_balance Governance expand_more
+												15289 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												15290 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												15291 button Search (Ctrl+K)
+												15292 button add Create
+												15293 button Notifications
+												15294 button account_circle
+											15295 group (main)
+												15442 button arrow_back
+												15443 group
+												15444 text (heading) QA-20261219 HR Replacement Delivery
+												15445 button Edit
+												15446 text Initiative
+												15447 button Change subtype
+												15448 button 0% data quality — show what raises it
+												15449 group Card status
+													15450 button radio_button_checked Current
+													15451 button edit_note Draft arrow_drop_down
+												15452 button More actions
+												15525 group
+												15453 tab
+													15454 tab item (selectable) CARD
+													15455 tab item (selectable) SOAW
+													15456 tab item (selectable) COMMENTS
+													15457 tab item (selectable) TODOS
+													15458 tab item (selectable) STAKEHOLDERS
+													15459 tab item (selectable) RESOURCES
+													15460 tab item (selectable) ADRS
+													15463 tab item (selectable) HISTORY
+													15464 tab item (selectable) PPM
+												15526 group
+												15465 button edit_note EDIT ALL FIELDS
+												15466 text (heading) description Description edit expand_more
+													15467 button description Description edit expand_more
+														15468 button edit
+												15469 text No description provided.
+												15470 text (heading) timeline Lifecycle edit expand_more
+													15471 button timeline Lifecycle edit expand_more
+														15472 button edit
+												15473 text edit_calendar
+												15474 text Plan
+												15475 button Planned or under evaluation: the decision to introduce it has been taken or is being prepared, but nothing is in use yet. The date is when planning started.
+												15476 text —
+												15477 text trending_up
+												15478 text Phase In
+												15479 button Being introduced: implementation, rollout or onboarding is under way and the first users or dependent systems are moving onto it. The date is when the rollout started.
+												15480 text —
+												15481 text check_circle
+												15482 text Active
+												15483 button In productive use and fully supported. The date is the go-live; this stays the current phase until the phase-out date is reached.
+												15484 text —
+												15485 text trending_down
+												15486 text Phase Out
+												15487 button Being withdrawn: no new users or dependencies are added, existing ones move to a successor and the item is wound down. The date is when the withdrawal started.
+												15488 text —
+												15489 text block
+												15490 text End of Life
+												15491 button No longer in use or supported: retired, decommissioned or replaced. The date is when it was, or will be, switched off.
+												15492 text —
+												15493 text (heading) hub Relations 0 expand_more
+													15494 button hub Relations 0 expand_more
+												15495 button add_link ADD RELATION
+												15496 text No relations yet.
+												15497 text (heading) tune Initiative Information 0/3 edit expand_more
+													15498 button tune Initiative Information 0/3 edit expand_more
+														15499 button edit
+												15500 text 3 empty fields
+												15501 button edit FILL IN
+												15502 text (heading) tune Cost & Timeline 0/4 edit expand_more
+													15503 button tune Cost & Timeline 0/4 edit expand_more
+														15504 button edit
+												15505 text 4 empty fields
+												15506 button edit FILL IN
+												15507 text (heading) tune NORA Alignment 0/9 edit expand_more
+													15508 button tune NORA Alignment 0/9 edit expand_more
+														15509 button edit
+												15510 text 9 empty fields
+												15511 button edit FILL IN
+												15512 text (heading) account_tree Hierarchy Level 1 expand_more
+													15513 button account_tree Hierarchy Level 1 expand_more
+												15527 text Parent
+												15528 text No parent
+												15529 button add SET PARENT
+												15530 text Children
+												15531 text 0
+												15532 text No children
+												15533 button add ADD CHILD
+												15515 text (heading) arrow_forward Lineage expand_more
+													15516 button arrow_forward Lineage expand_more
+												15534 text Predecessors
+												15535 text 0
+												15536 text No predecessors.
+												15537 button add ADD PREDECESSOR
+												15538 text Successors
+												15539 text 0
+												15540 text No successors.
+												15541 button add ADD SUCCESSOR
+												15518 text (heading) Tags (0) expand_more
+													15519 button Tags (0) expand_more
+														15520 text (heading) Tags
+												15521 text No tags yet
+												15542 button Edit tags Description: Edit tags
+												15522 text (heading) hub Dependencies expand_more
+													15523 button hub Dependencies expand_more
+												15543 button Back to card picker
+												15544 group Previous card
+													15545 button (disabled) chevron_left
+												15546 group Next card
+													15547 button (disabled) chevron_right
+												15548 text QA-20261219 HR Replacement Delivery
+												15549 text Shift+click or long-press a card to center diagram on it
+												15550 button Filter the view
+												15551 button Show on card
+												15552 button View options
+												15553 button Background: dots
+												15554 button Export image
+												15555 button Create diagram
+												15556 hyperlink (link) Open in Dependencies report Value: http://localhost:8920/reports/dependencies?center=695b51d6-7ebf-4c6a-b938-88b0adec56b1&mode=c4
+												15557 pane (application)
+													15558 group
+														15559 group
+															15560 group (node)
+																15561 text (heading) Strategy Architecture
+															15562 group (node)
+																15563 button QA-20261219 HR Replacement Delivery [Initiative] Description: QA-20261219 HR Replacement Delivery [Initiative]
+																	15564 group
+																	15565 group
+																	15566 group
+																	15567 group
+																	15568 group
+																	15569 group
+																	15570 group
+																	15571 group
+																	15572 group
+																	15573 group
+																	15574 group
+																	15575 group
+																	15576 group
+																	15577 group
+																	15578 group
+																	15579 group
+																	15580 group
+																	15581 group
+																	15582 group
+																	15583 group
+																	15584 group
+																	15585 group
+																	15586 group
+																	15587 group
+													15588 image (graphic)
+													15589 group Control Panel
+														15590 button fullscreen Description: Fullscreen
+														15591 button add Description: Zoom in
+														15592 button remove Description: Zoom out
+														15593 button location_on Description: Fit & re-center
+														15594 button restart_alt Description: Reset view
+														15595 button highlight Description: Highlight mode: click a card to highlight its connections
+														15596 button alt_route Description: Expand mode: click a card to reveal all its relations
+														15597 button move_up Description: Reveal-parent mode: click a card to add its hierarchy parent
+														15598 button move_down Description: Reveal-children mode: click a card to add its direct children
+													15599 group ID: react-flow__aria-live-1
+												15600 text 1 nodes · 0 relations
+							12655 pane (region)
+						12656 pane (region)
+							12657 pane (region)
+								12658 button Tab search
+							12659 pane (region) ID: view_21
+								12660 tab
+									12661 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										12662 button Close
+									12663 tab item (selectable) QA-20261219 HR Replacement Delivery | Turbo EA ID: view_20
+										12664 button Close
+								12665 pane (region)
+							12666 button New Tab
+							12667 pane (region)
+						12668 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+arrow_back
+￼
+QA-20261219 HR Replacement Delivery
+edit
+Initiative
+Set subtype
+arrow_drop_down
+￼
+Quality
+0%
+radio_button_checked
+Current
+edit_note
+Draft
+arrow_drop_down
+more_vert
+￼
+￼
+CARD
+SOAW
+COMMENTS
+TODOS
+STAKEHOLDERS
+RESOURCES
+ADRS
+HISTORY
+PPM
+￼
+edit_note
+EDIT ALL FIELDS
+description
+Description
+edit
+expand_more
+No description provided.
+timeline
+Lifecycle
+edit
+expand_more
+￼
+edit_calendar
+Plan
+help
+—
+trending_up
+Phase In
+help
+—
+check_circle
+Active
+help
+—
+trending_down
+Phase Out
+help
+—
+block
+End of Life
+help
+—
+hub
+Relations
+0
+expand_more
+add_link
+ADD RELATION
+No relations yet.
+tune
+Initiative Information
+0/3
+edit
+expand_more
+3 empty fields
+edit
+FILL IN
+tune
+Cost & Timeline
+0/4
+edit
+expand_more
+4 empty fields
+edit
+FILL IN
+tune
+NORA Alignment
+0/9
+edit
+expand_more
+9 empty fields
+edit
+FILL IN
+account_tree
+Hierarchy
+Level 1
+expand_more
+Parent
+No parent
+add
+SET PARENT
+Children
+0
+No children
+add
+ADD CHILD
+arrow_forward
+Lineage
+expand_more
+Predecessors
+0
+No predecessors.
+add
+ADD PREDECESSOR
+Successors
+0
+No successors.
+add
+ADD SUCCESSOR
+Tags
+(0)
+expand_more
+No tags yet
+edit
+hub
+Dependencies
+expand_more
+home
+chevron_left
+chevron_right
+QA-20261219 HR Replacement Delivery
+Shift+click or long-press a card to center diagram on it
+filter_alt
+0
+visibility
+2
+tune
+grain
+download
+note_add
+open_in_new
+￼
+￼
+Strategy Architecture
+rocket_launch
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+QA-20261219 HR Replacement Delivery
+[Initiative]
+￼
+￼
+fullscreen
+add
+remove
+location_on
+restart_alt
+highlight
+alt_route
+move_up
+move_down
+￼
+1 nodes · 0 relations
+```
+
+Focused element: 12584 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/695b51d6-7ebf-4c6a-b938-88b0adec56b1 ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+arrow_back
+￼
+QA-20261219 HR Replacement Delivery
+edit
+Initiative
+Set subtype
+arrow_drop_down
+￼
+Quality
+0%
+radio_button_checked
+Current
+edit_note
+Draft
+arrow_drop_down
+more_vert
+￼
+￼
+CARD
+SOAW
+COMMENTS
+TODOS
+STAKEHOLDERS
+RESOURCES
+ADRS
+HISTORY
+PPM
+￼
+edit_note
+EDIT ALL FIELDS
+description
+Description
+edit
+expand_more
+No description provided.
+timeline
+Lifecycle
+edit
+expand_more
+￼
+edit_calendar
+Plan
+help
+—
+trending_up
+Phase In
+help
+—
+check_circle
+Active
+help
+—
+trending_down
+Phase Out
+help
+—
+block
+End of Life
+help
+—
+hub
+Relations
+0
+expand_more
+add_link
+ADD RELATION
+No relations yet.
+tune
+Initiative Information
+0/3
+edit
+expand_more
+3 empty fields
+edit
+FILL IN
+tune
+Cost & Timeline
+0/4
+edit
+expand_more
+4 empty fields
+edit
+FILL IN
+tune
+NORA Alignment
+0/9
+edit
+expand_more
+9 empty fields
+edit
+FILL IN
+account_tree
+Hierarchy
+Level 1
+expand_more
+Parent
+No parent
+add
+SET PARENT
+Children
+0
+No children
+add
+ADD CHILD
+arrow_forward
+Lineage
+expand_more
+Predecessors
+0
+No predecessors.
+add
+ADD PREDECESSOR
+Successors
+0
+No successors.
+add
+ADD SUCCESSOR
+Tags
+(0)
+expand_more
+No tags yet
+edit
+hub
+Dependencies
+expand_more
+home
+chevron_left
+chevron_right
+QA-20261219 HR Replacement Delivery
+Shift+click or long-press a card to center diagram on it
+filter_alt
+0
+visibility
+2
+tune
+grain
+download
+note_add
+open_in_new
+￼
+￼
+Strategy Architecture
+rocket_launch
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+QA-20261219 HR Replacement Delivery
+[Initiative]
+￼
+￼
+fullscreen
+add
+remove
+location_on
+restart_alt
+highlight
+alt_route
+move_up
+move_down
+￼
+1 nodes · 0 relations

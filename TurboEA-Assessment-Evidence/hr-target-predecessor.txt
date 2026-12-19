@@ -1,0 +1,598 @@
+Window: "QA-20261219 HR Target Platform | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window QA-20261219 HR Target Platform | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) QA-20261219 HR Target Platform | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/fc257f8e-d649-4138-b561-7b3c26eac238 ID: view_1012
+									16272 pane (region)
+										16274 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								16310 document QA-20261219 HR Target Platform | Turbo EA Value: http://localhost:8920/cards/fc257f8e-d649-4138-b561-7b3c26eac238 ID: RootWebArea
+									16564 group
+										16630 group ID: root
+											16631 group (header)
+												16632 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													16633 image (graphic) Turbo EA
+												16634 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												16635 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												16636 button layers Architecture expand_more
+												16637 button analytics Reports expand_more
+												16638 button account_balance Governance expand_more
+												16639 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												16640 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												16641 button Search (Ctrl+K)
+												16642 button add Create
+												16643 button Notifications
+												16644 button account_circle
+											16645 group (main)
+												16646 button arrow_back
+												16647 group Change logo
+													16648 text photo_camera
+												16649 text (heading) QA-20261219 HR Target Platform
+												16650 button Edit
+												16651 text Application
+												16652 button Change subtype
+												16653 button 28% data quality — show what raises it
+												16654 group Card status
+													16655 button flag_circle Target
+													16656 button edit_note Draft arrow_drop_down
+												16657 button More actions
+												16658 text Succeeds
+												16659 text Not set
+												16660 button edit EDIT
+												16661 tab
+													16662 tab item (selectable) CARD
+													16663 tab item (selectable) COMMENTS
+													16664 tab item (selectable) TODOS
+													16665 tab item (selectable) STAKEHOLDERS
+													16666 tab item (selectable) RESOURCES
+													16667 tab item (selectable) ADRS
+													16668 tab item (selectable) HISTORY
+												16669 button edit_note EDIT ALL FIELDS
+												16670 text (heading) description Description edit expand_more
+													16671 button description Description edit expand_more
+														16672 button edit
+												16673 text No description provided.
+												16674 text (heading) update End of Life expand_more
+													16675 button update End of Life expand_more
+												16676 text (heading) timeline Lifecycle edit expand_more
+													16677 button timeline Lifecycle edit expand_more
+														16678 button edit
+												16679 text edit_calendar
+												16680 text Plan
+												16681 button Planned or under evaluation: the decision to introduce it has been taken or is being prepared, but nothing is in use yet. The date is when planning started.
+												16682 text —
+												16683 text trending_up
+												16684 text Phase In
+												16685 button Being introduced: implementation, rollout or onboarding is under way and the first users or dependent systems are moving onto it. The date is when the rollout started.
+												16686 text —
+												16687 text check_circle
+												16688 text Active
+												16689 button In productive use and fully supported. The date is the go-live; this stays the current phase until the phase-out date is reached.
+												16690 text —
+												16691 text trending_down
+												16692 text Phase Out
+												16693 button Being withdrawn: no new users or dependencies are added, existing ones move to a successor and the item is wound down. The date is when the withdrawal started.
+												16694 text —
+												16695 text block
+												16696 text End of Life
+												16697 button No longer in use or supported: retired, decommissioned or replaced. The date is when it was, or will be, switched off.
+												16698 text —
+												16699 text (heading) hub Relations 2 expand_more
+													16700 button hub Relations 2 expand_more
+												16701 button add_link ADD RELATION
+												16702 text (heading) is affected byInitiative
+												16703 button Add Initiative · is affected by
+												16704 list
+													16705 list item QA-20261219 HR Replacement DeliveryIntroduceslabelclose
+														16706 hyperlink (link) QA-20261219 HR Replacement Delivery Value: http://localhost:8920/cards/695b51d6-7ebf-4c6a-b938-88b0adec56b1
+														16707 text Introduces
+														16708 button Transition Role: Introduces
+														16709 button Remove
+												16710 text (heading) tune Application Information 0/3 edit expand_more
+													16711 button tune Application Information 0/3 edit expand_more
+														16712 button edit
+												16713 text 3 empty fields
+												16714 button edit FILL IN
+												16715 text (heading) tune Assessment 2/7 edit expand_more
+													16716 button tune Assessment 2/7 edit expand_more
+														16717 button edit
+												16718 text Business Criticality
+												16719 group Required
+													16720 text *
+												16721 text Business Critical
+												16722 text Recovery Time Objective (RTO)
+												16723 text —
+												16724 text Recovery Point Objective (RPO)
+												16725 text —
+												16726 text Recovery Tier
+												16727 text —
+												16728 text Functional Suitability
+												16729 text —
+												16730 text Technical Suitability
+												16731 text —
+												16732 text TIME Model
+												16733 group Required
+													16734 text *
+												16735 text Invest
+												16736 text (heading) tune Cost & Ownership 0/3 edit expand_more
+													16737 button tune Cost & Ownership 0/3 edit expand_more
+														16738 button edit
+												16739 text 3 empty fields
+												16740 button edit FILL IN
+												16741 text (heading) tune Application Profile 0/8 edit expand_more
+													16742 button tune Application Profile 0/8 edit expand_more
+														16743 button edit
+												16744 text 8 empty fields
+												16745 button edit FILL IN
+												16746 text (heading) tune NORA Alignment 0/7 edit expand_more
+													16747 button tune NORA Alignment 0/7 edit expand_more
+														16748 button edit
+												16749 text 7 empty fields
+												16750 button edit FILL IN
+												16751 text (heading) account_tree Hierarchy Level 1 expand_more
+													16752 button account_tree Hierarchy Level 1 expand_more
+												16753 text Parent
+												16754 text No parent
+												16755 button add SET PARENT
+												16756 text Children
+												16757 text 0
+												16758 text No children
+												16759 button add ADD CHILD
+												16760 text (heading) arrow_forward Lineage 1 expand_more
+													16761 button arrow_forward Lineage 1 expand_more
+												16762 text Predecessors
+												16763 text 1
+												16764 list
+													16765 list item appsSAP SuccessFactorslink_off
+														16766 hyperlink (link) apps SAP SuccessFactors Value: http://localhost:8920/cards/8431d3dc-f245-41ff-a719-5e31cbdedc7b
+														16767 button link_off Description: Remove
+												16768 button add ADD PREDECESSOR
+												16769 text Successors
+												16770 text 0
+												16771 text No successors.
+												16772 button add ADD SUCCESSOR
+												16773 text (heading) Tags (0) expand_more
+													16774 button Tags (0) expand_more
+														16775 text (heading) Tags
+												16776 text No tags yet
+												16777 button Edit tags Description: Edit tags
+												16778 text (heading) hub Dependencies expand_more
+													16779 button hub Dependencies expand_more
+												16780 button Back to card picker
+												16781 group Previous card
+													16782 button (disabled) chevron_left
+												16783 group Next card
+													16784 button (disabled) chevron_right
+												16785 text QA-20261219 HR Target Platform
+												16786 text Shift+click or long-press a card to center diagram on it
+												16787 button Filter the view
+												16788 button Show on card
+												16789 button View options
+												16790 button Background: dots
+												16791 button Export image
+												16792 button Create diagram
+												16793 hyperlink (link) Open in Dependencies report Value: http://localhost:8920/reports/dependencies?center=fc257f8e-d649-4138-b561-7b3c26eac238&mode=c4
+												16794 pane (application)
+													16795 group
+														16796 group
+															16797 image (graphic)
+																16798 group (edge) Edge from 695b51d6-7ebf-4c6a-b938-88b0adec56b1 to fc257f8e-d649-4138-b561-7b3c26eac238
+															16799 group
+																16800 text affects [Introduces]
+															16801 group (node)
+																16802 text (heading) Strategy Architecture
+															16803 group (node)
+																16804 button QA-20261219 HR Replacement Delivery [Initiative] Description: QA-20261219 HR Replacement Delivery [Initiative]
+																	16805 group
+																	16806 group
+																	16807 group
+																	16808 group
+																	16809 group
+																	16810 group
+																	16811 group
+																	16812 group
+																	16813 group
+																	16814 group
+																	16815 group
+																	16816 group
+																	16817 group
+																	16818 group
+																	16819 group
+																	16820 group
+																	16821 group
+																	16822 group
+																	16823 group
+																	16824 group
+																	16825 group
+																	16826 group
+																	16827 group
+																	16828 group
+															16829 group (node)
+																16830 text (heading) Application Architecture
+															16831 group (node)
+																16832 button QA-20261219 HR Target Platform [Application] Description: QA-20261219 HR Target Platform [Application]
+																	16833 group
+																	16834 group
+																	16835 group
+																	16836 group
+																	16837 group
+																	16838 group
+																	16839 group
+																	16840 group
+																	16841 group
+																	16842 group
+																	16843 group
+																	16844 group
+																	16845 group
+																	16846 group
+																	16847 group
+																	16848 group
+																	16849 group
+																	16850 group
+																	16851 group
+																	16852 group
+																	16853 group
+																	16854 group
+																	16855 group
+																	16856 group
+													16857 image (graphic)
+													16858 group Control Panel
+														16859 button fullscreen Description: Fullscreen
+														16860 button add Description: Zoom in
+														16861 button remove Description: Zoom out
+														16862 button location_on Description: Fit & re-center
+														16863 button restart_alt Description: Reset view
+														16864 button highlight Description: Highlight mode: click a card to highlight its connections
+														16865 button alt_route Description: Expand mode: click a card to reveal all its relations
+														16866 button move_up Description: Reveal-parent mode: click a card to add its hierarchy parent
+														16867 button move_down Description: Reveal-children mode: click a card to add its direct children
+													16868 group ID: react-flow__aria-live-1
+												16869 text 2 nodes · 1 relations
+												16870 button Back to top
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) QA-20261219 HR Target Platform | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/cards/fc257f8e-d649-4138-b561-7b3c26eac238
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/fc257f8e-d649-4138-b561-7b3c26eac238 ID: view_1012
+
+Selected text: localhost:8920/cards/fc257f8e-d649-4138-b561-7b3c26eac238
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+arrow_back
+photo_camera
+QA-20261219 HR Target Platform
+edit
+Application
+Set subtype
+arrow_drop_down
+￼
+Quality
+28%
+flag_circle
+Target
+edit_note
+Draft
+arrow_drop_down
+more_vert
+Succeeds
+Not set
+edit
+EDIT
+￼
+CARD
+COMMENTS
+TODOS
+STAKEHOLDERS
+RESOURCES
+ADRS
+HISTORY
+edit_note
+EDIT ALL FIELDS
+description
+Description
+edit
+expand_more
+No description provided.
+update
+End of Life
+expand_more
+timeline
+Lifecycle
+edit
+expand_more
+￼
+edit_calendar
+Plan
+help
+—
+trending_up
+Phase In
+help
+—
+check_circle
+Active
+help
+—
+trending_down
+Phase Out
+help
+—
+block
+End of Life
+help
+—
+hub
+Relations
+2
+expand_more
+add_link
+ADD RELATION
+is affected byInitiative
+add
+QA-20261219 HR Replacement Delivery
+Introduces
+label
+close
+tune
+Application Information
+0/3
+edit
+expand_more
+3 empty fields
+edit
+FILL IN
+tune
+Assessment
+2/7
+edit
+expand_more
+Business Criticality*
+Business Critical
+Recovery Time Objective (RTO)
+—
+Recovery Point Objective (RPO)
+—
+Recovery Tier
+—
+Functional Suitability
+—
+Technical Suitability
+—
+TIME Model*
+Invest
+tune
+Cost & Ownership
+0/3
+edit
+expand_more
+3 empty fields
+edit
+FILL IN
+tune
+Application Profile
+0/8
+edit
+expand_more
+8 empty fields
+edit
+FILL IN
+tune
+NORA Alignment
+0/7
+edit
+expand_more
+7 empty fields
+edit
+FILL IN
+account_tree
+Hierarchy
+Level 1
+expand_more
+Parent
+No parent
+add
+SET PARENT
+Children
+0
+No children
+add
+ADD CHILD
+arrow_forward
+Lineage
+1
+expand_more
+Predecessors
+1
+apps
+SAP SuccessFactors
+link_off
+add
+ADD PREDECESSOR
+Successors
+0
+No successors.
+add
+ADD SUCCESSOR
+Tags
+(0)
+expand_more
+No tags yet
+edit
+hub
+Dependencies
+expand_more
+home
+chevron_left
+chevron_right
+QA-20261219 HR Target Platform
+Shift+click or long-press a card to center diagram on it
+filter_alt
+0
+visibility
+2
+tune
+grain
+download
+note_add
+open_in_new
+Edge from 695b51d6-7ebf-4c6a-b938-88b0adec56b1 to fc257f8e-d649-4138-b561-7b3c26eac238
+affects [Introduces]
+Strategy Architecture
+rocket_launch
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+QA-20261219 HR Replacement Delivery
+[Initiative]
+Application Architecture
+apps
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+QA-20261219 HR Target Platform
+[Application]
+￼
+￼
+fullscreen
+add
+remove
+location_on
+restart_alt
+highlight
+alt_route
+move_up
+move_down
+￼
+2 nodes · 1 relations
+arrow_upward

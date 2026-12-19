@@ -1,0 +1,636 @@
+Window: "Review Board | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Review Board | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Review Board | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/arb ID: view_1012
+									18 pane (region)
+										19 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								53 document Review Board | Turbo EA Value: http://localhost:8920/arb ID: RootWebArea
+									54 group
+										1718 group ID: root
+											1719 group (header)
+												1720 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													1721 image (graphic) Turbo EA
+												1722 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												1723 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												1724 button layers Architecture expand_more
+												1725 button analytics Reports expand_more
+												1726 button account_balance Governance expand_more
+												1727 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												1728 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												1729 button Search (Ctrl+K)
+												1730 button add Create
+												1731 button Notifications
+												1732 button account_circle
+											1733 group (main)
+												2623 text gavel
+												2624 text (heading) Architecture Review Board
+												2625 button add NEW REVIEW
+												2626 text pending_actions
+												2627 text (heading) 20 approved decisions waiting for an implementation plan
+												2628 text Add actions with owners and due dates, or record that the decision needs no implementation.
+												2629 text ADR
+												2630 hyperlink (link) ADR-008 — Host Plant-Floor Applications on the Central VMware Cluster Value: http://localhost:8920/ea-delivery/adr/695c2a54-e436-49e0-8013-39fdfe73417a/preview
+												2631 text Not yet assessed
+												2632 text Approved 14 Mar 2025
+												2633 text ADR
+												2634 hyperlink (link) ADR-001 — Adopt Cloud-First Strategy for All New Applications Value: http://localhost:8920/ea-delivery/adr/16c41ad3-c870-40b5-af4b-d6d69225f0e0/preview
+												2635 text Not yet assessed
+												2636 text Approved 15 Sep 2025
+												2637 text ADR
+												2638 hyperlink (link) ADR-002 — Introduce Centralized API Gateway for All External Integrations Value: http://localhost:8920/ea-delivery/adr/952c57fc-8396-4bb0-8ecb-a3200c873c43/preview
+												2639 text Not yet assessed
+												2640 text Approved 01 Oct 2025
+												2641 text ADR
+												2642 hyperlink (link) ADR-005 — Standardize on Event-Driven Architecture for Inter-Service Communication Value: http://localhost:8920/ea-delivery/adr/782a2757-879d-4149-930e-dbf5fcb589c7/preview
+												2643 text Not yet assessed
+												2644 text Approved 20 Oct 2025
+												2645 text ADR
+												2646 hyperlink (link) ADR-004 — Adopt Zero Trust Network Architecture Value: http://localhost:8920/ea-delivery/adr/496187e9-8b32-4520-9e92-3c81c8c629b6/preview
+												2647 text Not yet assessed
+												2648 text Approved 12 Nov 2025
+												2649 text ADR
+												2650 hyperlink (link) ADR-012 — Allow Departmental SaaS Purchases Below EUR 5,000 Without Architecture Review Value: http://localhost:8920/ea-delivery/adr/e92d47cd-3673-469a-9131-32e801620786/preview
+												2651 text Not yet assessed
+												2652 text Approved 17 Feb 2026
+												2653 text ADR
+												2654 hyperlink (link) ADR-014 — Time-Boxed Exception: Keep Windows Server 2012 R2 for MES Line 3 Value: http://localhost:8920/ea-delivery/adr/4c808583-6975-4128-acba-781307b4a547/preview
+												2655 text Not yet assessed
+												2656 text Approved 18 Apr 2026
+												2657 text ADR
+												2658 hyperlink (link) ADR-010 — Require Phishing-Resistant MFA for Privileged Access Value: http://localhost:8920/ea-delivery/adr/86662bb0-32e7-4135-a851-3ee142b8f3d0/preview
+												2659 text Not yet assessed
+												2660 text Approved 28 May 2026
+												2661 text ADR
+												2662 hyperlink (link) ADR-009 — Run Plant-Floor Workloads on Azure Stack HCI at Each Site Value: http://localhost:8920/ea-delivery/adr/0b9b1f57-47b9-4aa6-a483-68fbf696f8e9/preview
+												2663 text Not yet assessed
+												2664 text Approved 17 Jul 2026
+												2665 text ADR
+												2666 hyperlink (link) ADR-002 — Introduce Centralized API Gateway for External and Cross-Domain APIs Value: http://localhost:8920/ea-delivery/adr/36a2b612-6522-422a-8416-9ffb0ae7057a/preview
+												2667 text Not yet assessed
+												2668 text Approved 16 Aug 2026
+												2669 text ARB review
+												2670 hyperlink (link) Architecture review: Customer Portal Redesign Value: http://localhost:8920/arb?review=934dff57-797e-488d-a778-6fb603f97367
+												2671 text Not yet assessed
+												2672 text Approved 12 Oct 2026
+												2673 text Overdue
+												2674 text ADR
+												2675 hyperlink (link) ADR-004 — Adopt Zero Trust Network Architecture Value: http://localhost:8920/ea-delivery/adr/5757cc83-70ec-42eb-b5a7-0cca0941e1f1/preview
+												2676 text Not yet assessed
+												2677 text Approved 15 Oct 2026
+												2678 text ARB review
+												2679 hyperlink (link) Architecture review: Cybersecurity Enhancement Value: http://localhost:8920/arb?review=feaddc7e-04ce-4fb2-8416-17e8b4a96539
+												2680 text Not yet assessed
+												2681 text Approved 15 Oct 2026
+												2682 text ADR
+												2683 hyperlink (link) ADR-011 — Enforce Backward-Transitive Schema Compatibility on Kafka Topics Value: http://localhost:8920/ea-delivery/adr/0d9291ec-8c3e-4a21-8448-b87f4255f039/preview
+												2684 text Not yet assessed
+												2685 text Approved 14 Nov 2026
+												2686 text ARB review
+												2687 hyperlink (link) Adopt Power BI as the enterprise BI standard Value: http://localhost:8920/arb?review=90bca556-5fda-4b75-a861-b2d86727cdc7
+												2688 text Not yet assessed
+												2689 text Approved 23 Nov 2026
+												2690 text ADR
+												2691 hyperlink (link) ADR-013 — Revoke the SaaS Purchase Exemption Value: http://localhost:8920/ea-delivery/adr/6509f790-6d12-426e-89ff-197128bbbcc8/preview
+												2692 text Not yet assessed
+												2693 text Approved 24 Nov 2026
+												2694 text ARB review
+												2695 hyperlink (link) Retire Tableau and consolidate to Power BI Value: http://localhost:8920/arb?review=f854aa9c-cebf-4ca6-a05f-1be19bdf1ab7
+												2696 text Not yet assessed
+												2697 text Approved 30 Nov 2026
+												2698 text ARB review
+												2699 hyperlink (link) Migrate CI/CD from Jenkins to GitHub Actions Value: http://localhost:8920/arb?review=55efe986-cc02-4465-85bb-3c4d9b2da7f3
+												2700 text Not yet assessed
+												2701 text Approved 04 Dec 2026
+												2702 text ADR
+												2703 hyperlink (link) ADR-015 — Replace FTP-Based EDI with AS2 Through the API Gateway Value: http://localhost:8920/ea-delivery/adr/d4f8d220-dab1-49ec-bb41-3574c72a837a/preview
+												2704 text Not yet assessed
+												2705 text Approved 07 Dec 2026
+												2706 text ADR
+												2707 hyperlink (link) ADR-016 — Select Microsoft Azure as the Primary Cloud Provider Value: http://localhost:8920/ea-delivery/adr/be3a7517-f9e1-4a69-9f78-8e9fd9d08f3b/preview
+												2708 text Not yet assessed
+												2709 text Approved 14 Dec 2026
+												2710 group
+													2711 text (heading) QA-20261219 ITSM architecture assessment
+													2712 text QA-20261219 ITSM Modernisation
+													2713 text Scheduled
+													2714 text chevron_right
+												2715 group
+													2716 text (heading) Retire Tableau and consolidate to Power BI
+													2717 text Tableau
+													2718 text Approved
+													2719 text chevron_right
+												2720 group
+													2721 text (heading) Migrate CI/CD from Jenkins to GitHub Actions
+													2722 text Jenkins
+													2723 text Approved
+													2724 text chevron_right
+												2725 group
+													2726 text (heading) SAP S/4HANA Cloud migration target architecture
+													2727 text SAP S/4HANA Migration
+													2728 text Scheduled
+													2729 text chevron_right
+												2730 group
+													2731 text (heading) NexaSCADA real-time analytics modernization
+													2732 text NexaSCADA
+													2733 text Deferred
+													2734 text chevron_right
+												2735 group
+													2736 text (heading) Decommission Bitbucket source control
+													2737 text Bitbucket
+													2738 text Rejected
+													2739 text chevron_right
+												2740 group
+													2741 text (heading) Adopt Power BI as the enterprise BI standard
+													2742 text Power BI
+													2743 text Approved
+													2744 text chevron_right
+												2745 group
+													2746 text (heading) Architecture review: DevOps Pipeline Modernization
+													2747 text DevOps Pipeline Modernization
+													2748 text Deferred
+													2749 text chevron_right
+												2750 group
+													2751 text (heading) Architecture review: Data Warehouse Consolidation
+													2752 text Data Warehouse Consolidation
+													2753 text Rejected
+													2754 text chevron_right
+												2755 group
+													2756 text (heading) Architecture review: Cybersecurity Enhancement
+													2757 text Cybersecurity Enhancement
+													2758 text Approved
+													2759 text chevron_right
+												2760 group
+													2761 text (heading) Architecture review: Customer Portal Redesign
+													2762 text Customer Portal Redesign
+													2763 text Approved
+													2764 text chevron_right
+												2765 group
+													2766 text (heading) Architecture review: CRM Foundation Programme
+													2767 text CRM Foundation Programme
+													2768 text Approved
+													2769 text chevron_right
+												2770 group
+													2771 text (heading) Architecture review: AI/ML for Predictive Maintenance
+													2772 text AI/ML for Predictive Maintenance
+													2773 text Approved
+													2774 text chevron_right
+												2775 group
+													2776 text (heading) Architecture review: AI Go-to-Market
+													2777 text AI Go-to-Market
+													2778 text Approved
+													2779 text chevron_right
+										2814 group
+										2815 group Approve review
+											2816 window (dialog) Approve review Secondary Actions: Raise
+												2817 text (heading) Approve review
+												2818 checkbox (check box) (settable, string) No implementation needed
+												2819 text No implementation needed
+												2820 text Optionally set the implementation deadline approved with this decision. Later changes need a reason and are recorded.
+												2821 text Implementation deadline
+												2822 group
+													2823 text field (date picker) (settable, string) Implementation deadline
+														2824 spinner (spin button) (settable, float) Month Implementation deadline Description: mm Value: 0
+														2825 text /
+														2826 spinner (spin button) (settable, float) Day Implementation deadline Description: dd Value: 0
+														2827 text /
+														2828 spinner (spin button) (settable, float) Year Implementation deadline Description: yyyy Value: 0
+														2829 button Show date picker Implementation deadline Description: Show date picker Implementation deadline ID: picker
+												2830 text Without a plan, the approved review joins the implementation queue until it has actions.
+												2831 button CANCEL
+												2832 button APPROVE
+										2833 group
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Review Board | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+gavel
+Architecture Review Board
+add
+NEW REVIEW
+pending_actions
+20 approved decisions waiting for an implementation plan
+Add actions with owners and due dates, or record that the decision needs no implementation.
+ADR
+ADR-008 — Host Plant-Floor Applications on the Central VMware Cluster
+Not yet assessed
+Approved 14 Mar 2025
+ADR
+ADR-001 — Adopt Cloud-First Strategy for All New Applications
+Not yet assessed
+Approved 15 Sep 2025
+ADR
+ADR-002 — Introduce Centralized API Gateway for All External Integrations
+Not yet assessed
+Approved 01 Oct 2025
+ADR
+ADR-005 — Standardize on Event-Driven Architecture for Inter-Service Communication
+Not yet assessed
+Approved 20 Oct 2025
+ADR
+ADR-004 — Adopt Zero Trust Network Architecture
+Not yet assessed
+Approved 12 Nov 2025
+ADR
+ADR-012 — Allow Departmental SaaS Purchases Below EUR 5,000 Without Architecture Review
+Not yet assessed
+Approved 17 Feb 2026
+ADR
+ADR-014 — Time-Boxed Exception: Keep Windows Server 2012 R2 for MES Line 3
+Not yet assessed
+Approved 18 Apr 2026
+ADR
+ADR-010 — Require Phishing-Resistant MFA for Privileged Access
+Not yet assessed
+Approved 28 May 2026
+ADR
+ADR-009 — Run Plant-Floor Workloads on Azure Stack HCI at Each Site
+Not yet assessed
+Approved 17 Jul 2026
+ADR
+ADR-002 — Introduce Centralized API Gateway for External and Cross-Domain APIs
+Not yet assessed
+Approved 16 Aug 2026
+ARB review
+Architecture review: Customer Portal Redesign
+Not yet assessed
+Approved 12 Oct 2026
+Overdue
+ADR
+ADR-004 — Adopt Zero Trust Network Architecture
+Not yet assessed
+Approved 15 Oct 2026
+ARB review
+Architecture review: Cybersecurity Enhancement
+Not yet assessed
+Approved 15 Oct 2026
+ADR
+ADR-011 — Enforce Backward-Transitive Schema Compatibility on Kafka Topics
+Not yet assessed
+Approved 14 Nov 2026
+ARB review
+Adopt Power BI as the enterprise BI standard
+Not yet assessed
+Approved 23 Nov 2026
+ADR
+ADR-013 — Revoke the SaaS Purchase Exemption
+Not yet assessed
+Approved 24 Nov 2026
+ARB review
+Retire Tableau and consolidate to Power BI
+Not yet assessed
+Approved 30 Nov 2026
+ARB review
+Migrate CI/CD from Jenkins to GitHub Actions
+Not yet assessed
+Approved 04 Dec 2026
+ADR
+ADR-015 — Replace FTP-Based EDI with AS2 Through the API Gateway
+Not yet assessed
+Approved 07 Dec 2026
+ADR
+ADR-016 — Select Microsoft Azure as the Primary Cloud Provider
+Not yet assessed
+Approved 14 Dec 2026
+QA-20261219 ITSM architecture assessment
+QA-20261219 ITSM Modernisation
+Scheduled
+chevron_right
+Retire Tableau and consolidate to Power BI
+Tableau
+Approved
+chevron_right
+Migrate CI/CD from Jenkins to GitHub Actions
+Jenkins
+Approved
+chevron_right
+SAP S/4HANA Cloud migration target architecture
+SAP S/4HANA Migration
+Scheduled
+chevron_right
+NexaSCADA real-time analytics modernization
+NexaSCADA
+Deferred
+chevron_right
+Decommission Bitbucket source control
+Bitbucket
+Rejected
+chevron_right
+Adopt Power BI as the enterprise BI standard
+Power BI
+Approved
+chevron_right
+Architecture review: DevOps Pipeline Modernization
+DevOps Pipeline Modernization
+Deferred
+chevron_right
+Architecture review: Data Warehouse Consolidation
+Data Warehouse Consolidation
+Rejected
+chevron_right
+Architecture review: Cybersecurity Enhancement
+Cybersecurity Enhancement
+Approved
+chevron_right
+Architecture review: Customer Portal Redesign
+Customer Portal Redesign
+Approved
+chevron_right
+Architecture review: CRM Foundation Programme
+CRM Foundation Programme
+Approved
+chevron_right
+Architecture review: AI/ML for Predictive Maintenance
+AI/ML for Predictive Maintenance
+Approved
+chevron_right
+Architecture review: AI Go-to-Market
+AI Go-to-Market
+Approved
+chevron_right
+￼
+Approve review
+￼
+No implementation needed
+Optionally set the implementation deadline approved with this decision. Later changes need a reason and are recorded.
+Implementation deadline
+Month Implementation deadline
+/
+Day Implementation deadline
+/
+Year Implementation deadline
+￼
+Without a plan, the approved review joins the implementation queue until it has actions.
+CANCEL
+APPROVE
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/arb ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+gavel
+Architecture Review Board
+add
+NEW REVIEW
+pending_actions
+20 approved decisions waiting for an implementation plan
+Add actions with owners and due dates, or record that the decision needs no implementation.
+ADR
+ADR-008 — Host Plant-Floor Applications on the Central VMware Cluster
+Not yet assessed
+Approved 14 Mar 2025
+ADR
+ADR-001 — Adopt Cloud-First Strategy for All New Applications
+Not yet assessed
+Approved 15 Sep 2025
+ADR
+ADR-002 — Introduce Centralized API Gateway for All External Integrations
+Not yet assessed
+Approved 01 Oct 2025
+ADR
+ADR-005 — Standardize on Event-Driven Architecture for Inter-Service Communication
+Not yet assessed
+Approved 20 Oct 2025
+ADR
+ADR-004 — Adopt Zero Trust Network Architecture
+Not yet assessed
+Approved 12 Nov 2025
+ADR
+ADR-012 — Allow Departmental SaaS Purchases Below EUR 5,000 Without Architecture Review
+Not yet assessed
+Approved 17 Feb 2026
+ADR
+ADR-014 — Time-Boxed Exception: Keep Windows Server 2012 R2 for MES Line 3
+Not yet assessed
+Approved 18 Apr 2026
+ADR
+ADR-010 — Require Phishing-Resistant MFA for Privileged Access
+Not yet assessed
+Approved 28 May 2026
+ADR
+ADR-009 — Run Plant-Floor Workloads on Azure Stack HCI at Each Site
+Not yet assessed
+Approved 17 Jul 2026
+ADR
+ADR-002 — Introduce Centralized API Gateway for External and Cross-Domain APIs
+Not yet assessed
+Approved 16 Aug 2026
+ARB review
+Architecture review: Customer Portal Redesign
+Not yet assessed
+Approved 12 Oct 2026
+Overdue
+ADR
+ADR-004 — Adopt Zero Trust Network Architecture
+Not yet assessed
+Approved 15 Oct 2026
+ARB review
+Architecture review: Cybersecurity Enhancement
+Not yet assessed
+Approved 15 Oct 2026
+ADR
+ADR-011 — Enforce Backward-Transitive Schema Compatibility on Kafka Topics
+Not yet assessed
+Approved 14 Nov 2026
+ARB review
+Adopt Power BI as the enterprise BI standard
+Not yet assessed
+Approved 23 Nov 2026
+ADR
+ADR-013 — Revoke the SaaS Purchase Exemption
+Not yet assessed
+Approved 24 Nov 2026
+ARB review
+Retire Tableau and consolidate to Power BI
+Not yet assessed
+Approved 30 Nov 2026
+ARB review
+Migrate CI/CD from Jenkins to GitHub Actions
+Not yet assessed
+Approved 04 Dec 2026
+ADR
+ADR-015 — Replace FTP-Based EDI with AS2 Through the API Gateway
+Not yet assessed
+Approved 07 Dec 2026
+ADR
+ADR-016 — Select Microsoft Azure as the Primary Cloud Provider
+Not yet assessed
+Approved 14 Dec 2026
+QA-20261219 ITSM architecture assessment
+QA-20261219 ITSM Modernisation
+Scheduled
+chevron_right
+Retire Tableau and consolidate to Power BI
+Tableau
+Approved
+chevron_right
+Migrate CI/CD from Jenkins to GitHub Actions
+Jenkins
+Approved
+chevron_right
+SAP S/4HANA Cloud migration target architecture
+SAP S/4HANA Migration
+Scheduled
+chevron_right
+NexaSCADA real-time analytics modernization
+NexaSCADA
+Deferred
+chevron_right
+Decommission Bitbucket source control
+Bitbucket
+Rejected
+chevron_right
+Adopt Power BI as the enterprise BI standard
+Power BI
+Approved
+chevron_right
+Architecture review: DevOps Pipeline Modernization
+DevOps Pipeline Modernization
+Deferred
+chevron_right
+Architecture review: Data Warehouse Consolidation
+Data Warehouse Consolidation
+Rejected
+chevron_right
+Architecture review: Cybersecurity Enhancement
+Cybersecurity Enhancement
+Approved
+chevron_right
+Architecture review: Customer Portal Redesign
+Customer Portal Redesign
+Approved
+chevron_right
+Architecture review: CRM Foundation Programme
+CRM Foundation Programme
+Approved
+chevron_right
+Architecture review: AI/ML for Predictive Maintenance
+AI/ML for Predictive Maintenance
+Approved
+chevron_right
+Architecture review: AI Go-to-Market
+AI Go-to-Market
+Approved
+chevron_right
+￼
+Approve review
+￼
+No implementation needed
+Optionally set the implementation deadline approved with this decision. Later changes need a reason and are recorded.
+Implementation deadline
+Month Implementation deadline
+/
+Day Implementation deadline
+/
+Year Implementation deadline
+￼
+Without a plan, the approved review joins the implementation queue until it has actions.
+CANCEL
+APPROVE
+￼

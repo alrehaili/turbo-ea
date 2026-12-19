@@ -1,0 +1,120 @@
+Window: "Technology Radar | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Technology Radar | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) Technology Radar | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/tech-standards ID: view_1012
+									16272 pane (region)
+										19447 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								19448 document Technology Radar | Turbo EA Value: http://localhost:8920/tech-standards ID: RootWebArea
+									19449 group ID: root
+										19451 group (header)
+											19452 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												19453 image (graphic) Turbo EA
+											19454 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											19455 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											19456 button layers Architecture expand_more
+											19457 button analytics Reports expand_more
+											19458 button account_balance Governance expand_more
+											19459 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											19460 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											19461 button Search (Ctrl+K)
+											19462 button add Create
+											19463 button Notifications
+											19464 button account_circle
+										19465 group (main)
+											19468 text radar
+											19469 text (heading) Technology Standards
+											19470 button add NEW STANDARD
+											19471 tab
+												19472 tab item (selectable) RADAR
+												19473 tab item (selectable) EXCEPTIONS 1
+												19474 tab item (selectable) COMPLIANCE 0
+											19585 text Violations: 0
+											19586 text Waived: 0
+											19587 text Sunset: 0
+											19588 text Prohibited: 0
+											19589 table
+												19590 data item (row)
+													19591 data item (column header) Application
+													19592 data item (column header) Violated standard
+													19593 data item (column header) Tech category
+													19594 data item (column header) Linked via
+													19595 data item (column header) Status
+												19596 data item (row)
+													19597 data item (item) No standards violations detected.
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) Technology Radar | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/tech-standards
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/tech-standards ID: view_1012
+
+Selected text: localhost:8920/tech-standards
+
+Document text:
+localhost:8920/tech-standards

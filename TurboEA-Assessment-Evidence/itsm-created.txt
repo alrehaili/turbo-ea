@@ -1,0 +1,657 @@
+Window: "QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) QA-20261219 ITSM Modernisation | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: view_1012
+									18 pane (region)
+										19 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								53 document QA-20261219 ITSM Modernisation | Turbo EA Value: http://localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: RootWebArea
+									54 group
+										1718 group ID: root
+											1719 group (header)
+												1720 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													1721 image (graphic) Turbo EA
+												1722 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												1723 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												1724 button layers Architecture expand_more
+												1725 button analytics Reports expand_more
+												1726 button account_balance Governance expand_more
+												1727 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												1728 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												1729 button Search (Ctrl+K)
+												1730 button add Create
+												1731 button Notifications
+												1732 button account_circle
+											1733 group (main)
+												2249 button arrow_back
+												2250 group
+												2251 text (heading) QA-20261219 ITSM Modernisation
+												2252 button Edit
+												2253 text Initiative
+												2254 button Change subtype
+												2255 button 10% data quality — show what raises it
+												2256 group Card status
+													2257 button radio_button_checked Current
+													2258 button edit_note Draft arrow_drop_down
+												2259 button More actions
+												2260 group
+												2261 tab
+													2262 tab item (selectable) CARD
+													2263 tab item (selectable) SOAW
+													2264 tab item (selectable) COMMENTS
+													2265 tab item (selectable) TODOS
+													2266 tab item (selectable) STAKEHOLDERS
+													2267 tab item (selectable) RESOURCES
+													2268 tab item (selectable) ADRS
+													2271 tab item (selectable) HISTORY
+													2272 tab item (selectable) PPM
+												2273 group
+												2274 button edit_note EDIT ALL FIELDS
+												2275 text (heading) description Description edit expand_more
+													2276 button description Description edit expand_more
+														2277 button edit
+												2278 text Synthetic architecture assessment: consolidate service management, reduce duplicate tools, preserve Employee identity integrations. Proposed pilot with evidence and independent verification required before rollout.
+												2279 text (heading) timeline Lifecycle edit expand_more
+													2280 button timeline Lifecycle edit expand_more
+														2281 button edit
+												2282 text edit_calendar
+												2283 text Plan
+												2284 button Planned or under evaluation: the decision to introduce it has been taken or is being prepared, but nothing is in use yet. The date is when planning started.
+												2285 text —
+												2286 text trending_up
+												2287 text Phase In
+												2288 button Being introduced: implementation, rollout or onboarding is under way and the first users or dependent systems are moving onto it. The date is when the rollout started.
+												2289 text —
+												2290 text check_circle
+												2291 text Active
+												2292 button In productive use and fully supported. The date is the go-live; this stays the current phase until the phase-out date is reached.
+												2293 text —
+												2294 text trending_down
+												2295 text Phase Out
+												2296 button Being withdrawn: no new users or dependencies are added, existing ones move to a successor and the item is wound down. The date is when the withdrawal started.
+												2297 text —
+												2298 text block
+												2299 text End of Life
+												2300 button No longer in use or supported: retired, decommissioned or replaced. The date is when it was, or will be, switched off.
+												2301 text —
+												2302 text (heading) hub Relations 0 expand_more
+													2303 button hub Relations 0 expand_more
+												2304 button add_link ADD RELATION
+												2305 text No relations yet.
+												2306 text (heading) tune Initiative Information 0/3 edit expand_more
+													2307 button tune Initiative Information 0/3 edit expand_more
+														2308 button edit
+												2309 text 3 empty fields
+												2310 button edit FILL IN
+												2311 text (heading) tune Cost & Timeline 0/4 edit expand_more
+													2312 button tune Cost & Timeline 0/4 edit expand_more
+														2313 button edit
+												2314 text 4 empty fields
+												2315 button edit FILL IN
+												2316 text (heading) tune NORA Alignment 0/9 edit expand_more
+													2317 button tune NORA Alignment 0/9 edit expand_more
+														2318 button edit
+												2319 text 9 empty fields
+												2320 button edit FILL IN
+												2321 text (heading) account_tree Hierarchy Level 1 expand_more
+													2322 button account_tree Hierarchy Level 1 expand_more
+												2334 text Parent
+												2335 text No parent
+												2336 button add SET PARENT
+												2337 text Children
+												2338 text 0
+												2339 text No children
+												2340 button add ADD CHILD
+												2324 text (heading) arrow_forward Lineage expand_more
+													2325 button arrow_forward Lineage expand_more
+												2341 text Predecessors
+												2342 text 0
+												2343 text No predecessors.
+												2344 button add ADD PREDECESSOR
+												2345 text Successors
+												2346 text 0
+												2347 text No successors.
+												2348 button add ADD SUCCESSOR
+												2327 text (heading) Tags (0) expand_more
+													2328 button Tags (0) expand_more
+														2329 text (heading) Tags
+												2330 text No tags yet
+												2349 button Edit tags Description: Edit tags
+												2331 text (heading) hub Dependencies expand_more
+													2332 button hub Dependencies expand_more
+												2350 button Back to card picker
+												2351 group Previous card
+													2352 button (disabled) chevron_left
+												2353 group Next card
+													2354 button (disabled) chevron_right
+												2355 text QA-20261219 ITSM Modernisation
+												2356 text Shift+click or long-press a card to center diagram on it
+												2357 button Filter the view
+												2358 button Show on card
+												2359 button View options
+												2360 button Background: dots
+												2361 button Export image
+												2362 button Create diagram
+												2363 hyperlink (link) Open in Dependencies report Value: http://localhost:8920/reports/dependencies?center=30343d1f-cb68-4332-b77f-51a58bd2ef1a&mode=c4
+												2364 pane (application)
+													2365 group
+														2366 group
+															2367 group (node)
+																2368 text (heading) Strategy Architecture
+															2369 group (node)
+																2370 button QA-20261219 ITSM Modernisation [Initiative] Description: QA-20261219 ITSM Modernisation [Initiative]
+																	2371 group
+																	2372 group
+																	2373 group
+																	2374 group
+																	2375 group
+																	2376 group
+																	2377 group
+																	2378 group
+																	2379 group
+																	2380 group
+																	2381 group
+																	2382 group
+																	2383 group
+																	2384 group
+																	2385 group
+																	2386 group
+																	2387 group
+																	2388 group
+																	2389 group
+																	2390 group
+																	2391 group
+																	2392 group
+																	2393 group
+																	2394 group
+													2395 image (graphic)
+													2396 group Control Panel
+														2397 button fullscreen Description: Fullscreen
+														2398 button add Description: Zoom in
+														2399 button remove Description: Zoom out
+														2400 button location_on Description: Fit & re-center
+														2401 button restart_alt Description: Reset view
+														2402 button highlight Description: Highlight mode: click a card to highlight its connections
+														2403 button alt_route Description: Expand mode: click a card to reveal all its relations
+														2404 button move_up Description: Reveal-parent mode: click a card to add its hierarchy parent
+														2405 button move_down Description: Reveal-children mode: click a card to add its direct children
+													2406 group ID: react-flow__aria-live-1
+												2407 text 1 nodes · 0 relations
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) QA-20261219 ITSM Modernisation | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+￼
+QA-20261219 ITSM Modernisation
+edit
+Initiative
+Set subtype
+arrow_drop_down
+￼
+Quality
+10%
+radio_button_checked
+Current
+edit_note
+Draft
+arrow_drop_down
+more_vert
+￼
+￼
+CARD
+SOAW
+COMMENTS
+TODOS
+STAKEHOLDERS
+RESOURCES
+ADRS
+HISTORY
+PPM
+￼
+edit_note
+EDIT ALL FIELDS
+description
+Description
+edit
+expand_more
+Synthetic architecture assessment: consolidate service management, reduce duplicate tools, preserve Employee identity integrations. Proposed pilot with evidence and independent verification required before rollout.
+timeline
+Lifecycle
+edit
+expand_more
+￼
+edit_calendar
+Plan
+help
+—
+trending_up
+Phase In
+help
+—
+check_circle
+Active
+help
+—
+trending_down
+Phase Out
+help
+—
+block
+End of Life
+help
+—
+hub
+Relations
+0
+expand_more
+add_link
+ADD RELATION
+No relations yet.
+tune
+Initiative Information
+0/3
+edit
+expand_more
+3 empty fields
+edit
+FILL IN
+tune
+Cost & Timeline
+0/4
+edit
+expand_more
+4 empty fields
+edit
+FILL IN
+tune
+NORA Alignment
+0/9
+edit
+expand_more
+9 empty fields
+edit
+FILL IN
+account_tree
+Hierarchy
+Level 1
+expand_more
+Parent
+No parent
+add
+SET PARENT
+Children
+0
+No children
+add
+ADD CHILD
+arrow_forward
+Lineage
+expand_more
+Predecessors
+0
+No predecessors.
+add
+ADD PREDECESSOR
+Successors
+0
+No successors.
+add
+ADD SUCCESSOR
+Tags
+(0)
+expand_more
+No tags yet
+edit
+hub
+Dependencies
+expand_more
+home
+chevron_left
+chevron_right
+QA-20261219 ITSM Modernisation
+Shift+click or long-press a card to center diagram on it
+filter_alt
+0
+visibility
+2
+tune
+grain
+download
+note_add
+open_in_new
+￼
+￼
+Strategy Architecture
+rocket_launch
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+QA-20261219 ITSM Modernisation
+[Initiative]
+￼
+￼
+fullscreen
+add
+remove
+location_on
+restart_alt
+highlight
+alt_route
+move_up
+move_down
+￼
+1 nodes · 0 relations
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/30343d1f-cb68-4332-b77f-51a58bd2ef1a ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+￼
+QA-20261219 ITSM Modernisation
+edit
+Initiative
+Set subtype
+arrow_drop_down
+￼
+Quality
+10%
+radio_button_checked
+Current
+edit_note
+Draft
+arrow_drop_down
+more_vert
+￼
+￼
+CARD
+SOAW
+COMMENTS
+TODOS
+STAKEHOLDERS
+RESOURCES
+ADRS
+HISTORY
+PPM
+￼
+edit_note
+EDIT ALL FIELDS
+description
+Description
+edit
+expand_more
+Synthetic architecture assessment: consolidate service management, reduce duplicate tools, preserve Employee identity integrations. Proposed pilot with evidence and independent verification required before rollout.
+timeline
+Lifecycle
+edit
+expand_more
+￼
+edit_calendar
+Plan
+help
+—
+trending_up
+Phase In
+help
+—
+check_circle
+Active
+help
+—
+trending_down
+Phase Out
+help
+—
+block
+End of Life
+help
+—
+hub
+Relations
+0
+expand_more
+add_link
+ADD RELATION
+No relations yet.
+tune
+Initiative Information
+0/3
+edit
+expand_more
+3 empty fields
+edit
+FILL IN
+tune
+Cost & Timeline
+0/4
+edit
+expand_more
+4 empty fields
+edit
+FILL IN
+tune
+NORA Alignment
+0/9
+edit
+expand_more
+9 empty fields
+edit
+FILL IN
+account_tree
+Hierarchy
+Level 1
+expand_more
+Parent
+No parent
+add
+SET PARENT
+Children
+0
+No children
+add
+ADD CHILD
+arrow_forward
+Lineage
+expand_more
+Predecessors
+0
+No predecessors.
+add
+ADD PREDECESSOR
+Successors
+0
+No successors.
+add
+ADD SUCCESSOR
+Tags
+(0)
+expand_more
+No tags yet
+edit
+hub
+Dependencies
+expand_more
+home
+chevron_left
+chevron_right
+QA-20261219 ITSM Modernisation
+Shift+click or long-press a card to center diagram on it
+filter_alt
+0
+visibility
+2
+tune
+grain
+download
+note_add
+open_in_new
+￼
+￼
+Strategy Architecture
+rocket_launch
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+QA-20261219 ITSM Modernisation
+[Initiative]
+￼
+￼
+fullscreen
+add
+remove
+location_on
+restart_alt
+highlight
+alt_route
+move_up
+move_down
+￼
+1 nodes · 0 relations

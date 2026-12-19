@@ -1,0 +1,385 @@
+Window: "Change Impact | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Change Impact | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Change Impact | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/impact?card_id=8431d3dc-f245-41ff-a719-5e31cbdedc7b&change_type=retire&depth=2&mode=directed ID: view_1012
+									18 pane (region)
+										10486 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button Downloads
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								10487 document Change Impact | Turbo EA Value: http://localhost:8920/reports/impact?card_id=8431d3dc-f245-41ff-a719-5e31cbdedc7b&change_type=retire&depth=2&mode=directed ID: RootWebArea
+									10720 group
+										11438 group ID: root
+											11439 group (header)
+												11440 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													11441 image (graphic) Turbo EA
+												11442 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												11443 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												11444 button layers Architecture expand_more
+												11445 button analytics Reports expand_more
+												11446 button account_balance Governance expand_more
+												11447 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												11448 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												11449 button Search (Ctrl+K)
+												11450 button add Create
+												11451 button Notifications
+												11452 button account_circle
+											11453 group (main)
+												11567 text electric_bolt
+												11568 text (heading) Change Impact Workbench
+												11569 button Print / Save as PDF
+												11570 group More actions
+													11571 button More actions
+												11572 group
+													11573 text Select card
+													11574 group
+														11575 combo box (settable, string) Select card Description: Search cards… Value: SAP SuccessFactors
+														11576 button Open Description: Open
+												11577 group
+													11578 button (toggle button) RETIRE
+													11579 button (toggle button) REPLACE
+													11580 button (toggle button) MODIFY
+												11581 group Analysis mode
+													11582 button (toggle button) CONNECTED CONTEXT
+													11583 button (toggle button) DEPENDENCY IMPACT
+														11740 text DEPENDENCY IMPACT
+												11584 group
+													11585 text Depth
+												11586 group
+													11587 combo box (settable, string) Depth 2 Value: 2
+														11588 text 2
+												11589 text Analysis date
+												11590 group
+													11591 text field (date picker) (settable, string) Analysis date
+														11592 spinner (spin button) (settable, float) Month Analysis date Description: mm Value: 0
+														11593 text /
+														11594 spinner (spin button) (settable, float) Day Analysis date Description: dd Value: 0
+														11595 text /
+														11596 spinner (spin button) (settable, float) Year Analysis date Description: yyyy Value: 0
+														11597 button Show date picker Analysis date Description: Show date picker Analysis date ID: picker
+												11598 text Today
+												11741 text (heading) 4 cards connected to «SAP SuccessFactors»
+												11742 text (alert)
+													11743 text Dependency impact: the cards a change to this card reaches within 2 hops, following only relations whose type says a change crosses them, in that direction, in effect on 2026-12-19. Propagation is set per relation type by an administrator.
+													11744 text 8 context-only relations (ownership, alignment, categorisation) were not followed.
+													11745 text 2 connected cards of hidden card types are not listed.
+												11746 group Affected cards: 4
+													11747 text account_tree
+													11748 text Affected cards
+													11749 text (heading) 4
+												11750 group Mission- or business-critical: 0
+													11751 text priority_high
+													11752 text Mission- or business-critical
+													11753 text (heading) 0
+												11754 group Linked risks: 0
+													11755 text warning
+													11756 text Linked risks
+													11757 text (heading) 0
+												11758 group Linked initiatives: 0
+													11759 text rocket_launch
+													11760 text Linked initiatives
+													11761 text (heading) 0
+												11762 text (heading) Business Architecture
+												11763 text 3
+												11764 table
+													11765 data item (row)
+														11766 data item (column header) Card
+														11767 data item (column header) Type
+														11768 data item (column header) Hops
+														11769 data item (column header) Path
+														11770 data item (column header) Criticality
+													11771 data item (row)
+														11772 data item (item) Human Capital Management
+															11773 hyperlink (link) Human Capital Management Value: http://localhost:8920/cards/70217432-a012-49ff-8927-debbf6513cdd
+														11774 data item (item) Business Capability
+														11775 data item (item) 1
+														11776 data item (item) Human Capital Management
+														11777 data item (item)
+													11778 data item (row)
+														11779 data item (item) Recruitment & Hiring
+															11780 hyperlink (link) Recruitment & Hiring Value: http://localhost:8920/cards/623d71da-4162-48b4-b0e5-d994d4e7131a
+														11781 data item (item) Business Process
+														11782 data item (item) 1
+														11783 data item (item) Recruitment & Hiring
+														11784 data item (item)
+													11785 data item (row)
+														11786 data item (item) Employee Onboarding
+															11787 hyperlink (link) Employee Onboarding Value: http://localhost:8920/cards/eff6433b-9c3e-4792-85df-4f764b6fcb23
+														11788 data item (item) Business Process
+														11789 data item (item) 1
+														11790 data item (item) Employee Onboarding
+														11791 data item (item)
+												11792 text (heading) Data Architecture
+												11793 text 1
+												11794 table
+													11795 data item (row)
+														11796 data item (column header) Card
+														11797 data item (column header) Type
+														11798 data item (column header) Hops
+														11799 data item (column header) Path
+														11800 data item (column header) Criticality
+													11801 data item (row)
+														11802 data item (item) Employee Data
+															11803 hyperlink (link) Employee Data Value: http://localhost:8920/cards/f13dacc0-bdc3-4840-a2d6-d140debf2c3c
+														11804 data item (item) Data Object
+														11805 data item (item) 1
+														11806 data item (item) Employee Data
+														11807 data item (item)
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Change Impact | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+electric_bolt
+Change Impact Workbench
+print
+more_vert
+Select card
+SAP SuccessFactors
+Open
+RETIRE
+REPLACE
+MODIFY
+CONNECTED CONTEXT
+DEPENDENCY IMPACT
+Depth
+2
+Analysis date
+Month Analysis date
+/
+Day Analysis date
+/
+Year Analysis date
+￼
+Today
+4 cards connected to «SAP SuccessFactors»
+Dependency impact: the cards a change to this card reaches within 2 hops, following only relations whose type says a change crosses them, in that direction, in effect on 2026-12-19. Propagation is set per relation type by an administrator.
+8 context-only relations (ownership, alignment, categorisation) were not followed.
+2 connected cards of hidden card types are not listed.
+account_tree
+Affected cards
+4
+priority_high
+Mission- or business-critical
+0
+warning
+Linked risks
+0
+rocket_launch
+Linked initiatives
+0
+Business Architecture
+3
+Card
+Type
+Hops
+Path
+Criticality
+Human Capital Management
+Business Capability
+1
+Human Capital Management
+￼
+Recruitment & Hiring
+Business Process
+1
+Recruitment & Hiring
+￼
+Employee Onboarding
+Business Process
+1
+Employee Onboarding
+￼
+Data Architecture
+1
+Card
+Type
+Hops
+Path
+Criticality
+Employee Data
+Data Object
+1
+Employee Data
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/impact?card_id=8431d3dc-f245-41ff-a719-5e31cbdedc7b&change_type=retire&depth=2&mode=directed ID: view_1012
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+electric_bolt
+Change Impact Workbench
+print
+more_vert
+Select card
+SAP SuccessFactors
+Open
+RETIRE
+REPLACE
+MODIFY
+CONNECTED CONTEXT
+DEPENDENCY IMPACT
+Depth
+2
+Analysis date
+Month Analysis date
+/
+Day Analysis date
+/
+Year Analysis date
+￼
+Today
+4 cards connected to «SAP SuccessFactors»
+Dependency impact: the cards a change to this card reaches within 2 hops, following only relations whose type says a change crosses them, in that direction, in effect on 2026-12-19. Propagation is set per relation type by an administrator.
+8 context-only relations (ownership, alignment, categorisation) were not followed.
+2 connected cards of hidden card types are not listed.
+account_tree
+Affected cards
+4
+priority_high
+Mission- or business-critical
+0
+warning
+Linked risks
+0
+rocket_launch
+Linked initiatives
+0
+Business Architecture
+3
+Card
+Type
+Hops
+Path
+Criticality
+Human Capital Management
+Business Capability
+1
+Human Capital Management
+￼
+Recruitment & Hiring
+Business Process
+1
+Recruitment & Hiring
+￼
+Employee Onboarding
+Business Process
+1
+Employee Onboarding
+￼
+Data Architecture
+1
+Card
+Type
+Hops
+Path
+Criticality
+Employee Data
+Data Object
+1
+Employee Data
+￼

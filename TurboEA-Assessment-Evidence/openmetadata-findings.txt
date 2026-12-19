@@ -1,0 +1,281 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/explore?connection=578e3306-8c6b-4531-a994-9d8a6f5a9a61&schema=2aa7d49c-77a3-47a8-816b-744199b085f1 ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								7466 document Data Models | Turbo EA Value: http://localhost:8920/data-models/explore?connection=578e3306-8c6b-4531-a994-9d8a6f5a9a61&schema=2aa7d49c-77a3-47a8-816b-744199b085f1 ID: RootWebArea
+									7467 group ID: root
+										7469 group (header)
+											7470 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												7471 image (graphic) Turbo EA
+											7472 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											7473 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											7474 button layers Architecture expand_more
+											7475 button analytics Reports expand_more
+											7476 button account_balance Governance expand_more
+											7477 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											7478 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											7479 button Search (Ctrl+K)
+											7480 button add Create
+											7481 button Notifications
+											7482 button account_circle
+										7483 group (main)
+											7539 group (navigation)
+												7540 list
+													7541 list item Architecture
+														7542 text Architecture
+													7543 list item Data models
+														7544 hyperlink (link) Data models Value: http://localhost:8920/data-models
+													7545 list item Explore catalog
+														7546 text Explore catalog
+											7547 text (heading) Explore catalog
+											7548 text visibility
+											7549 text Read-only
+											7550 text hub
+											7551 text OpenMetadata
+											7552 group Checked 12/17/2026, 9:56:25 PM
+												7553 text ●
+												7554 text Connected
+											8119 text 3 tables · 15 columns · 2 relationships
+											8120 button warning 2 metadata findings
+											8121 text Read from the catalog 12/19/2026, 8:06:42 PM
+											8122 button Read the same tables from the catalog again.
+											7556 group Save the open diagram's tables as a new physical draft data model. You review a preview first; the catalog is not changed.
+												7557 button save SAVE AS PHYSICAL DRAFT
+											7558 text CATALOG
+											7559 button Hide the catalog panel
+											7560 text Search tables in public
+											7561 group
+												7562 text search
+												7563 text field (edit) (settable, string) Search tables in public Description: Part of a table name Value: act_id_membership
+												8109 button Clear the search
+											7564 text 1 matching table out of 131
+											7565 group Adds every table that matches the search to the selection.
+												7566 button (disabled) select_all SELECT MATCHING (0)
+											8123 group Adds the tables the open diagram shows because a selected table references them (same schema only).
+												8124 button account_tree ADD REFERENCED (2)
+											7567 checkbox (check box) (settable, string) Show selected only
+											7568 text Show selected only
+											7570 separator
+											7571 tree Catalog tree
+												7572 tree item expand_more dns Digital Work
+												7573 group
+													7574 tree item expand_more database worktask_dev
+													7575 group
+														7576 tree item (selectable) expand_more folder_data public 1
+														7577 group
+															7578 tree item expand_more table Tables 1
+															7579 group
+																8113 tree item (selectable) act_id_membership act_ id_ membership 2 columns 2 foreign keys Shown in the open diagram
+																	8114 group
+																		8115 checkbox (check box) (settable, string) act_id_membership
+																	8116 image (graphic) 2 columns
+																	8117 image (graphic) 2 foreign keys
+																	8125 group Shown in the open diagram
+														7580 tree item chevron_right folder_data testing
+												7581 tree item expand_more dns Turbo EA
+												7582 group
+													7583 tree item expand_more database turboea
+													7584 group
+														7585 tree item chevron_right folder_data public
+											7586 separator
+											7587 group One diagram shows at most 50 selected tables.
+												7588 text 1 selected
+												7589 text Limit: 50
+											7590 group Clear selection
+												7591 button Clear selection
+											7592 checkbox (check box) (settable, string) Include referenced parents
+											7593 text Include referenced parents
+											7594 button (disabled) check_circle DIAGRAM UP TO DATE
+											7595 thumb Resize the catalog panel Value: 300
+											8126 toolbar (tool bar) Diagram tools
+												8127 group View
+													8128 group Auto layout
+														8129 button Auto layout
+													8130 group Zoom in
+														8131 button Zoom in
+													8132 group Zoom out
+														8133 button Zoom out
+													8134 group Fit to screen
+														8135 button Fit to screen
+													8136 group Full screen
+														8137 button (toggle button) Full screen
+												8138 separator
+												8139 group Display
+													8140 group Display mode
+														8141 button (toggle button) Tables
+														8142 button (toggle button) Keys
+														8143 button (toggle button) All columns
+													8144 group Relationship labels
+														8145 button (toggle button) Relationship labels
+													8146 group Minimap (shown automatically for larger diagrams)
+														8147 button (toggle button) Minimap (shown automatically for larger diagrams)
+												8148 group Legend
+													8149 button Legend
+												8150 group Export as PNG
+													8151 button Export as PNG
+											8152 pane (application)
+												8153 group
+													8154 group
+														8155 image (graphic)
+															8156 group (edge) Edge from 1d46ea21-6cdb-5d78-9324-76f2e8da94cb to 1e828edf-b6e7-586b-898e-1bcec4e1b864
+																8157 image (graphic) act_id_membership (user_id_) references act_id_user (id_). Parent: mandatory. Children per parent: zero to many. Description: act_id_membership (user_id_) references act_id_user (id_). Parent: mandatory. Children per parent: zero to many.
+														8158 image (graphic)
+															8159 group (edge) Edge from 1d46ea21-6cdb-5d78-9324-76f2e8da94cb to 74e84115-e008-571a-a7a6-caa527953e0d
+																8160 image (graphic) act_id_membership (group_id_) references act_id_group (id_). Parent: mandatory. Children per parent: zero to many. Description: act_id_membership (group_id_) references act_id_group (id_). Parent: mandatory. Children per parent: zero to many.
+														8161 group (node)
+															8162 group Table act_id_membership, 2 columns
+																8163 text table
+																8164 text act_id_membership
+																8165 button Hide attributes
+																8166 text Digital Work.worktask_dev.public
+																8167 text ·
+																8168 text 2 columns
+																8169 text v
+																8170 text 0.2
+																8171 group
+																8172 group
+																8173 group
+																8174 group
+														8175 group (node)
+															8176 group Table act_id_group, 4 columns
+																8177 text table
+																8178 text act_id_group
+																8179 button Hide attributes
+																8180 text Digital Work.worktask_dev.public
+																8181 text ·
+																8182 text 4 columns
+																8183 text v
+																8184 text 0.1
+																8185 group
+																8186 group
+																8187 group
+																8188 group
+														8189 group (node)
+															8190 group Table act_id_user, 9 columns
+																8191 text table
+																8192 text act_id_user
+																8193 button Hide attributes
+																8194 text Digital Work.worktask_dev.public
+																8195 text ·
+																8196 text 9 columns
+																8197 text v
+																8198 text 0.1
+																8199 group
+																8200 group
+																8201 group
+																8202 group
+												8203 image (graphic)
+												8204 hyperlink (link) React Flow attribution Value: https://reactflow.dev/
+												8205 group ID: react-flow__aria-live-1
+											7604 thumb Resize the inspector Value: 360
+											7605 text INSPECTOR
+											7606 button Hide the inspector
+											8206 text (heading) Diagram summary
+											8207 text Select a table or a relationship in the diagram to inspect it.
+											8208 text check_box
+											8209 text Selected
+											8210 text (heading) 1
+											8211 text table
+											8212 text Displayed
+											8213 text (heading) 3
+											8214 text view_column
+											8215 text Columns
+											8216 text (heading) 15
+											8217 text link
+											8218 text Foreign keys
+											8219 text (heading) 2
+											8220 text border_style
+											8221 text Boundary refs
+											8222 text (heading) 0
+											8223 text account_tree
+											8224 text Referenced parents
+											8225 text (heading) 2
+											8226 text METADATA QUALITY
+											8227 text · 1 WARNING
+											8228 text (alert)
+												8229 text Column order taken from list order for 15 of 15 columns.
+											8230 text (alert)
+												8231 text Column order not verified for 1 of 3 keys.
+											8232 text NOT READ FROM THE CATALOG
+											8233 text These catalog details are not shown in this release.
+											8234 text Column defaults
+											8235 text Identity columns
+											8236 text Check constraints
+											8237 text Constraint names
+											8238 text Referential actions (on delete / update)
+											8239 text Unique indexes without a constraint
+											8240 separator
+											8241 text Read from the catalog 12/19/2026, 8:06:42 PM
+											8242 text ·
+											8243 text OpenMetadata
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+act_id_membership
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/explore?connection=578e3306-8c6b-4531-a994-9d8a6f5a9a61&schema=2aa7d49c-77a3-47a8-816b-744199b085f1 ID: view_1012
+
+Document text:
+act_id_membership

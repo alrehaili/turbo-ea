@@ -1,0 +1,320 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/cbe070b7-7e28-43bc-857f-41dc4d277a24 ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								7466 document Data Models | Turbo EA Value: http://localhost:8920/data-models/cbe070b7-7e28-43bc-857f-41dc4d277a24 ID: RootWebArea
+									8244 group
+										8270 group ID: root
+											8271 group (header)
+												8272 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													8273 image (graphic) Turbo EA
+												8274 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												8275 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												8276 button layers Architecture expand_more
+												8277 button analytics Reports expand_more
+												8278 button account_balance Governance expand_more
+												8279 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												8280 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												8281 button Search (Ctrl+K)
+												8282 button add Create
+												8283 button Notifications
+												8284 button account_circle
+											8285 group (main)
+												8287 hyperlink (link) Back to data models Value: http://localhost:8920/data-models
+												8288 text schema
+												8289 text (heading) QA-20261219 Catalog Observed
+												8290 text Physical
+												8291 text Working draft · edit 0
+												8292 text Not yet published
+												8293 button (disabled) COMPARE REVISIONS
+												8294 button REVISION HISTORY
+												8295 separator
+												8296 group Undo (Ctrl+Z)
+													8297 button (disabled) Undo
+												8298 group Redo (Ctrl+Y)
+													8299 button (disabled) Redo
+												8300 separator
+												8301 group
+													8302 text View
+												8303 group
+													8304 combo box (settable, string) View Main Value: Main
+														8305 text Main
+												8306 button (toggle button) Hide the table list
+												8307 button (toggle button) Show the side panel
+												8308 button Share…
+												8309 button publish PUBLISH
+												8310 text You are viewing the working draft. Publishing captures an immutable snapshot of the model and all views.
+												8311 toolbar (tool bar) Create
+													8312 button Add table
+													8313 button Import from inventory
+													8314 button (disabled) Add relationship to selected table
+													8315 status bar (status)
+														8316 text Saved
+													8317 button MORE ACTIONS
+														8318 text MORE ACTIONS
+												8319 text Canvas rows show native database types. ● Not null · ○ Nullable · ? Not reported.
+												8320 text Find table
+												8321 group
+													8322 text field (edit) (settable, string) Find table
+												8323 list Tables
+													8324 button Digital Work.worktask_dev.public.act_id_group Remove from this view
+														8325 button Remove from this view
+													8326 button Digital Work.worktask_dev.public.act_id_membership Remove from this view
+														8327 button Remove from this view
+													8328 button Digital Work.worktask_dev.public.act_id_user Remove from this view
+														8329 button Remove from this view
+												8330 pane (application)
+													8331 group
+														8332 group
+															8333 image (graphic)
+																8334 group (edge) Edge from fd1a9593-618a-54f2-a59c-28158ebd14b3 to ebefe651-38f3-5c48-8994-d824de80aebc
+																	8335 image (graphic) Each act_id_membership has exactly one act_id_user; each act_id_user has zero or many act_id_membership. Description: Each act_id_membership has exactly one act_id_user; each act_id_user has zero or many act_id_membership.
+															8336 image (graphic)
+																8337 group (edge) Edge from fd1a9593-618a-54f2-a59c-28158ebd14b3 to 32ad841b-e637-563a-a7f0-76867aa7c4cd
+																	8338 image (graphic) Each act_id_membership has exactly one act_id_group; each act_id_group has zero or many act_id_membership. Description: Each act_id_membership has exactly one act_id_group; each act_id_group has zero or many act_id_membership.
+															8339 group
+																8340 text act_id_membership_user_id__fkey
+																8341 text act_id_membership_group_id__fkey
+															8342 group (node)
+																8343 group Table act_id_group, 4 columns
+																	8344 text table
+																	8345 text (heading) Digital Work.worktask_dev.public.act_id_group Description: Digital Work.worktask_dev.public.act_id_group
+																	8346 button Hide columns
+																	8347 group Description: Drag to another entity to create a relationship
+																	8348 group Description: Drag to another entity to create a relationship
+																	8349 group Description: Drag to another entity to create a relationship
+																	8350 group Description: Drag to another entity to create a relationship
+																	8351 group Primary key Description: Primary key
+																		8352 text key
+																	8353 text id_
+																	8354 text character varying(64)
+																	8355 group Not null Description: Not null
+																		8356 text ●
+																	8357 group Description: Drag to another entity to create a relationship
+																	8358 group Description: Drag to another entity to create a relationship
+																	8359 group Description: Drag to another entity to create a relationship
+																	8360 group Description: Drag to another entity to create a relationship
+																	8361 text rev_
+																	8362 text integer
+																	8363 group Nullable Description: Nullable
+																		8364 text ○
+																	8365 group Description: Drag to another entity to create a relationship
+																	8366 group Description: Drag to another entity to create a relationship
+																	8367 group Description: Drag to another entity to create a relationship
+																	8368 group Description: Drag to another entity to create a relationship
+																	8369 text name_
+																	8370 text character varying(255)
+																	8371 group Nullable Description: Nullable
+																		8372 text ○
+																	8373 group Description: Drag to another entity to create a relationship
+																	8374 group Description: Drag to another entity to create a relationship
+																	8375 group Description: Drag to another entity to create a relationship
+																	8376 group Description: Drag to another entity to create a relationship
+																	8377 text type_
+																	8378 text character varying(255)
+																	8379 group Nullable Description: Nullable
+																		8380 text ○
+																	8381 group Description: Drag to another entity to create a relationship
+																	8382 group Description: Drag to another entity to create a relationship
+																	8383 group Description: Drag to another entity to create a relationship
+																	8384 group Description: Drag to another entity to create a relationship
+															8385 group (node)
+																8386 group Table act_id_user, 9 columns
+																	8387 text table
+																	8388 text (heading) Digital Work.worktask_dev.public.act_id_user Description: Digital Work.worktask_dev.public.act_id_user
+																	8389 button Hide columns
+																	8390 group Description: Drag to another entity to create a relationship
+																	8391 group Description: Drag to another entity to create a relationship
+																	8392 group Description: Drag to another entity to create a relationship
+																	8393 group Description: Drag to another entity to create a relationship
+																	8394 group Primary key Description: Primary key
+																		8395 text key
+																	8396 text id_
+																	8397 text character varying(64)
+																	8398 group Not null Description: Not null
+																		8399 text ●
+																	8400 group Description: Drag to another entity to create a relationship
+																	8401 group Description: Drag to another entity to create a relationship
+																	8402 group Description: Drag to another entity to create a relationship
+																	8403 group Description: Drag to another entity to create a relationship
+																	8404 text rev_
+																	8405 text integer
+																	8406 group Nullable Description: Nullable
+																		8407 text ○
+																	8408 group Description: Drag to another entity to create a relationship
+																	8409 group Description: Drag to another entity to create a relationship
+																	8410 group Description: Drag to another entity to create a relationship
+																	8411 group Description: Drag to another entity to create a relationship
+																	8412 text first_
+																	8413 text character varying(255)
+																	8414 group Nullable Description: Nullable
+																		8415 text ○
+																	8416 group Description: Drag to another entity to create a relationship
+																	8417 group Description: Drag to another entity to create a relationship
+																	8418 group Description: Drag to another entity to create a relationship
+																	8419 group Description: Drag to another entity to create a relationship
+																	8420 text last_
+																	8421 text character varying(255)
+																	8422 group Nullable Description: Nullable
+																		8423 text ○
+																	8424 group Description: Drag to another entity to create a relationship
+																	8425 group Description: Drag to another entity to create a relationship
+																	8426 group Description: Drag to another entity to create a relationship
+																	8427 group Description: Drag to another entity to create a relationship
+																	8428 text display_name_
+																	8429 text character varying(255)
+																	8430 group Nullable Description: Nullable
+																		8431 text ○
+																	8432 group Description: Drag to another entity to create a relationship
+																	8433 group Description: Drag to another entity to create a relationship
+																	8434 group Description: Drag to another entity to create a relationship
+																	8435 group Description: Drag to another entity to create a relationship
+																	8436 text email_
+																	8437 text character varying(255)
+																	8438 group Nullable Description: Nullable
+																		8439 text ○
+																	8440 group Description: Drag to another entity to create a relationship
+																	8441 group Description: Drag to another entity to create a relationship
+																	8442 group Description: Drag to another entity to create a relationship
+																	8443 group Description: Drag to another entity to create a relationship
+																	8444 text pwd_
+																	8445 text character varying(255)
+																	8446 group Nullable Description: Nullable
+																		8447 text ○
+																	8448 group Description: Drag to another entity to create a relationship
+																	8449 group Description: Drag to another entity to create a relationship
+																	8450 group Description: Drag to another entity to create a relationship
+																	8451 group Description: Drag to another entity to create a relationship
+																	8452 text picture_id_
+																	8453 text character varying(64)
+																	8454 group Nullable Description: Nullable
+																		8455 text ○
+																	8456 group Description: Drag to another entity to create a relationship
+																	8457 group Description: Drag to another entity to create a relationship
+																	8458 group Description: Drag to another entity to create a relationship
+																	8459 group Description: Drag to another entity to create a relationship
+																	8460 text tenant_id_
+																	8461 text character varying(255)
+																	8462 group Nullable Description: Nullable
+																		8463 text ○
+																	8464 group Description: Drag to another entity to create a relationship
+																	8465 group Description: Drag to another entity to create a relationship
+																	8466 group Description: Drag to another entity to create a relationship
+																	8467 group Description: Drag to another entity to create a relationship
+															8468 group (node)
+																8469 group Table act_id_membership, 2 columns
+																	8470 text table
+																	8471 text (heading) Digital Work.worktask_dev.public.act_id_membership Description: Digital Work.worktask_dev.public.act_id_membership
+																	8472 button Hide columns
+																	8473 group Description: Drag to another entity to create a relationship
+																	8474 group Description: Drag to another entity to create a relationship
+																	8475 group Description: Drag to another entity to create a relationship
+																	8476 group Description: Drag to another entity to create a relationship
+																	8477 group Primary key Description: Primary key
+																		8478 text key
+																	8479 group Foreign key Description: Foreign key
+																		8480 text link
+																	8481 text user_id_
+																	8482 text character varying(64)
+																	8483 group Not null Description: Not null
+																		8484 text ●
+																	8485 group Description: Drag to another entity to create a relationship
+																	8486 group Description: Drag to another entity to create a relationship
+																	8487 group Description: Drag to another entity to create a relationship
+																	8488 group Description: Drag to another entity to create a relationship
+																	8489 group Primary key Description: Primary key
+																		8490 text key
+																	8491 group Foreign key Description: Foreign key
+																		8492 text link
+																	8493 text group_id_
+																	8494 text character varying(64)
+																	8495 group Not null Description: Not null
+																		8496 text ●
+																	8497 group Description: Drag to another entity to create a relationship
+																	8498 group Description: Drag to another entity to create a relationship
+																	8499 group Description: Drag to another entity to create a relationship
+																	8500 group Description: Drag to another entity to create a relationship
+													8501 image (graphic)
+													8502 group Control Panel
+														8503 button Zoom In Description: Zoom In
+															8504 image (graphic)
+														8505 button Zoom Out Description: Zoom Out
+															8506 image (graphic)
+														8507 button Fit View Description: Fit View
+															8508 image (graphic)
+														8509 button Toggle Interactivity Description: Toggle Interactivity
+															8510 image (graphic)
+													8511 image (graphic) Mini Map Description: Mini Map
+													8512 hyperlink (link) React Flow attribution Value: https://reactflow.dev/
+													8513 group ID: react-flow__aria-live-1
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/cbe070b7-7e28-43bc-857f-41dc4d277a24 ID: view_1012
+
+Document text:
+￼

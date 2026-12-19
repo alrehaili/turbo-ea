@@ -1,0 +1,540 @@
+Window: "% transactions via digital channels | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window % transactions via digital channels | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) % transactions via digital channels | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/a49f32d7-1460-4200-9d81-9aaa43fe2b19 ID: view_1012
+									18 pane (region)
+										10486 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								9663 pane (region)
+									9664 button New download available
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								10487 document % transactions via digital channels | Turbo EA Value: http://localhost:8920/cards/a49f32d7-1460-4200-9d81-9aaa43fe2b19 ID: RootWebArea
+									10488 group ID: root
+										10490 group (header)
+											10491 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												10492 image (graphic) Turbo EA
+											10493 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											10494 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											10495 button layers Architecture expand_more
+											10496 button analytics Reports expand_more
+											10497 button account_balance Governance expand_more
+											10498 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											10499 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											10500 button Search (Ctrl+K)
+											10501 button add Create
+											10502 button Notifications
+											10503 button account_circle
+										10504 group (main)
+											10507 button arrow_back
+											10508 group
+											10509 text (heading) % transactions via digital channels
+											10510 button Edit
+											10511 text KPI
+											10512 text settings
+											10513 text System
+											10514 button 57% data quality — show what raises it
+											10515 group Card status
+												10516 button radio_button_checked Current
+												10517 button verified Approved arrow_drop_down
+											10518 button More actions
+											10520 tab
+												10521 tab item (selectable) CARD
+												10522 tab item (selectable) COMMENTS
+												10523 tab item (selectable) TODOS
+												10524 tab item (selectable) STAKEHOLDERS (1)
+												10525 tab item (selectable) RESOURCES
+												10526 tab item (selectable) ADRS
+												10529 tab item (selectable) HISTORY
+											10531 button edit_note EDIT ALL FIELDS
+											10532 text (heading) description Description edit expand_more
+												10533 button description Description edit expand_more
+													10534 button edit
+											10535 text No description provided.
+											10536 text (heading) timeline Lifecycle edit expand_more
+												10537 button timeline Lifecycle edit expand_more
+													10538 button edit
+											10539 text edit_calendar
+											10540 text Plan
+											10541 button Planned or under evaluation: the decision to introduce it has been taken or is being prepared, but nothing is in use yet. The date is when planning started.
+											10542 text —
+											10543 text trending_up
+											10544 text Phase In
+											10545 button Being introduced: implementation, rollout or onboarding is under way and the first users or dependent systems are moving onto it. The date is when the rollout started.
+											10546 text —
+											10547 text check_circle
+											10548 text Active
+											10549 button In productive use and fully supported. The date is the go-live; this stays the current phase until the phase-out date is reached.
+											10550 text —
+											10551 text trending_down
+											10552 text Phase Out
+											10553 button Being withdrawn: no new users or dependencies are added, existing ones move to a successor and the item is wound down. The date is when the withdrawal started.
+											10554 text —
+											10555 text block
+											10556 text End of Life
+											10557 button No longer in use or supported: retired, decommissioned or replaced. The date is when it was, or will be, switched off.
+											10558 text —
+											10559 text (heading) hub Relations 1 expand_more
+												10560 button hub Relations 1 expand_more
+											10561 button add_link ADD RELATION
+											10714 text (heading) measuresObjective
+											10715 button Add Objective · measures
+											10716 list
+												10717 list item Accelerate Digital Transformationclose
+													10718 hyperlink (link) Accelerate Digital Transformation Value: http://localhost:8920/cards/397cb4b9-bf75-4cd2-b6c4-23f54e693308
+													10719 button Remove
+											10563 text (heading) tune Measurement 4/6 edit expand_more
+												10564 button tune Measurement 4/6 edit expand_more
+													10565 button edit
+											10566 text Unit
+											10567 text %
+											10568 text Baseline Value
+											10569 text 55
+											10570 text Target Value
+											10571 text 92
+											10572 text Current Value
+											10573 text —
+											10574 text Measurement Frequency
+											10575 text —
+											10576 text Direction
+											10577 text Higher is better
+											10578 text (heading) tune NORA Alignment 0/8 edit expand_more
+												10579 button tune NORA Alignment 0/8 edit expand_more
+													10580 button edit
+											10581 text 8 empty fields
+											10582 button edit FILL IN
+											10583 text (heading) Tags (0) expand_more
+												10584 button Tags (0) expand_more
+													10585 text (heading) Tags
+											10586 text No tags yet
+											10591 button Edit tags Description: Edit tags
+											10592 text (heading) monitoring Performance and target expand_more
+												10593 button monitoring Performance and target expand_more
+											10594 text (heading) Target 92 % · baseline 55
+											10595 text Ratified
+											10596 text Ratified 11 Sep 2026 13:00
+											10597 text (heading) Measurements
+											10598 button RECORD MEASUREMENT
+											10599 table
+												10600 data item (row)
+													10601 data item (column header) Period
+													10602 data item (column header) Value
+													10603 data item (column header) Status
+													10604 data item (column header) Evidence
+												10605 data item (row)
+													10606 data item (item) FY2026-Q4
+													10607 data item (item) 81
+													10608 data item (item) Verified
+													10609 data item (item) Quarterly measurement from the source system.
+													10610 data item (item) CORRECT
+														10611 button CORRECT
+												10612 data item (row)
+													10613 data item (item) FY2026-Q3
+													10614 data item (item) 76.95
+													10615 data item (item) Verified Frozen
+													10616 data item (item) Quarterly measurement from the source system.
+													10617 data item (item) CORRECT
+														10618 button CORRECT
+												10619 data item (row)
+													10620 data item (item) FY2025
+													10621 data item (item) 72.9
+													10622 data item (item) Verified Frozen
+													10623 data item (item) Quarterly measurement from the source system.
+													10624 data item (item) CORRECT
+														10625 button CORRECT
+											10588 text (heading) hub Dependencies expand_more
+												10589 button hub Dependencies expand_more
+											10626 button Back to card picker
+											10627 group Previous card
+												10628 button (disabled) chevron_left
+											10629 group Next card
+												10630 button (disabled) chevron_right
+											10631 text % transactions via digital channels
+											10632 text Shift+click or long-press a card to center diagram on it
+											10633 button Filter the view
+											10634 button Show on card
+											10635 button View options
+											10636 button Background: dots
+											10637 button Export image
+											10638 button Create diagram
+											10639 hyperlink (link) Open in Dependencies report Value: http://localhost:8920/reports/dependencies?center=a49f32d7-1460-4200-9d81-9aaa43fe2b19&mode=c4
+											10640 pane (application)
+												10641 group
+													10642 group
+														10643 image (graphic)
+															10644 group (edge) Edge from 397cb4b9-bf75-4cd2-b6c4-23f54e693308 to a49f32d7-1460-4200-9d81-9aaa43fe2b19
+														10645 group
+															10646 text is measured by
+														10647 group (node)
+															10648 text (heading) Strategy Architecture
+														10649 group (node)
+															10650 button % transactions via digital channels [KPI] Description: % transactions via digital channels [KPI]
+																10651 group
+																10652 group
+																10653 group
+																10654 group
+																10655 group
+																10656 group
+																10657 group
+																10658 group
+																10659 group
+																10660 group
+																10661 group
+																10662 group
+																10663 group
+																10664 group
+																10665 group
+																10666 group
+																10667 group
+																10668 group
+																10669 group
+																10670 group
+																10671 group
+																10672 group
+																10673 group
+																10674 group
+														10675 group (node)
+															10676 button Accelerate Digital Transformation [Objective] Description: Accelerate Digital Transformation [Objective]
+																10677 group
+																10678 group
+																10679 group
+																10680 group
+																10681 group
+																10682 group
+																10683 group
+																10684 group
+																10685 group
+																10686 group
+																10687 group
+																10688 group
+																10689 group
+																10690 group
+																10691 group
+																10692 group
+																10693 group
+																10694 group
+																10695 group
+																10696 group
+																10697 group
+																10698 group
+																10699 group
+																10700 group
+												10701 image (graphic)
+												10702 group Control Panel
+													10703 button fullscreen Description: Fullscreen
+													10704 button add Description: Zoom in
+													10705 button remove Description: Zoom out
+													10706 button location_on Description: Fit & re-center
+													10707 button restart_alt Description: Reset view
+													10708 button highlight Description: Highlight mode: click a card to highlight its connections
+													10709 button alt_route Description: Expand mode: click a card to reveal all its relations
+													10710 button move_up Description: Reveal-parent mode: click a card to add its hierarchy parent
+													10711 button move_down Description: Reveal-children mode: click a card to add its direct children
+												10712 group ID: react-flow__aria-live-1
+											10713 text 2 nodes · 1 relations
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) % transactions via digital channels | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Selected text: ```
+localhost:8920/cards/a49f32d7-1460-4200-9d81-9aaa43fe2b19
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/cards/a49f32d7-1460-4200-9d81-9aaa43fe2b19 ID: view_1012
+
+Selected text: localhost:8920/cards/a49f32d7-1460-4200-9d81-9aaa43fe2b19
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+8
+account_circle
+arrow_back
+￼
+% transactions via digital channels
+edit
+KPI
+settings
+System
+￼
+Quality
+57%
+radio_button_checked
+Current
+verified
+Approved
+arrow_drop_down
+more_vert
+￼
+CARD
+COMMENTS
+TODOS
+STAKEHOLDERS (1)
+RESOURCES
+ADRS
+HISTORY
+edit_note
+EDIT ALL FIELDS
+description
+Description
+edit
+expand_more
+No description provided.
+timeline
+Lifecycle
+edit
+expand_more
+￼
+edit_calendar
+Plan
+help
+—
+trending_up
+Phase In
+help
+—
+check_circle
+Active
+help
+—
+trending_down
+Phase Out
+help
+—
+block
+End of Life
+help
+—
+hub
+Relations
+1
+expand_more
+add_link
+ADD RELATION
+measuresObjective
+add
+Accelerate Digital Transformation
+close
+tune
+Measurement
+4/6
+edit
+expand_more
+Unit
+%
+Baseline Value
+55
+Target Value
+92
+Current Value
+—
+Measurement Frequency
+—
+Direction
+Higher is better
+tune
+NORA Alignment
+0/8
+edit
+expand_more
+8 empty fields
+edit
+FILL IN
+Tags
+(0)
+expand_more
+No tags yet
+edit
+monitoring
+Performance and target
+expand_more
+Target 92 % · baseline 55
+Ratified
+Ratified 11 Sep 2026 13:00
+Measurements
+RECORD MEASUREMENT
+Period
+Value
+Status
+Evidence
+￼
+FY2026-Q4
+81
+Verified
+Quarterly measurement from the source system.
+CORRECT
+FY2026-Q3
+76.95
+Verified
+Frozen
+Quarterly measurement from the source system.
+CORRECT
+FY2025
+72.9
+Verified
+Frozen
+Quarterly measurement from the source system.
+CORRECT
+hub
+Dependencies
+expand_more
+home
+chevron_left
+chevron_right
+% transactions via digital channels
+Shift+click or long-press a card to center diagram on it
+filter_alt
+0
+visibility
+2
+tune
+grain
+download
+note_add
+open_in_new
+Edge from 397cb4b9-bf75-4cd2-b6c4-23f54e693308 to a49f32d7-1460-4200-9d81-9aaa43fe2b19
+is measured by
+Strategy Architecture
+speed
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+% transactions via digital channels
+[KPI]
+flag
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+￼
+Accelerate Digital Transformation
+[Objective]
+￼
+￼
+fullscreen
+add
+remove
+location_on
+restart_alt
+highlight
+alt_route
+move_up
+move_down
+￼
+2 nodes · 1 relations

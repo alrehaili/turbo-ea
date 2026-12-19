@@ -1,0 +1,115 @@
+Window: "Data Models | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Data Models | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Data Models | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a ID: view_1012
+									18 pane (region)
+										4343 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								4344 document Data Models | Turbo EA Value: http://localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a ID: RootWebArea
+									4554 group
+										4555 group
+										4556 group Compare revisions CHANGE REVISIONS About this comparison
+											4557 window (dialog) Compare revisions CHANGE REVISIONS About this comparison Secondary Actions: Raise
+												4558 text (heading) Compare revisions CHANGE REVISIONS About this comparison ID: comparison-title
+													4559 button CHANGE REVISIONS
+													4560 button About this comparison
+												4566 text Published revision 1
+												4567 text →
+												4568 text Saved working draft
+												4569 text · Working draft · edit 5
+												4570 tab Change categories
+													4571 tab item (selectable) MODEL CHANGES (10) ID: comparison-model-tab
+													4572 tab item (selectable) LAYOUT CHANGES (1) ID: comparison-layout-tab
+												4573 text Added: 10
+												4574 text Removed: 0
+												4575 text Changed: 0
+												4576 text Find object or property
+												4577 group
+													4578 text field (edit) (settable, string) Find object or property
+												4579 group
+													4580 text Change type
+												4581 group
+													4582 combo box (settable, string) Change type All changes Value: All changes
+														4583 text All changes
+												4584 status bar (status)
+													4585 text Showing 10 of 10 changes
+												4586 button (disabled) CLEAR FILTERS
+												4562 pane (tab panel) MODEL CHANGES (10) ID: comparison-results
+													4587 text (heading) Bill of Materials Added · 10 object changes Tables: 1 · Columns: 6 · Keys: 1 · Relationships: 1 · Inventory links: 1
+														4588 button Bill of Materials Added · 10 object changes Tables: 1 · Columns: 6 · Keys: 1 · Relationships: 1 · Inventory links: 1
+															4589 text (heading) Bill of Materials Description: Bill of Materials
+												4563 button REFRESH COMPARISON
+												4564 button CLOSE
+										4565 group
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Data Models | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Selected text: ```
+localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a ID: view_1012
+
+Selected text: localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a
+
+Document text:
+localhost:8920/data-models/7edf9160-e551-4bea-a330-5b5fbd546f0a

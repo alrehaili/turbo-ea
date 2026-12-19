@@ -1,0 +1,369 @@
+Window: "R-000009 DORA: third-party resilience testing plan missing | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window R-000009 DORA: third-party resilience testing plan missing | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) R-000009 DORA: third-party resilience testing plan missing | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/grc/risks/651c6229-b649-4e00-8d4f-82375f50906c ID: view_1012
+									16272 pane (region)
+										19122 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								19123 document R-000009 DORA: third-party resilience testing plan missing | Turbo EA Value: http://localhost:8920/grc/risks/651c6229-b649-4e00-8d4f-82375f50906c ID: RootWebArea
+									19124 group ID: root
+										19126 group (header)
+											19127 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												19128 image (graphic) Turbo EA
+											19129 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											19130 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											19131 button layers Architecture expand_more
+											19132 button analytics Reports expand_more
+											19133 button account_balance Governance expand_more
+											19134 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											19135 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											19136 button Search (Ctrl+K)
+											19137 button add Create
+											19138 button Notifications
+											19139 button account_circle
+										19140 group (main)
+											19143 button arrow_back BACK TO REGISTER
+											19144 text (heading) R-000009
+											19145 text Critical
+											19146 text Identified
+											19147 text Compliance scan
+											19148 text settings
+											19149 text System
+											19150 text (heading) DORA: third-party resilience testing plan missing
+											19151 button picture_as_pdf PDF
+											19152 button delete DELETE RISK
+											19153 text (heading) Identification
+											19154 text Title
+											19155 group
+												19156 text field (edit) (settable, string) Title Value: DORA: third-party resilience testing plan missing
+											19157 text Description
+											19158 group
+												19159 text field (edit) (settable, string) Description Value: Financial-services critical apps have no documented resilience-testing plan for their top-tier ICT providers.
+											19160 text Category
+											19161 group
+												19162 combo box (settable, string) Value: Compliance
+													19163 text Compliance
+											19164 text Target resolution date
+											19165 group
+												19166 text field (date picker) (settable, string) Target resolution date Value: 2027-01-04
+													19167 spinner (spin button) (settable, float) Month Target resolution date Description: mm Value: 1
+													19168 text /
+													19169 spinner (spin button) (settable, float) Day Target resolution date Description: dd Value: 4
+													19170 text /
+													19171 spinner (spin button) (settable, float) Year Target resolution date Description: yyyy Value: 2027
+													19172 button Show date picker Target resolution date Description: Show date picker Target resolution date ID: picker
+											19173 group
+												19174 text Owner
+												19175 group
+													19176 combo box (settable, string) Owner
+													19177 button Open Description: Open
+											19178 text Affected cards
+											19179 text No cards linked. Add the applications, IT components or systems this risk affects.
+											19180 group
+												19181 group
+													19182 combo box (settable, string) Search cards to link… Description: Search cards to link…
+													19184 button Open Description: Open
+											19185 text Governance records
+											19186 text Linking this risk to a decision record, architecture review or standard exception marks it as architecture-related.
+											19187 text No governance record linked.
+											19188 text Record type
+											19189 group
+												19190 combo box (settable, string) Value: Decision record
+													19191 text Decision record
+											19192 group
+												19193 text Link a governance record
+												19194 group
+													19195 combo box (settable, string) Link a governance record
+													19196 button Open Description: Open
+											19197 text (heading) Initial assessment
+											19198 text Probability
+											19199 group
+												19200 combo box (settable, string) Value: Medium
+													19201 text Medium
+											19202 text Impact
+											19203 group
+												19204 combo box (settable, string) Value: High
+													19205 text High
+											19206 text Level
+											19207 text Critical
+											19208 text Impact
+											19209 text → /
+											19210 text 
+											19211 text Probability
+											19212 text ↓
+											19213 text Critical
+											19214 text High
+											19215 text Medium
+											19216 text Low
+											19217 text Very high
+											19218 text —
+											19219 text —
+											19220 text —
+											19221 text —
+											19222 text High
+											19223 text —
+											19224 text —
+											19225 text —
+											19226 text —
+											19227 text Medium
+											19228 text —
+											19229 text 1
+											19230 text —
+											19231 text —
+											19232 text Low
+											19233 text —
+											19234 text —
+											19235 text —
+											19236 text —
+											19237 text Critical
+											19238 text High
+											19239 text Medium
+											19240 text Low
+											19241 text (heading) Mitigation tasks
+											19242 button add_task ADD TASK
+											19243 text No mitigation tasks yet. Add one to track the work that reduces this risk.
+											19244 text (heading) Residual assessment
+											19245 text (alert)
+												19246 text Residual assessment becomes editable once mitigation is planned.
+											19247 text Probability
+											19248 group
+												19249 combo box (disabled)
+											19250 text Impact
+											19251 group
+												19252 combo box (disabled)
+											19253 text Level
+											19254 text Not assessed yet
+											19255 text (heading) Status workflow
+											19256 button Identified
+											19257 button Analysed
+											19258 button (disabled) Mitigation planned
+											19259 button (disabled) In progress
+											19260 button (disabled) Mitigated
+											19261 button (disabled) Monitoring
+											19262 button (disabled) Closed
+											19263 separator
+											19264 text Next step:
+											19265 button search START ANALYSIS arrow_forward
+											19266 text Other actions:
+											19267 button verified ACCEPT RISK
+											19268 text (heading) Audit
+											19269 text Created by
+											19270 text 2026-12-14T15:53:51.494095Z
+											19271 text Last updated
+											19272 text 2026-12-14T15:53:54.691633Z
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) R-000009 DORA: third-party resilience testing plan missing | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/grc/risks/651c6229-b649-4e00-8d4f-82375f50906c
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/grc/risks/651c6229-b649-4e00-8d4f-82375f50906c ID: view_1012
+
+Selected text: localhost:8920/grc/risks/651c6229-b649-4e00-8d4f-82375f50906c
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+arrow_back
+BACK TO REGISTER
+R-000009
+Critical
+Identified
+Compliance scan
+settings
+System
+DORA: third-party resilience testing plan missing
+picture_as_pdf
+PDF
+delete
+DELETE RISK
+Identification
+Title
+DORA: third-party resilience testing plan missing
+Description
+Financial-services critical apps have no documented resilience-testing plan for their top-tier ICT providers.
+Category
+Compliance
+Target resolution date
+Month Target resolution date
+/
+Day Target resolution date
+/
+Year Target resolution date
+￼
+Owner
+￼
+Open
+Affected cards
+No cards linked. Add the applications, IT components or systems this risk affects.
+￼
+Open
+Governance records
+Linking this risk to a decision record, architecture review or standard exception marks it as architecture-related.
+No governance record linked.
+Record type
+Decision record
+Link a governance record
+￼
+Open
+Initial assessment
+Probability
+Medium
+Impact
+High
+Level
+Critical
+Impact → / Probability ↓
+Critical
+High
+Medium
+Low
+Very high
+—
+—
+—
+—
+High
+—
+—
+—
+—
+Medium
+—
+1
+—
+—
+Low
+—
+—
+—
+—
+Critical
+High
+Medium
+Low
+Mitigation tasks
+add_task
+ADD TASK
+No mitigation tasks yet. Add one to track the work that reduces this risk.
+Residual assessment
+Residual assessment becomes editable once mitigation is planned.
+Probability
+￼
+Impact
+￼
+Level
+Not assessed yet
+Status workflow
+Identified
+￼
+Analysed
+￼
+Mitigation planned
+￼
+In progress
+￼
+Mitigated
+￼
+Monitoring
+￼
+Closed
+￼
+Next step:
+search
+START ANALYSIS
+arrow_forward
+Other actions:
+verified
+ACCEPT RISK
+Audit
+Created by
+2026-12-14T15:53:51.494095Z
+Last updated
+2026-12-14T15:53:54.691633Z

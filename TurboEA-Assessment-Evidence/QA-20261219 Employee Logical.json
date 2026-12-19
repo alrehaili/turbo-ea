@@ -1,0 +1,265 @@
+{
+  "format": "turboea.data-model",
+  "format_version": 1,
+  "model": {
+    "id": "fcd0e41c-054d-4af9-8a71-133ff89201c1",
+    "name": "QA-20261219 Employee Logical",
+    "kind": "logical",
+    "status": "published",
+    "description": null,
+    "architecture_state": "none",
+    "created_by_email": "admin@turboea.demo"
+  },
+  "semantic": {
+    "schema_version": 1,
+    "kind": "logical",
+    "entities": [
+      {
+        "id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "name": "Employee Data",
+        "definition": "HR records: personal info, contracts, compensation, performance reviews."
+      }
+    ],
+    "attributes": [
+      {
+        "id": "10269092-32b2-4a34-ac75-bbc3ab0fbdf5",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "name": "Hire Date",
+        "logical_type": "text",
+        "nullable": true,
+        "ordinal": 5,
+        "definition": "Date the employee joined."
+      },
+      {
+        "id": "4f426ad0-d6d1-4a5f-b4fa-8ab70c3c8609",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "name": "id",
+        "logical_type": "identifier",
+        "nullable": false,
+        "ordinal": 0,
+        "definition": null
+      },
+      {
+        "id": "5926d4eb-46b7-4048-85a9-218a30e30129",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "name": "Employee Name",
+        "logical_type": "text",
+        "nullable": true,
+        "ordinal": 3,
+        "definition": "Full name of the employee."
+      },
+      {
+        "id": "a834920c-44f5-495f-be9c-266a6326e16d",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "name": "Employee Email",
+        "logical_type": "text",
+        "nullable": true,
+        "ordinal": 2,
+        "definition": "Work e-mail address."
+      },
+      {
+        "id": "b2c68ac1-9b1d-4fae-a6a7-3d997bf24c47",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "name": "Job Title",
+        "logical_type": "text",
+        "nullable": true,
+        "ordinal": 6,
+        "definition": "Current job title."
+      },
+      {
+        "id": "c314420d-5927-4d8c-bdbe-20e938d80671",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "name": "Employee Number",
+        "logical_type": "text",
+        "nullable": true,
+        "ordinal": 4,
+        "definition": "Unique personnel number."
+      },
+      {
+        "id": "cd6a92de-448a-4682-8e06-8b418f3a6fc6",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "name": "Department",
+        "logical_type": "text",
+        "nullable": true,
+        "ordinal": 1,
+        "definition": "Organizational unit the employee belongs to."
+      }
+    ],
+    "keys": [
+      {
+        "id": "d4dd7479-a021-4569-b5f4-467d54fa5e27",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "kind": "primary",
+        "name": "PK_Employee Data",
+        "members": [
+          "4f426ad0-d6d1-4a5f-b4fa-8ab70c3c8609"
+        ]
+      }
+    ],
+    "relationships": [],
+    "traces": [
+      {
+        "id": "1134c38b-0f0a-4fae-8357-9d45ee73738d",
+        "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+        "card_id": "f13dacc0-bdc3-4840-a2d6-d140debf2c3c",
+        "mapping_kind": "realizes_concept",
+        "rationale": null,
+        "card": {
+          "id": "f13dacc0-bdc3-4840-a2d6-d140debf2c3c",
+          "type": "DataObject",
+          "name": "Employee Data",
+          "status": "ACTIVE"
+        }
+      }
+    ]
+  },
+  "semantic_hash": "8faefa19ad051f3bdac697d49af1b533bd7b6b593087ade5d8e20ca175593dee",
+  "views": [
+    {
+      "id": "6d948d26-74cd-4202-9cf3-293ffc65197a",
+      "name": "Main",
+      "elements": {
+        "4fee8f94-7241-4dec-b140-92ade733ab0e": {
+          "x": 720,
+          "y": 235,
+          "collapsed": false
+        }
+      },
+      "view_revision": 1
+    }
+  ],
+  "revisions": [
+    {
+      "id": "dd04ee73-cbcc-477a-a5ae-df48c5888f09",
+      "number": 1,
+      "source_revision": 1,
+      "schema_version": 1,
+      "semantic_hash": "8faefa19ad051f3bdac697d49af1b533bd7b6b593087ade5d8e20ca175593dee",
+      "published_at": "2026-12-19T17:05:03.835601+00:00",
+      "published_by_name": "Demo Admin",
+      "semantic": {
+        "keys": [
+          {
+            "id": "d4dd7479-a021-4569-b5f4-467d54fa5e27",
+            "kind": "primary",
+            "name": "PK_Employee Data",
+            "members": [
+              "4f426ad0-d6d1-4a5f-b4fa-8ab70c3c8609"
+            ],
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e"
+          }
+        ],
+        "kind": "logical",
+        "traces": [
+          {
+            "id": "1134c38b-0f0a-4fae-8357-9d45ee73738d",
+            "card_id": "f13dacc0-bdc3-4840-a2d6-d140debf2c3c",
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "rationale": null,
+            "mapping_kind": "realizes_concept",
+            "card": {
+              "id": "f13dacc0-bdc3-4840-a2d6-d140debf2c3c",
+              "type": "DataObject",
+              "name": "Employee Data",
+              "status": "ACTIVE"
+            }
+          }
+        ],
+        "entities": [
+          {
+            "id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "name": "Employee Data",
+            "definition": "HR records: personal info, contracts, compensation, performance reviews."
+          }
+        ],
+        "attributes": [
+          {
+            "id": "10269092-32b2-4a34-ac75-bbc3ab0fbdf5",
+            "name": "Hire Date",
+            "ordinal": 5,
+            "nullable": true,
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "definition": "Date the employee joined.",
+            "logical_type": "text"
+          },
+          {
+            "id": "4f426ad0-d6d1-4a5f-b4fa-8ab70c3c8609",
+            "name": "id",
+            "ordinal": 0,
+            "nullable": false,
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "definition": null,
+            "logical_type": "identifier"
+          },
+          {
+            "id": "5926d4eb-46b7-4048-85a9-218a30e30129",
+            "name": "Employee Name",
+            "ordinal": 3,
+            "nullable": true,
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "definition": "Full name of the employee.",
+            "logical_type": "text"
+          },
+          {
+            "id": "a834920c-44f5-495f-be9c-266a6326e16d",
+            "name": "Employee Email",
+            "ordinal": 2,
+            "nullable": true,
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "definition": "Work e-mail address.",
+            "logical_type": "text"
+          },
+          {
+            "id": "b2c68ac1-9b1d-4fae-a6a7-3d997bf24c47",
+            "name": "Job Title",
+            "ordinal": 6,
+            "nullable": true,
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "definition": "Current job title.",
+            "logical_type": "text"
+          },
+          {
+            "id": "c314420d-5927-4d8c-bdbe-20e938d80671",
+            "name": "Employee Number",
+            "ordinal": 4,
+            "nullable": true,
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "definition": "Unique personnel number.",
+            "logical_type": "text"
+          },
+          {
+            "id": "cd6a92de-448a-4682-8e06-8b418f3a6fc6",
+            "name": "Department",
+            "ordinal": 1,
+            "nullable": true,
+            "entity_id": "4fee8f94-7241-4dec-b140-92ade733ab0e",
+            "definition": "Organizational unit the employee belongs to.",
+            "logical_type": "text"
+          }
+        ],
+        "card_labels": {
+          "f13dacc0-bdc3-4840-a2d6-d140debf2c3c": {
+            "name": "Employee Data",
+            "type": "DataObject"
+          }
+        },
+        "relationships": [],
+        "schema_version": 1
+      },
+      "views": [
+        {
+          "id": "6d948d26-74cd-4202-9cf3-293ffc65197a",
+          "name": "Main",
+          "elements": {
+            "4fee8f94-7241-4dec-b140-92ade733ab0e": {
+              "x": 720,
+              "y": 235,
+              "collapsed": false
+            }
+          },
+          "view_revision": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "National_Business_RM_kit_preview_ (1).xlsx": [
+    {
+      "sheet": "Reference Model",
+      "rows": 6,
+      "sample": [
+        [
+          "Code",
+          "Parent Code",
+          "Name",
+          "Name (Arabic)",
+          "Description",
+          "Sort Order"
+        ],
+        [
+          "BRM-1",
+          "Administrative & Regulatory Capabilities",
+          "القدرات الإدارية والتنظيمية",
+          "0"
+        ],
+        [
+          "BRM-2",
+          "Core Capabilities",
+          "القدرات الأساسية",
+          "1"
+        ],
+        [
+          "BRM-3",
+          "Supporting Capabilities",
+          "القدرات المساندة",
+          "2"
+        ],
+        [
+          "BRM-4",
+          "Operational Capabilities",
+          "القدرات التشغيلية",
+          "3"
+        ]
+      ]
+    }
+  ],
+  "nea_evidence_2026-12-19_1651.xlsx": [
+    {
+      "sheet": "Overview",
+      "rows": 16,
+      "sample": [
+        [
+          "NEA Alignment Evidence Pack"
+        ],
+        [],
+        [
+          "Generated at (UTC)",
+          "2026-12-19T16:51:42+00:00"
+        ],
+        [],
+        [
+          "Metric",
+          "Value"
+        ]
+      ]
+    },
+    {
+      "sheet": "EA Maturity",
+      "rows": 1,
+      "sample": [
+        [
+          "No maturity assessment recorded."
+        ]
+      ]
+    },
+    {
+      "sheet": "BRM Coverage",
+      "rows": 94,
+      "sample": [
+        [
+          "Capability",
+          "BRM code",
+          "BRM level"
+        ],
+        [
+          "Market & Sell",
+          "",
+          ""
+        ],
+        [
+          "Sales & Distribution",
+          "",
+          ""
+        ],
+        [
+          "Order Management",
+          "",
+          ""
+        ],
+        [
+          "Channel Management",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "sheet": "Shared Services",
+      "rows": 2,
+      "sample": [
+        [
+          "Card",
+          "Type",
+          "Shared flag"
+        ],
+        [
+          "No shared-service candidates flagged.",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "sheet": "Standards Compliance",
+      "rows": 20,
+      "sample": [
+        [
+          "Standard",
+          "Status",
+          "Mandate",
+          "Issuing body",
+          "Open exceptions"
+        ],
+        [
+          "PostgreSQL",
+          "preferred",
+          "recommended",
+          "",
+          "0"
+        ],
+        [
+          "Microsoft SQL Server",
+          "allowed",
+          "recommended",
+          "",
+          "0"
+        ],
+        [
+          "MongoDB",
+          "tolerated",
+          "recommended",
+          "",
+          "0"
+        ],
+        [
+          "Microsoft Azure",
+          "preferred",
+          "recommended",
+          "",
+          "0"
+        ]
+      ]
+    },
+    {
+      "sheet": "Program Status",
+      "rows": 55,
+      "sample": [
+        [
+          "Stage",
+          "Deliverable",
+          "Status"
+        ],
+        [
+          "-1",
+          "EA Strategy",
+          "notStarted"
+        ],
+        [
+          "-1",
+          "EA Mandates",
+          "notStarted"
+        ],
+        [
+          "-1",
+          "EA Services (practice service catalogue)",
+          "notStarted"
+        ],
+        [
+          "-1",
+          "EA Organizational Structure",
+          "notStarted"
+        ]
+      ]
+    },
+    {
+      "sheet": "Approval History",
+      "rows": 1,
+      "sample": [
+        [
+          "Timestamp (UTC)",
+          "Event",
+          "User",
+          "Detail"
+        ]
+      ]
+    }
+  ]
+}

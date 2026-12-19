@@ -1,0 +1,428 @@
+Window: "Inventory | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Inventory | Turbo EA - Google Chrome Secondary Actions: Raise
+		1 pane (disabled)
+		2 pane (region) Inventory | Turbo EA - Google Chrome
+			3 pane (region)
+				4 pane (region)
+					5 pane (region)
+						6 button Minimize ID: view_1
+						7 button Restore ID: view_3
+						8 button Close ID: view_4
+					9 pane (region)
+						10 pane (region)
+							11 toolbar (tool bar) ID: view_1000
+								12 button Back ID: view_1001
+								13 button (disabled) Forward ID: view_1002
+								14 button Reload ID: view_1003
+								15 group
+									16 button View site information ID: view_1011
+									17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/inventory?type=Objective ID: view_1012
+									18 pane (region)
+										7465 button Bookmark this tab
+								20 pane (region)
+									21 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									22 button Open Claude Has access to this site ID: view_1009
+									23 button Extensions ID: view_1006
+								24 pane (region)
+								25 button Abdulrahim ID: view_1018
+								26 button Chrome ID: view_1007
+							27 toolbar (tool bar) Bookmarks ID: view_1025
+								28 toolbar (tool bar) Saved Tab Groups
+									29 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									30 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									31 button Tab groups
+								32 separator Separator
+								33 button (Bookmark folder button) Spring Boot ID: view_1028
+								34 button (Bookmark folder button) Kotlin ID: view_1028
+								35 button (Bookmark folder button) Angular ID: view_1028
+								36 button (Bookmark folder button) Important ID: view_1028
+								37 button (Bookmark folder button) IOS ID: view_1028
+								38 button (Bookmark folder button) Android ID: view_1028
+								39 button (Bookmark folder button) New folder ID: view_1028
+								40 button (Bookmark folder button) UI/UX ID: view_1028
+								41 button (Bookmark folder button) Android ID: view_1028
+								42 button (Bookmark folder button) SQL ID: view_1028
+								43 button (Bookmark folder button) Servers ID: view_1028
+								44 button (Bookmark folder button) AI ID: view_1028
+								45 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								46 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								47 button Menu containing hidden bookmarks
+								48 button (Bookmark folder button) All Bookmarks ID: view_1026
+								49 separator Separator
+						50 pane (region)
+							51 pane (region)
+								52 pane (region)
+								7466 document Inventory | Turbo EA Value: http://localhost:8920/inventory?type=Objective ID: RootWebArea
+									8244 group
+										8270 group ID: root
+											8271 group (header)
+												8272 hyperlink (link) Turbo EA Value: http://localhost:8920/
+													8273 image (graphic) Turbo EA
+												8274 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+												8275 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+												8276 button layers Architecture expand_more
+												8277 button analytics Reports expand_more
+												8278 button account_balance Governance expand_more
+												8279 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+												8280 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+												8281 button Search (Ctrl+K)
+												8282 button add Create
+												8283 button Notifications
+												8284 button account_circle
+											8285 group (main)
+												8813 tab
+													8814 tab item (selectable) Filters
+													8815 tab item (selectable) Columns
+													8816 tab item (selectable) Views
+												8817 button chevron_left
+												8818 button expand_more search Search
+												8819 group
+													8820 text search
+													8821 text field (edit) (settable, string) Search cards... Description: Search cards...
+												8822 text person
+												8823 checkbox (check box) (settable, string) Restrict the list to cards where you hold at least one stakeholder role.
+												8824 group Restrict the list to cards where you hold at least one stakeholder role.
+													8825 text Only cards I'm a stakeholder on
+												8826 button expand_more category Types 1
+												8827 button Clear Types filters
+												8828 list
+													8829 list item STRATEGY ARCHITECTURE
+													8830 button visibility Vision
+														8831 checkbox (check box) (settable, string)
+													8832 button assignment Mission
+														8833 checkbox (check box) (settable, string)
+													8834 button architecture Pillar
+														8835 checkbox (check box) (settable, string)
+													8836 button flag Objective
+														8837 checkbox (check box) (settable, string)
+													8838 button speed KPI
+														8839 checkbox (check box) (settable, string)
+													8840 button rocket_launch Initiative
+														8841 checkbox (check box) (settable, string)
+													8842 button assignment_turned_in Project
+														8843 checkbox (check box) (settable, string)
+													8844 list item BUSINESS ARCHITECTURE
+													8845 button account_tree Business Capability
+														8846 checkbox (check box) (settable, string)
+													8847 button account_tree Processes Group
+														8848 checkbox (check box) (settable, string)
+													8849 button route Business Process
+														8850 checkbox (check box) (settable, string)
+													8851 button checklist Activity
+														8852 checkbox (check box) (settable, string)
+													8853 button account_tree Organizational Unit
+														8854 checkbox (check box) (settable, string)
+													8855 button badge Position
+														8856 checkbox (check box) (settable, string)
+													8857 button badge Role
+														8858 checkbox (check box) (settable, string)
+													8859 button gavel Policy
+														8860 checkbox (check box) (settable, string)
+													8861 button handshake Service Provider
+														8862 checkbox (check box) (settable, string)
+													8863 button handshake Government Service
+														8864 checkbox (check box) (settable, string)
+													8865 button inventory_2 Product
+														8866 checkbox (check box) (settable, string)
+													8867 button description Model/Template
+														8868 checkbox (check box) (settable, string)
+													8869 list item BENEFICIARY EXPERIENCE ARCHITECTURE
+													8870 button group Beneficiary
+														8871 checkbox (check box) (settable, string)
+													8872 button person Persona
+														8873 checkbox (check box) (settable, string)
+													8874 button map Beneficiary Journey
+														8875 checkbox (check box) (settable, string)
+													8876 button linear_scale Phase
+														8877 checkbox (check box) (settable, string)
+													8878 button footprint Step
+														8879 checkbox (check box) (settable, string)
+													8880 button devices Channel
+														8881 checkbox (check box) (settable, string)
+													8882 list item APPLICATION ARCHITECTURE
+													8883 button apps Application
+														8884 checkbox (check box) (settable, string)
+													8885 button widgets Application Module
+														8886 checkbox (check box) (settable, string)
+													8887 button function Application Function
+														8888 checkbox (check box) (settable, string)
+													8889 button sync_alt Interface
+														8890 checkbox (check box) (settable, string)
+													8891 list item DATA ARCHITECTURE
+													8892 button database Data Object
+														8893 checkbox (check box) (settable, string)
+													8894 button tune Data Attribute
+														8895 checkbox (check box) (settable, string)
+													8896 button swap_horizontal_circle Data Exchange
+														8897 checkbox (check box) (settable, string)
+													8898 button storage Data Vault
+														8899 checkbox (check box) (settable, string)
+													8900 list item TECHNOLOGY ARCHITECTURE
+													8901 button cloud Datacenter
+														8902 checkbox (check box) (settable, string)
+													8903 button memory Physical Host
+														8904 checkbox (check box) (settable, string)
+													8905 button dns Server
+														8906 checkbox (check box) (settable, string)
+													8907 button storage Storage
+														8908 checkbox (check box) (settable, string)
+													8909 button router Network Device
+														8910 checkbox (check box) (settable, string)
+													8911 button hub Network Circuit
+														8912 checkbox (check box) (settable, string)
+													8913 button deployed_code Containerization Engine
+														8914 checkbox (check box) (settable, string)
+													8915 button lan Infrastructure Service
+														8916 checkbox (check box) (settable, string)
+													8917 button monitoring Infrastructure Management Tool
+														8918 checkbox (check box) (settable, string)
+													8919 button print Peripheral Device
+														8920 checkbox (check box) (settable, string)
+													8921 button receipt_long License
+														8922 checkbox (check box) (settable, string)
+													8923 list item SECURITY ARCHITECTURE
+													8924 button security Security Service
+														8925 checkbox (check box) (settable, string)
+													8926 button shield Security Control
+														8927 checkbox (check box) (settable, string)
+													8928 button shield Security Software
+														8929 checkbox (check box) (settable, string)
+													8930 button security Security Hardware
+														8931 checkbox (check box) (settable, string)
+												8932 button chevron_right label Subtypes
+												8933 button chevron_right verified Approval Status
+												8934 button chevron_right architecture Architecture State
+												8935 button chevron_right autorenew Change Type
+												8936 button chevron_right smart_toy Origin
+												8937 button chevron_right schedule Lifecycle
+												8938 button chevron_right bar_chart Data Quality
+												8939 button chevron_right tune Attributes
+												8978 button chevron_right share Relationships
+												9157 button chevron_right sell Tags
+												8979 button chevron_right group Stakeholders
+												8940 checkbox (check box) (settable, string) Restrict the list to cards with no relation in either direction.
+												8941 group Restrict the list to cards with no relation in either direction.
+													8942 text link_off
+													8943 text Only orphaned cards
+												8944 checkbox (check box) (settable, string) Restrict the list to cards not updated in the last 90 days.
+												8945 group Restrict the list to cards not updated in the last 90 days.
+													8946 text update_disabled
+													8947 text Only stale cards
+												8980 checkbox (check box) (settable, string) archive Show archived only
+												8981 text archive
+												8982 text Show archived only
+												8948 separator
+												8949 button filter_alt_off Clear all (1)
+												8950 group
+													8951 button bookmark_add Save view
+												8952 text (heading) Inventory
+												8953 text 9 items
+												8954 button workspaces Group by arrow_drop_down
+												8983 button edit_off Grid Edit
+												8955 button download Export arrow_drop_down
+												8956 button upload Import
+												8984 button add Create
+												8957 group
+													8958 group
+														8985 text Loading...
+													8959 group
+													8960 data grid (settable, string)
+														8963 data item (row) Column with Header Selection
+															8964 data item (column header) Column with Header Selection
+																8965 checkbox (check box) (settable, string) Column with Header Selection ID: ag-13-input
+														8966 data item (row) Type Name Path Description Subtype Lifecycle Approval Status Data Quality Tags is supported by Initiative is achieved through Initiative
+															8967 data item (column header) Type
+															8968 data item (column header) Name
+															8969 data item (column header) Path
+															8970 data item (column header) Description
+															8971 data item (column header) Subtype
+															8972 data item (column header) Lifecycle
+															8973 data item (column header) Approval Status
+															8974 data item (column header) Data Quality
+															8975 data item (column header) Tags
+															8976 data item (column header) is supported by Initiative
+															8977 data item (column header) is achieved through Initiative
+														8986 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															8987 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																8988 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-39-input
+														8989 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															8990 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																8991 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-41-input
+														8992 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															8993 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																8994 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-43-input
+														8995 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															8996 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																8997 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-45-input
+														8998 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															8999 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																9000 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-47-input
+														9001 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															9002 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																9003 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-49-input
+														9004 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															9005 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																9006 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-51-input
+														9007 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															9008 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																9009 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-53-input
+														9010 data item (row) (selectable) Press Space to toggle row selection (unchecked)
+															9011 data item (item) (selectable) Press Space to toggle row selection (unchecked)
+																9012 checkbox (check box) (settable, string) Press Space to toggle row selection (unchecked) ID: ag-55-input
+														9013 data item (row) (selectable) Objective Preview card Accelerate Digital Transformation Digitize core business processes and enable data-driven operations across all divisions. Approved 57% rocket_launch AI Go-to-Market; AI/ML for Predictive Maintenance; Digital Transformation Program; IoT Platform Modernization; SAP S/4HANA Migration
+															9014 data item (item) (selectable) Objective
+															9015 data item (item) (selectable) Preview card Accelerate Digital Transformation
+																9158 button Preview card
+																9159 hyperlink (link) Accelerate Digital Transformation Value: http://localhost:8920/cards/397cb4b9-bf75-4cd2-b6c4-23f54e693308
+															9018 data item (item) (selectable)
+															9019 data item (item) (selectable) Digitize core business processes and enable data-driven operations across all divisions.
+															9020 data item (item) (selectable)
+															9021 data item (item) (selectable)
+															9022 data item (item) (selectable) Approved
+															9023 data item (item) (selectable) 57%
+																9160 image (graphic) 57%
+															9025 data item (item) (selectable)
+															9026 data item (item) (selectable) rocket_launch AI Go-to-Market; AI/ML for Predictive Maintenance; Digital Transformation Program; IoT Platform Modernization; SAP S/4HANA Migration
+															9027 data item (item) (selectable)
+														9029 data item (row) (selectable) Objective Preview card Achieve Industry 4.0 Manufacturing Fully connected, data-driven manufacturing with digital twins and real-time quality control. Approved 57% rocket_launch CRM Foundation Programme; Customer Portal Redesign; Manufacturing Excellence Program
+															9030 data item (item) (selectable) Objective
+															9031 data item (item) (selectable) Preview card Achieve Industry 4.0 Manufacturing
+																9161 button Preview card
+																9162 hyperlink (link) Achieve Industry 4.0 Manufacturing Value: http://localhost:8920/cards/4778b2e4-9986-408f-990d-b64176982b10
+															9034 data item (item) (selectable)
+															9035 data item (item) (selectable) Fully connected, data-driven manufacturing with digital twins and real-time quality control.
+															9036 data item (item) (selectable)
+															9037 data item (item) (selectable)
+															9038 data item (item) (selectable) Approved
+															9039 data item (item) (selectable) 57%
+																9163 image (graphic) 57%
+															9041 data item (item) (selectable)
+															9042 data item (item) (selectable) rocket_launch CRM Foundation Programme; Customer Portal Redesign; Manufacturing Excellence Program
+															9043 data item (item) (selectable)
+														9045 data item (row) (selectable) Objective Preview card Enable Data-Driven Decision Making Enterprise data warehouse, self-service BI and AI/ML capabilities across the organization. Approved 57% rocket_launch AI/ML for Predictive Maintenance; Cybersecurity Enhancement; Data Warehouse Consolidation
+															9046 data item (item) (selectable) Objective
+															9047 data item (item) (selectable) Preview card Enable Data-Driven Decision Making
+																9164 button Preview card
+																9165 hyperlink (link) Enable Data-Driven Decision Making Value: http://localhost:8920/cards/ea861e58-2638-4327-a3ab-9f93e1d065b3
+															9050 data item (item) (selectable)
+															9051 data item (item) (selectable) Enterprise data warehouse, self-service BI and AI/ML capabilities across the organization.
+															9052 data item (item) (selectable)
+															9053 data item (item) (selectable)
+															9054 data item (item) (selectable) Approved
+															9055 data item (item) (selectable) 57%
+																9166 image (graphic) 57%
+															9057 data item (item) (selectable)
+															9058 data item (item) (selectable) rocket_launch AI/ML for Predictive Maintenance; Cybersecurity Enhancement; Data Warehouse Consolidation
+															9059 data item (item) (selectable)
+														9061 data item (row) (selectable) Objective Preview card Expand IoT Product Portfolio Launch 3 new IoT product families and grow connected device base to 500K units. Approved 57% rocket_launch DevOps Pipeline Modernization; Digital Sales Channel; IoT Platform Modernization
+															9062 data item (item) (selectable) Objective
+															9063 data item (item) (selectable) Preview card Expand IoT Product Portfolio
+																9167 button Preview card
+																9168 hyperlink (link) Expand IoT Product Portfolio Value: http://localhost:8920/cards/8397e89f-53db-4f17-a129-b8df4cffb060
+															9066 data item (item) (selectable)
+															9067 data item (item) (selectable) Launch 3 new IoT product families and grow connected device base to 500K units.
+															9068 data item (item) (selectable)
+															9069 data item (item) (selectable)
+															9070 data item (item) (selectable) Approved
+															9071 data item (item) (selectable) 57%
+																9169 image (graphic) 57%
+															9073 data item (item) (selectable)
+															9074 data item (item) (selectable) rocket_launch DevOps Pipeline Modernization; Digital Sales Channel; IoT Platform Modernization
+															9075 data item (item) (selectable)
+														9077 data item (row) (selectable) Objective Preview card Improve Customer Experience (NPS > 70) Unified customer portal, proactive service and seamless onboarding for all product lines. Approved 57% rocket_launch Customer Portal Redesign; Digital Transformation Program; Go-to-Market Modernisation; Salesforce CRM Implementation
+															9078 data item (item) (selectable) Objective
+															9079 data item (item) (selectable) Preview card Improve Customer Experience (NPS > 70)
+																9170 button Preview card
+																9171 hyperlink (link) Improve Customer Experience (NPS > 70) Value: http://localhost:8920/cards/84dac38f-2845-4140-ac40-f448b4549ad5
+															9082 data item (item) (selectable)
+															9083 data item (item) (selectable) Unified customer portal, proactive service and seamless onboarding for all product lines.
+															9084 data item (item) (selectable)
+															9085 data item (item) (selectable)
+															9086 data item (item) (selectable) Approved
+															9087 data item (item) (selectable) 57%
+																9172 image (graphic) 57%
+															9089 data item (item) (selectable)
+															9090 data item (item) (selectable) rocket_launch Customer Portal Redesign; Digital Transformation Program; Go-to-Market Modernisation; Salesforce CRM Implementation
+															9091 data item (item) (selectable)
+														9093 data item (row) (selectable) Objective Preview card Increase Sales by 25% Grow group revenue 25% by shifting volume to self-service digital channels, expanding the reseller network and moving connected products to subscription. Approved 57% rocket_launch AI Go-to-Market; CRM Foundation Programme; Digital Sales Channel; Go-to-Market Modernisation; Omni-channel Engagement; Partner Channel Expansion; Revenue Growth Program; Revenue Intelligence; Salesforce CRM Implementation
+															9094 data item (item) (selectable) Objective
+															9095 data item (item) (selectable) Preview card Increase Sales by 25%
+																9173 button Preview card
+																9174 hyperlink (link) Increase Sales by 25% Value: http://localhost:8920/cards/32671268-211e-47bd-8ede-fa30daa58290
+															9098 data item (item) (selectable)
+															9099 data item (item) (selectable) Grow group revenue 25% by shifting volume to self-service digital channels, expanding the reseller network and moving connected products to subscription.
+															9100 data item (item) (selectable)
+															9101 data item (item) (selectable)
+															9102 data item (item) (selectable) Approved
+															9103 data item (item) (selectable) 57%
+																9175 image (graphic) 57%
+															9105 data item (item) (selectable)
+															9106 data item (item) (selectable) rocket_launch AI Go-to-Market; CRM Foundation Programme; Digital Sales Channel; Go-to-Market Modernisation; Omni-channel Engagement; Partner Channel Expansion; Revenue Growth Program; Revenue Intelligence; Salesforce CRM Implementation
+															9107 data item (item) (selectable)
+														9109 data item (row) (selectable) Objective Preview card Optimize IT Costs (15% Reduction) Rationalize application portfolio, consolidate vendors and increase cloud efficiency. Approved 57% rocket_launch Data Warehouse Consolidation; Legacy PLM Retirement; SAP S/4HANA Migration
+															9110 data item (item) (selectable) Objective
+															9111 data item (item) (selectable) Preview card Optimize IT Costs (15% Reduction)
+																9176 button Preview card
+																9177 hyperlink (link) Optimize IT Costs (15% Reduction) Value: http://localhost:8920/cards/7c5c0dbd-be5f-48a3-b059-ee7b46ecc014
+															9114 data item (item) (selectable)
+															9115 data item (item) (selectable) Rationalize application portfolio, consolidate vendors and increase cloud efficiency.
+															9116 data item (item) (selectable)
+															9117 data item (item) (selectable)
+															9118 data item (item) (selectable) Approved
+															9119 data item (item) (selectable) 57%
+																9178 image (graphic) 57%
+															9121 data item (item) (selectable)
+															9122 data item (item) (selectable) rocket_launch Data Warehouse Consolidation; Legacy PLM Retirement; SAP S/4HANA Migration
+															9123 data item (item) (selectable)
+														9125 data item (row) (selectable) Objective Preview card Reduce Time-to-Market by 30% Shorten NPI cycle from 18 months to 12 months through DevOps, simulation and PLM improvements. Approved 57% rocket_launch DevOps Pipeline Modernization; Legacy PLM Retirement
+															9126 data item (item) (selectable) Objective
+															9127 data item (item) (selectable) Preview card Reduce Time-to-Market by 30%
+																9179 button Preview card
+																9180 hyperlink (link) Reduce Time-to-Market by 30% Value: http://localhost:8920/cards/84d751ab-dd9c-45ee-9833-b9beb61309d0
+															9130 data item (item) (selectable)
+															9131 data item (item) (selectable) Shorten NPI cycle from 18 months to 12 months through DevOps, simulation and PLM improvements.
+															9132 data item (item) (selectable)
+															9133 data item (item) (selectable)
+															9134 data item (item) (selectable) Approved
+															9135 data item (item) (selectable) 57%
+																9181 image (graphic) 57%
+															9137 data item (item) (selectable)
+															9138 data item (item) (selectable) rocket_launch DevOps Pipeline Modernization; Legacy PLM Retirement
+															9139 data item (item) (selectable)
+														9141 data item (row) (selectable) Objective Preview card Strengthen Cybersecurity Posture Zero-trust architecture, SOC 2 Type II certification and IEC 62443 compliance. Approved 57% rocket_launch Cybersecurity Enhancement; Zero Trust Network Implementation
+															9142 data item (item) (selectable) Objective
+															9143 data item (item) (selectable) Preview card Strengthen Cybersecurity Posture
+																9182 button Preview card
+																9183 hyperlink (link) Strengthen Cybersecurity Posture Value: http://localhost:8920/cards/4f012f7a-bb88-4ad1-a0ef-e5b34a127718
+															9146 data item (item) (selectable)
+															9147 data item (item) (selectable) Zero-trust architecture, SOC 2 Type II certification and IEC 62443 compliance.
+															9148 data item (item) (selectable)
+															9149 data item (item) (selectable)
+															9150 data item (item) (selectable) Approved
+															9151 data item (item) (selectable) 57%
+																9184 image (graphic) 57%
+															9153 data item (item) (selectable)
+															9154 data item (item) (selectable) rocket_launch Cybersecurity Enhancement; Zero Trust Network Implementation
+															9155 data item (item) (selectable)
+													8962 group
+							112 pane (region)
+						113 pane (region)
+							114 pane (region)
+								115 button Tab search
+							116 pane (region) ID: view_21
+								117 tab
+									118 tab item (selectable) Inventory | Turbo EA ID: view_20
+										119 button Close
+								120 pane (region)
+							121 button New Tab
+							122 pane (region)
+						123 pane (region)
+
+Document text: ```
+￼
+```
+
+Focused element: 17 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/inventory?type=Objective ID: view_1012
+
+Document text:
+￼

@@ -1,0 +1,193 @@
+Window: "Gap Analysis | Turbo EA - Google Chrome", App: chrome.exe.
+	0 window Gap Analysis | Turbo EA - Google Chrome Secondary Actions: Raise
+		15610 pane (disabled)
+		15611 pane (region) Gap Analysis | Turbo EA - Google Chrome
+			16257 pane (region)
+				16258 pane (region)
+					16259 pane (region)
+						16260 button Minimize ID: view_1
+						16261 button Restore ID: view_3
+						16262 button Close ID: view_4
+					16263 pane (region)
+						16264 pane (region)
+							16265 toolbar (tool bar) ID: view_1000
+								16266 button Back ID: view_1001
+								16267 button (disabled) Forward ID: view_1002
+								16268 button Reload ID: view_1003
+								16269 group
+									16270 button View site information ID: view_1011
+									16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/gap-analysis ID: view_1012
+									16272 pane (region)
+										16871 button Bookmark this tab
+								16275 pane (region)
+									16276 button Internet Download Manager (click to toggle integration) Has access to this site ID: view_1009
+									16277 button Open Claude Has access to this site ID: view_1009
+									16278 button Extensions ID: view_1006
+								16279 pane (region)
+								16280 pane (region)
+									16281 button Downloads
+								16282 button Abdulrahim ID: view_1018
+								16283 button Chrome ID: view_1007
+							16284 toolbar (tool bar) Bookmarks ID: view_1025
+								16285 toolbar (tool bar) Saved Tab Groups
+									16286 button (Saved Tab Group button) ✅Qiyas workplan implementation group - Closed ID: view_1028
+									16287 button (Saved Tab Group button) ✅Data model branch next steps group - Closed ID: view_1028
+									16288 button Tab groups
+								16289 separator Separator
+								16290 button (Bookmark folder button) Spring Boot ID: view_1028
+								16291 button (Bookmark folder button) Kotlin ID: view_1028
+								16292 button (Bookmark folder button) Angular ID: view_1028
+								16293 button (Bookmark folder button) Important ID: view_1028
+								16294 button (Bookmark folder button) IOS ID: view_1028
+								16295 button (Bookmark folder button) Android ID: view_1028
+								16296 button (Bookmark folder button) New folder ID: view_1028
+								16297 button (Bookmark folder button) UI/UX ID: view_1028
+								16298 button (Bookmark folder button) Android ID: view_1028
+								16299 button (Bookmark folder button) SQL ID: view_1028
+								16300 button (Bookmark folder button) Servers ID: view_1028
+								16301 button (Bookmark folder button) AI ID: view_1028
+								16302 button (Bookmark button) Beginning Java: Data types, Variables, and Arrays — SitePoint ID: view_1028
+								16303 button (Bookmark button) كورس Entity Framework بالعربي-الدرس الاول - YouTube ID: view_1028
+								16304 button Menu containing hidden bookmarks
+								16305 button (Bookmark folder button) All Bookmarks ID: view_1026
+								16306 separator Separator
+						16307 pane (region)
+							16308 pane (region)
+								16309 pane (region)
+								16872 document Gap Analysis | Turbo EA Value: http://localhost:8920/reports/gap-analysis ID: RootWebArea
+									16873 group ID: root
+										16875 group (header)
+											16876 hyperlink (link) Turbo EA Value: http://localhost:8920/
+												16877 image (graphic) Turbo EA
+											16878 hyperlink (link) dashboard Dashboard Value: http://localhost:8920/
+											16879 hyperlink (link) inventory_2 Inventory Value: http://localhost:8920/inventory
+											16880 button layers Architecture expand_more
+											16881 button analytics Reports expand_more
+											16882 button account_balance Governance expand_more
+											16883 hyperlink (link) view_timeline Projects Value: http://localhost:8920/ppm
+											16884 hyperlink (link) checklist Todos Value: http://localhost:8920/todos
+											16885 button Search (Ctrl+K)
+											16886 button add Create
+											16887 button Notifications
+											16888 button account_circle
+										16889 group (main)
+											16891 text (heading) Gap Analysis
+											16892 text Current vs target architecture deltas and the transition initiatives that deliver them.
+											16893 text add_circle
+											16894 text New: 2
+											16895 text swap_horiz
+											16896 text Replacements: 0
+											16897 text edit
+											16898 text Modifications: 0
+											16899 text do_not_disturb_on
+											16900 text Retirements: 0
+											16901 text link_off
+											16902 text Untraceable: 1
+											16903 text (alert)
+												16904 text Changes without a delivering initiative: 1. Assign them so the transition roadmap stays traceable.
+											16905 text add_circle
+											16906 text (heading) New
+											16907 table
+												16908 data item (row)
+													16909 data item (column header) Card
+													16910 data item (column header) Type
+													16911 data item (column header) Replaces
+													16912 data item (column header) Initiatives
+												16913 data item (row)
+													16914 data item (item) QA-20261219 HR Target Platform
+														16915 hyperlink (link) QA-20261219 HR Target Platform Value: http://localhost:8920/cards/fc257f8e-d649-4138-b561-7b3c26eac238
+													16916 data item (item) Application
+													16917 data item (item) —
+													16918 data item (item) QA-20261219 HR Replacement Delivery · introduces
+														16919 hyperlink (link) QA-20261219 HR Replacement Delivery · introduces Value: http://localhost:8920/cards/695b51d6-7ebf-4c6a-b938-88b0adec56b1
+													16920 data item (item) ASSIGN TO INITIATIVE
+														16921 button ASSIGN TO INITIATIVE
+												16922 data item (row)
+													16923 data item (item) QA-20261219 HR Replacement Delivery
+														16924 hyperlink (link) QA-20261219 HR Replacement Delivery Value: http://localhost:8920/cards/695b51d6-7ebf-4c6a-b938-88b0adec56b1
+													16925 data item (item) Initiative
+													16926 data item (item) —
+													16927 data item (item) link_off Untraceable
+													16928 data item (item) ASSIGN TO INITIATIVE
+														16929 button ASSIGN TO INITIATIVE
+							16548 pane (region)
+						16549 pane (region)
+							16550 pane (region)
+								16551 button Tab search
+							16552 pane (region) ID: view_21
+								16553 tab
+									16554 tab item (selectable) QA-20261219 Assess ServiceNow reuse before ITSM procurement | Turbo EA ID: view_20
+										16555 button Close
+									16556 tab item (selectable) Gap Analysis | Turbo EA ID: view_20
+										16557 button Close
+								16558 pane (region)
+							16559 button New Tab
+							16560 pane (region)
+						16561 pane (region)
+
+Selected text: ```
+localhost:8920/reports/gap-analysis
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
+
+Focused element: 16271 text field (edit) (settable, string) Address and search bar Description: Ask Google or type a URL Value: localhost:8920/reports/gap-analysis ID: view_1012
+
+Selected text: localhost:8920/reports/gap-analysis
+
+Document text:
+￼
+dashboard
+Dashboard
+inventory_2
+Inventory
+layers
+Architecture
+expand_more
+analytics
+Reports
+expand_more
+account_balance
+Governance
+expand_more
+view_timeline
+Projects
+checklist
+Todos
+search
+add
+Create
+notifications
+9
+account_circle
+Gap Analysis
+Current vs target architecture deltas and the transition initiatives that deliver them.
+add_circle
+New: 2
+swap_horiz
+Replacements: 0
+edit
+Modifications: 0
+do_not_disturb_on
+Retirements: 0
+link_off
+Untraceable: 1
+Changes without a delivering initiative: 1. Assign them so the transition roadmap stays traceable.
+add_circle
+New
+Card
+Type
+Replaces
+Initiatives
+￼
+QA-20261219 HR Target Platform
+Application
+—
+QA-20261219 HR Replacement Delivery · introduces
+ASSIGN TO INITIATIVE
+QA-20261219 HR Replacement Delivery
+Initiative
+—
+link_off
+Untraceable
+ASSIGN TO INITIATIVE
