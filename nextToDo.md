@@ -2,8 +2,8 @@
 
 ## 0. Handover — assessment corrections (v2.78.0), 2026-12-19
 
-State: branch `fix/assessment-corrections` is pushed and has a pull request to `main`. Not merged,
-not deployed. Details: `TurboEA-Assessment-Correction-Results.md` (plan:
+State: the code fixes are on `main` (PR #29, squash-merged). Follow-up PR #30 on
+`fix/assessment-corrections` adds only the reports, evidence and this handover. Not yet redeployed. Details: `TurboEA-Assessment-Correction-Results.md` (plan:
 `TurboEA-Assessment-Correction-Plan.md`; assessment: `TurboEA-End-to-End-Assessment.md`,
 `TurboEA-Assessment-Findings.md`, `TurboEA-Assessment-Summary.md`; raw evidence:
 `TurboEA-Assessment-Evidence/` and its `.zip`; browser evidence for the fixes:
@@ -12,9 +12,9 @@ not deployed. Details: `TurboEA-Assessment-Correction-Results.md` (plan:
 To pick up on another PC:
 
 1. `git fetch && git switch fix/assessment-corrections && git pull`
-2. Read the PR's CI. Answer every surviving mutant in the PR's Test Plan (mutation is CI-only, never local).
-3. Run `mkdocs build --strict` once where MkDocs is installed (never run for this branch).
-4. Merge to `main` with the owner's go-ahead → GHCR `:main` images → Coolify redeploy.
+2. Check PR #29's mutation jobs and note any surviving mutants (mutation is CI-only, never local).
+3. Run `mkdocs build --strict` once where MkDocs is installed (never run for these changes).
+4. Merge PR #30 (docs/evidence only) with the owner's go-ahead; redeploy the `:main` images via Coolify.
 
 Open decisions / known gaps:
 

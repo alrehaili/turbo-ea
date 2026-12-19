@@ -68128,7 +68128,7 @@
     },
     "/api/v1/tech-standards/compliance-scan": {
       "get": {
-        "description": "Flag cards using a sunset/prohibited standard without an active waiver.\n\nWalks Application \u2192 ITComponent \u2192 TechCategory \u2190 TechStandard and returns\none row per (card, violated standard), marking rows waived by an approved,\nnon-expired exception.",
+        "description": "Flag cards using a sunset/prohibited standard without an active waiver.\n\nWalks Application \u2192 ITComponent \u2192 TechCategory \u2190 TechStandard and returns\none row per (card, violated standard), marking rows waived by an approved,\nnon-expired exception. ``assessment`` (additive) says whether anything was\nassessed at all, so an empty population is not read as compliance.",
         "operationId": "compliance_scan_api_v1_tech_standards_compliance_scan_get",
         "responses": {
           "200": {
