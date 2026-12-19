@@ -27,6 +27,8 @@ import { reportedNativeType } from "./nativeType";
 import KeyDialog from "./KeyDialog";
 import { relationshipsReferencing } from "./keyRefs";
 import LinkCardDialog from "./LinkCardDialog";
+import CrossModelLinkDialog from "./CrossModelLinkDialog";
+import { linkSpecFor, outgoingLinks } from "./crossModelLinks";
 
 /** The POC's logical type list — mirrors ``semantic.LOGICAL_TYPES``. */
 export const LOGICAL_TYPES = [
@@ -137,6 +139,8 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
   const physical = content.kind === "physical";
   const label = (logical: string, physicalKey: string) => t(physical ? `dataModels.physicalUi.${physicalKey}` : `dataModels.${logical}`);
   const [linking, setLinking] = useState(false);
+  const [crossLinking, setCrossLinking] = useState(false);
+  const linkSpec = linkSpecFor(content.kind);
   const [dirtyFields, setDirtyFields] = useState<Record<string, boolean>>({});
   const markDirty = useCallback((field: string, dirty: boolean) => {
     setDirtyFields((current) => current[field] === dirty ? current : { ...current, [field]: dirty });
@@ -471,6 +475,70 @@ export default function EntityEditor({ content, entityId, readOnly, onRun, onAdd
           </Stack>
         ))}
       </Box>
+      {linkSpec && (
+        <Box data-testid="dm-cross-model-links">
+          <Stack direction="row" alignItems="center">
+            <Typography variant="overline" sx={{ flex: 1 }}>
+              {t("dataModels.setup.entityLinks")}
+            </Typography>
+            <Button
+              size="small"
+              disabled={readOnly || dirty}
+              startIcon={<MaterialSymbol icon="account_tree" size={16} />}
+              onClick={() => setCrossLinking(true)}
+            >
+              {t(`dataModels.crossLinks.add.${linkSpec.kind}`)}
+            </Button>
+          </Stack>
+          {outgoingLinks(content, entityId).length === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              {t(`dataModels.crossLinks.none.${linkSpec.kind}`)}
+            </Typography>
+          )}
+          {outgoingLinks(content, entityId).map((lk) => {
+            const name = lk.to_entity_name ?? t("dataModels.setup.missingEntity");
+            const to = lk.to_revision_number
+              ? `/data-models/${lk.to_model_id}/revisions/${lk.to_revision_number}`
+              : `/data-models/${lk.to_model_id}`;
+            return (
+              <Stack key={lk.id} direction="row" alignItems="center" spacing={0.5}>
+                <MaterialSymbol icon="account_tree" size={16} />
+                <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap>
+                  {t(`dataModels.setup.${lk.kind}`)}{" "}
+                  <Link component={RouterLink} to={to} dir="auto">
+                    {name}
+                  </Link>
+                  {lk.to_model?.name && <>{" · "}<bdi>{lk.to_model.name}</bdi></>}
+                  {lk.to_revision_number
+                    ? ` · ${t("dataModels.crossLinks.pinRevision", { number: lk.to_revision_number })}`
+                    : ""}
+                </Typography>
+                <IconButton
+                  size="small"
+                  disabled={readOnly || dirty}
+                  aria-label={t("dataModels.crossLinks.remove", { name })}
+                  onClick={() => onRun([{ op: "link.delete", id: lk.id }])}
+                >
+                  <MaterialSymbol icon="link_off" size={16} />
+                </IconButton>
+              </Stack>
+            );
+          })}
+        </Box>
+      )}
+      {crossLinking && linkSpec && (
+        <CrossModelLinkDialog
+          open
+          content={content}
+          entityId={entityId}
+          spec={linkSpec}
+          onClose={() => setCrossLinking(false)}
+          onApply={(ops) => {
+            onRun(ops);
+            setCrossLinking(false);
+          }}
+        />
+      )}
       {linking && (
         <LinkCardDialog
           open

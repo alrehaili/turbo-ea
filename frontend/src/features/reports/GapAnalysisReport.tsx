@@ -210,6 +210,10 @@ export default function GapAnalysisReport() {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {t("gapAnalysis.subtitle")}
       </Typography>
+      <Alert severity="info" variant="outlined" sx={{ mb: 2 }} data-testid="gap-classification-help">
+        <Typography variant="body2" sx={{ mb: 0.5 }}>{t("gapAnalysis.classificationHelp")}</Typography>
+        <Typography variant="body2">{t("gapAnalysis.purposeHelp")}</Typography>
+      </Alert>
 
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 3 }}>
         {BUCKETS.map((b) => (

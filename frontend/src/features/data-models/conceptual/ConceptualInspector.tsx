@@ -236,7 +236,7 @@ export default function ConceptualInspector({
               </Link>
             ))}
           {links.data && !links.data.outgoing.length && !links.data.incoming.length && (
-            <Typography variant="body2">{t("dataModels.setup.noLinks")}</Typography>
+            <Typography variant="body2">{t("dataModels.crossLinks.conceptualHint")}</Typography>
           )}
         </>
       )}

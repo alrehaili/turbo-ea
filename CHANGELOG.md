@@ -5,6 +5,21 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.78.0] - 2026-12-19
+
+### Added
+- Cross-model links can now be authored from a logical or physical entity's panel: refine a concept or implement a logical entity, optionally pinned to a published revision.
+- A non-blocking validation warning for physical columns without a native database type.
+
+### Changed
+- The technology standards compliance scan says "Not assessed" with the reason when nothing is in scope, instead of zero violations, and shows assessment coverage otherwise.
+- Gap Analysis, the Succeeds field and the Lineage section explain which of the two classifies a replacement.
+- The NORA dashboard and the NEA evidence pack name the card population each counts (hidden card types included in the pack).
+
+### Fixed
+- Initiatives and Projects are no longer counted as architecture changes, or as untraceable, in Gap Analysis, the NORA gap tile and the NORA authoring signals.
+- The executive overview's governance headline shows its value and the previous period's value.
+
 ## [2.77.0] - 2026-12-19
 
 ### Added

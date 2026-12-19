@@ -316,6 +316,56 @@ class TestGapAnalysisReport:
         # The brand-new card has no initiative → untraceable.
         assert [r["name"] for r in data["untraceable"]] == ["Brand New Service"]
 
+    async def test_delivering_initiative_is_not_itself_a_change(self, client, db, gov_env):
+        """Assessment F03: a transition-state Initiative that introduces a target
+        application traces it, and is never listed as an untraceable change."""
+        from tests.conftest import create_relation
+
+        await create_card_type(db, key="Initiative", label="Initiative")
+        await create_card_type(db, key="Project", label="Project")
+        await create_relation_type(
+            db,
+            key="relInitiativeToApp",
+            label="delivers",
+            source_type_key="Initiative",
+            target_type_key="Application",
+        )
+        delivery = await create_card(
+            db, card_type="Initiative", name="HR Delivery", architecture_state="transition"
+        )
+        await create_card(
+            db, card_type="Project", name="HR Project", architecture_state="transition"
+        )
+        target = await create_card(
+            db, card_type="Application", name="HR Target", architecture_state="target"
+        )
+        orphan = await create_card(
+            db, card_type="Application", name="Orphan Target", architecture_state="target"
+        )
+        retiring = await create_card(
+            db, card_type="Application", name="Retiring", change_type="retire"
+        )
+        await create_relation(
+            db,
+            type_key="relInitiativeToApp",
+            source_id=delivery.id,
+            target_id=target.id,
+            attributes={"transitionRole": "introduces"},
+        )
+        await db.flush()
+
+        resp = await client.get(
+            "/api/v1/reports/gap-analysis", headers=auth_headers(gov_env["member"])
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        listed = {r["name"] for bucket in data["buckets"].values() for r in bucket}
+        assert listed == {"HR Target", "Orphan Target", "Retiring"}
+        assert {r["name"] for r in data["untraceable"]} == {orphan.name, retiring.name}
+        assert data["summary"]["total_changes"] == 3
+        traced = next(r for r in data["buckets"]["create"] if r["name"] == "HR Target")
+        assert traced["initiatives"][0]["name"] == "HR Delivery"
+
 
 class TestPerTypeApprovalChains:
     """Tests for per-type approval chain resolution (Phase A.3)."""

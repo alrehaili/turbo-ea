@@ -359,3 +359,51 @@ describe("ExecutiveOverview — mobile and RTL titles (M-7)", () => {
     expect(link).toHaveAttribute("dir", "auto");
   });
 });
+
+describe("ExecutiveOverview — governance headline (assessment F07)", () => {
+  const governance = tile("governance", {
+    key: "GOV-05",
+    status: "ok",
+    value: 42.857,
+    unit: "percent",
+    reason: null,
+    confidence: "low",
+    provenance: "recorded",
+    previous: { status: "ok", value: 50, period: "FY2026-Q3" },
+    drilldown: { path: "/?tab=executive&page=governance" },
+  });
+
+  it("shows the GOV-05 figure and its previous period, as the Governance page does", () => {
+    useApiQuery.mockReturnValue({
+      data: payload({ kpis: [tile("strategy"), governance, delivery, tile("services"), value, decisions] }),
+      error: null,
+      loading: false,
+    });
+    renderPage();
+    const tileEl = screen.getByTestId("executive-kpi-governance");
+    expect(within(tileEl).getByText("42.9%")).toBeInTheDocument();
+    expect(within(tileEl).getByText(/50% in Q3/)).toBeInTheDocument();
+    expect(within(tileEl).queryByText(/Not available for/)).not.toBeInTheDocument();
+  });
+
+  it("states why GOV-05 is unavailable instead of an empty headline", () => {
+    useApiQuery.mockReturnValue({
+      data: payload({
+        kpis: [
+          tile("strategy"),
+          tile("governance", { key: "GOV-05", reason: { code: "no_eligible_decisions" } }),
+          delivery,
+          tile("services"),
+          value,
+          decisions,
+        ],
+      }),
+      error: null,
+      loading: false,
+    });
+    renderPage();
+    const tileEl = screen.getByTestId("executive-kpi-governance");
+    expect(within(tileEl).getByText("Not available")).toBeInTheDocument();
+    expect(within(tileEl).getByText(/No approved decision's implementation deadline fell due/)).toBeInTheDocument();
+  });
+});

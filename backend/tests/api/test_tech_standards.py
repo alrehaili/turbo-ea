@@ -219,3 +219,30 @@ class TestExceptions:
         assert resp.status_code == 204
         resp = await client.get("/api/v1/tech-standards/exceptions", headers=auth_headers(admin))
         assert all(e["standard_id"] != sid for e in resp.json())
+
+
+class TestComplianceScanAssessment:
+    """Assessment F11: the Compliance tab tells an assessed zero from no assessment."""
+
+    async def test_unassessed_scan_says_why(self, client, db, std_env):
+        await _mk_standard(client, std_env["admin"])  # no category → governs nothing
+        resp = await client.get(
+            "/api/v1/tech-standards/compliance-scan", headers=auth_headers(std_env["author"])
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        # Existing consumers keep their fields unchanged; the block is additive.
+        assert set(body) == {"summary", "violations", "assessment"}
+        assert body["summary"]["violations"] == 0
+        assert body["assessment"] == {
+            "status": "unavailable",
+            "reason": {"code": "no_governed_category"},
+        }
+
+    async def test_without_view_permission_is_refused(self, client, db, std_env):
+        await create_role(db, key="nostd", label="No standards", permissions={})
+        outsider = await create_user(db, email="nostd@test.com", role="nostd")
+        resp = await client.get(
+            "/api/v1/tech-standards/compliance-scan", headers=auth_headers(outsider)
+        )
+        assert resp.status_code == 403

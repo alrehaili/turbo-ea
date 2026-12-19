@@ -104,6 +104,7 @@
   "noraProgram.dashInReview": "in review",
   "noraProgram.dashBroken": "broken",
   "noraProgram.dashCurrentCards": "current cards",
+  "noraProgram.dashPopulationNote": "Card counts cover the cards you may read in card types that are visible in the metamodel. The NEA evidence pack counts every non-archived card, hidden card types included, so its totals can be higher.",
   "noraProgram.dashTargetChanges": "target changes",
   "noraProgram.dashUntraceable": "untraceable",
   "noraProgram.dashNoReport": "no report",

@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.improvement_opportunity import OPPORTUNITY_DOMAINS, OPPORTUNITY_PRIORITIES
 from app.models.relation import Relation
+from app.services.gap_scope import DELIVERING_TYPE, changed_card_clause
 from app.services.turbolens_ai import call_ai, get_ai_config, is_ai_configured, parse_json
 
 log = logging.getLogger(__name__)
@@ -84,11 +85,11 @@ async def _landscape_signals(db: AsyncSession) -> list[str]:
         init_ids = (
             select(Relation.source_id)
             .join(Card, Card.id == Relation.target_id)
-            .where(Card.type == "Initiative")
+            .where(Card.type == DELIVERING_TYPE)
             .union(
                 select(Relation.target_id)
                 .join(Card, Card.id == Relation.source_id)
-                .where(Card.type == "Initiative")
+                .where(Card.type == DELIVERING_TYPE)
             )
             .subquery()
         )
@@ -96,7 +97,7 @@ async def _landscape_signals(db: AsyncSession) -> list[str]:
             select(Card.name)
             .where(
                 Card.status != "ARCHIVED",
-                Card.architecture_state.in_(("target", "transition")),
+                changed_card_clause(Card),
                 ~Card.id.in_(select(init_ids.c.source_id)),
             )
             .limit(15)
@@ -106,7 +107,7 @@ async def _landscape_signals(db: AsyncSession) -> list[str]:
     untraceable = await _safe(_untraceable()) or []
     if untraceable:
         signals.append(
-            f"Target/transition cards not linked to any initiative (untraceable): "
+            f"Architecture changes not linked to any initiative (untraceable): "
             f"{', '.join(untraceable)}"
         )
 

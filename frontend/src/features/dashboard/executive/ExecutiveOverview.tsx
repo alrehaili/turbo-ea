@@ -283,6 +283,18 @@ export default function ExecutiveOverview() {
         </ExecutiveKpiTile>
       );
     }
+    if (slot === "governance") {
+      // GOV-05 decision implementation: the same tile and formatting as the
+      // Governance page (ExecutiveGovernance), so the two never disagree. A tile
+      // that is not available renders its reason inside ExecutiveKpiTile.
+      return (
+        <ExecutiveKpiTile
+          {...common}
+          value={pct(kpi.value)}
+          previousValue={pct(kpi.previous.value ?? null)}
+        />
+      );
+    }
     if (slot === "decisions") {
       const d = kpi.details as {
         open_risks?: number;

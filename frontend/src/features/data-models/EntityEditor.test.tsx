@@ -334,3 +334,53 @@ describe("EntityEditor", () => {
 
 });
 
+
+describe("EntityEditor — cross-model links (assessment F04)", () => {
+  const linked = (over: Partial<DmContent> = {}) =>
+    dmContent({
+      links: [
+        {
+          id: "lk1",
+          entity_id: "cust",
+          to_model_id: "cm",
+          to_entity_id: "c-cust",
+          kind: "refines",
+          to_revision_number: 2,
+          to_entity_name: "Customer concept",
+          to_model: { id: "cm", name: "Sales Conceptual", kind: "conceptual" },
+        },
+      ],
+      ...over,
+    });
+
+  it("lists this entity's links and removes one with link.delete", async () => {
+    const { onRun } = setup({ content: linked() });
+    const block = screen.getByTestId("dm-cross-model-links");
+    expect(within(block).getByText("Customer concept")).toBeInTheDocument();
+    expect(within(block).getByText(/Published revision 2/)).toBeInTheDocument();
+    await userEvent.click(within(block).getByRole("button", { name: "Remove the cross-model link to Customer concept" }));
+    expect(onRun).toHaveBeenCalledWith([{ op: "link.delete", id: "lk1" }]);
+  });
+
+  it("offers 'Refines a concept…' on a logical entity and 'Implements…' on a physical one", () => {
+    setup();
+    expect(screen.getByRole("button", { name: /Refines a concept…/ })).toBeEnabled();
+    expect(screen.getByText("This entity does not refine a concept yet.")).toBeInTheDocument();
+  });
+
+  it("offers 'Implements a logical entity…' on a physical table", () => {
+    setup({ content: dmContent({ kind: "physical" }) });
+    expect(screen.getByRole("button", { name: /Implements a logical entity…/ })).toBeInTheDocument();
+  });
+
+  it("keeps a published revision read-only", () => {
+    setup({ content: linked(), readOnly: true });
+    expect(screen.getByRole("button", { name: /Refines a concept…/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove the cross-model link to Customer concept" })).toBeDisabled();
+  });
+
+  it("offers no authoring on a conceptual model", () => {
+    setup({ content: dmContent({ kind: "conceptual" }) });
+    expect(screen.queryByTestId("dm-cross-model-links")).not.toBeInTheDocument();
+  });
+});

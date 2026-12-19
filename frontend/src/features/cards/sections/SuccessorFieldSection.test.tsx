@@ -71,5 +71,9 @@ describe("SuccessorFieldSection", () => {
     render(<SuccessorFieldSection card={makeCard()} canEdit onUpdate={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /edit/i }));
     expect(screen.getByTestId("card-picker")).toBeInTheDocument();
+    // Assessment F05: says this field, not Lineage, classifies the change.
+    expect(screen.getByTestId("succeeds-help")).toHaveTextContent(
+      "This field classifies the change in Gap Analysis",
+    );
   });
 });

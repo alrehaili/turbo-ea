@@ -161,6 +161,8 @@ describe("NoraProgramPage", () => {
     expect(screen.getByText(/1 critical/)).toBeInTheDocument();
     expect(screen.getByText(/2 high/)).toBeInTheDocument();
     expect(screen.getByText(/2 not aligned to a pillar/)).toBeInTheDocument();
+    // Assessment F08: the counted population is named, against the evidence pack.
+    expect(screen.getByTestId("nora-population-note")).toHaveTextContent("hidden card types included");
     expect(screen.queryByText(/Enrichment data unavailable/)).not.toBeInTheDocument();
     // An empty stage is not listed.
     expect(screen.queryByText(/Stage 2/)).not.toBeInTheDocument();
