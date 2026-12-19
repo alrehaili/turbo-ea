@@ -366,6 +366,18 @@
     "title": "Data models",
     "create": "New data model",
     "empty": "No data models yet.",
+    "list": {
+      "search": "Search models",
+      "clearSearch": "Clear search",
+      "allKinds": "All kinds",
+      "sortBy": "Sort by",
+      "sortName": "Name (A–Z)",
+      "sortUpdated": "Recently updated",
+      "countFiltered": "{{n}} of {{total}}",
+      "noMatches": "No data models match your search or filter.",
+      "clearFilters": "Clear search and filter",
+      "updated": "Updated {{date}}"
+    },
     "name": "Name",
     "kindLabel": "Kind",
     "kind": {
@@ -1223,6 +1235,13 @@
       "backToEndpoints": "Back to endpoint selection"
     },
     "relationshipFeedback": {
+      "reverseValue": "Reverse: {{value}}",
+      "swap": "Swap endpoints",
+      "self": "This relationship connects the concept or card to itself.",
+      "requiredGuidance": "Choose From and To, then enter a relationship verb to enable Add relationship.",
+      "chooseEnds": "Choose both endpoints to see compatible inventory relation types.",
+      "noCompatible": "No configured inventory relation type matches these endpoints in this direction. You can still create a model-local relationship.",
+      "typesUnavailable": "Inventory relation types could not be loaded. You can still create a model-local relationship.",
       "reverseSet": "Reverse wording set",
       "mappingSet": "Mapping: {{label}}",
       "cardinalitySet": "Cardinality: {{source}} → {{target}}",

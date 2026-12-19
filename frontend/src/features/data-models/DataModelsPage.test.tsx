@@ -16,9 +16,11 @@ vi.mock("@/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/client")>();
   return { ...actual, api: { get: vi.fn(), post: vi.fn() } };
 });
+vi.mock("@/hooks/useDateFormat", () => ({ useDateFormat: () => ({ formatDate: (iso: string) => `D:${iso.slice(0, 10)}` }) }));
 
 import { api } from "@/api/client";
 import DataModelsPage from "./DataModelsPage";
+import { MODEL_KIND_PALETTE } from "./modelKind";
 
 const MODELS = [
   { id: "m1", name: "Customer orders", kind: "logical", status: "draft", description: null, revision: 4, updated_at: null },
@@ -48,7 +50,9 @@ describe("DataModelsPage", () => {
     expect(cards).toHaveLength(2);
     expect(within(cards[0]).getByText("Logical")).toBeInTheDocument();
     expect(within(cards[0]).getByText("Draft")).toBeInTheDocument();
-    expect(within(cards[0]).getByText("Revision 4")).toBeInTheDocument();
+    // The number counts working-draft edits, worded as the workspace header words it.
+    expect(within(cards[0]).getByText("Working draft · edit 4")).toBeInTheDocument();
+    expect(within(cards[0]).queryByText("Revision 4")).not.toBeInTheDocument();
     expect(within(cards[1]).getByText("Conceptual")).toBeInTheDocument();
     expect(within(cards[1]).getByText("Published")).toBeInTheDocument();
     // Each model is a bordered (outlined) card.
@@ -108,7 +112,25 @@ describe("DataModelsPage", () => {
     expect(await screen.findByText("Name already used")).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(await screen.findByRole("button", { name: /New data model$/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("opens New data model empty again after a Cancel", async () => {
+    vi.mocked(api.post).mockRejectedValue(new Error("Name already used"));
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: /New data model$/ }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Dup");
+    await userEvent.type(screen.getByRole("textbox", { name: "Description" }), "Old words");
+    await userEvent.click(screen.getAllByRole("button", { name: "New data model" }).at(-1)!);
+    expect(await screen.findByText("Name already used")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: /New data model$/ }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByRole("textbox", { name: "Name" })).toHaveValue("");
+    expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("");
+    expect(dialog.queryByText("Name already used")).not.toBeInTheDocument();
+    expect(dialog.getAllByRole("button", { name: "New data model" }).at(-1)).toBeDisabled();
   });
 
   it("offers no create button without the edit permission", async () => {
@@ -229,5 +251,73 @@ describe("DataModelsPage sharing", () => {
     expect(within(cards[0]).getByTestId("dm-observed")).toHaveTextContent("Observed");
     expect(within(cards[1]).queryByTestId("dm-observed")).toBeNull();
   });
-});
 
+  describe("finding a model", () => {
+    const MANY = [
+      { id: "a", name: "Customer orders", kind: "logical", status: "draft", description: "Orders and lines", revision: 2, updated_at: "2026-12-01T10:00:00Z" },
+      { id: "b", name: "Billing store", kind: "physical", status: "published", description: "Holds customer invoices", revision: 7, updated_at: "2026-12-18T09:00:00Z" },
+      { id: "c", name: "Agreements", kind: "conceptual", status: "draft", description: null, revision: 1, updated_at: "2026-12-10T08:00:00Z" },
+    ];
+    const names = () =>
+      within(screen.getByRole("list", { name: "Data models" }))
+        .getAllByRole("listitem")
+        .map((li) => li.querySelector("h6, [class*=subtitle1]")?.textContent ?? "");
+
+    beforeEach(() => {
+      vi.mocked(api.get).mockReset().mockResolvedValue(MANY);
+    });
+
+    it("counts the models, lists them by name and dates each one", async () => {
+      renderPage();
+      await screen.findByText("Customer orders");
+      expect(screen.getByTestId("dm-count")).toHaveTextContent("3");
+      expect(names()).toEqual(["Agreements", "Billing store", "Customer orders"]);
+      expect(screen.getByText("Updated D:2026-12-18")).toBeInTheDocument();
+    });
+
+    it("searches names and descriptions, and says when nothing matches", async () => {
+      renderPage();
+      await screen.findByText("Customer orders");
+      const box = screen.getByRole("textbox", { name: "Search models" });
+      await userEvent.type(box, "customer");
+      // "Customer orders" by name, "Billing store" by its description.
+      expect(names()).toEqual(["Billing store", "Customer orders"]);
+      expect(screen.getByTestId("dm-count")).toHaveTextContent("2 of 3");
+      await userEvent.clear(box);
+      await userEvent.type(box, "zzz");
+      expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("No data models match your search or filter.");
+      await userEvent.click(screen.getByRole("button", { name: "Clear search and filter" }));
+      expect(box).toHaveValue("");
+      expect(names()).toHaveLength(3);
+    });
+
+    it("filters by kind and sorts by last update", async () => {
+      renderPage();
+      await screen.findByText("Customer orders");
+      await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
+      await userEvent.click(screen.getByRole("option", { name: "Physical" }));
+      expect(names()).toEqual(["Billing store"]);
+      expect(screen.getByTestId("dm-count")).toHaveTextContent("1 of 3");
+      await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
+      await userEvent.click(screen.getByRole("option", { name: "All kinds" }));
+      await userEvent.click(screen.getByRole("combobox", { name: "Sort by" }));
+      await userEvent.click(screen.getByRole("option", { name: "Recently updated" }));
+      expect(names()).toEqual(["Billing store", "Agreements", "Customer orders"]);
+      expect(api.get).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides the search tools when there are no models", async () => {
+      vi.mocked(api.get).mockReset().mockResolvedValue([]);
+      renderPage();
+      expect(await screen.findByText("No data models yet.")).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Search models" })).not.toBeInTheDocument();
+    });
+  });
+
+  it("tints each model kind with its own palette colour", () => {
+    expect(new Set(Object.values(MODEL_KIND_PALETTE)).size).toBe(3);
+    // Primary and info are both blue: Physical must not take info next to Logical's primary.
+    expect(Object.values(MODEL_KIND_PALETTE)).not.toContain("info");
+  });
+});

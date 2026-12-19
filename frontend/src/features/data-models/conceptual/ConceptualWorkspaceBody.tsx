@@ -41,6 +41,7 @@ import { Controls, useViewport, useEdgesState, useNodesState, useReactFlow, type
 import CardMultiPicker from "@/components/CardMultiPicker";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import LinkifiedText from "@/components/LinkifiedText";
+import { compareByRank, searchRank } from "@/lib/searchRank";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useMetamodel } from "@/hooks/useMetamodel";
@@ -65,6 +66,7 @@ import type { DiscoveryPlan } from "./discoveryOps";
 import SemanticEdge from "./SemanticEdge";
 import { conceptualLayout } from "./conceptualLayout";
 import { Link as RouterLink } from "react-router";
+import { useIsRtl } from "@/hooks/useIsRtl";
 
 const NODE_TYPES: NodeTypes = { dmConcept: ConceptNode, dmContext: ContextNode, dmGroup: GroupNode };
 const EDGE_TYPES: EdgeTypes = { dmSemantic: SemanticEdge };
@@ -78,6 +80,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const { t } = useTranslation("diagrams");
   const { types } = useMetamodel();
   const theme = useTheme();
+  const isRtl = useIsRtl();
   const { user } = useAuthContext();
   const prefsKey = `turboea.conceptual.${user?.id ?? "anonymous"}`;
   const typeLabel = useTypeLabel();
@@ -86,6 +89,8 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const { zoom } = useViewport();
   const [selected, setSelected] = useState<Selected>(null);
   const [browseKind, setBrowseKind] = useState<"concepts" | "contextCards" | "relationships" | "groups" | null>(null);
+  // What the browser lists; kept while it closes so its content does not switch under the fade.
+  const [browseShown, setBrowseShown] = useState<NonNullable<typeof browseKind>>("concepts");
   const [browseSearch, setBrowseSearch] = useState("");
   const [connecting, setConnecting] = useState(false);
   const [connectIds, setConnectIds] = useState<[string | null, string | null]>([null, null]);
@@ -297,12 +302,13 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
     setReplacementSide(null); setConnectionNotice(null);
   });
   const openNewRelationship = () => { setRelationshipDraft(null); setRelationshipEnds([]); setRelationshipEdit(null); };
-  const browseRows = browseKind === "concepts" ? data.entities.map((e) => ({ id: e.id, label: e.name, kind: "concept" as const }))
-    : browseKind === "contextCards" ? (data.context_refs ?? []).map((c) => ({ id: c.id, label: endLabel(null, c.id), kind: "context" as const }))
-    : browseKind === "groups" ? (data.groups ?? []).map((g) => ({ id: g.id, label: g.name, kind: "group" as const }))
+  const browseRows = browseShown === "concepts" ? data.entities.map((e) => ({ id: e.id, label: e.name, kind: "concept" as const }))
+    : browseShown === "contextCards" ? (data.context_refs ?? []).map((c) => ({ id: c.id, label: endLabel(null, c.id), kind: "context" as const }))
+    : browseShown === "groups" ? (data.groups ?? []).map((g) => ({ id: g.id, label: g.name, kind: "group" as const }))
     : relationshipOptions.map((r) => ({ id: r.id, label: `${endLabel(r.source_entity_id, r.source_context_id)} ${r.directed ? "→" : "↔"} ${r.name} ${r.directed ? "→" : "↔"} ${endLabel(r.target_entity_id, r.target_context_id)}`, kind: "relationship" as const }));
-  const browseResults = browseRows.filter((row) => row.label.toLocaleLowerCase().includes(browseSearch.trim().toLocaleLowerCase())).sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
-  const openBrowser = (kind: NonNullable<typeof browseKind>) => { setBrowseSearch(""); setBrowseKind(kind); };
+  const byRank = compareByRank(browseSearch);
+  const browseResults = browseRows.filter((row) => searchRank(row.label, browseSearch) >= 0).sort((a, b) => byRank({ name: a.label }, { name: b.label }) || a.id.localeCompare(b.id));
+  const openBrowser = (kind: NonNullable<typeof browseKind>) => { setBrowseSearch(""); setBrowseShown(kind); setBrowseKind(kind); };
   const navigateObject = (row: typeof browseRows[number]) => {
     if (row.kind === "relationship") { navigateRelationship(row.id); setBrowseKind(null); return; }
     requestAction(() => {
@@ -333,15 +339,15 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
         </DialogActions>
       </Dialog>
       <Dialog open={browseKind !== null} onClose={() => setBrowseKind(null)} fullWidth maxWidth="sm">
-        <DialogTitle>{browseKind ? t(`dataModels.conceptualNav.${browseKind}`) : ""}</DialogTitle>
+        <DialogTitle>{t(`dataModels.conceptualNav.${browseShown}`)}</DialogTitle>
         <DialogContent>
           <TextField fullWidth size="small" autoFocus label={t("dataModels.conceptualNav.searchObjects")} value={browseSearch} onChange={(e) => setBrowseSearch(e.target.value)} sx={{ mt: 1, mb: 1 }} />
           <Typography variant="caption" role="status">{t("dataModels.conceptualNav.resultCount", { n: browseResults.length, total: browseRows.length })}</Typography>
           <Stack component="ul" sx={{ listStyle: "none", p: 0, m: 0, maxHeight: 360, overflow: "auto" }}>
             {browseResults.map((row) => <Box component="li" key={row.id}><Button fullWidth sx={{ justifyContent: "flex-start", textTransform: "none", textAlign: "start" }} onClick={() => navigateObject(row)}>{row.label}</Button></Box>)}
           </Stack>
-          {!browseResults.length && <Typography sx={{ py: 2 }}>{t(browseRows.length ? "dataModels.conceptualNav.noMatches" : browseKind === "contextCards" ? "dataModels.conceptualNav.addContextHelp" : "dataModels.conceptualNav.noObjects")}</Typography>}
-          {browseKind === "contextCards" && !hasContext && !readOnly && <Button disabled={!pickTypes.length} onClick={() => requestAction(() => { setBrowseKind(null); setPicking(true); })}>{t("dataModels.conceptual.addFromInventory")}</Button>}
+          {!browseResults.length && <Typography sx={{ py: 2 }}>{t(browseRows.length ? "dataModels.conceptualNav.noMatches" : browseShown === "contextCards" ? "dataModels.conceptualNav.addContextHelp" : "dataModels.conceptualNav.noObjects")}</Typography>}
+          {browseShown === "contextCards" && !hasContext && !readOnly && <Button disabled={!pickTypes.length} onClick={() => requestAction(() => { setBrowseKind(null); setPicking(true); })}>{t("dataModels.conceptual.addFromInventory")}</Button>}
         </DialogContent>
         <DialogActions><Button onClick={() => setBrowseKind(null)}>{t("dataModels.cancel")}</Button></DialogActions>
       </Dialog>
@@ -359,7 +365,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
           sx={{ minWidth: 180, maxWidth: 250 }} slotProps={{ select: { displayEmpty: true, renderValue: (value) => relationshipOptions.find((r) => r.id === value)?.name ?? t("dataModels.conceptualNav.browse", { n: relationshipOptions.length }) } }}
           onChange={(e) => navigateRelationship(e.target.value)}>
           <MenuItem value="" disabled>{t("dataModels.conceptualNav.browse", { n: relationshipOptions.length })}</MenuItem>
-          {relationshipOptions.map((r) => <MenuItem key={r.id} value={r.id} sx={{ whiteSpace: "normal" }}>{endLabel(r.source_entity_id, r.source_context_id)} → {r.name} → {endLabel(r.target_entity_id, r.target_context_id)}</MenuItem>)}
+          {relationshipOptions.map((r) => <MenuItem key={r.id} value={r.id} sx={{ whiteSpace: "normal" }}>{endLabel(r.source_entity_id, r.source_context_id)} {r.directed ? "→" : "↔"} {r.name} {r.directed ? "→" : "↔"} {endLabel(r.target_entity_id, r.target_context_id)}</MenuItem>)}
         </TextField> : <Typography variant="body2" color="text.secondary">{t("dataModels.conceptualNav.noRelationships")}</Typography>}
         <Box sx={{ flex: 1 }} />
         <Tooltip title={t("dataModels.conceptual.purpose")}><span tabIndex={0} aria-label={t("dataModels.conceptualNav.about")}><MaterialSymbol icon="info" size={18} /></span></Tooltip>
@@ -498,9 +504,9 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
             {selected && selected.kind !== "relationship" && <ConceptualInspector modelId={modelId} onDirtyChange={setDirty} editorRef={editorRef} key={`${selected.kind}:${selected.id}`} content={data} selected={selected} roles={roles.data} readOnly={readOnly} onAddRelationship={() => requestAction(() => openNewRelationship())} onSelectRelationship={(id) => navigateRelationship(id)} onRun={async (ops) => !!(await run(ops))} />}
             {activeRelationship && <Stack spacing={1} sx={{ mb: 1 }}>
               <Stack direction="row" alignItems="center" spacing={1}>
-                <ToolButton label={t("dataModels.conceptualNav.previous")} icon="chevron_left" disabled={relationshipOptions.length < 2} onClick={() => navigateRelationship(relationshipOptions[(relationshipIndex + relationshipOptions.length - 1) % relationshipOptions.length].id)} />
+                <ToolButton label={t("dataModels.conceptualNav.previous")} icon={isRtl ? "chevron_right" : "chevron_left"} disabled={relationshipOptions.length < 2} onClick={() => navigateRelationship(relationshipOptions[(relationshipIndex + relationshipOptions.length - 1) % relationshipOptions.length].id)} />
                 <Typography variant="caption">{t("dataModels.conceptualNav.position", { n: relationshipIndex + 1, total: relationshipOptions.length })}</Typography>
-                <ToolButton label={t("dataModels.conceptualNav.next")} icon="chevron_right" disabled={relationshipOptions.length < 2} onClick={() => navigateRelationship(relationshipOptions[(relationshipIndex + 1) % relationshipOptions.length].id)} />
+                <ToolButton label={t("dataModels.conceptualNav.next")} icon={isRtl ? "chevron_left" : "chevron_right"} disabled={relationshipOptions.length < 2} onClick={() => navigateRelationship(relationshipOptions[(relationshipIndex + 1) % relationshipOptions.length].id)} />
                 <Button size="small" onClick={() => navigateRelationship(activeRelationship.id)}>{t("dataModels.conceptualNav.focus")}</Button>
               </Stack>
               {(["source", "target"] as const).map((side) => {

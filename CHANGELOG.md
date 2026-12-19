@@ -5,6 +5,15 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.77.0] - 2026-12-19
+
+### Added
+- Search, kind filter, sorting and a model count on the Data Models list, with last-updated dates on each model.
+- Swap endpoints in the conceptual relationship form, swapping their cardinalities too.
+
+### Changed
+- Conceptual relationship forms mark required fields, explain how to enable Add relationship, and say why no inventory relation type is offered.
+
 ## [2.76.0] - 2026-12-18
 
 ### Added

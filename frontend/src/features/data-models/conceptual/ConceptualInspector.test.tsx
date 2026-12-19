@@ -4,9 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import type { DmContent } from "@/types";
 import ConceptualInspector from "./ConceptualInspector";
+import en from "@/i18n/locales/en/diagrams.json";
 
 vi.mock("@/hooks/useApiQuery", () => ({ useApiQuery: () => ({ data: undefined, loading: false }) }));
 vi.mock("@/hooks/useMetamodel", () => ({ useMetamodel: () => ({ types: [] }) }));
+const NO_RELATIONSHIPS = en.dataModels.conceptual.noRelationships;
 const content = {
   entities: [{ id: "e", name: "Supplier", definition: "A party", group_id: null }],
   groups: [{ id: "g", name: "Supply", description: "Procurement", ordinal: 0, domain_card_id: null }],
@@ -96,4 +98,44 @@ describe("conceptual inspector", () => {
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 
+  it("lists a context card's relationships as text when they cannot be opened, undirected ones with a two-way arrow", () => {
+    const withRels = { ...content, entities: [...content.entities], concept_relationships: [
+      { id: "r1", name: "supplies", source_entity_id: "e", target_entity_id: null, source_context_id: null, target_context_id: "c", directed: false },
+    ], card_labels: { card: { name: "Procurement", type: "Process" } } } as unknown as DmContent;
+    render(<MemoryRouter><ConceptualInspector content={withRels} selected={{ kind: "context", id: "c" }} readOnly={false} onRun={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByText("Supplier ↔ supplies ↔ Procurement")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /supplies/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("No relationships yet.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add business relationship" })).not.toBeInTheDocument();
+  });
+  it("says a concept has no relationships yet and offers Add once two ends exist", async () => {
+    const onAdd = vi.fn();
+    render(<MemoryRouter><ConceptualInspector content={content} selected={{ kind: "concept", id: "e" }} readOnly={false} onRun={vi.fn()} onAddRelationship={onAdd} onSelectRelationship={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByRole("button", { name: /Business relationships \(0\)/ })).toBeInTheDocument();
+    expect(screen.getByText(NO_RELATIONSHIPS)).toBeInTheDocument();
+    // One concept plus one context card is exactly two possible ends.
+    const add = screen.getByRole("button", { name: "Add business relationship" });
+    expect(add).toBeEnabled();
+    await userEvent.click(add);
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+  it("keeps Add disabled with fewer than two ends, counting a missing context list as none", () => {
+    const lone = { ...content, context_refs: undefined } as unknown as DmContent;
+    render(<MemoryRouter><ConceptualInspector content={lone} selected={{ kind: "concept", id: "e" }} readOnly={false} onRun={vi.fn()} onAddRelationship={vi.fn()} /></MemoryRouter>);
+    expect(screen.getByRole("button", { name: "Add business relationship" })).toBeDisabled();
+  });
+  it("shows no business relationships section for a group", () => {
+    render(<MemoryRouter><ConceptualInspector content={content} selected={{ kind: "group", id: "g" }} readOnly={false} onRun={vi.fn()} onAddRelationship={vi.fn()} /></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: /Business relationships/ })).not.toBeInTheDocument();
+  });
+  it("opens a relationship from a left-aligned, sentence-case row", async () => {
+    const onSelect = vi.fn();
+    const withRel = { ...content, concept_relationships: [{ id: "r", name: "signs", source_entity_id: "e", target_entity_id: null, source_context_id: null, target_context_id: "c", directed: true }] } as unknown as DmContent;
+    render(<MemoryRouter><ConceptualInspector content={withRel} selected={{ kind: "concept", id: "e" }} readOnly={false} onRun={vi.fn()} onSelectRelationship={onSelect} /></MemoryRouter>);
+    const row = screen.getByRole("button", { name: /Supplier → signs →/ });
+    expect(row).toHaveStyle({ textTransform: "none", justifyContent: "flex-start", textAlign: "start" });
+    expect(screen.queryByText(NO_RELATIONSHIPS)).not.toBeInTheDocument();
+    await userEvent.click(row);
+    expect(onSelect).toHaveBeenCalledWith("r");
+  });
 });
