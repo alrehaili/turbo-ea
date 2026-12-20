@@ -1,0 +1,1662 @@
+{
+  "read_only": "on",
+  "snapshot": "2026-12-20 14:48:42.992085+00:00",
+  "counts": {
+    "layers": 7,
+    "types": 64,
+    "hidden": 16,
+    "subtypes": 96,
+    "fields": 486,
+    "described_fields": 0,
+    "required_fields": 3,
+    "relations": 280,
+    "relation_attributes": 31,
+    "hidden_end_relations": 52,
+    "field_options": 479
+  },
+  "cards": [
+    {
+      "type": "Journey",
+      "status": "ACTIVE",
+      "count": 5
+    },
+    {
+      "type": "KPI",
+      "status": "ACTIVE",
+      "count": 11
+    },
+    {
+      "type": "BusinessContext",
+      "status": "ACTIVE",
+      "count": 18
+    },
+    {
+      "type": "BusinessCapability",
+      "status": "ACTIVE",
+      "count": 90
+    },
+    {
+      "type": "DataAttribute",
+      "status": "ACTIVE",
+      "count": 76
+    },
+    {
+      "type": "Platform",
+      "status": "ACTIVE",
+      "count": 4
+    },
+    {
+      "type": "Objective",
+      "status": "ACTIVE",
+      "count": 9
+    },
+    {
+      "type": "TechCategory",
+      "status": "ACTIVE",
+      "count": 16
+    },
+    {
+      "type": "Persona",
+      "status": "ACTIVE",
+      "count": 5
+    },
+    {
+      "type": "BusinessProcess",
+      "status": "ACTIVE",
+      "count": 43
+    },
+    {
+      "type": "Application",
+      "status": "ACTIVE",
+      "count": 59
+    },
+    {
+      "type": "Interface",
+      "status": "ACTIVE",
+      "count": 33
+    },
+    {
+      "type": "Initiative",
+      "status": "ACTIVE",
+      "count": 24
+    },
+    {
+      "type": "ITComponent",
+      "status": "ACTIVE",
+      "count": 32
+    },
+    {
+      "type": "Organization",
+      "status": "ACTIVE",
+      "count": 28
+    },
+    {
+      "type": "Provider",
+      "status": "ACTIVE",
+      "count": 15
+    },
+    {
+      "type": "DataObject",
+      "status": "ACTIVE",
+      "count": 15
+    }
+  ],
+  "relation_counts": [
+    {
+      "type": "relProcessToBizCtx",
+      "count": 10
+    },
+    {
+      "type": "relInterfaceToDataObj",
+      "count": 24
+    },
+    {
+      "type": "relBizCtxToBC",
+      "count": 34
+    },
+    {
+      "type": "relJourneyToContext",
+      "count": 4
+    },
+    {
+      "type": "relAppToITC",
+      "count": 28
+    },
+    {
+      "type": "relAppSuccessor",
+      "count": 5
+    },
+    {
+      "type": "relInitiativeToInterface",
+      "count": 15
+    },
+    {
+      "type": "relAppToBizCtx",
+      "count": 9
+    },
+    {
+      "type": "relPlatformToApp",
+      "count": 19
+    },
+    {
+      "type": "relProcessToOrg",
+      "count": 13
+    },
+    {
+      "type": "relPlatformToObjective",
+      "count": 6
+    },
+    {
+      "type": "relProcessToObjective",
+      "count": 11
+    },
+    {
+      "type": "relJourneyToPersona",
+      "count": 5
+    },
+    {
+      "type": "relInitiativeToObjective",
+      "count": 35
+    },
+    {
+      "type": "relProcessToDataObj",
+      "count": 19
+    },
+    {
+      "type": "relJourneyToCapability",
+      "count": 6
+    },
+    {
+      "type": "relOrgToObjective",
+      "count": 10
+    },
+    {
+      "type": "relObjectiveToKPI",
+      "count": 6
+    },
+    {
+      "type": "relAppToDataObj",
+      "count": 31
+    },
+    {
+      "type": "relOrgToBizCtx",
+      "count": 8
+    },
+    {
+      "type": "relInitiativeToBC",
+      "count": 57
+    },
+    {
+      "type": "relProcessToBC",
+      "count": 45
+    },
+    {
+      "type": "relAppToJourney",
+      "count": 4
+    },
+    {
+      "type": "relProcessToITC",
+      "count": 6
+    },
+    {
+      "type": "relPlatformToITC",
+      "count": 6
+    },
+    {
+      "type": "relInitiativeToDataObj",
+      "count": 4
+    },
+    {
+      "type": "relInitiativeToITC",
+      "count": 9
+    },
+    {
+      "type": "relITCToTechCat",
+      "count": 17
+    },
+    {
+      "type": "relAppToBC",
+      "count": 98
+    },
+    {
+      "type": "relAppToInterface",
+      "count": 62
+    },
+    {
+      "type": "relProviderToITC",
+      "count": 13
+    },
+    {
+      "type": "relProviderToInitiative",
+      "count": 5
+    },
+    {
+      "type": "relProcessToApp",
+      "count": 49
+    },
+    {
+      "type": "relInterfaceToITC",
+      "count": 6
+    },
+    {
+      "type": "relOrgToInitiative",
+      "count": 15
+    },
+    {
+      "type": "relPersonaToOrg",
+      "count": 5
+    },
+    {
+      "type": "relProcessDependency",
+      "count": 13
+    },
+    {
+      "type": "relProviderToApp",
+      "count": 31
+    },
+    {
+      "type": "relObjectiveToBC",
+      "count": 69
+    },
+    {
+      "type": "relPersonaToCapability",
+      "count": 4
+    },
+    {
+      "type": "relOrgToApp",
+      "count": 40
+    },
+    {
+      "type": "relAppToPersona",
+      "count": 5
+    },
+    {
+      "type": "relProcessToInitiative",
+      "count": 11
+    },
+    {
+      "type": "relInitiativeToApp",
+      "count": 44
+    },
+    {
+      "type": "relDataObjectToAttribute",
+      "count": 76
+    }
+  ],
+  "types": [
+    {
+      "key": "DataVault",
+      "label": "Data Vault",
+      "layer": "Data",
+      "hidden": false,
+      "fields": 3,
+      "subtypes": 5,
+      "required": []
+    },
+    {
+      "key": "ITComponent",
+      "label": "IT Component",
+      "layer": "Technology",
+      "hidden": true,
+      "fields": 37,
+      "subtypes": 22,
+      "required": []
+    },
+    {
+      "key": "Organization",
+      "label": "Organization",
+      "layer": "Business",
+      "hidden": true,
+      "fields": 5,
+      "subtypes": 9,
+      "required": []
+    },
+    {
+      "key": "Beneficiary",
+      "label": "Beneficiary",
+      "layer": "Beneficiary Experience",
+      "hidden": false,
+      "fields": 0,
+      "subtypes": 4,
+      "required": []
+    },
+    {
+      "key": "Project",
+      "label": "Project",
+      "layer": "Strategy",
+      "hidden": false,
+      "fields": 13,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "ServiceProvider",
+      "label": "Service Provider",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 7,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Datacenter",
+      "label": "Datacenter",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 9,
+      "subtypes": 4,
+      "required": []
+    },
+    {
+      "key": "Activity",
+      "label": "Activity",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 5,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "SecuritySoftware",
+      "label": "Security Software",
+      "layer": "Security",
+      "hidden": false,
+      "fields": 10,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Interface",
+      "label": "Interface",
+      "layer": "Application",
+      "hidden": false,
+      "fields": 12,
+      "subtypes": 3,
+      "required": []
+    },
+    {
+      "key": "Application",
+      "label": "Application",
+      "layer": "Application",
+      "hidden": false,
+      "fields": 29,
+      "subtypes": 4,
+      "required": [
+        "businessCriticality",
+        "timeModel"
+      ]
+    },
+    {
+      "key": "ApplicationModule",
+      "label": "Application Module",
+      "layer": "Application",
+      "hidden": false,
+      "fields": 0,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Phase",
+      "label": "Phase",
+      "layer": "Beneficiary Experience",
+      "hidden": false,
+      "fields": 1,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "BusinessProcess",
+      "label": "Business Process",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 16,
+      "subtypes": 4,
+      "required": [
+        "processType"
+      ]
+    },
+    {
+      "key": "InfrastructureManagementTool",
+      "label": "Infrastructure Management Tool",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 9,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Product",
+      "label": "Product",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 4,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Mission",
+      "label": "Mission",
+      "layer": "Strategy",
+      "hidden": false,
+      "fields": 2,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "OrganizationalUnit",
+      "label": "Organizational Unit",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 5,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "ProcessesGroup",
+      "label": "Processes Group",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 2,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "ModelTemplate",
+      "label": "Model/Template",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 3,
+      "subtypes": 2,
+      "required": []
+    },
+    {
+      "key": "Persona",
+      "label": "Persona",
+      "layer": "Beneficiary Experience",
+      "hidden": false,
+      "fields": 5,
+      "subtypes": 4,
+      "required": []
+    },
+    {
+      "key": "License",
+      "label": "License",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 9,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Channel",
+      "label": "Channel",
+      "layer": "Beneficiary Experience",
+      "hidden": false,
+      "fields": 2,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "BeneficiaryJourney",
+      "label": "Beneficiary Journey",
+      "layer": "Beneficiary Experience",
+      "hidden": false,
+      "fields": 7,
+      "subtypes": 2,
+      "required": []
+    },
+    {
+      "key": "Server",
+      "label": "Server",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 18,
+      "subtypes": 2,
+      "required": []
+    },
+    {
+      "key": "SecurityService",
+      "label": "Security Service",
+      "layer": "Security",
+      "hidden": false,
+      "fields": 7,
+      "subtypes": 3,
+      "required": []
+    },
+    {
+      "key": "GovService",
+      "label": "Government Service",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 22,
+      "subtypes": 2,
+      "required": []
+    },
+    {
+      "key": "DataExchange",
+      "label": "Data Exchange",
+      "layer": "Data",
+      "hidden": false,
+      "fields": 5,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "NetworkDevice",
+      "label": "Network Device",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 13,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Policy",
+      "label": "Policy",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 8,
+      "subtypes": 2,
+      "required": []
+    },
+    {
+      "key": "NetworkCircuit",
+      "label": "Network Circuit",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 10,
+      "subtypes": 3,
+      "required": []
+    },
+    {
+      "key": "KPI",
+      "label": "KPI",
+      "layer": "Strategy",
+      "hidden": false,
+      "fields": 14,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "PhysicalHost",
+      "label": "Physical Host",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 18,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Pillar",
+      "label": "Pillar",
+      "layer": "Strategy",
+      "hidden": false,
+      "fields": 3,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "ContainerizationEngine",
+      "label": "Containerization Engine",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 10,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Role",
+      "label": "Role",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 1,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "InfrastructureService",
+      "label": "Infrastructure Service",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 10,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Objective",
+      "label": "Objective",
+      "layer": "Strategy",
+      "hidden": false,
+      "fields": 6,
+      "subtypes": 1,
+      "required": []
+    },
+    {
+      "key": "Step",
+      "label": "Step",
+      "layer": "Beneficiary Experience",
+      "hidden": false,
+      "fields": 7,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Initiative",
+      "label": "Initiative",
+      "layer": "Strategy",
+      "hidden": false,
+      "fields": 17,
+      "subtypes": 4,
+      "required": []
+    },
+    {
+      "key": "DataAttribute",
+      "label": "Data Attribute",
+      "layer": "Data",
+      "hidden": false,
+      "fields": 17,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Vision",
+      "label": "Vision",
+      "layer": "Strategy",
+      "hidden": false,
+      "fields": 2,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "DataObject",
+      "label": "Data Object",
+      "layer": "Data",
+      "hidden": false,
+      "fields": 17,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Storage",
+      "label": "Storage",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 11,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "PeripheralDevice",
+      "label": "Peripheral Device",
+      "layer": "Technology",
+      "hidden": false,
+      "fields": 12,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Position",
+      "label": "Position",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 3,
+      "subtypes": 3,
+      "required": []
+    },
+    {
+      "key": "ApplicationFunction",
+      "label": "Application Function",
+      "layer": "Application",
+      "hidden": false,
+      "fields": 0,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "BusinessCapability",
+      "label": "Business Capability",
+      "layer": "Business",
+      "hidden": false,
+      "fields": 9,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "SecurityHardware",
+      "label": "Security Hardware",
+      "layer": "Security",
+      "hidden": false,
+      "fields": 12,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "SecurityControl",
+      "label": "Security Control",
+      "layer": "Security",
+      "hidden": false,
+      "fields": 4,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "DataProduct",
+      "label": "Data Product",
+      "layer": "Data",
+      "hidden": true,
+      "fields": 4,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Mandate",
+      "label": "Mandate",
+      "layer": "Business",
+      "hidden": true,
+      "fields": 0,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "DataDomain",
+      "label": "Data Domain",
+      "layer": "Data",
+      "hidden": true,
+      "fields": 5,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Journey",
+      "label": "Journey",
+      "layer": "Business",
+      "hidden": true,
+      "fields": 5,
+      "subtypes": 3,
+      "required": []
+    },
+    {
+      "key": "DataTerm",
+      "label": "Data Term",
+      "layer": "Data",
+      "hidden": true,
+      "fields": 2,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "JourneyImprovement",
+      "label": "Journey Improvement",
+      "layer": "Business",
+      "hidden": true,
+      "fields": 1,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Platform",
+      "label": "Platform",
+      "layer": "Strategy",
+      "hidden": true,
+      "fields": 1,
+      "subtypes": 2,
+      "required": []
+    },
+    {
+      "key": "BusinessContext",
+      "label": "Business Context",
+      "layer": "Business",
+      "hidden": true,
+      "fields": 5,
+      "subtypes": 5,
+      "required": []
+    },
+    {
+      "key": "Location",
+      "label": "Location",
+      "layer": "Technology",
+      "hidden": true,
+      "fields": 1,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "DataDictionary",
+      "label": "Data Dictionary",
+      "layer": "Data",
+      "hidden": true,
+      "fields": 1,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "TechCategory",
+      "label": "Tech Category",
+      "layer": "Technology",
+      "hidden": true,
+      "fields": 1,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "BeneficiaryPersona",
+      "label": "Beneficiary Persona",
+      "layer": "Business",
+      "hidden": true,
+      "fields": 1,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "Provider",
+      "label": "Provider",
+      "layer": "Technology",
+      "hidden": true,
+      "fields": 7,
+      "subtypes": 0,
+      "required": []
+    },
+    {
+      "key": "SecurityFunction",
+      "label": "Security Function",
+      "layer": "Security",
+      "hidden": true,
+      "fields": 1,
+      "subtypes": 3,
+      "required": []
+    }
+  ],
+  "calcs": [
+    {
+      "name": "Capability Coverage",
+      "target_type_key": "BusinessCapability",
+      "target_field_key": "appCoverageCalculated",
+      "is_active": true,
+      "formula": "COUNT(FILTER(related_applications, \"status\", \"ACTIVE\"))",
+      "last_error": "Unknown name 'related_applications' in formula",
+      "last_run_at": "2026-12-19 17:23:17.461307+00:00"
+    },
+    {
+      "name": "Risk Exposure Score",
+      "target_type_key": "Application",
+      "target_field_key": "riskExposureCalculated",
+      "is_active": true,
+      "formula": "SUM(PLUCK(related_risks, \"initial_level\"))",
+      "last_error": "Unknown name 'related_risks' in formula",
+      "last_run_at": "2026-12-19 17:23:35.080965+00:00"
+    },
+    {
+      "name": "Application Total Annual Cost",
+      "target_type_key": "Application",
+      "target_field_key": "totalCostCalculated",
+      "is_active": true,
+      "formula": "IF(attributes.costTotalAnnual, attributes.costTotalAnnual, 0)",
+      "last_error": "Unknown name 'attributes' in formula",
+      "last_run_at": "2026-12-19 17:23:35.080702+00:00"
+    }
+  ],
+  "cardinality": {
+    "n:m": 197,
+    "1:n": 36,
+    "n:1": 47
+  },
+  "impact": {
+    "both": 6,
+    "none": 45,
+    "source_to_target": 15,
+    "target_to_source": 14,
+    "null": 200
+  },
+  "mandatory_ends": 0,
+  "parallel_pairs": [
+    {
+      "pair": [
+        "BusinessProcess",
+        "BusinessProcess"
+      ],
+      "keys": [
+        "relProcessSuccessor",
+        "relProcessDependency",
+        "relProcessCalls"
+      ]
+    }
+  ],
+  "profile": {
+    "frameworkProfile": "nora",
+    "noraProfileVersion": 22,
+    "dataModelRoles": {
+      "domain_types": [],
+      "concept_types": [
+        "DataObject"
+      ],
+      "context_types": [
+        "BusinessCapability",
+        "BusinessProcess",
+        "GovService",
+        "OrganizationalUnit",
+        "Application"
+      ],
+      "eligible_relation_types": [
+        "relDataObjectToCapability",
+        "relProcessToDataObj",
+        "relAppToDataObj",
+        "relNora2DataObjectApplication",
+        "relNora2DataObjectOrganizationalUnit",
+        "relGovServiceToDO",
+        "relProcessToBC",
+        "relProcessToApp",
+        "relAppToBC",
+        "relGovServiceToProcess"
+      ]
+    }
+  },
+  "roles_count": 135,
+  "viewpoints": [
+    {
+      "code": "SA_OBJ_LIST",
+      "status": "available",
+      "building_blocks": [
+        "Objective"
+      ]
+    },
+    {
+      "code": "SA_OBJ_PILLAR_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Objective",
+        "Pillar"
+      ]
+    },
+    {
+      "code": "SA_STRATEGIC_HOUSE",
+      "status": "available",
+      "building_blocks": [
+        "Vision",
+        "Mission",
+        "Objective",
+        "Pillar",
+        "KPI"
+      ]
+    },
+    {
+      "code": "BIZ_SVC_LIST",
+      "status": "available",
+      "building_blocks": [
+        "GovService"
+      ]
+    },
+    {
+      "code": "BIZ_ORG_STRUCTURE",
+      "status": "available",
+      "building_blocks": [
+        "Organization"
+      ]
+    },
+    {
+      "code": "BIZ_VALUE_CHAIN",
+      "status": "available",
+      "building_blocks": [
+        "BusinessCapability",
+        "GovService",
+        "BusinessProcess"
+      ]
+    },
+    {
+      "code": "BIZ_PROC_LIST",
+      "status": "available",
+      "building_blocks": [
+        "BusinessProcess"
+      ]
+    },
+    {
+      "code": "BIZ_TEMPLATE_LIST",
+      "status": "available",
+      "building_blocks": [
+        "ModelTemplate"
+      ]
+    },
+    {
+      "code": "BIZ_POLICY_LIST",
+      "status": "available",
+      "building_blocks": [
+        "Policy"
+      ]
+    },
+    {
+      "code": "BIZ_ORG_SVC_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Organization",
+        "GovService"
+      ]
+    },
+    {
+      "code": "BIZ_CAP_ORG_MTX",
+      "status": "available",
+      "building_blocks": [
+        "BusinessCapability",
+        "Organization"
+      ]
+    },
+    {
+      "code": "BIZ_INTERACTION_DIAG",
+      "status": "available",
+      "building_blocks": [
+        "Organization"
+      ]
+    },
+    {
+      "code": "BIZ_MANDATE_POS_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Mandate",
+        "Position",
+        "Organization"
+      ]
+    },
+    {
+      "code": "BIZ_SVC_TEMPLATE_MTX",
+      "status": "available",
+      "building_blocks": [
+        "GovService",
+        "ModelTemplate"
+      ]
+    },
+    {
+      "code": "BIZ_SVC_PROC_MTX",
+      "status": "available",
+      "building_blocks": [
+        "GovService",
+        "BusinessProcess"
+      ]
+    },
+    {
+      "code": "BIZ_SVC_APP_MTX",
+      "status": "available",
+      "building_blocks": [
+        "GovService",
+        "Application"
+      ]
+    },
+    {
+      "code": "BIZ_PROC_DIAG",
+      "status": "available",
+      "building_blocks": [
+        "BusinessProcess"
+      ]
+    },
+    {
+      "code": "BEN_PERSONA_CARD",
+      "status": "available",
+      "building_blocks": [
+        "BeneficiaryPersona"
+      ]
+    },
+    {
+      "code": "BEN_JOURNEY_IMPROVE_LIST",
+      "status": "available",
+      "building_blocks": [
+        "JourneyImprovement"
+      ]
+    },
+    {
+      "code": "BEN_BENEF_PERSONA_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Beneficiary",
+        "BeneficiaryPersona"
+      ]
+    },
+    {
+      "code": "BEN_SVC_PERSONA_MTX",
+      "status": "available",
+      "building_blocks": [
+        "GovService",
+        "BeneficiaryPersona"
+      ]
+    },
+    {
+      "code": "BEN_SVC_JOURNEY_MTX",
+      "status": "available",
+      "building_blocks": [
+        "GovService",
+        "BeneficiaryJourney"
+      ]
+    },
+    {
+      "code": "BEN_PERSONA_JOURNEY_MTX",
+      "status": "available",
+      "building_blocks": [
+        "BeneficiaryPersona",
+        "BeneficiaryJourney"
+      ]
+    },
+    {
+      "code": "BEN_JOURNEY_MAP",
+      "status": "available",
+      "building_blocks": [
+        "BeneficiaryJourney"
+      ]
+    },
+    {
+      "code": "BEN_JOURNEY_PRIORITY_MTX",
+      "status": "available",
+      "building_blocks": [
+        "BeneficiaryJourney",
+        "JourneyImprovement"
+      ]
+    },
+    {
+      "code": "DAT_ENTITIES_LAND",
+      "status": "available",
+      "building_blocks": [
+        "DataObject"
+      ]
+    },
+    {
+      "code": "DAT_OWNER_LIST",
+      "status": "available",
+      "building_blocks": [
+        "DataObject"
+      ]
+    },
+    {
+      "code": "DAT_ENTITY_CAP_MTX",
+      "status": "available",
+      "building_blocks": [
+        "DataObject",
+        "BusinessCapability"
+      ]
+    },
+    {
+      "code": "DAT_ENTITY_APP_MTX",
+      "status": "available",
+      "building_blocks": [
+        "DataObject",
+        "Application"
+      ]
+    },
+    {
+      "code": "DAT_VOCAB_LIST",
+      "status": "available",
+      "building_blocks": [
+        "DataDictionary",
+        "DataTerm"
+      ]
+    },
+    {
+      "code": "DAT_VAULT_LIST",
+      "status": "available",
+      "building_blocks": [
+        "DataVault"
+      ]
+    },
+    {
+      "code": "DAT_ENTITY_ATTR_MTX",
+      "status": "available",
+      "building_blocks": [
+        "DataObject",
+        "DataAttribute"
+      ]
+    },
+    {
+      "code": "DAT_ENTITY_VAULT_MTX",
+      "status": "available",
+      "building_blocks": [
+        "DataObject",
+        "DataVault"
+      ]
+    },
+    {
+      "code": "APP_LANDSCAPE",
+      "status": "available",
+      "building_blocks": [
+        "Application"
+      ]
+    },
+    {
+      "code": "APP_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "Application"
+      ]
+    },
+    {
+      "code": "APP_BENEF_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Application",
+        "Beneficiary"
+      ]
+    },
+    {
+      "code": "APP_ORG_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Application",
+        "Organization"
+      ]
+    },
+    {
+      "code": "APP_SVC_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Application",
+        "GovService"
+      ]
+    },
+    {
+      "code": "APP_PROC_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Application",
+        "BusinessProcess"
+      ]
+    },
+    {
+      "code": "APP_SERVER_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Application",
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "APP_ORG_LAND",
+      "status": "available",
+      "building_blocks": [
+        "Application",
+        "Organization"
+      ]
+    },
+    {
+      "code": "APP_MODULES_LAND",
+      "status": "available",
+      "building_blocks": [
+        "Application"
+      ]
+    },
+    {
+      "code": "APP_INTEGRATION_LAND",
+      "status": "available",
+      "building_blocks": [
+        "Application",
+        "Interface"
+      ]
+    },
+    {
+      "code": "APP_INTEGRATION_VIEWPOINT",
+      "status": "available",
+      "building_blocks": [
+        "Application"
+      ]
+    },
+    {
+      "code": "APP_INTEGRATION_POINTS",
+      "status": "available",
+      "building_blocks": [
+        "Interface"
+      ]
+    },
+    {
+      "code": "APP_SECURITY_SW_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Application",
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "APP_DEVTYPE_SRCTYPE",
+      "status": "available",
+      "building_blocks": [
+        "Application"
+      ]
+    },
+    {
+      "code": "TECH_DATACENTER_DIST",
+      "status": "available",
+      "building_blocks": [
+        "Datacenter",
+        "Location"
+      ]
+    },
+    {
+      "code": "TECH_CAP_LAND",
+      "status": "available",
+      "building_blocks": [
+        "TechCategory"
+      ]
+    },
+    {
+      "code": "TECH_TOOLS_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "TECH_SERVICES_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "TECH_DC_PROVIDER_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Datacenter",
+        "Provider"
+      ]
+    },
+    {
+      "code": "TECH_DC_APP_MTX",
+      "status": "available",
+      "building_blocks": [
+        "Datacenter",
+        "Application"
+      ]
+    },
+    {
+      "code": "TECH_NETWORK_ARCH",
+      "status": "available",
+      "building_blocks": [
+        "NetworkCircuit"
+      ]
+    },
+    {
+      "code": "TECH_HOST_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "TECH_SERVERS_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "TECH_NETWORK_DEVICES_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "TECH_STORAGE_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "TECH_NETWORK_CIRCUITS",
+      "status": "available",
+      "building_blocks": [
+        "NetworkCircuit"
+      ]
+    },
+    {
+      "code": "SEC_SERVICE_PROVIDER_MTX",
+      "status": "available",
+      "building_blocks": [
+        "SecurityService",
+        "Provider"
+      ]
+    },
+    {
+      "code": "SEC_ARCHITECTURE_CAP_LAND",
+      "status": "available",
+      "building_blocks": [
+        "SecurityService"
+      ]
+    },
+    {
+      "code": "SEC_HW_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "SEC_SW_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "ITComponent"
+      ]
+    },
+    {
+      "code": "SEC_SERVICES_CATALOG",
+      "status": "available",
+      "building_blocks": [
+        "SecurityService"
+      ]
+    },
+    {
+      "code": "SEC_HW_SW_FUNC_LOCATIONS_MTX",
+      "status": "available",
+      "building_blocks": [
+        "SecurityFunction",
+        "Location"
+      ]
+    },
+    {
+      "code": "SEC_HW_SW_FUNC_APPS_MTX",
+      "status": "available",
+      "building_blocks": [
+        "SecurityFunction",
+        "Application"
+      ]
+    },
+    {
+      "code": "SEC_HW_DC_DIST",
+      "status": "available",
+      "building_blocks": [
+        "SecurityHardware",
+        "Datacenter"
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "name": "Application Portfolio Overview",
+      "report_type": "portfolio"
+    },
+    {
+      "name": "Application Portfolio by Organization",
+      "report_type": "portfolio"
+    },
+    {
+      "name": "Business Capability Heatmap",
+      "report_type": "capability-map"
+    },
+    {
+      "name": "Cost by Provider (Apps + IT Components)",
+      "report_type": "cost"
+    },
+    {
+      "name": "Strategic House - NORA Default",
+      "report_type": "strategic-house-nora"
+    },
+    {
+      "name": "Objectives by Pillars - NORA Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Service Catalog - NORA Standard",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Organizational Structure - Hierarchy",
+      "report_type": "org-chart"
+    },
+    {
+      "name": "Business Processes Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Model/Template Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Policy Catalog - NORA",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Organization/Services Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Capabilities/Organizational Units Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Mandates/Positions Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Services/Models Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Services/Business Processes Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Services/Applications Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Beneficiary Persona Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Beneficiary Journey Map - NORA",
+      "report_type": "journey-map-nora"
+    },
+    {
+      "name": "Beneficiaries/Personas Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Services/Beneficiary Personas Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Services/Beneficiary Journeys Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Personas/Beneficiary Journeys Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Data Entities Landscape",
+      "report_type": "dependencies"
+    },
+    {
+      "name": "List of Data Owners",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Data Entity/Business Capability Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Data Entity/Applications Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Applications Landscape - Current/Target",
+      "report_type": "portfolio"
+    },
+    {
+      "name": "Applications Catalog - NORA",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Application/Organizational Unit Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Application/Business Process Matrix",
+      "report_type": "matrix"
+    },
+    {
+      "name": "Technical Integration Point Register",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Integration Landscape",
+      "report_type": "dependencies"
+    },
+    {
+      "name": "Infrastructure Tools Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Infrastructure Services Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Servers Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Network Devices Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Storage Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Datacenter Distribution - NORA",
+      "report_type": "datacenter-distribution"
+    },
+    {
+      "name": "Technology Architecture Capabilities",
+      "report_type": "capability-map"
+    },
+    {
+      "name": "Network Topology - NORA",
+      "report_type": "network-topology"
+    },
+    {
+      "name": "Security Hardware Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Security Software Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Security Services Catalog",
+      "report_type": "inventory"
+    },
+    {
+      "name": "Security Deployment - NORA",
+      "report_type": "security-deployment"
+    }
+  ],
+  "dashboards": [
+    {
+      "key": "overview",
+      "is_hidden": false
+    },
+    {
+      "key": "workspace",
+      "is_hidden": false
+    },
+    {
+      "key": "admin",
+      "is_hidden": false
+    }
+  ],
+  "method": "SQLAlchemy SELECT expressions through backend container; PostgreSQL default_transaction_read_only=on; repeatable-read snapshot; transaction_read_only confirmed on. No mutation endpoints or calculation execution.",
+  "field_signature_matches_previous_export": true
+}
