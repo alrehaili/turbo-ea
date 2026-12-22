@@ -57,7 +57,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import APP_VERSION, COMMUNITY_REPO_URL, DEFAULT_EXTENSION_COMMUNITY_URL
+from app.config import (
+    COMMUNITY_REPO_URL,
+    DEFAULT_EXTENSION_COMMUNITY_URL,
+    EXTENSION_CORE_VERSION,
+)
 from app.core.extension_signing import (
     PUBLISHER_PATTERN,
     community_public_keys,
@@ -478,7 +482,7 @@ def repo_url_for(index_url: str) -> str | None:
 
 
 def _compatible(core_min: str) -> bool:
-    running, needed = parsed_version(APP_VERSION), parsed_version(core_min)
+    running, needed = parsed_version(EXTENSION_CORE_VERSION), parsed_version(core_min)
     return running is not None and needed is not None and running >= needed
 
 

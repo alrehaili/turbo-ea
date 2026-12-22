@@ -34,7 +34,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from app.config import APP_VERSION
+from app.config import EXTENSION_CORE_VERSION
 from app.core.extension_signing import identify_bundle_signer
 from app.services.extensions.bundle import (
     MANIFEST_NAME,
@@ -107,7 +107,7 @@ def _verify_installed_dir(ext_dir: Path) -> dict[str, Any]:
             f"{UNTRUSTED_SIGNATURE_HINT}"
         )
     manifest = parse_manifest_bytes(manifest_bytes)
-    _validate_manifest(manifest, APP_VERSION)
+    _validate_manifest(manifest, EXTENSION_CORE_VERSION)
     check_origin(manifest, signer.tier, signer.publisher)
     verify_files_on_disk(manifest, ext_dir)
     if signer.tier == "community":
