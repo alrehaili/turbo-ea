@@ -79,7 +79,7 @@ This is the sample's manifest:
   "vendor": "Your organisation",
   "description": "The smallest self-built extension: one card field, one page, one API route.",
   "logo": "logo.svg",
-  "core": { "min": "2.79.0" },
+  "core": { "min": "2.244.0" },
   "sdk_version": "1.23",
   "capabilities": ["backend", "frontend", "metamodel"],
   "backend": {

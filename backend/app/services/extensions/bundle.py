@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
 
-from app.config import APP_VERSION
+from app.config import EXTENSION_CORE_VERSION
 from app.core.extension_signing import (
     PUBLISHER_PATTERN,
     BundleOrigin,
@@ -1409,7 +1409,7 @@ def _verify_zip(zf: zipfile.ZipFile, *, core_version: str) -> tuple[dict[str, An
     return manifest, signer
 
 
-def read_bundle(path: Path, *, core_version: str = APP_VERSION) -> VerifiedBundle:
+def read_bundle(path: Path, *, core_version: str = EXTENSION_CORE_VERSION) -> VerifiedBundle:
     """Open, verify, and describe a ``.teax`` bundle on disk.
 
     Raises :class:`BundleError` on any provenance, integrity, schema, or
@@ -1425,7 +1425,9 @@ def read_bundle(path: Path, *, core_version: str = APP_VERSION) -> VerifiedBundl
     )
 
 
-def read_bundle_fileobj(fileobj: BinaryIO, *, core_version: str = APP_VERSION) -> dict[str, Any]:
+def read_bundle_fileobj(
+    fileobj: BinaryIO, *, core_version: str = EXTENSION_CORE_VERSION
+) -> dict[str, Any]:
     """Verify a bundle from an open binary stream and return its manifest."""
     try:
         with zipfile.ZipFile(fileobj) as zf:

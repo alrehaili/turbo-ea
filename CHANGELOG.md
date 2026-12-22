@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.79.1] - 2026-12-22
+
+### Fixed
+- Extensions are checked against the upstream Turbo EA release this fork contains (2.248.0) instead of the fork's own version number, so Store, community and self-built extensions that need a recent Turbo EA install and keep loading.
+
 ## [2.79.0] - 2026-12-22
 
 ### Changed

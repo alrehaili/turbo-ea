@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.config import APP_VERSION, COMMUNITY_REPO_URL
+from app.config import COMMUNITY_REPO_URL, EXTENSION_CORE_VERSION
 from app.models.extension import Extension
 from app.services import catalogue_common as cc
 from app.services.extensions import community_catalog as cat
@@ -169,7 +169,7 @@ class TestIndexLimits:
 
 
 def test_an_entry_needing_exactly_this_version_is_compatible():
-    assert cat._compatible(APP_VERSION) is True
+    assert cat._compatible(EXTENSION_CORE_VERSION) is True
 
 
 # ---------------------------------------------------------------------------

@@ -33,6 +33,14 @@ def _read_version() -> str:
 
 APP_VERSION = _read_version()
 
+# [FORK] The upstream Turbo EA release this fork contains. Extensions state the
+# version they need (``core.min`` / ``core.max_exclusive``) in upstream's
+# numbering, which the fork's own VERSION does not follow, so every extension
+# compatibility check compares with this and never with APP_VERSION. Set it on
+# each upstream merge: test_extension_core_version.py holds it to the newest
+# "Merged upstream" entry of CHANGELOG.md.
+EXTENSION_CORE_VERSION = "2.248.0"
+
 # The vendor's extension catalogue — a hard constant, deliberately NOT an
 # environment variable. The Store tab on Admin → Extensions is part of the
 # product on every install; there is no opt-in/opt-out configuration
