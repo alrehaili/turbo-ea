@@ -1088,3 +1088,393 @@ describe("StakeholderRolePanel — reorder (#1439)", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Move down: Responsible" })).toBeEnabled());
   });
 });
+
+describe("StakeholderRolePanel — required roles (#1527)", () => {
+  const base = {
+    card_type_key: "Application",
+    color: "#1976d2",
+    permissions: {},
+    counts_for_quality: true,
+    stakeholder_count: 0,
+  };
+  const REQUIRED_ROLES = [
+    { ...base, id: "1", key: "sponsor", label: "Sponsor", required: true, is_archived: false, sort_order: 0 },
+    { ...base, id: "2", key: "steward", label: "Steward", required: false, is_archived: false, sort_order: 1 },
+    { ...base, id: "3", key: "auditor", label: "Auditor", required: true, is_archived: true, sort_order: 2 },
+    { ...base, id: "4", key: "scribe", label: "Scribe", required: false, is_archived: true, sort_order: 3 },
+  ];
+
+  function mockRoles() {
+    apiMock.get.mockImplementation((path: string) => {
+      if (path.includes("/usage")) return Promise.resolve(UNUSED);
+      if (path.includes("permissions-schema")) return Promise.resolve({});
+      return Promise.resolve(REQUIRED_ROLES);
+    });
+    apiMock.post.mockResolvedValue({});
+    apiMock.patch.mockResolvedValue({});
+    apiMock.delete.mockResolvedValue(undefined);
+  }
+
+  function renderPanel() {
+    mockRoles();
+    const onRolesChanged = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <StakeholderRolePanel typeKey="Application" onError={() => {}} onRolesChanged={onRolesChanged} />,
+    );
+    return { user, onRolesChanged };
+  }
+
+  /** The panel as a parent that passes no `onRolesChanged` mounts it. */
+  function renderWithoutRolesChanged() {
+    mockRoles();
+    const onError = vi.fn();
+    const user = userEvent.setup();
+    const ref = createRef<StakeholderRolePanelHandle>();
+    render(<StakeholderRolePanel ref={ref} typeKey="Application" onError={onError} />);
+    return { user, onError, ref };
+  }
+
+  const REQUIRED_HELP = /While nobody holds this role on a card, the card's warning names it/;
+
+  /** The card of the role labelled `label`. */
+  const roleCard = (label: string) =>
+    screen.getByText(label, { selector: "p" }).closest(".MuiCard-root") as HTMLElement;
+
+  const showArchived = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole("checkbox", { name: "Show archived" }));
+
+  it("chips a required active role, and neither an optional nor an archived one", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    expect(within(roleCard("Sponsor")).getByText("Required")).toBeInTheDocument();
+    expect(within(roleCard("Steward")).queryByText("Required")).toBeNull();
+    await showArchived(user);
+    // The requirement does not apply while the role is archived.
+    expect(within(roleCard("Auditor")).getByText("Archived")).toBeInTheDocument();
+    expect(within(roleCard("Auditor")).queryByText("Required")).toBeNull();
+  });
+
+  it("creates a role with Required on, and refreshes the metamodel", async () => {
+    const { user, onRolesChanged } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    const sw = screen.getByRole("checkbox", { name: "Required" });
+    expect(sw).not.toBeChecked();
+    expect(
+      screen.getByText(/While nobody holds this role on a card, the card's warning names it/),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Label/), "Budget Holder");
+    await user.click(sw);
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles",
+        expect.objectContaining({ key: "budgetHolder", required: true }),
+      ),
+    );
+    await waitFor(() => expect(onRolesChanged).toHaveBeenCalledTimes(1));
+  });
+
+  it("creates an optional role with required false, and leaves the metamodel alone", async () => {
+    const { user, onRolesChanged } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    await user.type(screen.getByLabelText(/^Label/), "Budget Holder");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles",
+        expect.objectContaining({ required: false }),
+      ),
+    );
+    expect(onRolesChanged).not.toHaveBeenCalled();
+  });
+
+  it("edits Required from the role's stored value, sends it, and refreshes when it flips", async () => {
+    const { user, onRolesChanged } = renderPanel();
+    await screen.findByText("Steward");
+    await user.click(within(roleCard("Steward")).getByRole("button", { name: /edit/i }));
+    const sw = within(roleCard("Steward")).getByRole("checkbox", { name: "Required" });
+    expect(sw).not.toBeChecked();
+    await user.click(sw);
+    await user.click(within(roleCard("Steward")).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiMock.patch).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/steward",
+        expect.objectContaining({ required: true }),
+      ),
+    );
+    await waitFor(() => expect(onRolesChanged).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not refresh the metamodel for an edit that leaves Required as it was", async () => {
+    const { user, onRolesChanged } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(within(roleCard("Sponsor")).getByRole("button", { name: /edit/i }));
+    expect(within(roleCard("Sponsor")).getByRole("checkbox", { name: "Required" })).toBeChecked();
+    await user.click(within(roleCard("Sponsor")).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiMock.patch).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/sponsor",
+        expect.objectContaining({ required: true }),
+      ),
+    );
+    // The form closes once the save is through.
+    await waitFor(() =>
+      expect(within(roleCard("Sponsor")).queryByRole("checkbox", { name: "Required" })).toBeNull(),
+    );
+    expect(onRolesChanged).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the metamodel when a required role is re-keyed", async () => {
+    const { user, onRolesChanged } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(within(roleCard("Sponsor")).getByRole("button", { name: /edit/i }));
+    const key = within(roleCard("Sponsor")).getByLabelText(/^Key/);
+    await waitFor(() => expect(key).toBeEnabled());
+    await user.clear(key);
+    await user.type(key, "patron");
+    await user.click(within(roleCard("Sponsor")).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiMock.patch).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/sponsor",
+        expect.objectContaining({ key: "patron", required: true }),
+      ),
+    );
+    await waitFor(() => expect(onRolesChanged).toHaveBeenCalledTimes(1));
+  });
+
+  it("refreshes the metamodel when a required role is archived, not an optional one", async () => {
+    const { user, onRolesChanged } = renderPanel();
+    await screen.findByText("Steward");
+    await user.click(within(roleCard("Steward")).getByRole("button", { name: /archive/i }));
+    await user.click(await screen.findByRole("button", { name: /^archive role$/i }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/steward/archive",
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(onRolesChanged).not.toHaveBeenCalled();
+
+    await user.click(within(roleCard("Sponsor")).getByRole("button", { name: /archive/i }));
+    await user.click(await screen.findByRole("button", { name: /^archive role$/i }));
+    await waitFor(() => expect(onRolesChanged).toHaveBeenCalledTimes(1));
+  });
+
+  it("refreshes the metamodel when a required role is deleted", async () => {
+    const { user, onRolesChanged } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(within(roleCard("Sponsor")).getByRole("button", { name: /delete/i }));
+    await user.click(await screen.findByRole("button", { name: /^delete role$/i }));
+    await waitFor(() =>
+      expect(apiMock.delete).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/sponsor",
+      ),
+    );
+    await waitFor(() => expect(onRolesChanged).toHaveBeenCalledTimes(1));
+  });
+
+  it("refreshes the metamodel when a required role is restored, not an optional one", async () => {
+    const { user, onRolesChanged } = renderPanel();
+    await screen.findByText("Sponsor");
+    await showArchived(user);
+    await user.click(within(roleCard("Scribe")).getByRole("button", { name: /restore/i }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/scribe/restore",
+      ),
+    );
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(3));
+    expect(onRolesChanged).not.toHaveBeenCalled();
+
+    await user.click(within(roleCard("Auditor")).getByRole("button", { name: /restore/i }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles/auditor/restore",
+      ),
+    );
+    await waitFor(() => expect(onRolesChanged).toHaveBeenCalledTimes(1));
+  });
+
+  it("explains a Required chip in its tooltip", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.hover(within(roleCard("Sponsor")).getByText("Required"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(REQUIRED_HELP);
+  });
+
+  it("labels the edit form's Required switch and says what it does", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Steward");
+    await user.click(within(roleCard("Steward")).getByRole("button", { name: /edit/i }));
+    const card = roleCard("Steward");
+    expect(within(card).getByText("Required", { selector: "p" })).toBeInTheDocument();
+    expect(within(card).getByText(REQUIRED_HELP)).toBeInTheDocument();
+  });
+
+  it("labels the create form's Required switch", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    const sw = screen.getByRole("checkbox", { name: "Required" });
+    expect(sw.closest("label")).toHaveTextContent(/^Required/);
+  });
+
+  it("starts the next new role optional again after a required one is created", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    await user.type(screen.getByLabelText(/^Label/), "Budget Holder");
+    await user.click(screen.getByRole("checkbox", { name: "Required" }));
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Create" })).toBeNull());
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    expect(await screen.findByRole("checkbox", { name: "Required" })).not.toBeChecked();
+    expect(screen.getByLabelText(/^Label/)).toHaveValue("");
+  });
+
+  it("starts the create form optional again after a cancel", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    await user.click(screen.getByRole("checkbox", { name: "Required" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    expect(await screen.findByRole("checkbox", { name: "Required" })).not.toBeChecked();
+  });
+
+  /** The create form's "counts toward data quality" switch, found by its label. */
+  const COUNTS_LABEL = i18n.t("admin:metamodel.stakeholderPanel.countsForQuality");
+  const findCountsSwitch = () =>
+    screen.findByRole("checkbox", { name: (name) => name.startsWith(COUNTS_LABEL) });
+
+  it("starts a new role counting toward data quality", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    expect(await findCountsSwitch()).toBeChecked();
+  });
+
+  it("creates a role with counts_for_quality true when the switch is left alone", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    await user.type(screen.getByLabelText(/^Label/), "Budget Holder");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles",
+        expect.objectContaining({ key: "budgetHolder", counts_for_quality: true }),
+      ),
+    );
+  });
+
+  it("starts the next new role counting toward data quality after one that does not is created", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    await user.type(screen.getByLabelText(/^Label/), "Budget Holder");
+    await user.click(await findCountsSwitch());
+    expect(await findCountsSwitch()).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith(
+        "/metamodel/types/Application/stakeholder-roles",
+        expect.objectContaining({ counts_for_quality: false }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Create" })).toBeNull());
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    expect(await findCountsSwitch()).toBeChecked();
+  });
+
+  it("starts the create form counting toward data quality again after a cancel", async () => {
+    const { user } = renderPanel();
+    await screen.findByText("Sponsor");
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    await user.click(await findCountsSwitch());
+    expect(await findCountsSwitch()).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: /add role/i }));
+    expect(await findCountsSwitch()).toBeChecked();
+  });
+
+  describe("with no onRolesChanged from the parent", () => {
+    it("creates a required role without an error", async () => {
+      const { user, onError } = renderWithoutRolesChanged();
+      await screen.findByText("Sponsor");
+      await user.click(screen.getByRole("button", { name: /add role/i }));
+      await user.type(screen.getByLabelText(/^Label/), "Budget Holder");
+      await user.click(screen.getByRole("checkbox", { name: "Required" }));
+      await user.click(screen.getByRole("button", { name: "Create" }));
+      // The form closes once the create is through.
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Create" })).toBeNull());
+      expect(apiMock.post).toHaveBeenCalledOnce();
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it("switches a role to Required without an error", async () => {
+      const { user, onError } = renderWithoutRolesChanged();
+      await screen.findByText("Steward");
+      await user.click(within(roleCard("Steward")).getByRole("button", { name: /edit/i }));
+      await user.click(within(roleCard("Steward")).getByRole("checkbox", { name: "Required" }));
+      await user.click(within(roleCard("Steward")).getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(within(roleCard("Steward")).queryByRole("checkbox", { name: "Required" })).toBeNull(),
+      );
+      expect(apiMock.patch).toHaveBeenCalledOnce();
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it("archives a required role without an error", async () => {
+      const { user, onError } = renderWithoutRolesChanged();
+      await screen.findByText("Sponsor");
+      await user.click(within(roleCard("Sponsor")).getByRole("button", { name: /archive/i }));
+      await user.click(await screen.findByRole("button", { name: /^archive role$/i }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(apiMock.post).toHaveBeenCalledWith("/metamodel/types/Application/stakeholder-roles/sponsor/archive");
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it("restores a required role without an error", async () => {
+      const { user, onError } = renderWithoutRolesChanged();
+      await screen.findByText("Sponsor");
+      await showArchived(user);
+      await user.click(within(roleCard("Auditor")).getByRole("button", { name: /restore/i }));
+      await waitFor(() =>
+        expect(apiMock.post).toHaveBeenCalledWith("/metamodel/types/Application/stakeholder-roles/auditor/restore"),
+      );
+      // The restore reloads the roles; only then could a missing callback throw.
+      await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(3));
+      await act(async () => {});
+      expect(onError).not.toHaveBeenCalled();
+    });
+  });
+
+  it("the header Save of an edit whose role was deleted meanwhile reports the failure, never throws", async () => {
+    const { user, onError, ref } = renderWithoutRolesChanged();
+    await screen.findByText("Steward");
+    await user.click(within(roleCard("Steward")).getByRole("button", { name: /edit/i }));
+    // The role is deleted while its edit form is open: the reload no longer lists it.
+    const remaining = REQUIRED_ROLES.filter((r) => r.key !== "steward");
+    apiMock.get.mockImplementation((path: string) => {
+      if (path.includes("/usage")) return Promise.resolve(UNUSED);
+      if (path.includes("permissions-schema")) return Promise.resolve({});
+      return Promise.resolve(remaining);
+    });
+    apiMock.patch.mockRejectedValue(new Error("Role not found"));
+    await user.click(within(roleCard("Steward")).getByRole("button", { name: /delete/i }));
+    await user.click(await screen.findByRole("button", { name: /^delete role$/i }));
+    await waitFor(() => expect(screen.queryByText("Steward", { selector: "p" })).toBeNull());
+    expect(ref.current!.hasPendingForm()).toBe(true);
+
+    let result: boolean | undefined;
+    await act(async () => {
+      result = await ref.current!.savePendingForm();
+    });
+    expect(result).toBe(false);
+    expect(onError).toHaveBeenCalledWith("Role not found");
+  });
+});

@@ -142,12 +142,12 @@ RUN NODE_OPTIONS=--max-old-space-size=4096 TURBO_EA_SOURCEMAP=false npx vite bui
 
 
 # Same for the DrawIO checkout: static files, cloned once natively.
-FROM --platform=$BUILDPLATFORM alpine/git:v2.54.1 AS drawio
+FROM --platform=$BUILDPLATFORM alpine/git:v2.56.1 AS drawio
 
 RUN git clone --depth 1 --branch v32.7.10 https://github.com/jgraph/drawio.git /drawio
 
 
-FROM nginx:1.30.8-alpine AS frontend
+FROM nginx:1.30.9-alpine AS frontend
 
 ARG APP_UID
 ARG APP_GID
@@ -216,7 +216,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 CMD ["nginx", "-g", "daemon off;"]
 
 
-FROM nginx:1.30.8-alpine AS nginx
+FROM nginx:1.30.9-alpine AS nginx
 
 ARG APP_UID
 ARG APP_GID

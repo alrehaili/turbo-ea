@@ -56,6 +56,7 @@ from typing import Any, Literal
 
 from app.services.extensions.field_contributions import (
     contributions_from_manifest,
+    contributions_live,
     is_custom_section,
     resolve_placement,
     subtype_contributions_from_manifest,
@@ -77,7 +78,11 @@ def active_extension_keys(registry: ExtensionRegistry | None = None) -> frozense
     ``field_contributions.heal_contributions``; the licence is irrelevant."""
     reg = extension_registry if registry is None else registry
     return frozenset(
-        info.key for info in reg.all() if info.enabled and info.status not in _INACTIVE_STATUSES
+        info.key
+        for info in reg.all()
+        if info.enabled
+        and info.status not in _INACTIVE_STATUSES
+        and contributions_live(info.key, info.status)
     )
 
 
@@ -149,6 +154,18 @@ def stamp_of(item: Any) -> str | None:
         return None
     stamp = item.get("ext")
     return stamp if isinstance(stamp, str) and stamp else None
+
+
+def stamps_in(fields_schema: Any, subtypes: Any) -> set[str]:
+    """Every extension key stamped on a section, a field or a subtype of one
+    card type's ``fields_schema`` / ``subtypes`` — the extensions that type
+    says it uses. Anything that is not the expected shape names none."""
+    entries: list[Any] = []
+    for section in fields_schema if isinstance(fields_schema, list) else []:
+        entries.append(section)
+        entries.extend(_fields(section))
+    entries.extend(subtypes if isinstance(subtypes, list) else [])
+    return {stamp for stamp in map(stamp_of, entries) if stamp is not None}
 
 
 def _check_mode(mode: Any) -> None:

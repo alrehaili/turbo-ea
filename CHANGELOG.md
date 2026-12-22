@@ -5,6 +5,20 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.79.0] - 2026-12-22
+
+### Changed
+- Merged upstream Turbo EA v2.241.2 → v2.248.0: diagram version history with preview and restore, required built-in attributes (Description, Lifecycle, Subtype) and required stakeholder roles per card type, external links on PPM work packages and tasks, column widths that stay and full text on hover in every table, readable dark mode across the app, self-built and community extensions, **Update all** on the Extensions page, extension UI SDK 1.47 and 1.48, and upstream's fixes. See the upstream changelog for the details.
+- A planned relation now satisfies a mandatory relation; an ended one does so only on a card that has reached its End of Life. Data quality scores are recalculated once on upgrade.
+
+### Fixed
+- **Last Login** and the active and idle user counts follow a person who stays signed in, not only a new sign-in (from upstream).
+- A deactivated administrator can be deleted or given another role while another administrator is active (from upstream).
+
+### Security
+- Connecting an AI tool through the MCP service now asks for the user's approval before the sign-in reaches the identity provider (from upstream, GHSA-wmfg-mcm9-w52p).
+- The frontend and edge nginx images run nginx 1.30.9, which fixes six medium-severity vulnerabilities (from upstream).
+
 ## [2.78.0] - 2026-12-19
 
 ### Added

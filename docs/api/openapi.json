@@ -1657,10 +1657,20 @@
         "type": "object"
       },
       "ApprovalMissingField": {
-        "description": "A visible required field that is empty (the scorer's definition).",
+        "description": "Something a card must have that it lacks (the scorer's definition), by\n``kind`` (#1527): a visible required field that is empty (``field``), an\nempty mandatory built-in attribute (``builtin``: key ``description``,\n``lifecycle`` or ``subtype``, English label), or a required stakeholder\nrole nobody holds (``stakeholder_role``: the role key, its English label\nand its stored metamodel ``translations``, ``{\"label\": {locale: text},\n...}``, so a client names it without the role list).",
         "properties": {
           "key": {
             "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "default": "field",
+            "enum": [
+              "field",
+              "builtin",
+              "stakeholder_role"
+            ],
+            "title": "Kind",
             "type": "string"
           },
           "label": {
@@ -1677,6 +1687,18 @@
               }
             ],
             "title": "Section"
+          },
+          "translations": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translations"
           }
         },
         "required": [
@@ -2924,7 +2946,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2939,7 +2960,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2958,7 +2978,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3001,7 +3020,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3016,7 +3034,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3031,7 +3048,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3048,7 +3064,6 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
-                "format": "binary",
                 "type": "string"
               },
               {
@@ -3076,7 +3091,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3091,7 +3105,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3117,7 +3130,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3132,7 +3144,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3147,7 +3158,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3178,7 +3188,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -6757,6 +6766,247 @@
         "title": "CloseBody",
         "type": "object"
       },
+      "CommunityCatalogOut": {
+        "properties": {
+          "data_tier_available": {
+            "default": false,
+            "title": "Data Tier Available",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          },
+          "items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CommunityItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "repo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo Url"
+          },
+          "stale": {
+            "default": false,
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "ok",
+            "enum": [
+              "ok",
+              "unreachable",
+              "invalid"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "CommunityCatalogOut",
+        "type": "object"
+      },
+      "CommunityInstallIn": {
+        "properties": {
+          "key": {
+            "maxLength": 64,
+            "minLength": 2,
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "CommunityInstallIn",
+        "type": "object"
+      },
+      "CommunityItemOut": {
+        "properties": {
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "compatible": {
+            "default": true,
+            "title": "Compatible",
+            "type": "boolean"
+          },
+          "core_min": {
+            "title": "Core Min",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "installed_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed Version"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "published_at": {
+            "title": "Published At",
+            "type": "string"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "publisher_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher Key"
+          },
+          "publisher_key_fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher Key Fingerprint"
+          },
+          "publisher_trust": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trusted",
+                  "untrusted",
+                  "key_mismatch"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher Trust"
+          },
+          "report_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Url"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "data",
+              "code"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "trust_line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust Line"
+          },
+          "update_available": {
+            "default": false,
+            "title": "Update Available",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "tier",
+          "publisher",
+          "name",
+          "summary",
+          "version",
+          "core_min",
+          "capabilities",
+          "size",
+          "published_at"
+        ],
+        "title": "CommunityItemOut",
+        "type": "object"
+      },
       "ComplianceBundleOut": {
         "properties": {
           "findings": {
@@ -8527,6 +8777,20 @@
             "title": "Blocked By Required",
             "type": "array"
           },
+          "blocked_by_required_builtins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocked By Required Builtins",
+            "type": "array"
+          },
+          "blocked_by_required_roles": {
+            "items": {
+              "$ref": "#/components/schemas/DataQualityRequiredRole"
+            },
+            "title": "Blocked By Required Roles",
+            "type": "array"
+          },
           "factors": {
             "items": {
               "$ref": "#/components/schemas/DataQualityFactor"
@@ -8678,6 +8942,30 @@
           "filled"
         ],
         "title": "DataQualityFactor",
+        "type": "object"
+      },
+      "DataQualityRequiredRole": {
+        "description": "A required stakeholder role nobody holds on the card (#1527): its key,\nEnglish label and its stored metamodel ``translations``\n(``{\"label\": {locale: text}, \"description\": {...}}``), so the card page\nnames it in the user's language without loading the type's roles.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "translations": {
+            "additionalProperties": true,
+            "title": "Translations",
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "DataQualityRequiredRole",
         "type": "object"
       },
       "DateFormatPayload": {
@@ -11252,6 +11540,38 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "origin": {
+            "default": "vendor",
+            "enum": [
+              "vendor",
+              "local",
+              "publisher",
+              "community"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "revoked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RevokedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "title": "Status",
@@ -16903,6 +17223,28 @@
             ],
             "title": "Due Date"
           },
+          "external_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
+          },
           "priority": {
             "default": "medium",
             "enum": [
@@ -17029,6 +17371,28 @@
             ],
             "title": "Due Date"
           },
+          "external_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -17141,6 +17505,28 @@
               }
             ],
             "title": "Due Date"
+          },
+          "external_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
           },
           "priority": {
             "anyOf": [
@@ -17282,6 +17668,28 @@
             ],
             "title": "End Date"
           },
+          "external_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
+          },
           "is_milestone": {
             "default": false,
             "title": "Is Milestone",
@@ -17382,6 +17790,28 @@
               }
             ],
             "title": "End Date"
+          },
+          "external_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
           },
           "id": {
             "title": "Id",
@@ -17506,6 +17936,28 @@
               }
             ],
             "title": "End Date"
+          },
+          "external_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
+          },
+          "external_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Url"
           },
           "is_milestone": {
             "anyOf": [
@@ -20255,6 +20707,19 @@
         "title": "ReviewUpdate",
         "type": "object"
       },
+      "RevokedOut": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RevokedOut",
+        "type": "object"
+      },
       "RiskCardLinkOut": {
         "properties": {
           "card_id": {
@@ -22762,6 +23227,11 @@
             "title": "Permissions",
             "type": "object"
           },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          },
           "translations": {
             "additionalProperties": true,
             "default": {},
@@ -22865,6 +23335,17 @@
               }
             ],
             "title": "Permissions"
+          },
+          "required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required"
           },
           "sort_order": {
             "anyOf": [
@@ -29059,6 +29540,92 @@
         ]
       }
     },
+    "/api/v1/admin/extensions/community/catalog": {
+      "get": {
+        "description": "The community catalogue, annotated for this instance.\n\nThe index is downloaded when ``refresh`` is asked or the cached copy is\nolder than a few minutes; a failed download serves the last good copy\nwith ``stale`` set. Revoked entries are never listed.",
+        "operationId": "community_catalog_list_api_v1_admin_extensions_community_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refresh",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityCatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Community Catalog List",
+        "tags": [
+          "Extensions"
+        ]
+      }
+    },
+    "/api/v1/admin/extensions/community/install": {
+      "post": {
+        "description": "Download a community catalogue bundle and run it through the upload pipeline.\n\nBefore anything lands: the index is read afresh, the entry must be listed,\nnot revoked, compatible and installable here (a data entry needs the\ncommunity key, a code entry its publisher's key configured exactly as the\nindex states), and the download must match the entry's size and sha256,\ncarry the entry's key and verify as the entry's tier and publisher. The\nbackground job then verifies everything else, as for a manual upload.",
+        "operationId": "install_from_community_api_v1_admin_extensions_community_install_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunityInstallIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionInstallOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Install From Community",
+        "tags": [
+          "Extensions"
+        ]
+      }
+    },
     "/api/v1/admin/extensions/install": {
       "get": {
         "operationId": "list_installs_api_v1_admin_extensions_install_get",
@@ -33795,7 +34362,7 @@
     },
     "/api/v1/auth/refresh": {
       "post": {
-        "description": "Issue a new short-lived access token. Re-reads role and active status from DB.\n\nA token of an MCP connection is refused (``_refuse_mcp_connection_token``).",
+        "description": "Issue a new short-lived access token. Re-reads role and active status from DB.\n\nA token of an MCP connection is refused (``_refuse_mcp_connection_token``).\nMoves ``last_login`` forward (``session_activity.touch_last_login``).",
         "operationId": "refresh_token_api_v1_auth_refresh_post",
         "responses": {
           "200": {
@@ -45433,6 +46000,147 @@
         ]
       }
     },
+    "/api/v1/diagrams/{diagram_id}/versions": {
+      "get": {
+        "description": "The diagram's saved versions, newest first \u2014 never their content.",
+        "operationId": "list_diagram_versions_api_v1_diagrams__diagram_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagram_id",
+            "required": true,
+            "schema": {
+              "title": "Diagram Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Diagram Versions",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/v1/diagrams/{diagram_id}/versions/{version_id}": {
+      "get": {
+        "description": "One version with its ``data`` (every page), for the read-only preview.",
+        "operationId": "get_diagram_version_api_v1_diagrams__diagram_id__versions__version_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagram_id",
+            "required": true,
+            "schema": {
+              "title": "Diagram Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Diagram Version",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
+    "/api/v1/diagrams/{diagram_id}/versions/{version_id}/restore": {
+      "post": {
+        "description": "Put a version's canvas back. The canvas it replaces stays a version, and\nthe restore is recorded as a new one, so a restore can itself be undone.",
+        "operationId": "restore_diagram_version_api_v1_diagrams__diagram_id__versions__version_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "diagram_id",
+            "required": true,
+            "schema": {
+              "title": "Diagram Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Diagram Version",
+        "tags": [
+          "diagrams"
+        ]
+      }
+    },
     "/api/v1/document-images/{kind}": {
       "post": {
         "description": "Store one picture for the text of a ``kind`` document.",
@@ -47076,7 +47784,7 @@
     },
     "/api/v1/extensions/{key}/release-notes": {
       "get": {
-        "description": "What changed in an extension release, for the person who was told about it.\n\nAuthenticated but **not** permission-gated, exactly as ``/settings/whats-new``\nis: everyone who receives the \"extension updated\" notification has to be\nable to read what changed, and a changelog is not privileged information \u2014\nthe same text is on the vendor's public store page.\n\nPrefers the installed bundle: this describes a release that has *landed on\nthis instance*, so the bytes on disk are the authority, not whatever the\ncatalogue has moved on to since.",
+        "description": "What changed in an extension release, for the person who was told about it.\n\nAuthenticated but **not** permission-gated, exactly as ``/settings/whats-new``\nis: everyone who receives the \"extension updated\" notification has to be\nable to read what changed, and a changelog is not privileged information \u2014\nthe same text is on the vendor's public store page. A ``community-*`` pack\nis the exception: its changelog is a stranger's text, announced to no one,\nso reading it needs ``admin.manage_extensions``.\n\nPrefers the installed bundle: this describes a release that has *landed on\nthis instance*, so the bytes on disk are the authority, not whatever the\ncatalogue has moved on to since.",
         "operationId": "extension_release_notes_api_v1_extensions__key__release_notes_get",
         "parameters": [
           {

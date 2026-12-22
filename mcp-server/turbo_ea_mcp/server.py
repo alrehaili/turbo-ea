@@ -2180,9 +2180,17 @@ async def transition_card_lifecycle(
     "missing_required_fields": [...], "data_quality": {"score", "minimum"}
     or null}, "card_id", "target"}``, code ``approval_blocked_mandatory_missing``
     (relations or tag groups missing) or ``approval_blocked_policy`` (only
-    the type's requirements). Do not retry as is: fill what the detail lists
-    (relations, tags, fields) first, then approve again. Reject and reset are
-    never gated.
+    the type's requirements). Each entry of ``missing_required_fields``
+    says what it is in ``kind``: ``"field"`` an empty required field,
+    ``"builtin"`` a mandatory built-in attribute of the card (key
+    ``description``, ``lifecycle`` — no phase date — or ``subtype``), and
+    ``"stakeholder_role"`` a required stakeholder role nobody holds on the
+    card (key = the role key, ``label`` its name, ``translations`` the
+    role's stored metamodel translations, e.g. ``{"label": {"de": ...}}``;
+    assign someone with ``assign_stakeholders``). Do not
+    retry as is: fill what the detail lists (relations, tags, fields,
+    built-in attributes, stakeholder roles) first, then approve again.
+    Reject and reset are never gated.
 
     Args:
         card_id: Card UUID.
@@ -8453,8 +8461,11 @@ async def get_ppm_plan(initiative_id: str) -> str:
     Milestones are work packages with ``is_milestone: true`` (one date:
     ``start_date`` = ``end_date``). Each task names the work package it sits
     in (``wbs_id``); each dependency is finish-to-start, from ``pred`` to
-    ``succ``, with both ends' titles. Read this before saving anything with
-    the PPM write tools: their updates take these ids.
+    ``succ``, with both ends' titles. A work package or task may carry an
+    external reference: ``external_url`` (a link to the item in another
+    tool such as Jira) and ``external_ref`` (its display name); a link only,
+    never synchronised. Read this before saving anything with the PPM write
+    tools: their updates take these ids.
 
     Requires ``ppm.view`` and the PPM module switched on.
 
@@ -8641,6 +8652,7 @@ async def _save_ppm_rows(
     errors += _ppm.stored_date_errors(
         rows, current, entity, milestones=entity is _ppm.WORK_PACKAGES
     )
+    errors += _ppm.external_reference_errors(rows, current)
     if (refusal := _ppm.plan_refusal(errors)) is not None:
         return _fmt(refusal)
     plan = _ppm.plan_saves(rows, current, milestones=entity is _ppm.WORK_PACKAGES)
@@ -8730,14 +8742,23 @@ async def save_ppm_work_packages(
     for a top-level one), ``start_date`` / ``end_date`` (YYYY-MM-DD),
     ``sort_order``, ``is_milestone``, ``completion`` (0-100; only for a work
     package with no tasks and no sub-packages: the backend calculates the
-    completion of one that has them, so a change to it is refused) and
-    ``assignee_id`` (a user UUID). A milestone (``is_milestone: true``) has
-    one date: give ``start_date``; its ``end_date`` is set to the same day,
-    as the web app does, and an ``end_date`` for a milestone is refused. A
-    milestone holds nothing: a ``parent_id`` / ``parent_ref`` naming one, and
-    ``is_milestone: true`` on a package with tasks or sub-packages, are
-    refused. A ``start_date`` after the ``end_date`` is refused, also when
-    one of them is the stored value.
+    completion of one that has them, so a change to it is refused),
+    ``assignee_id`` (a user UUID) and the external reference (below). A
+    milestone (``is_milestone: true``) has one date: give ``start_date``; its
+    ``end_date`` is set to the same day, as the web app does, and an
+    ``end_date`` for a milestone is refused. A milestone holds nothing: a
+    ``parent_id`` / ``parent_ref`` naming one, and ``is_milestone: true`` on
+    a package with tasks or sub-packages, are refused. A ``start_date``
+    after the ``end_date`` is refused, also when one of them is the stored
+    value.
+
+    External reference: ``external_url`` (an ``http://`` or ``https://``
+    link, at most 2048 characters, to the item tracking this work in another
+    tool such as Jira, Planner or Azure DevOps) and ``external_ref`` (an
+    optional display name such as ``PROJ-123``, at most 200 characters, one
+    line). A link only: nothing is synchronised with that tool. A display
+    name needs a URL; clearing ``external_url`` alone also clears a stored
+    display name.
 
     To build a hierarchy in one call, give a new item a local ``ref`` and a
     later item ``parent_ref`` naming it: the parent is created first and its
@@ -8792,7 +8813,12 @@ async def save_ppm_tasks(
     ``""`` or ``null`` takes the task out of its work package). Create the
     work package first with ``save_ppm_work_packages``. A ``start_date``
     after the ``due_date`` is refused, also when one of them is the stored
-    value.
+    value. ``external_url`` (an ``http://`` or ``https://`` link, at most
+    2048 characters, to the item in another tool such as Jira, Planner or
+    Azure DevOps) and ``external_ref`` (an optional display name such as
+    ``PROJ-123``, at most 200 characters, one line) are the task's external
+    reference: a link only, never synchronised. A display name needs a URL;
+    clearing ``external_url`` alone also clears a stored display name.
 
     Items without ``id`` are created; items with ``id`` update that task,
     which must belong to this initiative (another initiative's id refuses
@@ -10373,6 +10399,11 @@ class RequireBearerForMcp:
         await self.app(scope, receive, send)
 
 
+# A module constant rather than a literal at the call: Starlette upper-cases
+# method names, so a mutated spelling could never fail a test.
+_POST = ["POST"]
+
+
 def create_app() -> Starlette:
     """Create the full ASGI application with OAuth + MCP routes."""
     # OAuth routes (handled by Starlette, not MCP)
@@ -10384,6 +10415,7 @@ def create_app() -> Starlette:
         # instead of (or before) the OAuth 2.1 / RFC 8414 well-known.
         Route("/.well-known/openid-configuration", oauth.authorization_server_metadata),
         Route("/oauth/authorize", oauth.authorize),
+        Route("/oauth/authorize/decision", oauth.authorize_decision, methods=_POST),
         Route("/oauth/callback", oauth.sso_callback),
         Route("/oauth/token", oauth.token_endpoint, methods=["POST"]),
         Route("/oauth/register", oauth.register_client, methods=["POST"]),

@@ -26,7 +26,7 @@ PostgreSQL
 ```
 
 1. A user adds the MCP server URL to their AI tool.
-2. On first connection, the AI tool opens a browser window for SSO authentication.
+2. On first connection, the AI tool opens a browser window. A Turbo EA **approval page** names the tool and the address that will receive access. The person clicks **Allow** and signs in through SSO; **Cancel** connects nothing. The page is shown in the browser's language when it is one Turbo EA ships with, otherwise in English.
 3. After login, the backend opens a durable **connection** for that person and AI tool, and the MCP server hands the AI tool an access token and a refresh token.
 4. The AI tool uses the access token for all subsequent requests and renews it automatically with the refresh token. The connection survives MCP container restarts and upgrades; see [How long a connection lasts](#connection-lifetime).
 5. Every query goes through the normal Turbo EA permission system — users only see data they have access to.
@@ -111,14 +111,15 @@ Below the switch, the **Active connections** table lists every AI tool that is s
 
 ## Connecting AI Tools
 
-Once MCP is enabled, share the **MCP Server URL** with your team. Each user adds it to their AI tool:
+Once MCP is enabled, share the **MCP Server URL** with your team. Each user adds it to their AI tool. Whatever the tool, the browser first shows the Turbo EA approval page: check that the address is the tool you are connecting (tools installed on your own computer show `localhost` or `127.0.0.1`), then click **Allow** to go on to SSO.
 
 ### Claude Desktop
 
 1. Open **Settings > Connectors > Add custom connector**.
 2. Enter the MCP server URL: `https://your-domain.example.com/mcp`
-3. Click **Connect** — a browser window opens for SSO login.
-4. After authentication, Claude can query your EA data.
+3. Click **Connect** — a browser window opens with the Turbo EA approval page.
+4. Check the address, click **Allow** and sign in through SSO.
+5. After authentication, Claude can query your EA data.
 
 ### VS Code (GitHub Copilot / Cursor)
 
@@ -144,7 +145,7 @@ Copilot Studio connects to MCP servers from Microsoft's cloud, not from the user
 1. In your agent, open **Tools > Add a tool > New tool > Model Context Protocol**.
 2. Enter the server URL `https://your-domain.example.com/mcp`.
 3. Under **Authentication**, choose **OAuth 2.0**, then **Dynamic discovery**.
-4. Create the connection and sign in with your SSO account when prompted.
+4. Create the connection. When prompted, click **Allow** on the Turbo EA approval page and sign in with your SSO account.
 
 Copilot Studio registers itself once and keeps the client id it receives. That id carries its own redirect URIs, signed with the instance's `SECRET_KEY`, and since 2.219.0 the signed-in connection itself is stored by the backend, so the connection keeps working when the MCP container restarts or is upgraded and renews itself while the agent is used. Changing `SECRET_KEY` invalidates every registered client and every connection: recreate the connection in Copilot Studio afterwards.
 
@@ -303,7 +304,7 @@ The server exposes 52 read tools grouped into thirteen clusters.
 
 | Tool | Description |
 |------|-------------|
-| `get_ppm_plan` | An initiative's project plan: overall completion, work packages and milestones (`is_milestone`), tasks with the work package each sits in, and the finish-to-start dependencies between them, with both ends' titles. Takes `ppm.view` |
+| `get_ppm_plan` | An initiative's project plan: overall completion, work packages and milestones (`is_milestone`), tasks with the work package each sits in, each item's external reference (`external_url`, `external_ref`), and the finish-to-start dependencies between them, with both ends' titles. Takes `ppm.view` |
 | `list_ppm_status_reports` | An initiative's status reports, newest first: date, schedule / cost / scope health, summary, accomplishments, next steps and reporter (`limit` 1–100, default 10). Takes `ppm.view` |
 | `list_ppm_risks` | An initiative's project risks, highest score first: probability and impact (1–5), score, mitigation, owner and status. These are the project's own risks, not the Risk Register. Takes `ppm.view` |
 | `get_ppm_task_comments` | The comments on a PPM task, oldest first, with each author's name. Takes `ppm.view` |
@@ -371,7 +372,7 @@ The server exposes 37 write tools, each annotated as **additive** (creates or ex
 | Tool | Description |
 |------|-------------|
 | `create_cards_bulk` | Create many cards in one call (e.g. spreadsheet rows). Supports same-batch parent references by name with server-side topological sort. A row may ask for an approval status: anything but Draft needs the approval permission for the card type, and **Approved** must also pass the same checks as the **Approve** action (see [Approval requirements](metamodel.md#approval-requirements)). Otherwise the card is still created, as a draft, and its result row says why; the answer counts these cards in `approval_downgraded`. |
-| `transition_card_lifecycle` | Move a card through approval or lifecycle phases. A phase an installed extension sets automatically (see [Lifecycle dates set by an extension](extensions.md#lifecycle-dates-set-by-an-extension)) is refused with `lifecycle_maintained`, in the preview too, naming the phase and the extension. An approval the card is not ready for is refused with `approval_refused`, listing what is missing — mandatory relations and tag groups, empty required fields, a data quality score below the card type's minimum (see [Approval requirements](metamodel.md#approval-requirements)) — so the agent can fill those first. The preview asks Turbo EA whether the card can be approved and already shows that refusal. |
+| `transition_card_lifecycle` | Move a card through approval or lifecycle phases. A phase an installed extension sets automatically (see [Lifecycle dates set by an extension](extensions.md#lifecycle-dates-set-by-an-extension)) is refused with `lifecycle_maintained`, in the preview too, naming the phase and the extension. An approval the card is not ready for is refused with `approval_refused`, listing what is missing — mandatory relations and tag groups, empty required fields and [required built-in attributes](metamodel.md#required-built-in-attributes), [required stakeholder roles](metamodel.md#required-stakeholder-roles) nobody holds, a data quality score below the card type's minimum (see [Approval requirements](metamodel.md#approval-requirements)) — so the agent can fill those first. The preview asks Turbo EA whether the card can be approved and already shows that refusal. |
 | `create_risks` | Create entries in the EA Risk Register. |
 | `update_risks` | Update Risk Register entries (fields, linked cards). |
 | `add_card_comment` | Post a comment on a card — a non-destructive, reviewable note instead of mutating fields. |
@@ -393,8 +394,8 @@ The server exposes 37 write tools, each annotated as **additive** (creates or ex
 | `create_tag_groups` | Create tag groups with their tags, or add tags to an existing group (by its id from `list_tag_groups`). A group sets its description, single or multiple choice, whether it is mandatory and the card types it applies to. Names are matched against the existing groups and tags first, case-insensitively: one that already exists is reported as `exists` and not created again, so repeating a call is safe. Entries that name the same existing group, by id or by name, are merged into one result, and a tag they name twice is created once (the repeat is reported as `duplicate`). The dry run asks the backend to check every group it would create and every tag it would add to an existing group (permission, choice mode, card types); a tag of a new group is checked by the MCP server. Takes `tags.manage`. Not reversible with `rollback_batch`: delete an unwanted group or tag in **Admin → Tags**. |
 | `submit_translations` | Save translated strings into a [custom language](custom-languages.md), as `{namespace: {key: text}}` — interface text and metamodel names alike — up to `MCP_MAX_TRANSLATIONS_PER_CALL` strings per call. It saves on the first call, with no preview. The MCP server attaches which English text each string was translated from (as `get_untranslated_strings` handed it out), so a name renamed in the meantime is skipped rather than translated wrongly. Each string is checked on its own (same placeholders and `$t(...)` references as the English, no new tags or links); a rejected one is reported with its reason, keys this version does not know are listed under `unknown_keys`, the others are saved, and the answer counts the accepted strings per section. A translation also fills every other string of the language with the same English text that has no translation at all (reported as `filled`, apart from the strings sent; a translation made from older English, or two different translations of one text in the same call, fill nothing) — one translation of "High" fills them all, and a string already translated is never changed. Pass `fill_identical=false` when the same English needs different words in different places. Takes `admin.settings`. Not reversible with `rollback_batch`: a wrong string is corrected under **Settings → Custom Languages**. |
 | `stop_ai_translation` | Stop a custom language's AI translation job. Strings it already stored are kept. The preview says whether a job is running. Takes `admin.settings`. |
-| `save_ppm_work_packages` | Create or update an initiative's work packages and milestones (title, description, parent, dates, order, milestone, completion, assignee). An item without `id` is created, one with `id` updated; an update sends only the fields that change, and a field sent as `null` is cleared. A milestone has one date: its end date is always its start date, as in the web app. A new item may carry a local `ref` and a later item `parent_ref`, so a whole hierarchy is created in one call. An id that is not this initiative's refuses the call before anything is written. Takes `ppm.manage`. Not reversible with `rollback_batch`; a work package is deleted in the web app only. |
-| `save_ppm_tasks` | Create or update an initiative's tasks (title, description, status, priority, assignee, dates, order, tags, work package). The work package must be one of this initiative's and not a milestone. Assigning a task notifies the assignee and gives them a to-do, as in the web app. Same create / update rules as `save_ppm_work_packages`. Takes `ppm.manage`. Not reversible with `rollback_batch`; a task is deleted in the web app only. |
+| `save_ppm_work_packages` | Create or update an initiative's work packages and milestones (title, description, parent, dates, order, milestone, completion, assignee, external reference). An item without `id` is created, one with `id` updated; an update sends only the fields that change, and a field sent as `null` is cleared. A milestone has one date: its end date is always its start date, as in the web app. A new item may carry a local `ref` and a later item `parent_ref`, so a whole hierarchy is created in one call. An id that is not this initiative's refuses the call before anything is written. Takes `ppm.manage`. Not reversible with `rollback_batch`; a work package is deleted in the web app only. |
+| `save_ppm_tasks` | Create or update an initiative's tasks (title, description, status, priority, assignee, dates, order, tags, work package, external reference). The external reference is an `http://` or `https://` link (`external_url`) and an optional display name (`external_ref`); a display name needs a link, and it is never synchronised with the other tool. The work package must be one of this initiative's and not a milestone. Assigning a task notifies the assignee and gives them a to-do, as in the web app. Same create / update rules as `save_ppm_work_packages`. Takes `ppm.manage`. Not reversible with `rollback_batch`; a task is deleted in the web app only. |
 | `save_ppm_status_reports` | Create or update an initiative's status reports (date, schedule / cost / scope health, summary, accomplishments, next steps). The reporter of a new report is always the signed-in user. Takes `ppm.manage`. Not reversible with `rollback_batch`; a report is deleted in the web app only. |
 | `save_ppm_risks` | Create or update an initiative's project risks (title, description, probability and impact 1–5, mitigation, owner, status); the score is calculated by Turbo EA. Takes `ppm.manage`. Not reversible with `rollback_batch`; a risk is deleted in the web app only. |
 | `add_ppm_task_comment` | Post a plain-text comment (up to 10 000 characters) on a PPM task. Takes `ppm.manage`. Not reversible with `rollback_batch`; edit or delete it in the task's dialog. |
@@ -615,6 +616,7 @@ Data access through MCP — read or write — follows the same RBAC model as the
 
 - **SSO-delegated authentication**: Users authenticate via their corporate SSO provider. The MCP server never sees or stores passwords.
 - **OAuth 2.1 with PKCE**: The authentication flow uses Proof Key for Code Exchange (S256) to prevent authorization code interception.
+- **Approval for every sign-in**: No AI tool is connected until the person clicks **Allow** on a Turbo EA page that shows the tool's name and the address that will receive access. Any tool may register itself with the MCP server, under any name, so the name proves nothing: check the address, and allow only a connection you started yourself. The approval counts only in the browser that gave it, so a sign-in started by somebody else cannot be finished with your account, and the page cannot be embedded in another site.
 - **Per-user RBAC**: Every MCP query — read or write — runs with the authenticated user's permissions. No shared service accounts.
 - **Dry-run by default on writes**: Write tools default to a validate-and-rollback preview. The AI tool must explicitly call again with `dry_run=false` before anything is persisted, and every change is audited under the user's identity.
 - **Every record says it came through MCP**: every card, diagram, risk, decision, SoAW, comment and BPM flow version an agent creates carries `created_via: mcp` next to the person who ran the agent, and an agent's later edit sets `updated_via: mcp`. The web interface shows it as an **MCP** chip on the record, and the Inventory's **Origin** filter lists everything an agent created.
@@ -643,6 +645,7 @@ A connection keeps working, without signing in again, while it is used at least 
 | MCP toggle is disabled in settings | SSO must be configured first. Go to Settings > Authentication tab and set up an SSO provider. |
 | "host not found" in Nginx logs | The MCP service is not running. Start it with `docker compose --profile mcp up -d`. The Nginx config handles this gracefully (502 response, no crash). |
 | OAuth callback fails | Verify you added `https://your-domain.example.com/mcp/oauth/callback` as a redirect URI in your SSO app registration. |
+| The browser shows *This sign-in cannot continue* (started in another browser, not approved, or expired) | The browser blocks cookies for the Turbo EA address, the sign-in was finished in a different browser or profile from the one that showed the approval page, or it took more than 10 minutes. Start the connection again from the AI tool and finish it in the same browser. If you did not start it yourself, close the page. |
 | AI tool cannot connect | Check that `MCP_PUBLIC_URL` matches the URL accessible from the user's machine. Ensure HTTPS is working. |
 | Links an AI tool returns open `http://localhost:8920` | The MCP container does not know the address users reach the app at. Set `TURBO_EA_PUBLIC_URL` (or `MCP_PUBLIC_URL`, whose host it falls back to) to the public URL and restart the MCP container. |
 | A tool call fails with `Unknown argument(s): …` | The AI tool passed a parameter the tool does not take; the error lists the valid ones and nothing was done. For step links on a process flow, use `link_process_flow_elements` rather than `import_bpmn`. |

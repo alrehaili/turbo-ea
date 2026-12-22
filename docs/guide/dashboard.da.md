@@ -68,6 +68,8 @@ De sidste to kom i version 2.232.0. En eksisterende installation beholder den ov
 
 **Seneste aktivitet** viser også, hvad der sker med beslutninger og Statements of Architecture Work — en beslutning oprettet eller tilknyttet et kort, underskrifter anmodet, underskrevet, tilbagekaldt eller afvist, en kommentar sendt — for læsere, der må åbne dem: beslutningshændelser kræver `adr.view` og SoAW-hændelser `soaw.view`. Gennemgangshændelser gemmes fra version 2.200.0; tidligere blev de aldrig gemt.
 
+Ændringer af frit tegnede [diagrammer](diagrams.md) — oprettet, opdateret eller slettet — vises også, og et klik åbner diagrammet (et slettet diagram nævnes ved navn uden link). De vises kun for læsere, der må se diagrammer (`diagrams.view`).
+
 Et klik på en søjle eller et udsnit i et diagram åbner det, der ligger bag: [Inventar](inventory.md) filtreret til de kort for en korttype eller en godkendelsesstatus, livscyklusrapporten for en livscyklusfase og datakvalitetsrapporten for et fuldstændighedsinterval.
 
 ### Rangliste over datakvalitet
@@ -98,7 +100,7 @@ Dens tandhjulsknap indstiller **Visninger, der skal vises** — **Alle visninger
 
 ## Admin-fane — interessentkatalog { #admin-tab-stakeholder-directory }
 
-Dashboardet **Administration** vises for roller med `admin.users`. Ud over sine KPI-felter (aktive brugere, kort uden interessenter, forfaldne opgaver, fastlåste godkendelser, samlet kvalitet) og lister (de mest aktive bidragydere, interessentdækning, inaktive brugere, godkendelsespipeline, systemaktivitet, ikke-tildelte opgaver) slutter det med en widget, **Interessentkatalog**. Den viser hver korttype, der har mindst én interessent, med antallet af forskellige indehavere. Udvid en korttype for at se dens roller, og inde i hver rolle de brugere, der har den, sammen med antallet af kort, de dækker. Klik på en brugers chip for at udvide dennes kortliste direkte — hvert kortnavn er selv et link til kortets detaljeside. Hele træet (korttype → rolle → bruger → kort) hentes i ét enkelt kald, så navigationen er øjeblikkelig.
+Dashboardet **Administration** vises for roller med `admin.users`. Ud over sine KPI-felter (aktive brugere, kort uden interessenter, forfaldne opgaver, fastlåste godkendelser, samlet kvalitet) og lister (de mest aktive bidragydere, interessentdækning, inaktive brugere, godkendelsespipeline, systemaktivitet, ikke-tildelte opgaver) slutter det med en widget, **Interessentkatalog**. Den viser hver korttype, der har mindst én interessent, med antallet af forskellige indehavere. Udvid en korttype for at se dens roller, og inde i hver rolle de brugere, der har den, sammen med antallet af kort, de dækker. Klik på en brugers chip for at udvide dennes kortliste direkte — hvert kortnavn er selv et link til kortets detaljeside. Hele træet (korttype → rolle → bruger → kort) hentes i ét enkelt kald, så navigationen er øjeblikkelig. **Aktive brugere** og **Inaktive brugere** går efter samme tidspunkt som **Sidste login** i Brugere og roller: en brugers seneste login eller seneste brug af en logget ind-session.
 
 Et **navnefilter** øverst i widgetten indsnævrer træet til brugere, hvis navn eller e-mail matcher det indtastede; matchende korttyper udvides automatisk, så resultaterne er synlige uden et ekstra klik. Brug det til at besvare «hvor optræder Alice i organisationen?» på et sekund.
 

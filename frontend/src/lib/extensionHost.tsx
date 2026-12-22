@@ -181,6 +181,7 @@ import { DateField } from "@/components/DateField";
 // MUI-only leaf modules like FilterSelect, so static imports are safe: no
 // code-split graph is dragged into the eager bundle and no cycle back here.
 import ColumnFreezeToggle from "@/components/grid/ColumnFreezeToggle";
+import ColumnsResetMenu from "@/components/grid/ColumnsResetMenu";
 import { FilterCheckboxList, FilterSectionHeader } from "@/components/FilterSidebarSection";
 // SDK 1.25 — the card-detail lifecycle line, and gantt dependency-arrow
 // routing. `LifecycleSection` is props-driven (it commits through an `onSave`
@@ -205,6 +206,23 @@ import { FilterCheckboxList, FilterSectionHeader } from "@/components/FilterSide
 import LifecycleSection from "@/features/cards/sections/LifecycleSection";
 import { PHASES, getPhaseLabels } from "@/lib/lifecyclePhases";
 import { buildGanttArrowPath } from "@/features/ppm/ganttArrowPath";
+// SDK 1.48 — the rules a form over a card's fields asks around the field
+// editor. A types-only leaf, lifted out of `cardDetailUtils` (which imports
+// THIS module) so a static import closes no cycle.
+import {
+  isEmptyAttrValue,
+  isEnforcedRequiredField,
+  isValidUrl,
+  isWriteLockedField,
+  missingRequiredFields,
+  requiredFieldState,
+} from "@/lib/fieldRules";
+// Types only (erased at build): the components themselves are reached through
+// a dynamic import, see `ExtensionFieldValue` / `ExtensionFieldEditor`.
+import type {
+  FieldEditorProps,
+  FieldValueProps,
+} from "@/features/cards/sections/cardDetailUtils";
 import {
   beginExtensionLoad,
   getRegisteredExtensions,
@@ -312,6 +330,64 @@ export function ExtensionCreateCardDialog(props: {
 }
 
 /**
+ * SDK 1.48 — a card field, shown and edited the way the card page does it.
+ *
+ * `FieldValue` is the read-only rendering of one field's value (option pills
+ * in the option's colour and translated label, the Yes / No pill, the
+ * percentage bar, a cost in the workspace currency, links in free text);
+ * `FieldEditor` is the one control core offers for that field type (select
+ * with the field's options, date, number, cost, percentage, Yes / No / Not
+ * set, URL, text), with the field's translated label, its help icon, the
+ * required marker, and `error` / `hint` under it. Both render an installed
+ * extension's own `fieldTypes` display / editor for an `ext.*` type, and both
+ * take plain props and make no API call:
+ *
+ * - `field` is the `FieldDef` from the card type's `fields_schema`
+ *   (`sdk.useMetamodel()`); `value` is the stored attribute value.
+ * - `FieldEditor` is controlled: `onChange(next)` hands back the value to
+ *   store, `undefined` when the control was emptied.
+ * - `currencyFmt` (`FieldValue`) and `currencySymbol` (`FieldEditor`) are
+ *   `fmt` and `symbol` from `sdk.useCurrency()`.
+ * - `canViewCosts` (default true) is the caller's to supply: false shows a
+ *   cost field as restricted and does not offer its control. For one card it
+ *   is `effective.can_view_costs` on `GET /cards/{id}/my-permissions`.
+ *
+ * What the editor does NOT decide is whether a field may be written at all, or
+ * whether what was typed is acceptable — the caller asks the rules handed out
+ * beside it (`isWriteLockedField`, `requiredFieldState`, `isValidUrl`, …) and
+ * shows `FieldValue` instead of the editor for a locked field, as the card
+ * page does.
+ *
+ * LAZY for the cycle, not the weight: the pair lives in `cardDetailUtils`,
+ * which imports this module for the field-type registry. One dynamic import
+ * serves both, and Suspense is handled here, so a form renders nothing for the
+ * first field while the chunk arrives and every later field at once.
+ */
+const loadCardFieldControls = () => import("@/features/cards/sections/cardDetailUtils");
+const LazyFieldValue = React.lazy(() =>
+  loadCardFieldControls().then((m) => ({ default: m.FieldValue })),
+);
+const LazyFieldEditor = React.lazy(() =>
+  loadCardFieldControls().then((m) => ({ default: m.FieldEditor })),
+);
+
+export function ExtensionFieldValue(props: FieldValueProps) {
+  return (
+    <React.Suspense fallback={null}>
+      <LazyFieldValue {...props} />
+    </React.Suspense>
+  );
+}
+
+export function ExtensionFieldEditor(props: FieldEditorProps) {
+  return (
+    <React.Suspense fallback={null}>
+      <LazyFieldEditor {...props} />
+    </React.Suspense>
+  );
+}
+
+/**
  * SDK 1.6 — saved-report participation for extension reports.
  *
  * An extension report saves with `report_type: "ext:{key}:{routeId}"` (the
@@ -409,6 +485,17 @@ export function initExtensionHost(): void {
       isAliveAtDate,
       todayLifecycleMs,
       isPpmCostField,
+      // SDK 1.48 — one card field, shown and edited as on the card page (lazy
+      // wrappers; see the doc block above ExtensionFieldValue), and the rules
+      // a form asks around the editor — core's own functions.
+      FieldValue: ExtensionFieldValue,
+      FieldEditor: ExtensionFieldEditor,
+      isWriteLockedField,
+      isEnforcedRequiredField,
+      isEmptyAttrValue,
+      requiredFieldState,
+      missingRequiredFields,
+      isValidUrl,
       // SDK 1.6 — saved-report participation (see useExtensionSavedReport).
       useSavedReport: useExtensionSavedReport,
       SaveReportDialog,
@@ -514,6 +601,11 @@ export function initExtensionHost(): void {
       // rule core grids apply: a column's `valueFormatter` becomes what its
       // header filter, quick filter and sort read (#1470), so an extension
       // grid filters on the text its cells show, not on keys or ids.
+      // Since SDK 1.47 it also resolves `useColumnWidths` (a width the user
+      // sets survives every column-defs rebuild: `applyWidths` before
+      // `applyFrozen`, `onColumnResized` wired) and
+      // `TruncatedText` / `titleWhenTruncated` for a renderer cell's full text
+      // on hover; a plain cell gets it from `useColumnFreeze`'s wrapper.
       loadAgGrid: () =>
         Promise.all([
           import("ag-grid-react"),
@@ -523,7 +615,10 @@ export function initExtensionHost(): void {
           import("@/components/grid/useCellContextMenu"),
           import("@/components/grid/useDragFill"),
           import("@/components/grid/displayColumns"),
-        ]).then(([agReact, setup, freeze, order, cellMenu, dragFill, display]) => ({
+          import("@/components/grid/useColumnWidths"),
+          import("@/components/grid/TruncatedText"),
+          import("@/components/grid/truncatedTitle"),
+        ]).then(([agReact, setup, freeze, order, cellMenu, dragFill, display, widths, truncated, title]) => ({
           AgGridReact: agReact.AgGridReact,
           gridThemeLight: setup.gridThemeLight,
           gridThemeDark: setup.gridThemeDark,
@@ -532,6 +627,9 @@ export function initExtensionHost(): void {
           useCellContextMenu: cellMenu.useCellContextMenu,
           useDragFill: dragFill.useDragFill,
           displayColumns: display.displayColumns,
+          useColumnWidths: widths.useColumnWidths,
+          TruncatedText: truncated.default,
+          titleWhenTruncated: title.titleWhenTruncated,
         })),
       CreateCardDialog: ExtensionCreateCardDialog,
       // SDK 1.21 — timeline + dependency-view + filter-sidebar reuse.
@@ -585,6 +683,10 @@ export function initExtensionHost(): void {
       FilterSectionHeader,
       FilterCheckboxList,
       ColumnFreezeToggle,
+      // SDK 1.47 — the Columns tab's Reset: a menu offering Reset columns
+      // (`canResetColumns` / `onResetColumns`) and Reset widths
+      // (`useColumnWidths().hasCustomWidths` / its `resetWidths`).
+      ColumnsResetMenu,
       // `loadReportExport` resolves core's own XLSX/PPTX report exporters.
       // An extension that wants a deck must NOT bundle a presentation
       // library: the engine that renders a core report to PowerPoint is the

@@ -50,6 +50,7 @@ import { useTypeLabel, useSubtypeLabel } from "@/hooks/useResolveLabel";
 import { useAiStatus, aiSuggestEnabledFor } from "@/hooks/useAiStatus";
 import { useArchiveRetentionDays } from "@/hooks/useArchiveRetentionDays";
 import { useApiQuery } from "@/hooks/useApiQuery";
+import { useReadableColor } from "@/hooks/useReadableColor";
 import { parseApprovalBlock } from "@/lib/approvalBlock";
 import { useApprovalReasons } from "@/features/cards/approvalReasons";
 import { api, ApiError } from "@/api/client";
@@ -86,7 +87,7 @@ import type {
   AiSuggestResponse,
   LiveCardUpdates,
 } from "@/types";
-import { brand, FAVORITE_COLOR, SEVERITY_COLORS, WARNING_STRONG_COLOR } from "@/theme/tokens";
+import { FAVORITE_COLOR, SEVERITY_COLORS, WARNING_STRONG_COLOR } from "@/theme/tokens";
 
 // ── Default permissions (allow everything until loaded) ─────────
 const DEFAULT_PERMISSIONS: CardEffectivePermissions["effective"] = {
@@ -122,6 +123,7 @@ export default function CardDetail() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const theme = useTheme();
+  const readable = useReadableColor();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const { getType } = useMetamodel();
   const { archiveRetentionDays } = useArchiveRetentionDays();
@@ -455,6 +457,9 @@ export default function CardDetail() {
     );
 
   const typeConfig = getType(card.type);
+  // The type colour written as text on the page: lifted in the dark theme,
+  // where a deep one (Business Capability navy) sinks into the paper.
+  const typeAccent = typeConfig?.color ? readable(typeConfig.color) : "text.secondary";
 
   const subtypeLabel = resolveSubtypeLabel(card.type, card.subtype);
   const hasSubtypes = !!(typeConfig?.subtypes && typeConfig.subtypes.length > 0);
@@ -694,11 +699,21 @@ export default function CardDetail() {
   // "no" from the server for this card.
   const blockedReasons =
     readiness && !readiness.can_approve
-      ? approvalReasons(readiness.blockers).map((r) => ({
-          key: r.key,
-          label: r.label,
-          onClick: () => (r.jump ? jumpTo(r.jump) : openBreakdown()),
-        }))
+      ? approvalReasons(readiness.blockers).map((r) => {
+          const jump = r.jump;
+          return {
+            key: r.key,
+            label: r.label,
+            // The score shortfall opens the breakdown; a reason with nowhere to
+            // go (a mandatory Subtype, set from the header chip) only closes
+            // the menu.
+            onClick: jump
+              ? () => jumpTo(jump)
+              : r.key === "data_quality"
+                ? openBreakdown
+                : undefined,
+          };
+        })
       : undefined;
   const shownBlock = approvalBlock ? approvalReasons(approvalBlock) : [];
 
@@ -895,7 +910,7 @@ export default function CardDetail() {
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap", rowGap: 0.5 }}>
               <Typography
                 variant="body2"
-                sx={{ color: typeConfig?.color || "text.secondary" }}
+                sx={{ color: typeAccent }}
               >
                 {typeLabel(typeConfig) || card.type}
               </Typography>
@@ -904,7 +919,7 @@ export default function CardDetail() {
                   <Typography
                     variant="body2"
                     aria-hidden
-                    sx={{ color: typeConfig?.color || "text.secondary", opacity: 0.7 }}
+                    sx={{ color: typeAccent, opacity: 0.7 }}
                   >
                     ·
                   </Typography>
@@ -925,7 +940,7 @@ export default function CardDetail() {
                             cursor: "pointer",
                             p: 0,
                             font: "inherit",
-                            color: typeConfig?.color || "text.secondary",
+                            color: typeAccent,
                             "&:hover": { opacity: 0.8 },
                           }}
                         >
@@ -961,7 +976,7 @@ export default function CardDetail() {
                     subtypeLabel && (
                       <Typography
                         variant="body2"
-                        sx={{ color: typeConfig?.color || "text.secondary" }}
+                        sx={{ color: typeAccent }}
                       >
                         {subtypeLabel}
                       </Typography>
@@ -1132,7 +1147,7 @@ export default function CardDetail() {
                     <MaterialSymbol
                       icon={isObserver ? "visibility" : "visibility_off"}
                       size={20}
-                      color={isObserver ? brand.primary : theme.palette.grey[400]}
+                      color={isObserver ? theme.palette.primary.main : theme.palette.grey[400]}
                     />
                   </ListItemIcon>
                   <ListItemText>

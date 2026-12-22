@@ -810,6 +810,11 @@ export interface StakeholderRoleDefinitionFull {
   /** Whether holding this role fills the card's data-quality stakeholders slot.
    *  Off for passive roles — the built-in Observer ships with it disabled. */
   counts_for_quality: boolean;
+  /** Whether a card of the type must have someone in this role (#1527): while
+   *  nobody holds it the card's warning names it, its score is held at 0 and
+   *  it is blocked from approval under "Required fields must be filled". Does
+   *  not apply while the role is archived. Absent on an older backend. */
+  required?: boolean;
   sort_order: number;
   stakeholder_count?: number;
   created_at?: string;
@@ -907,6 +912,9 @@ export interface StakeholderRoleDef {
    *  roles (Observer by default), which a card lists apart from the owners.
    *  Absent means counting. */
   counts_for_quality?: boolean;
+  /** Whether a card of the type must have someone in this role (#1527).
+   *  Absent (an older backend) means not required. */
+  required?: boolean;
 }
 
 /**
@@ -1085,6 +1093,25 @@ export interface SectionConfig {
   __order?: string[];
 }
 
+/** A built-in card attribute a card type can mark as mandatory (#1527),
+ *  listed in `section_config.__required`. */
+export type RequiredBuiltin = "description" | "lifecycle" | "subtype";
+
+/** The reserved, non-section keys of a card type's `section_config`. They sit
+ *  beside the per-section entries, so a reader casts the map to
+ *  `Record<string, unknown> & SectionConfigReserved`, and a writer spreads the
+ *  stored map so every reserved key is kept. */
+export interface SectionConfigReserved {
+  /** The order card detail renders the sections in (`buildSectionOrder`). */
+  __order?: string[];
+  /** The data-quality weights of the built-in factors. */
+  __dataQuality?: DataQualityConfig;
+  /** The built-in attributes a card of the type must have filled (#1527);
+   *  absent = none. Read through `requiredBuiltinsOf`, which drops anything
+   *  else an imported bundle may carry. */
+  __required?: RequiredBuiltin[];
+}
+
 // Admin-tunable weights for the built-in data-quality contributors. Each
 // defaults to 1 (counts); 0 excludes the contributor from the score.
 export interface DataQualityConfig {
@@ -1138,6 +1165,10 @@ export interface CardType {
   /** Approval requirement (#1494): the data quality score, as displayed
    *  (rounded), a card must reach to be approved; null = no minimum. */
   approval_min_data_quality?: number | null;
+  /** Read-only (#1527): keys of the type's required, non-archived stakeholder
+   *  roles. Non-empty means a card of the type can be missing a role, so the
+   *  card page asks the server which. Absent on an older backend. */
+  required_stakeholder_roles?: string[];
 }
 
 /** What stands between a card and its approval (#1494): the backend's one
@@ -1151,9 +1182,35 @@ export interface ApprovalBlockers {
     other_type_key: string;
   }[];
   missing_tag_groups: { id: string; name: string }[];
-  missing_required_fields: { key: string; label: string; section: string | null }[];
+  /** Empty required fields, then (#1527) the type's mandatory built-in
+   *  attributes still empty, then its required stakeholder roles nobody holds,
+   *  told apart by `kind`. */
+  missing_required_fields: MissingRequiredEntry[];
   /** Only when the displayed score is below the type's minimum. */
   data_quality: { score: number; minimum: number } | null;
+}
+
+/** One entry of an approval refusal's `missing_required_fields` (#1527).
+ *  `kind` says what is missing: an empty required field (`key` its field key,
+ *  `section` its section), an empty mandatory built-in attribute (`key`
+ *  `description`, `lifecycle` or `subtype`), or a required stakeholder role
+ *  nobody holds (`key` the role key; `label` and `translations` name it, so
+ *  no role list is needed). `label` is the server's English label. Absent
+ *  `kind` (an older backend) reads as a field. */
+export interface MissingRequiredEntry {
+  key: string;
+  label: string;
+  section?: string | null;
+  kind?: "field" | "builtin" | "stakeholder_role";
+  translations?: MetamodelTranslations | null;
+}
+
+/** A required stakeholder role nobody holds on a card (#1527), as the
+ *  data-quality breakdown lists it. */
+export interface DataQualityRequiredRole {
+  key: string;
+  label: string;
+  translations?: MetamodelTranslations;
 }
 
 /** The two refusal codes of an approval (#1494). */
@@ -1613,6 +1670,15 @@ export interface DataQualityBreakdown {
   filled_weight: number;
   /** Keys of the empty required fields holding the score at 0. */
   blocked_by_required: string[];
+  /** The type's mandatory built-in attributes (#1527) still empty, also
+   *  holding the score at 0; canonical order. Kept apart from
+   *  `blocked_by_required`, since a custom field may be keyed `description`.
+   *  Absent from a backend older than the setting: read it as `[]`. */
+  blocked_by_required_builtins?: string[];
+  /** The type's required stakeholder roles (#1527) nobody holds on the card,
+   *  also holding the score at 0; the type's role order. Absent from an
+   *  older backend: read it as `[]`. */
+  blocked_by_required_roles?: DataQualityRequiredRole[];
   factors: DataQualityFactor[];
 }
 
@@ -3102,6 +3168,43 @@ export interface DiagramSummary {
   updated_at?: string;
 }
 
+/** What made a diagram version: a save, a restore, or the canvas as it was before version history. */
+export type DiagramVersionKind = "save" | "restore" | "baseline";
+
+/** One saved state of a free-draw diagram, as `GET /diagrams/{id}/versions` lists it. */
+export interface DiagramVersionSummary {
+  id: string;
+  version_no: number;
+  kind: DiagramVersionKind;
+  /** The version a restore came from. */
+  restored_from: number | null;
+  created_at: string | null;
+  /** Null for the baseline, and when the saver's account is gone. */
+  saved_by: { id: string; display_name: string | null } | null;
+  /** Channel: web | mcp | api | ext | system. */
+  saved_via: string | null;
+  page_count: number;
+  xml_chars: number;
+  /** True for the newest version: the canvas the diagram holds now. */
+  is_current: boolean;
+}
+
+/** One version with its content, as `GET /diagrams/{id}/versions/{versionId}` returns it. */
+export interface DiagramVersionDetail extends DiagramVersionSummary {
+  data: { xml?: string; [key: string]: unknown };
+}
+
+/** What `POST /diagrams/{id}/versions/{versionId}/restore` answers. */
+export interface DiagramRestoreResult {
+  id: string;
+  name: string;
+  card_ids: string[];
+  created_via?: string | null;
+  updated_via?: string | null;
+  /** The number of the version the restore was recorded as. */
+  version_no: number;
+}
+
 export interface DiagramGroup {
   id: string;
   name: string;
@@ -3824,6 +3927,10 @@ export interface PpmWbs {
   assignee_name: string | null;
   progress: number;
   task_count: number;
+  /** An optional link to the item in another tool (Jira, Planner, …): http(s) only. */
+  external_url: string | null;
+  /** The link's display name (e.g. `PROJ-123`); only with `external_url`. */
+  external_ref: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -3846,6 +3953,10 @@ export interface PpmTask {
   tags: string[];
   wbs_id: string | null;
   comment_count: number;
+  /** An optional link to the item in another tool (Jira, Planner, …): http(s) only. */
+  external_url: string | null;
+  /** The link's display name (e.g. `PROJ-123`); only with `external_url`. */
+  external_ref: string | null;
   created_at: string;
   updated_at: string;
 }
