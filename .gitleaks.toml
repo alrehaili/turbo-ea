@@ -108,3 +108,14 @@ regexes = [
   '''^6a2767c7906465a2ee34b426096df923cd5db4480ee3d145683297759b6f3ae2$''',
   '''^781979366697129db05f1c31d73f1eefdb75edf5f8dc08dd8e3d1a5fbabab945$''',
 ]
+
+# The community extension library's PUBLIC Ed25519 key (``community-1``), which
+# test_extension_signing_tiers.py pins as the shipped value. It is published in
+# the product and in the community repository, and is flagged only because the
+# constant's name ends in KEY; no private half is in this repository.
+[[allowlists]]
+description = "backend/tests/core/test_extension_signing_tiers.py — the community library's public key"
+condition = "AND"
+paths = ['''^backend/tests/core/test_extension_signing_tiers\.py$''']
+regexTarget = "secret"
+regexes = ['''^Bcq\+2PkXxH1BFvKm7C5TdSNZ1WwnWxuabn0slA/xZQo=$''']

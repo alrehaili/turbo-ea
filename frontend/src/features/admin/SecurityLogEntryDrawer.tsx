@@ -48,6 +48,7 @@ import {
   type SecurityLogEntry,
 } from "./SecurityLogTypes";
 import {
+  changeKindContext,
   changeKindKey,
   classifyValue,
   describeDetails,
@@ -66,6 +67,7 @@ import {
   type ChangePair,
   type DescribedDetails,
 } from "./securityLogDetails";
+import { useReadableColor } from "@/hooks/useReadableColor";
 
 type AppPermissionSchema = Record<string, { permissions?: Record<string, string> }>;
 
@@ -233,6 +235,7 @@ export function useItemSentence(fmt: ValueFormatter): (item: ChangeItem) => stri
         ...args,
         // `count` selects a plural form (`more`), so it is passed as the number.
         count: item.count as number | undefined,
+        context: changeKindContext(item),
         defaultValue: generic.length > 0 ? `${fallback}: ${generic.join(", ")}` : fallback,
       });
     },
@@ -368,6 +371,7 @@ export default function SecurityLogEntryDrawer({
 }) {
   const { t } = useTranslation("admin");
   const { formatDateTime } = useDateFormat();
+  const readable = useReadableColor();
 
   if (!entry) return null;
   const empty = t("auditLog.batch.emptyValue");
@@ -423,8 +427,8 @@ export default function SecurityLogEntryDrawer({
                 variant="outlined"
                 sx={{
                   mt: 0.5,
-                  borderColor: categoryColor(entry.category),
-                  color: categoryColor(entry.category),
+                  borderColor: readable(categoryColor(entry.category)),
+                  color: readable(categoryColor(entry.category)),
                 }}
               />
             </Meta>

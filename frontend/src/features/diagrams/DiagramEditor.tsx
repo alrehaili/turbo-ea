@@ -135,6 +135,7 @@ import {
 } from "./groupMemory";
 import type { GroupMemory } from "./groupMemory";
 import { relationCreatePayload } from "./relationSync";
+import { isPartialDraft, isRestorableDraft, pageCount, pageModelXml } from "./diagramDraft";
 import {
   cardTypeArchimateLook,
   readDiagramNotation,
@@ -146,6 +147,8 @@ import {
 } from "./notation";
 import { cardCreatePayload } from "./cardSync";
 import ExpandMenu from "./ExpandMenu";
+import DiagramVersionsDialog from "./DiagramVersionsDialog";
+import { editorOwnedWrite } from "./editorOwnedWrite";
 import type { ExpandMenuPick, ExpandMenuTarget } from "./ExpandMenu";
 import ColorBySelector from "./ColorBySelector";
 import ShowOnCardSelector from "@/components/cardDisplay/ShowOnCardSelector";
@@ -160,11 +163,12 @@ import {
 } from "./viewSource";
 import type { LegendSection } from "./DiagramViewLegend";
 import DiagramViewLegend from "./DiagramViewLegend";
+import { reseedSideTables } from "./pageSideTables";
 import CardDetailSidePanel from "@/components/CardDetailSidePanel";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { runsAgainstType } from "@/lib/relationSort";
 import { usePageSubject } from "@/hooks/usePageTitle";
-import { useLatestRequest } from "@/hooks/useLatestRequest";
+import { useLatestRequest, type RequestCtx } from "@/hooks/useLatestRequest";
 import {
   relationLabel,
   useFieldLabel,
@@ -412,6 +416,10 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
       const graph = editor?.graph;
       if (graph) {
         win.__turboGraph = graph;
+        // The editor UI itself: the local draft is written from its whole-file
+        // serialiser (every page, not just the model on screen) and only while
+        // its `editor.modified` flag says there are unsaved changes.
+        win.__turboUi = ui;
         // Make sure mxGraph re-parents card cells when the user drops
         // them onto a swimlane container. DrawIO loads with defaults
         // that don't always enable this — without it, drag-into-
@@ -696,7 +704,43 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The route element. A restore from the version history sends the editor back
+ * through its normal load path by remounting it (a new `key`), rather than
+ * hand-patching the canvas, its refs and the DrawIO frame; the notice that the
+ * restore happened lives here so it survives the remount.
+ */
 export default function DiagramEditor() {
+  const { t } = useTranslation("diagrams");
+  const { id } = useParams<{ id: string }>();
+  const [epoch, setEpoch] = useState(0);
+  const [restoredNotice, setRestoredNotice] = useState("");
+  const onVersionRestored = useCallback(
+    (version: number) => {
+      setRestoredNotice(t("versions.restored", { version }));
+      setEpoch((e) => e + 1);
+    },
+    [t],
+  );
+  return (
+    <>
+      <DiagramEditorView key={`${id ?? ""}:${epoch}`} onVersionRestored={onVersionRestored} />
+      <Snackbar
+        open={!!restoredNotice}
+        autoHideDuration={4000}
+        onClose={() => setRestoredNotice("")}
+        message={restoredNotice}
+      />
+    </>
+  );
+}
+
+function DiagramEditorView({
+  onVersionRestored,
+}: {
+  /** A version was restored on the server: reload the editor from it. */
+  onVersionRestored: (version: number) => void;
+}) {
   const { t, i18n } = useTranslation(["diagrams", "common"]);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -959,6 +1003,11 @@ export default function DiagramEditor() {
   // fires for every cell on the old canvas during this window — we must
   // not file tombstones for them; the user didn't ask to delete anything.
   const restoreInProgressRef = useRef(false);
+  // Bumped each time DrawIO shows another page (its model root is swapped).
+  // The side tables are re-seeded synchronously in the listener; the passes
+  // that need later callbacks (overlays, view, stale check, sync panel) run
+  // in an effect keyed on this counter.
+  const [shownPageEpoch, setShownPageEpoch] = useState(0);
 
   /* ---------- Load diagram ---------- */
   useEffect(() => {
@@ -988,14 +1037,20 @@ export default function DiagramEditor() {
               };
               const draftNotation =
                 draft.notation === undefined ? undefined : readDiagramNotation(draft);
-              // Only prompt when the autosave is non-trivially different from
-              // what's already persisted on the server.
+              // Only prompt when the draft differs from what's saved on the
+              // server, page by page, or in its notation — and never for a
+              // draft that holds one page of a multi-page diagram (drafts
+              // written before #1526 did): restoring it drops every other page.
+              const xml = typeof draft.xml === "string" ? draft.xml : "";
               if (
-                draft.xml &&
-                (draft.xml !== d.data?.xml || (draftNotation && draftNotation !== stored))
+                isRestorableDraft(xml, d.data?.xml) ||
+                (pageCount(xml) > 0 &&
+                  !isPartialDraft(xml, d.data?.xml) &&
+                  draftNotation !== undefined &&
+                  draftNotation !== stored)
               ) {
                 setRestoreBanner({
-                  xml: draft.xml,
+                  xml,
                   savedAt: draft.savedAt,
                   ...(draftNotation ? { notation: draftNotation } : {}),
                 });
@@ -1019,9 +1074,34 @@ export default function DiagramEditor() {
     }
   }, []);
 
+  /** A view or card-label choice made in the toolbar is the user's change to
+   *  `data`, saved by the next Save. The repaint it causes is the editor's
+   *  own write (`editorOwnedWrite`, which leaves DrawIO's flag alone), so the
+   *  change is marked unsaved here, with the status DrawIO shows for an edit. */
+  const markUserChange = useCallback(() => {
+    postToDrawIO({ action: "status", messageKey: "unsavedChanges", modified: true });
+  }, [postToDrawIO]);
+  const changeView = useCallback(
+    (next: ViewSource) => {
+      setView(next);
+      markUserChange();
+    },
+    [markUserChange],
+  );
+  const changeCardLabels = useCallback(
+    (next: CardLabelSettings) => {
+      setCardLabels(next);
+      markUserChange();
+    },
+    [markUserChange],
+  );
+
+  /** Saves the canvas; resolves `true` once the server has it, `false` when
+   *  nothing was saved (the failure is already shown and DrawIO told the file
+   *  is unsaved), so Save & Exit can stay in the editor. */
   const saveDiagram = useCallback(
-    async (xml: string, thumbnail?: string) => {
-      if (!diagram) return;
+    async (xml: string, thumbnail?: string): Promise<boolean> => {
+      if (!diagram) return false;
       setSaving(true);
       try {
         const payload: Record<string, unknown> = {
@@ -1060,13 +1140,18 @@ export default function DiagramEditor() {
           // localStorage may be disabled — non-fatal.
         }
         setSnackMsg(t("editor.saved"));
+        return true;
       } catch {
+        // DrawIO cleared its modified flag when it posted the save: set it
+        // again, so the draft keeps being written and the change is not lost.
+        postToDrawIO({ action: "status", modified: true });
         setSnackMsg(t("editor.errors.saveFailed"));
+        return false;
       } finally {
         setSaving(false);
       }
     },
-    [diagram, view, cardLabels, hideRelationLabels, notation],
+    [diagram, view, cardLabels, hideRelationLabels, notation, postToDrawIO],
   );
 
   /* ---------- Expand / collapse ---------- */
@@ -1928,6 +2013,24 @@ export default function DiagramEditor() {
         // the diff scan doesn't fire a phantom tombstone 750ms later.
         onIncidentalEdgeRemoval: (edgeCellId) => {
           edgeRelationMapRef.current.delete(edgeCellId);
+        },
+        // Another page on screen: the tables describe the page shown, so
+        // they are re-seeded from it. Without this every card of a page
+        // other than the one shown at load read as a paste to the scan
+        // below and was unlinked into a grey stub.
+        onRootChanged: () => {
+          const f = iframeRef.current;
+          if (!f) return;
+          reseedSideTables(
+            registeredCellIdsRef.current,
+            edgeRelationMapRef.current,
+            {
+              cardCellIds: collectExistingCardCellIds(f),
+              edges: collectExistingEdgeRelations(f),
+            },
+            humanRelationLabel,
+          );
+          setShownPageEpoch((n) => n + 1);
         },
       });
       // Parent-change listener: catches drag-into-container /
@@ -2961,15 +3064,19 @@ export default function DiagramEditor() {
             pendingSaveXmlRef.current = null;
             const shouldExit = exitAfterSaveRef.current;
             exitAfterSaveRef.current = false;
-            saveDiagram(xml, msg.data).then(() => {
-              if (shouldExit) navigate(`/diagrams/${id}`);
+            // A failed Save & Exit stays: the edits are on neither the
+            // server nor (yet) the local draft.
+            saveDiagram(xml, msg.data).then((saved) => {
+              if (saved && shouldExit) navigate(`/diagrams/${id}`);
             });
           }
           break;
 
         case "exit":
           if (msg.modified && msg.xml) {
-            saveDiagram(msg.xml).then(() => navigate(`/diagrams/${id}`));
+            saveDiagram(msg.xml).then((saved) => {
+              if (saved) navigate(`/diagrams/${id}`);
+            });
           } else {
             navigate(`/diagrams/${id}`);
           }
@@ -3081,6 +3188,8 @@ export default function DiagramEditor() {
     pendingRels.length +
     pendingRelRemovals.length +
     pendingParentChanges.length;
+  const totalPendingRef = useRef(totalPending);
+  totalPendingRef.current = totalPending;
 
   /** Sync one queued hierarchy change (PATCH /cards/{id} parent_id). */
   const handleSyncParentChange = useCallback(
@@ -3129,23 +3238,37 @@ export default function DiagramEditor() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [totalPending]);
 
+  /* ---------- Version history ---------- */
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  // Read when the dialog opens: whether a restore would discard anything.
+  const [versionsUnsaved, setVersionsUnsaved] = useState(false);
+  const versionRestoredRef = useRef(false);
+
   /* ---------- Local autosave of the in-flight XML ---------- */
   useEffect(() => {
     if (!id) return;
     const intervalId = window.setInterval(() => {
       const frame = iframeRef.current;
       if (!frame) return;
-      // Pull current XML from DrawIO via its event-driven export — but for a
-      // lightweight autosave we just read the serialised model directly via
-      // mxGraph's codec. This avoids round-tripping through postMessage.
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const win = frame.contentWindow as any;
-        if (!win?.__turboGraph || !win.mxUtils || !win.mxCodec) return;
-        const enc = new win.mxCodec();
-        const node = enc.encode(win.__turboGraph.getModel());
-        const xml = win.mxUtils.getXml(node);
-        if (!xml) return;
+        const ui = (frame.contentWindow as any)?.__turboUi;
+        // Not once a version restore has been accepted: the editor is about
+        // to reload from the server, and a draft written now would offer the
+        // replaced canvas back over the restored one.
+        if (versionRestoredRef.current) return;
+        // Only while DrawIO reports unsaved changes: its Save clears the flag
+        // (and so does the `status` the save handler posts), so a saved
+        // diagram gets no draft until the next edit.
+        if (!ui?.editor?.modified || typeof ui.getFileData !== "function") return;
+        // The whole file, every page, exactly as DrawIO's own Save serialises
+        // it (`EditorUi.getFileData` → `getXmlFileData`, which takes the page
+        // on screen from the live model), uncompressed. Never the bare model
+        // of the page on screen: restoring that dropped every other page
+        // (#1526). Arguments: forceXml, forceSvg, forceHtml, embeddedCallback,
+        // ignoreSelection, currentPage, node, compact, file, uncompressed.
+        const xml: unknown = ui.getFileData(true, null, null, null, true, false, null, null, null, true);
+        if (typeof xml !== "string" || !xml) return;
         // The notation is React state saved in `data`, not in the XML: it rides
         // with the draft so a restored canvas is drawn and saved in it.
         const draft = { xml, savedAt: new Date().toISOString(), notation: notationRef.current };
@@ -3321,7 +3444,8 @@ export default function DiagramEditor() {
           composed.filter((e): e is readonly [string, string] => e !== null),
         );
         logoLookupRef.current = logoLookupFor(map);
-        applyCardLogos(frame, logoLookupRef.current, iconByType);
+        // Display state derived from the card record, not the user's edit.
+        editorOwnedWrite(frame, () => applyCardLogos(frame, logoLookupRef.current, iconByType));
       })();
     },
     [cardLabels],
@@ -3343,9 +3467,18 @@ export default function DiagramEditor() {
   }, [drawioReady, applyLogosFromCards]);
 
   const refreshCardDisplay = useCallback(
-    async (frame: HTMLIFrameElement, ids: string[], wantLabels: boolean) => {
-      const items = await fetchCardsByIds(ids);
-      applyCardLabels(frame, wantLabels ? buildLinesByCardId(items) : new Map());
+    async (
+      frame: HTMLIFrameElement,
+      ids: string[],
+      wantLabels: boolean,
+      { signal, isCurrent }: RequestCtx,
+    ) => {
+      const items = await fetchCardsByIds(ids, { signal });
+      // A newer pass (another page shown, another view) owns the canvas now.
+      if (!isCurrent()) return;
+      editorOwnedWrite(frame, () =>
+        applyCardLabels(frame, wantLabels ? buildLinesByCardId(items) : new Map()),
+      );
       applyLogosFromCards(frame, items);
     },
     [buildLinesByCardId, applyLogosFromCards],
@@ -3371,6 +3504,11 @@ export default function DiagramEditor() {
    *  AND re-renders its detail lines — deliberately one fetch, not two,
    *  since both need the same full card records. */
   const applyView = useCallback(async () => {
+    // Every pass supersedes the one before, whichever path it takes: a lookup
+    // still in flight for the page just left (or the view just replaced) must
+    // not land on the canvas, the legend or the count after this pass —
+    // including the early paths below that start no request of their own.
+    viewReq.cancel();
     const frame = iframeRef.current;
     if (!frame) return;
     const snapshot = collectCanvasCards();
@@ -3384,19 +3522,19 @@ export default function DiagramEditor() {
 
     if (view.kind === "card_type") {
       // Nothing to fetch: hand every view-managed cell back to its base colour.
-      const { restored } = applyViewToGraph(frame, new Map(), restore);
+      const { restored } = editorOwnedWrite(frame, () =>
+        applyViewToGraph(frame, new Map(), restore),
+      );
       setViewLegendSections([]);
       setViewAppliedCount(restored);
       if (snapshot.ids.length > 0) {
         // Fetched even when no label rows are switched on: a card's logo is
         // display state too, and `logo_updated_at` only comes with the payload.
-        await refreshCardDisplay(
-          frame,
-          snapshot.ids,
-          hasCardLabelLines(cardLabels),
+        await viewReq.run((ctx) =>
+          refreshCardDisplay(frame, snapshot.ids, hasCardLabelLines(cardLabels), ctx),
         );
       } else {
-        applyCardLabels(frame, new Map());
+        editorOwnedWrite(frame, () => applyCardLabels(frame, new Map()));
       }
       return;
     }
@@ -3439,8 +3577,13 @@ export default function DiagramEditor() {
         }
 
         if (!isCurrent()) return;
-        const { painted } = applyViewToGraph(frame, colorByCardId, restore);
-        applyCardLabels(frame, buildLinesByCardId(items));
+        // The editor's own repaint: a view picked in the toolbar is marked
+        // unsaved where it is picked (`changeView`), not by these writes.
+        const { painted } = editorOwnedWrite(frame, () => {
+          const result = applyViewToGraph(frame, colorByCardId, restore);
+          applyCardLabels(frame, buildLinesByCardId(items));
+          return result;
+        });
         applyLogosFromCards(frame, items);
 
         // One legend section per rule — shared with the read-only viewer.
@@ -3479,6 +3622,37 @@ export default function DiagramEditor() {
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(
     null,
   );
+  const openVersions = useCallback(() => {
+    setMoreMenuAnchor(null);
+    let modified = false;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const ui = (iframeRef.current?.contentWindow as any)?.__turboUi;
+      modified = Boolean(ui?.editor?.modified);
+    } catch {
+      // Frame not ready — nothing drawn yet, nothing to lose.
+    }
+    setVersionsUnsaved(modified || totalPendingRef.current > 0);
+    setVersionsOpen(true);
+  }, []);
+  const handleVersionRestored = useCallback(
+    (_result: unknown, restoredFrom: number) => {
+      // Stop the autosave first, then drop the local draft, so the reloaded
+      // editor shows the restored file and no draft banner fights it.
+      versionRestoredRef.current = true;
+      if (id) {
+        try {
+          localStorage.removeItem(`turbo-ea-diagram-draft-${id}`);
+        } catch {
+          // localStorage may be disabled — non-fatal.
+        }
+      }
+      setVersionsOpen(false);
+      onVersionRestored(restoredFrom);
+    },
+    [id, onVersionRestored],
+  );
+
   /** Why the notation actions are unavailable, shown under each entry. */
   const notationBlockedReason = metamodelReady
     ? undefined
@@ -3708,7 +3882,9 @@ export default function DiagramEditor() {
     const hides = hideRelationLabelsRef.current;
     const notationNow = notationRef.current;
     if (!hides && notationNow !== "archimate") return;
-    setRelationLabelsHidden(frame, (_type, style) => verbHiddenAsDrawn(hides, notationNow, style));
+    editorOwnedWrite(frame, () =>
+      setRelationLabelsHidden(frame, (_type, style) => verbHiddenAsDrawn(hides, notationNow, style)),
+    );
   }, [drawioReady]);
 
   // Re-apply the view when the diagram is first loaded or the user picks a new
@@ -3732,6 +3908,20 @@ export default function DiagramEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diagramId, drawioReady, view, cardLabels]);
 
+  // Another page on screen: hang the expand / collapse overlays on its cards,
+  // paint the view and card labels onto it, and check it and the sync panel
+  // against the inventory — the same passes the page shown at load gets.
+  useEffect(() => {
+    if (shownPageEpoch === 0) return;
+    const f = iframeRef.current;
+    if (!f) return;
+    refreshCardOverlays(f, requestCollapseGroup, handleChevron);
+    refreshSyncPanel();
+    void runStaleCheck();
+    void applyView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownPageEpoch]);
+
   /* ---------- Restore banner: replace the XML with the locally-saved draft ---------- */
   const acceptRestore = useCallback(() => {
     if (!restoreBanner) return;
@@ -3750,10 +3940,24 @@ export default function DiagramEditor() {
     // synchronous CELLS_ADDED events fired by the load would see the
     // restored cards as "unregistered" and silently dedupe them into
     // grey unlinked stubs.
-    for (const id of extractCardCellIdsFromXml(restoreBanner.xml)) {
+    // Only the page DrawIO will show: it keeps the page on screen when the
+    // restored file has a page of that id, else it opens the first. Cells of
+    // the other pages are not in the live model, and an edge seeded from one
+    // would read as deleted to the diff scan.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ui = (iframeRef.current?.contentWindow as any)?.__turboUi;
+    let shownPageId: string | null = null;
+    try {
+      const pageId: unknown = ui?.currentPage?.getId?.();
+      if (typeof pageId === "string") shownPageId = pageId;
+    } catch {
+      // No page model — the first page is shown.
+    }
+    const shownPage = pageModelXml(restoreBanner.xml, shownPageId) ?? "";
+    for (const id of extractCardCellIdsFromXml(shownPage)) {
       registeredCellIdsRef.current.add(id);
     }
-    for (const meta of extractEdgeRelationsFromXml(restoreBanner.xml)) {
+    for (const meta of extractEdgeRelationsFromXml(shownPage)) {
       edgeRelationMapRef.current.set(meta.edgeCellId, {
         relationId: meta.relationId,
         relationType: meta.relationType,
@@ -3804,6 +4008,10 @@ export default function DiagramEditor() {
         refreshCardOverlays(f, requestCollapseGroup, handleChevron);
       }
       restoreInProgressRef.current = false;
+      // The restored file is not what the server holds: DrawIO's load
+      // cleared its modified flag, so set it again — Save is due, and the
+      // draft keeps being written until it happens.
+      postToDrawIO({ action: "status", modified: true });
     }, 400);
     setRestoreBanner(null);
     setSnackMsg(t("editor.restored"));
@@ -3946,6 +4154,12 @@ export default function DiagramEditor() {
               slotProps={{ secondary: { sx: MENU_HINT_SX } }}
             />
           </MenuItem>
+          <MenuItem onClick={openVersions}>
+            <ListItemIcon>
+              <MaterialSymbol icon="history" size={20} />
+            </ListItemIcon>
+            <ListItemText primary={t("versions.open")} />
+          </MenuItem>
           {/* In ArchiMate notation the control still governs the relations
               without a mapping; a mapped relation never shows its verb. */}
           <MenuItem onClick={handleToggleRelationLabels}>
@@ -3978,14 +4192,14 @@ export default function DiagramEditor() {
           activeTypeKeys={activeTypeKeys}
           types={fsTypes}
           current={view}
-          onChange={setView}
+          onChange={changeView}
         />
         <ShowOnCardSelector
           onOpen={refreshActiveTypeKeys}
           activeTypeKeys={activeTypeKeys}
           types={fsTypes}
           labels={cardLabels}
-          onChange={setCardLabels}
+          onChange={changeCardLabels}
           // Offered here rather than as a shared row inside the picker: the
           // Layered Dependency View already carries the same switch in its own
           // View options, and a shared row would give that surface two
@@ -3996,7 +4210,7 @@ export default function DiagramEditor() {
               label: t("editor.showCardLogos"),
               checked: showsCardLogos(cardLabels),
               onSet: (checked) =>
-                setCardLabels({ ...cardLabels, showLogos: checked }),
+                changeCardLabels({ ...cardLabels, showLogos: checked }),
             },
           ]}
         />
@@ -4107,7 +4321,7 @@ export default function DiagramEditor() {
             <DiagramViewLegend
               sections={viewLegendSections}
               appliedCount={viewAppliedCount}
-              onReset={() => setView({ kind: "card_type" })}
+              onReset={() => changeView({ kind: "card_type" })}
             />
           )}
         </Box>
@@ -4346,6 +4560,16 @@ export default function DiagramEditor() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {id && (
+        <DiagramVersionsDialog
+          open={versionsOpen}
+          diagramId={id}
+          onClose={() => setVersionsOpen(false)}
+          onRestored={handleVersionRestored}
+          unsavedChanges={versionsUnsaved}
+        />
+      )}
 
       <Snackbar
         open={!!snackMsg}

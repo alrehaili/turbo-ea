@@ -28,6 +28,7 @@ from app.services import (
     custom_locale_store,
     directory_roles,
     proxy_auth_service,
+    stakeholder_service,
 )
 from app.services.extensions import notification_channels, notification_types
 from app.services.permission_service import PermissionService
@@ -196,6 +197,21 @@ async def _role_label(db: AsyncSession, key: str | None) -> str | None:
     """A role named the way the Users screen names it, for an audit row; the key
     itself when no role (or label) answers to it, ``None`` for ``None``."""
     return (await audit_labels.role_labels(db, [key])).get(key, key) if key else key
+
+
+async def _another_admin_remains(db: AsyncSession, leaving: User) -> bool:
+    """Whether an administrator is left once ``leaving`` is deleted, demoted or deactivated.
+
+    An active admin must leave another *active* admin behind, or nobody can
+    administer the instance. A deactivated admin takes nothing away from who can
+    administer today, so only the last admin *row* is kept for it — the floor
+    bulk delete holds. Counting active admins for both refused every deactivated
+    admin while exactly one admin was active (issue #1543).
+    """
+    stmt = select(func.count(User.id)).where(User.role == "admin", User.id != leaving.id)
+    if leaving.is_active:
+        stmt = stmt.where(User.is_active.is_(True))
+    return ((await db.execute(stmt)).scalar() or 0) > 0
 
 
 def _labelled_role_change(change: dict, labels: dict[str, str]) -> dict:
@@ -706,6 +722,9 @@ async def bulk_delete_users(
         ],
     )
 
+    # The stakeholder rows go first, explicitly, so their cards say who left
+    # and are re-scored (the FK cascade would drop them silently).
+    await stakeholder_service.remove_user_assignments(db, deletable, actor_id=current_user.id)
     deleted_count = 0
     for u in deletable:
         await db.execute(delete(SsoInvitation).where(SsoInvitation.email == u.email))
@@ -988,12 +1007,12 @@ async def update_user(
                 "Ask another administrator to change it for you.",
             )
         # Prevent last admin from losing admin role
-        if u.role == "admin" and data["role"] != "admin":
-            admin_count = await db.execute(
-                select(func.count(User.id)).where(User.role == "admin", User.is_active == True)  # noqa: E712
-            )
-            if (admin_count.scalar() or 0) <= 1:
-                raise HTTPException(400, "Cannot remove the last admin role")
+        if (
+            u.role == "admin"
+            and data["role"] != "admin"
+            and not await _another_admin_remains(db, u)
+        ):
+            raise HTTPException(400, "Cannot remove the last admin role")
 
     # Deactivating yourself signs you out of administration exactly like a
     # self-demotion does, so it is refused on the same grounds. Role-independent
@@ -1001,6 +1020,15 @@ async def update_user(
     # holders can reach this field at all (non-admin self-updates 403 above).
     if is_self and data.get("is_active") is False:
         raise HTTPException(400, "Cannot deactivate your own account.")
+    # The last active admin stays active: the floor the role change above and
+    # the delete below hold, and the one the bulk change holds.
+    if (
+        data.get("is_active") is False
+        and u.is_active
+        and u.role == "admin"
+        and not await _another_admin_remains(db, u)
+    ):
+        raise HTTPException(400, "Cannot deactivate the last active admin")
 
     if "email" in data:
         existing = await db.execute(
@@ -1163,16 +1191,11 @@ async def delete_user(
     if not u:
         raise HTTPException(404, "User not found")
 
-    # Prevent removing the last active admin so the instance stays manageable.
-    if u.role == "admin":
-        admin_count = await db.execute(
-            select(func.count(User.id)).where(
-                User.role == "admin",
-                User.is_active == True,  # noqa: E712
-            )
-        )
-        if (admin_count.scalar() or 0) <= 1:
+    # Prevent removing the last admin so the instance stays manageable.
+    if u.role == "admin" and not await _another_admin_remains(db, u):
+        if u.is_active:
             raise HTTPException(400, "Cannot delete the last active admin")
+        raise HTTPException(400, "Cannot delete the last admin user")
 
     # Hard delete. Migration 070 added ON DELETE SET NULL on author / owner /
     # assignee FKs and ON DELETE CASCADE was already in place for the
@@ -1192,6 +1215,9 @@ async def delete_user(
             "display_name": u.display_name,
         },
     )
+    # Stakeholder rows go first, explicitly: an event on each card and a
+    # re-score, where the cascade would drop them and leave the score standing.
+    await stakeholder_service.remove_user_assignments(db, [u], actor_id=current_user.id)
     await db.execute(delete(SsoInvitation).where(SsoInvitation.email == u.email))
     await db.delete(u)
     await db.commit()

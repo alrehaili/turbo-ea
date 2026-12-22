@@ -45,7 +45,17 @@ import type {
 // `isPpmCostField(typeKey, fieldKey)`.
 // SDK 1.46 — `useSavedReport` also returns `resetSavedReport`, which leaves an
 // opened saved report without deleting the viewer's localStorage auto-save.
-export const UI_SDK_VERSION = "1.46";
+// SDK 1.47 — lasting column widths and cut-off text on hover for every grid
+// (#1514): `loadAgGrid()` also resolves `useColumnWidths`, `TruncatedText` and
+// `titleWhenTruncated`, and `ColumnsResetMenu` is the Columns tab's Reset
+// (a menu: Reset columns / Reset widths). Plain cells get their hover text from `useColumnFreeze` unchanged.
+// SDK 1.48 — a card field shown and edited as core does it: `FieldValue` and
+// `FieldEditor` (lazy wrappers over the card page's own pair, one control per
+// field type, extension field types included), and the rules a form asks
+// around them: `isWriteLockedField`, `isEnforcedRequiredField`,
+// `isEmptyAttrValue`, `requiredFieldState`, `missingRequiredFields` and
+// `isValidUrl`.
+export const UI_SDK_VERSION = "1.48";
 
 /**
  * Core nav groups an extension route may request placement into (instead of the

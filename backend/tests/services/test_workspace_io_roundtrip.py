@@ -2154,6 +2154,76 @@ async def test_card_type_role_permissions_roundtrip(db):
     assert restored.role_permissions == {"member": {"inventory.create": False}}
 
 
+async def test_card_type_required_builtins_roundtrip(db):
+    """The mandatory built-in attributes (#1527) live under the reserved
+    ``section_config.__required`` key and must survive export → import, next
+    to the layout keys around them."""
+    user = await create_user(db, email="rb@test.com", role="admin")
+    ct = await create_card_type(db, key="Application", label="Application")
+    config = {
+        "__required": ["description", "subtype"],
+        "__dataQuality": {"stakeholders": 0},
+        "lifecycle": {"hidden": True},
+    }
+    ct.section_config = config
+    await db.flush()
+
+    raw = await build_bundle(db)
+
+    ct.section_config = {}
+    await db.flush()
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+
+    restored = (
+        await db.execute(select(CardType).where(CardType.key == "Application"))
+    ).scalar_one()
+    assert restored.section_config == config
+
+
+async def test_a_stakeholder_roles_required_flag_roundtrips(db):
+    """A required stakeholder role (#1527) stays required after export →
+    import, an unrequired one stays unrequired, and an older bundle without
+    the column leaves the stored flag alone."""
+    from app.models.stakeholder_role_definition import StakeholderRoleDefinition
+    from tests.conftest import create_stakeholder_role_def
+
+    user = await create_user(db, email="rr@test.com", role="admin")
+    await create_card_type(db, key="Application", label="Application")
+    await create_stakeholder_role_def(db, key="sponsor", label="Sponsor", required=True)
+    await create_stakeholder_role_def(db, key="owner", label="Owner")
+
+    raw = await build_bundle(db)
+
+    async def flags() -> dict[str, bool]:
+        rows = await db.execute(
+            select(StakeholderRoleDefinition.key, StakeholderRoleDefinition.required).where(
+                StakeholderRoleDefinition.card_type_key == "Application"
+            )
+        )
+        return dict(rows.all())
+
+    for srd in (await db.execute(select(StakeholderRoleDefinition))).scalars().all():
+        srd.required = srd.key == "owner"
+    await db.flush()
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    assert await flags() == {"sponsor": True, "owner": False}
+
+    # A bundle from before the column: nothing to say about it.
+    bundle = parse_bundle(raw)
+    for row in bundle.rows("StakeholderRoles"):
+        row.pop("required", None)
+    for srd in (await db.execute(select(StakeholderRoleDefinition))).scalars().all():
+        srd.required = srd.key == "owner"
+    await db.flush()
+    result = await apply_bundle(db, bundle, user)
+    assert result.total_failed == 0, result.as_dict()
+    assert await flags() == {"sponsor": False, "owner": True}
+
+
 async def test_hierarchy_link_labels_roundtrip(db):
     """The vocabulary AND each card's chosen label must survive a clone (#1100).
 
@@ -5360,3 +5430,58 @@ async def test_an_invalid_policy_value_is_dropped_with_a_report_line(db):
     await db.refresh(widget)
     assert widget.approval_requires_fields is True
     assert widget.approval_min_data_quality == 60
+
+
+async def test_a_work_items_external_reference_survives_export_and_import(db):
+    """Discussion 1525: ``external_url`` / ``external_ref`` on a work package and
+    a task are plain columns of covered entity sections, so they travel by
+    introspection."""
+    from app.models.ppm_task import PpmTask
+    from app.models.ppm_wbs import PpmWbs
+
+    user = await create_user(db, email="ppm-ref@test.com", role="admin")
+    await create_card_type(db, key="Initiative", label="Initiative")
+    initiative = await create_card(db, card_type="Initiative", name="Move", user_id=user.id)
+    wbs = PpmWbs(
+        initiative_id=initiative.id,
+        title="Build",
+        external_url="https://jira.example.com/browse/ERP-1",
+        external_ref="ERP-1",
+    )
+    db.add(wbs)
+    await db.flush()
+    task = PpmTask(
+        initiative_id=initiative.id,
+        title="Configure",
+        wbs_id=wbs.id,
+        external_url="https://planner.example.com/task/9",
+        external_ref=None,
+    )
+    db.add(task)
+    await db.flush()
+    wbs_id, task_id = wbs.id, task.id
+
+    raw = await build_bundle(db)
+    await db.execute(delete(PpmTask))
+    await db.execute(delete(PpmWbs))
+    await db.flush()
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    db.expire_all()
+    restored_wbs = (await db.execute(select(PpmWbs).where(PpmWbs.id == wbs_id))).scalar_one()
+    assert (restored_wbs.external_url, restored_wbs.external_ref) == (
+        "https://jira.example.com/browse/ERP-1",
+        "ERP-1",
+    )
+    restored_task = (await db.execute(select(PpmTask).where(PpmTask.id == task_id))).scalar_one()
+    assert (restored_task.external_url, restored_task.external_ref) == (
+        "https://planner.example.com/task/9",
+        None,
+    )
+
+    again = await apply_bundle(db, parse_bundle(raw), user)
+    assert again.total_failed == 0, again.as_dict()
+    for sheet in ("PpmWbs", "PpmTasks"):
+        section = next(s for s in again.sections if s.sheet == sheet)
+        assert (section.created, section.updated, section.skipped) == (0, 0, 1), sheet

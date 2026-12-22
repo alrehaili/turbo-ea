@@ -54,6 +54,7 @@ from app.models.decision_implementation import DecisionImplementation
 from app.models.diagram import Diagram
 from app.models.diagram_favorite import DiagramFavorite
 from app.models.diagram_group import DiagramGroup, diagram_group_members
+from app.models.diagram_version import DiagramVersion
 from app.models.document import Document
 from app.models.document_comment import DocumentComment
 from app.models.document_history import DocumentHistoryEntry
@@ -249,6 +250,7 @@ __all__ = [
     "DiagramFavorite",
     "DiagramGroup",
     "diagram_group_members",
+    "DiagramVersion",
     "SoAW",
     "SwotEntry",
     "CatalogueCache",

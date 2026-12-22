@@ -48,6 +48,7 @@ import { sectionOptions } from "./collab/discussionModel";
 import { isClosed } from "./reviewOutcome";
 import type { ArchitectureDecision } from "@/types";
 import { RAG_COLORS, WARNING_STRONG_COLOR, brand } from "@/theme/tokens";
+import { paletteInk } from "@/lib/color";
 
 const DATE_FIELDS = ["decided_on", "effective_from", "valid_until"] as const;
 
@@ -465,7 +466,7 @@ export default function ADRPreview() {
                     <>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                         <MaterialSymbol icon="verified" size={20} color={RAG_COLORS.green} />
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "success.dark" }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: paletteInk("success") }}>
                           {t("adr.editor.sigApproved")}
                         </Typography>
                       </Box>
@@ -487,7 +488,7 @@ export default function ADRPreview() {
                     <>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                         <MaterialSymbol icon="pending" size={20} color={WARNING_STRONG_COLOR} />
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: "warning.dark" }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: paletteInk("warning") }}>
                           {t("adr.editor.sigPending")}
                         </Typography>
                       </Box>
