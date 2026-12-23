@@ -138,6 +138,12 @@ class TestRelations:
         resp = await client.post("/api/v1/relations", json=body, headers=env.headers)
         assert resp.status_code == 201
 
+    @pytest.mark.parametrize("key", [REPLACES, DEPENDS, TALKS])
+    async def test_no_card_is_linked_to_itself_whatever_the_policy(self, client, db, env, key):
+        body = {"type": key, "source_id": str(env.a.id), "target_id": str(env.a.id)}
+        resp = await client.post("/api/v1/relations", json=body, headers=env.headers)
+        assert (resp.status_code, resp.json()["detail"]["code"]) == (422, "relation_self_link")
+
     async def test_a_link_to_an_own_child_counts_the_hierarchy(self, db, env):
         env.b.parent_id, env.c.parent_id = env.a.id, env.b.id
         await db.flush()

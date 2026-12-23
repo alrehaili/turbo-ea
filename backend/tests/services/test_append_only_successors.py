@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.services.relation_rules import RelationRuleError, RelationRules
 from app.services.workspace_io import append_only as ao
 from app.services.workspace_io import applier, schema
 from app.services.workspace_io import exporter as exp
@@ -33,8 +34,21 @@ class _Db:
         return None
 
 
+@pytest.fixture(autouse=True)
+def asked(monkeypatch):
+    """The circle check needs a real database (``test_relation_circles.py``);
+    here it lets every link pass and records what it was asked."""
+    calls: list[tuple] = []
+
+    async def check(_db, field, card_ids, value):
+        calls.append((field, card_ids, value))
+
+    monkeypatch.setattr(RelationRules, "check_native_link", check)
+    return calls
+
+
 async def _run(*, append_only: bool, made: tuple[str, ...]):
-    old = SimpleNamespace(id=uuid.uuid4(), successor_id=None, updated_by=None)
+    old = SimpleNamespace(id=uuid.uuid4(), name="Old", successor_id=None, updated_by=None)
     new = SimpleNamespace(id=uuid.uuid4(), successor_id=None, updated_by=None)
     ids = rm.IdMap()
     ids.record(rm.CARDS, OLD_SRC, old.id)
@@ -77,7 +91,19 @@ async def test_two_created_cards_are_linked_and_change_no_existing_row():
     assert ledger.problems == []
 
 
-async def test_an_ordinary_import_still_links_an_existing_card():
+async def test_an_ordinary_import_still_links_an_existing_card(asked):
     old, new, sr, _ledger = await _run(append_only=False, made=())
+    assert asked == [("successor_id", {old.id}, new.id)]
     assert old.successor_id == new.id
     assert (sr.created, sr.updated) == (0, 1)
+
+
+async def test_a_successor_that_closes_a_circle_is_reported_and_not_set(monkeypatch):
+    async def refuse(*_args):
+        raise RelationRuleError(409, "successor_cycle", "a circle")
+
+    monkeypatch.setattr(RelationRules, "check_native_link", refuse)
+    old, _new, sr, _ledger = await _run(append_only=False, made=())
+    assert (old.successor_id, old.updated_by) == (None, None)
+    assert (sr.created, sr.updated, sr.failed) == (0, 0, 1)
+    assert sr.errors == ["card 'Old': a circle"]

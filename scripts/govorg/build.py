@@ -740,7 +740,6 @@ class Build:
             "counts": counts,
             "exclusive_groups": am.EXCLUSIVE_GROUPS,
             "cycle_rules": {v: {"policy": r[0], "family": r[1], "reason": r[2]} for v, r in self.cycles.items()},
-            "cycle_open": sorted(am.CYCLE_OPEN),
             "placement": {**self.semantics["placement"], "relationships": am.PLACEMENT},
         }
         self.spec["summary_baseline"] = self.spec["summary"]
@@ -999,6 +998,8 @@ class Build:
             "- **Report**: the link is stored, and the circle is listed in the Data Quality report.",
             "- **Allow**: a circle is normal, or cannot form.",
             "",
+            "Whatever the policy, a card is never linked to itself.",
+            "",
             "Relationships of one family count together. The parent of a card counts as a link of the "
             "family `structure` and, upwards, of `contribution`. The successor of a card counts as a link of `replacement`.",
             "",
@@ -1006,14 +1007,6 @@ class Build:
             "|---|---|---|",
             *(f"| {w} | {a} | {b} |" for w, (a, b) in counts.items()),
             f"| Total | {len(rels)} | {len(closing)} |",
-            "",
-            "## Waiting for a decision",
-            "",
-            "Reported until decided.",
-            "",
-            "| ID | Source | Relationship | Target | Question |",
-            "|---|---|---|---|---|",
-            *(row(r, self.cycle(r["definition"]["Forward label"])[2].removeprefix("Open: ")) for r in rels if r["id"] in am.CYCLE_OPEN),
             "",
             f"## The {len(closing)} relationships that can form a circle",
             "",

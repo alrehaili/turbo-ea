@@ -23,5 +23,5 @@ Aligns With | allow | interaction | Two pillars reinforce each other.
 Connected To | allow | network | Networks have rings and two-way links.
 Provides Backup For | allow | replication | Two links often back each other up.
 Replicates To | allow | replication | Two-way and ring replication are normal designs.
-Fulfilled Through | warn | mandate | Open: part of a mandate is carried out by another, but two mandates may each carry a part of the other.
-Orchestrates | warn | dependency | Open: one agent directs others, but agents may also take turns directing.
+Fulfilled Through | warn | mandate | Two mandates may each carry out a part of the other; an architect reviews the circle.
+Orchestrates | warn | dependency | Agents may take turns directing each other; an architect reviews the circle.
