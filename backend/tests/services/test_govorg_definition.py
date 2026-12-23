@@ -56,7 +56,12 @@ def test_every_specification_id_has_a_place():
         if r["disposition"] == "enabled_canonical"
     }
     assert enabled <= created
-    assert len(created - enabled) == 11  # 8 added by GD-06 / GD-26 and 3 native "Replaces"
+    # Nothing is added without an approved decision: GD-06 (801) and GD-26
+    # (802-808). FC06 leaves three "Replaces" links to native lineage.
+    known = {r["id"] for r in spec["metamodel"]["relationships"]}
+    assert created - known == {f"REL-{n}" for n in range(801, 809)}
+    assert created & known - enabled == {"REL-173", "REL-246", "REL-369"}
+    assert len(known) + 8 == RELEASE.counts["relationships"]
 
 
 def test_counts():
