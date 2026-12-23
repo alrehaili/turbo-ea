@@ -190,7 +190,7 @@ export default function MetamodelAdmin() {
         {t("metamodel.title")}
       </Typography>
 
-      {frameworkProfile === "govorg" && <MetamodelReleasePanel onApplied={refresh} />}
+      {frameworkProfile === "govorg" && <MetamodelReleasePanel onApplied={refresh} types={types} />}
 
       <LegacyReconciliationDialog open={legacyOpen} onClose={() => setLegacyOpen(false)} />
       <Tabs

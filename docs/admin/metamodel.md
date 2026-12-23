@@ -626,6 +626,10 @@ Limits count links that are in effect at the same time. To replace an owner, del
 
 An import skips a refused link, reports the reason and continues with the rest. Links saved before a rule existed stay and can still be edited.
 
+**Purposes.** Each relationship has a purpose, such as *Ownership and responsibility*, *Data and records* or *Security and compliance*. A card lists its links under these headings. On the **Relations** tab you can search the list and filter it by purpose. You can give a relation type of your own a purpose; the purpose of an approved one is locked.
+
+**Relationships kept by built-in features.** A few approved relationships have no relation type, because the platform already stores them: parts are the card's **Hierarchy**, replacements its **Lineage**, and the links between data entities belong to the data models. **Details** in the panel at the top lists them.
+
 **Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types.
 
 ## Lifecycle phases

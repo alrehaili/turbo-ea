@@ -37,6 +37,8 @@ import RelationTypeValuesDialog from "./RelationTypeValuesDialog";
 import { cleanTranslations, deriveRelationKey } from "./helpers";
 import { CARDINALITY_OPTIONS } from "./constants";
 import { successorRelationKeys } from "@/lib/successorRelation";
+import { RELATION_PURPOSES, groupByPurpose, purposeOf, usesPurposes } from "@/lib/relationPurpose";
+import { searchRank } from "@/lib/searchRank";
 import { expandSides, sideFlags, sideKey } from "@/lib/relationSort";
 import { useTheme } from "@mui/material/styles";
 import {
@@ -186,6 +188,39 @@ function CyclePolicySelect({
   );
 }
 
+/** The group a card lists the type under; none keeps it under "Other". */
+function PurposeSelect({
+  value,
+  onChange,
+  locked = false,
+}: {
+  value: string | null | undefined;
+  onChange: (value: string | null) => void;
+  locked?: boolean;
+}) {
+  const { t } = useTranslation(["admin", "common"]);
+  return (
+    <TextField
+      select
+      fullWidth
+      size="small"
+      sx={{ mt: 2 }}
+      label={t("metamodel.purpose")}
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value || null)}
+      disabled={locked}
+      helperText={t("metamodel.purposeHint")}
+    >
+      <MenuItem value="">{t("common:relationPurpose.other")}</MenuItem>
+      {RELATION_PURPOSES.map((p) => (
+        <MenuItem key={p} value={p}>
+          {t(`common:relationPurpose.${p}`)}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
+}
+
 /** The ArchiMate half of a relation type: its relationship and direction. */
 interface ArchimateMapping {
   relationship: string | null;
@@ -289,6 +324,7 @@ function blankRelation(source = "") {
     cardinality: "1:n" as "1:1" | "1:n" | "n:m",
     lifecycle_enabled: false,
     cycle_policy: "allow" as CyclePolicy,
+    purpose: null as string | null,
     archimate_relationship: null as string | null,
     archimate_inverse: false,
     translations: {} as MetamodelTranslations,
@@ -348,6 +384,8 @@ export default function RelationTypesPanel({
   const localeSuffix = ` (${LOCALE_LABELS[locale as keyof typeof LOCALE_LABELS] || locale})`;
 
   const [showHiddenRels, setShowHiddenRels] = useState(false);
+  const [search, setSearch] = useState("");
+  const [purposeFilter, setPurposeFilter] = useState("");
   const [createRelOpen, setCreateRelOpen] = useState(false);
   const [newRel, setNewRel] = useState(() => blankRelation());
   const [editRelOpen, setEditRelOpen] = useState(false);
@@ -393,16 +431,34 @@ export default function RelationTypesPanel({
    * Unscoped: one per relation type, with `isSource` undefined — the row then
    * shows both endpoints and both sides' flags.
    */
-  const rows = useMemo(
-    () =>
-      scopeTypeKey
-        ? expandSides(displayRelationTypes, scopeTypeKey).map(({ rt, isSource }) => ({
-            rt,
-            isSource,
-          }))
-        : displayRelationTypes.map((rt) => ({ rt, isSource: undefined as boolean | undefined })),
-    [displayRelationTypes, scopeTypeKey],
-  );
+  const rows = useMemo(() => {
+    // Best match first; without a search every rank is equal and the
+    // metamodel's own order stays.
+    const found = displayRelationTypes
+      .filter((rt) => !purposeFilter || purposeOf(rt) === purposeFilter)
+      .map((rt) => {
+        const ends = [rt.source_type_key, rt.target_type_key].map(
+          (key) => typeLabel(types.find((ct) => ct.key === key)) || key,
+        );
+        const texts = [
+          relationLabel(rt),
+          relationLabel(rt, true),
+          ...ends,
+          rt.key,
+          rt.source_ref ?? "",
+          `${ends[0]} ${relationLabel(rt)} ${ends[1]}`,
+        ];
+        const ranks = texts.map((x) => searchRank(x, search)).filter((r) => r >= 0);
+        return { rt, rank: ranks.length > 0 ? Math.min(...ranks) : -1 };
+      })
+      .filter((x) => x.rank >= 0)
+      .sort((a, b) => a.rank - b.rank)
+      .map((x) => x.rt);
+    return scopeTypeKey
+      ? expandSides(found, scopeTypeKey).map(({ rt, isSource }) => ({ rt, isSource }))
+      : found.map((rt) => ({ rt, isSource: undefined as boolean | undefined }));
+  }, [displayRelationTypes, scopeTypeKey, purposeFilter, search, relationLabel, typeLabel, types]);
+  const hasPurposes = usesPurposes(displayRelationTypes);
 
   // Suggested key for a new relation type. The rule lives in
   // `metamodel/helpers.deriveRelationKey` so the unit test exercises the real
@@ -482,6 +538,7 @@ export default function RelationTypesPanel({
         cardinality: editRel.cardinality,
         lifecycle_enabled: !!editRel.lifecycle_enabled,
         cycle_policy: editRel.cycle_policy ?? "allow",
+        ...(isDefinitionRow(editRel) ? {} : { purpose: editRel.purpose ?? null }),
         impact_propagation: editRel.impact_propagation ?? null,
         archimate_relationship: editRel.archimate_relationship ?? null,
         archimate_inverse: !!editRel.archimate_relationship && !!editRel.archimate_inverse,
@@ -657,6 +714,36 @@ export default function RelationTypesPanel({
           }
           label={t("metamodel.showHiddenRelations")}
         />
+        <TextField
+          size="small"
+          label={t("common:actions.search")}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          sx={{ minWidth: 220 }}
+        />
+        {hasPurposes && (
+          <TextField
+            select
+            size="small"
+            label={t("metamodel.purpose")}
+            value={purposeFilter}
+            onChange={(e) => setPurposeFilter(e.target.value)}
+            slotProps={{ select: { displayEmpty: true } }}
+            sx={{ minWidth: 220 }}
+          >
+            <MenuItem value="">{t("common:labels.all")}</MenuItem>
+            {groupByPurpose(displayRelationTypes, (rt) => rt).map(({ purpose, items }) => (
+              <MenuItem key={purpose} value={purpose}>
+                {t(`common:relationPurpose.${purpose}`)} ({items.length})
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+        {(search.trim() || purposeFilter) && (
+          <Typography variant="body2" color="text.secondary" aria-live="polite">
+            {t("metamodel.relationsFound", { count: rows.length })}
+          </Typography>
+        )}
         <Button
           variant="contained"
           startIcon={<MaterialSymbol icon="add" size={18} />}
@@ -1001,6 +1088,10 @@ export default function RelationTypesPanel({
             value={newRel.cycle_policy}
             onChange={(v) => setNewRel({ ...newRel, cycle_policy: v })}
           />
+          <PurposeSelect
+            value={newRel.purpose}
+            onChange={(v) => setNewRel({ ...newRel, purpose: v })}
+          />
           <ArchimateRelationshipControls
             value={{
               relationship: newRel.archimate_relationship,
@@ -1152,6 +1243,11 @@ export default function RelationTypesPanel({
               <CyclePolicySelect
                 value={editRel.cycle_policy ?? "allow"}
                 onChange={(v) => setEditRel({ ...editRel, cycle_policy: v })}
+              />
+              <PurposeSelect
+                value={editRel.purpose}
+                onChange={(v) => setEditRel({ ...editRel, purpose: v })}
+                locked={isDefinitionRow(editRel)}
               />
               <ImpactPropagationSelect
                 value={editRel.impact_propagation}

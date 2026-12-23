@@ -3223,6 +3223,25 @@ describe("InventoryPage column definitions", () => {
     expect(popover).toHaveAttribute("data-is-source", "false");
   });
 
+  it("starts with only the mandatory relation columns where relation types have a purpose", async () => {
+    withMetamodel(CARD_TYPES, [
+      ...RELATION_TYPES.map((rt) => ({
+        ...rt,
+        purpose: "use",
+        source_mandatory: rt.key === "relAppToBC",
+        target_mandatory: false,
+      })),
+      { ...REL_APP_TO_ITC_HOSTS, purpose: "technology" },
+    ]);
+    renderInventory("/inventory?type=Application");
+    await waitForRows(3);
+    // Every one is still there to switch on; one is shown.
+    await waitFor(() => expect(gridStub.colDef("rel_relAppToBC__out").hide).toBe(false));
+    expect(gridStub.colDef("rel_relAppToITC__out").hide).toBe(true);
+    expect(gridStub.colDef("rel_relAppToITCHosts__out").hide).toBe(true);
+    expect(gridStub.colDef("rel_relAppToApp__in").hide).toBe(true);
+  });
+
   it("translates a layout saved with per-card-type relation columns onto the side columns", async () => {
     withMetamodel(CARD_TYPES, [...RELATION_TYPES, REL_APP_TO_ITC_HOSTS]);
     const itcFilter = { filterType: "text", type: "contains", filter: "Postgres" };

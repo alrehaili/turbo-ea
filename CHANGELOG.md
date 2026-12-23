@@ -12,10 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Administration > Metamodel** on a GovOrg workspace shows the installed version, what differs from it and what the workspace added. A new version is applied only after an administrator has reviewed its changes.
 - The structure of the GovOrg metamodel is locked in the editors and the API. Administrators can still add their own fields, types and values to open lists, and change icons and colours.
 - Conditional approval requirements: a card type can ask for a field or a link only when another value calls for it. A draft saves with gaps; approval lists what is missing.
-
 - On a GovOrg workspace every new relationship is checked, whichever way it is added: card, diagram, import, survey, scenario, integration or API. Wrong card types, a second owner or parent at the same time, links to itself, links that lead back to their start and invalid values are refused with the reason in English or Arabic.
 - Relationship limits are shown as a **Max 1** label on the card and in the metamodel editor.
 - Each relation type can refuse circular links, report them or allow them. The Data Quality report lists the circles worth a review, such as applications that depend on each other.
+- On a GovOrg workspace a card lists its relationships by purpose. **Add Relation** asks for the card first and then offers only the relationships that are possible, each with its meaning.
+- A project shows everything it changes in one **Architecture changes** table with action, state, evidence and delivery status.
+- Text, number, date and multiple-choice details of a relationship can be entered on the card.
+- The relation types list in **Administration > Metamodel** has a search box and, on a GovOrg workspace, a purpose filter.
 
 ### Changed
 - A scenario merge applies removed links before added ones, so an owner can be replaced, and its preview says why a link is refused.

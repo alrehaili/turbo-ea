@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from app.core.relation_purposes import RELATION_PURPOSES
 from app.services import govorg_metamodel as govorg
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -62,6 +63,37 @@ def test_every_specification_id_has_a_place():
     assert created - known == {f"REL-{n}" for n in range(801, 809)}
     assert created & known - enabled == {"REL-173", "REL-246", "REL-369"}
     assert len(known) + 8 == RELEASE.counts["relationships"]
+
+
+def test_every_relationship_has_a_place():
+    """502 = types in the metamodel, held by a built-in feature, or deferred."""
+    deferred = json.loads((govorg.DEFINITION_DIR / "deferred.json").read_text(encoding="utf-8"))
+    created = {r["ref"] for r in RELEASE.relations.values()}
+    native = {r["ref"]: r for r in RELEASE.native}
+    set_aside = {r["ref"] for r in deferred["relationships"]}
+    # Replaces is both: a type of its own, shown as the card's lineage.
+    lineage = {ref for ref, r in native.items() if r["held_in"] == "successor"}
+    assert created & native.keys() == lineage
+    assert len(created | native.keys() | set_aside) == RELEASE.counts["relationships"]
+    for r in RELEASE.native:
+        source = RELEASE.types[r["source_type_key"]]
+        assert r["target_type_key"] in RELEASE.types
+        assert r["translations"]["label"]["ar"]
+        if r["held_in"] == "hierarchy":
+            assert source["has_hierarchy"]
+        elif r["held_in"] == "successor":
+            assert source["has_successors"]
+
+
+def test_every_relation_type_has_a_known_purpose():
+    used = {r["purpose"] for r in RELEASE.relations.values()}
+    assert used == set(RELATION_PURPOSES)
+    changes = [r for r in RELEASE.relations.values() if r["source_type_key"] == "Project"]
+    # One table on the project card: every Changes link carries the same facts.
+    facts = {
+        tuple(f["key"] for f in r["attributes_schema"]) for r in changes if r["purpose"] == "change"
+    }
+    assert len(facts) == 1
 
 
 def test_counts():

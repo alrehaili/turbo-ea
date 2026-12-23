@@ -32,8 +32,14 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 SPEC_VERSION = "FC06.1"
+HELD_IN = {
+    "Native hierarchy": "hierarchy",
+    "Native succeeds / replacement": "successor",
+    "Model workspace / inventory reference": "data_model",
+    "Model designer link": "data_model",
+}
 BASELINE = ROOT / "docs" / "GovOrg-EA-Metamodel-FC06-Implementation-Specification.json"
 DEV = ROOT / "dev" / "govorg-metamodel"
 OUT = ROOT / "backend" / "app" / "metamodel" / "govorg"
@@ -109,6 +115,11 @@ class Build:
         self.ar_fields = vocabulary("arabic_fields.txt")
         self.verbs = {v[0]: v[1:] for v in table("verb_rules.txt")}
         self.cycles = {v[0]: v[1:] for v in table("cycle_rules.txt")}
+        self.purposes = {
+            group.strip(): purpose
+            for purpose, groups in table("purposes.txt")
+            for group in groups.split(",")
+        }
         self.descriptions = {v[0]: v[1:] for v in table("block_descriptions.txt")}
         self.missing_arabic: set[str] = set()
         self.keys = {}
@@ -504,6 +515,7 @@ class Build:
                         "description": {"en": rule[1], "ar": rule[2]},
                     },
                     "verb_group": rule[0],
+                    "purpose": self.purpose(rule[0]),
                     "placement": place.get(rid),
                     "direct_only": minimum.startswith("Direct only when evidenced"),
                 }
@@ -512,6 +524,33 @@ class Build:
         if len(set(keys)) != len(keys):
             raise SystemExit("duplicate relationship key")
         return out
+
+    def purpose(self, verb_group: str) -> str:
+        found = self.purposes.get(verb_group)
+        if not found:
+            raise SystemExit(f"no purpose for the verb group {verb_group!r}")
+        return found
+
+    def native(self, rels: list[dict]) -> list[dict]:
+        """Relationships a built-in feature holds instead of a link of their own."""
+        return [
+            {
+                "ref": r["id"],
+                "source_type_key": self.keys[d["Source ID"]],
+                "target_type_key": self.keys[d["Target ID"]],
+                "held_in": HELD_IN[d["Persistence method"]],
+                "label": d["Forward label"],
+                "translations": {
+                    "label": {
+                        "en": d["Forward label"],
+                        "ar": self.ar(self.ar_verbs, d["Forward label"]),
+                    }
+                },
+            }
+            for r in rels
+            if r["disposition"] == "native_projection"
+            for d in [r["definition"]]
+        ]
 
     def card_types(self, relations: list[dict]) -> list[dict]:
         hierarchy = {
@@ -818,6 +857,7 @@ class Build:
         content |= {
             "relations.json": relations,
             "deferred.json": deferred,
+            "native.json": self.native(rels),
             "trace.json": trace,
             "semantics.json": {
                 **self.semantics,
@@ -875,7 +915,7 @@ class Build:
         made = {r["ref"]: r for r in relations}
         sheet(
             "relationship-mapping.csv",
-            ["Relationship ID", "Source key", "Forward label", "Target key", "Inverse label", "Storage key", "Disposition", "Max sources per target", "Mandatory for target", "Exclusive group", "Placement", "Verb group", "Direct only", "Impact direction", "Attributes", "Circle policy", "Circle family", "DGA mapped", "Decision"],
+            ["Relationship ID", "Source key", "Forward label", "Target key", "Inverse label", "Storage key", "Disposition", "Max sources per target", "Mandatory for target", "Exclusive group", "Placement", "Verb group", "Purpose", "Direct only", "Impact direction", "Attributes", "Circle policy", "Circle family", "DGA mapped", "Decision"],
             [
                 [r["id"], self.keys[r["definition"]["Source ID"]], r["definition"]["Forward label"],
                  self.keys[r["definition"]["Target ID"]], r["definition"]["Inverse label"],
@@ -1027,10 +1067,10 @@ class Build:
     @staticmethod
     def rel_columns(m: dict | None) -> list:
         if m is None:
-            return [""] * 8
+            return [""] * 9
         return [
             m["max_sources_per_target"] or "", "yes" if m["target_mandatory"] else "",
-            m["exclusive_group"] or "", m["placement"] or "", m["verb_group"],
+            m["exclusive_group"] or "", m["placement"] or "", m["verb_group"], m["purpose"],
             "yes" if m["direct_only"] else "", m["impact_propagation"],
             "; ".join(a["label"] for a in m["attributes_schema"]),
         ]

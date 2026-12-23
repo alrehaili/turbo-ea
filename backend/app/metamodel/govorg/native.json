@@ -1,0 +1,184 @@
+[
+ {
+  "ref": "REL-017",
+  "source_type_key": "Objective",
+  "target_type_key": "Objective",
+  "held_in": "hierarchy",
+  "label": "Contains",
+  "translations": {
+   "label": {
+    "en": "Contains",
+    "ar": "يحتوي على"
+   }
+  }
+ },
+ {
+  "ref": "REL-040",
+  "source_type_key": "OrganizationalUnit",
+  "target_type_key": "OrganizationalUnit",
+  "held_in": "hierarchy",
+  "label": "Contains",
+  "translations": {
+   "label": {
+    "en": "Contains",
+    "ar": "يحتوي على"
+   }
+  }
+ },
+ {
+  "ref": "REL-059",
+  "source_type_key": "BusinessCapability",
+  "target_type_key": "BusinessCapability",
+  "held_in": "hierarchy",
+  "label": "Contains",
+  "translations": {
+   "label": {
+    "en": "Contains",
+    "ar": "يحتوي على"
+   }
+  }
+ },
+ {
+  "ref": "REL-079",
+  "source_type_key": "BusinessProcess",
+  "target_type_key": "BusinessProcess",
+  "held_in": "hierarchy",
+  "label": "Contains",
+  "translations": {
+   "label": {
+    "en": "Contains",
+    "ar": "يحتوي على"
+   }
+  }
+ },
+ {
+  "ref": "REL-082",
+  "source_type_key": "GovService",
+  "target_type_key": "GovService",
+  "held_in": "hierarchy",
+  "label": "Contains",
+  "translations": {
+   "label": {
+    "en": "Contains",
+    "ar": "يحتوي على"
+   }
+  }
+ },
+ {
+  "ref": "REL-120",
+  "source_type_key": "DataModel",
+  "target_type_key": "DataObject",
+  "held_in": "data_model",
+  "label": "Describes",
+  "translations": {
+   "label": {
+    "en": "Describes",
+    "ar": "يصف"
+   }
+  }
+ },
+ {
+  "ref": "REL-121",
+  "source_type_key": "DataModel",
+  "target_type_key": "DataVault",
+  "held_in": "data_model",
+  "label": "Describes",
+  "translations": {
+   "label": {
+    "en": "Describes",
+    "ar": "يصف"
+   }
+  }
+ },
+ {
+  "ref": "REL-122",
+  "source_type_key": "DataModel",
+  "target_type_key": "DataModel",
+  "held_in": "data_model",
+  "label": "Refines",
+  "translations": {
+   "label": {
+    "en": "Refines",
+    "ar": "يفصّل"
+   }
+  }
+ },
+ {
+  "ref": "REL-123",
+  "source_type_key": "DataModel",
+  "target_type_key": "DataModel",
+  "held_in": "data_model",
+  "label": "Implements",
+  "translations": {
+   "label": {
+    "en": "Implements",
+    "ar": "يطبّق"
+   }
+  }
+ },
+ {
+  "ref": "REL-137",
+  "source_type_key": "DataDomain",
+  "target_type_key": "DataDomain",
+  "held_in": "hierarchy",
+  "label": "Contains",
+  "translations": {
+   "label": {
+    "en": "Contains",
+    "ar": "يحتوي على"
+   }
+  }
+ },
+ {
+  "ref": "REL-173",
+  "source_type_key": "Application",
+  "target_type_key": "Application",
+  "held_in": "successor",
+  "label": "Replaces",
+  "translations": {
+   "label": {
+    "en": "Replaces",
+    "ar": "يحل محل"
+   }
+  }
+ },
+ {
+  "ref": "REL-246",
+  "source_type_key": "TechnologyProduct",
+  "target_type_key": "TechnologyProduct",
+  "held_in": "successor",
+  "label": "Replaces",
+  "translations": {
+   "label": {
+    "en": "Replaces",
+    "ar": "يحل محل"
+   }
+  }
+ },
+ {
+  "ref": "REL-369",
+  "source_type_key": "AIModel",
+  "target_type_key": "AIModel",
+  "held_in": "successor",
+  "label": "Replaces",
+  "translations": {
+   "label": {
+    "en": "Replaces",
+    "ar": "يحل محل"
+   }
+  }
+ },
+ {
+  "ref": "REL-731",
+  "source_type_key": "DataModel",
+  "target_type_key": "DataAttribute",
+  "held_in": "data_model",
+  "label": "Describes",
+  "translations": {
+   "label": {
+    "en": "Describes",
+    "ar": "يصف"
+   }
+  }
+ }
+]

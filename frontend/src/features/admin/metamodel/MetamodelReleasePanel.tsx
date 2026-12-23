@@ -22,16 +22,27 @@ import { api } from "@/api/client";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import type { MetamodelReleaseStatus } from "@/types";
+import { useResolveLabel, useTypeLabel } from "@/hooks/useResolveLabel";
+import type { CardType, MetamodelReleaseStatus } from "@/types";
 
 /** Changes listed one by one; a first installation has hundreds. */
 const SHOWN = 100;
 
-export default function MetamodelReleasePanel({ onApplied }: { onApplied: () => void }) {
+export default function MetamodelReleasePanel({
+  onApplied,
+  types,
+}: {
+  onApplied: () => void;
+  /** Names the card types of a relationship. */
+  types: CardType[];
+}) {
   const { t } = useTranslation(["admin", "common"]);
   const { formatDate } = useDateFormat();
   const { data, error, refetch } = useApiQuery<MetamodelReleaseStatus>("/metamodel/release");
   const [open, setOpen] = useState(false);
+  const typeLabel = useTypeLabel();
+  const resolve = useResolveLabel();
+  const typeName = (key: string) => typeLabel(types.find((x) => x.key === key)) || key;
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -147,6 +158,20 @@ export default function MetamodelReleasePanel({ onApplied }: { onApplied: () => 
                 <ListItemText
                   primary={`${f.type_label}: ${f.label ?? f.key}`}
                   secondary={t("metamodel.release.localField")}
+                />
+              </ListItem>
+            ))}
+          </List>
+
+          <Typography variant="subtitle2">
+            {t("metamodel.release.native", { count: data.native_relationships.length })}
+          </Typography>
+          <List dense>
+            {data.native_relationships.map((r) => (
+              <ListItem key={r.ref} disableGutters>
+                <ListItemText
+                  primary={`${typeName(r.source_type_key)} ${resolve(r.label, r.translations?.label)} ${typeName(r.target_type_key)} (${r.ref})`}
+                  secondary={t(`metamodel.release.heldIn.${r.held_in}`)}
                 />
               </ListItem>
             ))}

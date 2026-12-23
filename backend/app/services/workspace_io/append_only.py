@@ -185,6 +185,7 @@ COLUMN_CLASSES: dict[str, dict[str, str]] = {
         "exclusive_group": DATA,
         "cycle_policy": DATA,
         "cycle_family": DATA,
+        "purpose": DATA,
     },
     schema.SHEET_TAG_GROUPS: {
         "name": DATA,

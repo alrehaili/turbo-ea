@@ -308,7 +308,8 @@ import { EOL_STATUS_COLORS, EOL_STATUS_LABEL_KEYS } from "@/lib/eol";
 import { eolProductLabel } from "@/lib/eolCustom";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { api, ApiError, isAbortError } from "@/api/client";
-import { sideKey } from "@/lib/relationSort";
+import { purposeOf } from "@/lib/relationPurpose";
+import { sideFlags, sideKey } from "@/lib/relationSort";
 import { buildRelationIndex } from "./relationIndex";
 import { APPROVAL_STATUS_COLORS, STATUS_CHIP_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import TagPicker from "@/components/TagPicker";
@@ -2472,7 +2473,11 @@ export default function InventoryPage() {
       }
     }
     for (const side of relationSides) {
-      cols.add(side.colId);
+      // A metamodel that groups its relation types has too many for a grid:
+      // the required ones show, the rest are offered in the Columns tab.
+      if (purposeOf(side.rt) === "other" || sideFlags(side.rt, side.isSource).mandatory) {
+        cols.add(side.colId);
+      }
     }
     for (const role of stakeholderRoles) {
       cols.add(`stakeholder_${role.key}`);

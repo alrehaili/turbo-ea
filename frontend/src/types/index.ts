@@ -1284,6 +1284,8 @@ export interface RelationType {
   cycle_policy?: CyclePolicy;
   /** Types of one family count together when a circle is looked for. */
   cycle_family?: string | null;
+  /** The group a card lists this type under (`lib/relationPurpose.ts`). */
+  purpose?: string | null;
   built_in: boolean;
   is_hidden: boolean;
   sort_order: number;
@@ -6393,6 +6395,15 @@ export interface MetamodelReleaseStatus {
     cards: number | null;
   }[];
   local_fields: { type: string; type_label: string; key: string; label: string | null }[];
+  /** Relationships a built-in feature holds, so no relation type shows them. */
+  native_relationships: {
+    ref: string;
+    source_type_key: string;
+    target_type_key: string;
+    label: string;
+    translations?: MetamodelTranslations;
+    held_in: "hierarchy" | "successor" | "data_model";
+  }[];
   counts: { blocks: number; attributes: number; relationships: number; dga_rows: number };
   history: {
     version: string;

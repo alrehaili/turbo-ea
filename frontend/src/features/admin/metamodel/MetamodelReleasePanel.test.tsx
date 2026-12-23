@@ -20,6 +20,15 @@ const CURRENT: MetamodelReleaseStatus = {
   changes: [],
   outside_definition: [],
   local_fields: [],
+  native_relationships: [
+    {
+      ref: "REL-017",
+      source_type_key: "Objective",
+      target_type_key: "Objective",
+      label: "Contains",
+      held_in: "hierarchy",
+    },
+  ],
   counts: { blocks: 55, attributes: 714, relationships: 502, dga_rows: 734 },
   history: [
     {
@@ -54,7 +63,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("MetamodelReleasePanel", () => {
   it("shows an up-to-date release with nothing to apply", async () => {
     answer(CURRENT);
-    render(<MetamodelReleasePanel onApplied={vi.fn()} />);
+    render(<MetamodelReleasePanel types={[]} onApplied={vi.fn()} />);
     expect(await screen.findByText("GovOrg metamodel 1.0.0")).toBeInTheDocument();
     expect(screen.getByText("Up to date")).toBeInTheDocument();
     expect(
@@ -64,6 +73,9 @@ describe("MetamodelReleasePanel", () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(screen.getByText("0 changes to the approved structure")).toBeInTheDocument();
+    expect(screen.getByText("1 relationship held by a built-in feature")).toBeInTheDocument();
+    expect(screen.getByText("Objective Contains Objective (REL-017)")).toBeInTheDocument();
+    expect(screen.getByText("Set as the card's parent")).toBeInTheDocument();
     expect(screen.getByText(/Version 1.0.0 was installed on/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Apply version/ })).not.toBeInTheDocument();
   });
@@ -72,7 +84,7 @@ describe("MetamodelReleasePanel", () => {
     answer(PENDING);
     vi.mocked(api.post).mockResolvedValue({});
     const onApplied = vi.fn();
-    render(<MetamodelReleasePanel onApplied={onApplied} />);
+    render(<MetamodelReleasePanel types={[]} onApplied={onApplied} />);
     expect(await screen.findByText("Version 1.1.0 is available")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Review changes" }));
     expect(screen.getByText("Vision (Vision)")).toBeInTheDocument();
@@ -93,7 +105,7 @@ describe("MetamodelReleasePanel", () => {
     answer({ ...PENDING, pending: false });
     vi.mocked(api.post).mockRejectedValue(new Error("Not this one"));
     const onApplied = vi.fn();
-    render(<MetamodelReleasePanel onApplied={onApplied} />);
+    render(<MetamodelReleasePanel types={[]} onApplied={onApplied} />);
     expect(await screen.findByText("Differs from the approved version")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Review changes" }));
     await userEvent.click(screen.getByRole("button", { name: "Apply version 1.1.0" }));
@@ -103,7 +115,7 @@ describe("MetamodelReleasePanel", () => {
 
   it("says when the version cannot be loaded", async () => {
     vi.mocked(api.get).mockRejectedValue(new Error("x"));
-    render(<MetamodelReleasePanel onApplied={vi.fn()} />);
+    render(<MetamodelReleasePanel types={[]} onApplied={vi.fn()} />);
     expect(
       await screen.findByText("The metamodel version could not be loaded."),
     ).toBeInTheDocument();

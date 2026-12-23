@@ -33,6 +33,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -70,6 +71,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -107,6 +109,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -144,6 +147,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -181,6 +185,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -218,6 +223,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -255,6 +261,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -292,6 +299,7 @@
    }
   },
   "verb_group": "strategy",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -329,6 +337,7 @@
    }
   },
   "verb_group": "contribution",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -366,6 +375,7 @@
    }
   },
   "verb_group": "contribution",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -403,6 +413,7 @@
    }
   },
   "verb_group": "contribution",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -440,6 +451,7 @@
    }
   },
   "verb_group": "strategy",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -477,6 +489,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -514,6 +527,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -551,6 +565,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -588,6 +603,7 @@
    }
   },
   "verb_group": "strategy",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -625,6 +641,7 @@
    }
   },
   "verb_group": "contribution",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -662,6 +679,7 @@
    }
   },
   "verb_group": "strategy",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -699,6 +717,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -736,6 +755,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -773,6 +793,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -820,6 +841,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -857,6 +879,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -894,6 +917,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -931,6 +955,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -968,6 +993,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -1005,6 +1031,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -1042,6 +1069,7 @@
    }
   },
   "verb_group": "measurement",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -1079,6 +1107,7 @@
    }
   },
   "verb_group": "measurement",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -1116,6 +1145,7 @@
    }
   },
   "verb_group": "measurement",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -1153,6 +1183,7 @@
    }
   },
   "verb_group": "measurement",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -1190,6 +1221,7 @@
    }
   },
   "verb_group": "measurement",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -1227,6 +1259,7 @@
    }
   },
   "verb_group": "measurement",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -1264,6 +1297,7 @@
    }
   },
   "verb_group": "contribution",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -1301,6 +1335,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -1338,6 +1373,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -1375,6 +1411,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -1412,6 +1449,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -1449,6 +1487,7 @@
    }
   },
   "verb_group": "interaction",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -1496,6 +1535,7 @@
    }
   },
   "verb_group": "mandate",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -1533,6 +1573,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -1570,6 +1611,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -1607,6 +1649,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -1644,6 +1687,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -1681,6 +1725,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -1718,6 +1763,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -1790,6 +1836,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -1827,6 +1874,7 @@
    }
   },
   "verb_group": "contribution",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -1864,6 +1912,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -1901,6 +1950,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -2054,6 +2104,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -2091,6 +2142,7 @@
    }
   },
   "verb_group": "mandate",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -2128,6 +2180,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -2165,6 +2218,7 @@
    }
   },
   "verb_group": "realization",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -2202,6 +2256,7 @@
    }
   },
   "verb_group": "realization",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -2239,6 +2294,7 @@
    }
   },
   "verb_group": "realization",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -2276,6 +2332,7 @@
    }
   },
   "verb_group": "capability",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -2313,6 +2370,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -2350,6 +2408,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -2387,6 +2446,7 @@
    }
   },
   "verb_group": "service",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -2424,6 +2484,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -2461,6 +2522,7 @@
    }
   },
   "verb_group": "service",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -2538,6 +2600,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -2615,6 +2678,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -2652,6 +2716,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -2689,6 +2754,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -2726,6 +2792,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -2763,6 +2830,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -2800,6 +2868,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -2877,6 +2946,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -2954,6 +3024,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -2991,6 +3062,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3028,6 +3100,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -3065,6 +3138,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -3102,6 +3176,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3139,6 +3214,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3176,6 +3252,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3213,6 +3290,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3250,6 +3328,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3287,6 +3366,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3324,6 +3404,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3361,6 +3442,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3398,6 +3480,7 @@
    }
   },
   "verb_group": "service",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -3435,6 +3518,7 @@
    }
   },
   "verb_group": "service",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -3472,6 +3556,7 @@
    }
   },
   "verb_group": "service",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -3509,6 +3594,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -3546,6 +3632,7 @@
    }
   },
   "verb_group": "contribution",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -3583,6 +3670,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -3620,6 +3708,7 @@
    }
   },
   "verb_group": "interaction",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -3657,6 +3746,7 @@
    }
   },
   "verb_group": "interaction",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -3694,6 +3784,7 @@
    }
   },
   "verb_group": "beneficiary",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -3731,6 +3822,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -3768,6 +3860,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -3805,6 +3898,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -3842,6 +3936,7 @@
    }
   },
   "verb_group": "scope",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -3879,6 +3974,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -3916,6 +4012,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -3953,6 +4050,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4097,6 +4195,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -4241,6 +4340,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -4278,6 +4378,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4315,6 +4416,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4352,6 +4454,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -4389,6 +4492,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -4426,6 +4530,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -4463,6 +4568,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -4500,6 +4606,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -4537,6 +4644,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -4574,6 +4682,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -4611,6 +4720,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -4648,6 +4758,7 @@
    }
   },
   "verb_group": "derivation",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -4685,6 +4796,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -4722,6 +4834,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4759,6 +4872,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4796,6 +4910,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4833,6 +4948,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4870,6 +4986,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -4907,6 +5024,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4944,6 +5062,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -4991,6 +5110,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -5038,6 +5158,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -5085,6 +5206,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -5132,6 +5254,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -5169,6 +5292,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -5206,6 +5330,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -5243,6 +5368,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -5280,6 +5406,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -5317,6 +5444,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -5354,6 +5482,7 @@
    }
   },
   "verb_group": "beneficiary",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -5391,6 +5520,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -5428,6 +5558,7 @@
    }
   },
   "verb_group": "automation",
+  "purpose": "execution",
   "placement": null,
   "direct_only": true
  },
@@ -5465,6 +5596,7 @@
    }
   },
   "verb_group": "automation",
+  "purpose": "execution",
   "placement": null,
   "direct_only": true
  },
@@ -5502,6 +5634,7 @@
    }
   },
   "verb_group": "automation",
+  "purpose": "execution",
   "placement": null,
   "direct_only": true
  },
@@ -5539,6 +5672,7 @@
    }
   },
   "verb_group": "automation",
+  "purpose": "execution",
   "placement": null,
   "direct_only": true
  },
@@ -5576,6 +5710,7 @@
    }
   },
   "verb_group": "automation",
+  "purpose": "execution",
   "placement": null,
   "direct_only": true
  },
@@ -5613,6 +5748,7 @@
    }
   },
   "verb_group": "automation",
+  "purpose": "execution",
   "placement": null,
   "direct_only": true
  },
@@ -5650,6 +5786,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -5687,6 +5824,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -5724,6 +5862,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -5761,6 +5900,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -5798,6 +5938,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -5835,6 +5976,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -5872,6 +6014,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -5909,6 +6052,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -5946,6 +6090,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -5983,6 +6128,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -6020,6 +6166,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -6057,6 +6204,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -6094,6 +6242,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -6131,6 +6280,7 @@
    }
   },
   "verb_group": "execution",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -6168,6 +6318,7 @@
    }
   },
   "verb_group": "access",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -6205,6 +6356,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -6242,6 +6394,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -6279,6 +6432,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -6316,6 +6470,7 @@
    }
   },
   "verb_group": "integration",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -6353,6 +6508,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -6390,6 +6546,7 @@
    }
   },
   "verb_group": "access",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -6427,6 +6584,7 @@
    }
   },
   "verb_group": "lineage",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -6464,6 +6622,7 @@
    }
   },
   "verb_group": "service",
+  "purpose": "service",
   "placement": null,
   "direct_only": true
  },
@@ -6608,6 +6767,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -6752,6 +6912,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -6896,6 +7057,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -7040,6 +7202,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -7184,6 +7347,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -7328,6 +7492,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -7472,6 +7637,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -7616,6 +7782,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -7760,6 +7927,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -7904,6 +8072,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -8048,6 +8217,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -8192,6 +8362,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -8229,6 +8400,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -8266,6 +8438,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -8303,6 +8476,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -8447,6 +8621,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -8591,6 +8766,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -8735,6 +8911,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -8879,6 +9056,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -9023,6 +9201,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -9167,6 +9346,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -9311,6 +9491,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -9455,6 +9636,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -9492,6 +9674,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -9529,6 +9712,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -9566,6 +9750,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -9712,6 +9897,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -9858,6 +10044,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -10004,6 +10191,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -10150,6 +10338,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -10296,6 +10485,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -10366,6 +10556,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -10510,6 +10701,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -10615,6 +10807,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -10652,6 +10845,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -10757,6 +10951,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -10901,6 +11096,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -11045,6 +11241,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -11150,6 +11347,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -11187,6 +11385,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -11224,6 +11423,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -11329,6 +11529,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -11476,6 +11677,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -11623,6 +11825,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -11770,6 +11973,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -11917,6 +12121,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -12064,6 +12269,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -12211,6 +12417,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -12358,6 +12565,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -12505,6 +12713,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -12652,6 +12861,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -12799,6 +13009,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -12946,6 +13157,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -13093,6 +13305,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -13219,6 +13432,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -13345,6 +13559,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -13471,6 +13686,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -13597,6 +13813,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -13723,6 +13940,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -13849,6 +14067,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -13975,6 +14194,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -14101,6 +14321,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -14227,6 +14448,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -14353,6 +14575,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -14479,6 +14702,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -14605,6 +14829,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -14731,6 +14956,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -14768,6 +14994,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -14805,6 +15032,7 @@
    }
   },
   "verb_group": "lineage",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -14852,6 +15080,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -14899,6 +15128,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -14946,6 +15176,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -14993,6 +15224,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15040,6 +15272,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15087,6 +15320,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15134,6 +15368,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15181,6 +15416,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15228,6 +15464,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15275,6 +15512,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15322,6 +15560,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15369,6 +15608,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15416,6 +15656,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15453,6 +15694,7 @@
    }
   },
   "verb_group": "scope",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -15490,6 +15732,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -15527,6 +15770,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -15564,6 +15808,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -15601,6 +15846,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -15638,6 +15884,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15743,6 +15990,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15780,6 +16028,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -15817,6 +16066,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -15854,6 +16104,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15959,6 +16210,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -15996,6 +16248,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": "cloud_membership",
   "direct_only": false
  },
@@ -16033,6 +16286,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": "cloud_membership",
   "direct_only": false
  },
@@ -16070,6 +16324,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": "cloud_membership",
   "direct_only": false
  },
@@ -16107,6 +16362,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": "cloud_membership",
   "direct_only": false
  },
@@ -16144,6 +16400,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": "cloud_membership",
   "direct_only": false
  },
@@ -16288,6 +16545,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -16325,6 +16583,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -16362,6 +16621,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -16399,6 +16659,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -16436,6 +16697,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -16473,6 +16735,7 @@
    }
   },
   "verb_group": "technical-management",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -16617,6 +16880,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -16761,6 +17025,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -16927,6 +17192,7 @@
    }
   },
   "verb_group": "cloud-demand",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -17160,6 +17426,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -17304,6 +17571,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -17448,6 +17716,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -17592,6 +17861,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -17629,6 +17899,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -17666,6 +17937,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -17703,6 +17975,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -17740,6 +18013,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -17777,6 +18051,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -17814,6 +18089,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -17851,6 +18127,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -17888,6 +18165,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -17925,6 +18203,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -17962,6 +18241,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -17999,6 +18279,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18036,6 +18317,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18073,6 +18355,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18110,6 +18393,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18147,6 +18431,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18184,6 +18469,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18221,6 +18507,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18258,6 +18545,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18295,6 +18583,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18332,6 +18621,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18369,6 +18659,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18406,6 +18697,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18443,6 +18735,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18480,6 +18773,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18517,6 +18811,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18554,6 +18849,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18591,6 +18887,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18628,6 +18925,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18665,6 +18963,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18702,6 +19001,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18739,6 +19039,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18776,6 +19077,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18813,6 +19115,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18850,6 +19153,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18887,6 +19191,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18924,6 +19229,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18961,6 +19267,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -18998,6 +19305,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19035,6 +19343,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19072,6 +19381,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19109,6 +19419,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19146,6 +19457,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19183,6 +19495,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19220,6 +19533,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19257,6 +19571,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19294,6 +19609,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19331,6 +19647,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19368,6 +19685,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19405,6 +19723,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -19549,6 +19868,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -19693,6 +20013,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -19798,6 +20119,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -19835,6 +20157,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -19872,6 +20195,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -19909,6 +20233,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -19946,6 +20271,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -19983,6 +20309,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -20020,6 +20347,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -20057,6 +20385,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -20094,6 +20423,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -20131,6 +20461,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -20168,6 +20499,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -20205,6 +20537,7 @@
    }
   },
   "verb_group": "beneficiary",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -20242,6 +20575,7 @@
    }
   },
   "verb_group": "realization",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -20279,6 +20613,7 @@
    }
   },
   "verb_group": "realization",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -20316,6 +20651,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -20353,6 +20689,7 @@
    }
   },
   "verb_group": "ai-data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -20390,6 +20727,7 @@
    }
   },
   "verb_group": "measurement",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": false
  },
@@ -20427,6 +20765,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -20464,6 +20803,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -20501,6 +20841,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -20538,6 +20879,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -20575,6 +20917,7 @@
    }
   },
   "verb_group": "ai-data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -20612,6 +20955,7 @@
    }
   },
   "verb_group": "ai-data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -20649,6 +20993,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -20754,6 +21099,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -20801,6 +21147,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -20838,6 +21185,7 @@
    }
   },
   "verb_group": "derivation",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -20875,6 +21223,7 @@
    }
   },
   "verb_group": "lineage",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -21019,6 +21368,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -21163,6 +21513,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -21307,6 +21658,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -21412,6 +21764,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -21538,6 +21891,7 @@
    }
   },
   "verb_group": "technology",
+  "purpose": "technology",
   "placement": null,
   "direct_only": false
  },
@@ -21575,6 +21929,7 @@
    }
   },
   "verb_group": "access",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -21612,6 +21967,7 @@
    }
   },
   "verb_group": "structure",
+  "purpose": "structure",
   "placement": null,
   "direct_only": false
  },
@@ -21649,6 +22005,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -21686,6 +22043,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -21723,6 +22081,7 @@
    }
   },
   "verb_group": "interaction",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -21760,6 +22119,7 @@
    }
   },
   "verb_group": "ai-use",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -21797,6 +22157,7 @@
    }
   },
   "verb_group": "ai-use",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -21834,6 +22195,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -21871,6 +22233,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -21908,6 +22271,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -21945,6 +22309,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -22089,6 +22454,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -22233,6 +22599,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -22338,6 +22705,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "logical_hosting",
   "direct_only": false
  },
@@ -22375,6 +22743,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -22412,6 +22781,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -22517,6 +22887,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -22554,6 +22925,7 @@
    }
   },
   "verb_group": "ai-data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -22591,6 +22963,7 @@
    }
   },
   "verb_group": "data",
+  "purpose": "data",
   "placement": null,
   "direct_only": false
  },
@@ -22628,6 +23001,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -22665,6 +23039,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -22702,6 +23077,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -22739,6 +23115,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -22776,6 +23153,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -22813,6 +23191,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -22850,6 +23229,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -22887,6 +23267,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -22924,6 +23305,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -22961,6 +23343,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -22998,6 +23381,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -23035,6 +23419,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -23072,6 +23457,7 @@
    }
   },
   "verb_group": "security",
+  "purpose": "security",
   "placement": null,
   "direct_only": false
  },
@@ -23109,6 +23495,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23146,6 +23533,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23183,6 +23571,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -23220,6 +23609,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23257,6 +23647,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -23294,6 +23685,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23331,6 +23723,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -23368,6 +23761,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23405,6 +23799,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23442,6 +23837,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -23479,6 +23875,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23516,6 +23913,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -23553,6 +23951,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23590,6 +23989,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -23627,6 +24027,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23664,6 +24065,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -23701,6 +24103,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -23738,6 +24141,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -23775,6 +24179,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -23812,6 +24217,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -23849,6 +24255,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -23886,6 +24293,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -23933,6 +24341,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -24038,6 +24447,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -24164,6 +24574,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -24269,6 +24680,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -24306,6 +24718,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -24449,6 +24862,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -24592,6 +25006,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -24735,6 +25150,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -24878,6 +25294,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -25021,6 +25438,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -25164,6 +25582,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -25307,6 +25726,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -25450,6 +25870,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -25593,6 +26014,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -25736,6 +26158,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -25879,6 +26302,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -26022,6 +26446,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -26165,6 +26590,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -26308,6 +26734,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -26451,6 +26878,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -26594,6 +27022,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -26737,6 +27166,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -26880,6 +27310,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -27023,6 +27454,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -27166,6 +27598,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -27309,6 +27742,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -27452,6 +27886,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -27595,6 +28030,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -27738,6 +28174,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -27881,6 +28318,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -28024,6 +28462,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -28167,6 +28606,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -28310,6 +28750,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -28453,6 +28894,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -28596,6 +29038,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -28739,6 +29182,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -28882,6 +29326,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -29025,6 +29470,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -29168,6 +29614,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -29311,6 +29758,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -29454,6 +29902,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -29597,6 +30046,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -29740,6 +30190,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -29883,6 +30334,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -30026,6 +30478,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -30169,6 +30622,7 @@
    }
   },
   "verb_group": "change",
+  "purpose": "change",
   "placement": null,
   "direct_only": false
  },
@@ -30206,6 +30660,7 @@
    }
   },
   "verb_group": "connection",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -30243,6 +30698,7 @@
    }
   },
   "verb_group": "dependency",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -30280,6 +30736,7 @@
    }
   },
   "verb_group": "process",
+  "purpose": "execution",
   "placement": null,
   "direct_only": false
  },
@@ -30317,6 +30774,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -30354,6 +30812,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -30391,6 +30850,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -30428,6 +30888,7 @@
    }
   },
   "verb_group": "mandate",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -30465,6 +30926,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -30502,6 +30964,7 @@
    }
   },
   "verb_group": "support",
+  "purpose": "strategy",
   "placement": null,
   "direct_only": true
  },
@@ -30539,6 +31002,7 @@
    }
   },
   "verb_group": "use",
+  "purpose": "use",
   "placement": null,
   "direct_only": true
  },
@@ -30576,6 +31040,7 @@
    }
   },
   "verb_group": "hosting",
+  "purpose": "technology",
   "placement": "physical_location",
   "direct_only": false
  },
@@ -30613,6 +31078,7 @@
    }
   },
   "verb_group": "integration",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -30650,6 +31116,7 @@
    }
   },
   "verb_group": "integration",
+  "purpose": "use",
   "placement": null,
   "direct_only": false
  },
@@ -30687,6 +31154,7 @@
    }
   },
   "verb_group": "beneficiary",
+  "purpose": "service",
   "placement": null,
   "direct_only": false
  },
@@ -30724,6 +31192,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -30761,6 +31230,7 @@
    }
   },
   "verb_group": "ownership",
+  "purpose": "ownership",
   "placement": null,
   "direct_only": false
  },
@@ -30798,6 +31268,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  },
@@ -30835,6 +31306,7 @@
    }
   },
   "verb_group": "provider",
+  "purpose": "provider",
   "placement": null,
   "direct_only": false
  }

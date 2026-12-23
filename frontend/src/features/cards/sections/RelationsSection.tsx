@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -9,12 +9,12 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
+import ListSubheader from "@mui/material/ListSubheader";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import Alert from "@mui/material/Alert";
 import Tooltip from "@mui/material/Tooltip";
-import Popover from "@mui/material/Popover";
 import Snackbar from "@mui/material/Snackbar";
 import HelpTip from "@/components/HelpTip";
 import { useTranslation } from "react-i18next";
@@ -45,8 +45,11 @@ import type {
   SubtypeDef,
 } from "@/types";
 import AddRelationsDialog from "./AddRelationsDialog";
+import AddRelationByCardDialog from "./AddRelationByCardDialog";
+import ArchitectureChangesTable from "./ArchitectureChangesTable";
+import RelationAttrsPopover from "./RelationAttrsPopover";
 import DescendantRelationsDrawer from "./DescendantRelationsDrawer";
-import RelationAttributesEditor, {
+import {
   flowDirectionBadge,
   relationAttributeBadges,
   hasEditableRelationAttributes,
@@ -72,6 +75,7 @@ import {
   type RelationSide,
 } from "@/lib/relationSort";
 import { successorRelationKeys } from "@/lib/successorRelation";
+import { groupByPurpose, purposeOf, usesPurposes } from "@/lib/relationPurpose";
 import {
   hasLifecycleDates,
   relationLifecycleState,
@@ -101,88 +105,6 @@ const FLOW_DIRECTION_TOOLTIP_KEYS = {
   reverse: "relations.role.consumer",
   bidirectional: "relations.flowDirection.bidirectional",
 } as const;
-
-/* ── Relation Attributes Popover ────────────────────────────── */
-function RelationAttrsPopover({
-  anchorEl,
-  open,
-  onClose,
-  rt,
-  relation,
-  onSaved,
-}: {
-  anchorEl: HTMLElement | null;
-  open: boolean;
-  onClose: () => void;
-  rt: RelationType;
-  relation: Relation;
-  onSaved: (updated: Relation) => void;
-}) {
-  const { t } = useTranslation(["cards", "common"]);
-  const trackOwnWrite = useTrackOwnCardWrite();
-  const [draft, setDraft] = useState<RelationAttributes>(
-    (relation.attributes as RelationAttributes) ?? {},
-  );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (open) {
-      setDraft((relation.attributes as RelationAttributes) ?? {});
-      setError("");
-    }
-  }, [open, relation.attributes]);
-
-  const handleSave = async () => {
-    setSaving(true);
-    setError("");
-    try {
-      const updated = await trackOwnWrite(() => api.patch<Relation>(`/relations/${relation.id}`, {
-        attributes: draft,
-      }));
-      onSaved(updated);
-      onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("common:errors.generic"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Popover
-      open={open}
-      anchorEl={anchorEl}
-      onClose={onClose}
-      anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-      slotProps={{ paper: { sx: { p: 2, minWidth: 280 } } }}
-    >
-      <Typography variant="caption" fontWeight={600} sx={{ display: "block", mb: 1 }}>
-        {t("relations.optionalDetails")}
-      </Typography>
-      {error && (
-        <Alert severity="error" sx={{ mb: 1 }} onClose={() => setError("")}>
-          {error}
-        </Alert>
-      )}
-      <RelationAttributesEditor
-        relationType={rt}
-        value={draft}
-        onChange={setDraft}
-        compact
-        disabled={saving}
-      />
-      <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1.5 }}>
-        <Button size="small" onClick={onClose} disabled={saving}>
-          {t("common:actions.cancel")}
-        </Button>
-        <Button size="small" variant="contained" onClick={handleSave} disabled={saving}>
-          {t("common:actions.save")}
-        </Button>
-      </Box>
-    </Popover>
-  );
-}
 
 /* ── Relation Group ─────────────────────────────────────────── */
 function RelationGroup({
@@ -367,7 +289,8 @@ function RelationGroup({
     // Generic value badges for non-directional single-selects (e.g. usageType,
     // criticality) — a relation can carry several, so render one chip each.
     const attrBadges = relationAttributeBadges(rt, attrs);
-    const attrSet = !!flowBadge || attrBadges.length > 0;
+    const attrSet =
+      !!flowBadge || attrBadges.length > 0 || Object.values(attrs ?? {}).some((v) => v != null && v !== false);
     const editTooltip = flowBadge
       ? t(FLOW_DIRECTION_TOOLTIP_KEYS[flowBadge.value])
       : attrBadges.length > 0
@@ -788,6 +711,29 @@ function RelationGroup({
   );
 }
 
+/** The name of a purpose with the number of its links in effect today. */
+function PurposeHeading({
+  purpose,
+  count,
+  children,
+}: {
+  purpose: string;
+  count: number;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.75 }}>
+      <Typography component="h4" variant="subtitle2" color="text.secondary">
+        {t(`relationPurpose.${purpose}`)}
+      </Typography>
+      <Chip size="small" label={count} sx={{ height: 18, fontSize: "0.65rem" }} />
+      <Box sx={{ flex: 1 }} />
+      {children}
+    </Box>
+  );
+}
+
 // ── Section: Relations (with CRUD) ──────────────────────────────
 function RelationsSection({
   fsId,
@@ -847,6 +793,9 @@ function RelationsSection({
   // Relation types with no group of their own are reached through a menu on
   // the section button — the dialog itself carries no type selector.
   const [addMenuAnchor, setAddMenuAnchor] = useState<HTMLElement | null>(null);
+  // Adding by card first, for a metamodel whose types carry a purpose. The
+  // string is the one purpose offered; `true` offers them all.
+  const [byCard, setByCard] = useState<true | "change" | null>(null);
 
   // A failed load hides the groups: their empty hints and the header count
   // would describe a list the section never received.
@@ -1039,6 +988,7 @@ function RelationsSection({
   // own rows, verb, flags and add button. Computed once so the displayed
   // groups, the hidden-but-populated block and the Add menu cannot disagree.
   const sides = useMemo(() => expandSides(relevantRTs, cardTypeKey), [relevantRTs, cardTypeKey]);
+  const grouped = useMemo(() => usesPurposes(relevantRTs), [relevantRTs]);
 
   // Sides this card's subtype does not need (#1296). They lose the Required
   // chip and the "this relation is required" hint, and a side that is only
@@ -1070,6 +1020,28 @@ function RelationsSection({
           (rollup[`${rt.key}::${isSource ? "outgoing" : "incoming"}`] ?? 0) > 0,
       );
   }, [sides, relations, fsId, optionalSides, rollup]);
+
+  // A project changes many kinds of element, each through a type of its own.
+  // They read as one table; what stays a group is a side with nothing in it
+  // (required, or linked by sub-items) and the changed element's own side.
+  const { changes, purposeGroups } = useMemo(() => {
+    const inTable = (g: (typeof displayedGroups)[number]) =>
+      g.isSource &&
+      g.rels.length > 0 &&
+      purposeOf(g.rt) === "change" &&
+      !rollup[`${g.rt.key}::outgoing`];
+    const order = (g: (typeof displayedGroups)[number]) =>
+      getType(g.isSource ? g.rt.target_type_key : g.rt.source_type_key)?.sort_order ?? 0;
+    return {
+      changes: displayedGroups.filter(inTable),
+      // Within a purpose by layer: card types are ordered by it.
+      purposeGroups: groupByPurpose(
+        displayedGroups.filter((g) => !inTable(g)).sort((a, b) => order(a) - order(b)),
+        (g) => g.rt,
+      ),
+    };
+  }, [displayedGroups, rollup, getType]);
+  const canChange = sides.some((x) => x.isSource && purposeOf(x.rt) === "change");
 
   // A removed row, kept so its Undo can put it back as it was.
   const [removed, setRemoved] = useState<Relation | null>(null);
@@ -1110,6 +1082,7 @@ function RelationsSection({
 
   const handleAddClosed = (addedCount: number) => {
     setAddOpen(false);
+    setByCard(null);
     // One reconcile per batch rather than per add: picks up what the client
     // can't see (calculated fields, relation-attribute defaults).
     if (addedCount > 0) reloadAll();
@@ -1135,6 +1108,44 @@ function RelationsSection({
   const inEffectTotal = relations.filter(
     (r) => relationLifecycleState(r.lifecycle, todayMs) === "inEffect",
   ).length;
+
+  const linkCount = (groups: typeof displayedGroups) =>
+    groups.reduce(
+      (n, g) =>
+        n +
+        g.rels.filter((r) => relationLifecycleState(r.lifecycle, todayMs) === "inEffect").length,
+      0,
+    );
+
+  const renderGroup = ({ rt, isSource, mandatory, rels }: (typeof displayedGroups)[number]) => (
+    <RelationGroup
+      key={sideKey(rt, isSource)}
+      rt={rt}
+      isSource={isSource}
+      mandatory={mandatory}
+      rels={rels}
+      fsId={fsId}
+      canManageRelations={canManageRelations}
+      onReload={reloadAll}
+      onRequestAdd={() => openAddDialog({ rt, isSource })}
+      onRelationUpdated={handleRelationUpdated}
+      onRelationLifecycleUpdated={handleRelationLifecycleUpdated}
+      todayMs={todayMs}
+      cardLifecycle={cardLifecycle}
+      onRemoved={setRemoved}
+      rollupCount={rollup[`${rt.key}::${isSource ? "outgoing" : "incoming"}`] ?? 0}
+      multiLinked={multiLinked}
+    />
+  );
+
+  const renderSideItem = ({ rt, isSource }: RelationSide<RelationType>) => {
+    const otherKey = isSource ? rt.target_type_key : rt.source_type_key;
+    return (
+      <MenuItem key={sideKey(rt, isSource)} onClick={() => openAddDialog({ rt, isSource })}>
+        {typeLabel(getType(otherKey)) || otherKey} — {isSource ? relLabel(rt) : relLabel(rt, true)}
+      </MenuItem>
+    );
+  };
 
   return (
     <Accordion
@@ -1172,32 +1183,38 @@ function RelationsSection({
             same dialog a group's own + opens. At the top, so adding the
             first relation never means hunting through empty boxes. */}
         {!loadError && canManageRelations && sides.length > 0 && (
-          <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
+          <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mb: 1 }}>
+            {grouped && (
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<MaterialSymbol icon="add_link" size={16} />}
+                onClick={() => setByCard(true)}
+              >
+                {t("relations.add")}
+              </Button>
+            )}
             <Button
               size="small"
-              variant="outlined"
+              variant={grouped ? "text" : "outlined"}
               startIcon={<MaterialSymbol icon="add_link" size={16} />}
               onClick={(e) => setAddMenuAnchor(e.currentTarget)}
             >
-              {t("relations.add")}
+              {t(grouped ? "relations.addByType" : "relations.add")}
             </Button>
             <Menu
               anchorEl={addMenuAnchor}
               open={Boolean(addMenuAnchor)}
               onClose={() => setAddMenuAnchor(null)}
             >
-              {sides.map(({ rt, isSource }) => {
-                const otherKey = isSource ? rt.target_type_key : rt.source_type_key;
-                return (
-                  <MenuItem
-                    key={sideKey(rt, isSource)}
-                    onClick={() => openAddDialog({ rt, isSource })}
-                  >
-                    {typeLabel(getType(otherKey)) || otherKey} —{" "}
-                    {isSource ? relLabel(rt) : relLabel(rt, true)}
-                  </MenuItem>
-                );
-              })}
+              {grouped
+                ? groupByPurpose(sides, (x) => x.rt).flatMap(({ purpose, items }) => [
+                    <ListSubheader key={purpose}>
+                      {t(`common:relationPurpose.${purpose}`)}
+                    </ListSubheader>,
+                    ...items.map(renderSideItem),
+                  ])
+                : sides.map(renderSideItem)}
             </Menu>
           </Box>
         )}
@@ -1210,26 +1227,45 @@ function RelationsSection({
         )}
 
         {/* Relation type groups that hold something (or must) */}
-        {!loadError && displayedGroups.map(({ rt, isSource, mandatory, rels }) => (
-          <RelationGroup
-            key={sideKey(rt, isSource)}
-            rt={rt}
-            isSource={isSource}
-            mandatory={mandatory}
-            rels={rels}
-            fsId={fsId}
-            canManageRelations={canManageRelations}
-            onReload={reloadAll}
-            onRequestAdd={() => openAddDialog({ rt, isSource })}
-            onRelationUpdated={handleRelationUpdated}
-            onRelationLifecycleUpdated={handleRelationLifecycleUpdated}
-            todayMs={todayMs}
-            cardLifecycle={cardLifecycle}
-            onRemoved={setRemoved}
-            rollupCount={rollup[`${rt.key}::${isSource ? "outgoing" : "incoming"}`] ?? 0}
-            multiLinked={multiLinked}
-          />
-        ))}
+        {!loadError && !grouped && displayedGroups.map(renderGroup)}
+        {!loadError &&
+          grouped &&
+          purposeGroups.map(({ purpose, items }) =>
+            // The changes' heading belongs to the table, when there is one.
+            purpose === "change" && changes.length > 0 ? null : (
+              <Box key={purpose} component="section" sx={{ mb: 2 }}>
+                <PurposeHeading purpose={purpose} count={linkCount(items)} />
+                {items.map(renderGroup)}
+              </Box>
+            ),
+          )}
+        {!loadError && grouped && changes.length > 0 && (
+          <Box component="section" sx={{ mb: 2 }}>
+            <PurposeHeading purpose="change" count={linkCount(changes)}>
+              {canManageRelations && canChange && (
+                <Button
+                  size="small"
+                  startIcon={<MaterialSymbol icon="add" size={16} />}
+                  onClick={() => setByCard("change")}
+                >
+                  {t("relations.changes.add")}
+                </Button>
+              )}
+            </PurposeHeading>
+            <ArchitectureChangesTable
+              groups={changes}
+              todayMs={todayMs}
+              canManageRelations={canManageRelations}
+              onUpdated={handleRelationUpdated}
+              onLifecycleUpdated={handleRelationLifecycleUpdated}
+              onRemoved={(rel) => {
+                reloadAll();
+                setRemoved(rel);
+              }}
+            />
+            {purposeGroups.find((g) => g.purpose === "change")?.items.map(renderGroup)}
+          </Box>
+        )}
 
         {/* Empty state when nothing is displayed at all */}
         {!loadError && displayedGroups.length === 0 && totalRelations === 0 && (
@@ -1265,6 +1301,21 @@ function RelationsSection({
           onAdded={handleRelationAdded}
           onRemoved={handleRelationRemoved}
           onUpdated={handleRelationUpdated}
+        />
+      )}
+      {canManageRelations && grouped && (
+        <AddRelationByCardDialog
+          open={byCard !== null}
+          onClose={handleAddClosed}
+          fsId={fsId}
+          cardTypeKey={cardTypeKey}
+          sides={
+            byCard === "change"
+              ? sides.filter((x) => x.isSource && purposeOf(x.rt) === "change")
+              : sides
+          }
+          relations={relations}
+          onAdded={handleRelationAdded}
         />
       )}
     </Accordion>

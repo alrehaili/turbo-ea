@@ -123,6 +123,7 @@ RELATION_TYPE_COLUMNS = (
     "exclusive_group",
     "cycle_policy",
     "cycle_family",
+    "purpose",
 )
 RELATION_TYPE_JSON = frozenset({"attributes_schema", "translations"})
 

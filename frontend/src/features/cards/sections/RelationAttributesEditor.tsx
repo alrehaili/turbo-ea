@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
 import FormControl from "@mui/material/FormControl";
@@ -5,8 +6,10 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import InputLabel from "@mui/material/InputLabel";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
+import { DateField } from "@/components/DateField";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useFieldLabel, useOptionLabel, useRelationLabel } from "@/hooks/useResolveLabel";
 import type { FieldDef, RelationType } from "@/types";
@@ -23,7 +26,7 @@ interface Props {
 
 /**
  * Renders the editable inputs declared by a relation type's
- * `attributes_schema` — `single_select` pickers and `boolean` flags. Nothing
+ * `attributes_schema`: choices, flags, text, numbers and dates. Nothing
  * here is keyed to a particular attribute: the inputs are derived from the
  * schema, so an admin-defined dimension renders exactly like a built-in one.
  * The flow-direction field renders option labels using the relation type's own
@@ -47,7 +50,12 @@ export default function RelationAttributesEditor({
 
   const setField = (field: FieldDef) => (next: unknown) => {
     const merged = { ...value };
-    if (next === undefined || next === "" || next === null) {
+    if (
+      next === undefined ||
+      next === "" ||
+      next === null ||
+      (Array.isArray(next) && next.length === 0)
+    ) {
       delete merged[field.key];
     } else {
       merged[field.key] = next;
@@ -132,7 +140,7 @@ function FieldInput({ field, relationType, value, onChange, fieldLabel, optLabel
     // without the pairing the control is announced unnamed.
     const labelId = `rel-attr-${relationType.key}-${field.key}`;
     return (
-      <FormControl size="small" fullWidth disabled={disabled}>
+      <FormControl size="small" fullWidth disabled={disabled} required={field.required}>
         <InputLabel id={labelId}>{label}</InputLabel>
         <Select
           labelId={labelId}
@@ -176,9 +184,97 @@ function FieldInput({ field, relationType, value, onChange, fieldLabel, optLabel
     );
   }
 
-  // Other field types (text, number, date, …) can be added here as relation
-  // attribute schemas grow. We deliberately keep this thin until needed.
+  if (field.type === "multiple_select") {
+    const current = Array.isArray(value) ? value.map(String) : [];
+    const options = (field.options ?? []).filter((o) => !o.hidden || current.includes(o.key));
+    const labelId = `rel-attr-${relationType.key}-${field.key}`;
+    return (
+      <FormControl size="small" fullWidth disabled={disabled} required={field.required}>
+        <InputLabel id={labelId}>{label}</InputLabel>
+        <Select
+          multiple
+          labelId={labelId}
+          value={current}
+          label={label}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          {options.map((opt) => (
+            <MenuItem key={opt.key} value={opt.key}>
+              {optLabel(opt)}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    );
+  }
+
+  if (field.type === "date") {
+    return (
+      <DateField
+        label={label}
+        value={typeof value === "string" ? value : ""}
+        onChange={onChange}
+        disabled={disabled}
+        size="small"
+        fullWidth
+      />
+    );
+  }
+
+  if (TYPED.has(field.type)) {
+    return (
+      <TypedInput
+        label={label}
+        numeric={field.type === "number"}
+        value={typeof value === "string" || typeof value === "number" ? String(value) : ""}
+        onCommit={onChange}
+        disabled={disabled}
+      />
+    );
+  }
+
   return null;
+}
+
+/** Types entered by typing. */
+const TYPED = new Set(["text", "url", "number"]);
+
+/**
+ * Keeps the typed text to itself until the field is left: a change can be
+ * written to every link of a batch, which must not happen per keystroke.
+ */
+function TypedInput({
+  label,
+  numeric,
+  value,
+  onCommit,
+  disabled,
+}: {
+  label: string;
+  numeric: boolean;
+  value: string;
+  onCommit: (next: unknown) => void;
+  disabled?: boolean;
+}) {
+  const [text, setText] = useState(value);
+  useEffect(() => setText(value), [value]);
+  const commit = () => {
+    const next = text.trim();
+    if (next === value) return;
+    onCommit(numeric && next !== "" ? Number(next) : next);
+  };
+  return (
+    <TextField
+      size="small"
+      fullWidth
+      label={label}
+      type={numeric ? "number" : "text"}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      disabled={disabled}
+    />
+  );
 }
 
 function renderOptionLabel(
@@ -254,7 +350,7 @@ export function flowDirectionBadge(
 
 /**
  * Returns true only when a relation type declares at least one attribute the
- * user can actually edit — a `single_select` with options, or a `boolean` flag.
+ * user can actually edit: any typed value, or a choice that has options.
  * Stricter than "has any schema entry" (true even for an options-less or
  * unrenderable field), so UI gates don't surface
  * an empty attribute editor for relations with nothing to set.
@@ -268,7 +364,11 @@ export function hasEditableRelationAttributes(relationType: RelationType | undef
     !!relationType &&
     (relationType.attributes_schema ?? []).some(
       (f) =>
-        f.type === "boolean" || (f.type === "single_select" && (f.options ?? []).length > 0),
+        f.type === "boolean" ||
+        f.type === "date" ||
+        TYPED.has(f.type) ||
+        ((f.type === "single_select" || f.type === "multiple_select") &&
+          (f.options ?? []).length > 0),
     )
   );
 }

@@ -17,6 +17,7 @@ from app.core.permissions import (
     TYPE_SCOPED_APP_PERMISSIONS,
     validate_type_role_permissions,
 )
+from app.core.relation_purposes import RELATION_PURPOSES
 from app.database import get_db
 from app.models.authoritative_source import AuthoritativeSource
 from app.models.card import Card
@@ -130,6 +131,7 @@ _RELATION_TYPE_AUDIT_SCALARS = (
     "target_mandatory",
     "lifecycle_enabled",
     "cycle_policy",
+    "purpose",
     "impact_propagation",
     "archimate_relationship",
     "archimate_inverse",
@@ -737,6 +739,7 @@ def _serialize_relation_type(r: RelationType) -> dict:
         "exclusive_group": r.exclusive_group,
         "cycle_policy": r.cycle_policy,
         "cycle_family": r.cycle_family,
+        "purpose": r.purpose,
     }
 
 
@@ -824,6 +827,11 @@ def _validate_lifecycle_enabled(body: dict) -> None:
 def _validate_cycle_policy(body: dict) -> None:
     if "cycle_policy" in body and body["cycle_policy"] not in CYCLE_POLICIES:
         raise HTTPException(400, f"cycle_policy must be one of: {', '.join(CYCLE_POLICIES)}")
+
+
+def _validate_purpose(body: dict) -> None:
+    if body.get("purpose") is not None and body["purpose"] not in RELATION_PURPOSES:
+        raise HTTPException(400, f"purpose must be one of: {', '.join(RELATION_PURPOSES)}")
 
 
 # Fields of a built-in attribute *definition* (field or option) that admins may
@@ -2096,6 +2104,7 @@ async def create_relation_type(
 
     _validate_lifecycle_enabled(body)
     _validate_cycle_policy(body)
+    _validate_purpose(body)
     _validate_impact_propagation(body)
     _validate_relation_archimate(body)
 
@@ -2121,6 +2130,7 @@ async def create_relation_type(
         target_mandatory=body.get("target_mandatory", False),
         lifecycle_enabled=body.get("lifecycle_enabled", False),
         cycle_policy=body.get("cycle_policy", ALLOW),
+        purpose=body.get("purpose"),
         impact_propagation=body.get("impact_propagation"),
         archimate_relationship=body.get("archimate_relationship"),
         archimate_inverse=body.get("archimate_inverse", False),
@@ -2196,12 +2206,14 @@ async def update_relation_type(
         "target_mandatory",
         "lifecycle_enabled",
         "cycle_policy",
+        "purpose",
         "impact_propagation",
         "archimate_relationship",
         "archimate_inverse",
     ]
     _validate_lifecycle_enabled(body)
     _validate_cycle_policy(body)
+    _validate_purpose(body)
     _validate_impact_propagation(body)
     _validate_relation_archimate(body, r)
     for field in updatable:

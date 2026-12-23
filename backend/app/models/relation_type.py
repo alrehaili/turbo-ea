@@ -67,3 +67,6 @@ class RelationType(Base, UUIDMixin, TimestampMixin):
     # read by ``app/services/relation_rules.py``.
     cycle_policy: Mapped[str] = mapped_column(String(10), default="allow", server_default="allow")
     cycle_family: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # The group a card lists this type under (``core/relation_purposes.py``);
+    # NULL = ungrouped. Migration 1198.
+    purpose: Mapped[str | None] = mapped_column(String(40), nullable=True)

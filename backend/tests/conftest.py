@@ -634,6 +634,7 @@ async def create_relation_type(
         exclusive_group=kwargs.get("exclusive_group"),
         cycle_policy=kwargs.get("cycle_policy", "allow"),
         cycle_family=kwargs.get("cycle_family"),
+        purpose=kwargs.get("purpose"),
     )
     db.add(rt)
     await db.flush()

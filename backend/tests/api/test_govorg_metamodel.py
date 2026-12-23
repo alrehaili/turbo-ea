@@ -74,7 +74,7 @@ class TestInstall:
         ).scalar_one()
         assert ai.built_in
         release = await govorg.installed_release(db)
-        assert (release.version, release.origin) == ("1.2.0", "installation")
+        assert (release.version, release.origin) == ("1.3.0", "installation")
         roles = (
             await db.execute(
                 select(StakeholderRoleDefinition).where(
@@ -161,11 +161,11 @@ class TestRelease:
 
         headers = govorg_env["headers"]
         body = (await client.get(f"{API}/release", headers=headers)).json()
-        assert (body["installed"], body["shipped"], body["pending"]) == ("1.2.0", "9.0.0", True)
+        assert (body["installed"], body["shipped"], body["pending"]) == ("1.3.0", "9.0.0", True)
         assert [(c["key"], c["parts"]) for c in body["changes"]] == [("Vision", ["label"])]
 
         stale = await client.post(
-            f"{API}/release/apply", json={"version": "1.2.0"}, headers=headers
+            f"{API}/release/apply", json={"version": "1.3.0"}, headers=headers
         )
         assert stale.status_code == 409
 
@@ -184,7 +184,7 @@ class TestRelease:
                 )
             )
         ).scalar_one()
-        assert entry.details["changes"]["version"] == {"old": "1.2.0", "new": "9.0.0"}
+        assert entry.details["changes"]["version"] == {"old": "1.3.0", "new": "9.0.0"}
 
     async def test_a_type_the_release_drops_is_reported_with_its_cards_and_kept(
         self, client, db, govorg_env, monkeypatch
@@ -234,7 +234,7 @@ class TestRelease:
         headers = govorg_env["viewer"]
         assert (await client.get(f"{API}/release", headers=headers)).status_code == 403
         denied = await client.post(
-            f"{API}/release/apply", json={"version": "1.2.0"}, headers=headers
+            f"{API}/release/apply", json={"version": "1.3.0"}, headers=headers
         )
         assert denied.status_code == 403
 
@@ -278,7 +278,41 @@ class TestLock:
         assert same.status_code == 200, same.text
         assert (await govorg.status(db))["changes"] == []
         assert (await client.patch(path, json={"label": "X"}, headers=headers)).status_code == 409
+        moved = {"purpose": "data" if shown["purpose"] != "data" else "use"}
+        assert (await client.patch(path, json=moved, headers=headers)).status_code == 409
         assert (await client.delete(path, headers=headers)).status_code == 409
+
+    async def test_the_release_lists_what_built_in_features_hold(self, client, db, govorg_env):
+        body = (await client.get(f"{API}/release", headers=govorg_env["headers"])).json()
+        held = {r["ref"]: r["held_in"] for r in body["native_relationships"]}
+        assert len(held) == 14
+        assert (held["REL-017"], held["REL-173"], held["REL-120"]) == (
+            "hierarchy",
+            "successor",
+            "data_model",
+        )
+
+    async def test_a_local_type_takes_a_known_purpose_only(self, client, db, govorg_env):
+        headers = govorg_env["headers"]
+        body = {
+            "key": "mine",
+            "label": "watches",
+            "source_type_key": "Vision",
+            "target_type_key": "Application",
+        }
+        bad = await client.post(
+            f"{API}/relation-types", json={**body, "purpose": "misc"}, headers=headers
+        )
+        assert bad.status_code == 400
+        made = await client.post(
+            f"{API}/relation-types", json={**body, "purpose": "data"}, headers=headers
+        )
+        assert (made.status_code, made.json()["purpose"]) == (201, "data"), made.text
+        path = f"{API}/relation-types/mine"
+        wrong = await client.patch(path, json={"purpose": "misc"}, headers=headers)
+        assert wrong.status_code == 400
+        cleared = await client.patch(path, json={"purpose": None}, headers=headers)
+        assert (cleared.status_code, cleared.json()["purpose"]) == (200, None)
 
     async def test_a_retired_type_cannot_be_created_and_a_local_one_can(self, client, db, govorg_env):
         headers = govorg_env["headers"]
@@ -438,7 +472,7 @@ class TestImport:
     async def test_a_bundle_round_trips_between_govorg_workspaces(self, db, govorg_env):
         raw = await build_bundle(db)
         with parse_bundle(raw) as bundle:
-            assert bundle.manifest["metamodel"]["version"] == "1.2.0"
+            assert bundle.manifest["metamodel"]["version"] == "1.3.0"
             result = await apply_bundle(db, bundle, govorg_env["admin"])
         sections = {s.sheet: s for s in result.sections}
         assert (sections["CardTypes"].created, sections["CardTypes"].updated) == (0, 0)
@@ -453,12 +487,14 @@ class TestImport:
         row = (await db.execute(select(RelationType).where(RelationType.key == key))).scalar_one()
         row.exclusive_group = None
         row.max_sources_per_target = None
+        row.purpose = None
         await db.flush()
         with parse_bundle(raw) as bundle:
             await apply_bundle(db, bundle, govorg_env["admin"])
         await db.refresh(row)
         assert row.exclusive_group == limited["exclusive_group"]
         assert row.max_sources_per_target == limited["max_sources_per_target"]
+        assert row.purpose == limited["purpose"]
 
     @pytest.mark.parametrize(
         "manifest",

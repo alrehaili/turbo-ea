@@ -243,6 +243,58 @@ describe("RelationTypesPanel — circular links setting", () => {
   });
 });
 
+describe("RelationTypesPanel — purpose and search", () => {
+  const typed = [
+    { ...(ORG_TO_APP as object), purpose: "ownership", source_ref: "REL-900" },
+    { ...(ORG_TO_ORG as object) },
+  ];
+
+  it("finds a type by verb, card type or number, and says when nothing fits", async () => {
+    const user = userEvent.setup();
+    renderPanel({ relationTypes: typed });
+    const box = await screen.findByRole("textbox", { name: "Search" });
+    await user.type(box, "rel-900");
+    expect(screen.getByText("1 relationship")).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, "application");
+    expect(screen.getByText("1 relationship")).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, "zzz");
+    expect(screen.getByText("0 relationships")).toBeInTheDocument();
+  });
+
+  it("filters by purpose", async () => {
+    const user = userEvent.setup();
+    renderPanel({ relationTypes: typed });
+    await user.click(await screen.findByRole("combobox", { name: "Purpose" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Ownership and responsibility (1)" }),
+    );
+    expect(screen.getByText("1 relationship")).toBeInTheDocument();
+  });
+
+  it("offers no purpose filter where no type has one", async () => {
+    renderPanel({ relationTypes: [ORG_TO_APP] });
+    expect(await screen.findByRole("textbox", { name: "Search" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Purpose" })).not.toBeInTheDocument();
+  });
+
+  it("saves the purpose of a local type", async () => {
+    const user = userEvent.setup();
+    renderPanel({ relationTypes: [ORG_TO_APP] });
+    await user.click(within(rowFor("uses")).getByRole("button", { name: /^edit$/i }));
+    await user.click(await screen.findByRole("combobox", { name: "Purpose" }));
+    await user.click(await screen.findByRole("option", { name: "Data" }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        "/metamodel/relation-types/relOrgToApp",
+        expect.objectContaining({ purpose: "data" }),
+      ),
+    );
+  });
+});
+
 describe("RelationTypesPanel — hidden relation types", () => {
   it("hides them until the switch is on, then badges them", async () => {
     const user = userEvent.setup();

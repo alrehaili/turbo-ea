@@ -86,6 +86,7 @@ _RELATION_COLUMNS = (
     "exclusive_group",
     "cycle_policy",
     "cycle_family",
+    "purpose",
 )
 # Taken from the definition when a row is created, the instance's afterwards.
 _TYPE_DISPLAY = ("icon", "color", "sort_order")
@@ -125,6 +126,7 @@ class Release:
     retired_types: frozenset[str]
     types: dict[str, dict]
     relations: dict[str, dict]
+    native: list[dict]
 
 
 @dataclass
@@ -178,6 +180,7 @@ def shipped_release() -> Release:
         retired_types=frozenset(meta["retired_types"]),
         types=types,
         relations=relations,
+        native=_read("native.json"),
     )
 
 
@@ -856,6 +859,8 @@ async def status(db: AsyncSession) -> dict:
         "changes": [c.as_dict() for c in changes],
         "outside_definition": extra,
         "local_fields": local_fields,
+        # Relationships a built-in feature holds, so no relation type shows them.
+        "native_relationships": release.native,
         "counts": {
             k: release.counts[k] for k in ("blocks", "attributes", "relationships", "dga_rows")
         },
