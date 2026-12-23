@@ -21,7 +21,7 @@ from app.services.bpmn_parser import (
     ParsedBpmn,
 )
 from app.services.process_element_sync import (
-    ELEMENT_LINK_CARD_TYPES,
+    element_link_card_types,
     normalise_draft_link_body,
     resolve_process_references,
     stored_link_ids,
@@ -482,14 +482,16 @@ class TestDraftLinkSlots:
     def test_each_single_link_takes_the_target_type_of_the_relation_it_mints(self):
         """The slot → type map is not a second source of truth: each single
         link's type is the seeded target of the relation type it mints."""
-        from app.services.element_relation_sync import ELEMENT_LINK_RELATION_MAP
+        from app.services import semantics
+        from app.services.element_relation_sync import ELEMENT_LINK_ROLES
         from app.services.seed import RELATIONS
 
         targets = {r["key"]: r["target_type_key"] for r in RELATIONS}
-        for key, relation in ELEMENT_LINK_RELATION_MAP.items():
-            assert ELEMENT_LINK_CARD_TYPES[key] == targets[relation], key
-        assert set(ELEMENT_LINK_CARD_TYPES) == {*ELEMENT_LINK_RELATION_MAP, "organization_ids"}
-        assert ELEMENT_LINK_CARD_TYPES["organization_ids"] == "Organization"
+        types = element_link_card_types()
+        for key, role in ELEMENT_LINK_ROLES.items():
+            assert types[key] == targets[semantics.links(role)[0].key], key
+        assert set(types) == {*ELEMENT_LINK_ROLES, "organization_ids"}
+        assert types["organization_ids"] == "Organization"
 
 
 _A = "00000000-0000-4000-8000-00000000000a"

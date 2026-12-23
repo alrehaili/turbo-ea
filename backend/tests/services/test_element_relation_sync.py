@@ -12,8 +12,9 @@ import uuid
 from sqlalchemy import select
 
 from app.models.relation import Relation
+from app.services import semantics
 from app.services.element_relation_sync import (
-    ELEMENT_LINK_RELATION_MAP,
+    ELEMENT_LINK_ROLES,
     sync_element_relations,
 )
 from tests.conftest import (
@@ -189,7 +190,7 @@ class TestSyncElementRelations:
         assert count == 0
 
     async def test_unknown_field_key_ignored(self, db):
-        """Unknown field key (not in ELEMENT_LINK_RELATION_MAP) is ignored."""
+        """Unknown field key (not in ELEMENT_LINK_ROLES) is ignored."""
         user = await _setup_types(db)
         process = await create_card(db, card_type="BusinessProcess", name="Flow", user_id=user.id)
 
@@ -224,7 +225,7 @@ class TestSyncElementRelations:
 
     async def test_element_link_relation_map_correct(self):
         """Verify the mapping dict has expected entries."""
-        assert ELEMENT_LINK_RELATION_MAP == {
+        assert {k: semantics.links(r)[0].key for k, r in ELEMENT_LINK_ROLES.items()} == {
             "application_id": "relProcessToApp",
             "data_object_id": "relProcessToDataObj",
             "it_component_id": "relProcessToITC",

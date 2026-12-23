@@ -19,6 +19,7 @@ import {
   type DashboardModules,
   type WidgetFamily,
 } from "../widgets/widgetMeta";
+import { typeKey } from "@/lib/semantics";
 
 export interface CatalogueEntry {
   /** Stable id: `<type>` or `<type>:<preset>`. */
@@ -137,7 +138,6 @@ export interface CatalogueMetamodel {
 const NO_METAMODEL: CatalogueMetamodel = { types: [], relationTypes: [] };
 
 const APPLICATION = "Application";
-const ORGANIZATION = "Organization";
 /** The Application fields the TIME and fit presets group by. */
 const TIME_MODEL = "timeModel";
 const TECHNICAL_SUITABILITY = "technicalSuitability";
@@ -168,8 +168,8 @@ function hasSingleSelect(type: CardType | undefined, key: string): boolean {
 function organizationApplicationRelation(relationTypes: RelationType[]): RelationType | null {
   const visible = relationTypes.filter((rt) => !rt.is_hidden);
   return (
-    visible.find((rt) => rt.source_type_key === ORGANIZATION && rt.target_type_key === APPLICATION) ??
-    visible.find((rt) => rt.source_type_key === APPLICATION && rt.target_type_key === ORGANIZATION) ??
+    visible.find((rt) => rt.source_type_key === typeKey("organization") && rt.target_type_key === APPLICATION) ??
+    visible.find((rt) => rt.source_type_key === APPLICATION && rt.target_type_key === typeKey("organization")) ??
     null
   );
 }
@@ -184,7 +184,7 @@ function organizationApplicationRelation(relationTypes: RelationType[]): Relatio
 export function presetsFor(types: CardType[], relationTypes: RelationType[]): ChartPreset[] {
   const visibleTypes = types.filter((ct) => !ct.is_hidden);
   const application = visibleTypes.find((ct) => ct.key === APPLICATION);
-  const organization = visibleTypes.find((ct) => ct.key === ORGANIZATION);
+  const organization = visibleTypes.find((ct) => ct.key === typeKey("organization"));
   const orgRelation = application && organization ? organizationApplicationRelation(relationTypes) : null;
   const out: ChartPreset[] = [];
   if (orgRelation) {
@@ -267,7 +267,7 @@ export function presetsFor(types: CardType[], relationTypes: RelationType[]): Ch
     out.push({
       id: "organization_map",
       config: {
-        query: { card_type: ORGANIZATION, group_by: "card" },
+        query: { card_type: typeKey("organization"), group_by: "card" },
         chart: "map",
         drill: true,
         location_field: LOCATION,

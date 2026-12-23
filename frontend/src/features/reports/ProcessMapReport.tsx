@@ -58,6 +58,7 @@ import { applyScope, useCardScope } from "@/hooks/useCardScope";
 import CardScopeFilter from "@/components/CardScopeFilter";
 import type { CardScopeOption } from "@/components/CardScopeDialog";
 import { costValue } from "@/lib/costValue";
+import { fieldKey } from "@/lib/semantics";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -272,7 +273,7 @@ function buildTree(
     n.deepCost = 0;
     for (const app of appMap.values()) {
       const attrs = app.attributes || {};
-      n.deepCost += costValue(attrs.costTotalAnnual) || costValue(attrs.totalAnnualCost);
+      n.deepCost += costValue(attrs[fieldKey("annualCost")]) || costValue(attrs.totalAnnualCost);
     }
     return { apps: appMap, dos: doMap };
   }

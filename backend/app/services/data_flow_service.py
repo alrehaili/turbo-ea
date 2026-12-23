@@ -22,17 +22,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.relation import Relation
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
-from app.services.type_groups import INFRASTRUCTURE_TYPE_KEYS
 
 DATA_OBJECT_TYPE = "DataObject"
 APP_TYPE = "Application"
 INTERFACE_TYPE = "Interface"
-ITC_TYPE = "ITComponent"
-# Technology-component types a Data Object can sit on — the generic ITComponent
-# plus the NORA-native tech types (Server, Storage, …). Under the NORA profile
-# ITComponent is hidden and the data sits on the split types instead.
-_COMPONENT_TYPES = frozenset(INFRASTRUCTURE_TYPE_KEYS)
 
 
 def _domain(card: Card) -> str | None:
@@ -42,6 +37,8 @@ def _domain(card: Card) -> str | None:
 
 async def gather_data_flow(db: AsyncSession, *, read_scope: CardReadScope) -> dict:
     """For each Data Object, resolve the apps/interfaces/components around it."""
+    # The technology types a Data Object can sit on (Server, Storage, …).
+    component_types = semantics.type_keys("infrastructure")
     ct_res = await db.execute(select(CardType.key, CardType.is_hidden))
     hidden = {k for k, h in ct_res.all() if h}
 
@@ -77,7 +74,7 @@ async def gather_data_flow(db: AsyncSession, *, read_scope: CardReadScope) -> di
         neighbours = adj.get(do.id, set())
         apps = [n for n in neighbours if card_map[n].type == APP_TYPE]
         interfaces = [n for n in neighbours if card_map[n].type == INTERFACE_TYPE]
-        components = [n for n in neighbours if card_map[n].type in _COMPONENT_TYPES]
+        components = [n for n in neighbours if card_map[n].type in component_types]
         apps_touching.update(apps)
         if not apps and not interfaces:
             orphan_count += 1

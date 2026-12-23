@@ -112,6 +112,7 @@ import {
   visibleQuarterLabels,
 } from "./ppmPortfolioModel";
 import type { GroupLayout, RowFigures } from "./ppmPortfolioModel";
+import { typeKey } from "@/lib/semantics";
 
 /** A derived (rolled-up) figure is drawn outlined rather than filled. */
 const outlinedFill = (color: string) => ({
@@ -418,7 +419,7 @@ export default function PpmPortfolioView({
   subtypeDefs,
   loading,
   onGroupByChange,
-  initialGroupBy = "Organization",
+  initialGroupBy = typeKey("organization"),
   initialSubtype = "",
   onOpen,
   shell,

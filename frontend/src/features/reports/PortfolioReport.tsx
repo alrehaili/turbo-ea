@@ -165,6 +165,7 @@ import {
 } from "./portfolioGrouping";
 import type { GroupMember, GroupNode } from "./portfolioGrouping";
 import { FORK_PALETTE } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -800,7 +801,7 @@ export default function PortfolioReport({
         setTagFilterIds(flat);
       }
       // Backwards compat: old saved configs may have filterOrgs
-      if (cfg.filterOrgs) setRelationFilters((prev) => ({ ...prev, Organization: cfg.filterOrgs as string[] }));
+      if (cfg.filterOrgs) setRelationFilters((prev) => ({ ...prev, [typeKey("organization")]: cfg.filterOrgs as string[] }));
       if (cfg.sortK) setSortK(cfg.sortK as string);
       if (cfg.sortD) setSortD(cfg.sortD as "asc" | "desc");
       setDefaultsApplied(true);

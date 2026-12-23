@@ -35,6 +35,7 @@ import { api } from "@/api/client";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { hasPermission } from "@/components/RequirePermission";
 import { FORK_PALETTE } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 interface Opportunity {
   id: string;
@@ -576,7 +577,7 @@ export default function OpportunitiesPanel() {
         <DialogTitle>{t("governance.opportunities.assign")}</DialogTitle>
         <DialogContent sx={{ pt: 1 }}>
           <CardPicker
-            types="Initiative"
+            types={typeKey("delivery")}
             value={initiative}
             onChange={setInitiative}
             label={t("governance.opportunities.colInitiative")}

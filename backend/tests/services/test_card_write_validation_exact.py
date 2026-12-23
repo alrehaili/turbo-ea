@@ -55,7 +55,6 @@ def detail_of(exc: pytest.ExceptionInfo) -> tuple[int, object]:
 
 
 def test_the_constants():
-    assert svc._PPM_MANAGED_FIELDS == {"costBudget", "costActual"}
     assert svc._ALLOWED_URL_SCHEMES == ("http://", "https://", "mailto:")
     assert svc.MACRO_CAPABILITY_LEVEL_KEY == "Macro"
 

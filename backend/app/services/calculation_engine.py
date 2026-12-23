@@ -29,6 +29,7 @@ from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
+from app.services import semantics
 from app.services.calculation_lint import (
     data_refs,
     lint_formula,
@@ -38,7 +39,6 @@ from app.services.calculation_lint import (
     unknown_field_refs,
 )
 from app.services.calculation_ppm import (
-    INITIATIVE_TYPE,
     build_ppm_map,
     empty_ppm,
     get_fiscal_year_start,
@@ -456,15 +456,16 @@ async def build_shared_context(
     # grouped queries for all of them together, never one per card.
     ppm: dict[str, Any] = empty_ppm()
     if needs_ppm_data:
+        delivery_type = semantics.type_key("delivery")
         if fiscal_year_start is None:
             fiscal_year_start = await get_fiscal_year_start(db)
-        initiative_ids = [c.id for _entry, c in wrappers if c.type == INITIATIVE_TYPE]
-        if card.type == INITIATIVE_TYPE:
+        initiative_ids = [c.id for _entry, c in wrappers if c.type == delivery_type]
+        if card.type == delivery_type:
             initiative_ids.append(card.id)
         # Answers for every id it is given, an Initiative without lines included.
         aggregates = await build_ppm_map(db, initiative_ids, start_month=fiscal_year_start)
         for entry, other in wrappers:
-            if other.type == INITIATIVE_TYPE:
+            if other.type == delivery_type:
                 entry["ppm"] = aggregates[str(other.id)]
         ppm = aggregates.get(str(card.id)) or empty_ppm(current_fiscal_year(fiscal_year_start))
 

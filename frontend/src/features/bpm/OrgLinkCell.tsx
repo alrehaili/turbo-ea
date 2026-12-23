@@ -23,6 +23,7 @@ import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import InheritedOrgChips from "./InheritedOrgChips";
 import type { InheritedOrgLike } from "@/types";
+import { typeKey } from "@/lib/semantics";
 
 /** The clickable look every link cell in the element tables shares. */
 export const LINK_CELL_SX = {
@@ -64,13 +65,13 @@ export default function OrgLinkCell({
   const typeLabelOf = useTypeLabel();
   const orgs = organizations ?? [];
   // The card type's display name; the column header until the metamodel loads.
-  const orgTypeName = typeLabelOf(getType("Organization")) || t("flowTab.organization");
+  const orgTypeName = typeLabelOf(getType(typeKey("organization"))) || t("flowTab.organization");
 
   if (editing) {
     // Picking a card adds it to the element's organizations (M:N).
     return (
       <CardPicker
-        types="Organization"
+        types={typeKey("organization")}
         value={null}
         excludeIds={orgs.map((o) => o.id)}
         onChange={(val) => {

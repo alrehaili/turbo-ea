@@ -21,6 +21,7 @@ import type {
   BenefitMeasurement,
   BenefitType,
 } from "@/types";
+import { typeKey } from "@/lib/semantics";
 
 const TYPES: BenefitType[] = ["cost_saving", "cost_avoidance", "revenue", "productivity", "non_financial"];
 const FINANCIAL: BenefitType[] = ["cost_saving", "cost_avoidance", "revenue"];
@@ -305,7 +306,7 @@ export default function BenefitFormDialog({ open, benefit, onClose, onSaved }: P
         <Typography variant="subtitle2">{t(k("anchor"))}</Typography>
         <CardPicker
           multiple
-          types="Initiative"
+          types={typeKey("delivery")}
           value={initiatives}
           onChange={setInitiatives}
           label={t(k("initiatives"))}

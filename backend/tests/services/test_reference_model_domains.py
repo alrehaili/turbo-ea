@@ -11,13 +11,13 @@ import pytest
 
 from app.services.nora_profile import NORA_TYPE_FIELDS
 from app.services.reference_models import (
-    RM_DOMAIN_CARD_TYPES,
-    RM_DOMAIN_WIRING,
     STARTER_MODEL_KEYS,
     STARTER_REFERENCE_MODELS,
+    domain_card_type,
     domain_card_types,
     domain_code_field,
     domain_for_card_type,
+    domain_wiring,
 )
 from app.services.type_groups import NORA_TECH_COMPONENT_TYPE_KEYS, SECURITY_TYPE_KEYS
 
@@ -42,7 +42,7 @@ class TestDomainWiring:
 
     def test_each_type_belongs_to_at_most_one_domain(self):
         seen: dict[str, str] = {}
-        for domain, (types, _field) in RM_DOMAIN_WIRING.items():
+        for domain, (types, _field) in domain_wiring().items():
             for t in types:
                 assert t not in seen, f"{t} in {seen.get(t)} and {domain}"
                 seen[t] = domain
@@ -54,8 +54,8 @@ class TestDomainWiring:
         assert domain_code_field("nope") is None
 
     def test_primary_type_view_matches(self):
-        for domain, (types, field) in RM_DOMAIN_WIRING.items():
-            assert RM_DOMAIN_CARD_TYPES[domain] == (types[0], field)
+        for domain, (types, field) in domain_wiring().items():
+            assert domain_card_type(domain) == (types[0], field)
 
 
 class TestProfileGivesEveryDomainTypeItsCodeField:

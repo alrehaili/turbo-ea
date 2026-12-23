@@ -303,6 +303,7 @@
   "dashboard.executive.deliveryStates_other": "حالة التنفيذ لـ {{count}} مبادرة جارية",
   "dashboard.executive.notReportedRule": "غياب التقرير لا يُحتسب أبدًا كوضع سليم ولا كوضع معرّض للخطر.",
   "dashboard.executive.excludedNote": "غير جارية: {{completed}} مكتملة، {{onHold}} معلّقة.",
+  "dashboard.executive.excludedCancelled": "ملغاة: {{cancelled}}.",
   "dashboard.executive.healthDimensions": "السلامة حسب البُعد",
   "dashboard.executive.noBudgetForPeriod": "لا توجد ميزانية أو تكلفة مسجلة لـ {{period}}.",
   "dashboard.executive.budgetRule": "بنود ميزانية السنة المالية المختارة، وبنود التكلفة المؤرَّخة ضمنها.",

@@ -64,8 +64,7 @@ import type {
 } from "@/types";
 import { useTheme, alpha } from "@mui/material/styles";
 import { STATUS_COLORS } from "@/theme/tokens";
-
-const VENDOR_ELIGIBLE_TYPES = ["Application", "ITComponent"];
+import { typeKey } from "@/lib/semantics";
 
 /** One row of the type picker: a type under its layer, or under "Recent". */
 interface TypeOption {
@@ -231,10 +230,20 @@ export default function CreateCardDialog({
     name: string;
   } | null>(null);
 
-  const typeConfig = useMemo(
-    () => types.find((t) => t.key === selectedType),
-    [types, selectedType],
-  );
+  // Cost fields are not offered to someone who may not see costs: the backend
+  // refuses a new card that carries one.
+  const canEnterCosts = !!(user?.permissions?.["*"] || user?.permissions?.["costs.view"]);
+  const typeConfig = useMemo(() => {
+    const found = types.find((t) => t.key === selectedType);
+    if (!found || canEnterCosts) return found;
+    return {
+      ...found,
+      fields_schema: found.fields_schema.map((section) => ({
+        ...section,
+        fields: section.fields.filter((f) => f.type !== "cost"),
+      })),
+    };
+  }, [types, selectedType, canEnterCosts]);
 
   // Localized duplicate-name message. When the 409 detail is structured we
   // rebuild the sentence in the user's locale (entity-aware type label, no
@@ -258,7 +267,7 @@ export default function CreateCardDialog({
   // The create flow stores no vendor text, only the relation: without a
   // relation type there is nothing for the field to do.
   const showVendorField =
-    VENDOR_ELIGIBLE_TYPES.includes(selectedType) && !!providerLink?.relationType;
+    ["Application", typeKey("technologyProduct")].includes(selectedType) && !!providerLink?.relationType;
 
   const hasSubtypes = !!(typeConfig?.subtypes && typeConfig.subtypes.length > 0);
   const hasHierarchy = !!typeConfig?.has_hierarchy;

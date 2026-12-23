@@ -24,6 +24,7 @@ import type {
   SoAW,
 } from "@/types";
 import type { InitiativeTreeNode } from "./useInitiativeData";
+import { fieldKey, typeKey } from "@/lib/semantics";
 
 interface UnlinkedSelection {
   kind: "unlinked";
@@ -146,7 +147,7 @@ function InitiativeView({
   const { getType } = useMetamodel();
   // The type's colour as the admin set it; the default palette only until
   // the metamodel has loaded.
-  const typeColor = getType("Initiative")?.color || CARD_TYPE_COLORS.Initiative;
+  const typeColor = getType(typeKey("delivery"))?.color || CARD_TYPE_COLORS.Initiative;
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const { initiative, children, soaws, diagrams, adrs } = node;
@@ -156,7 +157,7 @@ function InitiativeView({
     access.creatable.includes(kind) ? onCreateArtefact : undefined;
   const managesDiagrams = access.creatable.includes("diagram");
   const attrs = (initiative.attributes ?? {}) as Record<string, unknown>;
-  const initStatus = attrs.initiativeStatus as string | undefined;
+  const initStatus = attrs[fieldKey("deliveryStatus")] as string | undefined;
   const isArchived = initiative.status === "ARCHIVED";
   const fav = isFavorite(initiative.id);
 
@@ -208,7 +209,7 @@ function InitiativeView({
         )}
         {initiative.subtype && (
           <Chip
-            label={subtypeLabel("Initiative", initiative.subtype)}
+            label={subtypeLabel(typeKey("delivery"), initiative.subtype)}
             size="small"
             sx={{ height: 22 }}
           />
@@ -309,7 +310,7 @@ function InitiativeView({
                 </Typography>
                 {c.initiative.subtype && (
                   <Chip
-                    label={subtypeLabel("Initiative", c.initiative.subtype)}
+                    label={subtypeLabel(typeKey("delivery"), c.initiative.subtype)}
                     size="small"
                     sx={{ height: 20 }}
                   />
@@ -329,7 +330,7 @@ function InitiativeView({
           {initiative.subtype && (
             <DetailRow
               label={t("filter.subtype")}
-              value={subtypeLabel("Initiative", initiative.subtype)}
+              value={subtypeLabel(typeKey("delivery"), initiative.subtype)}
             />
           )}
           <DetailRow

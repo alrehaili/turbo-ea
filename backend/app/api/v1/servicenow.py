@@ -27,6 +27,7 @@ from app.models.servicenow import (
 )
 from app.models.user import User
 from app.services import audit_labels, audit_log
+from app.services.cost_field_filter import cost_field_keys_from_card_schema
 from app.services.permission_service import PermissionService
 from app.services.servicenow_service import (
     ServiceNowClient,
@@ -351,6 +352,27 @@ _MAPPING_AUDIT_FIELDS = (
 
 def _connection_target(conn: SnowConnection) -> tuple[str, str, str]:
     return ("servicenow_connection", str(conn.id), conn.name)
+
+
+async def _require_mapping_costs(
+    db: AsyncSession, user: User, mapping_id: uuid.UUID | None
+) -> None:
+    """403 when the mapping carries a cost field and the person may not see
+    every cost: a sync reads or writes that amount on any card of the type."""
+    if mapping_id is None or await PermissionService.sees_all_costs(db, user):
+        return
+    schema = await db.scalar(
+        select(CardType.fields_schema)
+        .join(SnowMapping, SnowMapping.card_type_key == CardType.key)
+        .where(SnowMapping.id == mapping_id)
+    )
+    keys = {f"attributes.{key}" for key in cost_field_keys_from_card_schema(schema)}
+    if keys and await db.scalar(
+        select(SnowFieldMapping.id)
+        .where(SnowFieldMapping.mapping_id == mapping_id, SnowFieldMapping.turbo_field.in_(keys))
+        .limit(1)
+    ):
+        raise HTTPException(403, "This mapping contains costs you are not allowed to see or change")
 
 
 async def _mapping_target(
@@ -908,6 +930,7 @@ async def preview_mapping(
     mapping = result.scalar_one_or_none()
     if not mapping:
         raise HTTPException(404, "Mapping not found")
+    await _require_mapping_costs(db, user, mapping.id)
 
     # Load connection
     conn_result = await db.execute(
@@ -979,6 +1002,7 @@ async def trigger_pull_sync(
     mapping = result.scalar_one_or_none()
     if not mapping:
         raise HTTPException(404, "Mapping not found")
+    await _require_mapping_costs(db, user, mapping.id)
     if not mapping.is_active:
         raise HTTPException(400, "Mapping is inactive")
 
@@ -1074,6 +1098,7 @@ async def trigger_push_sync(
     mapping = result.scalar_one_or_none()
     if not mapping:
         raise HTTPException(404, "Mapping not found")
+    await _require_mapping_costs(db, user, mapping.id)
     if not mapping.is_active:
         raise HTTPException(400, "Mapping is inactive")
 
@@ -1212,6 +1237,9 @@ async def list_staged_records(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "servicenow.view")
+    await _require_mapping_costs(
+        db, user, await db.scalar(select(SnowSyncRun.mapping_id).where(SnowSyncRun.id == run_id))
+    )
     stmt = (
         select(SnowStagedRecord)
         .where(SnowStagedRecord.sync_run_id == run_id)
@@ -1251,6 +1279,7 @@ async def apply_staged_records(
     run = result.scalar_one_or_none()
     if not run:
         raise HTTPException(404, "Sync run not found")
+    await _require_mapping_costs(db, user, run.mapping_id)
 
     conn_result = await db.execute(
         select(SnowConnection).where(SnowConnection.id == run.connection_id)

@@ -19,11 +19,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import require_permission
 from app.database import get_db
 from app.models.user import User
+from app.services import semantics
 from app.services import value_stream_catalogue_service as svc
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/value-stream-catalogue", tags=["value-stream-catalogue"])
+
+def _require_value_streams() -> None:
+    """GovOrg has no value stream type, so there is nothing to browse or import."""
+    if not semantics.type_keys("business_context"):
+        raise HTTPException(404, "Value streams are not part of this metamodel")
+
+
+router = APIRouter(
+    prefix="/value-stream-catalogue",
+    tags=["value-stream-catalogue"],
+    dependencies=[Depends(_require_value_streams)],
+)
 
 
 class ImportRequest(BaseModel):

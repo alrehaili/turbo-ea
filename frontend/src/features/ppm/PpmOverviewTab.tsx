@@ -31,6 +31,7 @@ import type {
   PpmRollupOut,
 } from "@/types";
 import { RAG_COLORS, FORK_PALETTE } from "@/theme/tokens";
+import { fieldKey } from "@/lib/semantics";
 
 const HEALTH_DOT_COLORS: Record<string, string> = {
   onTrack: RAG_COLORS.green,
@@ -199,6 +200,8 @@ export default function PpmOverviewTab({
   const typeConfig = getType(card.type);
 
   // Resolve a select field value to its translated label
+  const endField = fieldKey("deliveryEnd");
+  const statusField = fieldKey("deliveryStatus");
   const resolveOption = (fieldKey: string, value: unknown): string => {
     if (!value || typeof value !== "string") return "\u2014";
     for (const section of typeConfig?.fields_schema || []) {
@@ -484,7 +487,7 @@ export default function PpmOverviewTab({
               {t("endDate")}
             </Typography>
             <Typography variant="body2">
-              {attrs.endDate ? formatDate(attrs.endDate as string) : "\u2014"}
+              {attrs[endField] ? formatDate(attrs[endField] as string) : "\u2014"}
             </Typography>
           </Box>
           {card.subtype && (
@@ -508,7 +511,7 @@ export default function PpmOverviewTab({
             {t("initiativeStatus")}
           </Typography>
           <Typography variant="body2">
-            {resolveOption("initiativeStatus", attrs.initiativeStatus)}
+            {resolveOption(statusField, attrs[statusField])}
           </Typography>
         </Box>
       </Paper>

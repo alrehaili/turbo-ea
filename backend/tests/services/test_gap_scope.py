@@ -6,9 +6,8 @@ import pytest
 from sqlalchemy.dialects import postgresql
 
 from app.models.card import Card
+from app.services import semantics
 from app.services.gap_scope import (
-    DELIVERING_TYPE,
-    DELIVERY_CONTAINER_TYPES,
     changed_card_clause,
     is_change,
 )
@@ -35,9 +34,8 @@ def test_is_change(card_type, state, change_type, expected):
 
 
 def test_delivery_containers_and_deliverer():
-    assert DELIVERY_CONTAINER_TYPES == ("Initiative", "Project")
-    assert DELIVERING_TYPE == "Initiative"
-    assert DELIVERING_TYPE in DELIVERY_CONTAINER_TYPES
+    assert semantics.type_keys("delivery_containers") == ("Initiative", "Project")
+    assert semantics.type_key("delivery") == "Initiative"
 
 
 def test_clause_excludes_containers_in_sql():

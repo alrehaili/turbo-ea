@@ -28,6 +28,7 @@ import type {
   PpmRollup,
 } from "@/types";
 import { COST_BAR_COLOR, RAG, RAG_LABEL, RAG_NONE, costPair } from "./ppmPortfolioFormat";
+import { typeKey } from "@/lib/semantics";
 
 /** i18next's `t`, narrowed to the call shape the board uses. */
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -556,7 +557,7 @@ function childrenOf(items: PpmPortfolioItem[]): Map<string | null, PpmPortfolioI
     items.map((item) => [
       item.id,
       // Stryker disable next-line StringLiteral: TreeCard requires a type and buildChildIndex never reads it
-      { id: item.id, name: item.name, type: "Initiative", parent_id: parents.get(item.id), item },
+      { id: item.id, name: item.name, type: typeKey("delivery"), parent_id: parents.get(item.id), item },
     ]),
   );
   const index = new Map<string | null, PpmPortfolioItem[]>();

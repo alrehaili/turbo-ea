@@ -14,18 +14,16 @@ initiative, so the trace never terminated (assessment finding F03).
   architecture state still describes it, and the Transition Roadmap still
   lists it — the roadmap schedules delivery work, the gap analysis traces
   architecture changes to it.
-* A change is **traced** when it is related to an ``Initiative`` (the only type
-  the metamodel relates to the architecture elements it delivers).
+* A change is **traced** when it is related to the metamodel's delivery type
+  (``semantics.type_key("delivery")``: ``Initiative``, or ``Project`` in GovOrg).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-#: Card types that deliver changes and are never themselves a change to trace.
-DELIVERY_CONTAINER_TYPES: tuple[str, ...] = ("Initiative", "Project")
-#: The card type whose relation to a change makes the change traceable.
-DELIVERING_TYPE = "Initiative"
+from app.services import semantics
+
 #: Architecture states that make a card a planned change.
 CHANGE_STATES: tuple[str, ...] = ("target", "transition")
 
@@ -34,7 +32,7 @@ def is_change(
     card_type: str | None, architecture_state: str | None, change_type: str | None
 ) -> bool:
     """The pure form of :func:`changed_card_clause`, for one card."""
-    if card_type in DELIVERY_CONTAINER_TYPES:
+    if card_type in semantics.type_keys("delivery_containers"):
         return False
     if architecture_state in CHANGE_STATES:
         return True
@@ -46,4 +44,4 @@ def changed_card_clause(card: Any) -> Any:
     return (
         (card.architecture_state.in_(CHANGE_STATES))
         | ((card.architecture_state == "current") & (card.change_type == "retire"))
-    ) & card.type.not_in(DELIVERY_CONTAINER_TYPES)
+    ) & card.type.not_in(semantics.type_keys("delivery_containers"))

@@ -49,12 +49,13 @@ import type {
   ComplianceStatus,
   TurboLensComplianceFinding,
 } from "@/types";
+import { complianceCardTypes } from "@/features/grc/compliance/complianceCardTypes";
 
 export interface ComplianceFilters {
   statuses: Set<ComplianceStatus>;
   severities: Set<TurboLensComplianceFinding["severity"]>;
   decisions: Set<ComplianceDecision>;
-  cardTypes: Set<"Application" | "ITComponent">;
+  cardTypes: Set<string>;
   aiOnly: boolean;
   /** Only show findings whose linked card has `hasAiFeatures = true`
    *  (i.e. the user confirmed it is AI via the verdict workflow). */
@@ -129,10 +130,6 @@ export const LIFECYCLE_STATES: ComplianceDecision[] = [
   "accepted",
   "not_applicable",
 ];
-const CARD_TYPES: Array<"Application" | "ITComponent"> = [
-  "Application",
-  "ITComponent",
-];
 
 const DEFAULT_WIDTH = 280;
 const COLLAPSED_RAIL = 44;
@@ -151,11 +148,6 @@ const SEVERITY_HEX: Record<TurboLensComplianceFinding["severity"], string> = {
   medium: SEVERITY_COLORS.medium,
   low: SEVERITY_COLORS.low,
   info: STATUS_COLORS.info,
-};
-
-const CARD_TYPE_ICONS: Record<"Application" | "ITComponent", string> = {
-  Application: "apps",
-  ITComponent: "memory",
 };
 
 export default function ComplianceFilterSidebar({
@@ -181,8 +173,8 @@ export default function ComplianceFilterSidebar({
   const { getType } = useMetamodel();
   const typeLabel = useTypeLabel();
   // Metamodel color (admin-editable) first, static token as fallback.
-  const cardTypeColor = (ct: "Application" | "ITComponent") =>
-    getType(ct)?.color || CARD_TYPE_COLORS[ct];
+  const cardTypeColor = (ct: string) =>
+    getType(ct)?.color || CARD_TYPE_COLORS[ct as keyof typeof CARD_TYPE_COLORS];
 
   const [tab, setTab] = useState<0 | 1>(0);
   const [expanded, setExpanded] = useState({
@@ -217,7 +209,7 @@ export default function ComplianceFilterSidebar({
     (STATUSES.length - filters.statuses.size) +
     (SEVERITIES.length - filters.severities.size) +
     (LIFECYCLE_STATES.length - filters.decisions.size) +
-    (CARD_TYPES.length - filters.cardTypes.size) +
+    (complianceCardTypes().length - filters.cardTypes.size) +
     (filters.aiOnly ? 1 : 0) +
     (filters.includeResolved ? 1 : 0);
 
@@ -413,16 +405,16 @@ export default function ComplianceFilterSidebar({
           icon="category"
           expanded={expanded.cardType}
           onToggle={() => toggleSection("cardType")}
-          onClear={() => onFiltersChange({ ...filters, cardTypes: new Set(CARD_TYPES) })}
-          count={CARD_TYPES.length - filters.cardTypes.size}
+          onClear={() => onFiltersChange({ ...filters, cardTypes: new Set(complianceCardTypes()) })}
+          count={complianceCardTypes().length - filters.cardTypes.size}
         />
         <Collapse in={expanded.cardType}>
           <FilterCheckboxList
-            items={CARD_TYPES.map((ct) => ({
+            items={complianceCardTypes().map((ct) => ({
               key: ct,
               label: typeLabel(getType(ct)) || t(ct === "Application" ? "eol.application" : "eol.itComponent"),
               color: cardTypeColor(ct),
-              icon: CARD_TYPE_ICONS[ct],
+              icon: (ct === "Application" ? "apps" : "memory"),
               checked: filters.cardTypes.has(ct),
               onToggle: () =>
                 onFiltersChange({

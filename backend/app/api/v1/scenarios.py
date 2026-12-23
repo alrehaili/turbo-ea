@@ -35,6 +35,12 @@ from app.models.scenario import (
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.cost_field_filter import cost_field_keys_from_card_schema
+from app.services.cost_write_guard import (
+    COST_EDIT_DENIED,
+    carries_costs,
+    closed_card_costs,
+    closed_relation_costs,
+)
 from app.services.event_bus import event_bus
 from app.services.impact_service import gather_impact
 from app.services.permission_service import PermissionService
@@ -406,6 +412,9 @@ async def add_change(
             }
             baseline = {"existed": True}
 
+    if await _carries_closed_costs(db, user, body.op, card_type, target_card_id, payload):
+        raise HTTPException(status_code=403, detail=COST_EDIT_DENIED)
+
     change = ScenarioChange(
         scenario_id=scenario_id,
         op=body.op,
@@ -526,6 +535,38 @@ async def scenario_diff(
 # --------------------------------------------------------------------------- #
 # Merge                                                                       #
 # --------------------------------------------------------------------------- #
+async def _carries_closed_costs(
+    db: AsyncSession,
+    user: User,
+    op: str,
+    card_type: str | None,
+    target_card_id: uuid.UUID | None,
+    payload: dict | None,
+) -> bool:
+    """True when a change enters, changes or clears an amount this person may
+    not write. A modify names each field it touches, so naming one is enough."""
+    attributes = (payload or {}).get("attributes")
+    if not isinstance(attributes, dict) or not attributes:
+        return False
+    if op == "add":
+        return carries_costs(attributes, await closed_card_costs(db, user, card_type or ""))
+    if op == "modify":
+        closed = await closed_card_costs(db, user, card_type or "", target_card_id)
+        return bool(closed & attributes.keys())
+    if op == "add_relation":
+        assert payload is not None
+        source_id, _ = await orient_endpoints(
+            db,
+            payload["relation_type"],
+            uuid.UUID(str(payload["source_id"])),
+            uuid.UUID(str(payload["target_id"])),
+        )
+        return carries_costs(
+            attributes, await closed_relation_costs(db, user, payload["relation_type"], source_id)
+        )
+    return False
+
+
 async def _merge_authorization(
     db: AsyncSession, user: User, c: ScenarioChange, hidden: set[uuid.UUID]
 ) -> str:
@@ -568,6 +609,11 @@ async def _merge_authorization(
         )
     else:  # add_relation / remove_relation, as the relation routes require
         allowed = await PermissionService.check_permission(db, user, "relations.manage")
+    # An amount needs the cost permission as well, whoever drafted it.
+    if allowed and await _carries_closed_costs(
+        db, user, c.op, c.card_type, c.target_card_id, c.payload
+    ):
+        allowed = False
     return "ok" if allowed else "forbidden"
 
 

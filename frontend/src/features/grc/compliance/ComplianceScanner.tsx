@@ -39,6 +39,7 @@ import type {
 } from "@/types";
 import ComplianceHeatmap from "./ComplianceHeatmap";
 import ComplianceGrid from "@/features/grc/compliance/ComplianceGrid";
+import { complianceCardTypes } from "@/features/grc/compliance/complianceCardTypes";
 import type { ComplianceFilters } from "@/features/grc/compliance/ComplianceFilterSidebar";
 import CreateComplianceFindingDialog from "@/features/grc/compliance/CreateComplianceFindingDialog";
 import CreateRiskDialog from "@/features/grc/risk/CreateRiskDialog";
@@ -226,8 +227,8 @@ export default function ComplianceScanner() {
   const [complianceIncludeResolved, setComplianceIncludeResolved] =
     useState(false);
   const [complianceCardTypeFilter, setComplianceCardTypeFilter] = useState<
-    Set<"Application" | "ITComponent">
-  >(new Set<"Application" | "ITComponent">(["Application", "ITComponent"]));
+    Set<string>
+  >(() => new Set(complianceCardTypes()));
 
   // Card side panel triggered from a finding's card-name click.
   const [cardPanelId, setCardPanelId] = useState<string | null>(null);
@@ -427,9 +428,7 @@ export default function ComplianceScanner() {
     items = items.filter(
       (f) =>
         !f.card_type ||
-        complianceCardTypeFilter.has(
-          f.card_type as "Application" | "ITComponent",
-        ),
+        complianceCardTypeFilter.has(f.card_type),
     );
     return items;
   }, [

@@ -27,6 +27,8 @@ from app.services import (
     survey_apply,
     survey_service,
 )
+from app.services.cost_redaction import card_cost_redaction_map
+from app.services.cost_write_guard import COST_EDIT_DENIED, closed_card_costs
 from app.services.event_bus import event_bus, request_batch_id
 from app.services.permission_service import PermissionService
 from app.services.relation_rules import RelationRuleError
@@ -93,7 +95,7 @@ def _survey_to_dict(s: Survey, stats: dict | None = None) -> dict:
     return d
 
 
-def _response_to_dict(r: SurveyResponse) -> dict:
+def _response_to_dict(r: SurveyResponse, closed_costs: frozenset[str] = frozenset()) -> dict:
     return {
         "id": str(r.id),
         "survey_id": str(r.survey_id),
@@ -104,7 +106,7 @@ def _response_to_dict(r: SurveyResponse) -> dict:
         "user_display_name": r.user.display_name if r.user else None,
         "user_email": r.user.email if r.user else None,
         "status": r.status,
-        "responses": r.responses or {},
+        "responses": {k: v for k, v in (r.responses or {}).items() if k not in closed_costs},
         "applied": r.applied,
         "responded_at": r.responded_at.isoformat() if r.responded_at else None,
         "applied_at": r.applied_at.isoformat() if r.applied_at else None,
@@ -563,8 +565,10 @@ async def list_responses(
     if status:
         q = q.where(SurveyResponse.status == status)
 
-    result = await db.execute(q)
-    return [_response_to_dict(r) for r in result.scalars().all()]
+    responses = (await db.execute(q)).scalars().all()
+    # The answers repeat the card's values, costs included.
+    closed = await card_cost_redaction_map(db, user, [r.card for r in responses if r.card])
+    return [_response_to_dict(r, closed.get(r.card_id, frozenset())) for r in responses]
 
 
 # What the results page shows for a response that failed for a reason the
@@ -789,11 +793,16 @@ async def get_response_form(
                 if f.get("key"):
                     meta_field_by_key[f["key"]] = f
 
+    # A question about a cost is asked only of someone who may see that cost.
+    closed_costs = await closed_card_costs(db, user, card.type, card.id)
+
     # Build current values for each survey field, enriched with metamodel translations
     attrs = card.attributes or {}
     role_defs: dict[str, dict] | None = None
     fields_with_values = []
     for field_def in survey.fields or []:
+        if field_def.get("key") in closed_costs:
+            continue
         # Relation and lifecycle fields carry their live value and need no
         # metamodel field/option enrichment.
         if _is_relation_field(field_def) or survey_apply.is_lifecycle_field(field_def):
@@ -897,7 +906,9 @@ async def get_response_form(
             "subtype_translations": subtype_translations,
         },
         "fields": fields_with_values,
-        "existing_responses": resp.responses or {},
+        "existing_responses": {
+            key: answer for key, answer in (resp.responses or {}).items() if key not in closed_costs
+        },
     }
 
 
@@ -936,8 +947,15 @@ async def submit_response(
 
     # Build full response data with current values
     full_responses = {}
+    closed_costs = await closed_card_costs(db, user, card.type, card.id)
     for field_def in survey.fields or []:
         key = field_def["key"]
+        if key in closed_costs:
+            # Never offered on the form; an answer sent anyway is refused.
+            sent = body.responses.get(key)
+            if isinstance(sent, dict) and sent.get("new_value") not in (None, ""):
+                raise HTTPException(403, COST_EDIT_DENIED)
+            continue
         submitted = body.responses.get(key, {})
         if not isinstance(submitted, dict):
             submitted = {}

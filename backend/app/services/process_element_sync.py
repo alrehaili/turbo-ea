@@ -46,6 +46,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.process_element import ProcessElement
 from app.models.process_message_flow import ProcessMessageFlow
+from app.services import semantics
 from app.services.bpmn_parser import (
     ARTEFACT_TYPES,
     ExtractedElement,
@@ -94,7 +95,7 @@ async def resolve_process_references(
 
 
 #: The card type each step link takes. The four single links are the target
-#: type of the relation each one mints (``ELEMENT_LINK_RELATION_MAP`` in
+#: type of the relation each one mints (``ELEMENT_LINK_ROLES`` in
 #: ``element_relation_sync``: relProcessToApp → Application, relProcessToDataObj
 #: → DataObject, relProcessToITC → ITComponent, relProcessCalls →
 #: BusinessProcess, as seeded); the informative M:N link takes Organization,
@@ -102,13 +103,14 @@ async def resolve_process_references(
 #: pickers offer the same types (``LINK_KIND_TYPE``, ``calledProcess.ts``).
 #: Pinned against the seeded relation types by
 #: ``tests/services/test_process_element_sync.py``.
-ELEMENT_LINK_CARD_TYPES: dict[str, str] = {
-    "application_id": "Application",
-    "data_object_id": "DataObject",
-    "it_component_id": "ITComponent",
-    "business_process_id": "BusinessProcess",
-    "organization_ids": "Organization",
-}
+def element_link_card_types() -> dict[str, str]:
+    return {
+        "application_id": "Application",
+        "data_object_id": "DataObject",
+        "it_component_id": semantics.type_key("technology_product"),
+        "business_process_id": "BusinessProcess",
+        "organization_ids": semantics.type_key("organization"),
+    }
 
 
 def _link_card_id(key: str, value: object) -> uuid.UUID:
@@ -150,7 +152,7 @@ def normalise_draft_link_body(body: dict) -> dict[str, set[uuid.UUID]]:
 
 async def validate_link_cards(db: AsyncSession, named: dict[str, set[uuid.UUID]]) -> None:
     """Every id in ``named`` must be an ACTIVE card of the type its link takes
-    (``ELEMENT_LINK_CARD_TYPES``): a card that does not exist or is archived
+    (``element_link_card_types``): a card that does not exist or is archived
     answers 404 — publishing drops such a link anyway — and a card of another
     type 400. The caller has already turned away cards hidden from the user
     with a 404, so naming the type here reveals nothing they cannot read."""
@@ -159,8 +161,9 @@ async def validate_link_cards(db: AsyncSession, named: dict[str, set[uuid.UUID]]
         return
     rows = await db.execute(select(Card.id, Card.type, Card.status).where(Card.id.in_(ids)))
     found = {card_id: (card_type, status) for card_id, card_type, status in rows.all()}
+    types = element_link_card_types()
     for key, key_ids in named.items():
-        wanted = ELEMENT_LINK_CARD_TYPES[key]
+        wanted = types[key]
         for card_id in key_ids:
             card_type, status = found.get(card_id, (None, None))
             if status != "ACTIVE":

@@ -29,13 +29,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.ppm_status_report import PpmStatusReport
 from app.models.relation import Relation
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 
 # Built-in relation-type keys that wire the strategy chain together.
-REL_OBJECTIVE_TO_BC = "relObjectiveToBC"  # Objective -> BusinessCapability
-REL_INITIATIVE_TO_OBJECTIVE = "relInitiativeToObjective"  # Initiative -> Objective
-REL_INITIATIVE_TO_BC = "relInitiativeToBC"  # Initiative -> BusinessCapability
-REL_INITIATIVE_TO_APP = "relInitiativeToApp"  # Initiative -> Application
 
 # Objective attribute keys we treat as a KPI/outcome, in priority order.
 _KPI_KEYS = ("kpi", "outcome", "targetMetric", "successMetric")
@@ -143,17 +140,15 @@ async def gather_strategy_map(
     # init_app[initiative_id] -> {app_id}
     init_app: dict[uuid.UUID, set[uuid.UUID]] = {}
 
-    for r in relations:
-        if r.source_id not in card_map or r.target_id not in card_map:
-            continue
-        if r.type == REL_OBJECTIVE_TO_BC:
-            obj_bc.setdefault(r.source_id, set()).add(r.target_id)
-        elif r.type == REL_INITIATIVE_TO_OBJECTIVE:
-            init_obj.setdefault(r.target_id, set()).add(r.source_id)
-        elif r.type == REL_INITIATIVE_TO_BC:
-            init_bc.setdefault(r.source_id, set()).add(r.target_id)
-        elif r.type == REL_INITIATIVE_TO_APP:
-            init_app.setdefault(r.source_id, set()).add(r.target_id)
+    shown = [r for r in relations if r.source_id in card_map and r.target_id in card_map]
+    for obj_id, cap_id, _r in semantics.linked("objective_capability", shown):
+        obj_bc.setdefault(obj_id, set()).add(cap_id)
+    for init_id, obj_id, _r in semantics.linked("delivery_objective", shown):
+        init_obj.setdefault(obj_id, set()).add(init_id)
+    for init_id, cap_id, _r in semantics.linked("delivery_capability", shown):
+        init_bc.setdefault(init_id, set()).add(cap_id)
+    for init_id, app_id, _r in semantics.linked("delivery_application", shown):
+        init_app.setdefault(init_id, set()).add(app_id)
 
     objectives = sorted(
         (c for c in card_map.values() if c.type == "Objective"),
@@ -188,8 +183,8 @@ async def gather_strategy_map(
             app_ids = sorted(init_app.get(init_id, set()), key=lambda a: card_map[a].name.lower())
             total_apps.update(app_ids)
             show_costs = can_view_costs or init_id in cost_card_ids
-            budget = _num_attr(init, "costBudget") if show_costs else None
-            actual = _num_attr(init, "costActual") if show_costs else None
+            budget = _num_attr(init, semantics.field_key("delivery_budget")) if show_costs else None
+            actual = _num_attr(init, semantics.field_key("delivery_actual")) if show_costs else None
             if budget:
                 total_budget += budget
             if actual:

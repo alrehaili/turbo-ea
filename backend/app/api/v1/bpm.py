@@ -17,6 +17,7 @@ from app.models.process_element import ProcessElement, ProcessElementOrganizatio
 from app.models.process_message_flow import ProcessMessageFlow
 from app.models.user import User
 from app.schemas.bpm import DiagramSave, ElementUpdate, MessageFlowUpdate
+from app.services import semantics
 from app.services.bpmn_parser import ARTEFACT_TYPES, is_lane_type, parse_bpmn, parse_bpmn_xml
 from app.services.card_read_scope import CardReadScope, is_card_readable
 from app.services.element_relation_sync import element_link_ids, sync_element_relations
@@ -556,7 +557,7 @@ async def update_element(
             found = await db.execute(
                 select(Card.id).where(
                     Card.id.in_(org_ids),
-                    Card.type == "Organization",
+                    Card.type == semantics.type_key("organization"),
                     Card.status == "ACTIVE",
                 )
             )

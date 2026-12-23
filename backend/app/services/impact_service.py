@@ -52,6 +52,7 @@ from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.risk import Risk, RiskCard
 from app.models.user import User
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.criticality import (
     CRITICAL_TIERS,
@@ -100,9 +101,6 @@ DIRECTED_LIMITATIONS = (
 REPLACE_LIMITATION = "successor_not_assessed"
 
 MODES = ("connected", "directed")
-
-# Card-type keys treated as "initiatives / delivery" for the dedicated rollup.
-INITIATIVE_TYPE_KEYS = {"Initiative"}
 
 
 def _criticality(card: Card) -> str | None:
@@ -289,7 +287,7 @@ async def gather_impact(
         affected_rows.append(row)
         by_layer_map.setdefault(layer, []).append(row)
 
-        if card.type in INITIATIVE_TYPE_KEYS:
+        if card.type == semantics.type_key("delivery"):
             initiative_rows.append(
                 {
                     "id": str(cid),

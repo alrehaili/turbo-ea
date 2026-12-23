@@ -14,7 +14,7 @@ from app.models.card import Card
 from app.models.process_element import ProcessElement, ProcessElementOrganization
 from app.models.relation import Relation
 from app.models.user import User
-from app.services import process_map_service
+from app.services import process_map_service, semantics
 from app.services.bpm_dashboard_service import build_bpm_dashboard
 from app.services.bpmn_parser import is_lane_type
 from app.services.card_read_scope import CardReadScope
@@ -44,19 +44,23 @@ async def capability_process_matrix(
 ):
     """Capability × Process cross-reference grid."""
     await PermissionService.require_permission(db, user, "reports.bpm_dashboard")
-    # Filters the one canonical relation type on purpose. Several relation types may
+    # Filters the canonical relation type(s) of the role on purpose. Several relation types may
     # now share an ordered card-type pair, so these reports are blind to a second one
     # an admin adds — but widening by endpoint card type is NOT safe here: the
     # BusinessProcess self-pair carries both relProcessDependency and
     # relProcessSuccessor, which mean different things. Widen per report, by name.
     result = await db.execute(
-        select(Relation).where(Relation.type == "relProcessToBC", lifecycle_in_effect_sql(Relation))
+        select(Relation).where(
+            Relation.type.in_(semantics.link_keys("process_capability")),
+            lifecycle_in_effect_sql(Relation),
+        )
     )
     rels = result.scalars().all()
+    links = semantics.linked("process_capability", rels)
 
     # Load the related cards
-    process_ids = {r.source_id for r in rels}
-    cap_ids = {r.target_id for r in rels}
+    process_ids = {pid for pid, _cid, _r in links}
+    cap_ids = {cid for _pid, cid, _r in links}
     all_ids = process_ids | cap_ids
 
     if not all_ids:
@@ -72,12 +76,12 @@ async def capability_process_matrix(
     # A cell is only as visible as both of its ends.
     cells = [
         {
-            "process_id": str(r.source_id),
-            "capability_id": str(r.target_id),
+            "process_id": str(pid),
+            "capability_id": str(cid),
             "attributes": costs.relation(r),
         }
-        for r in rels
-        if r.source_id in card_map and r.target_id in card_map
+        for pid, cid, r in links
+        if pid in card_map and cid in card_map
     ]
 
     return {"rows": rows, "columns": columns, "cells": cells}
@@ -93,7 +97,8 @@ async def process_application_matrix(
     # Process-level relations
     rel_result = await db.execute(
         select(Relation).where(
-            Relation.type == "relProcessToApp", lifecycle_in_effect_sql(Relation)
+            Relation.type.in_(semantics.link_keys("process_application")),
+            lifecycle_in_effect_sql(Relation),
         )
     )
     rels = rel_result.scalars().all()
@@ -110,13 +115,13 @@ async def process_application_matrix(
     cells: list[dict] = []
     costs = await CostView.load(db, user, relations=rels)
 
-    for r in rels:
-        process_ids.add(r.source_id)
-        app_ids.add(r.target_id)
+    for pid, app_id, r in semantics.linked("process_application", rels):
+        process_ids.add(pid)
+        app_ids.add(app_id)
         cells.append(
             {
-                "process_id": str(r.source_id),
-                "application_id": str(r.target_id),
+                "process_id": str(pid),
+                "application_id": str(app_id),
                 "source": "relation",
                 "attributes": costs.relation(r),
             }
@@ -229,20 +234,22 @@ async def capability_heatmap(
 
     # Load process→capability relations
     rel_result = await db.execute(
-        select(Relation).where(Relation.type == "relProcessToBC", lifecycle_in_effect_sql(Relation))
+        select(Relation).where(
+            Relation.type.in_(semantics.link_keys("process_capability")),
+            lifecycle_in_effect_sql(Relation),
+        )
     )
-    rels = rel_result.scalars().all()
+    links = semantics.linked("process_capability", rel_result.scalars().all())
     # A process the reader may not see is not counted.
     readable_processes = await read_scope.readable_card_ids(
-        db, {r.source_id for r in rels}, mode="module"
+        db, {pid for pid, _cid, _r in links}, mode="module"
     )
 
     # Count processes per capability
     process_count: dict = {}
-    for r in rels:
-        if r.source_id not in readable_processes:
+    for pid, cid, _r in links:
+        if pid not in readable_processes:
             continue
-        cid = r.target_id
         process_count[cid] = process_count.get(cid, 0) + 1
 
     items = []
@@ -548,7 +555,7 @@ async def value_stream_matrix(
     org_result = await db.execute(
         select(Card)
         .where(
-            Card.type == "Organization",
+            Card.type == semantics.type_key("organization"),
             Card.status == "ACTIVE",
             *readable,
         )
@@ -560,7 +567,7 @@ async def value_stream_matrix(
     ctx_result = await db.execute(
         select(Card)
         .where(
-            Card.type == "BusinessContext",
+            Card.type.in_(semantics.type_keys("business_context")),
             Card.subtype == "valueStream",
             Card.status == "ACTIVE",
             *readable,
@@ -582,15 +589,12 @@ async def value_stream_matrix(
 
     # Fetch relevant relations
     proc_ids = list(proc_map.keys())
+    org_keys = semantics.link_keys("process_organization")
+    ctx_keys = semantics.link_keys("process_context")
+    app_keys = semantics.link_keys("process_application")
     rels_result = await db.execute(
         select(Relation).where(
-            Relation.type.in_(
-                [
-                    "relProcessToOrg",
-                    "relProcessToBizCtx",
-                    "relProcessToApp",
-                ]
-            ),
+            Relation.type.in_([*org_keys, *ctx_keys, *app_keys]),
             (Relation.source_id.in_(proc_ids)) | (Relation.target_id.in_(proc_ids)),
             lifecycle_in_effect_sql(Relation),
         )
@@ -611,28 +615,28 @@ async def value_stream_matrix(
         sid, tid = str(r.source_id), str(r.target_id)
         rtype = r.type or ""
 
-        if rtype == "relProcessToOrg":
+        if rtype in org_keys:
             if sid in proc_id_set and tid in org_id_set:
                 p_orgs.setdefault(sid, set()).add(tid)
             elif tid in proc_id_set and sid in org_id_set:
                 p_orgs.setdefault(tid, set()).add(sid)
 
-        elif rtype == "relProcessToBizCtx":
+        elif rtype in ctx_keys:
             if sid in proc_id_set and tid in ctx_id_set:
                 p_ctxs.setdefault(sid, set()).add(tid)
             elif tid in proc_id_set and sid in ctx_id_set:
                 p_ctxs.setdefault(tid, set()).add(sid)
 
-        elif rtype == "relProcessToApp":
+        elif rtype in app_keys:
             if sid in proc_id_set and tid in app_id_set:
                 a = app_map.get(r.target_id)
-                if a:
+                if a and all(x["id"] != tid for x in p_apps.get(sid, [])):
                     p_apps.setdefault(sid, []).append(
                         {"id": tid, "name": a.name, "subtype": a.subtype}
                     )
             elif tid in proc_id_set and sid in app_id_set:
                 a = app_map.get(r.source_id)
-                if a:
+                if a and all(x["id"] != sid for x in p_apps.get(tid, [])):
                     p_apps.setdefault(tid, []).append(
                         {"id": sid, "name": a.name, "subtype": a.subtype}
                     )

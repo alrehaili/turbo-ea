@@ -47,7 +47,7 @@ import CardPicker from "@/components/CardPicker";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useLinkTypeColors } from "./useLinkTypeColors";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
-import { LINK_KIND_TYPE, calledProcessPath } from "./calledProcess";
+import { linkKindType, calledProcessPath } from "./calledProcess";
 import type { LinkKind } from "./calledProcess";
 import { drawLinkDotsSvg } from "./linkDots";
 import BpmnViewer from "./BpmnViewer";
@@ -545,7 +545,7 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
     const legend = legendKinds.length
       ? `<div class="legend">${legendKinds
           .map((kind) => {
-            const typeKey = LINK_KIND_TYPE[kind];
+            const typeKey = linkKindType(kind);
             const label = typeLabelOf(getType(typeKey)) || typeKey;
             return (
               `<span class="legend-item"><span class="legend-dot" style="background:${escapeHtml(linkTypeColors[kind])}"></span>` +
@@ -880,7 +880,7 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
                     </TableCell>
                     <TableCell>{artefact ? dash : renderEditableCell(e, "application", "Application", onUpdate, elemKey)}</TableCell>
                     <TableCell>{renderEditableCell(e, "data_object", "DataObject", onUpdate, elemKey)}</TableCell>
-                    <TableCell>{artefact ? dash : renderEditableCell(e, "it_component", "ITComponent", onUpdate, elemKey)}</TableCell>
+                    <TableCell>{artefact ? dash : renderEditableCell(e, "it_component", linkKindType("it_component"), onUpdate, elemKey)}</TableCell>
                     <TableCell>
                       {artefact ? dash : renderEditableCell(e, "business_process", "BusinessProcess", onUpdate, elemKey)}
                     </TableCell>

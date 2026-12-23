@@ -23,7 +23,8 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { eolProductLabel, isCustomEolProduct } from "@/lib/eolCustom";
-import { DEFAULT_EOL_TYPES, eolTypeKeys } from "@/lib/eol";
+import { defaultEolTypes, eolTypeKeys } from "@/lib/eol";
+import { typeKey as roleTypeKey } from "@/lib/semantics";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import CustomEolProductsGrid from "./CustomEolProductsGrid";
@@ -269,9 +270,9 @@ function EolMassLink() {
   // arrives, so the page never opens on an empty picker.
   const eolTypes = useMemo(() => {
     const keys = eolTypeKeys(types);
-    return keys.length > 0 || types.length > 0 ? keys : [...DEFAULT_EOL_TYPES];
+    return keys.length > 0 || types.length > 0 ? keys : [...defaultEolTypes()];
   }, [types]);
-  const [pickedType, setTypeKey] = useState<string>("ITComponent");
+  const [pickedType, setTypeKey] = useState<string>(roleTypeKey("technologyProduct"));
   // A type that stopped tracking End of Life falls back to the first that does.
   const typeKey = eolTypes.includes(pickedType) ? pickedType : (eolTypes[0] ?? "");
   const [results, setResults] = useState<MassEolResult[]>([]);
@@ -394,7 +395,7 @@ function EolMassLink() {
               >
                 {eolTypes.map((key) => {
                   const type = types.find((ct) => ct.key === key);
-                  const fallback = key === "ITComponent" ? "memory" : "apps";
+                  const fallback = key === roleTypeKey("technologyProduct") ? "memory" : "apps";
                   return (
                     <MenuItem key={key} value={key}>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -405,7 +406,7 @@ function EolMassLink() {
                         />
                         {type
                           ? typeLabel(type)
-                          : key === "ITComponent"
+                          : key === roleTypeKey("technologyProduct")
                             ? t("eol.itComponent")
                             : key === "Application"
                               ? t("eol.application")
@@ -647,9 +648,9 @@ function EolMassLink() {
             <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
               {t("eol.emptyState", {
                 type:
-                  typeKey === "ITComponent" || typeKey === "Application"
-                    ? t(`eol.emptyStateType.${typeKey}`)
-                    : typeLabel(types.find((ct) => ct.key === typeKey)) || typeKey,
+                  t(`eol.emptyStateType.${typeKey}`, {
+                    defaultValue: typeLabel(types.find((ct) => ct.key === typeKey)) || typeKey,
+                  }),
               })}
             </Typography>
           </CardContent>

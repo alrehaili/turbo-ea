@@ -338,13 +338,15 @@ class PermissionService:
         return not await PermissionService.view_denied_types(db, user)
 
     @staticmethod
-    async def require_all_costs(db: AsyncSession, user: User) -> None:
-        """For a file that copies the whole landscape, amounts included, and
-        would be incomplete without them: 403 unless the user sees every cost."""
+    async def require_all_costs(
+        db: AsyncSession,
+        user: User,
+        detail: str = "This export contains costs you are not allowed to see",
+    ) -> None:
+        """For a file or a sync that copies amounts for the whole landscape:
+        403 unless the user sees every cost."""
         if not await PermissionService.sees_all_costs(db, user):
-            raise HTTPException(
-                status_code=403, detail="This export contains costs you are not allowed to see"
-            )
+            raise HTTPException(status_code=403, detail=detail)
 
     @staticmethod
     async def can_view_costs(db: AsyncSession, user: User, card_id: UUID) -> bool:

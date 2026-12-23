@@ -38,6 +38,7 @@ import { useOptionalAuthUser } from "@/hooks/AuthContext";
 import type { Card, EolProduct, EolCycle, EolProductMatch } from "@/types";
 import { useTheme } from "@mui/material/styles";
 import { useReadableColor } from "@/hooks/useReadableColor";
+import { typeKey } from "@/lib/semantics";
 
 
 /** Parse an EOL date-or-boolean field into a label key (or date string) + color. */
@@ -973,7 +974,7 @@ export default function EolLinkSection({
         ) : linking || !isLinked ? (
           <Box>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              {card.type === "ITComponent"
+              {card.type === typeKey("technologyProduct")
                 ? t("eol.linkDescription.itComponent")
                 : card.type === "Application"
                   ? t("eol.linkDescription.application")

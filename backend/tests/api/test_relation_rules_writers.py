@@ -17,7 +17,7 @@ from app.models.card_type import CardType
 from app.models.migration import IdentityMap, Migration, StagedRecord
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
-from app.services import card_write_service, element_relation_sync
+from app.services import card_write_service, element_relation_sync, semantics
 from app.services.catalogue_common import add_relation_once
 from app.services.migration.apply import _apply_relation_pass
 from app.services.relation_rules import RelationRuleError, RelationRules
@@ -225,7 +225,8 @@ async def _catalogue(client, db, env, key, source, target, monkeypatch):
 
 
 async def _process_link(client, db, env, key, source, target, monkeypatch):
-    monkeypatch.setitem(element_relation_sync.ELEMENT_LINK_RELATION_MAP, "application_id", key)
+    link = (semantics.Link(key),)
+    monkeypatch.setitem(semantics._LINKS, "process_application", (link, link))
     await element_relation_sync.sync_element_relations(
         db, source.id, {"application_id": {target.id}}
     )

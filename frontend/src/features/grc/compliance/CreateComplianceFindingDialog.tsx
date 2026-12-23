@@ -32,6 +32,7 @@ import type {
   RegulationKey,
   TurboLensComplianceFinding,
 } from "@/types";
+import { typeKey } from "@/lib/semantics";
 
 const STATUSES: ComplianceStatus[] = [
   "compliant",
@@ -241,7 +242,7 @@ export default function CreateComplianceFindingDialog({
 
           {scope === "card" && (
             <CardPicker
-              types={["Application", "ITComponent"]}
+              types={["Application", typeKey("technologyProduct")]}
               value={selectedCard}
               onChange={setSelectedCard}
               enabled={open}

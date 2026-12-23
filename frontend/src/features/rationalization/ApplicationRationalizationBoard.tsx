@@ -26,6 +26,7 @@ import MetricCard from "@/features/reports/MetricCard";
 import { useCurrency } from "@/hooks/useCurrency";
 import { api } from "@/api/client";
 import { FORK_PALETTE } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 const TIME_DECISIONS = ["undecided", "tolerate", "invest", "migrate", "eliminate"] as const;
 type TimeDecision = (typeof TIME_DECISIONS)[number];
@@ -666,7 +667,7 @@ export default function ApplicationRationalizationBoard() {
             fullWidth
           />
           <CardPicker
-            types="Initiative"
+            types={typeKey("delivery")}
             value={edInitiative}
             onChange={setEdInitiative}
             enabled={!!editDecision}

@@ -9,6 +9,8 @@ paths:
   - "backend/app/services/data_model/lineage.py"
   - "backend/app/services/govorg_workbook/**"
   - "backend/app/api/v1/govorg_workbook.py"
+  - "backend/app/services/semantics.py"
+  - "frontend/src/lib/semantics.ts"
   - "frontend/src/features/data-models/modelCard.ts"
   - "frontend/src/features/admin/metamodel/metamodelLock.ts"
   - "frontend/src/features/admin/metamodel/MetamodelReleasePanel.tsx"
@@ -23,6 +25,7 @@ paths:
 - `max_sources_per_target`, `max_targets_per_source`, `exclusive_group`, `cycle_policy` and `cycle_family` are enforced by `services/relation_rules.py`, for every writer (`.claude/rules/relations.md`). On a GovOrg database it also checks the type, both ends, self-links and attribute values.
 - The circle policy of every relationship comes from its verb in `scripts/govorg/cycle_rules.txt` (GD-27); the result for all 502 is `dev/govorg-metamodel/cycle-policy.md`. The build stops when a relationship that can close a circle has no rule.
 - `relation_types.purpose` (registry: `core/relation_purposes.py`, mirrored by `frontend/src/lib/relationPurpose.ts`) comes from the verb through `scripts/govorg/purposes.txt`. It alone switches the grouped card screens on; with no purpose on any type the screens stay as upstream. In the inventory a purposed relation column is on by default only when mandatory.
+- **Feature code asks for a role, never for a card type GovOrg does not have**: `app/services/semantics.py` (`type_key`, `type_keys`, `links`, `linked`, `field_key`) and `frontend/src/lib/semantics.ts`. Ask at call time, never in a module constant: the profile is set at start (`use_profile`) and by the bootstrap. `python scripts/govorg/check_names.py` fails on a new hard-coded name and checks the registry against the definition; its `ALLOWED` counts only go down.
 - `native.json` lists the 14 relationships a built-in feature holds (hierarchy, lineage, data model). Do not create relation types for the 11 without one.
 - **A Data Model card and its designer model are linked only by `data_models.card_id`** (unique, migration 1199; `services/data_model/card_link.py`). Type, state, revision, name and the REL-120 / 121 / 122 / 123 / 731 relationships are read live: never copy them onto the card, an attribute or a `relations` row. `effective_state` is the card's architecture state in SQL; `cards.architecture_state` means nothing on this type and `refuse_model_state` guards its writers. A graph reader adds `projected_links`. A model the reader may not open is `restricted`, without name or state. `standing` decides observed / proposed / approved; nothing else may call a model approved.
 - A physical table implements a logical entity **or a concept directly** (GD-28, `semantic.LINK_KINDS`); never require a logical model in between.

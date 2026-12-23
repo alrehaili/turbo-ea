@@ -37,6 +37,7 @@ from app.models.process_element import ProcessElement
 from app.models.process_flow_version import ProcessFlowVersion
 from app.models.relation import Relation
 from app.models.tag import CardTag
+from app.services import semantics
 from app.services.bpmn_parser import LANE_TYPES, is_lane_type
 from app.services.cost_redaction import CostView
 from app.services.cost_value import cost_value
@@ -60,14 +61,12 @@ from app.schemas.bpm_public import (
 PROCESS_TYPE = "BusinessProcess"
 APPLICATION_TYPE = "Application"
 DATA_OBJECT_TYPE = "DataObject"
-ORGANIZATION_TYPE = "Organization"
-BUSINESS_CONTEXT_TYPE = "BusinessContext"
 
 # No relation-type constants here on purpose: the map reads by ENDPOINT card type,
 # so every relation type connecting BusinessProcess to Application / DataObject /
 # Organization / BusinessContext is included. The canonical keys a *write* path
 # creates (relProcessToApp, relProcessToDataObj, …) live in
-# ``element_relation_sync.ELEMENT_LINK_RELATION_MAP``, which has to choose one.
+# ``element_relation_sync.ELEMENT_LINK_ROLES``, which has to choose one.
 
 DEFAULT_ROW_ORDER = ["management", "core", "support"]
 
@@ -220,18 +219,19 @@ async def build_process_map(
 
     proc_ids = [p.id for p in processes]
 
-    async def _active(type_key: str) -> list[Card]:
+    async def _active(*type_keys: str) -> list[Card]:
         result = await db.execute(
             select(Card)
-            .where(Card.type == type_key, Card.status == "ACTIVE", *readable)
+            .where(Card.type.in_(type_keys), Card.status == "ACTIVE", *readable)
             .order_by(Card.name)
         )
         return list(result.scalars().all())
 
     apps = await _active(APPLICATION_TYPE) if include_landscape else []
     data_objects = await _active(DATA_OBJECT_TYPE) if include_landscape else []
-    orgs = await _active(ORGANIZATION_TYPE)
-    contexts = await _active(BUSINESS_CONTEXT_TYPE) if include_landscape else []
+    orgs = await _active(semantics.type_key("organization"))
+    context_types = semantics.type_keys("business_context")
+    contexts = await _active(*context_types) if include_landscape else []
 
     app_map = {a.id: a for a in apps}
     do_map = {d.id: d for d in data_objects}
@@ -371,7 +371,7 @@ def total_app_cost(linked_apps: Sequence[dict]) -> float:
     """
     return sum(
         (
-            cost_value(a.get("attributes", {}).get("costTotalAnnual"))
+            cost_value(a.get("attributes", {}).get(semantics.field_key("annual_cost")))
             or cost_value(a.get("attributes", {}).get("totalAnnualCost"))
         )
         for a in linked_apps

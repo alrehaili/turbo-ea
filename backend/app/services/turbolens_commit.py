@@ -17,26 +17,33 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.turbolens import TurboLensAnalysisRun, TurboLensAssessment
-from app.services import adr_service
+from app.services import adr_service, semantics
 from app.services.data_quality import calc_data_quality
 from app.services.relation_orientation import orient_endpoints
 from app.services.relation_rules import RelationRules
 
 logger = logging.getLogger("turboea.turbolens.commit")
 
-# Map card type key → relation type key for Initiative → card type
-# One canonical Initiative→X relation type per target card type. Several relation
-# types may share an ordered pair, so this names the type a committed initiative
-# creates by default, not the only one that can exist.
-INITIATIVE_RELATION_MAP: dict[str, str] = {
-    "Application": "relInitiativeToApp",
-    "ITComponent": "relInitiativeToITC",
-    "Interface": "relInitiativeToInterface",
-    "DataObject": "relInitiativeToDataObj",
-    "BusinessCapability": "relInitiativeToBC",
-    "Platform": "relInitiativeToPlatform",
-    "Objective": "relInitiativeToObjective",
+# Card type key → what links the delivery card to a new card of that type. Several
+# relation types may share an ordered pair, so the role's first link names the one
+# a committed initiative creates, not the only one that can exist.
+_DELIVERY_LINKS: dict[str, semantics.LinkRole] = {
+    "Application": "delivery_application",
+    "Interface": "delivery_interface",
+    "DataObject": "delivery_data",
+    "BusinessCapability": "delivery_capability",
+    "Objective": "delivery_objective",
 }
+
+
+def _delivery_link(type_key: str) -> semantics.Link | None:
+    role: semantics.LinkRole | None = _DELIVERY_LINKS.get(type_key)
+    if type_key == semantics.type_key("technology_product"):
+        role = "delivery_product"
+    elif type_key in semantics.type_keys("platform"):
+        role = "delivery_platform"
+    found = semantics.links(role) if role else ()
+    return found[0] if found else None
 
 
 async def _update_progress(db: AsyncSession, run_id: str, progress: dict[str, Any]) -> None:
@@ -218,11 +225,12 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
 
     initiative = Card(
         id=uuid.uuid4(),
-        type="Initiative",
-        subtype="project",
+        type=semantics.type_key("delivery"),
+        # GovOrg types have no subtypes: a project is a type of its own.
+        subtype=None if semantics.is_govorg() else "project",
         name=initiative_name,
         description=initiative_desc or "",
-        attributes={"startDate": start_date, "endDate": end_date},
+        attributes={"startDate": start_date, semantics.field_key("delivery_end"): end_date},
         lifecycle={},
         status="ACTIVE",
         approval_status="DRAFT",
@@ -245,6 +253,7 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
         return reason is None
 
     # ── Step 2: Link Initiative → Objectives ─────────────────────────────
+    objective_link = semantics.links("delivery_objective")[0]
     for oid in objective_ids:
         try:
             obj_uuid = uuid.UUID(oid)
@@ -252,11 +261,11 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
             if (
                 obj
                 and obj.type == "Objective"
-                and await allowed("relInitiativeToObjective", initiative.id, obj_uuid)
+                and await allowed(objective_link.key, initiative.id, obj_uuid)
             ):
                 rel = Relation(
                     id=uuid.uuid4(),
-                    type="relInitiativeToObjective",
+                    type=objective_link.key,
                     source_id=initiative.id,
                     target_id=obj_uuid,
                 )
@@ -282,7 +291,7 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
         )
 
         card_type_key = card_def.get("cardTypeKey", "Application")
-        card_subtype = card_def.get("subtype")
+        card_subtype = None if semantics.is_govorg() else card_def.get("subtype")
         card_name = renamed_cards.get(card_def["id"]) or card_def.get("name", "Unnamed")
 
         # AI-generate description
@@ -309,17 +318,18 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
         created_card_ids.append(str(new_card.id))
 
         # Link new card → Initiative
-        rel_type_key = INITIATIVE_RELATION_MAP.get(card_type_key)
+        link = _delivery_link(card_type_key)
         if (
-            rel_type_key
-            and await _validate_relation_type(db, rel_type_key)
-            and await allowed(rel_type_key, initiative.id, new_card.id)
+            link
+            and await _validate_relation_type(db, link.key)
+            and await allowed(link.key, initiative.id, new_card.id)
         ):
             rel = Relation(
                 id=uuid.uuid4(),
-                type=rel_type_key,
+                type=link.key,
                 source_id=initiative.id,
                 target_id=new_card.id,
+                attributes=dict(link.attributes),
             )
             db.add(rel)
 

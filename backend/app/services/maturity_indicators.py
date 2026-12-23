@@ -43,8 +43,8 @@ from app.models.risk import Risk
 from app.models.soaw import SoAW
 from app.models.stakeholder import Stakeholder
 from app.models.turbolens import TurboLensComplianceFinding
+from app.services import semantics
 from app.services.card_read_scope import visible_type_clause
-from app.services.type_groups import INFRASTRUCTURE_TYPE_KEYS
 
 # Suggested-level bands over the 0–100 indicator average.
 _LEVEL_BANDS: tuple[tuple[float, int], ...] = (
@@ -200,9 +200,12 @@ async def compute_indicators(db: AsyncSession) -> dict[str, dict]:
     # Technology layer: the generic ITComponent plus the NORA-native tech types,
     # so the maturity score reflects the technology estate under either profile.
     it_components = await _count(
-        db, select(func.count(Card.id)).where(_ACTIVE, Card.type.in_(INFRASTRUCTURE_TYPE_KEYS))
+        db,
+        select(func.count(Card.id)).where(
+            _ACTIVE, Card.type.in_(semantics.type_keys("infrastructure"))
+        ),
     )
-    initiatives = await type_count("Initiative")
+    initiatives = await type_count(semantics.type_key("delivery"))
 
     out: dict[str, dict] = {}
 
@@ -278,11 +281,16 @@ async def compute_indicators(db: AsyncSession) -> dict[str, dict]:
     )
 
     # ── technology_architecture ──────────────────────────────────────────
-    tech_lc, _ = await _cards_with_lifecycle(db, INFRASTRUCTURE_TYPE_KEYS)
+    tech_lc, _ = await _cards_with_lifecycle(db, list(semantics.type_keys("infrastructure")))
     # TechCategory linkage is a TOGAF-profile concept (TechCategory is hidden and
     # unused under NORA), so this naturally reads 0 there.
+    # GovOrg has no such type (the category is a field of the product), so the
+    # indicator is left out rather than scored 0.
+    category_types = semantics.type_keys("technology_category")
     tech_categorised = (
-        await _linked_count(db, "ITComponent", "TechCategory") if it_components else 0
+        await _linked_count(db, semantics.type_key("technology_product"), category_types[0])
+        if it_components and category_types
+        else 0
     )
     tech_avg, tech_n = layer_q.get("Technology", (None, 0))
     emit(
@@ -290,7 +298,9 @@ async def compute_indicators(db: AsyncSession) -> dict[str, dict]:
         [
             _quality("layer_quality", tech_avg, tech_n),
             _ratio("lifecycle_coverage", tech_lc, it_components),
-            _ratio("tech_category_mapping", tech_categorised, it_components),
+            _ratio("tech_category_mapping", tech_categorised, it_components)
+            if category_types
+            else None,
         ],
     )
 

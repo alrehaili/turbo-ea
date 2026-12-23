@@ -438,8 +438,9 @@ On a workspace with the GovOrg metamodel, **Export** and **Import** also offer t
 
 **Filling it.**
 
-- An empty cell changes nothing. To remove a value, type `[clear]`.
-- To add a card or a relationship, fill a new row and leave its ID empty. If it already exists, the row is refused.
+- To update a card or a relationship, change its row and keep the ID. To add one, fill a new row and leave the ID empty. You can do both in the same workbook, and a new relationship can name a new card.
+- A new row that matches an existing card or relationship is refused, so nothing is created twice. The message gives the ID to put in the row if you meant to update it.
+- An empty cell changes nothing. To remove an optional value, type `[clear]`. A required value cannot be removed.
 - Write another card by its name, or by its path when it has a parent: `Parent / Child`. When several cards fit, add `#` and the card ID.
 - Deleting a row deletes nothing. Archive cards and remove relationships in the application.
 

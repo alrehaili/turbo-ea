@@ -223,6 +223,7 @@ export default function ImportDialog({
         calculatedFields,
         users,
         stakeholderRolesByType,
+        !!(user?.permissions?.["*"] || user?.permissions?.["costs.view"]),
       );
       if (!isCurrent()) return;
       setReport(rpt);

@@ -28,6 +28,7 @@ import type { TurboLensDuplicateCluster, TurboLensModernization } from "@/types"
 import { statusColor, priorityColor, effortColor } from "./utils";
 import { useAnalysisPolling } from "./useAnalysisPolling";
 import { CARD_TYPE_COLORS, CATEGORICAL_COLORS, STATUS_COLORS } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 // ---------------------------------------------------------------------------
 // Target Type Options
@@ -36,9 +37,9 @@ import { CARD_TYPE_COLORS, CATEGORICAL_COLORS, STATUS_COLORS } from "@/theme/tok
 // Stryker disable next-line ObjectLiteral: the chip's compact size is presentation
 const COMPACT_CHIP_SX = { fontSize: 10 } as const;
 
-const TARGET_TYPES = [
+const targetTypes = () => [
   "Application",
-  "ITComponent",
+  typeKey("technologyProduct"),
   "Interface",
   "DataObject",
   "System",
@@ -553,7 +554,7 @@ export default function TurboLensDuplicates() {
                   label={t("turbolens_target_type")}
                   onChange={(e) => setTargetType(e.target.value)}
                 >
-                  {TARGET_TYPES.map((type) => (
+                  {targetTypes().map((type) => (
                     <MenuItem key={type} value={type}>
                       {typeLabel(type)}
                     </MenuItem>

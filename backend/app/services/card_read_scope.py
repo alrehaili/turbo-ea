@@ -64,6 +64,7 @@ from app.models.card_type import CardType
 from app.models.event import Event
 from app.models.stakeholder import Stakeholder
 from app.models.user import User
+from app.services import semantics
 from app.services.permission_service import PermissionService, effective_role_key
 
 ReadMode = Literal["inventory", "module"]
@@ -465,7 +466,7 @@ async def _card_detail_verdict_for_type(
         db, user, VIEW_PERMISSION, card_id, "card.view", card_type_key=type_key
     ):
         return "readable"
-    if type_key == "Initiative" and await PermissionService.has_app_permission(
+    if type_key == semantics.type_key("delivery") and await PermissionService.has_app_permission(
         db, user, "ppm.view", card_type_key=type_key
     ):
         return "readable"

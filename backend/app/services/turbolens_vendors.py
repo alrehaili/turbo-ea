@@ -21,6 +21,7 @@ from app.models.card import Card
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.turbolens import TurboLensVendorAnalysis, TurboLensVendorHierarchy
+from app.services import semantics
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.turbolens_ai import call_ai, parse_json
 
@@ -120,8 +121,8 @@ async def _load_cards_with_vendors(
     # Find Provider relation type keys (both directions in one query)
     rt_result = await db.execute(
         select(RelationType.key).where(
-            (RelationType.target_type_key == "Provider")
-            | (RelationType.source_type_key == "Provider")
+            (RelationType.target_type_key == semantics.type_key("provider"))
+            | (RelationType.source_type_key == semantics.type_key("provider"))
         )
     )
     all_provider_rel_keys = [r[0] for r in rt_result.all()]
@@ -129,7 +130,7 @@ async def _load_cards_with_vendors(
     # Load all relevant cards
     cards_result = await db.execute(
         select(Card).where(
-            Card.type.in_(["Application", "ITComponent"]),
+            Card.type.in_(["Application", semantics.type_key("technology_product")]),
             Card.status != "ARCHIVED",
         )
     )
@@ -137,7 +138,7 @@ async def _load_cards_with_vendors(
 
     # Load Provider cards
     provider_result = await db.execute(
-        select(Card).where(Card.type == "Provider", Card.status != "ARCHIVED")
+        select(Card).where(Card.type == semantics.type_key("provider"), Card.status != "ARCHIVED")
     )
     provider_cards = provider_result.scalars().all()
 
@@ -173,9 +174,9 @@ async def _load_cards_with_vendors(
         src_id = str(rel.source_id)
         tgt_id = str(rel.target_id)
         # Determine which side is the Provider
-        if tgt_id in card_map and card_map[tgt_id].type == "Provider":
+        if tgt_id in card_map and card_map[tgt_id].type == semantics.type_key("provider"):
             _add_vendor(src_id, card_map[tgt_id].name)
-        elif src_id in card_map and card_map[src_id].type == "Provider":
+        elif src_id in card_map and card_map[src_id].type == semantics.type_key("provider"):
             _add_vendor(tgt_id, card_map[src_id].name)
 
     rows = []
@@ -189,7 +190,7 @@ async def _load_cards_with_vendors(
                 "type": card.type,
                 "description": (card.description or "")[:200],
                 "vendors": vendors,
-                "annual_cost": attrs.get("costTotalAnnual", 0) or 0,
+                "annual_cost": attrs.get(semantics.field_key("annual_cost"), 0) or 0,
             }
         )
 
@@ -201,7 +202,7 @@ async def _load_cards_with_vendors(
                 "id": str(card.id),
                 "name": card.name,
                 "description": (card.description or "")[:200],
-                "annual_cost": attrs.get("costTotalAnnual", 0) or 0,
+                "annual_cost": attrs.get(semantics.field_key("annual_cost"), 0) or 0,
             }
         )
 

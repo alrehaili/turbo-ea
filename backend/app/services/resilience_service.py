@@ -26,12 +26,10 @@ from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.risk import Risk
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.criticality import is_critical
 from app.services.lifecycle import lifecycle_in_effect_sql
-
-# Card-type keys treated as "suppliers" for supplier-concentration flags.
-SUPPLIER_TYPE_KEYS = {"Provider"}
 
 
 def _attr(card: Card, key: str) -> str | None:
@@ -116,7 +114,7 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
                 "name": card.name,
                 "type": card.type,
                 "layer": layer_by_type.get(card.type) or "Other",
-                "is_supplier": card.type in SUPPLIER_TYPE_KEYS,
+                "is_supplier": card.type == semantics.type_key("provider"),
                 "concentration": len(roots),
                 "dependents": sorted(card_map[r].name for r in roots),
             }

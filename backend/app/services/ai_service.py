@@ -333,6 +333,23 @@ _TYPE_SEARCH_CONTEXT: dict[str, dict[str, Any]] = {
         "search_suffix": "technology category",
         "llm_context": "a technology category for classifying IT components",
     },
+    # The GovOrg names of four of the types above.
+    "TechnologyProduct": {
+        "search_suffix": "technology product",
+        "llm_context": "a technology product: a software or hardware product and its version",
+    },
+    "OrganizationalUnit": {
+        "search_suffix": "organizational unit",
+        "llm_context": "an organizational unit of a government agency",
+    },
+    "ServiceProvider": {
+        "search_suffix": "technology vendor",
+        "llm_context": "a technology vendor or service provider",
+    },
+    "Project": {
+        "search_suffix": "project",
+        "llm_context": "a project that delivers a defined scope of work",
+    },
     "System": {
         "search_suffix": "IT system",
         "llm_context": "an IT system or technical platform",

@@ -50,7 +50,7 @@ from app.schemas.ppm import (
     PpmWbsUpdate,
     ReporterOut,
 )
-from app.services import notification_service
+from app.services import notification_service, semantics
 from app.services.calculation_ppm import root_wbs_completion_map
 from app.services.card_read_scope import CardReadScope, is_card_readable
 from app.services.card_write_service import recalculate_and_rescore
@@ -100,7 +100,7 @@ async def _get_initiative_or_404(db: AsyncSession, initiative_id: str, user: Use
     unless they hold a stakeholder role on it (module-mode read rule).
     """
     result = await db.execute(
-        select(Card).where(Card.id == initiative_id, Card.type == "Initiative")
+        select(Card).where(Card.id == initiative_id, Card.type == semantics.type_key("delivery"))
     )
     card = result.scalar_one_or_none()
     if not card or not await is_card_readable(db, user, card.id, mode="module", type_key=card.type):
@@ -128,7 +128,7 @@ async def _sync_initiative_costs(
 ) -> None:
     """Roll up PPM budget/cost line totals into the Initiative card attributes."""
     result = await db.execute(
-        select(Card).where(Card.id == initiative_id, Card.type == "Initiative")
+        select(Card).where(Card.id == initiative_id, Card.type == semantics.type_key("delivery"))
     )
     card = result.scalar_one_or_none()
     if not card:
@@ -153,8 +153,10 @@ async def _sync_initiative_costs(
     # Update card attributes
     old_attrs = dict(card.attributes or {})
     attrs = dict(old_attrs)
-    attrs["costBudget"] = total_budget if total_budget else None
-    attrs["costActual"] = total_actual if total_actual else None
+    attrs[semantics.field_key("delivery_budget")] = total_budget if total_budget else None
+    # A metamodel without an actual cost field keeps the actuals on the lines.
+    if actual_field := semantics.field_key("delivery_actual"):
+        attrs[actual_field] = total_actual if total_actual else None
     card.attributes = attrs
 
     # Re-run the initiative's calculations so anything derived from PPM data
@@ -213,7 +215,7 @@ async def _refresh_initiative_derived(
     sync, and commits its own writes.
     """
     result = await db.execute(
-        select(Card).where(Card.id == initiative_id, Card.type == "Initiative")
+        select(Card).where(Card.id == initiative_id, Card.type == semantics.type_key("delivery"))
     )
     card = result.scalar_one_or_none()
     if not card:

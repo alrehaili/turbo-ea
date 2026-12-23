@@ -76,6 +76,7 @@ from app.models.benefit_assessment import OUTCOMES, BenefitAssessment, BenefitHi
 from app.models.card import KPI_CARD_TYPE, Card
 from app.models.improvement_opportunity import ImprovementOpportunity
 from app.models.rationalization import AssessmentDecision
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.decision_implementation import resolve_evidence
 from app.services.event_bus import event_bus
@@ -96,7 +97,6 @@ DECISION_VIEW_PERMISSION = {
     DECISION_OPPORTUNITY: "grc.view",
 }
 
-INITIATIVE_TYPE = "Initiative"
 MAX_TITLE = 300
 MAX_FINANCE_REFERENCE = 200
 MIN_FISCAL_YEAR = 2000
@@ -460,7 +460,11 @@ async def _set_links(
                 )
             classes[str(item.get("card_id"))] = cls
         ids = await check_cards(
-            db, read_scope, classes, type_key=INITIATIVE_TYPE, code="invalid_initiative"
+            db,
+            read_scope,
+            classes,
+            type_key=semantics.type_key("delivery"),
+            code="invalid_initiative",
         )
         current = {lk.card_id: lk for lk in existing if lk.role == ROLE_INITIATIVE}
         for cid in ids:

@@ -48,7 +48,7 @@ A few other things stay behind by design:
 2. (Optional) tick **Include archived cards** to add archived inventory to the bundle.
 3. Click **Export bundle**. Your browser downloads `workspace_export_<timestamp>.zip`.
 
-The bundle contains every cost in the workspace. Exporting it therefore needs the permission to view all costs as well as the export permission.
+The bundle contains every cost in the workspace. Exporting it therefore needs the permission to view all costs as well as the export permission. Importing a bundle needs it too, as well as the import permission.
 
 ## Importing
 

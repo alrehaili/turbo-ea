@@ -28,7 +28,7 @@ from app.models.tag import CardTag, Tag, TagGroup
 from app.models.todo import Todo
 from app.models.user import User
 from app.models.user_favorite import UserFavorite
-from app.services import relation_circles
+from app.services import relation_circles, semantics
 from app.services.card_flags import (
     EOL_BUCKETS,
     connected_card_ids,
@@ -77,7 +77,7 @@ from app.services.eol_service import (
 from app.services.event_cost_scrub import scrub_event_costs
 from app.services.fiscal_year import current_fiscal_year, get_fiscal_year_start
 from app.services.freshness_service import gather_freshness
-from app.services.gap_scope import DELIVERING_TYPE, changed_card_clause
+from app.services.gap_scope import changed_card_clause
 from app.services.graph_scope import (
     hidden_card_type_keys,
     hidden_neighbour_counts,
@@ -110,11 +110,8 @@ from app.services.resilience_service import gather_resilience
 from app.services.stakeholder_filter_data import with_stakeholder_filter_data
 from app.services.strategy_map_service import gather_strategy_map
 from app.services.type_groups import (
-    INFRASTRUCTURE_TYPE_KEYS,
-    ORGANIZATION_TYPE_KEYS,
     SECURITY_TYPE_KEYS,
     TECH_CONTAINMENT_RELATION_KEYS,
-    TECH_LANDSCAPE_TYPE_KEYS,
 )
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -2298,7 +2295,9 @@ async def capability_heatmap(
             "lifecycle": _get_lifecycle_heatmap(a),
             # Deduped: a related card reached through two relation types is one
             # card, and these lists drive filter matching and counts.
-            "org_ids": sorted({i for k in ORGANIZATION_TYPE_KEYS for i in by_type.get(k, [])}),
+            "org_ids": sorted(
+                {i for k in semantics.type_keys("organizations") for i in by_type.get(k, [])}
+            ),
             "related_by_type": {k: sorted(set(v)) for k, v in by_type.items()},
             "related_by_rel_type": {
                 k: sorted(set(v)) for k, v in app_related_by_rel.get(aid, {}).items()
@@ -2757,7 +2756,7 @@ async def strategy_map(
             (
                 await db.execute(
                     select(Card.id).where(
-                        Card.type == "Initiative",
+                        Card.type == semantics.type_key("delivery"),
                         Card.status == "ACTIVE",
                         *read_scope.where(Card, mode="module"),
                     )
@@ -3131,7 +3130,9 @@ async def eol_report(
     #    Uncovered components are included: "what would this hit if it went
     #    end of life" is exactly the argument for going and finding out.
     all_eol_sheets = api_sheets + manual_sheets + missing_sheets
-    it_ids = [card.id for card in all_eol_sheets if card.type in INFRASTRUCTURE_TYPE_KEYS]
+    it_ids = [
+        card.id for card in all_eol_sheets if card.type in semantics.type_keys("infrastructure")
+    ]
     app_map = {str(card.id): card for card in all_sheets if card.type == "Application"}
     if it_ids and "Application" not in eol_types:
         # Applications are the impact, whether or not they track End of Life
@@ -3209,7 +3210,7 @@ async def eol_report(
 
         # Impact: affected apps
         affected_apps = it_to_apps.get(str(card.id), [])
-        if card.type in INFRASTRUCTURE_TYPE_KEYS:
+        if card.type in semantics.type_keys("infrastructure"):
             for app in affected_apps:
                 if status == "eol":
                     eol_impacted_app_ids.add(app["id"])
@@ -3244,7 +3245,7 @@ async def eol_report(
 
         # Impact: affected apps
         affected_apps = it_to_apps.get(str(card.id), [])
-        if card.type in INFRASTRUCTURE_TYPE_KEYS:
+        if card.type in semantics.type_keys("infrastructure"):
             for app in affected_apps:
                 if status == "eol":
                     eol_impacted_app_ids.add(app["id"])
@@ -3359,7 +3360,7 @@ async def gap_analysis_report(
             .join(
                 Card,
                 ((Relation.source_id == Card.id) | (Relation.target_id == Card.id))
-                & (Card.type == DELIVERING_TYPE),
+                & (Card.type == semantics.type_key("delivery")),
             )
             .where(
                 Relation.source_id.in_(changed_ids) | Relation.target_id.in_(changed_ids),
@@ -3572,7 +3573,7 @@ async def interoperability_report(
         (
             await db.execute(
                 select(Card).where(
-                    Card.type.in_(("Interface", "DataExchange")),
+                    Card.type.in_(semantics.type_keys("integration")),
                     Card.status != "ARCHIVED",
                     *readable,
                 )
@@ -3655,7 +3656,7 @@ async def data_exchange_map_report(
         (
             await db.execute(
                 select(Card).where(
-                    Card.type == "DataExchange",
+                    Card.type.in_(semantics.type_keys("data_exchange")),
                     Card.status != "ARCHIVED",
                     *readable,
                 )
@@ -3870,6 +3871,8 @@ async def reference_models_report(
 
     models: list[dict] = []
     for entry in _REFERENCE_MODELS:
+        if entry["domain"] == "technology":
+            entry = {**entry, "card_type": semantics.type_key("technology_product")}
         ct = ct_by_key.get(entry["card_type"])
         model_out: dict = {
             "key": entry["key"],
@@ -3988,7 +3991,7 @@ async def technology_landscape_report(
         (
             await db.execute(
                 select(Card).where(
-                    Card.type.in_(TECH_LANDSCAPE_TYPE_KEYS),
+                    Card.type.in_(semantics.type_keys("technology_landscape")),
                     Card.status != "ARCHIVED",
                     *(await CardReadScope.load(db, user)).where(Card, mode="module"),
                 )
@@ -4140,7 +4143,11 @@ async def strategy_cascade_report(
     initiatives = (
         (
             await db.execute(
-                select(Card).where(Card.type == "Initiative", Card.status != "ARCHIVED", *readable)
+                select(Card).where(
+                    Card.type == semantics.type_key("delivery"),
+                    Card.status != "ARCHIVED",
+                    *readable,
+                )
             )
         )
         .scalars()
@@ -4166,7 +4173,7 @@ async def strategy_cascade_report(
         )
         return {key for (key,) in rows.all()}
 
-    link_keys = await _pair_link_keys("Initiative", "Objective")
+    link_keys = await _pair_link_keys(semantics.type_key("delivery"), "Objective")
     obj_links: dict[uuid.UUID, list[uuid.UUID]] = {}
     obj_ids = {o.id for o in objectives}
     if link_keys:
@@ -4194,7 +4201,8 @@ async def strategy_cascade_report(
     # install models (never hardcode the key). First owner wins for the chip.
     owner_by_obj: dict[uuid.UUID, dict] = {}
     org_obj_keys: set[str] = set()
-    for org_type in ORGANIZATION_TYPE_KEYS:
+    organization_types = semantics.type_keys("organizations")
+    for org_type in organization_types:
         org_obj_keys |= await _pair_link_keys(org_type, "Objective")
     if org_obj_keys and obj_ids:
         org_rel_rows = await db.execute(select(Relation).where(Relation.type.in_(org_obj_keys)))
@@ -4215,7 +4223,7 @@ async def strategy_cascade_report(
                 await db.execute(
                     select(Card.id, Card.name).where(
                         Card.id.in_(needed_org_ids),
-                        Card.type.in_(ORGANIZATION_TYPE_KEYS),
+                        Card.type.in_(organization_types),
                         Card.status != "ARCHIVED",
                         *readable,
                     )

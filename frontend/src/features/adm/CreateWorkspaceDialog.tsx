@@ -26,6 +26,7 @@ import { useTranslation } from "react-i18next";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import { api, ApiError } from "@/api/client";
 import type { AdmWorkspace } from "./types";
+import { typeKey } from "@/lib/semantics";
 
 /** Minimal shape returned by GET /soaw for the autocomplete. */
 interface SoawOption {
@@ -228,7 +229,7 @@ export default function CreateWorkspaceDialog({
             />
 
             <CardPicker
-              types="Initiative"
+              types={typeKey("delivery")}
               value={pickedInitiative}
               onChange={setPickedInitiative}
               label={t("create.initiativePicker")}

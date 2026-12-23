@@ -295,6 +295,7 @@
   "dashboard.executive.deliveryStates_other": "Delivery state of {{count}} in-flight initiatives",
   "dashboard.executive.notReportedRule": "A missing report is never counted as healthy and never as at risk.",
   "dashboard.executive.excludedNote": "Not in flight: {{completed}} completed, {{onHold}} on hold.",
+  "dashboard.executive.excludedCancelled": "Cancelled: {{cancelled}}.",
   "dashboard.executive.healthDimensions": "Health by dimension",
   "dashboard.executive.noBudgetForPeriod": "No budget or cost recorded for {{period}}.",
   "dashboard.executive.budgetRule": "Budget lines of the selected fiscal year, and cost lines dated inside it.",

@@ -27,9 +27,9 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.tag import CardTag, Tag, TagGroup
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.lifecycle import lifecycle_in_effect
-from app.services.type_groups import ORGANIZATION_TYPE_KEYS
 
 
 async def build_portfolio_payload(
@@ -197,7 +197,9 @@ async def build_portfolio_payload(
     # Organization and, under NORA, Organizational Unit.
     orgs_result = await db.execute(
         select(Card)
-        .where(Card.type.in_(ORGANIZATION_TYPE_KEYS), Card.status == "ACTIVE", *readable)
+        .where(
+            Card.type.in_(semantics.type_keys("organizations")), Card.status == "ACTIVE", *readable
+        )
         .order_by(Card.name)
     )
     orgs = orgs_result.scalars().all()
@@ -322,7 +324,9 @@ def has_timeline_dates(lifecycle: dict | None, attributes: dict | None) -> bool:
     phase date, or a ``startDate`` / ``endDate`` attribute for the date-range
     view."""
     attrs = attributes or {}
-    return any((lifecycle or {}).values()) or bool(attrs.get("startDate") or attrs.get("endDate"))
+    return any((lifecycle or {}).values()) or bool(
+        attrs.get("startDate") or attrs.get(semantics.field_key("delivery_end"))
+    )
 
 
 async def dated_relations_by_card(

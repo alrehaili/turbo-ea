@@ -771,6 +771,10 @@ export default function ExecutiveDetailsPage() {
                       completed: delivery.excluded?.completed ?? 0,
                       onHold: delivery.excluded?.onHold ?? 0,
                     })}`}
+                  {!!delivery.excluded?.cancelled &&
+                    ` ${t("dashboard.executive.excludedCancelled", {
+                      cancelled: delivery.excluded.cancelled,
+                    })}`}
                 </Typography>
 
                 {coverage && (

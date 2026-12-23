@@ -14,16 +14,17 @@ from __future__ import annotations
 import logging
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.relation import Relation
+from app.services import semantics
 from app.services.relation_rules import RelationRules
 
 logger = logging.getLogger(__name__)
 
 # Mapping from ProcessElement FK field → relation type key
-# All three have source = BusinessProcess, target = the linked type.
+# Every role reads from the process to the linked card.
 # The M:N step ↔ Organization links are deliberately NOT in this map:
 # they are informative only and never create card-to-card relations
 # (process ↔ Organization relations are managed on the card itself).
@@ -32,19 +33,21 @@ logger = logging.getLogger(__name__)
 # rather than the fact it used to be — a second BusinessProcess→Application type is
 # legal and simply cannot be created from the element table. Read paths must not
 # inherit this narrowing: process_map_service dispatches by endpoint card type.
-ELEMENT_LINK_RELATION_MAP: dict[str, str] = {
-    "application_id": "relProcessToApp",
-    "data_object_id": "relProcessToDataObj",
-    "it_component_id": "relProcessToITC",
+# The first link of each role is the one minted (``semantics.links``); a role the
+# metamodel has no relation type for stays a step link only.
+ELEMENT_LINK_ROLES: dict[str, semantics.LinkRole] = {
+    "application_id": "process_application",
+    "data_object_id": "process_data",
+    "it_component_id": "process_product",
     # A call activity's callee — a self-pair, so the loop below skips the
     # process itself: a process that "calls" itself is a modelling error, not
     # a relation.
-    "business_process_id": "relProcessCalls",
+    "business_process_id": "process_call",
 }
 
 # The FK columns on ``process_elements`` that mint a relation — the key set
 # every write path collects from, in one place.
-ELEMENT_LINK_KEYS: tuple[str, ...] = tuple(ELEMENT_LINK_RELATION_MAP)
+ELEMENT_LINK_KEYS: tuple[str, ...] = tuple(ELEMENT_LINK_ROLES)
 
 
 def element_link_ids(elements) -> dict[str, set[uuid.UUID]]:
@@ -77,37 +80,45 @@ async def sync_element_relations(
         Number of new relations created.
     """
     created = 0
-    rules = await RelationRules.load(db, list(ELEMENT_LINK_RELATION_MAP.values()))
+    rules = await RelationRules.load(db, list(semantics.link_keys(*ELEMENT_LINK_ROLES.values())))
 
     for field, target_ids in linked_ids.items():
-        rel_type = ELEMENT_LINK_RELATION_MAP.get(field)
-        if not rel_type or not target_ids:
+        role = ELEMENT_LINK_ROLES.get(field)
+        if role is None or not target_ids or not semantics.links(role):
             continue
+        links = semantics.links(role)
+        # Any relation of the role already says it: an application that automates
+        # the process does not also need "supports".
+        known = [link.key for link in links]
 
         # Load existing relations of this type for this process in one query
         existing = await db.execute(
-            select(Relation.target_id).where(
-                Relation.type == rel_type,
-                Relation.source_id == process_id,
-                Relation.target_id.in_(target_ids),
+            select(Relation).where(
+                Relation.type.in_(known),
+                or_(Relation.source_id == process_id, Relation.target_id == process_id),
             )
         )
-        already_linked = {row[0] for row in existing.all()}
+        already_linked = {
+            other
+            for first, other, _rel in semantics.linked(role, existing.scalars().all())
+            if first == process_id
+        }
 
         for tid in target_ids:
             if tid == process_id:
                 continue
             if tid not in already_linked:
                 # The diagram is saved either way; only the link is left out.
-                reason = await rules.refusal(db, rel_type, process_id, tid)
+                source_id, target_id = links[0].stored(process_id, tid)
+                reason = await rules.refusal(db, links[0].key, source_id, target_id)
                 if reason is not None:
                     logger.warning("process flow: relation skipped: %s", reason)
                     continue
                 db.add(
                     Relation(
-                        type=rel_type,
-                        source_id=process_id,
-                        target_id=tid,
+                        type=links[0].key,
+                        source_id=source_id,
+                        target_id=target_id,
                         description="Auto-created from process flow element table",
                     )
                 )

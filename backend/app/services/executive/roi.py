@@ -45,6 +45,7 @@ from app.models.card import Card
 from app.models.ppm_cost_line import PpmCostLine
 from app.models.tag import CardTag, Tag
 from app.services import benefits as svc
+from app.services import semantics
 from app.services.fiscal_year import fiscal_year_bounds
 
 OK = "ok"
@@ -53,7 +54,6 @@ RESTRICTED = "restricted"
 
 #: The tag that puts an initiative in the ROI scope (D-15), normalised.
 ROI_SCOPE_TAG = "roiscope"
-INITIATIVE_TYPE = svc.INITIATIVE_TYPE
 #: Fiscal years in the rolling window, the selected one included (D-15).
 ROLLING_YEARS = 3
 
@@ -92,7 +92,7 @@ async def scope_initiatives(
         select(Card.id, Card.name, Tag.name)
         .join(CardTag, CardTag.card_id == Card.id)
         .join(Tag, Tag.id == CardTag.tag_id)
-        .where(Card.type == INITIATIVE_TYPE, *readable_clause)
+        .where(Card.type == semantics.type_key("delivery"), *readable_clause)
     )
     return {cid: name for cid, name, tag_name in rows.all() if is_roi_scope_tag(tag_name)}
 

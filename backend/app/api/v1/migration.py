@@ -399,6 +399,9 @@ async def upload_snapshot(
     user: User = Depends(get_current_user),
 ) -> MigrationOut:
     await PermissionService.require_permission(db, user, "admin.migrate")
+    await PermissionService.require_all_costs(
+        db, user, "This import can change costs you are not allowed to see"
+    )
 
     try:
         source = get_source(source_key)
@@ -513,6 +516,9 @@ async def preview_migration(
     user: User = Depends(get_current_user),
 ) -> PreviewPage:
     await PermissionService.require_permission(db, user, "admin.migrate")
+    await PermissionService.require_all_costs(
+        db, user, "This import can change costs you are not allowed to see"
+    )
     await _load_migration(db, migration_id)
     base = select(StagedRecord).where(
         StagedRecord.migration_id == migration_id,
@@ -843,6 +849,9 @@ async def apply_migration_endpoint(
     user: User = Depends(get_current_user),
 ) -> MigrationOut:
     await PermissionService.require_permission(db, user, "admin.migrate")
+    await PermissionService.require_all_costs(
+        db, user, "This import can change costs you are not allowed to see"
+    )
     m = await _load_migration(db, migration_id)
     if m.status not in {"parsed", "previewed"}:
         raise HTTPException(

@@ -36,6 +36,7 @@ from app.models.stakeholder import Stakeholder
 from app.models.survey import Survey, SurveyResponse
 from app.models.user import User
 from app.services import stakeholder_service
+from app.services.cost_write_guard import closed_card_costs
 from app.services.lifecycle import PHASE_CHRONOLOGICAL, parse_lifecycle_date
 from app.services.relation_orientation import direction_for
 from app.services.relation_rules import RelationRules
@@ -551,6 +552,14 @@ async def apply_response(
                 lifecycle_updates[field_def["phase"]] = answer
         else:
             attr_updates[field_key] = new_value
+
+    if attr_updates and attr_updates.keys() & await closed_card_costs(
+        db, actor, card.type, card.id
+    ):
+        # Refused as a whole, so the answer waits for someone who may apply it.
+        raise SurveyFieldError(
+            "Applying an answer about costs requires permission to view the costs of the card"
+        )
 
     updates: dict[str, object] = {}
     if attr_updates:

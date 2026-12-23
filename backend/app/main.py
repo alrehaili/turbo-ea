@@ -1020,7 +1020,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
 
     logger.info("[startup] Email settings loaded, seeding metamodel...")
     # Seed default metamodel
-    from app.services import govorg_metamodel
+    from app.services import govorg_metamodel, semantics
     from app.services.seed import seed_metamodel
     from app.services.seed_nora_presets import seed_nora_presets
     from app.services.seed_viewpoints import seed_nora_viewpoints
@@ -1034,6 +1034,8 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
         else:
             await seed_nora_viewpoints(db)
             await seed_nora_presets(db)
+    # Which types play which role; fixed for the life of the process.
+    semantics.use_profile(semantics.GovOrg if uses_govorg else None)
     if uses_govorg:
         govorg_metamodel.disable_demo_seeds()
     logger.info("[startup] Metamodel, viewpoints, and NORA presets seed complete")

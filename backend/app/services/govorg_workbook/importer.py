@@ -445,7 +445,9 @@ class _Run:
 
     def _value(self, row: RawRow, column: lay.Column, raw: Any) -> Any:
         if isinstance(raw, str) and raw.strip() == lay.CLEAR:
-            if column.key in ("name", "architecture_state"):
+            # A yes/no field may be unset even when required, as on the card.
+            required = column.required and column.kind != "boolean"
+            if required or column.key == "architecture_state":
                 self.error(row, "cannot_be_empty", column)
                 return _BAD
             return None

@@ -58,12 +58,12 @@ from app.schemas.turbolens import (
     VendorAnalysisOut,
     VendorHierarchyOut,
 )
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.card_search import card_search_filter, card_search_rank
 from app.services.cost_redaction import CostView
 from app.services.permission_service import PermissionService
 from app.services.turbolens_ai import get_ai_config, is_ai_configured
-from app.services.type_groups import INFRASTRUCTURE_TYPE_KEYS
 
 logger = logging.getLogger(__name__)
 
@@ -234,9 +234,9 @@ async def turbolens_overview(
 
     # Total annual IT cost, over the cards whose costs this reader sees
     cost_result = await db.execute(
-        select(func.sum(cast(Card.attributes["costTotalAnnual"].as_string(), SAFloat))).where(
-            *active, Card.attributes["costTotalAnnual"].isnot(None)
-        )
+        select(
+            func.sum(cast(Card.attributes[semantics.field_key("annual_cost")].as_string(), SAFloat))
+        ).where(*active, Card.attributes[semantics.field_key("annual_cost")].isnot(None))
     )
     total_cost = (cost_result.scalar() or 0) if sees_costs else 0
 
@@ -331,7 +331,7 @@ async def get_vendors(
     # A vendor is a Provider card, and `app_list` names the Application and IT
     # Component cards linked to it: a reader denied Provider sees no vendors,
     # and a card hidden from them is dropped from every list it appears in.
-    if not read_scope.type_readable("Provider", mode="module"):
+    if not read_scope.type_readable(semantics.type_key("provider"), mode="module"):
         return []
     hidden_names = await _hidden_vendor_card_names(db, read_scope)
     out: list[VendorAnalysisOut] = []
@@ -394,7 +394,7 @@ async def get_vendor_hierarchy(
     # Every node is a Provider card (by canonical name); a reader denied that
     # type sees none. The payload carries counts and costs, never card names.
     read_scope = await CardReadScope.load(db, user)
-    if not read_scope.type_readable("Provider", mode="module"):
+    if not read_scope.type_readable(semantics.type_key("provider"), mode="module"):
         return []
 
     result = await db.execute(
@@ -615,7 +615,7 @@ async def promote_modernization_to_opportunity(
         raise HTTPException(404, "Assessment not found")
 
     subject = m.card_name or m.target_type
-    domain = "TA" if m.target_type in INFRASTRUCTURE_TYPE_KEYS else "AA"
+    domain = "TA" if m.target_type in semantics.type_keys("infrastructure") else "AA"
     priority = m.priority if m.priority in ("low", "medium", "high") else "medium"
     opp = ImprovementOpportunity(
         title=f"Modernize: {subject}"[:300],

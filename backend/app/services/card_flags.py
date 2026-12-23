@@ -25,9 +25,9 @@ from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.stakeholder import Stakeholder
+from app.services import semantics
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.recurrence import add_months
-from app.services.type_groups import EOL_TYPE_KEYS
 
 #: A card nobody has touched in this many days reads as stale.
 STALE_AFTER_DAYS = 90
@@ -151,12 +151,13 @@ def stakeholder_condition(has: bool, card=Card):
 
 #: The card types that track End of Life when their metamodel says nothing.
 #: Which types track EOL is the type's own ``eol`` section toggle in the Card
-#: Layout editor (:func:`type_tracks_eol`); these two are the shipped default,
-#: the only types EOL was ever offered on before the toggle took effect. Every
+#: Layout editor (:func:`type_tracks_eol`); these are the shipped default. Every
 #: other type — built-in or custom — starts with the section hidden.
-# [FORK] The shipped default is Application plus the NORA infrastructure types
-# (type_groups.EOL_TYPE_KEYS), not upstream's Application + ITComponent.
-DEFAULT_EOL_TYPES = tuple(EOL_TYPE_KEYS)
+# [FORK] The shipped default is Application plus the infrastructure types of the
+# metamodel in use, not upstream's Application + ITComponent.
+def default_eol_types() -> tuple[str, ...]:
+    return semantics.type_keys("end_of_life")
+
 
 #: The ``section_config`` key of the card-detail End of Life section.
 EOL_SECTION_KEY = "eol"
@@ -170,7 +171,7 @@ def type_tracks_eol(type_key: str, section_config: dict | None) -> bool:
     surface — the card section, the EOL report, coverage, the inventory
     column, bulk linking, the dashboards — and showing it brings the type in.
     An explicit boolean always wins; when the type has never stored one, the
-    shipped default applies (:data:`DEFAULT_EOL_TYPES`). A legacy bare boolean
+    shipped default applies (:func:`default_eol_types`). A legacy bare boolean
     under ``eol`` (the old "expanded" flag) or a config with no ``hidden``
     says nothing about visibility and reads as absent.
 
@@ -180,7 +181,7 @@ def type_tracks_eol(type_key: str, section_config: dict | None) -> bool:
     hidden = cfg.get("hidden") if isinstance(cfg, dict) else None
     if isinstance(hidden, bool):
         return not hidden
-    return type_key in DEFAULT_EOL_TYPES
+    return type_key in default_eol_types()
 
 
 async def eol_type_keys(db: AsyncSession) -> tuple[str, ...]:

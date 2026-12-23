@@ -80,6 +80,7 @@ import type {
   PpmPortfolioItem,
   PpmPortfolioGroupOption,
 } from "@/types";
+import { typeKey } from "@/lib/semantics";
 
 /** The spinner while the link is being brought to the board's opening state — the view's own. */
 const PENDING_SX = { display: "flex", justifyContent: "center", py: 8 } as const;
@@ -155,7 +156,7 @@ function PpmPortfolioBoard({ onReset }: { onReset: () => void }) {
   const [dashboard, setDashboard] = useState<PpmDashboardData | null>(null);
   const [groupOptions, setGroupOptions] = useState<PpmGroupOption[]>([]);
   // The view owns the control; this mirrors it so the fetch can key off it.
-  const [groupBy, setGroupBy] = useState(searchParams.get("groupBy") || "Organization");
+  const [groupBy, setGroupBy] = useState(searchParams.get("groupBy") || typeKey("organization"));
   // [FORK] Transition-architecture filter (WP2.1), mirrored to the URL.
   const [transitionOnly, setTransitionOnly] = useState(
     searchParams.get("transitionOnly") === "true",
@@ -214,7 +215,7 @@ function PpmPortfolioBoard({ onReset }: { onReset: () => void }) {
     };
   });
 
-  const initiativeType = types.find((tp) => tp.key === "Initiative");
+  const initiativeType = types.find((tp) => tp.key === typeKey("delivery"));
   const subtypeDefs = initiativeType?.subtypes ?? [];
 
   /* ---- The Filters section ------------------------------------------ */
@@ -279,7 +280,7 @@ function PpmPortfolioBoard({ onReset }: { onReset: () => void }) {
     catalog: fieldCatalog,
     kindByKey: conditionKinds,
   } = useCardFilterOptions({
-    cardTypeKey: "Initiative",
+    cardTypeKey: typeKey("delivery"),
     relationTypes,
     groupableTypes,
     includeDescendants: filters.includeDescendants,
@@ -288,7 +289,7 @@ function PpmPortfolioBoard({ onReset }: { onReset: () => void }) {
   // Other card types before the Initiative's own facets, in the section and
   // the print header alike.
   const relationOptions = useMemo(
-    () => otherTypesFirst(payloadOrder, relationTypes, "Initiative"),
+    () => otherTypesFirst(payloadOrder, relationTypes, typeKey("delivery")),
     [payloadOrder, relationTypes],
   );
   // The Stakeholders row: only for roles the payload carried.

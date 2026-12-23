@@ -84,6 +84,7 @@ import { hasPermission } from "@/components/RequirePermission";
 import type { Card, SoAW, SoAWSectionData, SoAWSignatory } from "@/types";
 import { DELIVERABLE_COLORS, RAG_COLORS, WARNING_STRONG_COLOR, brand } from "@/theme/tokens";
 import { paletteInk } from "@/lib/color";
+import { typeKey } from "@/lib/semantics";
 
 // ─── constants ──────────────────────────────────────────────────────────────
 
@@ -226,7 +227,7 @@ export default function SoAWEditor() {
     const loadInitiatives = async () => {
       try {
         const res = await api.get<{ items: Card[] }>(
-          "/cards?type=Initiative&page_size=500",
+          `/cards?type=${typeKey("delivery")}&page_size=500`,
         );
         setInitiatives(res.items);
       } catch {

@@ -32,6 +32,7 @@ from app.services.cost_field_filter import (
     cost_field_keys_from_relation_schema,
     keep_stored_cost_values,
 )
+from app.services.cost_write_guard import refuse_costs
 from app.services.data_quality import calc_data_quality
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.permission_service import PermissionService
@@ -613,8 +614,8 @@ async def apply_relation_operations(
 
     ``cost_guard_user`` is the person the batch acts for: an upsert landing on
     an existing row keeps the cost attributes that person may not see on the
-    source card, as ``PATCH /relations/{id}`` does. ``None`` (a system caller)
-    writes what it was given.
+    source card, as ``PATCH /relations/{id}`` does, and a new row carrying one
+    fails. ``None`` (a system caller) writes what it was given.
     """
     operations = list(operations)
     # Cost access per source card, asked once however many ops name the card.
@@ -690,7 +691,17 @@ async def apply_relation_operations(
                     op_impacted += [source_id, target_id]
                     op_result = RelationBulkResult(row_index=op.row_index, status="deleted")
             else:
+                closed: frozenset[str] = frozenset()
+                cost_keys = cost_field_keys_from_relation_schema(rt_def.attributes_schema)
+                if op.attributes is not None and cost_keys and cost_guard_user is not None:
+                    if source_id not in cost_access:
+                        cost_access[source_id] = await PermissionService.can_view_costs(
+                            db, cost_guard_user, source_id
+                        )
+                    if not cost_access[source_id]:
+                        closed = cost_keys
                 if rel is None:
+                    refuse_costs(op.attributes, closed)
                     if not rules.strict:
                         await _require_cardinality_room(db, rt_def, source_id, target_id)
                     await rules.check(
@@ -714,16 +725,8 @@ async def apply_relation_operations(
                     op_events.append(await _pending_event(db, "relation.created", rel))
                 else:
                     attributes = op.attributes
-                    cost_keys = cost_field_keys_from_relation_schema(rt_def.attributes_schema)
-                    if attributes is not None and cost_keys and cost_guard_user is not None:
-                        if source_id not in cost_access:
-                            cost_access[source_id] = await PermissionService.can_view_costs(
-                                db, cost_guard_user, source_id
-                            )
-                        if not cost_access[source_id]:
-                            attributes = keep_stored_cost_values(
-                                rel.attributes, attributes, cost_keys
-                            )
+                    if attributes is not None and closed:
+                        attributes = keep_stored_cost_values(rel.attributes, attributes, closed)
                     await rules.check(
                         db,
                         op.type,

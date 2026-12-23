@@ -17,6 +17,7 @@ import { startOfLocalDay, toIsoDate, toLocalDate } from "@/lib/dates";
 import { PPM_GANTT_COLORS } from "@/theme/tokens";
 import { percentFromStatus } from "./taskProgress";
 import { externalRefText } from "./externalRef";
+import { fieldKey } from "@/lib/semantics";
 
 const DAY_MS = 86_400_000;
 
@@ -168,7 +169,7 @@ export function deriveRange(
   const end = new Date(now);
   end.setDate(end.getDate() + 90);
   const s = card?.attributes?.startDate;
-  const e = card?.attributes?.endDate;
+  const e = card?.attributes?.[fieldKey("deliveryEnd")];
   return {
     start: typeof s === "string" ? parseDate(s, start) : start,
     end: typeof e === "string" ? parseDate(e, end) : end,

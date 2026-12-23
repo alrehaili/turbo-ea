@@ -79,6 +79,7 @@ import {
 import { RiskScoreChip, RiskStatusChip } from "./ppmRiskChips";
 import { bandColor, riskSummary, sortRisksForPrint } from "./ppmRiskModel";
 import { BudgetBar, HealthDot } from "./ppmVisuals";
+import { fieldKey } from "@/lib/semantics";
 
 // Lazy, as on the Budget & Costs tab: ECharts stays out of the route chunk
 // until a section that draws a chart is on screen.
@@ -268,7 +269,7 @@ export default function PpmProjectReport() {
     { label: t("subtype"), value: card.subtype ? subtypeLabel(card.type, card.subtype) : "" },
     { label: t("initiativeStatus"), value: statusLabel(card) },
     { label: t("startDate"), value: dateOf(attrs.startDate) },
-    { label: t("endDate"), value: dateOf(attrs.endDate) },
+    { label: t("endDate"), value: dateOf(attrs[fieldKey("deliveryEnd")]) },
   ];
   const printParams: PrintParam[] = [
     ...cardParams,
@@ -394,13 +395,13 @@ function useInitiativeStatusLabel(): (card: Card) => string {
   const { getType } = useMetamodel();
   const optionLabel = useOptionLabel();
   return (card) => {
-    const value = card.attributes?.initiativeStatus;
+    const value = card.attributes?.[fieldKey("deliveryStatus")];
     if (!value || typeof value !== "string") return "";
     // Stryker disable next-line ArrayDeclaration: equivalent: a stand-in section has no fields, so the loop finds nothing, as with no section
     for (const section of getType(card.type)?.fields_schema || []) {
       // Stryker disable next-line ArrayDeclaration: equivalent: a stand-in field has no key, so it is skipped, as with no field
       for (const field of section.fields || []) {
-        if (field.key !== "initiativeStatus") continue;
+        if (field.key !== fieldKey("deliveryStatus")) continue;
         const opt = field.options?.find((o) => o.key === value);
         if (opt) return optionLabel(opt);
       }
@@ -654,7 +655,7 @@ function OverviewSection({ data }: { data: ReportData }) {
               <Typography variant="caption" color="text.secondary">
                 {t("endDate")}
               </Typography>
-              <Typography variant="body2">{dateText(attrs.endDate)}</Typography>
+              <Typography variant="body2">{dateText(attrs[fieldKey("deliveryEnd")])}</Typography>
             </Box>
             {card.subtype && (
               <Box sx={SUBTYPE_BOX_SX}>

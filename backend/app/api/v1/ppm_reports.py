@@ -26,6 +26,7 @@ from app.models.card_type import CardType
 from app.models.user import User
 from app.schemas.ppm import PpmGanttItem, PpmGroupOption
 from app.services import ppm_portfolio_service as portfolio
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.cost_redaction import redact_portfolio_costs
 from app.services.permission_service import PermissionService
@@ -137,7 +138,7 @@ async def ppm_filter_data(
     read_scope = await CardReadScope.load(db, user)
 
     all_types = (await db.execute(select(CardType))).scalars().all()
-    initiative_type = next((t for t in all_types if t.key == portfolio.INITIATIVE_TYPE), None)
+    initiative_type = next((t for t in all_types if t.key == semantics.type_key("delivery")), None)
     if initiative_type is None:
         return portfolio.empty_filter_payload()
 

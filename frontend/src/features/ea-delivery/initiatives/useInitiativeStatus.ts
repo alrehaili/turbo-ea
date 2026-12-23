@@ -4,6 +4,7 @@ import { useMetamodel } from "@/hooks/useMetamodel";
 import { useOptionLabel } from "@/hooks/useResolveLabel";
 import { STATUS_COLORS } from "@/theme/tokens";
 import { INITIATIVE_STATUS_COLORS } from "./constants";
+import { fieldKey, typeKey } from "@/lib/semantics";
 
 /** The Initiative type's own option for an `initiativeStatus` value, if any. */
 function useInitiativeStatusOption() {
@@ -11,9 +12,9 @@ function useInitiativeStatusOption() {
   return useCallback(
     (status: string) =>
       types
-        .find((mt) => mt.key === "Initiative")
+        .find((mt) => mt.key === typeKey("delivery"))
         ?.fields_schema.flatMap((section) => section.fields)
-        .find((field) => field.key === "initiativeStatus")
+        .find((field) => field.key === fieldKey("deliveryStatus"))
         ?.options?.find((o) => o.key === status),
     [types],
   );

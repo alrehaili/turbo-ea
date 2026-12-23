@@ -137,6 +137,7 @@ from app.services.cost_field_filter import (
     keep_stored_cost_values,
 )
 from app.services.cost_redaction import card_cost_redaction_map as _cost_redaction_map
+from app.services.cost_write_guard import closed_card_costs, refuse_costs
 from app.services.data_model import card_dependents as dm_card_dependents
 from app.services.data_model import card_link as dm_card_link
 from app.services.data_quality import calc_data_quality, calc_data_quality_breakdown
@@ -794,6 +795,7 @@ async def create_card(
     if body.parent_id:
         # A parent hidden from the caller does not exist for them.
         await require_card_readable(db, user, uuid.UUID(body.parent_id), mode="module")
+    refuse_costs(body.attributes, await closed_card_costs(db, user, body.type))
     card = await card_write_service.create_card(
         db,
         card_write_service.WriteActor.from_user(user),
@@ -1008,6 +1010,9 @@ async def bulk_create_cards(
         key: field_gate.locked_fields(key, schemas_by_type.get(key)) for key in batch_types
     }
 
+    # Cost fields this person may not fill in, per type: such a row fails.
+    closed_costs = {key: await closed_card_costs(db, user, key) for key in batch_types}
+
     # Approval status asked for per row (#1494): the type's approval
     # permission and policy are looked up once per type, not once per row.
     approval_allowed: dict[str, bool] = {}
@@ -1054,6 +1059,7 @@ async def bulk_create_cards(
         # per-row result reporting this handler is built around.
         row_sp = await db.begin_nested()
         try:
+            refuse_costs(r.attributes, closed_costs[r.type])
             row_attributes = field_gate.checked_attributes(
                 {}, r.attributes or {}, locked_by_type.get(r.type) or {}
             )

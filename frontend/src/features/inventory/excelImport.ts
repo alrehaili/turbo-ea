@@ -668,6 +668,10 @@ export interface ValidateImportOptions {
   /** `_Meta` sheet info, absent for a hand-built sheet or a CSV. Decides how
    * the `tags` column is separated (`tagsCellMode`). */
   meta?: MetaInfo;
+  /** False when the person may not see costs in general: a new card with an
+   * amount is an error, and on an existing card the server keeps the stored
+   * amount unless their role on that card opens it. */
+  canEnterCosts?: boolean;
 }
 
 /**
@@ -1244,6 +1248,24 @@ export function validateImport(
               message: t("import.errors.expectsNumber", { row: rowNum, field: fieldLabel(field, i18n.language), value: val }),
             });
             rowHasAttrError = true;
+          } else if (field.type === "cost" && opts.canEnterCosts === false) {
+            const issue = {
+              row: rowNum,
+              column: colKey,
+              message: t(
+                matchedExisting
+                  ? "import.warnings.costMayBeKept"
+                  : "import.errors.costNotAllowed",
+                { row: rowNum, field: fieldLabel(field, i18n.language) },
+              ),
+            };
+            if (matchedExisting) {
+              warnings.push(issue);
+              attributes[field.key] = num;
+            } else {
+              errors.push(issue);
+              rowHasAttrError = true;
+            }
           } else {
             attributes[field.key] = num;
           }
@@ -1559,6 +1581,7 @@ export async function validateMultiSheet(
   calculatedFields: CalculatedFieldsMap = {},
   users: UserRef[] = [],
   stakeholderRolesByType: StakeholderRolesByType = {},
+  canEnterCosts = true,
 ): Promise<ImportReport> {
   const errors: ImportError[] = [];
   const warnings: ImportWarning[] = [];
@@ -1594,7 +1617,7 @@ export async function validateMultiSheet(
       calculatedFields,
       users,
       stakeholderRolesByType,
-      { meta },
+      { meta, canEnterCosts },
     );
     errors.push(
       ...sheetReport.errors.map((e) => ({

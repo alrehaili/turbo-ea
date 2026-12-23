@@ -7,6 +7,7 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/api/client";
+import { setSemanticProfile } from "@/lib/semantics";
 
 export type FrameworkProfile = "togaf" | "nora" | "govorg";
 
@@ -15,6 +16,7 @@ let _inflight: Promise<void> | null = null;
 let _listeners: Array<(v: FrameworkProfile) => void> = [];
 
 function _notify(v: FrameworkProfile) {
+  setSemanticProfile(v);
   _cached = v;
   _listeners.forEach((fn) => fn(v));
 }

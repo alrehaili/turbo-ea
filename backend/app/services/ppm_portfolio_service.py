@@ -32,6 +32,7 @@ from app.models.relation_type import RelationType
 from app.models.stakeholder import Stakeholder
 from app.models.tag import CardTag
 from app.models.user import User
+from app.services import semantics
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.portfolio_payload import relations_in_effect_now
 
@@ -69,8 +70,6 @@ from app.services.ppm_rollup import (
     sum_by_year,
     sum_figures,
 )
-
-INITIATIVE_TYPE = "Initiative"
 
 #: The only two stakeholder roles the portfolio board renders (the "PM" column
 #: falls back from the first to the second). The public projection is narrowed to
@@ -138,7 +137,7 @@ async def load_initiatives(
     ``read_scope`` (authenticated callers) leaves out Initiatives hidden from
     the reader; the public portfolio portal passes none.
     """
-    q = select(Card).where(Card.type == INITIATIVE_TYPE, Card.status == "ACTIVE")
+    q = select(Card).where(Card.type == semantics.type_key("delivery"), Card.status == "ACTIVE")
     if read_scope is not None:
         q = q.where(*read_scope.where(Card, mode="module"))
     if scope.subtypes:
@@ -338,6 +337,7 @@ async def build_initiative_rollup(
     # imported here rather than at the top.
     from app.services.calculation_ppm import build_ppm_map, get_fiscal_year_start
 
+    end_field = semantics.field_key("delivery_end")
     candidate_ids = await collect_descendants(db, root.id)
     parents: dict[uuid.UUID, uuid.UUID | None] = {root.id: None}
     dates: dict[uuid.UUID, tuple[str | None, str | None]] = {}
@@ -345,14 +345,14 @@ async def build_initiative_rollup(
         rows = await db.execute(
             select(Card.id, Card.parent_id, Card.attributes).where(
                 Card.id.in_(candidate_ids),
-                Card.type == INITIATIVE_TYPE,
+                Card.type == semantics.type_key("delivery"),
                 Card.status == "ACTIVE",
                 *read_scope.where(Card, mode="module"),
             )
         )
         for card_id, parent_id, attrs in rows.all():
             parents[card_id] = parent_id
-            dates[card_id] = ((attrs or {}).get("startDate"), (attrs or {}).get("endDate"))
+            dates[card_id] = ((attrs or {}).get("startDate"), (attrs or {}).get(end_field))
     ids = descendants_within(parents, root.id)
     cost_rows = await load_cost_rows(db, [root.id, *ids])
     own = cost_presence_from(cost_rows).get(root.id, LinePresence(False, False))
@@ -416,10 +416,10 @@ async def build_group_map(
         select(RelationType).where(
             RelationType.is_hidden.is_(False),
             or_(
-                (RelationType.source_type_key == INITIATIVE_TYPE)
+                (RelationType.source_type_key == semantics.type_key("delivery"))
                 & (RelationType.target_type_key == group_by),
                 (RelationType.source_type_key == group_by)
-                & (RelationType.target_type_key == INITIATIVE_TYPE),
+                & (RelationType.target_type_key == semantics.type_key("delivery")),
             ),
         )
     )
@@ -445,7 +445,9 @@ async def build_group_map(
     )
     relations = rel_result.scalars().all()
 
-    source_is_initiative = {rt.key: rt.source_type_key == INITIATIVE_TYPE for rt in rel_types}
+    source_is_initiative = {
+        rt.key: rt.source_type_key == semantics.type_key("delivery") for rt in rel_types
+    }
 
     def _ends(rel: Relation) -> tuple[uuid.UUID, uuid.UUID]:
         """(initiative id, group card id) of a relation."""
@@ -502,8 +504,8 @@ async def build_group_options(
         select(RelationType).where(
             RelationType.is_hidden.is_(False),
             or_(
-                RelationType.source_type_key == INITIATIVE_TYPE,
-                RelationType.target_type_key == INITIATIVE_TYPE,
+                RelationType.source_type_key == semantics.type_key("delivery"),
+                RelationType.target_type_key == semantics.type_key("delivery"),
             ),
         )
     )
@@ -511,8 +513,12 @@ async def build_group_options(
 
     seen: set[str] = set()
     for rt in rel_types:
-        other = rt.target_type_key if rt.source_type_key == INITIATIVE_TYPE else rt.source_type_key
-        if other and other != INITIATIVE_TYPE:
+        other = (
+            rt.target_type_key
+            if rt.source_type_key == semantics.type_key("delivery")
+            else rt.source_type_key
+        )
+        if other and other != semantics.type_key("delivery"):
             if read_scope is not None and not read_scope.type_readable(other, mode="module"):
                 continue
             seen.add(other)
@@ -606,6 +612,7 @@ async def build_gantt_items(
         group_map = await build_group_map(db, init_ids, group_by, read_scope=read_scope)
     else:
         group_map = {}
+    end_field = semantics.field_key("delivery_end")
     cost_rows = await load_cost_rows(db, init_ids)
     cost_agg = cost_aggregates_from(cost_rows)
     reporters = await load_reporters(db, [r.reporter_id for r in latest.values()])
@@ -622,7 +629,7 @@ async def build_gantt_items(
         cost_agg,
         cost_presence_from(cost_rows),
         {
-            c.id: ((c.attributes or {}).get("startDate"), (c.attributes or {}).get("endDate"))
+            c.id: ((c.attributes or {}).get("startDate"), (c.attributes or {}).get(end_field))
             for c in initiatives
         },
     )
@@ -658,19 +665,19 @@ async def build_gantt_items(
                 id=str(card.id),
                 name=card.name,
                 subtype=card.subtype,
-                status=attrs.get("initiativeStatus"),
+                status=attrs.get(semantics.field_key("delivery_status")),
                 parent_id=str(card.parent_id) if card.parent_id in on_board else None,
                 start_date=attrs.get("startDate"),
-                end_date=attrs.get("endDate"),
+                end_date=attrs.get(end_field),
                 # costBudget / costActual are cost-typed card fields: the card
                 # endpoints' rule applies (``cost_card_ids``; None = no redaction).
                 cost_budget=(
-                    float(attrs.get("costBudget") or 0) or None
+                    float(attrs.get(semantics.field_key("delivery_budget")) or 0) or None
                     if cost_card_ids is None or card.id in cost_card_ids
                     else None
                 ),
                 cost_actual=(
-                    float(attrs.get("costActual") or 0) or None
+                    float(attrs.get(semantics.field_key("delivery_actual")) or 0) or None
                     if cost_card_ids is None or card.id in cost_card_ids
                     else None
                 ),

@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Trace** in the designer and on the card follows each entity from concept to logical entity to physical table and its catalog reference.
 - What a data model describes, refines or implements appears on the cards, in the dependency diagrams and in the impact analysis.
 - A table in a physical data model can implement a concept directly when there is no logical model. The trace points out a table linked to the same concept both ways.
+- On a GovOrg workspace project portfolio management, the strategy map, process flows, TurboLens, compliance and the other built-in features work with the GovOrg card types: Project, Organizational Unit, Service Provider and Technology Product.
 - **GovOrg workbook**: one Excel file with a sheet for each building block and one for all relationships, in English or Arabic, for download and import. An import shows every change and error first, and never deletes, duplicates or overwrites newer work.
 
 ### Changed
@@ -36,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 - Reports, process maps, the dependency graph and TurboLens no longer send cost values, or totals of them, to people without the permission to view costs. An amount on a relationship, such as *Incremental Annual Cost*, follows the same permission.
+- Entering, changing or clearing a cost also needs the permission to view costs, everywhere: new cards and relationships, bulk changes, imports, surveys, scenarios, ServiceNow synchronisation, rollback and workspace transfer. All other fields can still be edited, and the stored costs stay as they are.
 
 ## [2.79.1] - 2026-12-22
 

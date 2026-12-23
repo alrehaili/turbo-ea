@@ -72,7 +72,6 @@ import {
 import { DataQualityBreakdownHost } from "@/features/cards/sections/DataQualityBreakdownHost";
 import { DATA_QUALITY_PANEL_WIDTH } from "@/features/cards/sections/DataQualityBreakdownPanel";
 import { useDataQualityPanelOpen } from "@/lib/dataQualityPanel";
-import { PPM_ACTUAL_FIELD, PPM_BUDGET_FIELD } from "@/lib/ppmCostFields";
 import {
   SECTION_SCROLL_MARGIN_TOP,
   SECTION_SCROLL_MARGIN_VAR,
@@ -90,6 +89,7 @@ import type {
   LiveCardUpdates,
 } from "@/types";
 import { FAVORITE_COLOR, SEVERITY_COLORS, WARNING_STRONG_COLOR } from "@/theme/tokens";
+import { fieldKey, typeKey } from "@/lib/semantics";
 
 // ── Default permissions (allow everything until loaded) ─────────
 const DEFAULT_PERMISSIONS: CardEffectivePermissions["effective"] = {
@@ -316,7 +316,7 @@ export default function CardDetail() {
 
   // Fetch PPM cost existence for Initiative cards
   useEffect(() => {
-    if (!card || card.type !== "Initiative") {
+    if (!card || card.type !== typeKey("delivery")) {
       setPpmHasBudget(false);
       setPpmHasCosts(false);
       return;
@@ -445,8 +445,8 @@ export default function CardDetail() {
 
   const ppmAutoFieldKeys = useMemo(() => {
     const keys: string[] = [];
-    if (ppmHasBudget) keys.push(PPM_BUDGET_FIELD);
-    if (ppmHasCosts) keys.push(PPM_ACTUAL_FIELD);
+    if (ppmHasBudget) keys.push(fieldKey("deliveryBudget"));
+    if (ppmHasCosts) keys.push(fieldKey("deliveryActual"));
     return keys;
   }, [ppmHasBudget, ppmHasCosts]);
 

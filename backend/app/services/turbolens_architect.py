@@ -19,6 +19,7 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.turbolens import TurboLensVendorAnalysis
+from app.services import semantics
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.turbolens_ai import (
     call_ai,
@@ -89,7 +90,7 @@ async def load_landscape(db: AsyncSession) -> dict[str, Any]:
     # Load apps/ITCs
     cards_result = await db.execute(
         select(Card).where(
-            Card.type.in_(["Application", "ITComponent", "Interface"]),
+            Card.type.in_(["Application", semantics.type_key("technology_product"), "Interface"]),
             Card.status != "ARCHIVED",
         )
     )
@@ -98,14 +99,14 @@ async def load_landscape(db: AsyncSession) -> dict[str, Any]:
     # Get Provider relations
     rt_result = await db.execute(
         select(RelationType.key).where(
-            (RelationType.target_type_key == "Provider")
-            | (RelationType.source_type_key == "Provider")
+            (RelationType.target_type_key == semantics.type_key("provider"))
+            | (RelationType.source_type_key == semantics.type_key("provider"))
         )
     )
     provider_rel_keys = [r[0] for r in rt_result.all()]
 
     prov_result = await db.execute(
-        select(Card).where(Card.type == "Provider", Card.status != "ARCHIVED")
+        select(Card).where(Card.type == semantics.type_key("provider"), Card.status != "ARCHIVED")
     )
     providers = {str(p.id): p for p in prov_result.scalars().all()}
 
@@ -456,6 +457,7 @@ async def _load_relation_types_context(db: AsyncSession) -> str:
     if not rtypes:
         return ""
 
+    product = semantics.type_key("technology_product")
     lines = [
         "",
         "=== METAMODEL RELATION TYPES (STRICT — only these relations are allowed) ===",
@@ -464,8 +466,8 @@ async def _load_relation_types_context(db: AsyncSession) -> str:
         "(e.g. 'owns' and 'uses' between Organization and Application) — pick the key whose verb",
         "matches the relationship you mean, not merely the first key that fits the types.",
         "You MUST only propose relations using these exact keys AND matching source/target types.",
-        "If a relation type says 'Application → ITComponent', you CANNOT use it between",
-        "BusinessCapability → ITComponent. Choose the card type that fits the available relations.",
+        f"If a relation type says 'Application → {product}', you CANNOT use it between",
+        f"BusinessCapability → {product}. Choose the card type that fits the available relations.",
         "",
     ]
     # Group by source type for easier AI lookup
@@ -484,7 +486,7 @@ async def _load_relation_types_context(db: AsyncSession) -> str:
         "check which relation types connect it to other cards. For example, if "
         "a capability needs to be 'supported by' a component and that relation "
         "only exists from Application, then the component must be an Application, "
-        "not an ITComponent."
+        f"not an {product}."
     )
     lines.append("")
     return "\n".join(lines)
@@ -496,9 +498,9 @@ async def _load_existing_cards_context(db: AsyncSession) -> str:
         "Application",
         "DataObject",
         "Interface",
-        "ITComponent",
+        semantics.type_key("technology_product"),
         "BusinessCapability",
-        "Provider",
+        semantics.type_key("provider"),
         "System",
     ]
     result = await db.execute(
@@ -587,9 +589,9 @@ async def _deduplicate_existing_cards(db: AsyncSession, parsed: dict[str, Any]) 
         "Application",
         "DataObject",
         "Interface",
-        "ITComponent",
+        semantics.type_key("technology_product"),
         "BusinessCapability",
-        "Provider",
+        semantics.type_key("provider"),
         "System",
     ]
     result = await db.execute(
@@ -703,7 +705,8 @@ def _enforce_mandatory_relations(
     # Default target capabilities: user-selected first, then all in output
     target_cap_ids = user_cap_ids or cap_ids
 
-    # 1) Every new Application MUST have at least one relAppToBC
+    # 1) Every new Application MUST have at least one capability link
+    app_capability = semantics.links("application_capability")[0].key
     for card in proposed_cards:
         if not card.get("isNew"):
             continue
@@ -714,7 +717,7 @@ def _enforce_mandatory_relations(
         # on, and whether or not that capability is echoed in the output's
         # own list (the user's Phase 0 selections usually are not).
         has_bc_rel = any(
-            rt == "relAppToBC" and card_id in (s, t) for (s, t, rt) in existing_rel_set
+            rt == app_capability and card_id in (s, t) for (s, t, rt) in existing_rel_set
         )
         if not has_bc_rel and target_cap_ids:
             # Link to the first user-selected capability
@@ -722,35 +725,40 @@ def _enforce_mandatory_relations(
                 {
                     "sourceId": card_id,
                     "targetId": target_cap_ids[0],
-                    "relationType": "relAppToBC",
+                    "relationType": app_capability,
                     "label": "supports",
                 }
             )
-            existing_rel_set.add((card_id, target_cap_ids[0], "relAppToBC"))
+            existing_rel_set.add((card_id, target_cap_ids[0], app_capability))
             logger.info(
-                "Guardrail: added relAppToBC from %s to capability %s",
+                "Guardrail: added %s from %s to capability %s",
+                app_capability,
                 card.get("name"),
                 target_cap_ids[0],
             )
 
     # 2) Every new BusinessCapability MUST link to selected Objectives
+    objective_link = semantics.links("objective_capability")[0]
     for cap in capabilities:
         if not cap.get("isNew"):
             continue
         cap_id = cap.get("existingCardId") or cap.get("id", "")
         for oid in objective_ids:
-            if (oid, cap_id, "relObjectiveToBC") not in existing_rel_set:
+            # The objective end first in the standard metamodel, second in GovOrg.
+            source_id, target_id = objective_link.stored(oid, cap_id)
+            if (source_id, target_id, objective_link.key) not in existing_rel_set:
                 relations.append(
                     {
-                        "sourceId": oid,
-                        "targetId": cap_id,
-                        "relationType": "relObjectiveToBC",
+                        "sourceId": source_id,
+                        "targetId": target_id,
+                        "relationType": objective_link.key,
                         "label": "improves",
                     }
                 )
-                existing_rel_set.add((oid, cap_id, "relObjectiveToBC"))
+                existing_rel_set.add((source_id, target_id, objective_link.key))
                 logger.info(
-                    "Guardrail: added relObjectiveToBC from objective %s to capability %s",
+                    "Guardrail: added %s from objective %s to capability %s",
+                    objective_link.key,
                     oid,
                     cap.get("name"),
                 )
@@ -922,13 +930,23 @@ async def phase3_capability_mapping(
 
         recs_lines.append(
             "Build the target architecture using EXACTLY these products. "
-            "Create cards, providers, interfaces, and ITComponents for each. "
+            f"Create cards, providers, interfaces, and "
+            f"{semantics.type_key('technology_product')}s for each. "
             "Respect the product capabilities listed above — if a product has "
             "native integration with an existing system, connect them directly "
             "via an Interface, do NOT introduce additional middleware."
         )
         recs_ctx = "\n".join(recs_lines)
 
+    # The metamodel's own names for the types and links the rules mention.
+    product = semantics.type_key("technology_product")
+    provider = semantics.type_key("provider")
+    app_product = semantics.links("application_product")[0].key
+    app_capability = semantics.links("application_capability")[0].key
+    provider_app = semantics.links("provider_application")[0].key
+    provider_product = semantics.links("provider_product")[0].key
+    provides, consumes = (link.key for link in (semantics.links("application_interface") * 2)[:2])
+    interface_verbs = " / ".join(dict.fromkeys((provides, consumes)))
     prompt = f"""You are analysing the capability impact of a new architecture requirement
 on an existing enterprise landscape.
 
@@ -965,9 +983,9 @@ RULES:
    cardTypeKey MUST match the relation type's target_type_key. Check available
    relation types BEFORE assigning a cardTypeKey. If a product is infrastructure
    (see rule 12) but needs to support a BusinessCapability, do NOT retype it as
-   Application — instead type it as ITComponent and connect it to an Application
-   that supports the capability. The chain is: Application -[relAppToBC]-> Capability
-   AND Application -[relAppToITC]-> ITComponent.
+   Application — instead type it as {product} and connect it to an Application
+   that supports the capability. The chain is: Application -[{app_capability}]-> Capability
+   AND Application -[{app_product}]-> {product}.
 5. Include relations that connect proposed new cards to existing cards AND to each other.
 6. Be specific: name real products for recommended purchases, name existing systems for reuse.
 7. Provide a clear "rationale" for each new capability and card.
@@ -993,7 +1011,7 @@ RULES:
     - Application: Business-facing software that users interact with or that delivers
       business logic (e.g. "Apollo", "SAP S/4HANA", "Salesforce CRM", a custom app).
       Use subtype "businessApplication" for COTS/SaaS products configured for business use.
-    - ITComponent: Infrastructure, platform, or technical middleware that Applications
+    - {product}: Infrastructure, platform, or technical middleware that Applications
       run on or use — users do NOT interact with it directly. Examples: databases
       (PostgreSQL), API gateways (Azure API Management, Kong), message brokers (Kafka,
       RabbitMQ), cloud platforms (AWS Lambda), monitoring (Datadog), identity providers
@@ -1003,30 +1021,30 @@ RULES:
       an API contract or sync (e.g. "Apollo → D365 Sync", "REST API: Orders").
       Use subtypes: api, logicalInterface as appropriate.
     KEY TEST: "Does a business user use this product directly?" → Application.
-    "Is this infrastructure that developers/IT teams manage?" → ITComponent.
+    "Is this infrastructure that developers/IT teams manage?" → {product}.
     "Is this a data flow or API between two systems?" → Interface.
 13. INTERFACE CONNECTIVITY: Every Interface represents a data flow BETWEEN two
-    Applications. You MUST create TWO relAppToInterface relations for each
+    Applications. You MUST create TWO {interface_verbs} relations for each
     Interface — one from each endpoint Application. Example: for interface
     "App A → App B Sync", create:
-      {{ sourceId: "app_a_id", targetId: "interface_id", relationType: "relAppToInterface" }}
-      {{ sourceId: "app_b_id", targetId: "interface_id", relationType: "relAppToInterface" }}
+      {{ sourceId: "app_a_id", targetId: "interface_id", relationType: "{provides}" }}
+      {{ sourceId: "app_b_id", targetId: "interface_id", relationType: "{consumes}" }}
     If one endpoint is an existing Application, use its existing ID.
 14. MANDATORY COMPANION CARDS — for EVERY Application you propose, you MUST also
     propose these companion cards and relations:
 
-    a) ITComponent: the technology platform or SaaS product the Application runs on.
-       Example: Application "ZoomInfo SalesOS" → ITComponent "ZoomInfo Platform"
-       (subtype: saas) + relation relAppToITC.
-       Example: Application "Azure Logic Apps" → ITComponent "Azure Logic Apps"
-       (subtype: paas) + relation relAppToITC.
-       The ITComponent often has the SAME name as the Application — that is fine.
+    a) {product}: the technology platform or SaaS product the Application runs on.
+       Example: Application "ZoomInfo SalesOS" → {product} "ZoomInfo Platform"
+       (subtype: saas) + relation {app_product}.
+       Example: Application "Azure Logic Apps" → {product} "Azure Logic Apps"
+       (subtype: paas) + relation {app_product}.
+       The {product} often has the SAME name as the Application — that is fine.
 
-    b) Provider: the vendor that offers the Application and/or ITComponent.
-       Example: Provider "ZoomInfo" with relProviderToApp and relProviderToITC.
-       Check the ALL EXISTING CARDS list — reuse existing Providers by UUID.
+    b) {provider}: the vendor that offers the Application and/or {product}.
+       Example: {provider} "ZoomInfo" with {provider_app} and {provider_product}.
+       Check the ALL EXISTING CARDS list — reuse existing {provider}s by UUID.
 
-    c) Capability relation: relAppToBC connecting it to a BusinessCapability.
+    c) Capability relation: {app_capability} connecting it to a BusinessCapability.
 
     For every Interface, BOTH endpoint Applications MUST be in proposedCards
     (even if they are existing cards — include them with isNew: false).

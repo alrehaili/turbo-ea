@@ -55,22 +55,19 @@ from app.services import (
     card_reference,
     kpi_metric_link,
     notification_service,
+    semantics,
 )
 from app.services.calculation_engine import run_calculations_for_card
 from app.services.card_uniqueness import check_sibling_name_unique
 from app.services.cost_field_filter import keep_stored_cost_values
 from app.services.cost_value import is_numeric_text
+from app.services.cost_write_guard import refuse_costs
 from app.services.data_quality import calc_data_quality
 from app.services.event_bus import event_bus
 from app.services.extensions import field_gate, lifecycle_gate
 from app.services.hierarchy import HIERARCHY_LEVEL_KEY
-from app.services.ppm_fiscal_costs import ACTUAL_FIELD, BUDGET_FIELD, PPM_COST_FIELDS
 from app.services.relation_orientation import orient_endpoints
 from app.services.relation_rules import RelationRules
-
-# Fields that PPM budget/cost lines manage — calculations must not overwrite these.
-# One definition, shared with the fiscal-year slice the cost reports read.
-_PPM_MANAGED_FIELDS = PPM_COST_FIELDS
 
 _ALLOWED_URL_SCHEMES = ("http://", "https://", "mailto:")
 
@@ -106,16 +103,16 @@ def _stamp_ext(actor: WriteActor, data: dict) -> dict:
 
 async def _get_ppm_exclusions(db: AsyncSession, card: Card) -> set[str]:
     """Return field keys that PPM manages for this card (skip in calculations)."""
-    if card.type != "Initiative":
+    if card.type != semantics.type_key("delivery"):
         return set()
     has_budget = await db.scalar(select(exists().where(PpmBudgetLine.initiative_id == card.id)))
     has_costs = await db.scalar(select(exists().where(PpmCostLine.initiative_id == card.id)))
     excluded: set[str] = set()
     if has_budget:
-        excluded.add(BUDGET_FIELD)
+        excluded.add(semantics.field_key("delivery_budget"))
     if has_costs:
-        excluded.add(ACTUAL_FIELD)
-    return excluded
+        excluded.add(semantics.field_key("delivery_actual"))
+    return excluded - {""}
 
 
 async def recalculate_and_rescore(
@@ -1017,7 +1014,7 @@ async def update_card(
             await _validate_strict_attributes(db, card.type, updates["attributes"])
 
     # Preserve PPM-managed cost fields so the frontend payload doesn't wipe them
-    if card.type == "Initiative" and "attributes" in updates:
+    if card.type == semantics.type_key("delivery") and "attributes" in updates:
         ppm_excl = await _get_ppm_exclusions(db, card)
         if ppm_excl:
             old_attrs = dict(card.attributes or {})
@@ -1744,7 +1741,7 @@ async def upsert_relation(
     ``preserve_attribute_keys`` names attributes the caller may not write on
     an existing row (the cost attributes of a caller without cost access —
     the route decides, this module never judges a permission): their stored
-    values survive the replace. A new row takes ``attributes`` as given.
+    values survive the replace. A new row carrying one of them is refused (403).
 
     ``lifecycle`` (already validated by ``normalize_relation_lifecycle``)
     replaces a stored one wholesale when provided, ``{}`` clearing it, and
@@ -1756,6 +1753,8 @@ async def upsert_relation(
     lifecycle_before: dict = {}
     if rel is not None and attributes is not None and preserve_attribute_keys:
         attributes = keep_stored_cost_values(rel.attributes, attributes, preserve_attribute_keys)
+    elif rel is None:
+        refuse_costs(attributes, preserve_attribute_keys)
 
     rules = await RelationRules.load(db, [type_key])
     await rules.check(

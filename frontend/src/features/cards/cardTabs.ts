@@ -8,6 +8,7 @@
  * tab is now addressed by its key; an index is accepted only for the links
  * that still carry one (`?tab=1` for a process's flow).
  */
+import { typeKey } from "@/lib/semantics";
 
 export const CARD_TAB_KEYS = [
   "card",
@@ -92,7 +93,7 @@ export function cardTabKeys(input: CardTabInputs): CardTabKey[] {
   if (input.showBpmTabs && input.cardType === "BusinessProcess") {
     keys.push("processFlow", "assessments");
   }
-  if (input.cardType === "Initiative" && input.canViewSoaw) keys.push("soaw");
+  if (input.cardType === typeKey("delivery") && input.canViewSoaw) keys.push("soaw");
   keys.push("comments", "todos", "stakeholders", "resources");
   if (input.canViewAdr && (hasItemsOrLoading(input.adrCount) || input.canManageAdrLinks)) {
     keys.push("adrs");
@@ -108,7 +109,7 @@ export function cardTabKeys(input: CardTabInputs): CardTabKey[] {
     keys.push("compliance");
   }
   keys.push("history");
-  if (input.showPpmTab && input.ppmEnabled && input.cardType === "Initiative") {
+  if (input.showPpmTab && input.ppmEnabled && input.cardType === typeKey("delivery")) {
     keys.push("ppm");
   }
   return keys;

@@ -44,6 +44,7 @@ from app.models.ppm_status_report import PpmStatusReport
 from app.models.rationalization import AssessmentDecision, RationalizationAssessment
 from app.models.risk import Risk
 from app.services import ppm_portfolio_service as ppm_portfolio
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.fiscal_year import fiscal_year_bounds, fiscal_year_for
 from app.services.lifecycle import current_lifecycle_phase
@@ -72,6 +73,8 @@ HEALTH_RANK = {"onTrack": 0, "atRisk": 1, "offTrack": 2}
 #: Initiatives in these ``initiativeStatus`` values are not in flight: they are
 #: reported beside the health mix, never inside it.
 EXCLUDED_INITIATIVE_STATUSES = ("completed", "onHold")
+#: GovOrg ``projectStatus`` values that say the same thing.
+_GOVORG_STATUSES = {"completed": "completed", "suspended": "onHold", "cancelled": "cancelled"}
 HEALTH_DIMENSIONS = ("schedule", "cost", "scope")
 
 #: Source of the delivery state: PPM status reports when PPM is enabled,
@@ -187,13 +190,15 @@ def report_state(report: PpmStatusReport | None, *, today: date, stale: int | No
 
 def status_state(card: Card) -> str:
     """Fallback state from ``initiativeStatus`` when PPM reports are off."""
-    value = (card.attributes or {}).get("initiativeStatus")
+    value = _initiative_status(card)
     return value if value in HEALTH_RANK else "notReported"
 
 
 def _initiative_status(card: Card) -> str | None:
-    value = (card.attributes or {}).get("initiativeStatus")
-    return value if isinstance(value, str) else None
+    value = (card.attributes or {}).get(semantics.field_key("delivery_status"))
+    if not isinstance(value, str):
+        return None
+    return _GOVORG_STATUSES.get(value, value) if semantics.is_govorg() else value
 
 
 def summarize_delivery_health(
@@ -211,6 +216,8 @@ def summarize_delivery_health(
     excluded initiatives always equal ``total_initiatives``.
     """
     excluded = {s: 0 for s in EXCLUDED_INITIATIVE_STATUSES}
+    if semantics.is_govorg():
+        excluded["cancelled"] = 0
     states = {s: 0 for s in DELIVERY_STATES}
     dims = {d: {**{s: 0 for s in HEALTH_RANK}, "noReport": 0} for d in HEALTH_DIMENSIONS}
     stale_reports = 0

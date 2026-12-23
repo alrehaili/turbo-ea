@@ -90,8 +90,11 @@ from app.models.stakeholder import Stakeholder
 from app.models.survey import Survey, SurveyResponse
 from app.models.tag import CardTag, Tag
 from app.models.todo import Todo
+from app.models.user import User
 from app.services import adr_service, card_write_service, review_outcome
 from app.services.card_write_service import RELATION_SNAPSHOT_KEY
+from app.services.cost_field_filter import keep_stored_cost_values
+from app.services.cost_write_guard import carries_costs, closed_card_costs, closed_relation_costs
 from app.services.event_bus import event_bus
 from app.services.extensions import field_gate, lifecycle_gate
 from app.services.mutation_batch_service import batch_to_dict, create_batch
@@ -573,7 +576,9 @@ async def _apply_archive_card(db: AsyncSession, op: dict[str, Any]) -> dict[str,
     return _ok(op)
 
 
-async def _apply_restore_card_fields(db: AsyncSession, op: dict[str, Any]) -> dict[str, Any]:
+async def _apply_restore_card_fields(
+    db: AsyncSession, op: dict[str, Any], actor: User | None = None
+) -> dict[str, Any]:
     if not op.get("card_id"):
         return _skip(op, "missing_card_id")
     card = await _get_card(db, op["card_id"])
@@ -643,6 +648,13 @@ async def _apply_restore_card_fields(db: AsyncSession, op: dict[str, Any]) -> di
                 restored_attrs[key] = old
     if restored_attrs is None:
         return result
+    if actor is not None:
+        # Amounts the person may not change stay as they are now.
+        closed = await closed_card_costs(db, actor, card.type, card.id)
+        kept = keep_stored_cost_values(card.attributes, restored_attrs, closed)
+        if kept != restored_attrs:
+            restored_attrs = kept
+            result["costs_kept"] = True
     # A field an inactive or unlicensed extension contributed is read-only:
     # the rollback keeps its current value and reports it, restoring the rest.
     # The snapshot is the whole column, so a locked key missing from it did
@@ -667,7 +679,9 @@ async def _apply_delete_relation(db: AsyncSession, op: dict[str, Any]) -> dict[s
     return _ok(op)
 
 
-async def _apply_recreate_relation(db: AsyncSession, op: dict[str, Any]) -> dict[str, Any]:
+async def _apply_recreate_relation(
+    db: AsyncSession, op: dict[str, Any], actor: User | None = None
+) -> dict[str, Any]:
     """Inverse of a ``relation.deleted`` that kept a snapshot: put the row
     back under its old id, turned into its relation type's direction like
     every relation writer, then recalculate and rescore both ends. Nothing is
@@ -699,6 +713,10 @@ async def _apply_recreate_relation(db: AsyncSession, op: dict[str, Any]) -> dict
     source_id, target_id = await orient_endpoints(db, rt, source_id, target_id)
     if await card_write_service.find_relation(db, type_key, source_id, target_id) is not None:
         return _skip(op, "already_exists")
+    if actor is not None and carries_costs(
+        snapshot.get("attributes"), await closed_relation_costs(db, actor, type_key, source_id)
+    ):
+        return _skip(op, "cost_permission")
     # Something else may have taken its place since: a new owner, say.
     refused = await (await RelationRules.load(db, [type_key])).refusal(
         db,
@@ -1047,9 +1065,16 @@ _APPLIERS: dict[str, Callable[[AsyncSession, dict[str, Any]], Awaitable[dict[str
 }
 
 
-async def _apply_inverse(db: AsyncSession, op: dict[str, Any]) -> dict[str, Any]:
+async def _apply_inverse(
+    db: AsyncSession, op: dict[str, Any], actor: User | None = None
+) -> dict[str, Any]:
     """Execute a single inverse op. Returns a per-op result dict for the
-    rollback batch's summary."""
+    rollback batch's summary. ``actor`` is whose cost permission decides which
+    amounts go back."""
+    if op["op"] == "restore_card_fields":
+        return await _apply_restore_card_fields(db, op, actor)
+    if op["op"] == "recreate_relation":
+        return await _apply_recreate_relation(db, op, actor)
     applier = _APPLIERS.get(op["op"])
     if applier is None:
         return _skip(op, "unsupported")
@@ -1118,7 +1143,6 @@ async def execute_rollback(
     # origin follows the caller's request (web / api / mcp) — not
     # always MCP — so the audit log reflects who actually triggered
     # the reversal.
-    from app.models.user import User
     from app.services.event_bus import request_origin
 
     actor = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
@@ -1134,7 +1158,7 @@ async def execute_rollback(
         if op["op"] == "unsupported":
             results.append(op)
             continue
-        outcome = await _apply_inverse(db, op)
+        outcome = await _apply_inverse(db, op, actor)
         results.append(outcome)
         await event_bus.publish(
             f"rollback.{op['op']}",

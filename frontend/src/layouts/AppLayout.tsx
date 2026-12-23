@@ -487,7 +487,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
   const canOpenAnyCatalogue =
     canOpen("/capability-catalogue") ||
     canOpen("/process-catalogue") ||
-    canOpen("/value-stream-catalogue") ||
+    (frameworkProfile !== "govorg" && canOpen("/value-stream-catalogue")) ||
     canOpen("/principles-catalogue");
 
   const [userMenu, setUserMenu] = useState<HTMLElement | null>(null);
@@ -1308,7 +1308,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
                   <ListItemText>{t("userMenu.processCatalogue")}</ListItemText>
                 </MenuItem>
               )}
-              {canOpen("/value-stream-catalogue") && (
+              {frameworkProfile !== "govorg" && canOpen("/value-stream-catalogue") && (
                 <MenuItem
                   component={RouterLink}
                   to="/value-stream-catalogue"

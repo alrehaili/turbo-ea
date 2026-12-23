@@ -25,6 +25,7 @@ import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useSubtypeLabel } from "@/hooks/useResolveLabel";
 import { FORK_PALETTE } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 interface ComponentEntry {
   id: string;
@@ -77,7 +78,7 @@ export default function TechnologyLandscapeReport() {
   const [securityOnly, setSecurityOnly] = useState(false);
   const { types } = useMetamodel();
   const subtypeLabel = useSubtypeLabel();
-  const itcType = types.find((ty) => ty.key === "ITComponent");
+  const itcType = types.find((ty) => ty.key === typeKey("technologyProduct"));
 
   useEffect(() => {
     api
