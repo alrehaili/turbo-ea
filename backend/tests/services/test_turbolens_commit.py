@@ -222,6 +222,7 @@ class TestExecuteCommit:
             "initiative_name": "Lead scoring programme",
             "card_count": 3,
             "relation_count": 3,
+            "relations_refused": [],
             "adr_id": out["adr_id"],
             "adr_reference": out["adr_reference"],
         }

@@ -68,6 +68,9 @@ ALL_TIME: dict[str, str] = {
         "the idempotent-create lookup on (type, source, target): a pair has one row"
     ),
     "services/catalogue_common.py::add_relation_once": "looks a row up before writing it",
+    "services/relation_rules.py::_check_cycle": (
+        "a circular replacement is wrong whatever the dates: one that has ended still happened"
+    ),
     "services/element_relation_sync.py::sync_element_relations": (
         "diffs the existing rows before writing; an ended row must not be re-created"
     ),
