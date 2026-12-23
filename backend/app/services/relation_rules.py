@@ -42,7 +42,12 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.services import govorg_metamodel
-from app.services.lifecycle import _PLANNED_PHASES, _utc_today, parse_lifecycle_date
+from app.services.lifecycle import (
+    _PLANNED_PHASES,
+    _utc_today,
+    lifecycle_in_effect_sql,
+    parse_lifecycle_date,
+)
 
 Period = tuple[date, date]
 
@@ -63,9 +68,8 @@ class RelationRuleError(HTTPException):
 def error_text(exc: HTTPException) -> str:
     """The readable text of an HTTP error whose detail may be structured."""
     detail: Any = exc.detail
-    if isinstance(detail, dict) and isinstance(detail.get("message"), str):
-        return detail["message"]
-    return str(detail)
+    message = detail.get("message") if isinstance(detail, dict) else None
+    return message if isinstance(message, str) else str(detail)
 
 
 def occupied_period(lifecycle: Mapping | None, today: date) -> Period | None:
@@ -239,11 +243,10 @@ class RelationRules:
         """Raise when restoring these archived cards would bring back relations
         that no longer fit, such as a former owner of a card that has a new one.
 
-        Asked before the cards are restored, so nothing has to be undone."""
+        Asked before the cards are restored, so nothing has to be undone. A
+        circle cannot come back: archived cards count when one is looked for."""
         limited = [
-            rt.key
-            for rt in self.types.values()
-            if any(self._limits(rt)) or rt.exclusive_group or rt.forbid_cycles
+            rt.key for rt in self.types.values() if any(self._limits(rt)) or rt.exclusive_group
         ]
         if not limited or not card_ids:
             return
@@ -253,6 +256,7 @@ class RelationRules:
                 select(Relation).where(
                     Relation.type.in_(limited),
                     or_(Relation.source_id.in_(card_ids), Relation.target_id.in_(card_ids)),
+                    lifecycle_in_effect_sql(Relation, or_planned=True),
                 )
             )
         ).scalars()
@@ -264,8 +268,6 @@ class RelationRules:
             await self._check_limits(
                 db, rt, rel.source_id, rel.target_id, rel.lifecycle, {rel.id}, restored
             )
-            if rt.forbid_cycles:
-                await self._check_cycle(db, rt, rel.source_id, rel.target_id, {rel.id})
 
     # ── Structure ──────────────────────────────────────────────────────
 
@@ -400,39 +402,15 @@ class RelationRules:
         )
         await db.flush()
         if max_sources is not None:
-            taken = await self._periods(
-                db,
-                [rt.key],
-                Relation.target_id == target_id,
-                Relation.source_id,
-                skip,
-                today,
-                restored,
-            )
+            taken = await self._periods(db, [rt.key], "target", target_id, skip, today, restored)
             if most_at_once(period, taken) >= max_sources:
                 raise await self._limit_error(db, rt, target_id, max_sources, reverse=True)
         if max_targets is not None:
-            taken = await self._periods(
-                db,
-                [rt.key],
-                Relation.source_id == source_id,
-                Relation.target_id,
-                skip,
-                today,
-                restored,
-            )
+            taken = await self._periods(db, [rt.key], "source", source_id, skip, today, restored)
             if most_at_once(period, taken) >= max_targets:
                 raise await self._limit_error(db, rt, source_id, max_targets, reverse=False)
         if group:
-            taken = await self._periods(
-                db,
-                group,
-                Relation.target_id == target_id,
-                Relation.source_id,
-                skip,
-                today,
-                restored,
-            )
+            taken = await self._periods(db, group, "target", target_id, skip, today, restored)
             if most_at_once(period, taken):
                 name = (await self._cards(db, target_id))[target_id][1]
                 raise RelationRuleError(
@@ -448,18 +426,23 @@ class RelationRules:
         self,
         db: AsyncSession,
         type_keys: list[str],
-        side: Any,
-        other_end: Any,
+        end: str,
+        card_id: uuid.UUID,
         skip: set[uuid.UUID],
         today: date,
         restored: Collection[uuid.UUID],
     ) -> list[Period]:
+        """When the relations of a card, seen from its ``end``, take room."""
+        own, other = Relation.source_id, Relation.target_id
+        if end == "target":
+            own, other = other, own
         rows = await db.execute(
             select(Relation.id, Relation.lifecycle)
-            .join(Card, Card.id == other_end)
+            .join(Card, Card.id == other)
             .where(
                 Relation.type.in_(type_keys),
-                side,
+                own == card_id,
+                lifecycle_in_effect_sql(Relation, today=today, or_planned=True),
                 or_(Card.status != "ARCHIVED", Card.id.in_(restored)),
             )
         )

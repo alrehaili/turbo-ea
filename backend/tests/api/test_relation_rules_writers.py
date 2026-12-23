@@ -39,6 +39,7 @@ from tests.conftest import (
 TODAY = date.today()
 PAST, SOON, LATER = ((TODAY + timedelta(days=d)).isoformat() for d in (-400, 200, 400))
 OWNS, OTHER_OWNS, REPLACES, USES = "owns", "alsoOwns", "replaces", "uses"
+FILLER = "filler"
 
 
 @pytest.fixture
@@ -81,6 +82,9 @@ async def env(db):
     await create_relation_type(
         db, key=USES, label="Uses", source_type_key="Unit", target_type_key="Application"
     )
+    await create_relation_type(
+        db, key=FILLER, label="Filler", source_type_key="Unit", target_type_key="Application"
+    )
     cards = {}
     for name, type_key in (
         ("unit", "Unit"),
@@ -112,15 +116,22 @@ async def _single(client, db, env, key, source, target, monkeypatch):
 
 
 async def _bulk(client, db, env, key, source, target, monkeypatch):
-    op = {
-        "row_index": 1,
-        "action": "upsert",
-        "type": key,
-        "source": {"id": str(source.id)},
-        "target": {"id": str(target.id)},
-    }
+    # A second row that always lands: a batch that fails whole is rolled back,
+    # and with it the cards this test has not committed.
+    ops = [
+        {
+            "row_index": i,
+            "action": "upsert",
+            "type": type_key,
+            "source": {"id": str(from_id)},
+            "target": {"id": str(to_id)},
+        }
+        for i, (type_key, from_id, to_id) in enumerate(
+            [(key, source.id, target.id), (FILLER, env.unit.id, env.app.id)]
+        )
+    ]
     resp = await client.post(
-        "/api/v1/relations/bulk", json={"operations": [op]}, headers=env.headers
+        "/api/v1/relations/bulk", json={"operations": ops}, headers=env.headers
     )
     assert resp.status_code == 200
 

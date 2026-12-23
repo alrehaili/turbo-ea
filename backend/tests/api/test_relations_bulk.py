@@ -503,7 +503,14 @@ class TestBulkUpdatePath:
             _op(rel_env, attributes={"usage": "new"}, description="Primary store"),
         )
         assert body["results"] == [
-            {"row_index": 1, "status": "upserted", "relation_id": str(rel.id), "error": None}
+            {
+                "row_index": 1,
+                "status": "upserted",
+                "relation_id": str(rel.id),
+                "error": None,
+                "error_code": None,
+                "error_params": None,
+            }
         ]
         assert (body["upserted"], body["deleted"], body["failed"]) == (1, 0, 0)
         await db.refresh(rel)
@@ -571,7 +578,14 @@ class TestBulkEvents:
     async def test_deleting_a_missing_relation_is_a_noop(self, client, db, rel_env):
         body = await _bulk(client, rel_env["admin"], _op(rel_env, action="delete"))
         assert body["results"] == [
-            {"row_index": 1, "status": "noop", "relation_id": None, "error": None}
+            {
+                "row_index": 1,
+                "status": "noop",
+                "relation_id": None,
+                "error": None,
+                "error_code": None,
+                "error_params": None,
+            }
         ]
         assert (body["upserted"], body["deleted"], body["failed"]) == (0, 0, 0)
         assert await _events(db, "relation.deleted") == []
