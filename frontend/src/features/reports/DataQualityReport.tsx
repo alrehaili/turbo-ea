@@ -701,9 +701,12 @@ export default function DataQualityReport() {
               </TableBody>
             </Table>
           </Paper>
-          <CircularLinksSection onOpenCard={setSidePanelCardId} />
         </Box>
       )}
+
+      <Box sx={{ mt: 2 }}>
+        <CircularLinksSection onOpenCard={setSidePanelCardId} />
+      </Box>
 
       {/* Legend */}
       <Box sx={{ mt: 2, display: "flex", gap: 2, flexWrap: "wrap" }}>
