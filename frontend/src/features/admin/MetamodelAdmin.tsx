@@ -33,6 +33,7 @@ import StandardsAdmin from "@/features/admin/StandardsAdmin";
 import RegulationsAdmin from "@/features/admin/RegulationsAdmin";
 import ResourceTypesAdmin from "@/features/admin/ResourceTypesAdmin";
 import TagsAdmin from "@/features/admin/TagsAdmin";
+import { useFrameworkProfile } from "@/hooks/useFrameworkProfile";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { api } from "@/api/client";
@@ -40,6 +41,8 @@ import type { CardType as FSType, RelationType as RType } from "@/types";
 import { TypeDetailDrawer, MetamodelGraph } from "./metamodel";
 import RelationsTabContent from "./metamodel/RelationsTabContent";
 import LifecyclePhaseHelpPanel from "./metamodel/LifecyclePhaseHelpPanel";
+import MetamodelReleasePanel from "./metamodel/MetamodelReleasePanel";
+import { isDefinitionRow } from "./metamodel/metamodelLock";
 import CategoryCombobox from "./metamodel/CategoryCombobox";
 import ArchimateElementPicker from "./metamodel/ArchimateElementPicker";
 import ManageCategoriesDialog from "./metamodel/ManageCategoriesDialog";
@@ -93,6 +96,7 @@ export default function MetamodelAdmin() {
   // registry existed — or, when an instance has none, the first layer.
   const defaultCategory = defaultNewTypeCategory(categories);
 
+  const { profile: frameworkProfile } = useFrameworkProfile();
   const [tab, setTab] = useState(0);
   const [types, setTypes] = useState<FSType[]>([]);
   const [relationTypes, setRelationTypes] = useState<RType[]>([]);
@@ -185,6 +189,8 @@ export default function MetamodelAdmin() {
       <Typography variant="h5" fontWeight={600} sx={{ mb: 2 }}>
         {t("metamodel.title")}
       </Typography>
+
+      {frameworkProfile === "govorg" && <MetamodelReleasePanel onApplied={refresh} />}
 
       <LegacyReconciliationDialog open={legacyOpen} onClose={() => setLegacyOpen(false)} />
       <Tabs
@@ -363,6 +369,7 @@ export default function MetamodelAdmin() {
                             t("metamodel.uncategorized")}
                         </Typography>
                       </Box>
+                      {!isDefinitionRow(ct) && (
                       <Tooltip title={ct.is_hidden ? t("common:actions.restore") : t("metamodel.hidden")}>
                         <IconButton
                           size="small"
@@ -380,6 +387,7 @@ export default function MetamodelAdmin() {
                           />
                         </IconButton>
                       </Tooltip>
+                      )}
                     </Box>
 
                     <Box
@@ -406,7 +414,24 @@ export default function MetamodelAdmin() {
                           sx={{ height: 22, fontSize: 11 }}
                         />
                       )}
-                      {ct.built_in && (
+                      {ct.source_ref && (
+                        <Chip
+                          size="small"
+                          label={ct.source_ref}
+                          variant="outlined"
+                          icon={<MaterialSymbol icon="lock" size={14} />}
+                          sx={{ height: 22, fontSize: 11 }}
+                        />
+                      )}
+                      {frameworkProfile === "govorg" && !isDefinitionRow(ct) && (
+                        <Chip
+                          size="small"
+                          label={t("metamodel.release.localChip")}
+                          color="secondary"
+                          sx={{ height: 22, fontSize: 11 }}
+                        />
+                      )}
+                      {ct.built_in && !isDefinitionRow(ct) && (
                         <Chip
                           size="small"
                           label={t("metamodel.builtIn")}

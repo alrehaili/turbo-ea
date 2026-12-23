@@ -23,7 +23,13 @@ from app.models.stakeholder import Stakeholder
 from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.models.survey import Survey
 from app.models.user import User
-from app.services import audit_changes, audit_labels, audit_log, stakeholder_service
+from app.services import (
+    audit_changes,
+    audit_labels,
+    audit_log,
+    govorg_metamodel,
+    stakeholder_service,
+)
 from app.services.card_read_scope import CardReadScope
 from app.services.data_quality import rescore_card_type
 from app.services.permission_service import PermissionService
@@ -530,6 +536,13 @@ async def create_stakeholder_role(
     return _srd_response(srd, stakeholder_count=0)
 
 
+async def _refuse_definition_role(db: AsyncSession, type_key: str, role_key: str) -> None:
+    """A role the GovOrg metamodel defines keeps its key and name and stays available; its
+    permissions and quality settings are the workspace's."""
+    if govorg_metamodel.is_definition_role(type_key, role_key) and await govorg_metamodel.is_active(db):
+        raise HTTPException(409, f"The role '{role_key}' belongs to the GovOrg metamodel")
+
+
 @router.patch("/metamodel/types/{type_key}/stakeholder-roles/{role_key}")
 async def update_stakeholder_role(
     type_key: str,
@@ -562,7 +575,10 @@ async def update_stakeholder_role(
     # single-row update: nothing in `stakeholders`, `surveys` or the permission
     # caches can be pointing at the old key, so there is no cascade to get wrong.
     new_key = data.pop("key", None)
+    if "label" in data and data["label"] != srd.label:
+        await _refuse_definition_role(db, type_key, role_key)
     if new_key is not None and new_key != role_key:
+        await _refuse_definition_role(db, type_key, role_key)
         blocker = _usage_blocker(await _role_usage(db, type_key, role_key), "rename")
         if blocker:
             raise HTTPException(409, blocker)
@@ -643,6 +659,7 @@ async def delete_stakeholder_role(
     if not srd:
         raise HTTPException(404, "Stakeholder role not found")
 
+    await _refuse_definition_role(db, type_key, role_key)
     blocker = _usage_blocker(await _role_usage(db, type_key, role_key), "delete")
     if blocker:
         raise HTTPException(409, blocker)
@@ -681,6 +698,7 @@ async def archive_stakeholder_role(
 
     if srd.is_archived:
         raise HTTPException(400, "Stakeholder role is already archived")
+    await _refuse_definition_role(db, type_key, role_key)
 
     # Check that at least one active role remains for this type
     active_count = await db.execute(

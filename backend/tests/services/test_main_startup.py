@@ -124,6 +124,11 @@ def boot(monkeypatch):
     ):
         patched[target] = AsyncMock() if "runtime" not in target else MagicMock()
         monkeypatch.setattr(target, patched[target])
+    # A database that does not use the GovOrg metamodel, unless a test says so.
+    for name, value in (("should_run", False), ("ensure_installed", None)):
+        target = f"app.services.govorg_metamodel.{name}"
+        patched[target] = AsyncMock(return_value=value)
+        monkeypatch.setattr(target, patched[target])
     # The fork's extended demo seeder runs under SEED_DEMO; its own tests cover it.
     monkeypatch.setattr(
         "app.services.seed_demo_extended.seed_demo_extended",
@@ -163,6 +168,21 @@ class TestMigrateAndSeed:
         assert boot.stamp.call_count == 1 and boot.upgrade.call_count == 0
         assert boot.patched["app.services.seed.seed_metamodel"].await_count == 1
         assert boot.init.await_args.args == ("report",)
+
+    async def test_a_govorg_database_gets_that_metamodel_and_no_legacy_content(self, boot):
+        _engine(boot.mp)
+        boot.mp.setattr(main.settings, "SEED_DEMO", True)
+        boot.patched["app.services.govorg_metamodel.should_run"].return_value = True
+        await main._migrate_and_seed(None)
+        seed = boot.patched["app.services.seed.seed_metamodel"]
+        assert seed.await_args.kwargs == {"with_types": False}
+        assert boot.patched["app.services.govorg_metamodel.ensure_installed"].await_count == 1
+        for legacy in (
+            "app.services.seed_viewpoints.seed_nora_viewpoints",
+            "app.services.seed_nora_presets.seed_nora_presets",
+        ):
+            assert boot.patched[legacy].await_count == 0
+        assert main.settings.SEED_DEMO is False
 
     @pytest.mark.parametrize(("has_alembic", "version"), [(False, None), (True, None)])
     async def test_a_fresh_database_is_created_and_stamped(self, boot, has_alembic, version):

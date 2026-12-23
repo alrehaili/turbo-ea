@@ -92,16 +92,21 @@ export function useApprovalReasons(
       for (const r of b.missing_relations) {
         out.push({
           key: `relation:${r.key}:${r.side}`,
-          label: t("approval.missingRelation", {
-            // The backend's verb is the untranslated label; the metamodel's
-            // type says it in the user's language.
-            label:
-              relLabel(
-                relationTypes.find((rt) => rt.key === r.key),
-                r.side === "target",
-              ) || r.label,
-            otherType: typeLabel(getType(r.other_type_key)) || r.other_type_key,
-          }),
+          // Links that satisfy the same requirement read as one line.
+          label: [r, ...(r.alternatives ?? [])]
+            .map((link) =>
+              t("approval.missingRelation", {
+                // The backend's verb is the untranslated label; the metamodel's
+                // type says it in the user's language.
+                label:
+                  relLabel(
+                    relationTypes.find((rt) => rt.key === link.key),
+                    link.side === "target",
+                  ) || link.label,
+                otherType: typeLabel(getType(link.other_type_key)) || link.other_type_key,
+              }),
+            )
+            .join(` ${t("approval.or")} `),
           jump: relationJumpTarget(r.key, r.side),
         });
       }

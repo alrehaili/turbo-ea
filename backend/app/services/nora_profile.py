@@ -8679,6 +8679,92 @@ async def get_framework_profile(db: AsyncSession) -> dict:
     }
 
 
+async def seed_program_content(db: AsyncSession, summary: dict) -> None:
+    """The reference content that does not depend on a card type: governance
+    roles, regulations, the EA programme, maturity dimensions and reference
+    models. Each part is idempotent; what it did goes into ``summary``.
+    Flushes, never commits."""
+    # ── Pass 0: governance role pack (WP2.3) ───────────────────────────────
+    role_rows = await db.execute(select(Role.key))
+    existing_role_keys = {r for (r,) in role_rows.all()}
+    for role_def in _nora_governance_roles():
+        if role_def["key"] in existing_role_keys:
+            continue
+        db.add(Role(**role_def, is_system=False, is_default=False))
+        summary.setdefault("roles_created", []).append(role_def["key"])
+
+    # ── Pass 4c: Saudi compliance regulation pack (WP4.4). Idempotent by
+    # key; follows the built-in regulation precedent (label + scanner-scope
+    # description, no translations — labels are proper names).
+    from app.models.compliance_regulation import ComplianceRegulation
+
+    reg_rows = await db.execute(select(ComplianceRegulation.key))
+    existing_regs = {k for (k,) in reg_rows.all()}
+    for reg in SAUDI_REGULATION_PACK:
+        if reg["key"] in existing_regs:
+            continue
+        db.add(ComplianceRegulation(**reg, built_in=False, is_enabled=True))
+        summary.setdefault("regulations_created", []).append(reg["key"])
+
+    # Profile v5 (WP6.4): extend the NCA ECC scanner scope with the
+    # missing-security-component rule. Guarded — only rewrites while the
+    # stored description still equals the pre-v5 default, so an admin who
+    # edited the regulation text keeps their wording.
+    nca = (
+        await db.execute(select(ComplianceRegulation).where(ComplianceRegulation.key == "nca_ecc"))
+    ).scalar_one_or_none()
+    if nca is not None and nca.description == _NCA_ECC_DESCRIPTION_V4:
+        nca.description = SAUDI_REGULATION_PACK[0]["description"]
+        summary.setdefault("regulations_updated", []).append("nca_ecc")
+
+    # ── Pass 5: seed the EA Program deliverable catalogue (WP3.1 + WP6.1) ──
+    # Methodology resolution: an explicit stored version wins; otherwise an
+    # install that already carries deliverable rows is a pre-WP6.1 v1
+    # program (never silently rewritten), and a fresh install starts on the
+    # updated 7-phase methodology (v2).
+    from app.models.nora_program import EaProgramDeliverable
+    from app.services.nora_program import (
+        NORA_METHODOLOGY_VERSIONS,
+        seed_nora_program,
+    )
+
+    settings_row = await _get_or_create_settings_row(db)
+    general_pre = dict(settings_row.general_settings or {})
+    methodology = general_pre.get("noraMethodologyVersion")
+    if methodology not in NORA_METHODOLOGY_VERSIONS:
+        has_rows = (
+            await db.execute(select(EaProgramDeliverable.id).limit(1))
+        ).scalar_one_or_none() is not None
+        methodology = "v1" if has_rows else "v2"
+    summary["methodology"] = methodology
+    summary["program_deliverables_created"] = await seed_nora_program(db, methodology=methodology)
+
+    # WP6.8 — the pre-methodology practice-establishment checklist (the
+    # Practice Guideline's ten operating-model artifacts), idempotent by key.
+    from app.services.nora_program import seed_practice_checklist
+
+    summary["practice_checklist_created"] = await seed_practice_checklist(db)
+
+    # ── Pass 6: seed the EA maturity dimension catalogue (WP5.2) ───────────
+    from app.services.maturity import retire_legacy_dimensions, seed_maturity_dimensions
+
+    summary["maturity_dimensions_created"] = await seed_maturity_dimensions(db)
+    # Profile v17: the DGA eight-domain model replaces the fork's original ten
+    # dimensions. Once per install (marker), so a legacy dimension an admin
+    # re-activates afterwards stays active.
+    maturity_row = await _get_or_create_settings_row(db)
+    maturity_general = dict(maturity_row.general_settings or {})
+    if not maturity_general.get(DGA_MATURITY_MARKER):
+        summary["maturity_dimensions_retired"] = await retire_legacy_dimensions(db)
+        maturity_general[DGA_MATURITY_MARKER] = True
+        maturity_row.general_settings = maturity_general
+
+    # ── Pass 7: seed the kit-preview reference-model starters (WP100.3) ────
+    from app.services.reference_models import seed_reference_model_starters
+
+    summary["reference_models_created"] = await seed_reference_model_starters(db)
+
+
 async def apply_nora_profile(db: AsyncSession) -> dict:
     """Idempotently inject the NORA Alignment fields into the built-in card types.
 
@@ -8702,15 +8788,6 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
         "relation_types_skipped": [],
         "roles_created": [],
     }
-
-    # ── Pass 0: governance role pack (WP2.3) ───────────────────────────────
-    role_rows = await db.execute(select(Role.key))
-    existing_role_keys = {r for (r,) in role_rows.all()}
-    for role_def in _nora_governance_roles():
-        if role_def["key"] in existing_role_keys:
-            continue
-        db.add(Role(**role_def, is_system=False, is_default=False))
-        summary["roles_created"].append(role_def["key"])
 
     # ── Pass 1: create NORA-specific card types (GovService, …) ────────────
     for type_def in NORA_CARD_TYPES:
@@ -9096,30 +9173,6 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
         obj.has_hierarchy = True
         summary["objective_hierarchy_enabled"] = True
 
-    # ── Pass 4c: Saudi compliance regulation pack (WP4.4). Idempotent by
-    # key; follows the built-in regulation precedent (label + scanner-scope
-    # description, no translations — labels are proper names).
-    from app.models.compliance_regulation import ComplianceRegulation
-
-    reg_rows = await db.execute(select(ComplianceRegulation.key))
-    existing_regs = {k for (k,) in reg_rows.all()}
-    for reg in SAUDI_REGULATION_PACK:
-        if reg["key"] in existing_regs:
-            continue
-        db.add(ComplianceRegulation(**reg, built_in=False, is_enabled=True))
-        summary.setdefault("regulations_created", []).append(reg["key"])
-
-    # Profile v5 (WP6.4): extend the NCA ECC scanner scope with the
-    # missing-security-component rule. Guarded — only rewrites while the
-    # stored description still equals the pre-v5 default, so an admin who
-    # edited the regulation text keeps their wording.
-    nca = (
-        await db.execute(select(ComplianceRegulation).where(ComplianceRegulation.key == "nca_ecc"))
-    ).scalar_one_or_none()
-    if nca is not None and nca.description == _NCA_ECC_DESCRIPTION_V4:
-        nca.description = SAUDI_REGULATION_PACK[0]["description"]
-        summary.setdefault("regulations_updated", []).append("nca_ecc")
-
     # ── Pass 4e (profile v3): six-layer category moves. Guarded per type —
     # only rewrites while the category still equals the old default, so an
     # admin who re-categorised a type keeps their choice. Belt-and-braces
@@ -9155,52 +9208,10 @@ async def apply_nora_profile(db: AsyncSession) -> dict:
         layout_general[GOV_SERVICE_BUSINESS_MARKER] = True
     layout_row.general_settings = layout_general
 
-    # ── Pass 5: seed the EA Program deliverable catalogue (WP3.1 + WP6.1) ──
-    # Methodology resolution: an explicit stored version wins; otherwise an
-    # install that already carries deliverable rows is a pre-WP6.1 v1
-    # program (never silently rewritten), and a fresh install starts on the
-    # updated 7-phase methodology (v2).
-    from app.models.nora_program import EaProgramDeliverable
-    from app.services.nora_program import (
-        NORA_METHODOLOGY_VERSIONS,
-        seed_nora_program,
-    )
-
-    settings_row = await _get_or_create_settings_row(db)
-    general_pre = dict(settings_row.general_settings or {})
-    methodology = general_pre.get("noraMethodologyVersion")
-    if methodology not in NORA_METHODOLOGY_VERSIONS:
-        has_rows = (
-            await db.execute(select(EaProgramDeliverable.id).limit(1))
-        ).scalar_one_or_none() is not None
-        methodology = "v1" if has_rows else "v2"
-    summary["methodology"] = methodology
-    summary["program_deliverables_created"] = await seed_nora_program(db, methodology=methodology)
-
-    # WP6.8 — the pre-methodology practice-establishment checklist (the
-    # Practice Guideline's ten operating-model artifacts), idempotent by key.
-    from app.services.nora_program import seed_practice_checklist
-
-    summary["practice_checklist_created"] = await seed_practice_checklist(db)
-
-    # ── Pass 6: seed the EA maturity dimension catalogue (WP5.2) ───────────
-    from app.services.maturity import retire_legacy_dimensions, seed_maturity_dimensions
-
-    summary["maturity_dimensions_created"] = await seed_maturity_dimensions(db)
-    # Profile v17: the DGA eight-domain model replaces the fork's original ten
-    # dimensions. Once per install (marker), so a legacy dimension an admin
-    # re-activates afterwards stays active.
-    maturity_row = await _get_or_create_settings_row(db)
-    maturity_general = dict(maturity_row.general_settings or {})
-    if not maturity_general.get(DGA_MATURITY_MARKER):
-        summary["maturity_dimensions_retired"] = await retire_legacy_dimensions(db)
-        maturity_general[DGA_MATURITY_MARKER] = True
-        maturity_row.general_settings = maturity_general
-
-    # ── Pass 7: seed the kit-preview reference-model starters (WP100.3) ────
-    from app.services.reference_models import seed_reference_model_starters
-
-    summary["reference_models_created"] = await seed_reference_model_starters(db)
+    # ── Passes 0, 4c and 5-7: governance roles, regulations, the EA programme,
+    # maturity dimensions and reference models. Shared with the GovOrg metamodel.
+    await seed_program_content(db, summary)
+    methodology = summary["methodology"]
 
     # ── Pass 8: hide every non-NORA card type so the picker shows only the ──
     # exact NORA model (Phase 3). Non-destructive: only flips is_hidden; cards +

@@ -9,6 +9,7 @@ import type { FieldDef } from "@/types";
 import { useFieldLabel } from "@/hooks/useResolveLabel";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { FIELD_TYPE_COLORS, brand } from "@/theme/tokens";
+import { canEditField, isDefinitionField } from "./metamodel/metamodelLock";
 import { WeightBadge } from "./metamodel/ImportanceSlider";
 
 /** The wash of a dragged row: the theme's primary, so it shows in both themes. */
@@ -45,14 +46,18 @@ export default function FieldCard({
   field,
   isCalc,
   isProtected,
-  onEdit,
   editLabel,
   editDisabled,
-  onDelete,
-  onMove,
   isDragging,
   showWeight = true,
+  ...actions
 }: FieldCardProps) {
+  // A field of the GovOrg metamodel cannot be moved or deleted, and is edited
+  // only to add a value to an open list.
+  const locked = isDefinitionField(field);
+  const onEdit = canEditField(field) ? actions.onEdit : undefined;
+  const onDelete = locked ? undefined : actions.onDelete;
+  const onMove = locked ? undefined : actions.onMove;
   const { t } = useTranslation(["admin"]);
   const fieldLabel = useFieldLabel();
   const hasActions = isProtected ? !!onEdit : !!(onEdit || onDelete || onMove);
@@ -75,6 +80,9 @@ export default function FieldCard({
         {isProtected ? field.label : fieldLabel(field)}
         {isCalc && <Chip component="span" size="small" label="calc" color="info" sx={{ ml: 0.5, height: 16, fontSize: "0.6rem" }} />}
       </Typography>
+      {locked && (
+        <Chip size="small" variant="outlined" label={field.ref} sx={{ height: 18, fontSize: "0.6rem" }} />
+      )}
       {showWeight && <WeightBadge weight={field.weight} />}
       <Chip size="small" label={field.type.replace("_", " ")} sx={{ bgcolor: fieldTypeColor(field.type), color: "common.white", height: 18, fontSize: "0.6rem" }} />
       {hasActions && (

@@ -393,6 +393,15 @@ class DataQualityBreakdown(BaseModel):
     blocked_by_required_roles: list[DataQualityRequiredRole] = Field(default_factory=list)
 
 
+class ApprovalRelationAlternative(BaseModel):
+    """Another link that would satisfy the same requirement."""
+
+    key: str
+    label: str
+    side: str
+    other_type_key: str
+
+
 class ApprovalMissingRelation(BaseModel):
     """A mandatory relation side the card does not hold (metamodel keys only)."""
 
@@ -400,6 +409,10 @@ class ApprovalMissingRelation(BaseModel):
     label: str
     side: Literal["source", "target"]
     other_type_key: str
+    # Present only where an approval rule offers a choice of links.
+    alternatives: list[ApprovalRelationAlternative] = Field(
+        default_factory=list, exclude_if=lambda links: not links
+    )
 
 
 class ApprovalMissingTagGroup(BaseModel):

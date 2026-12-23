@@ -1022,6 +1022,10 @@ export interface FieldDef {
   // (installed, enabled) extension contributed this field, so a card-type save
   // cannot delete it and the editor offers no delete.
   ext_protected?: boolean;
+  // The GovOrg (FC06) ID of a field the shipped metamodel defines. Such a field
+  // is locked; `open_options` marks a list the workspace may add values to.
+  ref?: string;
+  open_options?: boolean;
   // Set on built-in relation attribute "dimensions" (e.g. usageType,
   // flowDirection): the field definition is locked, but its options can be
   // managed. Custom relation dimensions are fully editable.
@@ -1148,6 +1152,10 @@ export interface CardType {
    *  (`{roleKey: {permission: allowed}}`) — admin-only, edited on the type
    *  drawer's Permissions tab (discussion #1068). */
   role_permissions?: Record<string, Record<string, boolean>>;
+  /** The shipped metamodel the type belongs to (`"govorg"`) and its ID there.
+   * Its structure is locked; null is a type of this workspace. */
+  source_profile?: string | null;
+  source_ref?: string | null;
   built_in: boolean;
   is_hidden: boolean;
   sort_order: number;
@@ -1180,6 +1188,8 @@ export interface ApprovalBlockers {
     label: string;
     side: "source" | "target";
     other_type_key: string;
+    /** Other links that would satisfy the same requirement. */
+    alternatives?: { key: string; label: string; side: "source" | "target"; other_type_key: string }[];
   }[];
   missing_tag_groups: { id: string; name: string }[];
   /** Empty required fields, then (#1527) the type's mandatory built-in
@@ -1262,6 +1272,9 @@ export interface RelationType {
   target_type_key: string;
   cardinality: "1:1" | "1:n" | "n:m";
   attributes_schema: FieldDef[];
+  /** See `CardType.source_profile`. */
+  source_profile?: string | null;
+  source_ref?: string | null;
   built_in: boolean;
   is_hidden: boolean;
   sort_order: number;
@@ -6345,4 +6358,38 @@ export interface DmRevisionChangeGroup {
 export interface DmLayoutChange {
   kind: "viewAdded" | "viewRemoved" | "viewRenamed" | "placed" | "unplaced" | "moved" | "collapsed" | "expanded";
   entityId?: string;
+}
+
+/** `GET /metamodel/release`: the GovOrg metamodel of this workspace. */
+export interface MetamodelReleaseStatus {
+  profile: string;
+  specification: string;
+  installed: string | null;
+  shipped: string;
+  /** The shipped release is not the installed one yet. */
+  pending: boolean;
+  /** What applying the shipped release would write. */
+  changes: {
+    kind: "type" | "relation_type" | "role";
+    key: string;
+    label: string;
+    action: "create" | "update";
+    parts: string[];
+  }[];
+  outside_definition: {
+    kind: "type" | "relation_type";
+    key: string;
+    label: string;
+    reason: "retired" | "platform" | "local";
+    cards: number | null;
+  }[];
+  local_fields: { type: string; type_label: string; key: string; label: string | null }[];
+  counts: { blocks: number; attributes: number; relationships: number; dga_rows: number };
+  history: {
+    version: string;
+    origin: "installation" | "administrator";
+    applied_at: string;
+    applied_by: string | null;
+    summary: { created?: number; updated?: number };
+  }[];
 }

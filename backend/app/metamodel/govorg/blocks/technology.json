@@ -1,0 +1,7096 @@
+[
+ {
+  "key": "Datacenter",
+  "ref": "TA-01",
+  "label": "Data Center",
+  "description": "A facility that houses technology equipment.",
+  "icon": "cloud",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "facility",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-01-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "TA-01-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "dataCenterRole",
+      "ref": "TA-01-A004",
+      "label": "Data Center Role",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "دور مركز البيانات"
+      },
+      "options": [
+       {
+        "key": "primary",
+        "label": "Primary",
+        "translations": {
+         "ar": "أساسي"
+        }
+       },
+       {
+        "key": "secondary",
+        "label": "Secondary",
+        "translations": {
+         "ar": "ثانوي"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "developmentTesting",
+        "label": "Development & Testing",
+        "translations": {
+         "ar": "التطوير والاختبار"
+        }
+       }
+      ]
+     },
+     {
+      "key": "environment",
+      "ref": "TA-01-A008",
+      "label": "Environment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "البيئة"
+      },
+      "options": [
+       {
+        "key": "production",
+        "label": "Production",
+        "translations": {
+         "ar": "الإنتاج"
+        }
+       },
+       {
+        "key": "development",
+        "label": "Development",
+        "translations": {
+         "ar": "التطوير"
+        }
+       },
+       {
+        "key": "testingUAT",
+        "label": "Testing/UAT",
+        "translations": {
+         "ar": "الاختبار وقبول المستخدم"
+        }
+       },
+       {
+        "key": "staging",
+        "label": "Staging",
+        "translations": {
+         "ar": "ما قبل الإنتاج"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "training",
+        "label": "Training",
+        "translations": {
+         "ar": "التدريب"
+        }
+       },
+       {
+        "key": "sandbox",
+        "label": "Sandbox",
+        "translations": {
+         "ar": "بيئة تجريبية"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "country",
+      "ref": "TA-01-A012",
+      "label": "Country",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الدولة"
+      },
+      "options": [
+       {
+        "key": "saudiArabia",
+        "label": "Saudi Arabia",
+        "translations": {
+         "ar": "المملكة العربية السعودية"
+        }
+       },
+       {
+        "key": "unitedArabEmirates",
+        "label": "United Arab Emirates",
+        "translations": {
+         "ar": "الإمارات العربية المتحدة"
+        }
+       },
+       {
+        "key": "bahrain",
+        "label": "Bahrain",
+        "translations": {
+         "ar": "البحرين"
+        }
+       },
+       {
+        "key": "germany",
+        "label": "Germany",
+        "translations": {
+         "ar": "ألمانيا"
+        }
+       },
+       {
+        "key": "ireland",
+        "label": "Ireland",
+        "translations": {
+         "ar": "أيرلندا"
+        }
+       },
+       {
+        "key": "netherlands",
+        "label": "Netherlands",
+        "translations": {
+         "ar": "هولندا"
+        }
+       },
+       {
+        "key": "unitedKingdom",
+        "label": "United Kingdom",
+        "translations": {
+         "ar": "المملكة المتحدة"
+        }
+       },
+       {
+        "key": "unitedStates",
+        "label": "United States",
+        "translations": {
+         "ar": "الولايات المتحدة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ],
+      "open_options": true
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "tier",
+      "ref": "TA-01-A005",
+      "label": "Tier",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مستوى التصنيف"
+      },
+      "options": [
+       {
+        "key": "tierI",
+        "label": "Tier I",
+        "translations": {
+         "ar": "المستوى الأول"
+        }
+       },
+       {
+        "key": "tierII",
+        "label": "Tier II",
+        "translations": {
+         "ar": "المستوى الثاني"
+        }
+       },
+       {
+        "key": "tierIII",
+        "label": "Tier III",
+        "translations": {
+         "ar": "المستوى الثالث"
+        }
+       },
+       {
+        "key": "tierIV",
+        "label": "Tier IV",
+        "translations": {
+         "ar": "المستوى الرابع"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       }
+      ]
+     },
+     {
+      "key": "facilityLocation",
+      "ref": "TA-01-A006",
+      "label": "Facility Location",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "موقع المنشأة"
+      }
+     },
+     {
+      "key": "hostingType",
+      "ref": "TA-01-A007",
+      "label": "Hosting Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع الاستضافة"
+      },
+      "options": [
+       {
+        "key": "onPremises",
+        "label": "On-Premises",
+        "translations": {
+         "ar": "داخل المنشأة"
+        }
+       },
+       {
+        "key": "colocation",
+        "label": "Colocation",
+        "translations": {
+         "ar": "استضافة مشتركة"
+        }
+       },
+       {
+        "key": "cloudProvider",
+        "label": "Cloud Provider",
+        "translations": {
+         "ar": "مزود سحابي"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-01-A009",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-01-A010",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-01-A011",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-01-A015",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 34,
+  "translations": {
+   "label": {
+    "en": "Data Center",
+    "ar": "مركز البيانات"
+   },
+   "description": {
+    "en": "A facility that houses technology equipment.",
+    "ar": "منشأة تضم المعدات التقنية."
+   }
+  }
+ },
+ {
+  "key": "PhysicalHost",
+  "ref": "TA-02",
+  "label": "Physical Host",
+  "description": "A physical machine that runs servers.",
+  "icon": "memory",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "device",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-02-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "hostTechnology",
+      "ref": "TA-02-A005",
+      "label": "Host Technology",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تقنية المضيف"
+      },
+      "options": [
+       {
+        "key": "standalone",
+        "label": "Standalone",
+        "translations": {
+         "ar": "مستقل"
+        }
+       },
+       {
+        "key": "rack",
+        "label": "Rack",
+        "translations": {
+         "ar": "رف"
+        }
+       },
+       {
+        "key": "blade",
+        "label": "Blade",
+        "translations": {
+         "ar": "خادم نصلي (Blade)"
+        }
+       },
+       {
+        "key": "hci",
+        "label": "HCI",
+        "translations": {
+         "ar": "بنية فائقة التقارب (HCI)"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "hypervisorType",
+      "ref": "TA-02-A008",
+      "label": "Hypervisor Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع برنامج المحاكاة الافتراضية"
+      },
+      "options": [
+       {
+        "key": "vmwareESXi",
+        "label": "VMware ESXi",
+        "translations": {
+         "ar": "VMware ESXi"
+        }
+       },
+       {
+        "key": "hyperV",
+        "label": "Hyper-V",
+        "translations": {
+         "ar": "Hyper-V"
+        }
+       },
+       {
+        "key": "kvm",
+        "label": "KVM",
+        "translations": {
+         "ar": "KVM"
+        }
+       },
+       {
+        "key": "proxmoxVE",
+        "label": "Proxmox VE",
+        "translations": {
+         "ar": "Proxmox VE"
+        }
+       },
+       {
+        "key": "nutanixAHV",
+        "label": "Nutanix AHV",
+        "translations": {
+         "ar": "Nutanix AHV"
+        }
+       },
+       {
+        "key": "xen",
+        "label": "Xen",
+        "translations": {
+         "ar": "Xen"
+        }
+       },
+       {
+        "key": "noneBareMetal",
+        "label": "None (Bare Metal)",
+        "translations": {
+         "ar": "لا يوجد (خادم فعلي)"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "hypervisorVersion",
+      "ref": "TA-02-A009",
+      "label": "Hypervisor Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "إصدار برنامج المحاكاة الافتراضية"
+      }
+     },
+     {
+      "key": "networkSegment",
+      "ref": "TA-02-A010",
+      "label": "Network Segment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قطاع الشبكة"
+      },
+      "options": [
+       {
+        "key": "internet",
+        "label": "Internet",
+        "translations": {
+         "ar": "الإنترنت"
+        }
+       },
+       {
+        "key": "wan",
+        "label": "WAN",
+        "translations": {
+         "ar": "الشبكة الواسعة (WAN)"
+        }
+       },
+       {
+        "key": "lan",
+        "label": "LAN",
+        "translations": {
+         "ar": "الشبكة المحلية (LAN)"
+        }
+       },
+       {
+        "key": "dmz",
+        "label": "DMZ",
+        "translations": {
+         "ar": "المنطقة منزوعة السلاح (DMZ)"
+        }
+       },
+       {
+        "key": "extranet",
+        "label": "Extranet",
+        "translations": {
+         "ar": "الشبكة الخارجية"
+        }
+       },
+       {
+        "key": "airGapped",
+        "label": "Air-Gapped",
+        "translations": {
+         "ar": "معزولة"
+        }
+       },
+       {
+        "key": "dataCenter",
+        "label": "Data Center",
+        "translations": {
+         "ar": "مركز البيانات"
+        }
+       },
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "management",
+        "label": "Management",
+        "translations": {
+         "ar": "الإدارة"
+        }
+       },
+       {
+        "key": "storage",
+        "label": "Storage",
+        "translations": {
+         "ar": "التخزين"
+        }
+       },
+       {
+        "key": "backup",
+        "label": "Backup",
+        "translations": {
+         "ar": "احتياطي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "cpuSpecification",
+      "ref": "TA-02-A011",
+      "label": "CPU Specification",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مواصفات المعالج"
+      }
+     },
+     {
+      "key": "physicalCPUCores",
+      "ref": "TA-02-A012",
+      "label": "Physical CPU Cores",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "عدد أنوية المعالج الفعلية"
+      }
+     },
+     {
+      "key": "physicalRam",
+      "ref": "TA-02-A013",
+      "label": "Physical RAM (GB)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الذاكرة الفعلية (GB)"
+      }
+     },
+     {
+      "key": "localStorageGB",
+      "ref": "TA-02-A014",
+      "label": "Local Storage (GB)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التخزين المحلي (GB)"
+      }
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-02-A017",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "TA-02-A015",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "TA-02-A016",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-02-A018",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-02-A019",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-02-A022",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "rackCabinetID",
+      "ref": "TA-02-A006",
+      "label": "Rack/Cabinet ID",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف الرف"
+      }
+     },
+     {
+      "key": "assetID",
+      "ref": "TA-02-A020",
+      "label": "Asset ID",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف الأصل"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 35,
+  "translations": {
+   "label": {
+    "en": "Physical Host",
+    "ar": "المضيف الفعلي"
+   },
+   "description": {
+    "en": "A physical machine that runs servers.",
+    "ar": "جهاز فعلي تعمل عليه الخوادم."
+   }
+  }
+ },
+ {
+  "key": "Server",
+  "ref": "TA-03",
+  "label": "Server",
+  "description": "A physical or virtual server.",
+  "icon": "dns",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "node",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-03-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "operatingSystemVersion",
+      "ref": "TA-03-A005",
+      "label": "Operating System Version",
+      "type": "text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "إصدار نظام التشغيل"
+      }
+     },
+     {
+      "key": "serverRole",
+      "ref": "TA-03-A011",
+      "label": "Server Role",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "دور الخادم"
+      },
+      "options": [
+       {
+        "key": "web",
+        "label": "Web",
+        "translations": {
+         "ar": "الويب"
+        }
+       },
+       {
+        "key": "application",
+        "label": "Application",
+        "translations": {
+         "ar": "تطبيقات"
+        }
+       },
+       {
+        "key": "database",
+        "label": "Database",
+        "translations": {
+         "ar": "قاعدة بيانات"
+        }
+       },
+       {
+        "key": "integration",
+        "label": "Integration",
+        "translations": {
+         "ar": "التكامل"
+        }
+       },
+       {
+        "key": "infrastructure",
+        "label": "Infrastructure",
+        "translations": {
+         "ar": "البنية التحتية"
+        }
+       },
+       {
+        "key": "security",
+        "label": "Security",
+        "translations": {
+         "ar": "الأمن"
+        }
+       },
+       {
+        "key": "file",
+        "label": "File",
+        "translations": {
+         "ar": "ملفات"
+        }
+       },
+       {
+        "key": "email",
+        "label": "Email",
+        "translations": {
+         "ar": "البريد الإلكتروني"
+        }
+       },
+       {
+        "key": "backup",
+        "label": "Backup",
+        "translations": {
+         "ar": "احتياطي"
+        }
+       },
+       {
+        "key": "monitoring",
+        "label": "Monitoring",
+        "translations": {
+         "ar": "المراقبة"
+        }
+       },
+       {
+        "key": "identityDirectory",
+        "label": "Identity Directory",
+        "translations": {
+         "ar": "دليل الهويات"
+        }
+       },
+       {
+        "key": "aiML",
+        "label": "AI/ML",
+        "translations": {
+         "ar": "الذكاء الاصطناعي وتعلم الآلة"
+        }
+       },
+       {
+        "key": "containerHost",
+        "label": "Container Host",
+        "translations": {
+         "ar": "مضيف حاويات"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "environment",
+      "ref": "TA-03-A012",
+      "label": "Environment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "البيئة"
+      },
+      "options": [
+       {
+        "key": "production",
+        "label": "Production",
+        "translations": {
+         "ar": "الإنتاج"
+        }
+       },
+       {
+        "key": "development",
+        "label": "Development",
+        "translations": {
+         "ar": "التطوير"
+        }
+       },
+       {
+        "key": "testingUAT",
+        "label": "Testing/UAT",
+        "translations": {
+         "ar": "الاختبار وقبول المستخدم"
+        }
+       },
+       {
+        "key": "staging",
+        "label": "Staging",
+        "translations": {
+         "ar": "ما قبل الإنتاج"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "training",
+        "label": "Training",
+        "translations": {
+         "ar": "التدريب"
+        }
+       },
+       {
+        "key": "sandbox",
+        "label": "Sandbox",
+        "translations": {
+         "ar": "بيئة تجريبية"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "backup",
+      "ref": "TA-03-A013",
+      "label": "Backup",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "النسخ الاحتياطي"
+      },
+      "options": [
+       {
+        "key": "yes",
+        "label": "Yes",
+        "translations": {
+         "ar": "نعم"
+        }
+       },
+       {
+        "key": "no",
+        "label": "No",
+        "translations": {
+         "ar": "لا"
+        }
+       },
+       {
+        "key": "partially",
+        "label": "Partially",
+        "translations": {
+         "ar": "جزئيًا"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "disasterRecovery",
+      "ref": "TA-03-A014",
+      "label": "Disaster Recovery",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "التعافي من الكوارث"
+      },
+      "options": [
+       {
+        "key": "yes",
+        "label": "Yes",
+        "translations": {
+         "ar": "نعم"
+        }
+       },
+       {
+        "key": "no",
+        "label": "No",
+        "translations": {
+         "ar": "لا"
+        }
+       },
+       {
+        "key": "partially",
+        "label": "Partially",
+        "translations": {
+         "ar": "جزئيًا"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "serverType",
+      "ref": "TA-03-A003",
+      "label": "Server Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع الخادم"
+      },
+      "options": [
+       {
+        "key": "physical",
+        "label": "Physical",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "virtual",
+        "label": "Virtual",
+        "translations": {
+         "ar": "افتراضي"
+        }
+       }
+      ]
+     },
+     {
+      "key": "operatingSystemType",
+      "ref": "TA-03-A004",
+      "label": "Operating System Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع نظام التشغيل"
+      },
+      "options": [
+       {
+        "key": "windows",
+        "label": "Windows",
+        "translations": {
+         "ar": "Windows"
+        }
+       },
+       {
+        "key": "linux",
+        "label": "Linux",
+        "translations": {
+         "ar": "Linux"
+        }
+       },
+       {
+        "key": "unix",
+        "label": "Unix",
+        "translations": {
+         "ar": "Unix"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "networkSegment",
+      "ref": "TA-03-A007",
+      "label": "Network Segment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قطاع الشبكة"
+      },
+      "options": [
+       {
+        "key": "internet",
+        "label": "Internet",
+        "translations": {
+         "ar": "الإنترنت"
+        }
+       },
+       {
+        "key": "wan",
+        "label": "WAN",
+        "translations": {
+         "ar": "الشبكة الواسعة (WAN)"
+        }
+       },
+       {
+        "key": "lan",
+        "label": "LAN",
+        "translations": {
+         "ar": "الشبكة المحلية (LAN)"
+        }
+       },
+       {
+        "key": "dmz",
+        "label": "DMZ",
+        "translations": {
+         "ar": "المنطقة منزوعة السلاح (DMZ)"
+        }
+       },
+       {
+        "key": "extranet",
+        "label": "Extranet",
+        "translations": {
+         "ar": "الشبكة الخارجية"
+        }
+       },
+       {
+        "key": "airGapped",
+        "label": "Air-Gapped",
+        "translations": {
+         "ar": "معزولة"
+        }
+       },
+       {
+        "key": "dataCenter",
+        "label": "Data Center",
+        "translations": {
+         "ar": "مركز البيانات"
+        }
+       },
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "management",
+        "label": "Management",
+        "translations": {
+         "ar": "الإدارة"
+        }
+       },
+       {
+        "key": "storage",
+        "label": "Storage",
+        "translations": {
+         "ar": "التخزين"
+        }
+       },
+       {
+        "key": "backup",
+        "label": "Backup",
+        "translations": {
+         "ar": "احتياطي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "cpuCount",
+      "ref": "TA-03-A008",
+      "label": "CPU Count",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "عدد المعالجات"
+      }
+     },
+     {
+      "key": "ramGB",
+      "ref": "TA-03-A009",
+      "label": "RAM (GB)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الذاكرة (GB)"
+      }
+     },
+     {
+      "key": "disk",
+      "ref": "TA-03-A010",
+      "label": "Disk Capacity (GB)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "سعة القرص (GB)"
+      }
+     },
+     {
+      "key": "lastKnownOperatingStatus",
+      "ref": "TA-03-A015",
+      "label": "Last Known Operating Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "آخر حالة تشغيل معروفة"
+      },
+      "options": [
+       {
+        "key": "operational",
+        "label": "Operational",
+        "translations": {
+         "ar": "تشغيلي"
+        }
+       },
+       {
+        "key": "nonOperational",
+        "label": "Non-operational",
+        "translations": {
+         "ar": "متوقف"
+        }
+       },
+       {
+        "key": "unknown",
+        "label": "Unknown",
+        "translations": {
+         "ar": "غير معروف"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-03-A016",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-03-A017",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-03-A018",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-03-A021",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "assetID",
+      "ref": "TA-03-A019",
+      "label": "Asset ID",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف الأصل"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 36,
+  "translations": {
+   "label": {
+    "en": "Server",
+    "ar": "الخادم"
+   },
+   "description": {
+    "en": "A physical or virtual server.",
+    "ar": "خادم فعلي أو افتراضي."
+   }
+  }
+ },
+ {
+  "key": "NetworkDevice",
+  "ref": "TA-04",
+  "label": "Network Device",
+  "description": "Equipment that moves or controls network traffic.",
+  "icon": "router",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "device",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-04-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "networkSegment",
+      "ref": "TA-04-A006",
+      "label": "Network Segment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قطاع الشبكة"
+      },
+      "options": [
+       {
+        "key": "internet",
+        "label": "Internet",
+        "translations": {
+         "ar": "الإنترنت"
+        }
+       },
+       {
+        "key": "wan",
+        "label": "WAN",
+        "translations": {
+         "ar": "الشبكة الواسعة (WAN)"
+        }
+       },
+       {
+        "key": "lan",
+        "label": "LAN",
+        "translations": {
+         "ar": "الشبكة المحلية (LAN)"
+        }
+       },
+       {
+        "key": "dmz",
+        "label": "DMZ",
+        "translations": {
+         "ar": "المنطقة منزوعة السلاح (DMZ)"
+        }
+       },
+       {
+        "key": "extranet",
+        "label": "Extranet",
+        "translations": {
+         "ar": "الشبكة الخارجية"
+        }
+       },
+       {
+        "key": "airGapped",
+        "label": "Air-Gapped",
+        "translations": {
+         "ar": "معزولة"
+        }
+       },
+       {
+        "key": "dataCenter",
+        "label": "Data Center",
+        "translations": {
+         "ar": "مركز البيانات"
+        }
+       },
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "management",
+        "label": "Management",
+        "translations": {
+         "ar": "الإدارة"
+        }
+       },
+       {
+        "key": "storage",
+        "label": "Storage",
+        "translations": {
+         "ar": "التخزين"
+        }
+       },
+       {
+        "key": "backup",
+        "label": "Backup",
+        "translations": {
+         "ar": "احتياطي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "deviceType",
+      "ref": "TA-04-A007",
+      "label": "Device Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع جهاز الشبكة"
+      },
+      "options": [
+       {
+        "key": "router",
+        "label": "Router",
+        "translations": {
+         "ar": "موجّه"
+        }
+       },
+       {
+        "key": "switch",
+        "label": "Switch",
+        "translations": {
+         "ar": "محوّل شبكة"
+        }
+       },
+       {
+        "key": "wirelessAP",
+        "label": "Wireless AP",
+        "translations": {
+         "ar": "نقطة وصول لاسلكية"
+        }
+       },
+       {
+        "key": "controller",
+        "label": "Controller",
+        "translations": {
+         "ar": "وحدة تحكم"
+        }
+       },
+       {
+        "key": "loadBalancer",
+        "label": "Load Balancer",
+        "translations": {
+         "ar": "موازن أحمال"
+        }
+       },
+       {
+        "key": "sdWANAppliance",
+        "label": "SD-WAN Appliance",
+        "translations": {
+         "ar": "جهاز SD-WAN"
+        }
+       },
+       {
+        "key": "networkGateway",
+        "label": "Network Gateway",
+        "translations": {
+         "ar": "بوابة شبكة"
+        }
+       },
+       {
+        "key": "modem",
+        "label": "Modem",
+        "translations": {
+         "ar": "مودم"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "networkFunction",
+      "ref": "TA-04-A008",
+      "label": "Network Function",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "وظيفة الشبكة"
+      },
+      "options": [
+       {
+        "key": "core",
+        "label": "Core",
+        "translations": {
+         "ar": "أساسي"
+        }
+       },
+       {
+        "key": "distribution",
+        "label": "Distribution",
+        "translations": {
+         "ar": "التوزيع"
+        }
+       },
+       {
+        "key": "access",
+        "label": "Access",
+        "translations": {
+         "ar": "الوصول"
+        }
+       },
+       {
+        "key": "spine",
+        "label": "Spine",
+        "translations": {
+         "ar": "طبقة Spine"
+        }
+       },
+       {
+        "key": "leaf",
+        "label": "Leaf",
+        "translations": {
+         "ar": "طبقة Leaf"
+        }
+       },
+       {
+        "key": "internetEdge",
+        "label": "Internet Edge",
+        "translations": {
+         "ar": "حافة الإنترنت"
+        }
+       },
+       {
+        "key": "wanEdge",
+        "label": "WAN Edge",
+        "translations": {
+         "ar": "حافة الشبكة الواسعة"
+        }
+       },
+       {
+        "key": "wirelessAccess",
+        "label": "Wireless Access",
+        "translations": {
+         "ar": "الوصول اللاسلكي"
+        }
+       },
+       {
+        "key": "wirelessManagement",
+        "label": "Wireless Management",
+        "translations": {
+         "ar": "إدارة الشبكة اللاسلكية"
+        }
+       },
+       {
+        "key": "trafficDistribution",
+        "label": "Traffic Distribution",
+        "translations": {
+         "ar": "توزيع الحركة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "firmwareVersion",
+      "ref": "TA-04-A009",
+      "label": "Firmware Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "إصدار البرنامج الثابت"
+      }
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-04-A012",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "TA-04-A010",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "TA-04-A011",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-04-A013",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-04-A014",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-04-A017",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "assetID",
+      "ref": "TA-04-A015",
+      "label": "Asset ID",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف الأصل"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 37,
+  "translations": {
+   "label": {
+    "en": "Network Device",
+    "ar": "جهاز الشبكة"
+   },
+   "description": {
+    "en": "Equipment that moves or controls network traffic.",
+    "ar": "جهاز ينقل حركة الشبكة أو يتحكم بها."
+   }
+  }
+ },
+ {
+  "key": "NetworkCircuit",
+  "ref": "TA-05",
+  "label": "Network Link",
+  "description": "A connection between networks or sites.",
+  "icon": "hub",
+  "color": "#1565c0",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "communication-network",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-05-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost",
+      "subscriptionFees"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "TA-05-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "bandwidthMbps",
+      "ref": "TA-05-A005",
+      "label": "Bandwidth (Mbps)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "عرض النطاق (Mbps)"
+      }
+     },
+     {
+      "key": "linkTechnology",
+      "ref": "TA-05-A006",
+      "label": "Link Technology",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تقنية الاتصال"
+      },
+      "options": [
+       {
+        "key": "fiber",
+        "label": "Fiber",
+        "translations": {
+         "ar": "ألياف ضوئية"
+        }
+       },
+       {
+        "key": "copper",
+        "label": "Copper",
+        "translations": {
+         "ar": "نحاس"
+        }
+       },
+       {
+        "key": "microwave",
+        "label": "Microwave",
+        "translations": {
+         "ar": "موجات دقيقة"
+        }
+       },
+       {
+        "key": "satellite",
+        "label": "Satellite",
+        "translations": {
+         "ar": "قمر صناعي"
+        }
+       },
+       {
+        "key": "cellular4G5G",
+        "label": "Cellular (4G/5G)",
+        "translations": {
+         "ar": "خلوي (4G/5G)"
+        }
+       },
+       {
+        "key": "virtualLogical",
+        "label": "Virtual Logical",
+        "translations": {
+         "ar": "منطقي افتراضي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "networkServiceType",
+      "ref": "TA-05-A007",
+      "label": "Network Service Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع خدمة الاتصال"
+      },
+      "options": [
+       {
+        "key": "internetDIA",
+        "label": "Internet DIA",
+        "translations": {
+         "ar": "إنترنت مخصص (DIA)"
+        }
+       },
+       {
+        "key": "mpls",
+        "label": "MPLS",
+        "translations": {
+         "ar": "MPLS"
+        }
+       },
+       {
+        "key": "pll",
+        "label": "PLL",
+        "translations": {
+         "ar": "PLL"
+        }
+       },
+       {
+        "key": "ipsecTunnel",
+        "label": "IPsec Tunnel",
+        "translations": {
+         "ar": "نفق IPsec"
+        }
+       },
+       {
+        "key": "5g",
+        "label": "5G",
+        "translations": {
+         "ar": "الجيل الخامس (5G)"
+        }
+       },
+       {
+        "key": "dwdm",
+        "label": "DWDM",
+        "translations": {
+         "ar": "DWDM"
+        }
+       },
+       {
+        "key": "ipVPN",
+        "label": "IP VPN",
+        "translations": {
+         "ar": "IP VPN"
+        }
+       },
+       {
+        "key": "sip",
+        "label": "SIP",
+        "translations": {
+         "ar": "SIP"
+        }
+       },
+       {
+        "key": "ethernet",
+        "label": "Ethernet",
+        "translations": {
+         "ar": "إيثرنت"
+        }
+       },
+       {
+        "key": "sdWAN",
+        "label": "SD-WAN",
+        "translations": {
+         "ar": "SD-WAN"
+        }
+       },
+       {
+        "key": "cloudDirectConnect",
+        "label": "Cloud Direct Connect",
+        "translations": {
+         "ar": "اتصال سحابي مباشر"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "linkRole",
+      "ref": "TA-05-A008",
+      "label": "Link Role",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "دور وصلة الشبكة"
+      },
+      "options": [
+       {
+        "key": "primary",
+        "label": "Primary",
+        "translations": {
+         "ar": "أساسي"
+        }
+       },
+       {
+        "key": "backup",
+        "label": "Backup",
+        "translations": {
+         "ar": "احتياطي"
+        }
+       },
+       {
+        "key": "activeActive",
+        "label": "Active-Active",
+        "translations": {
+         "ar": "نشط-نشط"
+        }
+       },
+       {
+        "key": "dedicated",
+        "label": "Dedicated",
+        "translations": {
+         "ar": "مخصص"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-05-A009",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "linkScope",
+      "ref": "TA-05-A015",
+      "label": "Link Scope",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نطاق الاتصال"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "external",
+        "label": "External",
+        "translations": {
+         "ar": "خارجي"
+        }
+       },
+       {
+        "key": "both",
+        "label": "Both",
+        "translations": {
+         "ar": "كلاهما"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-05-A010",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-05-A011",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "subscriptionFees",
+      "ref": "TA-05-A012",
+      "label": "Subscription Fees",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رسوم الاشتراك"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-05-A017",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 38,
+  "translations": {
+   "label": {
+    "en": "Network Link",
+    "ar": "وصلة الشبكة"
+   },
+   "description": {
+    "en": "A connection between networks or sites.",
+    "ar": "اتصال بين شبكات أو مواقع."
+   }
+  }
+ },
+ {
+  "key": "Storage",
+  "ref": "TA-06",
+  "label": "Storage",
+  "description": "A device or system that stores data blocks, files or objects.",
+  "icon": "storage",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "device",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-06-R01",
+    "ref": "Allocated capacity needs its date",
+    "when": {
+     "any_filled": [
+      "allocatedCapacityGB"
+     ]
+    },
+    "require_fields": [
+     "capacityAssessmentDate"
+    ]
+   },
+   {
+    "id": "TA-06-R02",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "usableCapacityGB",
+      "ref": "TA-06-A007",
+      "label": "Usable Capacity (GB)",
+      "type": "number",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "السعة القابلة للاستخدام (GB)"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Assessment",
+    "translations": {
+     "ar": "التقييم"
+    },
+    "fields": [
+     {
+      "key": "capacityAssessmentDate",
+      "ref": "TA-06-A018",
+      "label": "Capacity Assessment Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ تقييم السعة"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "firmwareVersion",
+      "ref": "TA-06-A005",
+      "label": "Firmware Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "إصدار البرنامج الثابت"
+      }
+     },
+     {
+      "key": "networkSegment",
+      "ref": "TA-06-A006",
+      "label": "Network Segment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قطاع الشبكة"
+      },
+      "options": [
+       {
+        "key": "internet",
+        "label": "Internet",
+        "translations": {
+         "ar": "الإنترنت"
+        }
+       },
+       {
+        "key": "wan",
+        "label": "WAN",
+        "translations": {
+         "ar": "الشبكة الواسعة (WAN)"
+        }
+       },
+       {
+        "key": "lan",
+        "label": "LAN",
+        "translations": {
+         "ar": "الشبكة المحلية (LAN)"
+        }
+       },
+       {
+        "key": "dmz",
+        "label": "DMZ",
+        "translations": {
+         "ar": "المنطقة منزوعة السلاح (DMZ)"
+        }
+       },
+       {
+        "key": "extranet",
+        "label": "Extranet",
+        "translations": {
+         "ar": "الشبكة الخارجية"
+        }
+       },
+       {
+        "key": "airGapped",
+        "label": "Air-Gapped",
+        "translations": {
+         "ar": "معزولة"
+        }
+       },
+       {
+        "key": "dataCenter",
+        "label": "Data Center",
+        "translations": {
+         "ar": "مركز البيانات"
+        }
+       },
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "management",
+        "label": "Management",
+        "translations": {
+         "ar": "الإدارة"
+        }
+       },
+       {
+        "key": "storage",
+        "label": "Storage",
+        "translations": {
+         "ar": "التخزين"
+        }
+       },
+       {
+        "key": "backup",
+        "label": "Backup",
+        "translations": {
+         "ar": "احتياطي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-06-A010",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "storageType",
+      "ref": "TA-06-A013",
+      "label": "Storage Type",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التخزين"
+      },
+      "options": [
+       {
+        "key": "das",
+        "label": "DAS",
+        "translations": {
+         "ar": "تخزين متصل مباشرة (DAS)"
+        }
+       },
+       {
+        "key": "san",
+        "label": "SAN",
+        "translations": {
+         "ar": "شبكة تخزين (SAN)"
+        }
+       },
+       {
+        "key": "nas",
+        "label": "NAS",
+        "translations": {
+         "ar": "تخزين شبكي (NAS)"
+        }
+       },
+       {
+        "key": "object",
+        "label": "Object",
+        "translations": {
+         "ar": "كائنات"
+        }
+       },
+       {
+        "key": "softwareDefined",
+        "label": "Software-Defined",
+        "translations": {
+         "ar": "معرَّف برمجيًا"
+        }
+       },
+       {
+        "key": "tape",
+        "label": "Tape",
+        "translations": {
+         "ar": "أشرطة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "allocatedCapacityGB",
+      "ref": "TA-06-A016",
+      "label": "Allocated Capacity (GB)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "السعة المخصصة (GB)"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "TA-06-A008",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "TA-06-A009",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-06-A011",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-06-A012",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-06-A021",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "assetID",
+      "ref": "TA-06-A019",
+      "label": "Asset ID",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف الأصل"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Assessment": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 39,
+  "translations": {
+   "label": {
+    "en": "Storage",
+    "ar": "وحدة التخزين"
+   },
+   "description": {
+    "en": "A device or system that stores data blocks, files or objects.",
+    "ar": "جهاز أو نظام يخزن الكتل أو الملفات أو الكائنات."
+   }
+  }
+ },
+ {
+  "key": "ContainerizationEngine",
+  "ref": "TA-07",
+  "label": "Containerization Engine",
+  "description": "A platform that runs containers.",
+  "icon": "deployed_code",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "system-software",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-07-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "networkSegment",
+      "ref": "TA-07-A005",
+      "label": "Network Segment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قطاع الشبكة"
+      },
+      "options": [
+       {
+        "key": "internet",
+        "label": "Internet",
+        "translations": {
+         "ar": "الإنترنت"
+        }
+       },
+       {
+        "key": "wan",
+        "label": "WAN",
+        "translations": {
+         "ar": "الشبكة الواسعة (WAN)"
+        }
+       },
+       {
+        "key": "lan",
+        "label": "LAN",
+        "translations": {
+         "ar": "الشبكة المحلية (LAN)"
+        }
+       },
+       {
+        "key": "dmz",
+        "label": "DMZ",
+        "translations": {
+         "ar": "المنطقة منزوعة السلاح (DMZ)"
+        }
+       },
+       {
+        "key": "extranet",
+        "label": "Extranet",
+        "translations": {
+         "ar": "الشبكة الخارجية"
+        }
+       },
+       {
+        "key": "airGapped",
+        "label": "Air-Gapped",
+        "translations": {
+         "ar": "معزولة"
+        }
+       },
+       {
+        "key": "dataCenter",
+        "label": "Data Center",
+        "translations": {
+         "ar": "مركز البيانات"
+        }
+       },
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "management",
+        "label": "Management",
+        "translations": {
+         "ar": "الإدارة"
+        }
+       },
+       {
+        "key": "storage",
+        "label": "Storage",
+        "translations": {
+         "ar": "التخزين"
+        }
+       },
+       {
+        "key": "backup",
+        "label": "Backup",
+        "translations": {
+         "ar": "احتياطي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "environment",
+      "ref": "TA-07-A006",
+      "label": "Environment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "البيئة"
+      },
+      "options": [
+       {
+        "key": "production",
+        "label": "Production",
+        "translations": {
+         "ar": "الإنتاج"
+        }
+       },
+       {
+        "key": "development",
+        "label": "Development",
+        "translations": {
+         "ar": "التطوير"
+        }
+       },
+       {
+        "key": "testingUAT",
+        "label": "Testing/UAT",
+        "translations": {
+         "ar": "الاختبار وقبول المستخدم"
+        }
+       },
+       {
+        "key": "staging",
+        "label": "Staging",
+        "translations": {
+         "ar": "ما قبل الإنتاج"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "training",
+        "label": "Training",
+        "translations": {
+         "ar": "التدريب"
+        }
+       },
+       {
+        "key": "sandbox",
+        "label": "Sandbox",
+        "translations": {
+         "ar": "بيئة تجريبية"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-07-A009",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "containerEngineType",
+      "ref": "TA-07-A012",
+      "label": "Container Engine Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع محرك الحاويات"
+      },
+      "options": [
+       {
+        "key": "runtime",
+        "label": "Runtime",
+        "translations": {
+         "ar": "بيئة تشغيل"
+        }
+       },
+       {
+        "key": "orchestration",
+        "label": "Orchestration",
+        "translations": {
+         "ar": "تنسيق الحاويات"
+        }
+       },
+       {
+        "key": "enterpriseContainerPlatform",
+        "label": "Enterprise Container Platform",
+        "translations": {
+         "ar": "منصة حاويات مؤسسية"
+        }
+       },
+       {
+        "key": "managedContainerPlatform",
+        "label": "Managed Container Platform",
+        "translations": {
+         "ar": "منصة حاويات مُدارة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "version",
+      "ref": "TA-07-A013",
+      "label": "Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الإصدار"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "TA-07-A007",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "TA-07-A008",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-07-A010",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-07-A011",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-07-A015",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 40,
+  "translations": {
+   "label": {
+    "en": "Containerization Engine",
+    "ar": "محرك الحاويات"
+   },
+   "description": {
+    "en": "A platform that runs containers.",
+    "ar": "منصة لتشغيل الحاويات."
+   }
+  }
+ },
+ {
+  "key": "InfrastructureManagementTool",
+  "ref": "TA-08",
+  "label": "Infrastructure Management Tool",
+  "description": "A tool that monitors or manages infrastructure.",
+  "icon": "monitoring",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "system-software",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-08-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "version",
+      "ref": "TA-08-A004",
+      "label": "Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الإصدار"
+      }
+     },
+     {
+      "key": "managementFunction",
+      "ref": "TA-08-A005",
+      "label": "Management Function",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "وظيفة إدارة البنية التحتية"
+      },
+      "options": [
+       {
+        "key": "infrastructureMonitoring",
+        "label": "Infrastructure Monitoring",
+        "translations": {
+         "ar": "مراقبة البنية التحتية"
+        }
+       },
+       {
+        "key": "networkMonitoring",
+        "label": "Network Monitoring",
+        "translations": {
+         "ar": "مراقبة الشبكة"
+        }
+       },
+       {
+        "key": "virtualizationManagement",
+        "label": "Virtualization Management",
+        "translations": {
+         "ar": "إدارة المحاكاة الافتراضية"
+        }
+       },
+       {
+        "key": "containerManagement",
+        "label": "Container Management",
+        "translations": {
+         "ar": "إدارة الحاويات"
+        }
+       },
+       {
+        "key": "backupRecovery",
+        "label": "Backup/Recovery",
+        "translations": {
+         "ar": "النسخ الاحتياطي والاستعادة"
+        }
+       },
+       {
+        "key": "storageManagement",
+        "label": "Storage Management",
+        "translations": {
+         "ar": "إدارة التخزين"
+        }
+       },
+       {
+        "key": "configurationManagement",
+        "label": "Configuration Management",
+        "translations": {
+         "ar": "إدارة الإعدادات"
+        }
+       },
+       {
+        "key": "infrastructureProvisioning",
+        "label": "Infrastructure Provisioning",
+        "translations": {
+         "ar": "تهيئة البنية التحتية"
+        }
+       },
+       {
+        "key": "itAssetManagement",
+        "label": "IT Asset Management",
+        "translations": {
+         "ar": "إدارة الأصول التقنية"
+        }
+       },
+       {
+        "key": "logManagement",
+        "label": "Log Management",
+        "translations": {
+         "ar": "إدارة السجلات"
+        }
+       },
+       {
+        "key": "apm",
+        "label": "APM",
+        "translations": {
+         "ar": "مراقبة أداء التطبيقات (APM)"
+        }
+       },
+       {
+        "key": "cloudManagement",
+        "label": "Cloud Management",
+        "translations": {
+         "ar": "إدارة السحابة"
+        }
+       },
+       {
+        "key": "patchManagement",
+        "label": "Patch Management",
+        "translations": {
+         "ar": "إدارة التحديثات"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-08-A008",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "deploymentModel",
+      "ref": "TA-08-A012",
+      "label": "Deployment Model",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نموذج النشر"
+      },
+      "options": [
+       {
+        "key": "onPremises",
+        "label": "On-Premises",
+        "translations": {
+         "ar": "داخل المنشأة"
+        }
+       },
+       {
+        "key": "cloud",
+        "label": "Cloud",
+        "translations": {
+         "ar": "سحابي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "environment",
+      "ref": "TA-08-A013",
+      "label": "Environment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "البيئة"
+      },
+      "options": [
+       {
+        "key": "production",
+        "label": "Production",
+        "translations": {
+         "ar": "الإنتاج"
+        }
+       },
+       {
+        "key": "development",
+        "label": "Development",
+        "translations": {
+         "ar": "التطوير"
+        }
+       },
+       {
+        "key": "testingUAT",
+        "label": "Testing/UAT",
+        "translations": {
+         "ar": "الاختبار وقبول المستخدم"
+        }
+       },
+       {
+        "key": "staging",
+        "label": "Staging",
+        "translations": {
+         "ar": "ما قبل الإنتاج"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "training",
+        "label": "Training",
+        "translations": {
+         "ar": "التدريب"
+        }
+       },
+       {
+        "key": "sandbox",
+        "label": "Sandbox",
+        "translations": {
+         "ar": "بيئة تجريبية"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "TA-08-A006",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "TA-08-A007",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-08-A009",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-08-A010",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-08-A015",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 41,
+  "translations": {
+   "label": {
+    "en": "Infrastructure Management Tool",
+    "ar": "أداة إدارة البنية التحتية"
+   },
+   "description": {
+    "en": "A tool that monitors or manages infrastructure.",
+    "ar": "أداة لمراقبة البنية التحتية أو إدارتها."
+   }
+  }
+ },
+ {
+  "key": "License",
+  "ref": "TA-09",
+  "label": "License",
+  "description": "A right to use a technology product.",
+  "icon": "receipt_long",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-object",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-09-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "TA-09-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "obtainedDate",
+      "ref": "TA-09-A007",
+      "label": "Obtained Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ الحصول على الترخيص"
+      }
+     },
+     {
+      "key": "expiryDate",
+      "ref": "TA-09-A008",
+      "label": "Expiry Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ انتهاء الترخيص"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "quantity",
+      "ref": "TA-09-A005",
+      "label": "Quantity",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الكمية"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "licenseType",
+      "ref": "TA-09-A006",
+      "label": "License Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع الترخيص"
+      },
+      "options": [
+       {
+        "key": "perpetual",
+        "label": "Perpetual",
+        "translations": {
+         "ar": "دائم"
+        }
+       },
+       {
+        "key": "annual",
+        "label": "Annual",
+        "translations": {
+         "ar": "سنوي"
+        }
+       },
+       {
+        "key": "monthly",
+        "label": "Monthly",
+        "translations": {
+         "ar": "شهري"
+        }
+       },
+       {
+        "key": "multiYear",
+        "label": "Multi-Year",
+        "translations": {
+         "ar": "متعدد السنوات"
+        }
+       },
+       {
+        "key": "consumptionBased",
+        "label": "Consumption-Based",
+        "translations": {
+         "ar": "حسب الاستهلاك"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "licensingMetric",
+      "ref": "TA-09-A011",
+      "label": "Licensing Metric",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "مقياس الترخيص"
+      },
+      "options": [
+       {
+        "key": "namedUser",
+        "label": "Named User",
+        "translations": {
+         "ar": "مستخدم مسمى"
+        }
+       },
+       {
+        "key": "concurrentUser",
+        "label": "Concurrent User",
+        "translations": {
+         "ar": "مستخدم متزامن"
+        }
+       },
+       {
+        "key": "device",
+        "label": "Device",
+        "translations": {
+         "ar": "جهاز"
+        }
+       },
+       {
+        "key": "physicalCore",
+        "label": "Physical Core",
+        "translations": {
+         "ar": "نواة فعلية"
+        }
+       },
+       {
+        "key": "virtualCore",
+        "label": "Virtual Core",
+        "translations": {
+         "ar": "نواة افتراضية"
+        }
+       },
+       {
+        "key": "processorSocket",
+        "label": "Processor Socket",
+        "translations": {
+         "ar": "مقبس معالج"
+        }
+       },
+       {
+        "key": "server",
+        "label": "Server",
+        "translations": {
+         "ar": "خادم"
+        }
+       },
+       {
+        "key": "instance",
+        "label": "Instance",
+        "translations": {
+         "ar": "نسخة تشغيل"
+        }
+       },
+       {
+        "key": "capacity",
+        "label": "Capacity",
+        "translations": {
+         "ar": "السعة"
+        }
+       },
+       {
+        "key": "consumption",
+        "label": "Consumption",
+        "translations": {
+         "ar": "الاستهلاك"
+        }
+       },
+       {
+        "key": "enterpriseSite",
+        "label": "Enterprise Site",
+        "translations": {
+         "ar": "موقع مؤسسي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-09-A009",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-09-A010",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-09-A014",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "contractReference",
+      "ref": "TA-09-A015",
+      "label": "Contract Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع العقد"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 42,
+  "translations": {
+   "label": {
+    "en": "License",
+    "ar": "الترخيص"
+   },
+   "description": {
+    "en": "A right to use a technology product.",
+    "ar": "حق استخدام منتج تقني."
+   }
+  }
+ },
+ {
+  "key": "InfrastructureService",
+  "ref": "TA-10",
+  "label": "Infrastructure Service",
+  "description": "A shared technical service, such as DNS or backup.",
+  "icon": "lan",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "technology-service",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-10-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "TA-10-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "version",
+      "ref": "TA-10-A005",
+      "label": "Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الإصدار"
+      }
+     },
+     {
+      "key": "serviceFunction",
+      "ref": "TA-10-A006",
+      "label": "Service Function",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "وظيفة خدمة البنية التحتية"
+      },
+      "options": [
+       {
+        "key": "dns",
+        "label": "DNS",
+        "translations": {
+         "ar": "DNS"
+        }
+       },
+       {
+        "key": "dhcp",
+        "label": "DHCP",
+        "translations": {
+         "ar": "DHCP"
+        }
+       },
+       {
+        "key": "ntp",
+        "label": "NTP",
+        "translations": {
+         "ar": "NTP"
+        }
+       },
+       {
+        "key": "directory",
+        "label": "Directory",
+        "translations": {
+         "ar": "خدمة الدليل"
+        }
+       },
+       {
+        "key": "email",
+        "label": "Email",
+        "translations": {
+         "ar": "البريد الإلكتروني"
+        }
+       },
+       {
+        "key": "communication",
+        "label": "Communication",
+        "translations": {
+         "ar": "الاتصالات"
+        }
+       },
+       {
+        "key": "collaboration",
+        "label": "Collaboration",
+        "translations": {
+         "ar": "التعاون"
+        }
+       },
+       {
+        "key": "backupRestore",
+        "label": "Backup Restore",
+        "translations": {
+         "ar": "النسخ الاحتياطي والاستعادة"
+        }
+       },
+       {
+        "key": "database",
+        "label": "Database",
+        "translations": {
+         "ar": "قاعدة بيانات"
+        }
+       },
+       {
+        "key": "fileSharing",
+        "label": "File Sharing",
+        "translations": {
+         "ar": "مشاركة الملفات"
+        }
+       },
+       {
+        "key": "compute",
+        "label": "Compute",
+        "translations": {
+         "ar": "الحوسبة"
+        }
+       },
+       {
+        "key": "storage",
+        "label": "Storage",
+        "translations": {
+         "ar": "التخزين"
+        }
+       },
+       {
+        "key": "caching",
+        "label": "Caching",
+        "translations": {
+         "ar": "التخزين المؤقت"
+        }
+       },
+       {
+        "key": "messageQueue",
+        "label": "Message Queue",
+        "translations": {
+         "ar": "طابور رسائل"
+        }
+       },
+       {
+        "key": "containerRegistry",
+        "label": "Container Registry",
+        "translations": {
+         "ar": "سجل الحاويات"
+        }
+       },
+       {
+        "key": "printing",
+        "label": "Printing",
+        "translations": {
+         "ar": "الطباعة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-10-A009",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "deploymentModel",
+      "ref": "TA-10-A013",
+      "label": "Deployment Model",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نموذج النشر"
+      },
+      "options": [
+       {
+        "key": "onPremises",
+        "label": "On-Premises",
+        "translations": {
+         "ar": "داخل المنشأة"
+        }
+       },
+       {
+        "key": "cloud",
+        "label": "Cloud",
+        "translations": {
+         "ar": "سحابي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "environment",
+      "ref": "TA-10-A014",
+      "label": "Environment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "البيئة"
+      },
+      "options": [
+       {
+        "key": "production",
+        "label": "Production",
+        "translations": {
+         "ar": "الإنتاج"
+        }
+       },
+       {
+        "key": "development",
+        "label": "Development",
+        "translations": {
+         "ar": "التطوير"
+        }
+       },
+       {
+        "key": "testingUAT",
+        "label": "Testing/UAT",
+        "translations": {
+         "ar": "الاختبار وقبول المستخدم"
+        }
+       },
+       {
+        "key": "staging",
+        "label": "Staging",
+        "translations": {
+         "ar": "ما قبل الإنتاج"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "training",
+        "label": "Training",
+        "translations": {
+         "ar": "التدريب"
+        }
+       },
+       {
+        "key": "sandbox",
+        "label": "Sandbox",
+        "translations": {
+         "ar": "بيئة تجريبية"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "criticality",
+      "ref": "TA-10-A015",
+      "label": "Criticality",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "TA-10-A007",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "TA-10-A008",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-10-A010",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-10-A011",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-10-A017",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 43,
+  "translations": {
+   "label": {
+    "en": "Infrastructure Service",
+    "ar": "خدمة البنية التحتية"
+   },
+   "description": {
+    "en": "A shared technical service, such as DNS or backup.",
+    "ar": "خدمة تقنية مشتركة مثل DNS أو النسخ الاحتياطي."
+   }
+  }
+ },
+ {
+  "key": "PeripheralDevice",
+  "ref": "TA-11",
+  "label": "Peripheral Device",
+  "description": "An end-user or field device.",
+  "icon": "print",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "device",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-11-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "TA-11-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "peripheralFunction",
+      "ref": "TA-11-A007",
+      "label": "Peripheral Function",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "وظيفة الجهاز الطرفي"
+      },
+      "options": [
+       {
+        "key": "laptop",
+        "label": "Laptop",
+        "translations": {
+         "ar": "حاسب محمول"
+        }
+       },
+       {
+        "key": "desktop",
+        "label": "Desktop",
+        "translations": {
+         "ar": "حاسب مكتبي"
+        }
+       },
+       {
+        "key": "printer",
+        "label": "Printer",
+        "translations": {
+         "ar": "طابعة"
+        }
+       },
+       {
+        "key": "sensor",
+        "label": "Sensor",
+        "translations": {
+         "ar": "مستشعر"
+        }
+       },
+       {
+        "key": "scanner",
+        "label": "Scanner",
+        "translations": {
+         "ar": "ماسح ضوئي"
+        }
+       },
+       {
+        "key": "tablet",
+        "label": "Tablet",
+        "translations": {
+         "ar": "جهاز لوحي"
+        }
+       },
+       {
+        "key": "mobile",
+        "label": "Mobile",
+        "translations": {
+         "ar": "الجوال"
+        }
+       },
+       {
+        "key": "barcode",
+        "label": "Barcode",
+        "translations": {
+         "ar": "قارئ الباركود"
+        }
+       },
+       {
+        "key": "rfid",
+        "label": "RFID",
+        "translations": {
+         "ar": "RFID"
+        }
+       },
+       {
+        "key": "iot",
+        "label": "IoT",
+        "translations": {
+         "ar": "إنترنت الأشياء"
+        }
+       },
+       {
+        "key": "biometric",
+        "label": "Biometric",
+        "translations": {
+         "ar": "جهاز سمات حيوية"
+        }
+       },
+       {
+        "key": "videoConferencing",
+        "label": "Video Conferencing",
+        "translations": {
+         "ar": "مؤتمرات مرئية"
+        }
+       },
+       {
+        "key": "industrialTerminal",
+        "label": "Industrial Terminal",
+        "translations": {
+         "ar": "طرفية صناعية"
+        }
+       },
+       {
+        "key": "digitalSignage",
+        "label": "Digital Signage",
+        "translations": {
+         "ar": "لوحات رقمية"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "operatingSystemFirmware",
+      "ref": "TA-11-A008",
+      "label": "Operating System / Firmware",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نظام التشغيل أو البرنامج الثابت"
+      }
+     },
+     {
+      "key": "osFirmwareVersion",
+      "ref": "TA-11-A009",
+      "label": "OS / Firmware Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "إصدار نظام التشغيل أو البرنامج الثابت"
+      }
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-11-A012",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "TA-11-A010",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "TA-11-A011",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-11-A013",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-11-A014",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-11-A020",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "inventoryReference",
+      "ref": "TA-11-A016",
+      "label": "Inventory Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع الجرد"
+      }
+     },
+     {
+      "key": "assetID",
+      "ref": "TA-11-A018",
+      "label": "Asset ID",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف الأصل"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 44,
+  "translations": {
+   "label": {
+    "en": "Peripheral Device",
+    "ar": "الجهاز الطرفي"
+   },
+   "description": {
+    "en": "An end-user or field device.",
+    "ar": "جهاز للمستخدم النهائي أو للميدان."
+   }
+  }
+ },
+ {
+  "key": "TechnologyProduct",
+  "ref": "TA-12",
+  "label": "Technology Product",
+  "description": "A product and version that GovOrg can use and set standards for.",
+  "icon": "category",
+  "color": "#d29270",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": true,
+  "archimate_element": "system-software",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "TA-12-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "productCategory",
+      "ref": "TA-12-A005",
+      "label": "Product Category",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "فئة المنتج التقني"
+      },
+      "options": [
+       {
+        "key": "os",
+        "label": "OS",
+        "translations": {
+         "ar": "نظام تشغيل"
+        }
+       },
+       {
+        "key": "dbms",
+        "label": "DBMS",
+        "translations": {
+         "ar": "نظام إدارة قواعد البيانات"
+        }
+       },
+       {
+        "key": "programmingLanguage",
+        "label": "Programming Language",
+        "translations": {
+         "ar": "لغة برمجة"
+        }
+       },
+       {
+        "key": "developmentFramework",
+        "label": "Development Framework",
+        "translations": {
+         "ar": "إطار تطوير"
+        }
+       },
+       {
+        "key": "applicationServer",
+        "label": "Application Server",
+        "translations": {
+         "ar": "خادم تطبيقات"
+        }
+       },
+       {
+        "key": "webServer",
+        "label": "Web Server",
+        "translations": {
+         "ar": "خادم ويب"
+        }
+       },
+       {
+        "key": "hypervisor",
+        "label": "Hypervisor",
+        "translations": {
+         "ar": "برنامج محاكاة افتراضية"
+        }
+       },
+       {
+        "key": "containerRuntime",
+        "label": "Container Runtime",
+        "translations": {
+         "ar": "بيئة تشغيل الحاويات"
+        }
+       },
+       {
+        "key": "orchestration",
+        "label": "Orchestration",
+        "translations": {
+         "ar": "تنسيق الحاويات"
+        }
+       },
+       {
+        "key": "integration",
+        "label": "Integration",
+        "translations": {
+         "ar": "التكامل"
+        }
+       },
+       {
+        "key": "hardware",
+        "label": "Hardware",
+        "translations": {
+         "ar": "أجهزة"
+        }
+       },
+       {
+        "key": "network",
+        "label": "Network",
+        "translations": {
+         "ar": "الشبكات"
+        }
+       },
+       {
+        "key": "security",
+        "label": "Security",
+        "translations": {
+         "ar": "الأمن"
+        }
+       },
+       {
+        "key": "analytics",
+        "label": "Analytics",
+        "translations": {
+         "ar": "التحليلات"
+        }
+       },
+       {
+        "key": "aiML",
+        "label": "AI/ML",
+        "translations": {
+         "ar": "الذكاء الاصطناعي وتعلم الآلة"
+        }
+       },
+       {
+        "key": "infrastructureManagement",
+        "label": "Infrastructure Management",
+        "translations": {
+         "ar": "إدارة البنية التحتية"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "productVersionModel",
+      "ref": "TA-12-A006",
+      "label": "Product Version / Model",
+      "type": "text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "إصدار أو طراز المنتج"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Assessment",
+    "translations": {
+     "ar": "التقييم"
+    },
+    "fields": [
+     {
+      "key": "lastAssessmentDate",
+      "ref": "TA-12-A019",
+      "label": "Last Assessment Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ آخر تقييم"
+      }
+     },
+     {
+      "key": "assessmentJustification",
+      "ref": "TA-12-A020",
+      "label": "Assessment Justification",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مبررات التقييم"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "manufacturerPublisher",
+      "ref": "TA-12-A004",
+      "label": "Manufacturer / Publisher",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "المصنع أو الناشر"
+      },
+      "options": [
+       {
+        "key": "dell",
+        "label": "Dell",
+        "translations": {
+         "ar": "Dell"
+        }
+       },
+       {
+        "key": "hpe",
+        "label": "HPE",
+        "translations": {
+         "ar": "HPE"
+        }
+       },
+       {
+        "key": "lenovo",
+        "label": "Lenovo",
+        "translations": {
+         "ar": "Lenovo"
+        }
+       },
+       {
+        "key": "cisco",
+        "label": "Cisco",
+        "translations": {
+         "ar": "Cisco"
+        }
+       },
+       {
+        "key": "huawei",
+        "label": "Huawei",
+        "translations": {
+         "ar": "Huawei"
+        }
+       },
+       {
+        "key": "supermicro",
+        "label": "Supermicro",
+        "translations": {
+         "ar": "Supermicro"
+        }
+       },
+       {
+        "key": "ibm",
+        "label": "IBM",
+        "translations": {
+         "ar": "IBM"
+        }
+       },
+       {
+        "key": "microsoft",
+        "label": "Microsoft",
+        "translations": {
+         "ar": "Microsoft"
+        }
+       },
+       {
+        "key": "oracle",
+        "label": "Oracle",
+        "translations": {
+         "ar": "Oracle"
+        }
+       },
+       {
+        "key": "redHat",
+        "label": "Red Hat",
+        "translations": {
+         "ar": "Red Hat"
+        }
+       },
+       {
+        "key": "vmware",
+        "label": "VMware",
+        "translations": {
+         "ar": "VMware"
+        }
+       },
+       {
+        "key": "ossPublisher",
+        "label": "OSS publisher",
+        "translations": {
+         "ar": "ناشر مفتوح المصدر"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ],
+      "open_options": true
+     },
+     {
+      "key": "productFamilyIdentifier",
+      "ref": "TA-12-A007",
+      "label": "Product Family Identifier",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف عائلة المنتج"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "TA-12-A009",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      }
+     },
+     {
+      "key": "extendedSupportEndDate",
+      "ref": "TA-12-A010",
+      "label": "Extended Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم الممتد"
+      }
+     },
+     {
+      "key": "softwareLicensingModel",
+      "ref": "TA-12-A011",
+      "label": "Software Licensing Model",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نموذج ترخيص البرمجيات"
+      },
+      "options": [
+       {
+        "key": "openSource",
+        "label": "Open Source",
+        "translations": {
+         "ar": "مفتوح المصدر"
+        }
+       },
+       {
+        "key": "proprietary",
+        "label": "Proprietary",
+        "translations": {
+         "ar": "مملوك"
+        }
+       },
+       {
+        "key": "sourceAvailable",
+        "label": "Source Available",
+        "translations": {
+         "ar": "المصدر متاح"
+        }
+       },
+       {
+        "key": "dualLicensed",
+        "label": "Dual Licensed",
+        "translations": {
+         "ar": "ترخيص مزدوج"
+        }
+       },
+       {
+        "key": "mixed",
+        "label": "Mixed",
+        "translations": {
+         "ar": "مختلط"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "licenseIdentifierExpression",
+      "ref": "TA-12-A012",
+      "label": "License Identifier / Expression",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف أو تعبير الترخيص"
+      }
+     },
+     {
+      "key": "sourceRepositoryURL",
+      "ref": "TA-12-A013",
+      "label": "Source Repository URL",
+      "type": "url",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رابط مستودع المصدر"
+      }
+     },
+     {
+      "key": "licenseReference",
+      "ref": "TA-12-A014",
+      "label": "License Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع الترخيص"
+      }
+     },
+     {
+      "key": "supportInformationReference",
+      "ref": "TA-12-A016",
+      "label": "Support Information Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع معلومات الدعم"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Assessment": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 45,
+  "translations": {
+   "label": {
+    "en": "Technology Product",
+    "ar": "المنتج التقني"
+   },
+   "description": {
+    "en": "A product and version that GovOrg can use and set standards for.",
+    "ar": "منتج وإصدار يمكن للهيئة استخدامه ووضع معايير له."
+   }
+  }
+ },
+ {
+  "key": "InfrastructureCluster",
+  "ref": "TA-13",
+  "label": "Infrastructure Cluster",
+  "description": "A group of hosts or servers that work as one.",
+  "icon": "dns",
+  "color": "#1565c0",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "node",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-13-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "TA-13-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "clusterType",
+      "ref": "TA-13-A004",
+      "label": "Cluster Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع المجموعة"
+      },
+      "options": [
+       {
+        "key": "virtualization",
+        "label": "Virtualization",
+        "translations": {
+         "ar": "محاكاة افتراضية"
+        }
+       },
+       {
+        "key": "container",
+        "label": "Container",
+        "translations": {
+         "ar": "حاويات"
+        }
+       },
+       {
+        "key": "database",
+        "label": "Database",
+        "translations": {
+         "ar": "قاعدة بيانات"
+        }
+       },
+       {
+        "key": "storage",
+        "label": "Storage",
+        "translations": {
+         "ar": "التخزين"
+        }
+       },
+       {
+        "key": "ha",
+        "label": "HA",
+        "translations": {
+         "ar": "توافر عالٍ"
+        }
+       },
+       {
+        "key": "hci",
+        "label": "HCI",
+        "translations": {
+         "ar": "بنية فائقة التقارب (HCI)"
+        }
+       },
+       {
+        "key": "hpc",
+        "label": "HPC",
+        "translations": {
+         "ar": "حوسبة عالية الأداء"
+        }
+       },
+       {
+        "key": "aiComputing",
+        "label": "AI Computing",
+        "translations": {
+         "ar": "حوسبة الذكاء الاصطناعي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "environment",
+      "ref": "TA-13-A006",
+      "label": "Environment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "البيئة"
+      },
+      "options": [
+       {
+        "key": "production",
+        "label": "Production",
+        "translations": {
+         "ar": "الإنتاج"
+        }
+       },
+       {
+        "key": "development",
+        "label": "Development",
+        "translations": {
+         "ar": "التطوير"
+        }
+       },
+       {
+        "key": "testingUAT",
+        "label": "Testing/UAT",
+        "translations": {
+         "ar": "الاختبار وقبول المستخدم"
+        }
+       },
+       {
+        "key": "staging",
+        "label": "Staging",
+        "translations": {
+         "ar": "ما قبل الإنتاج"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "training",
+        "label": "Training",
+        "translations": {
+         "ar": "التدريب"
+        }
+       },
+       {
+        "key": "sandbox",
+        "label": "Sandbox",
+        "translations": {
+         "ar": "بيئة تجريبية"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "deploymentModel",
+      "ref": "TA-13-A007",
+      "label": "Deployment Model",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نموذج النشر"
+      },
+      "options": [
+       {
+        "key": "onPremises",
+        "label": "On-Premises",
+        "translations": {
+         "ar": "داخل المنشأة"
+        }
+       },
+       {
+        "key": "cloud",
+        "label": "Cloud",
+        "translations": {
+         "ar": "سحابي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "criticality",
+      "ref": "TA-13-A008",
+      "label": "Criticality",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-13-A010",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-13-A011",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-13-A012",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-13-A013",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 46,
+  "translations": {
+   "label": {
+    "en": "Infrastructure Cluster",
+    "ar": "مجموعة البنية التحتية"
+   },
+   "description": {
+    "en": "A group of hosts or servers that work as one.",
+    "ar": "مجموعة مضيفين أو خوادم تعمل كوحدة واحدة."
+   }
+  }
+ },
+ {
+  "key": "CloudEnvironment",
+  "ref": "TA-14",
+  "label": "Cloud Environment",
+  "description": "A cloud account, subscription or private cloud.",
+  "icon": "cloud",
+  "color": "#1565c0",
+  "category": "Technology",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "node",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "TA-14-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "TA-14-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "cloudDeploymentModel",
+      "ref": "TA-14-A004",
+      "label": "Cloud Deployment Model",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نموذج نشر السحابة"
+      },
+      "options": [
+       {
+        "key": "public",
+        "label": "Public",
+        "translations": {
+         "ar": "عام"
+        }
+       },
+       {
+        "key": "private",
+        "label": "Private",
+        "translations": {
+         "ar": "خاصة"
+        }
+       },
+       {
+        "key": "community",
+        "label": "Community",
+        "translations": {
+         "ar": "مجتمعية"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "cloudServiceModel",
+      "ref": "TA-14-A005",
+      "label": "Cloud Service Model",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نموذج الخدمة السحابية"
+      },
+      "options": [
+       {
+        "key": "iaas",
+        "label": "IaaS",
+        "translations": {
+         "ar": "البنية التحتية كخدمة (IaaS)"
+        }
+       },
+       {
+        "key": "paas",
+        "label": "PaaS",
+        "translations": {
+         "ar": "المنصة كخدمة (PaaS)"
+        }
+       },
+       {
+        "key": "saas",
+        "label": "SaaS",
+        "translations": {
+         "ar": "البرمجيات كخدمة (SaaS)"
+        }
+       }
+      ]
+     },
+     {
+      "key": "country",
+      "ref": "TA-14-A007",
+      "label": "Country",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الدولة"
+      },
+      "options": [
+       {
+        "key": "saudiArabia",
+        "label": "Saudi Arabia",
+        "translations": {
+         "ar": "المملكة العربية السعودية"
+        }
+       },
+       {
+        "key": "unitedArabEmirates",
+        "label": "United Arab Emirates",
+        "translations": {
+         "ar": "الإمارات العربية المتحدة"
+        }
+       },
+       {
+        "key": "bahrain",
+        "label": "Bahrain",
+        "translations": {
+         "ar": "البحرين"
+        }
+       },
+       {
+        "key": "germany",
+        "label": "Germany",
+        "translations": {
+         "ar": "ألمانيا"
+        }
+       },
+       {
+        "key": "ireland",
+        "label": "Ireland",
+        "translations": {
+         "ar": "أيرلندا"
+        }
+       },
+       {
+        "key": "netherlands",
+        "label": "Netherlands",
+        "translations": {
+         "ar": "هولندا"
+        }
+       },
+       {
+        "key": "unitedKingdom",
+        "label": "United Kingdom",
+        "translations": {
+         "ar": "المملكة المتحدة"
+        }
+       },
+       {
+        "key": "unitedStates",
+        "label": "United States",
+        "translations": {
+         "ar": "الولايات المتحدة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ],
+      "open_options": true
+     },
+     {
+      "key": "cloudRegion",
+      "ref": "TA-14-A008",
+      "label": "Cloud Region",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "المنطقة السحابية"
+      },
+      "options": [
+       {
+        "key": "riyadh",
+        "label": "Riyadh",
+        "translations": {
+         "ar": "الرياض"
+        }
+       },
+       {
+        "key": "jeddah",
+        "label": "Jeddah",
+        "translations": {
+         "ar": "جدة"
+        }
+       },
+       {
+        "key": "dammam",
+        "label": "Dammam",
+        "translations": {
+         "ar": "الدمام"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ],
+      "open_options": true
+     },
+     {
+      "key": "environment",
+      "ref": "TA-14-A009",
+      "label": "Environment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "البيئة"
+      },
+      "options": [
+       {
+        "key": "production",
+        "label": "Production",
+        "translations": {
+         "ar": "الإنتاج"
+        }
+       },
+       {
+        "key": "development",
+        "label": "Development",
+        "translations": {
+         "ar": "التطوير"
+        }
+       },
+       {
+        "key": "testingUAT",
+        "label": "Testing/UAT",
+        "translations": {
+         "ar": "الاختبار وقبول المستخدم"
+        }
+       },
+       {
+        "key": "staging",
+        "label": "Staging",
+        "translations": {
+         "ar": "ما قبل الإنتاج"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "training",
+        "label": "Training",
+        "translations": {
+         "ar": "التدريب"
+        }
+       },
+       {
+        "key": "sandbox",
+        "label": "Sandbox",
+        "translations": {
+         "ar": "بيئة تجريبية"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "criticality",
+      "ref": "TA-14-A011",
+      "label": "Criticality",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "typeOfOperation",
+      "ref": "TA-14-A012",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "TA-14-A013",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "TA-14-A014",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "TA-14-A015",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "accountSubscriptionReference",
+      "ref": "TA-14-A006",
+      "label": "Account / Subscription Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع الحساب أو الاشتراك"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 47,
+  "translations": {
+   "label": {
+    "en": "Cloud Environment",
+    "ar": "البيئة السحابية"
+   },
+   "description": {
+    "en": "A cloud account, subscription or private cloud.",
+    "ar": "حساب أو اشتراك سحابي أو سحابة خاصة."
+   }
+  }
+ }
+]

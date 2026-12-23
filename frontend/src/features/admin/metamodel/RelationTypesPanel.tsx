@@ -43,6 +43,7 @@ import {
   ARCHIMATE_RELATIONSHIP_IDS,
   isArchimateRelationship,
 } from "@/lib/archimate";
+import { isDefinitionRow, metamodelErrorMessage } from "./metamodelLock";
 
 /**
  * English is the base language: it lives in the `label` / `reverse_label`
@@ -510,7 +511,7 @@ export default function RelationTypesPanel({
       await api.patch(`/metamodel/relation-types/${rt.key}`, { [field]: value });
       onRefresh();
     } catch (e) {
-      setFlagError(e instanceof Error ? e.message : t("common:errors.generic"));
+      setFlagError(metamodelErrorMessage(e, t, t("common:errors.generic")));
     }
   };
 
@@ -688,7 +689,16 @@ export default function RelationTypesPanel({
                   variant="outlined"
                   sx={{ height: 22, fontSize: 11 }}
                 />
-                {rt.built_in && (
+                {rt.source_ref && (
+                  <Chip
+                    size="small"
+                    label={rt.source_ref}
+                    variant="outlined"
+                    icon={<MaterialSymbol icon="lock" size={14} />}
+                    sx={{ height: 22, fontSize: 11 }}
+                  />
+                )}
+                {rt.built_in && !isDefinitionRow(rt) && (
                   <Chip
                     size="small"
                     label={t("metamodel.builtIn")}
@@ -730,6 +740,8 @@ export default function RelationTypesPanel({
                         <MaterialSymbol icon="label" size={18} />
                       </IconButton>
                     </Tooltip>
+                    {!isDefinitionRow(rt) && (
+                    <>
                     <Tooltip title={t("common:actions.edit")}>
                       <IconButton
                         size="small"
@@ -747,6 +759,8 @@ export default function RelationTypesPanel({
                         <MaterialSymbol icon="delete" size={18} />
                       </IconButton>
                     </Tooltip>
+                    </>
+                    )}
                   </>
                 )}
               </Box>

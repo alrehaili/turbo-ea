@@ -1,0 +1,56 @@
+﻿Block ID,GovOrg name,Arabic name,Layer,Card type key,Basis,Stored fields,Approval rules
+ST-01,Vision,الرؤية,Strategy,Vision,key reused,3,0
+ST-02,Mission,الرسالة,Strategy,Mission,key reused,3,0
+ST-03,Objective,الهدف,Strategy,Objective,key reused,4,0
+ST-04,Pillar,الركيزة,Strategy,Pillar,key reused,2,0
+ST-05,Initiative,المبادرة,Strategy,Initiative,key reused,7,0
+ST-06,Project,المشروع,Strategy,Project,key reused,11,0
+ST-07,KPI,مؤشر الأداء,Strategy,KPI,key reused,13,3
+BA-01,Organizational Unit,الوحدة التنظيمية,Business,OrganizationalUnit,key reused,4,0
+BA-02,Mandate,الاختصاص,Business,Mandate,key reused,8,0
+BA-03,Business Capability,قدرة الأعمال,Business,BusinessCapability,key reused,5,1
+BA-04,Business Process,إجراء الأعمال,Business,BusinessProcess,key reused,14,2
+BA-05,Service,الخدمة,Business,GovService,key reused,18,1
+BA-06,Policy,السياسة,Business,Policy,key reused,7,0
+BA-07,Service Provider,مقدم الخدمة,Business,ServiceProvider,key reused,3,0
+BA-08,Processes Group,مجموعة الإجراءات,Business,ProcessesGroup,key reused,2,0
+BA-09,Activity,النشاط,Business,Activity,key reused,5,0
+BA-10,Product,المنتج,Business,Product,key reused,2,0
+BA-11,Position,الوظيفة,Business,Position,key reused,3,0
+BA-12,Role,الدور,Business,Role,key reused,1,0
+BA-13,Model/Template,النموذج أو القالب,Business,ModelTemplate,key reused,5,0
+BE-01,Beneficiary,المستفيد,Beneficiary Experience,Beneficiary,key reused,1,0
+BE-02,Beneficiary Journey,رحلة المستفيد,Beneficiary Experience,BeneficiaryJourney,key reused,2,0
+BE-03,Persona,الشخصية,Beneficiary Experience,Persona,key reused,3,0
+BE-04,Journey Phase,مرحلة الرحلة,Beneficiary Experience,Phase,key reused,2,0
+BE-05,Journey Step,خطوة الرحلة,Beneficiary Experience,Step,key reused,7,0
+DA-01,Data Entity,كيان البيانات,Data,DataObject,key reused,8,0
+DA-02,Data Vault,مستودع البيانات,Data,DataVault,key reused,3,0
+DA-03,Data Attribute,سمة البيانات,Data,DataAttribute,key reused,4,0
+DA-04,Data Model,نموذج البيانات,Data,DataModel,new,2,0
+DA-05,Data Domain,مجال البيانات,Data,DataDomain,key reused,1,0
+AA-01,Application,التطبيق,Application,Application,key reused,36,4
+AA-02,Application Module,وحدة التطبيق,Application,ApplicationModule,key reused,1,0
+AA-03,Application Function,وظيفة التطبيق,Application,ApplicationFunction,key reused,1,1
+AA-04,Technical Integration Interface,واجهة التكامل التقني,Application,Interface,key reused,9,0
+TA-01,Data Center,مركز البيانات,Technology,Datacenter,key reused,11,1
+TA-02,Physical Host,المضيف الفعلي,Technology,PhysicalHost,key reused,16,1
+TA-03,Server,الخادم,Technology,Server,key reused,17,1
+TA-04,Network Device,جهاز الشبكة,Technology,NetworkDevice,key reused,11,1
+TA-05,Network Link,وصلة الشبكة,Technology,NetworkCircuit,key reused,11,1
+TA-06,Storage,وحدة التخزين,Technology,Storage,key reused,13,2
+TA-07,Containerization Engine,محرك الحاويات,Technology,ContainerizationEngine,key reused,10,1
+TA-08,Infrastructure Management Tool,أداة إدارة البنية التحتية,Technology,InfrastructureManagementTool,key reused,10,1
+TA-09,License,الترخيص,Technology,License,key reused,10,1
+TA-10,Infrastructure Service,خدمة البنية التحتية,Technology,InfrastructureService,key reused,12,1
+TA-11,Peripheral Device,الجهاز الطرفي,Technology,PeripheralDevice,key reused,12,1
+TA-12,Technology Product,المنتج التقني,Technology,TechnologyProduct,new,14,0
+TA-13,Infrastructure Cluster,مجموعة البنية التحتية,Technology,InfrastructureCluster,new,9,1
+TA-14,Cloud Environment,البيئة السحابية,Technology,CloudEnvironment,new,12,1
+SA-01,Security Hardware,الأجهزة الأمنية,Security,SecurityHardware,key reused,12,1
+SA-02,Security Software,البرمجيات الأمنية,Security,SecuritySoftware,key reused,12,1
+SA-03,Security Service,الخدمة الأمنية,Security,SecurityService,key reused,12,1
+AI-01,AI Use Case,حالة استخدام الذكاء الاصطناعي,AI,AIUseCase,new,9,0
+AI-02,AI Model,نموذج الذكاء الاصطناعي,AI,AIModel,new,12,0
+AI-03,AI Agent,وكيل الذكاء الاصطناعي,AI,AIAgent,new,9,0
+AI-04,AI Knowledge Base,قاعدة معرفة الذكاء الاصطناعي,AI,AIKnowledgeBase,new,7,0

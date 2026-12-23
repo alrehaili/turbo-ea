@@ -84,6 +84,7 @@ from app.models.maturity import (
     MaturityDimensionScore,
 )
 from app.models.mcp_session import McpSession
+from app.models.metamodel_release import MetamodelRelease
 from app.models.migration import IdentityMap, Migration, StagedRecord
 from app.models.mutation_batch import MutationBatch
 from app.models.nea_evidence import NeaEvidencePack
@@ -261,6 +262,7 @@ __all__ = [
     "StagedRecord",
     "WorkspaceTransfer",
     "McpSession",
+    "MetamodelRelease",
     "MutationBatch",
     "Notification",
     "PpmBudgetLine",

@@ -5,6 +5,17 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.80.0] - 2026-12-23
+
+### Added
+- The GovOrg metamodel: 55 building blocks, 714 attributes and 502 relationships in English and Arabic, traced to the DGA requirements. `SEED_PROFILE=govorg` installs it on a new, empty database; an existing workspace is never converted.
+- **Administration > Metamodel** on a GovOrg workspace shows the installed version, what differs from it and what the workspace added. A new version is applied only after an administrator has reviewed its changes.
+- The structure of the GovOrg metamodel is locked in the editors and the API. Administrators can still add their own fields, types and values to open lists, and change icons and colours.
+- Conditional approval requirements: a card type can ask for a field or a link only when another value calls for it. A draft saves with gaps; approval lists what is missing.
+
+### Changed
+- A workspace bundle records which metamodel it was made with. A GovOrg workspace and any other workspace refuse each other's bundles.
+
 ## [2.79.1] - 2026-12-22
 
 ### Fixed

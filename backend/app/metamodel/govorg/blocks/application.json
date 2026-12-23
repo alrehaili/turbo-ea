@@ -1,0 +1,2181 @@
+[
+ {
+  "key": "Application",
+  "ref": "AA-01",
+  "label": "Application",
+  "description": "A software system that supports GovOrg work.",
+  "icon": "apps",
+  "color": "#0f7eb5",
+  "category": "Application",
+  "has_hierarchy": false,
+  "has_successors": true,
+  "archimate_element": "application-component",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "AA-01-R01",
+    "ref": "Application assessment needs date and reason",
+    "when": {
+     "any_filled": [
+      "cloudReadiness",
+      "cloudMigrationStrategy",
+      "businessFit",
+      "technicalFit",
+      "timeDecision"
+     ]
+    },
+    "require_fields": [
+     "assessmentDate",
+     "assessmentJustification"
+    ]
+   },
+   {
+    "id": "AA-01-R02",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "costCapex",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   },
+   {
+    "id": "AA-01-R03",
+    "ref": "An application GovOrg does not own needs no internal owner",
+    "when": {
+     "field": "ownershipScope",
+     "not_equals": [
+      "external"
+     ]
+    },
+    "require_any_relation": [
+     {
+      "key": "govorgRel159",
+      "side": "target"
+     }
+    ]
+   },
+   {
+    "id": "AA-01-R04",
+    "ref": "An application GovOrg does not own needs no internal owner",
+    "when": {
+     "field": "ownershipScope",
+     "not_equals": [
+      "external"
+     ]
+    },
+    "require_any_relation": [
+     {
+      "key": "govorgRel160",
+      "side": "target"
+     }
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "AA-01-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "appLayer",
+      "ref": "AA-01-A004",
+      "label": "Application Layer",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "طبقة التطبيق"
+      },
+      "options": [
+       {
+        "key": "access",
+        "label": "Access",
+        "translations": {
+         "ar": "الوصول"
+        }
+       },
+       {
+        "key": "coreBusiness",
+        "label": "Core Business",
+        "translations": {
+         "ar": "الأعمال الأساسية"
+        }
+       },
+       {
+        "key": "supporting",
+        "label": "Supporting",
+        "translations": {
+         "ar": "مساند"
+        }
+       },
+       {
+        "key": "data",
+        "label": "Data",
+        "translations": {
+         "ar": "البيانات"
+        }
+       },
+       {
+        "key": "infrastructure",
+        "label": "Infrastructure",
+        "translations": {
+         "ar": "البنية التحتية"
+        }
+       },
+       {
+        "key": "integration",
+        "label": "Integration",
+        "translations": {
+         "ar": "التكامل"
+        }
+       },
+       {
+        "key": "informationSecurity",
+        "label": "Information Security",
+        "translations": {
+         "ar": "أمن المعلومات"
+        }
+       }
+      ]
+     },
+     {
+      "key": "developmentType",
+      "ref": "AA-01-A006",
+      "label": "Development Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع التطوير"
+      },
+      "options": [
+       {
+        "key": "cots",
+        "label": "COTS",
+        "translations": {
+         "ar": "منتج تجاري جاهز"
+        }
+       },
+       {
+        "key": "customDeveloped",
+        "label": "Custom Developed",
+        "translations": {
+         "ar": "مطوَّر حسب الطلب"
+        }
+       },
+       {
+        "key": "openSource",
+        "label": "Open Source",
+        "translations": {
+         "ar": "مفتوح المصدر"
+        }
+       },
+       {
+        "key": "customizedOpenSource",
+        "label": "Customized Open Source",
+        "translations": {
+         "ar": "مفتوح المصدر مخصص"
+        }
+       },
+       {
+        "key": "customizedCommercial",
+        "label": "Customized Commercial",
+        "translations": {
+         "ar": "تجاري مخصص"
+        }
+       }
+      ]
+     },
+     {
+      "key": "authenticationMethod",
+      "ref": "AA-01-A008",
+      "label": "Authentication Method",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "طريقة المصادقة"
+      },
+      "options": [
+       {
+        "key": "local",
+        "label": "Local",
+        "translations": {
+         "ar": "محلية"
+        }
+       },
+       {
+        "key": "adLDAP",
+        "label": "AD/LDAP",
+        "translations": {
+         "ar": "AD/LDAP"
+        }
+       },
+       {
+        "key": "sso",
+        "label": "SSO",
+        "translations": {
+         "ar": "الدخول الموحد (SSO)"
+        }
+       },
+       {
+        "key": "nafath",
+        "label": "Nafath",
+        "translations": {
+         "ar": "نفاذ"
+        }
+       },
+       {
+        "key": "certificateBased",
+        "label": "Certificate-Based",
+        "translations": {
+         "ar": "بالشهادة الرقمية"
+        }
+       },
+       {
+        "key": "noAuthentication",
+        "label": "No Authentication",
+        "translations": {
+         "ar": "بدون مصادقة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "criticality",
+      "ref": "AA-01-A010",
+      "label": "Criticality",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "accessMethod",
+      "ref": "AA-01-A017",
+      "label": "Access Method",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "طريقة الوصول"
+      },
+      "options": [
+       {
+        "key": "webBrowser",
+        "label": "Web Browser",
+        "translations": {
+         "ar": "متصفح الويب"
+        }
+       },
+       {
+        "key": "mobileApplication",
+        "label": "Mobile Application",
+        "translations": {
+         "ar": "تطبيق جوال"
+        }
+       },
+       {
+        "key": "desktopApplication",
+        "label": "Desktop Application",
+        "translations": {
+         "ar": "تطبيق سطح المكتب"
+        }
+       },
+       {
+        "key": "cli",
+        "label": "CLI",
+        "translations": {
+         "ar": "سطر الأوامر (CLI)"
+        }
+       },
+       {
+        "key": "apiSystemToSystem",
+        "label": "API/System-to-System",
+        "translations": {
+         "ar": "واجهة برمجية بين الأنظمة"
+        }
+       },
+       {
+        "key": "conversationalInterface",
+        "label": "Conversational Interface",
+        "translations": {
+         "ar": "واجهة محادثة"
+        }
+       },
+       {
+        "key": "aiAgent",
+        "label": "AI Agent",
+        "translations": {
+         "ar": "وكيل ذكاء اصطناعي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "deploymentModel",
+      "ref": "AA-01-A018",
+      "label": "Deployment Model",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نموذج النشر"
+      },
+      "options": [
+       {
+        "key": "onPremises",
+        "label": "On-Premises",
+        "translations": {
+         "ar": "داخل المنشأة"
+        }
+       },
+       {
+        "key": "cloudHosted",
+        "label": "Cloud Hosted",
+        "translations": {
+         "ar": "مستضاف سحابيًا"
+        }
+       },
+       {
+        "key": "saas",
+        "label": "SaaS",
+        "translations": {
+         "ar": "البرمجيات كخدمة (SaaS)"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "mfa",
+      "ref": "AA-01-A021",
+      "label": "MFA",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "المصادقة متعددة العوامل"
+      },
+      "options": [
+       {
+        "key": "required",
+        "label": "Required",
+        "translations": {
+         "ar": "إلزامية"
+        }
+       },
+       {
+        "key": "optional",
+        "label": "Optional",
+        "translations": {
+         "ar": "اختيارية"
+        }
+       },
+       {
+        "key": "notSupported",
+        "label": "Not Supported",
+        "translations": {
+         "ar": "غير مدعومة"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "channelScope",
+      "ref": "AA-01-A025",
+      "label": "Channel Scope",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نطاق قناة الوصول"
+      },
+      "options": [
+       {
+        "key": "organizational",
+        "label": "Organizational",
+        "translations": {
+         "ar": "مؤسسي"
+        }
+       },
+       {
+        "key": "sectoral",
+        "label": "Sectoral",
+        "translations": {
+         "ar": "قطاعي"
+        }
+       },
+       {
+        "key": "national",
+        "label": "National",
+        "translations": {
+         "ar": "وطني"
+        }
+       },
+       {
+        "key": "international",
+        "label": "International",
+        "translations": {
+         "ar": "دولي"
+        }
+       }
+      ]
+     },
+     {
+      "key": "targetAudience",
+      "ref": "AA-01-A026",
+      "label": "Target Audience",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الجمهور المستهدف"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "external",
+        "label": "External",
+        "translations": {
+         "ar": "خارجي"
+        }
+       },
+       {
+        "key": "both",
+        "label": "Both",
+        "translations": {
+         "ar": "كلاهما"
+        }
+       }
+      ]
+     },
+     {
+      "key": "ownershipScope",
+      "ref": "AA-01-A027",
+      "label": "Ownership Scope",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نطاق الملكية"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "external",
+        "label": "External",
+        "translations": {
+         "ar": "خارجي"
+        }
+       },
+       {
+        "key": "shared",
+        "label": "Shared",
+        "translations": {
+         "ar": "مشترك"
+        }
+       }
+      ]
+     },
+     {
+      "key": "aiAdoption",
+      "ref": "AA-01-A028",
+      "label": "AI Adoption",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تبني الذكاء الاصطناعي"
+      },
+      "options": [
+       {
+        "key": "notImplemented",
+        "label": "Not Implemented",
+        "translations": {
+         "ar": "غير مطبق"
+        }
+       },
+       {
+        "key": "planned",
+        "label": "Planned",
+        "translations": {
+         "ar": "مخطط"
+        }
+       },
+       {
+        "key": "pilot",
+        "label": "Pilot",
+        "translations": {
+         "ar": "تجريبي"
+        }
+       },
+       {
+        "key": "implemented",
+        "label": "Implemented",
+        "translations": {
+         "ar": "مطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Assessment",
+    "translations": {
+     "ar": "التقييم"
+    },
+    "fields": [
+     {
+      "key": "cloudReadiness",
+      "ref": "AA-01-A031",
+      "label": "Cloud Readiness",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الجاهزية للسحابة"
+      },
+      "options": [
+       {
+        "key": "ready",
+        "label": "Ready",
+        "translations": {
+         "ar": "جاهز"
+        }
+       },
+       {
+        "key": "readyWithChanges",
+        "label": "Ready with Changes",
+        "translations": {
+         "ar": "جاهز بعد تعديلات"
+        }
+       },
+       {
+        "key": "notReady",
+        "label": "Not Ready",
+        "translations": {
+         "ar": "غير جاهز"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "cloudMigrationStrategy",
+      "ref": "AA-01-A032",
+      "label": "Cloud Migration Strategy",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "استراتيجية الانتقال للسحابة"
+      },
+      "options": [
+       {
+        "key": "retain",
+        "label": "Retain",
+        "translations": {
+         "ar": "إبقاء"
+        }
+       },
+       {
+        "key": "retire",
+        "label": "Retire",
+        "translations": {
+         "ar": "إيقاف"
+        }
+       },
+       {
+        "key": "rehost",
+        "label": "Rehost",
+        "translations": {
+         "ar": "إعادة استضافة"
+        }
+       },
+       {
+        "key": "replatform",
+        "label": "Replatform",
+        "translations": {
+         "ar": "تغيير المنصة"
+        }
+       },
+       {
+        "key": "refactor",
+        "label": "Refactor",
+        "translations": {
+         "ar": "إعادة هيكلة"
+        }
+       },
+       {
+        "key": "repurchase",
+        "label": "Repurchase",
+        "translations": {
+         "ar": "إعادة شراء"
+        }
+       },
+       {
+        "key": "relocate",
+        "label": "Relocate",
+        "translations": {
+         "ar": "نقل"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "assessmentDate",
+      "ref": "AA-01-A033",
+      "label": "Assessment Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ التقييم"
+      }
+     },
+     {
+      "key": "assessmentJustification",
+      "ref": "AA-01-A034",
+      "label": "Assessment Justification",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "مبررات التقييم"
+      }
+     },
+     {
+      "key": "businessFit",
+      "ref": "AA-01-A040",
+      "label": "Business Fit",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "ملاءمة الأعمال"
+      },
+      "options": [
+       {
+        "key": "1",
+        "label": "1",
+        "translations": {
+         "ar": "1"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2",
+        "translations": {
+         "ar": "2"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3",
+        "translations": {
+         "ar": "3"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4",
+        "translations": {
+         "ar": "4"
+        }
+       },
+       {
+        "key": "5",
+        "label": "5",
+        "translations": {
+         "ar": "5"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "technicalFit",
+      "ref": "AA-01-A041",
+      "label": "Technical Fit",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الملاءمة التقنية"
+      },
+      "options": [
+       {
+        "key": "1",
+        "label": "1",
+        "translations": {
+         "ar": "1"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2",
+        "translations": {
+         "ar": "2"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3",
+        "translations": {
+         "ar": "3"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4",
+        "translations": {
+         "ar": "4"
+        }
+       },
+       {
+        "key": "5",
+        "label": "5",
+        "translations": {
+         "ar": "5"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "timeDecision",
+      "ref": "AA-01-A043",
+      "label": "TIME Decision",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قرار TIME"
+      },
+      "options": [
+       {
+        "key": "tolerate",
+        "label": "Tolerate",
+        "translations": {
+         "ar": "إبقاء مؤقت"
+        }
+       },
+       {
+        "key": "invest",
+        "label": "Invest",
+        "translations": {
+         "ar": "استثمار"
+        }
+       },
+       {
+        "key": "migrate",
+        "label": "Migrate",
+        "translations": {
+         "ar": "ترحيل"
+        }
+       },
+       {
+        "key": "eliminate",
+        "label": "Eliminate",
+        "translations": {
+         "ar": "استبعاد"
+        }
+       },
+       {
+        "key": "notDecided",
+        "label": "Not Decided",
+        "translations": {
+         "ar": "لم يُقرر"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "plannedLaunchDate",
+      "ref": "AA-01-A022",
+      "label": "Planned Launch Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ الإطلاق المخطط"
+      },
+      "help": "The date agreed in the project. It stays when the actual date moves.",
+      "helpTranslations": {
+       "ar": "التاريخ المتفق عليه في المشروع، ويبقى عند تغيّر التاريخ الفعلي."
+      }
+     },
+     {
+      "key": "plannedRetirementDate",
+      "ref": "AA-01-A023",
+      "label": "Planned Retirement Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ الإيقاف المخطط"
+      },
+      "help": "The agreed date. The actual date is the End of Life date of the lifecycle.",
+      "helpTranslations": {
+       "ar": "التاريخ المتفق عليه. أما الفعلي فهو تاريخ نهاية العمر في دورة الحياة."
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "developmentSource",
+      "ref": "AA-01-A005",
+      "label": "Development Source",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مصدر التطوير"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "external",
+        "label": "External",
+        "translations": {
+         "ar": "خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "architecturePattern",
+      "ref": "AA-01-A012",
+      "label": "Architecture Pattern",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "النمط المعماري"
+      },
+      "options": [
+       {
+        "key": "monolithic",
+        "label": "Monolithic",
+        "translations": {
+         "ar": "أحادي"
+        }
+       },
+       {
+        "key": "modularMonolith",
+        "label": "Modular Monolith",
+        "translations": {
+         "ar": "أحادي معياري"
+        }
+       },
+       {
+        "key": "nTier",
+        "label": "N-Tier",
+        "translations": {
+         "ar": "متعدد الطبقات"
+        }
+       },
+       {
+        "key": "clientServer",
+        "label": "Client/Server",
+        "translations": {
+         "ar": "عميل/خادم"
+        }
+       },
+       {
+        "key": "soa",
+        "label": "SOA",
+        "translations": {
+         "ar": "بنية موجهة بالخدمات (SOA)"
+        }
+       },
+       {
+        "key": "microservices",
+        "label": "Microservices",
+        "translations": {
+         "ar": "خدمات مصغرة"
+        }
+       },
+       {
+        "key": "eventDriven",
+        "label": "Event-Driven",
+        "translations": {
+         "ar": "موجَّه بالأحداث"
+        }
+       },
+       {
+        "key": "serverless",
+        "label": "Serverless",
+        "translations": {
+         "ar": "بدون خوادم"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "aiIntegration",
+      "ref": "AA-01-A030",
+      "label": "AI Integration",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تكامل الذكاء الاصطناعي"
+      },
+      "options": [
+       {
+        "key": "native",
+        "label": "Native",
+        "translations": {
+         "ar": "مدمج أصلًا"
+        }
+       },
+       {
+        "key": "integrated",
+        "label": "Integrated",
+        "translations": {
+         "ar": "متكامل"
+        }
+       },
+       {
+        "key": "agentEnabled",
+        "label": "Agent-enabled",
+        "translations": {
+         "ar": "ممكَّن بالوكلاء"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       }
+      ]
+     },
+     {
+      "key": "currentMajorVersion",
+      "ref": "AA-01-A036",
+      "label": "Current Major Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الإصدار الرئيسي الحالي"
+      }
+     },
+     {
+      "key": "exceptionalStatus",
+      "ref": "AA-01-A048",
+      "label": "Exceptional Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الحالة الاستثنائية"
+      },
+      "options": [
+       {
+        "key": "cancelled",
+        "label": "Cancelled",
+        "translations": {
+         "ar": "ملغى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "AA-01-A038",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      }
+     },
+     {
+      "key": "extendedSupportEndDate",
+      "ref": "AA-01-A039",
+      "label": "Extended Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم الممتد"
+      }
+     },
+     {
+      "key": "softwareLicensingModel",
+      "ref": "AA-01-A044",
+      "label": "Software Licensing Model",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نموذج ترخيص البرمجيات"
+      },
+      "options": [
+       {
+        "key": "openSource",
+        "label": "Open Source",
+        "translations": {
+         "ar": "مفتوح المصدر"
+        }
+       },
+       {
+        "key": "proprietary",
+        "label": "Proprietary",
+        "translations": {
+         "ar": "مملوك"
+        }
+       },
+       {
+        "key": "sourceAvailable",
+        "label": "Source Available",
+        "translations": {
+         "ar": "المصدر متاح"
+        }
+       },
+       {
+        "key": "dualLicensed",
+        "label": "Dual Licensed",
+        "translations": {
+         "ar": "ترخيص مزدوج"
+        }
+       },
+       {
+        "key": "mixed",
+        "label": "Mixed",
+        "translations": {
+         "ar": "مختلط"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "licenseIdentifierExpression",
+      "ref": "AA-01-A045",
+      "label": "License Identifier / Expression",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف أو تعبير الترخيص"
+      }
+     },
+     {
+      "key": "sourceRepositoryURL",
+      "ref": "AA-01-A046",
+      "label": "Source Repository URL",
+      "type": "url",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رابط مستودع المصدر"
+      }
+     },
+     {
+      "key": "licenseReference",
+      "ref": "AA-01-A047",
+      "label": "License Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع الترخيص"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "costCapex",
+      "ref": "AA-01-A013",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "AA-01-A014",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "AA-01-A035",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "appUrl",
+      "ref": "AA-01-A007",
+      "label": "Application URL",
+      "type": "url",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رابط التطبيق"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Assessment": {
+    "defaultExpanded": false
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description",
+    "lifecycle"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "technical_manager",
+    "label": "Technical Manager",
+    "translations": {
+     "label": {
+      "ar": "المدير التقني"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 30,
+  "translations": {
+   "label": {
+    "en": "Application",
+    "ar": "التطبيق"
+   },
+   "description": {
+    "en": "A software system that supports GovOrg work.",
+    "ar": "نظام برمجي يدعم أعمال الهيئة."
+   }
+  }
+ },
+ {
+  "key": "ApplicationModule",
+  "ref": "AA-02",
+  "label": "Application Module",
+  "description": "A distinct part of an application.",
+  "icon": "widgets",
+  "color": "#0f7eb5",
+  "category": "Application",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "application-component",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "AA-02-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "technical_manager",
+    "label": "Technical Manager",
+    "translations": {
+     "label": {
+      "ar": "المدير التقني"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 31,
+  "translations": {
+   "label": {
+    "en": "Application Module",
+    "ar": "وحدة التطبيق"
+   },
+   "description": {
+    "en": "A distinct part of an application.",
+    "ar": "جزء مستقل من التطبيق."
+   }
+  }
+ },
+ {
+  "key": "ApplicationFunction",
+  "ref": "AA-03",
+  "label": "Application Function",
+  "description": "One function an application performs.",
+  "icon": "function",
+  "color": "#0f7eb5",
+  "category": "Application",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "application-function",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "AA-03-R01",
+    "ref": "A function has one parent, a module or an application",
+    "require_any_relation": [
+     {
+      "key": "govorgRel141",
+      "side": "target"
+     },
+     {
+      "key": "relNora2ApplicationModuleApplicationFunction",
+      "side": "target"
+     }
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "AA-03-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 32,
+  "translations": {
+   "label": {
+    "en": "Application Function",
+    "ar": "وظيفة التطبيق"
+   },
+   "description": {
+    "en": "One function an application performs.",
+    "ar": "وظيفة واحدة يؤديها التطبيق."
+   }
+  }
+ },
+ {
+  "key": "Interface",
+  "ref": "AA-04",
+  "label": "Technical Integration Interface",
+  "description": "A technical connection point that exchanges data.",
+  "icon": "sync_alt",
+  "color": "#02afa4",
+  "category": "Application",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "application-interface",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "AA-04-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "connectionScope",
+      "ref": "AA-04-A008",
+      "label": "Connection Scope",
+      "type": "multiple_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نطاق الاتصال"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "externalSectoral",
+        "label": "External Sectoral",
+        "translations": {
+         "ar": "خارجي قطاعي"
+        }
+       },
+       {
+        "key": "externalNational",
+        "label": "External National",
+        "translations": {
+         "ar": "خارجي وطني"
+        }
+       },
+       {
+        "key": "externalInternational",
+        "label": "External International",
+        "translations": {
+         "ar": "خارجي دولي"
+        }
+       },
+       {
+        "key": "externalOther",
+        "label": "External Other",
+        "translations": {
+         "ar": "خارجي آخر"
+        }
+       }
+      ]
+     },
+     {
+      "key": "connectionPattern",
+      "ref": "AA-04-A010",
+      "label": "Connection Pattern",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نمط الاتصال"
+      },
+      "options": [
+       {
+        "key": "pointToPoint",
+        "label": "Point-to-Point",
+        "translations": {
+         "ar": "من نقطة إلى نقطة"
+        }
+       },
+       {
+        "key": "mediated",
+        "label": "Mediated",
+        "translations": {
+         "ar": "عبر وسيط"
+        }
+       },
+       {
+        "key": "pubSub",
+        "label": "Pub/Sub",
+        "translations": {
+         "ar": "نشر واشتراك"
+        }
+       },
+       {
+        "key": "sharedDataRepository",
+        "label": "Shared Data Repository",
+        "translations": {
+         "ar": "مستودع بيانات مشترك"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "integrationType",
+      "ref": "AA-04-A011",
+      "label": "Integration Type",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع التكامل"
+      },
+      "options": [
+       {
+        "key": "rest",
+        "label": "REST",
+        "translations": {
+         "ar": "REST"
+        }
+       },
+       {
+        "key": "soap",
+        "label": "SOAP",
+        "translations": {
+         "ar": "SOAP"
+        }
+       },
+       {
+        "key": "graphql",
+        "label": "GraphQL",
+        "translations": {
+         "ar": "GraphQL"
+        }
+       },
+       {
+        "key": "grpc",
+        "label": "gRPC",
+        "translations": {
+         "ar": "gRPC"
+        }
+       },
+       {
+        "key": "dbLink",
+        "label": "DB Link",
+        "translations": {
+         "ar": "ربط قواعد البيانات"
+        }
+       },
+       {
+        "key": "sftp",
+        "label": "SFTP",
+        "translations": {
+         "ar": "SFTP"
+        }
+       },
+       {
+        "key": "messageQueue",
+        "label": "Message Queue",
+        "translations": {
+         "ar": "طابور رسائل"
+        }
+       },
+       {
+        "key": "eventStreaming",
+        "label": "Event Streaming",
+        "translations": {
+         "ar": "تدفق الأحداث"
+        }
+       },
+       {
+        "key": "webhook",
+        "label": "Webhook",
+        "translations": {
+         "ar": "Webhook"
+        }
+       },
+       {
+        "key": "mcp",
+        "label": "MCP",
+        "translations": {
+         "ar": "MCP"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "dataFormat",
+      "ref": "AA-04-A012",
+      "label": "Data Format",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "صيغة البيانات"
+      },
+      "options": [
+       {
+        "key": "json",
+        "label": "JSON",
+        "translations": {
+         "ar": "JSON"
+        }
+       },
+       {
+        "key": "xml",
+        "label": "XML",
+        "translations": {
+         "ar": "XML"
+        }
+       },
+       {
+        "key": "csv",
+        "label": "CSV",
+        "translations": {
+         "ar": "CSV"
+        }
+       },
+       {
+        "key": "plainText",
+        "label": "Plain Text",
+        "translations": {
+         "ar": "نص عادي"
+        }
+       },
+       {
+        "key": "excel",
+        "label": "Excel",
+        "translations": {
+         "ar": "Excel"
+        }
+       },
+       {
+        "key": "binary",
+        "label": "Binary",
+        "translations": {
+         "ar": "ثنائي"
+        }
+       },
+       {
+        "key": "protobuf",
+        "label": "Protobuf",
+        "translations": {
+         "ar": "Protobuf"
+        }
+       },
+       {
+        "key": "avro",
+        "label": "Avro",
+        "translations": {
+         "ar": "Avro"
+        }
+       },
+       {
+        "key": "parquet",
+        "label": "Parquet",
+        "translations": {
+         "ar": "Parquet"
+        }
+       },
+       {
+        "key": "pdf",
+        "label": "PDF",
+        "translations": {
+         "ar": "PDF"
+        }
+       },
+       {
+        "key": "word",
+        "label": "Word",
+        "translations": {
+         "ar": "Word"
+        }
+       },
+       {
+        "key": "jpeg",
+        "label": "JPEG",
+        "translations": {
+         "ar": "JPEG"
+        }
+       },
+       {
+        "key": "png",
+        "label": "PNG",
+        "translations": {
+         "ar": "PNG"
+        }
+       },
+       {
+        "key": "tiff",
+        "label": "TIFF",
+        "translations": {
+         "ar": "TIFF"
+        }
+       },
+       {
+        "key": "geojson",
+        "label": "GeoJSON",
+        "translations": {
+         "ar": "GeoJSON"
+        }
+       },
+       {
+        "key": "gml",
+        "label": "GML",
+        "translations": {
+         "ar": "GML"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "exchangeMode",
+      "ref": "AA-04-A014",
+      "label": "Exchange Mode",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أسلوب التبادل"
+      },
+      "options": [
+       {
+        "key": "synchronous",
+        "label": "Synchronous",
+        "translations": {
+         "ar": "متزامن"
+        }
+       },
+       {
+        "key": "asynchronous",
+        "label": "Asynchronous",
+        "translations": {
+         "ar": "غير متزامن"
+        }
+       },
+       {
+        "key": "both",
+        "label": "Both",
+        "translations": {
+         "ar": "كلاهما"
+        }
+       }
+      ]
+     },
+     {
+      "key": "frequency",
+      "ref": "AA-04-A015",
+      "label": "Frequency",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تكرار التبادل"
+      },
+      "options": [
+       {
+        "key": "realTime",
+        "label": "Real-time",
+        "translations": {
+         "ar": "لحظي"
+        }
+       },
+       {
+        "key": "scheduled",
+        "label": "Scheduled",
+        "translations": {
+         "ar": "مجدول"
+        }
+       },
+       {
+        "key": "onDemand",
+        "label": "On-demand",
+        "translations": {
+         "ar": "عند الطلب"
+        }
+       },
+       {
+        "key": "eventTriggered",
+        "label": "Event-triggered",
+        "translations": {
+         "ar": "عند وقوع حدث"
+        }
+       }
+      ]
+     },
+     {
+      "key": "authentication",
+      "ref": "AA-04-A016",
+      "label": "Authentication",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "المصادقة"
+      },
+      "options": [
+       {
+        "key": "oauth2",
+        "label": "OAuth2",
+        "translations": {
+         "ar": "OAuth2"
+        }
+       },
+       {
+        "key": "apiKey",
+        "label": "API Key",
+        "translations": {
+         "ar": "مفتاح واجهة برمجية"
+        }
+       },
+       {
+        "key": "certificate",
+        "label": "Certificate",
+        "translations": {
+         "ar": "شهادة رقمية"
+        }
+       },
+       {
+        "key": "basic",
+        "label": "Basic",
+        "translations": {
+         "ar": "أساسية"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       },
+       {
+        "key": "none",
+        "label": "None",
+        "translations": {
+         "ar": "لا يوجد"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "documentationURL",
+      "ref": "AA-04-A017",
+      "label": "Documentation URL",
+      "type": "url",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رابط التوثيق"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "technical_manager",
+    "label": "Technical Manager",
+    "translations": {
+     "label": {
+      "ar": "المدير التقني"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 33,
+  "translations": {
+   "label": {
+    "en": "Technical Integration Interface",
+    "ar": "واجهة التكامل التقني"
+   },
+   "description": {
+    "en": "A technical connection point that exchanges data.",
+    "ar": "نقطة اتصال تقنية لتبادل البيانات."
+   }
+  }
+ }
+]

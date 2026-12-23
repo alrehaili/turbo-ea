@@ -1658,6 +1658,8 @@ function GeneralTab() {
       <SectionHeader>{t("settings.section.modules")}</SectionHeader>
 
       {/* Framework Profile (TOGAF / NORA) — [FORK] noraPlan.md WP1.1 */}
+      {/* The GovOrg metamodel is not a switch: Administration > Metamodel shows it. */}
+      {frameworkProfile !== "govorg" && (
       <Paper sx={{ p: 3, mb: 3 }}>
         <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
           <MaterialSymbol icon="account_balance" size={22} color={FORK_PALETTE.grey700} />
@@ -1700,6 +1702,7 @@ function GeneralTab() {
           </Typography>
         )}
       </Paper>
+      )}
 
       {/* Governance workflow (multi-step approval) — [FORK] noraPlan.md WP2.2 */}
       <Paper sx={{ p: 3, mb: 3 }}>

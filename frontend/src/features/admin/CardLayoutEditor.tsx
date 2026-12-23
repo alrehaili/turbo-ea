@@ -1105,8 +1105,10 @@ function DescriptionFieldsPanel({
  *  extension left behind stays deletable. */
 export function sectionDeleteBlock(
   section: SectionDef | null | undefined,
-): "owned" | "holds" | null {
+): "owned" | "holds" | "definition" | null {
   if (!section) return null;
+  // The GovOrg metamodel's own section, or one holding a field of it.
+  if ((section.fields || []).some((f) => !!f.ref)) return "definition";
   if (section.ext_protected) return "owned";
   return (section.fields || []).some((f) => !!f.ext_protected) ? "holds" : null;
 }
@@ -1114,6 +1116,7 @@ export function sectionDeleteBlock(
 const DELETE_BLOCK_KEYS = {
   owned: "cardLayout.extensionOwned",
   holds: "cardLayout.extensionFieldInside",
+  definition: "cardLayout.definitionSection",
 } as const;
 
 function SortableSectionItem({

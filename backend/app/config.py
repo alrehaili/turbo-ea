@@ -144,6 +144,8 @@ class Settings:
     # haven't opted out. This fork defaults to "nora" so the NORA program view,
     # extended fields, GovService type and governance chain are active by
     # default. Set SEED_PROFILE="togaf" to keep the vanilla TOGAF metamodel.
+    # "govorg" installs the GovOrg metamodel, on a database that has none yet; it
+    # never converts one that does (services/govorg_metamodel.py).
     # ([FORK] noraPlan.md WP1.1)
     SEED_PROFILE: str = os.getenv("SEED_PROFILE", "nora")
     # Seed the fictional NORA demo landscape (applies the NORA profile first).

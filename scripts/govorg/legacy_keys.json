@@ -1,0 +1,3017 @@
+{
+"types": [
+"Activity",
+"Application",
+"ApplicationFunction",
+"ApplicationModule",
+"Beneficiary",
+"BeneficiaryJourney",
+"BeneficiaryPersona",
+"BusinessCapability",
+"BusinessContext",
+"BusinessProcess",
+"Channel",
+"ContainerizationEngine",
+"DataAttribute",
+"DataDictionary",
+"DataDomain",
+"DataExchange",
+"DataObject",
+"DataProduct",
+"DataTerm",
+"DataVault",
+"Datacenter",
+"GovService",
+"ITComponent",
+"InfrastructureManagementTool",
+"InfrastructureService",
+"Initiative",
+"Interface",
+"Journey",
+"JourneyImprovement",
+"KPI",
+"License",
+"Location",
+"Mandate",
+"Mission",
+"ModelTemplate",
+"NetworkCircuit",
+"NetworkDevice",
+"Objective",
+"Organization",
+"OrganizationalUnit",
+"PeripheralDevice",
+"Persona",
+"Phase",
+"PhysicalHost",
+"Pillar",
+"Platform",
+"Policy",
+"Position",
+"ProcessesGroup",
+"Product",
+"Project",
+"Provider",
+"Role",
+"SecurityControl",
+"SecurityFunction",
+"SecurityHardware",
+"SecurityService",
+"SecuritySoftware",
+"Server",
+"ServiceProvider",
+"Step",
+"Storage",
+"TechCategory",
+"Vision"
+],
+"options": {
+"Objective.objectiveType": {
+"strategic": {
+"key": "strategic"
+},
+"tactical": {
+"key": "tactical"
+},
+"operational": {
+"key": "operational"
+}
+},
+"Platform.platformType": {
+"digital": {
+"key": "digital",
+"color": "#1976d2"
+},
+"technical": {
+"key": "technical",
+"color": "#607d8b"
+}
+},
+"Initiative.initiativeStatus": {
+"on track": {
+"key": "onTrack",
+"color": "#4caf50"
+},
+"at risk": {
+"key": "atRisk",
+"color": "#ff9800"
+},
+"off track": {
+"key": "offTrack",
+"color": "#d32f2f"
+},
+"on hold": {
+"key": "onHold",
+"color": "#9e9e9e"
+},
+"completed": {
+"key": "completed",
+"color": "#1976d2"
+}
+},
+"Initiative.businessValue": {
+"high": {
+"key": "high",
+"color": "#2e7d32"
+},
+"medium": {
+"key": "medium",
+"color": "#ff9800"
+},
+"low": {
+"key": "low",
+"color": "#9e9e9e"
+}
+},
+"Initiative.effort": {
+"high": {
+"key": "high",
+"color": "#d32f2f"
+},
+"medium": {
+"key": "medium",
+"color": "#ff9800"
+},
+"low": {
+"key": "low",
+"color": "#4caf50"
+}
+},
+"BusinessCapability.capabilityLevel": {
+"macro": {
+"key": "Macro",
+"color": "#8e24aa"
+},
+"level 1": {
+"key": "L1",
+"color": "#1565c0"
+},
+"level 2": {
+"key": "L2",
+"color": "#42a5f5"
+},
+"level 3": {
+"key": "L3",
+"color": "#90caf9"
+},
+"level 4": {
+"key": "L4",
+"color": "#bbdefb"
+},
+"level 5": {
+"key": "L5",
+"color": "#e3f2fd"
+}
+},
+"BusinessCapability.strategicImportance": {
+"low": {
+"key": "low",
+"color": "#9e9e9e"
+},
+"medium": {
+"key": "medium",
+"color": "#ff9800"
+},
+"high": {
+"key": "high",
+"color": "#1976d2"
+},
+"critical": {
+"key": "critical",
+"color": "#d32f2f"
+}
+},
+"BusinessCapability.maturity": {
+"1 - initial": {
+"key": "initial",
+"color": "#d32f2f"
+},
+"2 - managed": {
+"key": "managed",
+"color": "#ff9800"
+},
+"3 - defined": {
+"key": "defined",
+"color": "#fbc02d"
+},
+"4 - measured": {
+"key": "measured",
+"color": "#66bb6a"
+},
+"5 - optimized": {
+"key": "optimized",
+"color": "#2e7d32"
+}
+},
+"BusinessContext.maturity": {
+"initial": {
+"key": "initial",
+"color": "#d32f2f"
+},
+"defined": {
+"key": "defined",
+"color": "#ff9800"
+},
+"managed": {
+"key": "managed",
+"color": "#fbc02d"
+},
+"optimized": {
+"key": "optimized",
+"color": "#4caf50"
+}
+},
+"BusinessProcess.processType": {
+"core": {
+"key": "core",
+"color": "#1976d2"
+},
+"support": {
+"key": "support",
+"color": "#607d8b"
+},
+"management": {
+"key": "management",
+"color": "#9c27b0"
+}
+},
+"BusinessProcess.maturity": {
+"1 - initial": {
+"key": "initial",
+"color": "#d32f2f"
+},
+"2 - managed": {
+"key": "managed",
+"color": "#ff9800"
+},
+"3 - defined": {
+"key": "defined",
+"color": "#fbc02d"
+},
+"4 - measured": {
+"key": "measured",
+"color": "#66bb6a"
+},
+"5 - optimized": {
+"key": "optimized",
+"color": "#2e7d32"
+}
+},
+"BusinessProcess.automationLevel": {
+"manual": {
+"key": "manual",
+"color": "#d32f2f"
+},
+"partially automated": {
+"key": "partiallyAutomated",
+"color": "#ff9800"
+},
+"fully automated": {
+"key": "fullyAutomated",
+"color": "#4caf50"
+}
+},
+"BusinessProcess.riskLevel": {
+"low": {
+"key": "low",
+"color": "#4caf50"
+},
+"medium": {
+"key": "medium",
+"color": "#ff9800"
+},
+"high": {
+"key": "high",
+"color": "#f44336"
+},
+"critical": {
+"key": "critical",
+"color": "#b71c1c"
+}
+},
+"BusinessProcess.frequency": {
+"ad hoc": {
+"key": "adHoc"
+},
+"daily": {
+"key": "daily"
+},
+"weekly": {
+"key": "weekly"
+},
+"monthly": {
+"key": "monthly"
+},
+"quarterly": {
+"key": "quarterly"
+},
+"yearly": {
+"key": "yearly"
+},
+"continuous": {
+"key": "continuous"
+}
+},
+"Application.hostingType": {
+"on-premise": {
+"key": "onPremise"
+},
+"cloud (saas)": {
+"key": "cloudSaaS"
+},
+"cloud (paas)": {
+"key": "cloudPaaS"
+},
+"cloud (iaas)": {
+"key": "cloudIaaS"
+},
+"hybrid": {
+"key": "hybrid"
+}
+},
+"Application.businessCriticality": {
+"mission critical": {
+"key": "missionCritical",
+"color": "#d32f2f"
+},
+"business critical": {
+"key": "businessCritical",
+"color": "#f57c00"
+},
+"business operational": {
+"key": "businessOperational",
+"color": "#fbc02d"
+},
+"administrative": {
+"key": "administrativeService",
+"color": "#9e9e9e"
+}
+},
+"Application.recoveryTier": {
+"tier 1 — mission critical": {
+"key": "tier1",
+"color": "#d32f2f"
+},
+"tier 2 — business critical": {
+"key": "tier2",
+"color": "#f57c00"
+},
+"tier 3 — business operational": {
+"key": "tier3",
+"color": "#fbc02d"
+},
+"tier 4 — non-critical": {
+"key": "tier4",
+"color": "#9e9e9e"
+}
+},
+"Application.functionalSuitability": {
+"perfect": {
+"key": "perfect",
+"color": "#2e7d32"
+},
+"appropriate": {
+"key": "appropriate",
+"color": "#66bb6a"
+},
+"insufficient": {
+"key": "insufficient",
+"color": "#f57c00"
+},
+"unreasonable": {
+"key": "unreasonable",
+"color": "#d32f2f"
+}
+},
+"Application.technicalSuitability": {
+"fully appropriate": {
+"key": "fullyAppropriate",
+"color": "#2e7d32"
+},
+"adequate": {
+"key": "adequate",
+"color": "#66bb6a"
+},
+"unreasonable": {
+"key": "unreasonable",
+"color": "#f57c00"
+},
+"inappropriate": {
+"key": "inappropriate",
+"color": "#d32f2f"
+}
+},
+"Application.timeModel": {
+"tolerate": {
+"key": "tolerate",
+"color": "#ff9800"
+},
+"invest": {
+"key": "invest",
+"color": "#4caf50"
+},
+"migrate": {
+"key": "migrate",
+"color": "#2196f3"
+},
+"eliminate": {
+"key": "eliminate",
+"color": "#d32f2f"
+}
+},
+"Interface.frequency": {
+"real-time": {
+"key": "realTime"
+},
+"daily": {
+"key": "daily"
+},
+"weekly": {
+"key": "weekly"
+},
+"monthly": {
+"key": "monthly"
+},
+"on demand": {
+"key": "onDemand"
+},
+"batch": {
+"key": "batch"
+}
+},
+"DataObject.dataSensitivity": {
+"public": {
+"key": "public",
+"color": "#4caf50"
+},
+"internal": {
+"key": "internal",
+"color": "#2196f3"
+},
+"confidential": {
+"key": "confidential",
+"color": "#ff9800"
+},
+"restricted": {
+"key": "restricted",
+"color": "#d32f2f"
+}
+},
+"DataDomain.classification": {
+"public": {
+"key": "public",
+"color": "#4caf50"
+},
+"internal": {
+"key": "internal",
+"color": "#2196f3"
+},
+"confidential": {
+"key": "confidential",
+"color": "#ff9800"
+},
+"restricted": {
+"key": "restricted",
+"color": "#d32f2f"
+}
+},
+"DataProduct.maturity": {
+"experimental": {
+"key": "experimental",
+"color": "#9e9e9e"
+},
+"emerging": {
+"key": "emerging",
+"color": "#0288d1"
+},
+"mature": {
+"key": "mature",
+"color": "#2e7d32"
+},
+"deprecated": {
+"key": "deprecated",
+"color": "#d84315"
+}
+},
+"ITComponent.technicalSuitability": {
+"fully appropriate": {
+"key": "fullyAppropriate",
+"color": "#2e7d32"
+},
+"adequate": {
+"key": "adequate",
+"color": "#66bb6a"
+},
+"unreasonable": {
+"key": "unreasonable",
+"color": "#f57c00"
+},
+"inappropriate": {
+"key": "inappropriate",
+"color": "#d32f2f"
+}
+},
+"ITComponent.resourceClassification": {
+"standard": {
+"key": "standard",
+"color": "#4caf50"
+},
+"phase in": {
+"key": "phaseIn",
+"color": "#2196f3"
+},
+"tolerated": {
+"key": "tolerated",
+"color": "#ff9800"
+},
+"phase out": {
+"key": "phaseOut",
+"color": "#f44336"
+},
+"declined": {
+"key": "declined",
+"color": "#9e9e9e"
+}
+},
+"Provider.providerType": {
+"vendor": {
+"key": "vendor"
+},
+"partner": {
+"key": "partner"
+},
+"internal provider": {
+"key": "internalProvider"
+}
+},
+"Journey.satisfaction": {
+"very low": {
+"key": "veryLow",
+"color": "#d32f2f"
+},
+"low": {
+"key": "low",
+"color": "#f44336"
+},
+"medium": {
+"key": "medium",
+"color": "#ff9800"
+},
+"high": {
+"key": "high",
+"color": "#8bc34a"
+},
+"very high": {
+"key": "veryHigh",
+"color": "#4caf50"
+}
+},
+"GovService.serviceStatus": {
+"active": {
+"key": "active",
+"color": "#4caf50"
+},
+"inactive": {
+"key": "inactive",
+"color": "#9e9e9e"
+}
+},
+"Datacenter.role": {
+"primary data center": {
+"key": "primary"
+},
+"disaster recovery center": {
+"key": "disasterRecovery"
+}
+},
+"Datacenter.environment": {
+"production": {
+"key": "production"
+},
+"development": {
+"key": "development"
+},
+"testing": {
+"key": "testing"
+}
+},
+"Datacenter.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"NetworkCircuit.technology": {
+"fiber": {
+"key": "fiber"
+},
+"copper": {
+"key": "copper"
+},
+"microwave": {
+"key": "microwave"
+},
+"satellite": {
+"key": "satellite"
+}
+},
+"NetworkCircuit.role": {
+"primary link": {
+"key": "primary"
+},
+"backup link": {
+"key": "backup"
+}
+},
+"NetworkCircuit.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"Server.networkSegment": {
+"dmz": {
+"key": "dmz"
+},
+"extranet": {
+"key": "extranet"
+},
+"internet": {
+"key": "internet"
+},
+"wan": {
+"key": "wan"
+},
+"lan": {
+"key": "lan"
+},
+"air gapped": {
+"key": "airGapped"
+},
+"data center": {
+"key": "dataCenter"
+}
+},
+"Server.environment": {
+"production": {
+"key": "production"
+},
+"development": {
+"key": "development"
+},
+"testing": {
+"key": "testing"
+}
+},
+"Server.supportContractStatus": {
+"active": {
+"key": "active"
+},
+"expired": {
+"key": "expired"
+}
+},
+"Server.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"PhysicalHost.networkSegment": {
+"dmz": {
+"key": "dmz"
+},
+"extranet": {
+"key": "extranet"
+},
+"internet": {
+"key": "internet"
+},
+"wan": {
+"key": "wan"
+},
+"lan": {
+"key": "lan"
+},
+"air gapped": {
+"key": "airGapped"
+},
+"data center": {
+"key": "dataCenter"
+}
+},
+"PhysicalHost.supportContractStatus": {
+"active": {
+"key": "active"
+},
+"expired": {
+"key": "expired"
+}
+},
+"PhysicalHost.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"NetworkDevice.networkSegment": {
+"dmz": {
+"key": "dmz"
+},
+"extranet": {
+"key": "extranet"
+},
+"internet": {
+"key": "internet"
+},
+"wan": {
+"key": "wan"
+},
+"lan": {
+"key": "lan"
+},
+"air gapped": {
+"key": "airGapped"
+},
+"data center": {
+"key": "dataCenter"
+}
+},
+"NetworkDevice.supportContractStatus": {
+"active": {
+"key": "active"
+},
+"expired": {
+"key": "expired"
+}
+},
+"NetworkDevice.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"Storage.networkSegment": {
+"dmz": {
+"key": "dmz"
+},
+"extranet": {
+"key": "extranet"
+},
+"internet": {
+"key": "internet"
+},
+"wan": {
+"key": "wan"
+},
+"lan": {
+"key": "lan"
+},
+"air gapped": {
+"key": "airGapped"
+},
+"data center": {
+"key": "dataCenter"
+}
+},
+"Storage.supportContractStatus": {
+"active": {
+"key": "active"
+},
+"expired": {
+"key": "expired"
+}
+},
+"Storage.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"ContainerizationEngine.networkSegment": {
+"dmz": {
+"key": "dmz"
+},
+"extranet": {
+"key": "extranet"
+},
+"internet": {
+"key": "internet"
+},
+"wan": {
+"key": "wan"
+},
+"lan": {
+"key": "lan"
+},
+"air gapped": {
+"key": "airGapped"
+},
+"data center": {
+"key": "dataCenter"
+}
+},
+"ContainerizationEngine.environment": {
+"production": {
+"key": "production"
+},
+"development": {
+"key": "development"
+},
+"testing": {
+"key": "testing"
+}
+},
+"ContainerizationEngine.supportContractStatus": {
+"active": {
+"key": "active"
+},
+"expired": {
+"key": "expired"
+}
+},
+"ContainerizationEngine.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"InfrastructureService.supportContractStatus": {
+"active": {
+"key": "active"
+},
+"expired": {
+"key": "expired"
+}
+},
+"InfrastructureService.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"InfrastructureManagementTool.supportContractStatus": {
+"active": {
+"key": "active"
+},
+"expired": {
+"key": "expired"
+}
+},
+"InfrastructureManagementTool.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"PeripheralDevice.supportContractStatus": {
+"active": {
+"key": "active"
+},
+"expired": {
+"key": "expired"
+}
+},
+"PeripheralDevice.typeOfOperation": {
+"in-house team": {
+"key": "inHouse"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"other": {
+"key": "other"
+}
+},
+"Project.status": {
+"scheduled": {
+"key": "scheduled"
+},
+"active": {
+"key": "active"
+},
+"suspended": {
+"key": "suspended"
+},
+"cancelled": {
+"key": "cancelled"
+}
+},
+"Project.executionEntity": {
+"in-house execution": {
+"key": "inHouse"
+},
+"outsourced execution": {
+"key": "outsourced"
+}
+},
+"Project.currency": {
+"saudi riyal (sar)": {
+"key": "sar"
+},
+"us dollar (usd)": {
+"key": "usd"
+}
+},
+"Project.priority": {
+"high priority": {
+"key": "high"
+},
+"medium priority": {
+"key": "medium"
+},
+"low priority": {
+"key": "low"
+}
+},
+"OrganizationalUnit.unitType": {
+"ministry": {
+"key": "ministry"
+},
+"authority": {
+"key": "authority"
+},
+"agency": {
+"key": "agency"
+},
+"sector": {
+"key": "sector"
+},
+"public administration": {
+"key": "publicAdministration"
+},
+"department": {
+"key": "department"
+}
+},
+"ServiceProvider.contractualRelationship": {
+"external partner": {
+"key": "externalPartner"
+},
+"authorized service provider": {
+"key": "authorizedProvider"
+},
+"service provider": {
+"key": "serviceProvider"
+},
+"technical solutions & hardware provider": {
+"key": "techProvider"
+},
+"security solutions & hardware provider": {
+"key": "securityProvider"
+}
+},
+"ServiceProvider.providerStatus": {
+"active": {
+"key": "active"
+},
+"inactive": {
+"key": "inactive"
+}
+},
+"ProcessesGroup.groupType": {
+"core": {
+"key": "core"
+},
+"administrative": {
+"key": "administrative"
+},
+"supporting": {
+"key": "supporting"
+}
+},
+"Role.roleType": {
+"core role": {
+"key": "core"
+},
+"supporting role": {
+"key": "supporting"
+}
+},
+"Activity.automationLevel": {
+"fully automated": {
+"key": "fullyAutomated"
+},
+"partially automated": {
+"key": "partiallyAutomated"
+},
+"manual": {
+"key": "manual"
+}
+},
+"Product.productType": {
+"physical product": {
+"key": "physical"
+},
+"technical product": {
+"key": "technical"
+},
+"document": {
+"key": "document"
+}
+},
+"Step.communicationChannel": {
+"digital platform": {
+"key": "digitalPlatform"
+},
+"smartphone app": {
+"key": "mobileApp"
+},
+"social media": {
+"key": "socialMedia"
+},
+"traditional channels": {
+"key": "traditional"
+}
+},
+"SecurityHardware.networkSegment": {
+"dmz": {
+"key": "dmz"
+},
+"extranet": {
+"key": "extranet"
+},
+"internet": {
+"key": "internet"
+},
+"wan": {
+"key": "wan"
+},
+"lan": {
+"key": "lan"
+},
+"air gapped": {
+"key": "airGapped"
+},
+"data center": {
+"key": "dataCenter"
+}
+},
+"GovService.beneficiaryType": {
+"citizen": {
+"key": "citizen"
+},
+"resident": {
+"key": "resident"
+},
+"business": {
+"key": "business"
+},
+"government": {
+"key": "government"
+},
+"visitor": {
+"key": "visitor"
+}
+},
+"GovService.deliveryChannel": {
+"web portal": {
+"key": "portal"
+},
+"mobile app": {
+"key": "mobileApp"
+},
+"service center": {
+"key": "serviceCenter"
+},
+"call center": {
+"key": "callCenter"
+},
+"kiosk": {
+"key": "kiosk"
+}
+},
+"GovService.serviceMaturity": {
+"informational": {
+"key": "informational",
+"color": "#9e9e9e"
+},
+"interactive": {
+"key": "interactive",
+"color": "#ffb300"
+},
+"transactional": {
+"key": "transactional",
+"color": "#43a047"
+},
+"proactive": {
+"key": "proactive",
+"color": "#1565c0"
+}
+},
+"GovService.feeModel": {
+"free": {
+"key": "free",
+"color": "#43a047"
+},
+"paid": {
+"key": "paid",
+"color": "#fb8c00"
+}
+},
+"DataExchange.exchangeMethod": {
+"api": {
+"key": "api"
+},
+"file transfer": {
+"key": "fileTransfer"
+},
+"messaging": {
+"key": "messaging"
+},
+"database": {
+"key": "database"
+},
+"manual": {
+"key": "manual"
+}
+},
+"DataExchange.frequency": {
+"real-time": {
+"key": "realtime"
+},
+"daily": {
+"key": "daily"
+},
+"weekly": {
+"key": "weekly"
+},
+"monthly": {
+"key": "monthly"
+},
+"ad hoc": {
+"key": "adhoc"
+}
+},
+"DataExchange.dataClassificationCarried": {
+"top secret": {
+"key": "topSecret",
+"color": "#b71c1c"
+},
+"secret": {
+"key": "secret",
+"color": "#e53935"
+},
+"restricted": {
+"key": "restricted",
+"color": "#fb8c00"
+},
+"public": {
+"key": "public",
+"color": "#43a047"
+}
+},
+"KPI.measurementFrequency": {
+"monthly": {
+"key": "monthly"
+},
+"quarterly": {
+"key": "quarterly"
+},
+"yearly": {
+"key": "yearly"
+}
+},
+"KPI.direction": {
+"higher is better": {
+"key": "higherIsBetter",
+"color": "#2e7d32"
+},
+"lower is better": {
+"key": "lowerIsBetter",
+"color": "#1565c0"
+}
+},
+"BeneficiaryJourney.journeyStage": {
+"awareness": {
+"key": "awareness"
+},
+"access": {
+"key": "access"
+},
+"service delivery": {
+"key": "service"
+},
+"follow-up": {
+"key": "followup"
+}
+},
+"Channel.channelType": {
+"web portal": {
+"key": "web"
+},
+"mobile app": {
+"key": "mobile"
+},
+"branch / office": {
+"key": "branch"
+},
+"call centre": {
+"key": "callCenter"
+},
+"partner": {
+"key": "partner"
+},
+"api": {
+"key": "api"
+}
+},
+"Channel.channelMaturity": {
+"basic": {
+"key": "basic"
+},
+"enhanced": {
+"key": "enhanced"
+},
+"transactional": {
+"key": "transactional"
+},
+"proactive": {
+"key": "proactive"
+}
+},
+"SecurityControl.controlDomain": {
+"governance": {
+"key": "governance"
+},
+"data protection": {
+"key": "dataProtection"
+},
+"identity & access": {
+"key": "iam"
+},
+"network security": {
+"key": "network"
+},
+"application security": {
+"key": "appSec"
+},
+"security operations": {
+"key": "ops"
+}
+},
+"SecurityControl.implementationStatus": {
+"planned": {
+"key": "planned"
+},
+"partially implemented": {
+"key": "partial"
+},
+"implemented": {
+"key": "implemented"
+},
+"verified": {
+"key": "verified"
+}
+},
+"Policy.policyType": {
+"internal": {
+"key": "internal"
+},
+"external (governmental)": {
+"key": "external"
+}
+},
+"Policy.policyStatus": {
+"activated": {
+"key": "active",
+"color": "#2e7d32"
+},
+"suspended": {
+"key": "suspended",
+"color": "#f9a825"
+},
+"cancelled": {
+"key": "cancelled",
+"color": "#c62828"
+}
+}
+},
+"relations": [
+{
+"key": "relObjectiveToBC",
+"source": "Objective",
+"target": "BusinessCapability",
+"label": "improves"
+},
+{
+"key": "relPlatformToObjective",
+"source": "Platform",
+"target": "Objective",
+"label": "supports"
+},
+{
+"key": "relPlatformToApp",
+"source": "Platform",
+"target": "Application",
+"label": "runs"
+},
+{
+"key": "relPlatformToITC",
+"source": "Platform",
+"target": "ITComponent",
+"label": "implements"
+},
+{
+"key": "relInitiativeToObjective",
+"source": "Initiative",
+"target": "Objective",
+"label": "supports"
+},
+{
+"key": "relInitiativeToPlatform",
+"source": "Initiative",
+"target": "Platform",
+"label": "affects"
+},
+{
+"key": "relInitiativeToBC",
+"source": "Initiative",
+"target": "BusinessCapability",
+"label": "improves"
+},
+{
+"key": "relInitiativeToApp",
+"source": "Initiative",
+"target": "Application",
+"label": "affects"
+},
+{
+"key": "relInitiativeToInterface",
+"source": "Initiative",
+"target": "Interface",
+"label": "affects"
+},
+{
+"key": "relInitiativeToDataObj",
+"source": "Initiative",
+"target": "DataObject",
+"label": "affects"
+},
+{
+"key": "relInitiativeToITC",
+"source": "Initiative",
+"target": "ITComponent",
+"label": "affects"
+},
+{
+"key": "relOrgToObjective",
+"source": "Organization",
+"target": "Objective",
+"label": "owns"
+},
+{
+"key": "relOrgToInitiative",
+"source": "Organization",
+"target": "Initiative",
+"label": "owns"
+},
+{
+"key": "relOrgToBizCtx",
+"source": "Organization",
+"target": "BusinessContext",
+"label": "owns"
+},
+{
+"key": "relOrgToApp",
+"source": "Organization",
+"target": "Application",
+"label": "uses"
+},
+{
+"key": "relOrgToITC",
+"source": "Organization",
+"target": "ITComponent",
+"label": "owns"
+},
+{
+"key": "relAppToBC",
+"source": "Application",
+"target": "BusinessCapability",
+"label": "supports"
+},
+{
+"key": "relAppToBizCtx",
+"source": "Application",
+"target": "BusinessContext",
+"label": "supports"
+},
+{
+"key": "relAppToInterface",
+"source": "Application",
+"target": "Interface",
+"label": "provides / consumes"
+},
+{
+"key": "relAppToDataObj",
+"source": "Application",
+"target": "DataObject",
+"label": "CRUD"
+},
+{
+"key": "relDataObjToDataDomain",
+"source": "DataObject",
+"target": "DataDomain",
+"label": "belongs to domain"
+},
+{
+"key": "relDataProductToDataObj",
+"source": "DataProduct",
+"target": "DataObject",
+"label": "exposes"
+},
+{
+"key": "relDataProductToBC",
+"source": "DataProduct",
+"target": "BusinessCapability",
+"label": "supports"
+},
+{
+"key": "relAppToITC",
+"source": "Application",
+"target": "ITComponent",
+"label": "uses"
+},
+{
+"key": "relITCToTechCat",
+"source": "ITComponent",
+"target": "TechCategory",
+"label": "belongs to"
+},
+{
+"key": "relITCToPlatform",
+"source": "ITComponent",
+"target": "Platform",
+"label": "implements"
+},
+{
+"key": "relInterfaceToDataObj",
+"source": "Interface",
+"target": "DataObject",
+"label": "transfers"
+},
+{
+"key": "relInterfaceToITC",
+"source": "Interface",
+"target": "ITComponent",
+"label": "uses"
+},
+{
+"key": "relProviderToInitiative",
+"source": "Provider",
+"target": "Initiative",
+"label": "supports"
+},
+{
+"key": "relProviderToApp",
+"source": "Provider",
+"target": "Application",
+"label": "offers"
+},
+{
+"key": "relProviderToITC",
+"source": "Provider",
+"target": "ITComponent",
+"label": "offers"
+},
+{
+"key": "relBizCtxToBC",
+"source": "BusinessContext",
+"target": "BusinessCapability",
+"label": "is associated with"
+},
+{
+"key": "relProcessToBC",
+"source": "BusinessProcess",
+"target": "BusinessCapability",
+"label": "supports"
+},
+{
+"key": "relProcessToApp",
+"source": "BusinessProcess",
+"target": "Application",
+"label": "is supported by"
+},
+{
+"key": "relProcessToDataObj",
+"source": "BusinessProcess",
+"target": "DataObject",
+"label": "uses"
+},
+{
+"key": "relProcessToITC",
+"source": "BusinessProcess",
+"target": "ITComponent",
+"label": "uses"
+},
+{
+"key": "relProcessDependency",
+"source": "BusinessProcess",
+"target": "BusinessProcess",
+"label": "depends on"
+},
+{
+"key": "relProcessCalls",
+"source": "BusinessProcess",
+"target": "BusinessProcess",
+"label": "calls"
+},
+{
+"key": "relProcessToOrg",
+"source": "BusinessProcess",
+"target": "Organization",
+"label": "is owned by"
+},
+{
+"key": "relProcessToInitiative",
+"source": "BusinessProcess",
+"target": "Initiative",
+"label": "is affected by"
+},
+{
+"key": "relProcessToObjective",
+"source": "BusinessProcess",
+"target": "Objective",
+"label": "supports"
+},
+{
+"key": "relProcessToBizCtx",
+"source": "BusinessProcess",
+"target": "BusinessContext",
+"label": "realizes"
+},
+{
+"key": "relAppSuccessor",
+"source": "Application",
+"target": "Application",
+"label": "succeeds"
+},
+{
+"key": "relITCSuccessor",
+"source": "ITComponent",
+"target": "ITComponent",
+"label": "succeeds"
+},
+{
+"key": "relInitiativeSuccessor",
+"source": "Initiative",
+"target": "Initiative",
+"label": "succeeds"
+},
+{
+"key": "relPlatformSuccessor",
+"source": "Platform",
+"target": "Platform",
+"label": "succeeds"
+},
+{
+"key": "relProcessSuccessor",
+"source": "BusinessProcess",
+"target": "BusinessProcess",
+"label": "succeeds"
+},
+{
+"key": "relInterfaceSuccessor",
+"source": "Interface",
+"target": "Interface",
+"label": "succeeds"
+},
+{
+"key": "relDataObjectSuccessor",
+"source": "DataObject",
+"target": "DataObject",
+"label": "succeeds"
+},
+{
+"key": "relSecCtrlToApp",
+"source": "SecurityControl",
+"target": "Application",
+"label": "protects"
+},
+{
+"key": "relSecCtrlToData",
+"source": "SecurityControl",
+"target": "DataObject",
+"label": "protects"
+},
+{
+"key": "relSecCtrlToITC",
+"source": "SecurityControl",
+"target": "ITComponent",
+"label": "secures"
+},
+{
+"key": "relPersonaToOrg",
+"source": "Persona",
+"target": "Organization",
+"label": "belongs to"
+},
+{
+"key": "relAppToPersona",
+"source": "Application",
+"target": "Persona",
+"label": "serves"
+},
+{
+"key": "relJourneyToCapability",
+"source": "Journey",
+"target": "BusinessCapability",
+"label": "maps to"
+},
+{
+"key": "relJourneyToContext",
+"source": "Journey",
+"target": "BusinessContext",
+"label": "manifests through"
+},
+{
+"key": "relJourneyToPersona",
+"source": "Journey",
+"target": "Persona",
+"label": "targets"
+},
+{
+"key": "relPersonaToCapability",
+"source": "Persona",
+"target": "BusinessCapability",
+"label": "supports"
+},
+{
+"key": "relAppToJourney",
+"source": "Application",
+"target": "Journey",
+"label": "supports"
+},
+{
+"key": "relOrgToGovService",
+"source": "Organization",
+"target": "GovService",
+"label": "provides"
+},
+{
+"key": "relGovServiceToTemplate",
+"source": "GovService",
+"target": "ModelTemplate",
+"label": "implements"
+},
+{
+"key": "relGovServiceToProcess",
+"source": "GovService",
+"target": "BusinessProcess",
+"label": "executes via"
+},
+{
+"key": "relGovServiceToApp",
+"source": "GovService",
+"target": "Application",
+"label": "supported by"
+},
+{
+"key": "relGovServiceToPersona",
+"source": "GovService",
+"target": "BeneficiaryPersona",
+"label": "serves"
+},
+{
+"key": "relGovServiceToJourney",
+"source": "GovService",
+"target": "BeneficiaryJourney",
+"label": "part of journey"
+},
+{
+"key": "relBeneficiaryToPersona",
+"source": "Beneficiary",
+"target": "BeneficiaryPersona",
+"label": "has personas"
+},
+{
+"key": "relPersonaToJourney",
+"source": "BeneficiaryPersona",
+"target": "BeneficiaryJourney",
+"label": "experiences"
+},
+{
+"key": "relOrgToPosition",
+"source": "Organization",
+"target": "Position",
+"label": "defines"
+},
+{
+"key": "relDataTermToAttribute",
+"source": "DataTerm",
+"target": "DataAttribute",
+"label": "defines"
+},
+{
+"key": "relDataVaultToLocation",
+"source": "DataVault",
+"target": "Location",
+"label": "hosted at"
+},
+{
+"key": "relDatacenterToLocation",
+"source": "Datacenter",
+"target": "Location",
+"label": "located at"
+},
+{
+"key": "relNetworkCircuitToDatacenter",
+"source": "NetworkCircuit",
+"target": "Datacenter",
+"label": "connects"
+},
+{
+"key": "relITComponentToLocation",
+"source": "ITComponent",
+"target": "Location",
+"label": "installed at"
+},
+{
+"key": "relSecurityServiceToProvider",
+"source": "SecurityService",
+"target": "Provider",
+"label": "provided by"
+},
+{
+"key": "relSecurityFunctionToApp",
+"source": "SecurityFunction",
+"target": "Application",
+"label": "protects"
+},
+{
+"key": "relSecurityFunctionToITComponent",
+"source": "SecurityFunction",
+"target": "ITComponent",
+"label": "implemented on"
+},
+{
+"key": "relAppToDataVault",
+"source": "Application",
+"target": "DataVault",
+"label": "accesses"
+},
+{
+"key": "relAppToNetworkCircuit",
+"source": "Application",
+"target": "NetworkCircuit",
+"label": "uses"
+},
+{
+"key": "relDataVaultToDomain",
+"source": "DataVault",
+"target": "DataObject",
+"label": "contains"
+},
+{
+"key": "relDataObjectToAttribute",
+"source": "DataObject",
+"target": "DataAttribute",
+"label": "has attribute"
+},
+{
+"key": "relAppToBeneficiary",
+"source": "Application",
+"target": "Beneficiary",
+"label": "serves"
+},
+{
+"key": "relJourneyToImprovement",
+"source": "BeneficiaryJourney",
+"target": "JourneyImprovement",
+"label": "has improvement"
+},
+{
+"key": "relSecurityFunctionToLocation",
+"source": "SecurityFunction",
+"target": "Location",
+"label": "deployed at"
+},
+{
+"key": "relDataObjectToCapability",
+"source": "DataObject",
+"target": "BusinessCapability",
+"label": "supports"
+},
+{
+"key": "relDatacenterToProvider",
+"source": "Datacenter",
+"target": "Provider",
+"label": "operated by"
+},
+{
+"key": "relDatacenterToApp",
+"source": "Datacenter",
+"target": "Application",
+"label": "hosts application"
+},
+{
+"key": "relPositionToMandate",
+"source": "Position",
+"target": "Mandate",
+"label": "holds mandate"
+},
+{
+"key": "relOrgToMandate",
+"source": "Organization",
+"target": "Mandate",
+"label": "operates under"
+},
+{
+"key": "relDataDictToTerm",
+"source": "DataDictionary",
+"target": "DataTerm",
+"label": "defines"
+},
+{
+"key": "relNoraDatacenterServer",
+"source": "Datacenter",
+"target": "Server",
+"label": "hosts"
+},
+{
+"key": "relNoraDatacenterPhysicalHost",
+"source": "Datacenter",
+"target": "PhysicalHost",
+"label": "hosts"
+},
+{
+"key": "relNoraDatacenterNetworkDevice",
+"source": "Datacenter",
+"target": "NetworkDevice",
+"label": "hosts"
+},
+{
+"key": "relNoraDatacenterStorage",
+"source": "Datacenter",
+"target": "Storage",
+"label": "hosts"
+},
+{
+"key": "relNoraDatacenterContainerizationEngine",
+"source": "Datacenter",
+"target": "ContainerizationEngine",
+"label": "hosts"
+},
+{
+"key": "relNoraDatacenterInfrastructureService",
+"source": "Datacenter",
+"target": "InfrastructureService",
+"label": "hosts"
+},
+{
+"key": "relNoraDatacenterInfrastructureManagementTool",
+"source": "Datacenter",
+"target": "InfrastructureManagementTool",
+"label": "hosts"
+},
+{
+"key": "relNoraDatacenterPeripheralDevice",
+"source": "Datacenter",
+"target": "PeripheralDevice",
+"label": "hosts"
+},
+{
+"key": "relNoraPhysicalHostServer",
+"source": "PhysicalHost",
+"target": "Server",
+"label": "hosts"
+},
+{
+"key": "relNoraServerApplication",
+"source": "Server",
+"target": "Application",
+"label": "hosts"
+},
+{
+"key": "relNoraServerDataVault",
+"source": "Server",
+"target": "DataVault",
+"label": "hosts"
+},
+{
+"key": "relNoraStorageDataVault",
+"source": "Storage",
+"target": "DataVault",
+"label": "hosts"
+},
+{
+"key": "relNoraInfrastructureManagementToolPhysicalHost",
+"source": "InfrastructureManagementTool",
+"target": "PhysicalHost",
+"label": "manages"
+},
+{
+"key": "relNoraInfrastructureManagementToolServer",
+"source": "InfrastructureManagementTool",
+"target": "Server",
+"label": "manages"
+},
+{
+"key": "relNoraInfrastructureManagementToolNetworkDevice",
+"source": "InfrastructureManagementTool",
+"target": "NetworkDevice",
+"label": "manages"
+},
+{
+"key": "relNoraInfrastructureManagementToolStorage",
+"source": "InfrastructureManagementTool",
+"target": "Storage",
+"label": "manages"
+},
+{
+"key": "relNoraInfrastructureManagementToolContainerizationEngine",
+"source": "InfrastructureManagementTool",
+"target": "ContainerizationEngine",
+"label": "manages"
+},
+{
+"key": "relNoraInfrastructureManagementToolPeripheralDevice",
+"source": "InfrastructureManagementTool",
+"target": "PeripheralDevice",
+"label": "manages"
+},
+{
+"key": "relNoraInfrastructureManagementToolInfrastructureService",
+"source": "InfrastructureManagementTool",
+"target": "InfrastructureService",
+"label": "manages"
+},
+{
+"key": "relNoraInfrastructureManagementToolNetworkCircuit",
+"source": "InfrastructureManagementTool",
+"target": "NetworkCircuit",
+"label": "manages"
+},
+{
+"key": "relNoraServerLicense",
+"source": "Server",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNoraPhysicalHostLicense",
+"source": "PhysicalHost",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNoraNetworkDeviceLicense",
+"source": "NetworkDevice",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNoraStorageLicense",
+"source": "Storage",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNoraContainerizationEngineLicense",
+"source": "ContainerizationEngine",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNoraInfrastructureServiceLicense",
+"source": "InfrastructureService",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNoraInfrastructureManagementToolLicense",
+"source": "InfrastructureManagementTool",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNoraPeripheralDeviceLicense",
+"source": "PeripheralDevice",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNoraPhysicalHostNetworkCircuit",
+"source": "PhysicalHost",
+"target": "NetworkCircuit",
+"label": "is linked through"
+},
+{
+"key": "relNoraNetworkDeviceNetworkCircuit",
+"source": "NetworkDevice",
+"target": "NetworkCircuit",
+"label": "is linked through"
+},
+{
+"key": "relNoraStorageNetworkCircuit",
+"source": "Storage",
+"target": "NetworkCircuit",
+"label": "is linked through"
+},
+{
+"key": "relNoraPeripheralDeviceNetworkCircuit",
+"source": "PeripheralDevice",
+"target": "NetworkCircuit",
+"label": "is linked through"
+},
+{
+"key": "relNoraServerOrganizationalUnit",
+"source": "Server",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraPhysicalHostOrganizationalUnit",
+"source": "PhysicalHost",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraNetworkDeviceOrganizationalUnit",
+"source": "NetworkDevice",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraStorageOrganizationalUnit",
+"source": "Storage",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraContainerizationEngineOrganizationalUnit",
+"source": "ContainerizationEngine",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraInfrastructureServiceOrganizationalUnit",
+"source": "InfrastructureService",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraInfrastructureManagementToolOrganizationalUnit",
+"source": "InfrastructureManagementTool",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraPeripheralDeviceOrganizationalUnit",
+"source": "PeripheralDevice",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraLicenseOrganizationalUnit",
+"source": "License",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraNetworkCircuitOrganizationalUnit",
+"source": "NetworkCircuit",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNoraServerServiceProvider",
+"source": "Server",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNoraPhysicalHostServiceProvider",
+"source": "PhysicalHost",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNoraNetworkDeviceServiceProvider",
+"source": "NetworkDevice",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNoraStorageServiceProvider",
+"source": "Storage",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNoraContainerizationEngineServiceProvider",
+"source": "ContainerizationEngine",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNoraInfrastructureServiceServiceProvider",
+"source": "InfrastructureService",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNoraInfrastructureManagementToolServiceProvider",
+"source": "InfrastructureManagementTool",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNoraPeripheralDeviceServiceProvider",
+"source": "PeripheralDevice",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNoraLicenseServiceProvider",
+"source": "License",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNora2VisionMission",
+"source": "Vision",
+"target": "Mission",
+"label": "leads"
+},
+{
+"key": "relNora2VisionOrganizationalUnit",
+"source": "Vision",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2MissionObjective",
+"source": "Mission",
+"target": "Objective",
+"label": "translates to"
+},
+{
+"key": "relNora2ObjectiveInitiative",
+"source": "Objective",
+"target": "Initiative",
+"label": "is achieved through"
+},
+{
+"key": "relNora2PillarInitiative",
+"source": "Pillar",
+"target": "Initiative",
+"label": "contains"
+},
+{
+"key": "relNora2PillarObjective",
+"source": "Pillar",
+"target": "Objective",
+"label": "contains"
+},
+{
+"key": "relNora2InitiativeProject",
+"source": "Initiative",
+"target": "Project",
+"label": "contains"
+},
+{
+"key": "relNora2ProjectOrganizationalUnit",
+"source": "Project",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2ProjectServiceProvider",
+"source": "Project",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNora2BusinessCapabilityOrganizationalUnit",
+"source": "BusinessCapability",
+"target": "OrganizationalUnit",
+"label": "is achieved through"
+},
+{
+"key": "relNora2BusinessCapabilityProcessesGroup",
+"source": "BusinessCapability",
+"target": "ProcessesGroup",
+"label": "is implemented through"
+},
+{
+"key": "relNora2OrganizationalUnitServiceProvider",
+"source": "OrganizationalUnit",
+"target": "ServiceProvider",
+"label": "enters into contracts with"
+},
+{
+"key": "relNora2PositionOrganizationalUnit",
+"source": "Position",
+"target": "OrganizationalUnit",
+"label": "belongs to"
+},
+{
+"key": "relNora2GovServiceOrganizationalUnit",
+"source": "GovService",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2GovServiceBeneficiary",
+"source": "GovService",
+"target": "Beneficiary",
+"label": "is provided to"
+},
+{
+"key": "relNora2GovServiceServiceProvider",
+"source": "GovService",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNora2GovServiceProduct",
+"source": "GovService",
+"target": "Product",
+"label": "produces"
+},
+{
+"key": "relNora2ProcessesGroupBusinessProcess",
+"source": "ProcessesGroup",
+"target": "BusinessProcess",
+"label": "contains"
+},
+{
+"key": "relNora2ProcessesGroupPosition",
+"source": "ProcessesGroup",
+"target": "Position",
+"label": "is executed by"
+},
+{
+"key": "relNora2ProcessesGroupBusinessCapability",
+"source": "ProcessesGroup",
+"target": "BusinessCapability",
+"label": "is achieved through"
+},
+{
+"key": "relNora2BusinessProcessProcessesGroup",
+"source": "BusinessProcess",
+"target": "ProcessesGroup",
+"label": "belongs to"
+},
+{
+"key": "relNora2BusinessProcessModelTemplate",
+"source": "BusinessProcess",
+"target": "ModelTemplate",
+"label": "uses"
+},
+{
+"key": "relNora2BusinessProcessRole",
+"source": "BusinessProcess",
+"target": "Role",
+"label": "is executed by"
+},
+{
+"key": "relNora2BusinessProcessPolicy",
+"source": "BusinessProcess",
+"target": "Policy",
+"label": "is governed through"
+},
+{
+"key": "relNora2BusinessProcessProduct",
+"source": "BusinessProcess",
+"target": "Product",
+"label": "produces"
+},
+{
+"key": "relNora2BusinessProcessActivity",
+"source": "BusinessProcess",
+"target": "Activity",
+"label": "is provided through"
+},
+{
+"key": "relNora2ActivityBusinessProcess",
+"source": "Activity",
+"target": "BusinessProcess",
+"label": "belongs to"
+},
+{
+"key": "relNora2ActivityRole",
+"source": "Activity",
+"target": "Role",
+"label": "is executed by"
+},
+{
+"key": "relNora2ActivityPolicy",
+"source": "Activity",
+"target": "Policy",
+"label": "is governed through"
+},
+{
+"key": "relNora2ProductBeneficiary",
+"source": "Product",
+"target": "Beneficiary",
+"label": "is provided to"
+},
+{
+"key": "relNora2ProductApplication",
+"source": "Product",
+"target": "Application",
+"label": "is provided through"
+},
+{
+"key": "relNora2ProductOrganizationalUnit",
+"source": "Product",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2PositionRole",
+"source": "Position",
+"target": "Role",
+"label": "performs"
+},
+{
+"key": "relNora2RoleDataObject",
+"source": "Role",
+"target": "DataObject",
+"label": "is responsible for"
+},
+{
+"key": "relNora2PolicyDataObject",
+"source": "Policy",
+"target": "DataObject",
+"label": "applies to"
+},
+{
+"key": "relNora2ModelTemplateDataObject",
+"source": "ModelTemplate",
+"target": "DataObject",
+"label": "uses"
+},
+{
+"key": "relNora2BeneficiaryGovService",
+"source": "Beneficiary",
+"target": "GovService",
+"label": "benefits from"
+},
+{
+"key": "relNora2BeneficiaryServiceProvider",
+"source": "Beneficiary",
+"target": "ServiceProvider",
+"label": "interacts with"
+},
+{
+"key": "relNora2BeneficiaryOrganizationalUnit",
+"source": "Beneficiary",
+"target": "OrganizationalUnit",
+"label": "interacts with"
+},
+{
+"key": "relNora2PersonaBeneficiary",
+"source": "Persona",
+"target": "Beneficiary",
+"label": "represents"
+},
+{
+"key": "relNora2BeneficiaryJourneyPhase",
+"source": "BeneficiaryJourney",
+"target": "Phase",
+"label": "contains"
+},
+{
+"key": "relNora2BeneficiaryJourneyPersona",
+"source": "BeneficiaryJourney",
+"target": "Persona",
+"label": "belongs to"
+},
+{
+"key": "relNora2StepPhase",
+"source": "Step",
+"target": "Phase",
+"label": "belongs to"
+},
+{
+"key": "relNora2PhaseBeneficiaryJourney",
+"source": "Phase",
+"target": "BeneficiaryJourney",
+"label": "constitutes"
+},
+{
+"key": "relNora2DataObjectDataVault",
+"source": "DataObject",
+"target": "DataVault",
+"label": "is stored in"
+},
+{
+"key": "relNora2DataObjectOrganizationalUnit",
+"source": "DataObject",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2DataObjectApplication",
+"source": "DataObject",
+"target": "Application",
+"label": "is used in"
+},
+{
+"key": "relNora2DataVaultSecurityHardware",
+"source": "DataVault",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2DataVaultSecuritySoftware",
+"source": "DataVault",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2DataVaultSecurityService",
+"source": "DataVault",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationApplicationModule",
+"source": "Application",
+"target": "ApplicationModule",
+"label": "contains"
+},
+{
+"key": "relNora2ApplicationRole",
+"source": "Application",
+"target": "Role",
+"label": "is managed by"
+},
+{
+"key": "relNora2ApplicationOrganizationalUnit",
+"source": "Application",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2ApplicationBusinessProcess",
+"source": "Application",
+"target": "BusinessProcess",
+"label": "automates"
+},
+{
+"key": "relNora2ApplicationSecurityHardware",
+"source": "Application",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationSecuritySoftware",
+"source": "Application",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationSecurityService",
+"source": "Application",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationModuleApplicationFunction",
+"source": "ApplicationModule",
+"target": "ApplicationFunction",
+"label": "contains"
+},
+{
+"key": "relNora2ApplicationFunctionInterface",
+"source": "ApplicationFunction",
+"target": "Interface",
+"label": "exposes"
+},
+{
+"key": "relNora2InterfaceApplication",
+"source": "Interface",
+"target": "Application",
+"label": "is consumed by"
+},
+{
+"key": "relNora2InterfaceSecurityHardware",
+"source": "Interface",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2InterfaceSecuritySoftware",
+"source": "Interface",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2InterfaceSecurityService",
+"source": "Interface",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2ServerSecurityHardware",
+"source": "Server",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ServerSecuritySoftware",
+"source": "Server",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ServerSecurityService",
+"source": "Server",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2PhysicalHostSecurityHardware",
+"source": "PhysicalHost",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2PhysicalHostSecuritySoftware",
+"source": "PhysicalHost",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2PhysicalHostSecurityService",
+"source": "PhysicalHost",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2NetworkDeviceSecurityHardware",
+"source": "NetworkDevice",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2NetworkDeviceSecuritySoftware",
+"source": "NetworkDevice",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2NetworkDeviceSecurityService",
+"source": "NetworkDevice",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2NetworkCircuitSecurityHardware",
+"source": "NetworkCircuit",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2NetworkCircuitSecuritySoftware",
+"source": "NetworkCircuit",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2NetworkCircuitSecurityService",
+"source": "NetworkCircuit",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2StorageSecurityHardware",
+"source": "Storage",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2StorageSecuritySoftware",
+"source": "Storage",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2StorageSecurityService",
+"source": "Storage",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2ContainerizationEngineSecurityHardware",
+"source": "ContainerizationEngine",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ContainerizationEngineSecuritySoftware",
+"source": "ContainerizationEngine",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ContainerizationEngineSecurityService",
+"source": "ContainerizationEngine",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2InfrastructureManagementToolSecurityHardware",
+"source": "InfrastructureManagementTool",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2InfrastructureManagementToolSecuritySoftware",
+"source": "InfrastructureManagementTool",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2InfrastructureManagementToolSecurityService",
+"source": "InfrastructureManagementTool",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2InfrastructureServiceSecurityHardware",
+"source": "InfrastructureService",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2InfrastructureServiceSecuritySoftware",
+"source": "InfrastructureService",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2InfrastructureServiceSecurityService",
+"source": "InfrastructureService",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2PeripheralDeviceSecurityHardware",
+"source": "PeripheralDevice",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2PeripheralDeviceSecuritySoftware",
+"source": "PeripheralDevice",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2PeripheralDeviceSecurityService",
+"source": "PeripheralDevice",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationModuleSecurityHardware",
+"source": "ApplicationModule",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationModuleSecuritySoftware",
+"source": "ApplicationModule",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationModuleSecurityService",
+"source": "ApplicationModule",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationFunctionSecurityHardware",
+"source": "ApplicationFunction",
+"target": "SecurityHardware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationFunctionSecuritySoftware",
+"source": "ApplicationFunction",
+"target": "SecuritySoftware",
+"label": "is secured through"
+},
+{
+"key": "relNora2ApplicationFunctionSecurityService",
+"source": "ApplicationFunction",
+"target": "SecurityService",
+"label": "is secured through"
+},
+{
+"key": "relNora2DatacenterServiceProvider",
+"source": "Datacenter",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNora2NetworkCircuitServiceProvider",
+"source": "NetworkCircuit",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNora2SecurityHardwareServiceProvider",
+"source": "SecurityHardware",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNora2SecuritySoftwareServiceProvider",
+"source": "SecuritySoftware",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNora2SecurityServiceServiceProvider",
+"source": "SecurityService",
+"target": "ServiceProvider",
+"label": "is provided by"
+},
+{
+"key": "relNora2ObjectiveOrganizationalUnit",
+"source": "Objective",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2InitiativeOrganizationalUnit",
+"source": "Initiative",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2SecurityHardwareOrganizationalUnit",
+"source": "SecurityHardware",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2SecuritySoftwareOrganizationalUnit",
+"source": "SecuritySoftware",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2SecurityServiceOrganizationalUnit",
+"source": "SecurityService",
+"target": "OrganizationalUnit",
+"label": "is owned by"
+},
+{
+"key": "relNora2DatacenterSecurityHardware",
+"source": "Datacenter",
+"target": "SecurityHardware",
+"label": "hosts"
+},
+{
+"key": "relNora2DatacenterSecuritySoftware",
+"source": "Datacenter",
+"target": "SecuritySoftware",
+"label": "hosts"
+},
+{
+"key": "relNora2DatacenterSecurityService",
+"source": "Datacenter",
+"target": "SecurityService",
+"label": "hosts"
+},
+{
+"key": "relNora2SecurityHardwareLicense",
+"source": "SecurityHardware",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNora2SecuritySoftwareLicense",
+"source": "SecuritySoftware",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNora2SecurityServiceLicense",
+"source": "SecurityService",
+"target": "License",
+"label": "uses"
+},
+{
+"key": "relNora2InfrastructureManagementToolApplication",
+"source": "InfrastructureManagementTool",
+"target": "Application",
+"label": "supports"
+},
+{
+"key": "relNora2InfrastructureManagementToolInterface",
+"source": "InfrastructureManagementTool",
+"target": "Interface",
+"label": "supports"
+},
+{
+"key": "relGovServiceToBC",
+"source": "GovService",
+"target": "BusinessCapability",
+"label": "supports"
+},
+{
+"key": "relGovServiceToDO",
+"source": "GovService",
+"target": "DataObject",
+"label": "uses"
+},
+{
+"key": "relAppToDataExchange",
+"source": "Application",
+"target": "DataExchange",
+"label": "exchanges via"
+},
+{
+"key": "relDataExchangeToDO",
+"source": "DataExchange",
+"target": "DataObject",
+"label": "carries"
+},
+{
+"key": "relDataObjectToITC",
+"source": "DataObject",
+"target": "ITComponent",
+"label": "is stored in"
+},
+{
+"key": "relObjectiveToKPI",
+"source": "Objective",
+"target": "KPI",
+"label": "is measured by"
+},
+{
+"key": "relKPIToGovService",
+"source": "KPI",
+"target": "GovService",
+"label": "measures"
+},
+{
+"key": "relInitiativeToKPI",
+"source": "Initiative",
+"target": "KPI",
+"label": "improves"
+},
+{
+"key": "relPersonaToGovService",
+"source": "Persona",
+"target": "GovService",
+"label": "uses"
+},
+{
+"key": "relJourneyToGovService",
+"source": "BeneficiaryJourney",
+"target": "GovService",
+"label": "covers"
+},
+{
+"key": "relJourneyToChannel",
+"source": "BeneficiaryJourney",
+"target": "Channel",
+"label": "uses channel"
+},
+{
+"key": "relPolicyToBC",
+"source": "Policy",
+"target": "BusinessCapability",
+"label": "governs"
+},
+{
+"key": "relPolicyToGovService",
+"source": "Policy",
+"target": "GovService",
+"label": "governs"
+},
+{
+"key": "relPolicyToProcess",
+"source": "Policy",
+"target": "BusinessProcess",
+"label": "governs"
+},
+{
+"key": "relObjectiveToPillar",
+"source": "Objective",
+"target": "Pillar",
+"label": "supports"
+},
+{
+"key": "relProjectToKPI",
+"source": "Project",
+"target": "KPI",
+"label": "is measured by"
+},
+{
+"key": "relKPIToBusinessProcess",
+"source": "KPI",
+"target": "BusinessProcess",
+"label": "measures"
+},
+{
+"key": "relKPIToOrgUnit",
+"source": "KPI",
+"target": "OrganizationalUnit",
+"label": "belongs to"
+},
+{
+"key": "relKPIToKPI",
+"source": "KPI",
+"target": "KPI",
+"label": "contributes to"
+},
+{
+"key": "relVisionToVision",
+"source": "Vision",
+"target": "Vision",
+"label": "contributes to"
+},
+{
+"key": "relMissionToMission",
+"source": "Mission",
+"target": "Mission",
+"label": "contributes to"
+},
+{
+"key": "relObjectiveToObjective",
+"source": "Objective",
+"target": "Objective",
+"label": "contributes to"
+},
+{
+"key": "relOrgUnitToOrgUnit",
+"source": "OrganizationalUnit",
+"target": "OrganizationalUnit",
+"label": "interacts with"
+},
+{
+"key": "relOrgUnitExecutesProject",
+"source": "OrganizationalUnit",
+"target": "Project",
+"label": "executes"
+},
+{
+"key": "relModelTemplateToActivity",
+"source": "ModelTemplate",
+"target": "Activity",
+"label": "is input or output of"
+},
+{
+"key": "relSecurityHardwareToNetworkCircuit",
+"source": "SecurityHardware",
+"target": "NetworkCircuit",
+"label": "is linked through"
+}
+]
+}

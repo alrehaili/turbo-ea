@@ -1,6 +1,6 @@
 /**
  * useFrameworkProfile — module-level singleton that caches the active EA
- * framework profile ("togaf" | "nora"). Same pattern as useGrcEnabled /
+ * framework profile ("togaf" | "nora" | "govorg"). Same pattern as useGrcEnabled /
  * useBpmEnabled. Primed from /settings/bootstrap on app boot.
  *
  * [FORK FEATURE] — NORA profile support (noraPlan.md WP1.1).
@@ -8,7 +8,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/api/client";
 
-export type FrameworkProfile = "togaf" | "nora";
+export type FrameworkProfile = "togaf" | "nora" | "govorg";
 
 let _cached: FrameworkProfile | null = null;
 let _inflight: Promise<void> | null = null;

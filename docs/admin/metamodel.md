@@ -594,6 +594,25 @@ For each list you can:
 
 A built-in **Contract** link type ships enabled by default. Both lists are included in **Workspace Transfer**, so your customisations clone between instances.
 
+## The GovOrg metamodel
+
+A workspace installed with `SEED_PROFILE=govorg` uses the GovOrg metamodel: 55 building blocks with their attributes and relationships, in English and Arabic. The setting works only on a new, empty database. On any other database it is ignored and nothing changes.
+
+**What is locked.** The building blocks, their attributes, closed value lists, relationships and approval rules belong to the approved metamodel. The editors show the block's ID with a lock and do not offer to edit or delete it.
+
+**What you can change.** The icon, colour and card IDs of a block, the permissions per role, and the order of blocks. You can add your own card types, fields and relation types, which are marked **Local**, and add values to open lists such as countries.
+
+**Versions.** A platform update can bring a new version of the metamodel. It is not applied on its own. The panel at the top of **Administration > Metamodel** says that a version is available:
+
+1. Click **Review changes** to see each change, and what your workspace added.
+2. Click **Apply version**. The step is recorded in the **Security & admin log**.
+
+Applying a version never deletes a card or anything you added. A block that a new version retires stays, and is listed with its number of cards.
+
+**Approval.** A card saves as a draft with gaps. When you approve it, the missing fields and links are listed. Some are needed only in certain cases, for example the reason for a maturity level once a level is entered.
+
+**Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types.
+
 ## Lifecycle phases
 
 Every card's **Lifecycle** section walks through five fixed phases: Plan, Phase In, Active, Phase Out and End of Life. What each phase means differs between organisations — whether *Phase Out* still allows new users, say, or when a component counts as *End of Life*. The **Lifecycle phases** tab lets you write that down once for the whole workspace.

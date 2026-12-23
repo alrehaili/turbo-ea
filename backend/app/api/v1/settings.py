@@ -607,6 +607,8 @@ async def update_framework_profile(
 
     # Recorded first: both profile switches commit inside the service.
     old_profile = (await get_framework_profile(db)).get("profile")
+    if old_profile == "govorg":
+        raise HTTPException(409, "The GovOrg metamodel cannot be switched to another profile")
     await _audit_setting(db, user, "framework-profile", old_profile, body.profile)
 
     if body.profile == "nora":

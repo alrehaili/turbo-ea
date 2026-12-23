@@ -1711,6 +1711,13 @@
       "ApprovalMissingRelation": {
         "description": "A mandatory relation side the card does not hold (metamodel keys only).",
         "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalRelationAlternative"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -1786,6 +1793,35 @@
           "blockers"
         ],
         "title": "ApprovalReadiness",
+        "type": "object"
+      },
+      "ApprovalRelationAlternative": {
+        "description": "Another link that would satisfy the same requirement.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "other_type_key": {
+            "title": "Other Type Key",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "side",
+          "other_type_key"
+        ],
+        "title": "ApprovalRelationAlternative",
         "type": "object"
       },
       "ApprovalScoreShortfall": {
@@ -2946,7 +2982,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2961,7 +2996,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2980,7 +3014,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3023,7 +3056,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3038,7 +3070,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3053,7 +3084,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3070,7 +3100,6 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
-                "format": "binary",
                 "type": "string"
               },
               {
@@ -3098,7 +3127,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3113,7 +3141,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3139,7 +3166,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3154,7 +3180,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3169,7 +3194,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3200,7 +3224,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -19437,6 +19460,22 @@
           "target_item_id"
         ],
         "title": "RelationshipCreate",
+        "type": "object"
+      },
+      "ReleaseApply": {
+        "description": "The release the administrator reviewed, so a newer one is never applied\nby an old page.",
+        "properties": {
+          "version": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "ReleaseApply",
         "type": "object"
       },
       "RemediationSubmit": {
@@ -50272,6 +50311,66 @@
           }
         },
         "summary": "Restore Relation Type",
+        "tags": [
+          "metamodel"
+        ]
+      }
+    },
+    "/api/v1/metamodel/release": {
+      "get": {
+        "description": "The installed and the shipped release, and every difference from the\ndefinition. Read-only.",
+        "operationId": "get_metamodel_release_api_v1_metamodel_release_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Metamodel Release",
+        "tags": [
+          "metamodel"
+        ]
+      }
+    },
+    "/api/v1/metamodel/release/apply": {
+      "post": {
+        "description": "Apply the shipped release: new and changed definition items are written,\nlocal additions stay, nothing is deleted.",
+        "operationId": "apply_metamodel_release_api_v1_metamodel_release_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Metamodel Release",
         "tags": [
           "metamodel"
         ]

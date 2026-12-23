@@ -54,6 +54,7 @@ import { STATUS_COLORS, brand, RAG_COLORS } from "@/theme/tokens";
 import CategoryCombobox from "./CategoryCombobox";
 import { categoryErrorCode, categoryErrorMessage } from "./categoryErrors";
 import { useTheme } from "@mui/material/styles";
+import { isDefinitionRow, metamodelErrorMessage } from "./metamodelLock";
 
 /* ------------------------------------------------------------------ */
 /*  Type Detail Dialog (full-width, 2-panel layout)                    */
@@ -304,13 +305,16 @@ export default function TypeDetailDrawer({
       onRefresh();
       return true;
     } catch (e: unknown) {
-      onFailure(e instanceof Error ? e.message : t(fallbackMessageKey));
+      onFailure(metamodelErrorMessage(e, t, t(fallbackMessageKey)));
       return false;
     } finally {
       mutatingRef.current = false;
       setMutating(false);
     }
   };
+
+  /* The GovOrg metamodel owns the structure; display settings stay editable. */
+  const locked = isDefinitionRow(cardTypeKey);
 
   /* --- Save header --- */
   const handleSaveHeader = async () => {
@@ -320,26 +324,29 @@ export default function TypeDetailDrawer({
       // already on screen and the form stays open, so the type is not saved.
       const rolesSaved = await panelRef.current?.savePendingForm();
       if (rolesSaved === false) return;
+      const displaySettings = {
+        color,
+        icon,
+        allow_card_logo: allowCardLogo,
+        reference_config: idEnabled
+          ? { mode: "auto", prefix: idPrefix, start: idStart, padding: idPadding }
+          : { mode: "off" },
+      };
       const mergedTranslations = {
         ...cardTypeKey.translations,
         label: { ...cardTypeKey.translations?.label, [locale]: label },
         description: { ...cardTypeKey.translations?.description, [locale]: description || "" },
       };
-      await api.patch(`/metamodel/types/${cardTypeKey.key}`, {
+      await api.patch(`/metamodel/types/${cardTypeKey.key}`, locked ? displaySettings : {
+        ...displaySettings,
         label,
         // Sent as-is: dropping an empty string left a cleared description
         // unsaved, with the stored text coming back on the next refresh.
         description,
         category,
-        color,
-        icon,
         archimate_element: archimateElement,
         has_hierarchy: hasHierarchy,
         has_successors: hasSuccessors,
-        allow_card_logo: allowCardLogo,
-        reference_config: idEnabled
-          ? { mode: "auto", prefix: idPrefix, start: idStart, padding: idPadding }
-          : { mode: "off" },
         translations: mergedTranslations,
       });
       onRefresh();
@@ -349,9 +356,7 @@ export default function TypeDetailDrawer({
       setError(
         categoryErrorCode(e)
           ? categoryErrorMessage(e, t)
-          : e instanceof Error
-            ? e.message
-            : t("metamodel.typeDrawer.failedToSave"),
+          : metamodelErrorMessage(e, t, t("metamodel.typeDrawer.failedToSave")),
       );
     } finally {
       setSaving(false);
@@ -757,6 +762,8 @@ export default function TypeDetailDrawer({
           </Box>
         </Box>
         <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+          {!locked && (
+          <>
           <Tooltip title={t("metamodel.translationDialog.manage")}>
             <IconButton size="small" onClick={() => setTranslationDialogOpen(true)} color="primary">
               <MaterialSymbol icon="translate" size={20} />
@@ -806,6 +813,8 @@ export default function TypeDetailDrawer({
               </IconButton>
             </span>
           </Tooltip>
+          </>
+          )}
           <Button
             variant="contained"
             size="small"
@@ -828,6 +837,12 @@ export default function TypeDetailDrawer({
       {error && (
         <Alert severity="error" sx={{ mx: 3, mt: 1.5 }} onClose={() => setError(null)}>
           {error}
+        </Alert>
+      )}
+
+      {locked && (
+        <Alert severity="info" icon={<MaterialSymbol icon="lock" size={20} />} sx={{ mx: 3, mt: 1.5 }}>
+          {t("metamodel.release.typeLocked", { id: cardTypeKey.source_ref })}
         </Alert>
       )}
 
@@ -857,12 +872,14 @@ export default function TypeDetailDrawer({
               label={`${t("metamodel.typeDrawer.label")} (${LOCALE_LABELS[locale as keyof typeof LOCALE_LABELS] || locale})`}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
+              disabled={locked}
               fullWidth
             />
           </Box>
           <CategoryCombobox
             size="small"
             label={t("metamodel.typeDrawer.category")}
+            disabled={locked}
             value={category || null}
             onChange={(key) => setCategory(key ?? "")}
             helperText={t("metamodel.categories.helper")}
@@ -874,6 +891,7 @@ export default function TypeDetailDrawer({
             label={`${t("metamodel.typeDrawer.description")} (${LOCALE_LABELS[locale as keyof typeof LOCALE_LABELS] || locale})`}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
+            disabled={locked}
             multiline
             rows={2}
           />
@@ -913,15 +931,16 @@ export default function TypeDetailDrawer({
             <ArchimateElementPicker
               value={archimateElement}
               onChange={setArchimateElement}
+              disabled={locked}
               label={t("metamodel.archimate.element")}
               helperText={t("metamodel.archimate.elementHelp")}
             />
             <FormControlLabel
-              control={<Switch checked={hasHierarchy} onChange={(e) => setHasHierarchy(e.target.checked)} />}
+              control={<Switch disabled={locked} checked={hasHierarchy} onChange={(e) => setHasHierarchy(e.target.checked)} />}
               label={t("metamodel.typeDrawer.supportsHierarchy")}
             />
             <FormControlLabel
-              control={<Switch checked={hasSuccessors} onChange={(e) => setHasSuccessors(e.target.checked)} />}
+              control={<Switch disabled={locked} checked={hasSuccessors} onChange={(e) => setHasSuccessors(e.target.checked)} />}
               label={t("metamodel.typeDrawer.supportsSuccessors")}
             />
             <FormControlLabel

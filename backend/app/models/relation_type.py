@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import Boolean, Integer, String, Text
+from sqlalchemy import Boolean, Integer, SmallInteger, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -53,3 +53,12 @@ class RelationType(Base, UUIDMixin, TimestampMixin):
     archimate_inverse: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # See ``CardType.source_profile``. Migration 1195.
+    source_profile: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    source_ref: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Link limits: how many sources one target may have, and how many targets
+    # one source may have (NULL = no limit); a target holds a link of at most
+    # one relation type of an ``exclusive_group``.
+    max_sources_per_target: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    max_targets_per_source: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    exclusive_group: Mapped[str | None] = mapped_column(String(60), nullable=True)
