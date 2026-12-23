@@ -1,8 +1,9 @@
 """Technology lifecycle exposure (FC05-12): evidenced support dates, by deployment.
 
-A missing date is unknown, never supported. Vendor extended support is shown but
-never counted: nothing records that it was bought for the deployed scope. No
-statement about patches or vulnerabilities is made.
+A missing date is unknown, never supported. After standard support ends, a product
+whose extended support is recorded with its source is in *extended support*, not
+unsupported (GD-35). Without a source it is not confirmed, so it does not count.
+No statement about patches or vulnerabilities is made.
 """
 
 from __future__ import annotations
@@ -36,15 +37,21 @@ _MODEL_PRODUCT = "govorgRel374"
 _WITH_SUPPORT_DATE = ("TechnologyProduct", "Application", "AIModel")
 
 SEVERITY = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-STATES = ("unsupported", "within_first", "within_second", "later", "unknown")
+STATES = ("unsupported", "extended", "within_first", "within_second", "later", "unknown")
+_AT_RISK = STATES[:4]
 
 
-def exposure(end: date | None, today: date, first: int, second: int) -> tuple[str, int | None]:
-    """``(state, days to the end of support)``. No date is unknown."""
+def exposure(
+    end: date | None, today: date, first: int, second: int, extended: date | None = None
+) -> tuple[str, int | None]:
+    """``(state, days to the end of support)``. No date is unknown. ``extended``
+    is the end of a confirmed extended support."""
     if end is None:
         return "unknown", None
     days = (end - today).days
     if days < 0:
+        if extended is not None and extended >= today:
+            return "extended", (extended - today).days
         return "unsupported", days
     if days <= first:
         return "within_first", days
@@ -99,7 +106,9 @@ async def lifecycle(
         }
 
     def support(card: Card) -> dict[str, Any]:
-        state, days = exposure(day(card, "supportEndDate"), today, first, second)
+        source = attribute(card, "supportInformationReference")
+        extended = day(card, "extendedSupportEndDate") if source else None
+        state, days = exposure(day(card, "supportEndDate"), today, first, second, extended)
         return {
             "product": brief(card),
             "version": attribute(card, "productVersionModel")
@@ -108,7 +117,8 @@ async def lifecycle(
             "category": attribute(card, "productCategory"),
             "support_end": attribute(card, "supportEndDate"),
             "extended_support_end": attribute(card, "extendedSupportEndDate"),
-            "source": attribute(card, "supportInformationReference"),
+            "extended_confirmed": extended is not None,
+            "source": source,
             "state": state,
             "days": days,
             "replacements": briefs(linked(successors, card.id)),
@@ -164,7 +174,7 @@ async def lifecycle(
         )
     )
 
-    at_risk = [r for r in rows if r["state"] in STATES[:3]]
+    at_risk = [r for r in rows if r["state"] in _AT_RISK]
     of_product = {r["product"]["id"]: r["state"] for r in rows if r["asset"]}
     counts = Counter(of_product.values())
     return {

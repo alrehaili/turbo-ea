@@ -15,6 +15,7 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import LinearProgress from "@mui/material/LinearProgress";
 import { api } from "@/api/client";
+import { typeKey } from "@/lib/semantics";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -45,7 +46,7 @@ export default function JourneyMap() {
       const fetch = async () => {
         try {
           setLoading(true);
-          const response = await api.get<{ items: any[] }>("/cards?type=Journey&page_size=200");
+          const response = await api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=200`);
           const cards = Array.isArray(response) ? response : response.items || [];
 
           const journeysData: Journey[] = cards.map((c) => {

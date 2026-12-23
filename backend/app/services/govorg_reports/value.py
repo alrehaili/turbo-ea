@@ -46,6 +46,21 @@ def kpi_result(actual: Any, target: Any, baseline: Any, polarity: str | None) ->
     }
 
 
+def review_outcome(state: str, last: str | None, alignment: str | None, overdue: bool) -> str:
+    """What the EA review of one project came to (GD-35). ``last`` is the latest
+    board status and ``alignment`` the latest alignment decision; ``None`` when
+    the reader may not see it, so an approval is not called unconditional."""
+    if state in ("exempt", "unknown"):
+        return state
+    if last == "rejected" or alignment == "rejected":
+        return "rejected"
+    if state == "governed":
+        if alignment is None:
+            return "approved_unspecified"
+        return "conditional" if alignment == "conditional" else "approved"
+    return "overdue" if overdue else "pending"
+
+
 async def _benefits(
     db: AsyncSession, user: User, scope: CardReadScope, fy: int
 ) -> dict[str, Any] | None:
@@ -98,12 +113,13 @@ async def executive_value(
     projects = [p for p in graph.of("Project") if not cancelled(p)]
     states, _, reviews = await ea_applicability.classify(db, projects)
     aligned: dict[Any, str] = {}
-    if await PermissionService.check_permission(db, user, "assessments.view"):
+    sees_alignment = await PermissionService.check_permission(db, user, "assessments.view")
+    if sees_alignment:
         rows = await db.execute(
             select(ArchitectureAssessment.subject_card_id, ArchitectureAssessment.status)
             .where(
                 ArchitectureAssessment.kind == "project_alignment",
-                ArchitectureAssessment.status.in_(("approved", "conditional")),
+                ArchitectureAssessment.status.in_(("approved", "conditional", "rejected")),
             )
             .order_by(ArchitectureAssessment.as_of)
         )
@@ -131,6 +147,19 @@ async def executive_value(
                 "reviewed_on": min(decided).isoformat() if decided else None,
                 "start_date": attribute(project, "startDate"),
                 "late": late,
+                "outcome": review_outcome(
+                    state,
+                    next(
+                        (
+                            r.status
+                            for r in reversed(reviews.get(project.id, []))
+                            if r.status in ("approved", "rejected")
+                        ),
+                        None,
+                    ),
+                    aligned.get(project.id, "not_assessed") if sees_alignment else None,
+                    late is True,
+                ),
                 "alignment": aligned.get(project.id, "not_assessed"),
             }
         )
@@ -195,6 +224,13 @@ async def executive_value(
             "on_time_pct": percent(on_time, len(required)),
             "late": sum(r["late"] is True for r in required),
             "date_unknown": sum(r["late"] is None for r in required),
+            "outcomes": {
+                key: sum(r["outcome"] == key for r in required)
+                for key in (
+                    *("approved", "conditional", "approved_unspecified"),
+                    *("rejected", "overdue", "pending"),
+                )
+            },
             "exempt": sum(r["review"] == "exempt" for r in listed),
             "undetermined": sum(r["review"] == "unknown" for r in listed),
         },
@@ -203,6 +239,7 @@ async def executive_value(
             "assessed_pct": percent(known, len(listed)),
             "approved": sum(r["alignment"] == "approved" for r in listed),
             "conditional": sum(r["alignment"] == "conditional" for r in listed),
+            "rejected": sum(r["alignment"] == "rejected" for r in listed),
             "not_assessed": len(listed) - known,
         },
         "decisions": {"current": await decisions(period), "previous": await decisions(before)},

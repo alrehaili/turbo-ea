@@ -21,6 +21,7 @@ export default function DataModelTraceReport() {
         `${s.namespace ? `${s.namespace}.` : ""}${s.entity ?? "—"} (${s.model}, ${t(`govorg.trace.kind.${s.kind}`)})`,
         s.pinned !== null && t("govorg.trace.pinned", { n: s.pinned }),
         issues(s),
+        s.in_catalog === false && t("govorg.trace.catalogOf.not_verified"),
       ]
         .filter(Boolean)
         .join(" · ");
@@ -45,6 +46,10 @@ export default function DataModelTraceReport() {
         label: t("govorg.trace.trace"),
         text: (r) => t(`govorg.trace.status.${r.status}`),
         cell: (r) => <StatusChip label={t(`govorg.trace.status.${r.status}`)} tone={TONE[r.status]} />,
+      },
+      {
+        label: t("govorg.trace.catalog"),
+        text: (r) => (r.catalog ? t(`govorg.trace.catalogOf.${r.catalog}`) : "—"),
       },
       {
         label: t("govorg.trace.chains"),
@@ -84,6 +89,11 @@ export default function DataModelTraceReport() {
                   label: t("govorg.trace.coverage"),
                   value: d.summary.coverage_pct === null ? t("govorg.notAssessed") : pct(d.summary.coverage_pct),
                   help: t("govorg.ofTotal", { part: d.summary.complete, total: d.summary.concepts }),
+                },
+                {
+                  label: t("govorg.trace.catalogOf.verified"),
+                  value: d.summary.catalog_verified,
+                  help: t("govorg.ofTotal", { part: d.summary.catalog_verified, total: d.summary.complete }),
                 },
                 { label: t("govorg.trace.status.partial"), value: d.summary.partial },
                 { label: t("govorg.trace.status.not_assessed"), value: d.summary.not_assessed },

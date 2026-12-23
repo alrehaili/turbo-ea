@@ -407,6 +407,7 @@ export const LAYER_COLORS = {
   Data: "#774fcc",
   Technology: "#d29270",
   Security: "#c62828",
+  AI: "#6a1b9a",
 } as const;
 
 // ── ArchiMate® 4 layers (`lib/archimate.ts`) ─────────────────────────────

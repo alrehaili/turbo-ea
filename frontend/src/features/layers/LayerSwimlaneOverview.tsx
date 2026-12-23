@@ -39,7 +39,7 @@ import MetricCard from "@/features/reports/MetricCard";
 import LifecycleBadge, { getCurrentPhase } from "@/components/LifecycleBadge";
 import LayerCardDrawer from "@/features/layers/LayerCardDrawer";
 import {
-  EA_LAYERS,
+  eaLayers,
   ExplorerPage,
   HealthLine,
   LAYER_SLUG,
@@ -90,7 +90,7 @@ export default function LayerSwimlaneOverview({ layer }: { layer: string }) {
 
   const typesByLayer = useMemo(() => {
     const m: Record<string, CardType[]> = {};
-    for (const l of EA_LAYERS) m[l] = types.filter((ty) => ty.category === l && !ty.is_hidden);
+    for (const l of eaLayers()) m[l] = types.filter((ty) => ty.category === l && !ty.is_hidden);
     return m;
   }, [types]);
 
@@ -733,7 +733,7 @@ export default function LayerSwimlaneOverview({ layer }: { layer: string }) {
               title={t("layerOverview.panel.stack")}
             >
               <Stack spacing={0.75}>
-                {EA_LAYERS.map((l) => {
+                {eaLayers().map((l) => {
                   const lColor =
                     (LAYER_COLORS as Record<string, string>)[l] ?? STATUS_COLORS.neutral;
                   const lCount = (typesByLayer[l] ?? []).reduce(

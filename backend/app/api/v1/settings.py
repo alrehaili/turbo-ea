@@ -17,6 +17,7 @@ from app.config import settings as app_config
 from app.core.encryption import decrypt_value, encrypt_value
 from app.database import get_db
 from app.models.app_settings import AppSettings
+from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.compliance_regulation import ComplianceRegulation
 from app.models.relation_type import RelationType
@@ -31,10 +32,12 @@ from app.services import (
     custom_locale_store,
     directory_roles,
     lifecycle_phase_help,
+    semantics,
 )
 from app.services.ai_service import DEFAULT_AZURE_API_VERSION
 from app.services.app_identity import DEFAULT_APP_TITLE
 from app.services.bedrock import is_valid_region
+from app.services.card_read_scope import CardReadScope
 from app.services.email_backends.base import (
     ALLOWED_METHODS as ALLOWED_EMAIL_METHODS,
 )
@@ -639,6 +642,25 @@ async def get_strategy_house(
     (any signed-in user)."""
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})
+    if semantics.is_govorg():
+        # The vision and mission are cards there, read like any other card.
+        scope = await CardReadScope.load(db, user)
+        cards = await db.execute(
+            select(Card)
+            .where(
+                Card.type.in_(("Vision", "Mission")),
+                Card.status == "ACTIVE",
+                *scope.where(Card, mode="module"),
+            )
+            .order_by(Card.name)
+        )
+        texts: dict[str, list[str]] = {}
+        for card in cards.scalars().all():
+            texts.setdefault(card.type, []).append(card.description or card.name)
+        return {
+            "vision": "\n".join(texts.get("Vision", [])),
+            "mission": "\n".join(texts.get("Mission", [])),
+        }
     return {
         "vision": general.get("noraVision") or "",
         "mission": general.get("noraMission") or "",
@@ -652,6 +674,8 @@ async def update_strategy_house(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "admin.settings")
+    if semantics.is_govorg():
+        raise HTTPException(409, "Edit the Vision and Mission cards")
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})
     before = {"vision": general.get("noraVision"), "mission": general.get("noraMission")}

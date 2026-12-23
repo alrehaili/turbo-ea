@@ -328,13 +328,14 @@ export interface CapabilityAssessments {
   can_approve: boolean;
 }
 
-export type SupportState = "unsupported" | "within_first" | "within_second" | "later" | "unknown";
+export type SupportState = "unsupported" | "extended" | "within_first" | "within_second" | "later" | "unknown";
 export interface SupportFacts {
   product: CardRef;
   version: string | null;
   category: string | null;
   support_end: string | null;
   extended_support_end: string | null;
+  extended_confirmed: boolean;
   source: string | null;
   state: SupportState;
   days: number | null;
@@ -417,7 +418,7 @@ export interface DataOwnership {
     custodians: CardRef[];
     stored_in: CardRef[];
     sources: DataSource[];
-    source_conflict: boolean;
+    source_conflict: "conflict" | "review" | null;
     classification: string | null;
     glossary: string | null;
     missing: string[];
@@ -425,7 +426,7 @@ export interface DataOwnership {
       owners: CardRef[];
       owner_inherited: boolean;
       sources: DataSource[];
-      source_conflict: boolean;
+      source_conflict: "conflict" | "review" | null;
       classification: string | null;
       glossary: string | null;
     })[];
@@ -438,7 +439,8 @@ export interface DataOwnership {
     | "without_glossary"
     | "without_source"
     | "without_classification"
-    | "conflicts",
+    | "conflicts"
+    | "source_review",
     number
   > & { owned_pct: number | null };
   restricted: boolean;
@@ -455,6 +457,8 @@ export interface TraceStep {
   latest: number | null;
   untyped_columns: number;
   issues: string[];
+  /** Tables only: bound to the catalog. */
+  in_catalog: boolean | null;
 }
 export interface DataModelTrace {
   available: boolean;
@@ -467,10 +471,11 @@ export interface DataModelTrace {
     counted: boolean;
     data: CardRef[];
     status: "complete" | "partial" | "not_assessed";
+    catalog: "verified" | "not_verified" | null;
     chains: TraceStep[][];
   }[];
   summary:
-    | (Record<"concepts" | "complete" | "partial" | "not_assessed" | "not_approved", number> & {
+    | (Record<"concepts" | "complete" | "catalog_verified" | "partial" | "not_assessed" | "not_approved", number> & {
         coverage_pct: number | null;
       })
     | null;
@@ -608,6 +613,14 @@ interface BenefitCounts {
   actuals_awaiting_finance: number;
   actuals_confirmed: number;
 }
+export type ReviewOutcome =
+  | "approved"
+  | "conditional"
+  | "approved_unspecified"
+  | "rejected"
+  | "overdue"
+  | "pending";
+
 export interface ExecutiveValue {
   period: { key: string };
   available_periods: string[];
@@ -616,13 +629,14 @@ export interface ExecutiveValue {
     reviewed_on: string | null;
     start_date: string | null;
     late: boolean | null;
+    outcome: ReviewOutcome | "exempt" | "unknown";
     alignment: string;
   })[];
   governance: Record<
     "projects" | "required" | "reviewed" | "on_time" | "late" | "date_unknown" | "exempt" | "undetermined",
     number
-  > & { on_time_pct: number | null };
-  alignment: Record<"assessed" | "approved" | "conditional" | "not_assessed", number> & {
+  > & { on_time_pct: number | null; outcomes: Record<ReviewOutcome, number> };
+  alignment: Record<"assessed" | "approved" | "conditional" | "rejected" | "not_assessed", number> & {
     assessed_pct: number | null;
   };
   decisions: { current: DecisionFigures; previous: DecisionFigures };

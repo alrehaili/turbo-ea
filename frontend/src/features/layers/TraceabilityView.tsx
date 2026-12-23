@@ -22,7 +22,7 @@ import ApprovalStatusBadge from "@/components/ApprovalStatusBadge";
 import LifecycleBadge from "@/components/LifecycleBadge";
 import LayerCardDrawer from "@/features/layers/LayerCardDrawer";
 import {
-  EA_LAYERS,
+  eaLayers,
   ExplorerPage,
   HealthLine,
   Panel,
@@ -262,7 +262,7 @@ export default function TraceabilityView() {
               title={t("traceability.diagramTitle")}
             >
               <Stack spacing={0.75}>
-                {EA_LAYERS.map((l) => {
+                {eaLayers().map((l) => {
                   const lColor =
                     (LAYER_COLORS as Record<string, string>)[l] ?? STATUS_COLORS.neutral;
                   const isSelectedLayer = l === selectedLayer;
@@ -348,7 +348,7 @@ export default function TraceabilityView() {
                     gap: 1,
                   }}
                 >
-                  {EA_LAYERS.filter((l) => (directByLayer.get(l) ?? []).length > 0).map((l) => {
+                  {eaLayers().filter((l) => (directByLayer.get(l) ?? []).length > 0).map((l) => {
                     const lColor =
                       (LAYER_COLORS as Record<string, string>)[l] ?? STATUS_COLORS.neutral;
                     return (

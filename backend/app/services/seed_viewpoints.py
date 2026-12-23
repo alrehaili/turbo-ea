@@ -1,5 +1,7 @@
 """Seed all 67 NORA/DGA EA Viewpoints into viewpoint_definitions table."""
 
+from collections.abc import Mapping
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -956,7 +958,9 @@ NORA_VIEWPOINTS = [
 ]
 
 
-async def seed_nora_viewpoints(db: AsyncSession) -> None:
+async def seed_nora_viewpoints(
+    db: AsyncSession, overrides: Mapping[str, tuple[list[str], str]] | None = None
+) -> None:
     """Seed all 67 NORA viewpoints into viewpoint_definitions table.
 
     Called on startup to ensure the View Library has complete metadata.
@@ -965,6 +969,9 @@ async def seed_nora_viewpoints(db: AsyncSession) -> None:
     their mutable governance fields (status, target_route, building_blocks,
     names, descriptions, level, type, sort_order) refreshed from the seed
     so status flips propagate to already-seeded installs on next boot.
+
+    ``overrides`` gives a viewpoint the building blocks and route of another
+    metamodel (code → blocks, route); the names and grouping stay.
     """
     _mutable = (
         "name_en",
@@ -979,7 +986,10 @@ async def seed_nora_viewpoints(db: AsyncSession) -> None:
         "status",
         "sort_order",
     )
-    for vp_data in NORA_VIEWPOINTS:
+    for source in NORA_VIEWPOINTS:
+        vp_data = dict(source)
+        if overrides:
+            vp_data["building_blocks"], vp_data["target_route"] = overrides[str(source["code"])]
         existing = (
             (
                 await db.execute(

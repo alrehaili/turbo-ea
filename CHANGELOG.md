@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - GovOrg reports: project architecture alignment (with Word export), strategy contribution, mandate coverage, capability coverage and maturity, capability gaps, TIME rationalization, and architecture changes with a roadmap.
 - More GovOrg reports: technology lifecycle exposure, cloud reuse and demand, data ownership and sources, data model trace, integration landscape, inventory readiness, EA value, and a DGA evidence pack that is prepared, reviewed and approved in the app and exports to Word and Excel.
+- The View Library works on a GovOrg workspace: all 67 viewpoints open on GovOrg building blocks, with new views of journeys, mandates and positions, data centers, security functions, application modules and network circuits. An **AI** layer has its own page and summary.
 - Business capability cards on a GovOrg workspace show their maturity assessments and gaps, with the review, confirmation and approval steps.
 - **Change Impact** on a GovOrg workspace filters by reach, state, environment and approved evidence, and lists replacements with their open points.
 - On a GovOrg workspace, portfolio and delivery screens say *project*, and an actual cost nobody recorded is shown as a dash instead of 0.

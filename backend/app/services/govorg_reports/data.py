@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 import uuid
+from itertools import combinations
 from typing import Any
 
 from sqlalchemy import func, select
@@ -56,13 +58,18 @@ def _sources(links: Linked, card_id: uuid.UUID) -> list[dict[str, Any]]:
     ]
 
 
-def conflicting(sources: list[dict[str, Any]]) -> bool:
-    """Two different sources for one scope. Several sources with scopes that
-    differ are allowed; a source without a scope covers everything."""
-    if len({s["id"] for s in sources}) < 2:
-        return False
-    scopes = [(s["scope"] or "").casefold() for s in sources]
-    return "" in scopes or len(set(scopes)) < len(scopes)
+def conflicting(sources: list[dict[str, Any]]) -> str | None:
+    """``conflict`` when two different sources have the same scope, no scope, or
+    one scope inside the other; ``review`` when their scopes only read
+    differently. A scope is free text, so no overlap can never be assumed."""
+    scopes = [
+        (s["id"], frozenset(re.findall(r"\w+", (s["scope"] or "").casefold()))) for s in sources
+    ]
+    pairs = [(a, b) for (i, a), (j, b) in combinations(scopes, 2) if i != j]
+    if not pairs:
+        return None
+    # No words is no scope, which is inside every other.
+    return "conflict" if any(a <= b or b <= a for a, b in pairs) else "review"
 
 
 def _attribute_row(
@@ -140,6 +147,13 @@ async def ownership(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
         key: sum(key in row["missing"] for row in rows)
         for key in ("owner", "domain", "glossary", "source", "classification")
     }
+
+    def flagged(kind: str) -> int:
+        return sum(
+            kind in (row["source_conflict"], *(a["source_conflict"] for a in row["attributes"]))
+            for row in rows
+        )
+
     return {
         "data": rows,
         "summary": {
@@ -147,10 +161,8 @@ async def ownership(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
             "owned": len(rows) - lacking["owner"],
             "owned_pct": percent(len(rows) - lacking["owner"], len(rows)),
             **{f"without_{key}": count for key, count in lacking.items()},
-            "conflicts": sum(
-                row["source_conflict"] or any(a["source_conflict"] for a in row["attributes"])
-                for row in rows
-            ),
+            "conflicts": flagged("conflict"),
+            "source_review": flagged("review"),
         },
         "restricted": not scope.is_unrestricted(mode="module"),
     }
@@ -163,8 +175,9 @@ async def trace(db: AsyncSession, user: User, scope: CardReadScope) -> dict[str,
     """Every concept of an approved conceptual model and what realizes it.
 
     Only an explicit link between entities is a trace; a shared name is not. A
-    table counts when its design is approved and it is bound to the catalog. An
-    observed model shows what exists and is never called approved.
+    concept may reach a table directly (GD-28). Whether the table is bound to the
+    catalog is answered apart: an approved target may not exist there yet (GD-35).
+    An observed model shows what exists and is never called approved.
     """
     if not await PermissionService.has_app_permission(db, user, card_link.VIEW):
         return {"available": False, "concepts": [], "summary": None, "restricted": True}
@@ -230,6 +243,7 @@ async def trace(db: AsyncSession, user: User, scope: CardReadScope) -> dict[str,
         model, entity = models[link.model_id], entities.get(node)
         target = models[link.to_model_id]
         issues = []
+        in_catalog: bool | None = None
         kind_from, kinds_to = LINK_KINDS.get(link.kind, ("", ()))
         if model.kind != kind_from or target.kind not in kinds_to:
             issues.append("wrong_kind")
@@ -243,8 +257,7 @@ async def trace(db: AsyncSession, user: User, scope: CardReadScope) -> dict[str,
             issues.append(f"model_{standing[link.model_id]}")
         if model.kind == "physical":
             ref = (entity.source_ref if entity else None) or {}
-            if not (ref.get("source_id") or ref.get("fqn")):
-                issues.append("no_catalog")
+            in_catalog = bool(ref.get("source_id") or ref.get("fqn"))
             if untyped.get(node):
                 issues.append("untyped")
         return {
@@ -258,6 +271,7 @@ async def trace(db: AsyncSession, user: User, scope: CardReadScope) -> dict[str,
             "latest": latest,
             "untyped_columns": untyped.get(node, 0),
             "issues": issues,
+            "in_catalog": in_catalog,
         }
 
     rows = []
@@ -271,11 +285,14 @@ async def trace(db: AsyncSession, user: User, scope: CardReadScope) -> dict[str,
             below = down.get((link.model_id, link.entity_id), [])
             chains += [[first, step(lk)] for lk in below] or [[first]]
         # Untyped columns are shown; they do not break the trace itself.
-        complete = any(
-            chain[-1]["kind"] == "physical"
-            and all(not set(s["issues"]) - {"untyped"} for s in chain)
+        traced = [
+            chain
             for chain in chains
-        )
+            if chain[-1]["kind"] == "physical"
+            and all(not set(s["issues"]) - {"untyped"} for s in chain)
+        ]
+        tables = [chain[-1]["in_catalog"] for chain in traced or chains]
+        tables = [found for found in tables if found is not None]
         rows.append(
             {
                 "id": f"{node[0]}:{node[1]}",
@@ -285,20 +302,24 @@ async def trace(db: AsyncSession, user: User, scope: CardReadScope) -> dict[str,
                 "standing": standing[model.id],
                 "counted": standing[model.id] == "approved",
                 "data": briefs(described.get(node, [])),
-                "status": "complete" if complete else "partial" if chains else "not_assessed",
+                "status": "complete" if traced else "partial" if chains else "not_assessed",
+                "catalog": None if not tables else "verified" if any(tables) else "not_verified",
                 "chains": chains,
             }
         )
     rows.sort(key=lambda r: (r["model"].lower(), r["concept"].lower()))
     counted = [r for r in rows if r["counted"]]
-    traced = sum(r["status"] == "complete" for r in counted)
+    complete = sum(r["status"] == "complete" for r in counted)
     return {
         "available": True,
         "concepts": rows,
         "summary": {
             "concepts": len(counted),
-            "complete": traced,
-            "coverage_pct": percent(traced, len(counted)),
+            "complete": complete,
+            "coverage_pct": percent(complete, len(counted)),
+            "catalog_verified": sum(
+                r["status"] == "complete" and r["catalog"] == "verified" for r in counted
+            ),
             "partial": sum(r["status"] == "partial" for r in counted),
             "not_assessed": sum(r["status"] == "not_assessed" for r in counted),
             "not_approved": len(rows) - len(counted),

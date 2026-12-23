@@ -21,6 +21,7 @@ import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { typeKey } from "@/lib/semantics";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -49,7 +50,7 @@ export default function SecurityControlsCoverage() {
           // SecurityControl cards (NORA Security layer) + their protection
           // relations to Applications, DataObjects and ITComponents.
           const [ctrlResp, appResp, appRels, dataRels, itcRels] = await Promise.all([
-            api.get<{ items: any[] }>("/cards?type=SecurityControl&page_size=500"),
+            api.get<{ items: any[] }>(`/cards?type=${typeKey("securityControl")}&page_size=500`),
             api.get<{ items: any[] }>("/cards?type=Application&page_size=1"),
             api.get<any[]>("/relations?type=relSecCtrlToApp").catch(() => []),
             api.get<any[]>("/relations?type=relSecCtrlToData").catch(() => []),

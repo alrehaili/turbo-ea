@@ -1,14 +1,6 @@
 import type { CardType } from "@/types";
 import { typeLabel } from "@/hooks/useResolveLabel";
-
-/**
- * Building blocks a viewpoint names by a type the NORA profile hides in
- * favour of another (NORAreadiness.md B-8): the chip shows the visible type.
- */
-const HIDDEN_BLOCK_REPLACEMENT: Record<string, string> = {
-  Organization: "OrganizationalUnit",
-  BeneficiaryPersona: "Persona",
-};
+import { HIDDEN_BLOCK_REPLACEMENT } from "@/lib/semantics";
 
 /** "DataTerm" → "Data Term", for a block that names no card type. */
 export function humanizeBlockKey(key: string): string {

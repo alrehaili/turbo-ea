@@ -107,7 +107,7 @@ export default function BeneficiaryLandscape() {
           <Table size="small">
             <TableHead>
               <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
-                <TableCell sx={{ fontWeight: 700, minWidth: 150 }}>{t("beneficiaryLandscape.col.org", "Organization")}</TableCell>
+                <TableCell sx={{ fontWeight: 700, minWidth: 150 }}>{t("beneficiaryLandscape.col.org")}</TableCell>
                 <TableCell sx={{ fontWeight: 700, width: 120 }}>{t("beneficiaryLandscape.col.total", "Total")}</TableCell>
                 {mockData.beneficiaries.map((seg) => (
                   <TableCell key={seg} sx={{ fontWeight: 700, width: 140, textAlign: "center" }}>

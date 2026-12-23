@@ -1025,6 +1025,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
     logger.info("[startup] Email settings loaded, seeding metamodel...")
     # Seed default metamodel
     from app.services import govorg_metamodel, semantics
+    from app.services.govorg_viewpoints import GOVORG_VIEWPOINTS
     from app.services.seed import seed_metamodel
     from app.services.seed_nora_presets import seed_nora_presets
     from app.services.seed_viewpoints import seed_nora_viewpoints
@@ -1033,8 +1034,9 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
         uses_govorg = await govorg_metamodel.should_run(db)
         await seed_metamodel(db, with_types=not uses_govorg)
         if uses_govorg:
-            # The viewpoints and presets below name legacy card types.
+            # The presets below name legacy card types.
             await govorg_metamodel.ensure_installed(db)
+            await seed_nora_viewpoints(db, GOVORG_VIEWPOINTS)
         else:
             await seed_nora_viewpoints(db)
             await seed_nora_presets(db)

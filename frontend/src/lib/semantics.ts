@@ -9,7 +9,13 @@
  * and cannot change while the app is open. Ask inside a component or function,
  * never in a module constant: that would run before the profile is known.
  */
-export type TypeRole = "delivery" | "organization" | "technologyProduct";
+export type TypeRole =
+  | "delivery"
+  | "organization"
+  | "technologyProduct"
+  | "journey"
+  | "securityControl"
+  | "securityFunction";
 export type FieldRole =
   | "deliveryBudget"
   | "deliveryActual"
@@ -22,6 +28,10 @@ const TYPES: Record<TypeRole, readonly [string, string]> = {
   delivery: ["Initiative", "Project"],
   organization: ["Organization", "OrganizationalUnit"],
   technologyProduct: ["ITComponent", "TechnologyProduct"],
+  journey: ["Journey", "BeneficiaryJourney"],
+  // GovOrg has no such cards; "" is a type no card has.
+  securityControl: ["SecurityControl", ""],
+  securityFunction: ["SecurityFunction", ""],
 };
 
 const FIELDS: Record<FieldRole, readonly [string, string]> = {
@@ -38,7 +48,14 @@ const LINKS = {
   applicationData: ["relAppToDataObj", "govorgRel119"],
   providerProduct: ["relProviderToITC", "govorgRel808"],
   productCategory: ["relITCToTechCat", ""],
+  personaApplication: ["relAppToPersona", ""],
 } as const;
+
+/** Building blocks a standard viewpoint names by a type the NORA profile hides. */
+export const HIDDEN_BLOCK_REPLACEMENT: Record<string, string> = {
+  Organization: "OrganizationalUnit",
+  BeneficiaryPersona: "Persona",
+};
 
 let govorg = false;
 

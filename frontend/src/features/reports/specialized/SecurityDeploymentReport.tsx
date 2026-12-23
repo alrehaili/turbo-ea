@@ -23,6 +23,7 @@ import {
   LinearProgress,
 } from '@mui/material';
 import { api } from '@/api/client';
+import { typeKey } from '@/lib/semantics';
 import ReportShell from '../ReportShell';
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -44,7 +45,7 @@ export default function SecurityDeploymentReport() {
     (async () => {
       try {
         const funcResp = await api.get<{ items: SecurityFunction[] }>(
-          '/cards?type=SecurityFunction&page_size=200'
+          `/cards?type=${typeKey('securityFunction')}&page_size=200`
         );
         const servResp = await api.get<{ items: any[] }>(
           '/cards?type=SecurityService&page_size=200'

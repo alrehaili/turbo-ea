@@ -52,17 +52,9 @@ ALLOWED: dict[str, tuple[int, str, str]] = {
     "backend/app/services/data_model/roles.py": (14, "WP3.7", "Defaults list the GovOrg keys beside these"),
     "frontend/src/features/admin/CalculationsAdmin.tsx": (3, "WP3.7", "Example formulas"),
     "frontend/src/features/cards/sections/RelationAttributesEditor.tsx": (1, "WP3.7", "A field only that relation type has"),
-    "frontend/src/features/reports/BeneficiaryLandscape.tsx": (1, "WP3.6", "A column heading, not a type"),
-    "frontend/src/features/reports/ExperienceHeatmap.tsx": (1, "WP3.6", "Journeys; the view still uses the old types"),
-    "frontend/src/features/reports/JourneyMap.tsx": (1, "WP3.6", "Journeys; the view still uses the old types"),
-    "frontend/src/features/reports/neaViewpoints.ts": (12, "WP3.6", "Viewpoints still written for the old types"),
+    "frontend/src/features/reports/neaViewpoints.ts": (12, "WP3.7", "Not used by any page; removed with the legacy code"),
     "frontend/src/features/reports/orgChart.ts": (1, "WP3.7", "Lists the GovOrg type first"),
-    "frontend/src/features/reports/PersonaBeneficiaryMapping.tsx": (2, "WP3.6", "Journeys; the view still uses the old types"),
-    "frontend/src/features/reports/SecurityControlsCoverage.tsx": (1, "WP3.6", "Report still written for the old types"),
-    "frontend/src/features/reports/SecurityOverviewReport.tsx": (1, "WP3.6", "Report still written for the old types"),
-    "frontend/src/features/reports/specialized/SecurityDeploymentReport.tsx": (1, "WP3.6", "Report still written for the old types"),
     "frontend/src/features/value-stream-catalogue/ValueStreamCataloguePage.tsx": (1, "WP3.7", "Value streams; not in the GovOrg menu"),
-    "frontend/src/features/view-library/blockLabel.ts": (2, "WP3.6", "Maps the old names to the new"),
     "frontend/src/lib/providerType.ts": (1, "WP3.7", "Tries both provider types"),
 }
 
@@ -162,7 +154,7 @@ def _registry_errors() -> list[str]:
 
 
 #: Packages that may still hold an exception. Remove a package when it is accepted.
-OPEN_PACKAGES = ("WP3.6", "WP3.7")
+OPEN_PACKAGES = ("WP3.7",)
 
 
 def main() -> int:

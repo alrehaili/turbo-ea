@@ -13,6 +13,7 @@ type Product = TechnologyExposure["products"][number];
 const WINDOWS = ["180-365", "90-180", "365-730"];
 const TONE: Record<SupportState, "error" | "warning" | "info" | "default"> = {
   unsupported: "error",
+  extended: "warning",
   within_first: "warning",
   within_second: "info",
   later: "default",
@@ -37,7 +38,8 @@ export default function TechnologyExposureReport({ view = "exposure" }: { view?:
         text: (r) =>
           [
             r.support_end ? formatDate(r.support_end) : t("govorg.notRecorded"),
-            r.extended_support_end && t("govorg.tech.extended", { date: formatDate(r.extended_support_end) }),
+            r.extended_support_end &&
+              t(r.extended_confirmed ? "govorg.tech.extended" : "govorg.tech.extendedUnconfirmed", { date: formatDate(r.extended_support_end) }),
           ]
             .filter(Boolean)
             .join(" · "),
@@ -92,6 +94,7 @@ export default function TechnologyExposureReport({ view = "exposure" }: { view?:
             items={[
               { label: t("govorg.tech.inUseCount"), value: d.summary.products_in_use },
               { label: t("govorg.tech.state.unsupported"), value: d.summary.unsupported },
+              { label: t("govorg.tech.state.extended"), value: d.summary.extended },
               { label: t("govorg.tech.state.within_first", { first }), value: d.summary.within_first },
               { label: t("govorg.tech.state.within_second", { second }), value: d.summary.within_second },
               { label: t("govorg.tech.state.unknown"), value: d.summary.unknown },

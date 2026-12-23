@@ -63189,6 +63189,55 @@
         ]
       }
     },
+    "/api/v1/reports/govorg/views/{view}": {
+      "get": {
+        "description": "A viewpoint that follows several relationships, as rows of cards.",
+        "operationId": "structure_view_api_v1_reports_govorg_views__view__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "enum": [
+                "journeys",
+                "mandates",
+                "hosting",
+                "security",
+                "modules",
+                "circuits"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Structure View",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
     "/api/v1/reports/impact": {
       "get": {
         "description": "Change Impact Workbench: cards connected to ``card_id`` within ``depth`` hops.\n\nReturns the affected cards grouped by EA layer (with hop distance, shortest\nname-path, and criticality), plus the risks and initiatives that hang off the\naffected set. Shares the traversal engine with the Resilience view and\nScenario Planning (``app.services.impact_service``).",

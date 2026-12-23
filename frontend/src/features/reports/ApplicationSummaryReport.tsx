@@ -32,6 +32,7 @@ const LAYER_ORDER = [
   "Data",
   "Technology",
   "Security",
+  "AI",
   "Other",
 ];
 

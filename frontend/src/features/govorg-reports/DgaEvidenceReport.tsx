@@ -184,6 +184,7 @@ export default function DgaEvidenceReport() {
           `${t("govorg.notAssessed")}: ${s.not_assessed} / ${s.source_items}`,
           t(hidden ? "govorg.evidencePack.withHidden" : "govorg.evidencePack.withoutHidden"),
           t("govorg.evidencePack.mappingNote"),
+          t("govorg.evidencePack.internalNote"),
           ...(d.restricted ? [t("govorg.restricted")] : []),
         ],
         sheets: [sheet(t("govorg.evidencePack.matrix"), columns, d.requirements)],
@@ -243,6 +244,9 @@ export default function DgaEvidenceReport() {
                   ? `${d.pack.title} · ${t(`govorg.assessmentStatus.${d.pack.status}`)} · ${formatDate(d.pack.as_of)}${d.pack.decided_by ? ` · ${t("govorg.decidedBy")}: ${d.pack.decided_by}` : ""}`
                   : t("govorg.evidencePack.noPack")}
               </Alert>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                {t("govorg.evidencePack.internalNote")}
+              </Typography>
               <Metrics
                 items={[
                   {

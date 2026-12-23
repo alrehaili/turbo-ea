@@ -5,11 +5,12 @@ import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
-import type { ExecutiveValue } from "./types";
+import type { ExecutiveValue, ReviewOutcome } from "./types";
 import { useFieldValue } from "./useFieldValue";
 
 type Project = ExecutiveValue["projects"][number];
 type Kpi = ExecutiveValue["kpis"][number];
+const OUTCOMES: ReviewOutcome[] = ["approved", "conditional", "approved_unspecified", "rejected", "overdue", "pending"];
 interface Compared {
   id: string;
   label: string;
@@ -32,7 +33,7 @@ export default function ExecutiveValueReport() {
       value === null ? t("govorg.notRecorded") : `${value}${on ? ` (${formatDate(on)})` : ""}`;
     const projects: Column<Project>[] = [
       { label: t("govorg.project"), text: (r) => r.name, cell: (r) => <CardLinks cards={[r]} /> },
-      { label: t("govorg.value.review"), text: (r) => t(`govorg.value.reviewOf.${r.review}`) },
+      { label: t("govorg.value.review"), text: (r) => t(`govorg.value.outcome.${r.outcome}`) },
       { label: t("govorg.value.timeliness"), text: timing },
       { label: t("govorg.value.start"), text: (r) => (r.start_date ? formatDate(r.start_date) : t("govorg.notRecorded")) },
       {
@@ -125,6 +126,10 @@ export default function ExecutiveValueReport() {
                 value: d.governance.on_time_pct === null ? t("govorg.notAssessed") : pct(d.governance.on_time_pct),
                 help: t("govorg.ofTotal", { part: d.governance.on_time, total: d.governance.required }),
               },
+              ...OUTCOMES.filter((o) => o !== "approved_unspecified" || d.governance.outcomes[o] > 0).map((o) => ({
+                label: `${t("govorg.value.review")}: ${t(`govorg.value.outcome.${o}`)}`,
+                value: d.governance.outcomes[o],
+              })),
               { label: t("govorg.value.lateReviews"), value: d.governance.late },
               { label: t("govorg.value.noStartDate"), value: d.governance.date_unknown },
               { label: t("govorg.value.undetermined"), value: d.governance.undetermined },

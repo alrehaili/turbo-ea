@@ -18,13 +18,15 @@ export default function DataOwnershipGovorgReport({ view = "ownership" }: { view
       cell: (r) => <CardLinks cards={of(r)} />,
     });
     const source = (s: DataSource) => (s.scope ? `${s.name} (${s.scope})` : s.name);
-    const sources = <T extends { sources: DataSource[]; source_conflict: boolean }>(): Column<T> => ({
+    const sources = <T extends { sources: DataSource[]; source_conflict: "conflict" | "review" | null }>(): Column<T> => ({
       label: t("govorg.data.source"),
-      text: (r) => [...r.sources.map(source), ...(r.source_conflict ? [t("govorg.data.conflict")] : [])].join("; "),
+      text: (r) => [...r.sources.map(source), ...(r.source_conflict ? [t(`govorg.data.${r.source_conflict}`)] : [])].join("; "),
       cell: (r) => (
         <>
           <CardLinks cards={r.sources.map((s) => ({ ...s, name: source(s) }))} />
-          {r.source_conflict && <StatusChip label={t("govorg.data.conflict")} tone="error" />}
+          {r.source_conflict && (
+            <StatusChip label={t(`govorg.data.${r.source_conflict}`)} tone={r.source_conflict === "conflict" ? "error" : "warning"} />
+          )}
         </>
       ),
     });
@@ -93,6 +95,7 @@ export default function DataOwnershipGovorgReport({ view = "ownership" }: { view
               },
               { label: t("govorg.data.withoutSource"), value: d.summary.without_source },
               { label: t("govorg.data.conflict"), value: d.summary.conflicts },
+              { label: t("govorg.data.review"), value: d.summary.source_review, help: t("govorg.data.reviewHelp") },
               { label: t("govorg.data.withoutDomain"), value: d.summary.without_domain },
               { label: t("govorg.data.withoutGlossary"), value: d.summary.without_glossary },
               { label: t("govorg.data.withoutClassification"), value: d.summary.without_classification },

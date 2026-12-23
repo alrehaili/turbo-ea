@@ -472,4 +472,6 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it and its evidence. A mapped requirement is not a met one. Exports to Word and Excel |
 | **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period |
 
+**View Library** opens all 67 viewpoints on GovOrg building blocks. Journeys, mandates and positions, data centers, security functions, application modules and network circuits have a table of their own. The **AI** layer has a page under **Architecture**.
+
 Maturity is assessed on the **Business Capability** card, under **Maturity assessments**.

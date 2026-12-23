@@ -141,7 +141,8 @@
     "noraProgram.requirements.initiative": "المشروع",
     "reports.initiativeGaps": "فجوات المشاريع",
     "reports.strategyCascade": "المساهمة الاستراتيجية",
-    "reports.gapAnalysis": "التغييرات المعمارية وخارطة الطريق"
+    "reports.gapAnalysis": "التغييرات المعمارية وخارطة الطريق",
+    "reports.securityControls": "الوظائف الأمنية"
   },
   "grc": {
     "governance": {

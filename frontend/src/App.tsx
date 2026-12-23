@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router";
 import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
@@ -16,6 +16,7 @@ import AppLayout from "@/layouts/AppLayout";
 import LoginPage from "@/features/auth/LoginPage";
 import ModuleGate from "@/components/ModuleGate";
 import RouteGuard from "@/components/RouteGuard";
+import { isGovorg } from "@/lib/semantics";
 
 const SsoCallback = lazy(() => import("@/features/auth/SsoCallback"));
 const SetPasswordPage = lazy(() => import("@/features/auth/SetPasswordPage"));
@@ -43,6 +44,8 @@ const DependencyReport = lazy(() => import("@/features/reports/DependencyReport"
 const GapAnalysisReport = lazy(() => import("@/features/reports/GapAnalysisReport"));
 const ProjectAlignmentReport = lazy(() => import("@/features/govorg-reports/ProjectAlignmentReport"));
 const MandateCoverageReport = lazy(() => import("@/features/govorg-reports/MandateCoverageReport"));
+const DataOwnershipGovorgReport = lazy(() => import("@/features/govorg-reports/DataOwnershipGovorgReport"));
+const StructureViewReport = lazy(() => import("@/features/govorg-reports/StructureViewReport"));
 const DataModelTraceReport = lazy(() => import("@/features/govorg-reports/DataModelTraceReport"));
 const InventoryReadinessReport = lazy(() => import("@/features/govorg-reports/InventoryReadinessReport"));
 const DgaEvidenceReport = lazy(() => import("@/features/govorg-reports/DgaEvidenceReport"));
@@ -184,6 +187,11 @@ const PrinciplesCataloguePage = lazy(
   () => import("@/features/principles-catalogue/PrinciplesCataloguePage"),
 );
 
+/** A page whose standard version reads card types the GovOrg metamodel does not have. */
+function ByMetamodel({ govorg, standard }: { govorg: ReactNode; standard: ReactNode }) {
+  return isGovorg() ? govorg : standard;
+}
+
 /** Preserve the :id when redirecting /ea-delivery/risks/:id → /grc/risks/:id. */
 function LegacyRiskDetailRedirect() {
   const { id } = useParams<{ id: string }>();
@@ -294,6 +302,8 @@ function AppRoutes() {
                 <Route path="/layers/data" element={<LayerSwimlaneOverview layer="Data" />} />
                 <Route path="/layers/technology" element={<LayerSwimlaneOverview layer="Technology" />} />
                 <Route path="/layers/security" element={<SecurityOverviewReport />} />
+                <Route path="/layers/ai" element={<LayerSwimlaneOverview layer="AI" />} />
+                <Route path="/layers/ai-summary" element={<LayerSummaryReport layer="AI" />} />
                 <Route path="/layers/strategy-summary" element={<LayerSummaryReport layer="Strategy" />} />
                 <Route path="/layers/business-summary" element={<LayerSummaryReport layer="Business" />} />
                 <Route path="/layers/beneficiary-summary" element={<LayerSummaryReport layer="Beneficiary Experience" />} />
@@ -322,6 +332,7 @@ function AppRoutes() {
                 <Route path="/reports/gap-analysis" element={<GapAnalysisReport />} />
                 <Route path="/reports/project-alignment" element={<ProjectAlignmentReport />} />
                 <Route path="/reports/mandate-coverage" element={<MandateCoverageReport />} />
+                <Route path="/reports/mandate-positions" element={<StructureViewReport view="mandates" />} />
                 <Route path="/reports/data-model-trace" element={<DataModelTraceReport />} />
                 <Route path="/reports/inventory-readiness" element={<InventoryReadinessReport />} />
                 <Route path="/reports/dga-evidence" element={<DgaEvidenceReport />} />
@@ -352,7 +363,7 @@ function AppRoutes() {
                 <Route path="/reports/strategic-house" element={<StrategicHouseReport />} />
                 <Route path="/reports/strategy-cascade" element={<StrategyCascadeReport />} />
                 <Route path="/reports/value-chain" element={<ValueChainReport />} />
-                <Route path="/reports/application-modules" element={<AppModulesReport />} />
+                <Route path="/reports/application-modules" element={<ByMetamodel govorg={<StructureViewReport view="modules" />} standard={<AppModulesReport />} />} />
                 <Route path="/reports/impact" element={<ChangeImpactWorkbench />} />
                 <Route path="/reports/strategy-map" element={<ExecutiveStrategyMap />} />
                 <Route path="/rationalization" element={<ApplicationRationalizationBoard />} />
@@ -364,8 +375,8 @@ function AppRoutes() {
                 <Route path="/scenarios" element={<ScenarioPlanning />} />
                 <Route path="/reports/data-flow" element={<DataFlowMap />} />
                 <Route path="/reports/data-ownership" element={<DataOwnershipReport />} />
-                <Route path="/reports/data-domain" element={<DataDomainLandscape />} />
-                <Route path="/reports/data-classification" element={<DataClassificationReport />} />
+                <Route path="/reports/data-domain" element={<ByMetamodel govorg={<DataOwnershipGovorgReport />} standard={<DataDomainLandscape />} />} />
+                <Route path="/reports/data-classification" element={<ByMetamodel govorg={<DataOwnershipGovorgReport />} standard={<DataClassificationReport />} />} />
                 <Route path="/reports/app-data-crud" element={<ApplicationDataCrudMatrix />} />
                 <Route path="/reports/data-relationships" element={<DataObjectRelationshipModel />} />
                 <Route path="/reports/current-vs-target" element={<CurrentVsTargetComparison />} />
@@ -379,25 +390,25 @@ function AppRoutes() {
                 <Route path="/reports/cloud-adoption" element={<CloudAdoptionView />} />
                 <Route path="/reports/tech-stack" element={<TechnologyStackView />} />
                 {/* Phase 8: Standards & Security Traceability */}
-                <Route path="/reports/security-controls" element={<SecurityControlsCoverage />} />
+                <Route path="/reports/security-controls" element={<ByMetamodel govorg={<StructureViewReport view="security" />} standard={<SecurityControlsCoverage />} />} />
                 <Route path="/reports/standards-matrix" element={<StandardsComplianceMatrix />} />
                 <Route path="/reports/principles-traceability" element={<PrinciplesTraceability />} />
                 <Route path="/reports/exceptions-waivers" element={<ExceptionWaiverMatrix />} />
                 {/* Phase 9: Beneficiary Experience Views */}
-                <Route path="/reports/personas" element={<PersonaCatalog />} />
-                <Route path="/reports/journey-map" element={<JourneyMap />} />
-                <Route path="/reports/touchpoint-matrix" element={<TouchpointMatrix />} />
-                <Route path="/reports/experience-heatmap" element={<ExperienceHeatmap />} />
-                <Route path="/reports/beneficiary-landscape" element={<BeneficiaryLandscape />} />
-                <Route path="/reports/service-touchpoints" element={<ServiceTouchpointTraceability />} />
-                <Route path="/reports/persona-beneficiary-mapping" element={<PersonaBeneficiaryMapping />} />
+                <Route path="/reports/personas" element={<ByMetamodel govorg={<Navigate to="/inventory?type=Persona" replace />} standard={<PersonaCatalog />} />} />
+                <Route path="/reports/journey-map" element={<ByMetamodel govorg={<StructureViewReport view="journeys" />} standard={<JourneyMap />} />} />
+                <Route path="/reports/touchpoint-matrix" element={<ByMetamodel govorg={<StructureViewReport view="journeys" />} standard={<TouchpointMatrix />} />} />
+                <Route path="/reports/experience-heatmap" element={<ByMetamodel govorg={<StructureViewReport view="journeys" />} standard={<ExperienceHeatmap />} />} />
+                <Route path="/reports/beneficiary-landscape" element={<ByMetamodel govorg={<Navigate to="/reports/matrix?row_type=Persona&col_type=Beneficiary" replace />} standard={<BeneficiaryLandscape />} />} />
+                <Route path="/reports/service-touchpoints" element={<ByMetamodel govorg={<StructureViewReport view="journeys" />} standard={<ServiceTouchpointTraceability />} />} />
+                <Route path="/reports/persona-beneficiary-mapping" element={<ByMetamodel govorg={<Navigate to="/reports/matrix?row_type=Persona&col_type=Beneficiary" replace />} standard={<PersonaBeneficiaryMapping />} />} />
                 <Route path="/reports/nea-viewpoints" element={<Navigate to="/view-library" replace />} />
                 {/* Phase 4: NORA Specialized Renderers */}
                 <Route path="/reports/strategic-house-nora" element={<StrategicHouseSpecReport />} />
-                <Route path="/reports/journey-map-nora" element={<BeneficiaryJourneyMapReport />} />
-                <Route path="/reports/datacenter-distribution" element={<DatacenterDistributionReport />} />
-                <Route path="/reports/network-topology" element={<NetworkTopologyReport />} />
-                <Route path="/reports/security-deployment" element={<SecurityDeploymentReport />} />
+                <Route path="/reports/journey-map-nora" element={<ByMetamodel govorg={<StructureViewReport view="journeys" />} standard={<BeneficiaryJourneyMapReport />} />} />
+                <Route path="/reports/datacenter-distribution" element={<ByMetamodel govorg={<StructureViewReport view="hosting" />} standard={<DatacenterDistributionReport />} />} />
+                <Route path="/reports/network-topology" element={<ByMetamodel govorg={<StructureViewReport view="circuits" />} standard={<NetworkTopologyReport />} />} />
+                <Route path="/reports/security-deployment" element={<ByMetamodel govorg={<StructureViewReport view="security" />} standard={<SecurityDeploymentReport />} />} />
                 <Route path="/reports/cost" element={<CostReport />} />
                 <Route path="/reports/matrix" element={<MatrixReport />} />
                 <Route path="/reports/data-quality" element={<DataQualityReport />} />

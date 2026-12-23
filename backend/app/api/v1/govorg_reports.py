@@ -27,6 +27,7 @@ from app.services.govorg_reports import (
     technology,
     time_fit,
     value,
+    views,
 )
 from app.services.govorg_reports import readiness as inventory_readiness
 from app.services.permission_service import PermissionService
@@ -198,6 +199,15 @@ async def executive_value(
         return await value.executive_value(db, user, scope, today, period)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/views/{view}")
+async def structure_view(
+    view: views.View, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """A viewpoint that follows several relationships, as rows of cards."""
+    await PermissionService.require_permission(db, user, "inventory.view")
+    return await views.structure(db, await CardReadScope.load(db, user), view)
 
 
 @router.get("/project-alignment/{project_id}")

@@ -141,7 +141,8 @@
     "noraProgram.requirements.initiative": "Project",
     "reports.initiativeGaps": "Project Gaps",
     "reports.strategyCascade": "Strategy Contribution",
-    "reports.gapAnalysis": "Architecture Changes & Roadmap"
+    "reports.gapAnalysis": "Architecture Changes & Roadmap",
+    "reports.securityControls": "Security Functions"
   },
   "grc": {
     "governance": {

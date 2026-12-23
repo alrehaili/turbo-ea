@@ -391,5 +391,8 @@
   "reports.dataModelTrace": "Data Model Trace",
   "reports.inventoryReadiness": "Inventory Readiness",
   "reports.dgaEvidence": "DGA Evidence Pack",
-  "reports.executiveValue": "EA Value"
+  "reports.executiveValue": "EA Value",
+  "reports.aiLayer": "AI Layer",
+  "reports.aiSummary": "AI Summary",
+  "reports.mandatePositions": "Mandates & Positions"
 }

@@ -11,6 +11,7 @@ import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
+import { typeKey } from "@/lib/semantics";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -31,7 +32,7 @@ export default function ExperienceHeatmap() {
       const fetch = async () => {
         try {
           setLoading(true);
-          const response = await api.get<{ items: any[] }>("/cards?type=Journey&page_size=100");
+          const response = await api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=100`);
           const cards = Array.isArray(response) ? response : response.items || [];
 
           const journeyData: JourneyData[] = cards.map((c) => ({

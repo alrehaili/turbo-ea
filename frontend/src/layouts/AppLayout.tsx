@@ -65,6 +65,7 @@ import CreateCardDialog from "@/components/CreateCardDialog";
 import {
   ADMIN_ITEM_DEFS,
   EXTENSION_GROUP_HOSTS,
+  GOVORG_HIDDEN_PATHS,
   GOVORG_ONLY_PATHS,
   MENU_FILTER_THRESHOLD,
   NAV_ITEM_DEFS,
@@ -233,7 +234,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
         hidden.add(p);
       }
     }
-    if (frameworkProfile !== "govorg") GOVORG_ONLY_PATHS.forEach((p) => hidden.add(p));
+    (frameworkProfile === "govorg" ? GOVORG_HIDDEN_PATHS : GOVORG_ONLY_PATHS).forEach((p) => hidden.add(p));
     items = items
       .filter((item) => !item.path || !hidden.has(item.path))
       .map((item) =>

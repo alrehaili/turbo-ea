@@ -399,5 +399,8 @@
   "reports.dataModelTrace": "تتبع نماذج البيانات",
   "reports.inventoryReadiness": "جاهزية المخزون",
   "reports.dgaEvidence": "حزمة أدلة هيئة الحكومة الرقمية",
-  "reports.executiveValue": "قيمة البنية المؤسسية"
+  "reports.executiveValue": "قيمة البنية المؤسسية",
+  "reports.aiLayer": "طبقة الذكاء الاصطناعي",
+  "reports.aiSummary": "ملخص الذكاء الاصطناعي",
+  "reports.mandatePositions": "الاختصاصات والمناصب"
 }

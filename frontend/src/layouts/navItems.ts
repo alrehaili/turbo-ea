@@ -58,6 +58,7 @@ const LAYER_ROWS: [key: string, icon: string, permission?: string][] = [
   ["data", "database"],
   ["technology", "memory"],
   ["security", "security", "risks.view"],
+  ["ai", "smart_toy"],
 ];
 
 export const NAV_ITEM_DEFS: NavItemDef[] = [
@@ -123,6 +124,7 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       // The GovOrg reports; hidden on the other metamodels (GOVORG_ONLY_PATHS).
       { labelKey: "reports.projectAlignment", icon: "fact_check", path: "/reports/project-alignment" },
       { labelKey: "reports.mandateCoverage", icon: "gavel", path: "/reports/mandate-coverage" },
+      { labelKey: "reports.mandatePositions", icon: "badge", path: "/reports/mandate-positions", permission: "inventory.view" },
       { labelKey: "reports.capabilityCoverage", icon: "grid_on", path: "/reports/capability-coverage" },
       { labelKey: "reports.capabilityGaps", icon: "stacked_line_chart", path: "/reports/capability-gaps", permission: "assessments.view" },
       { labelKey: "reports.timeRationalization", icon: "recycling", path: "/reports/time-rationalization" },
@@ -314,8 +316,18 @@ export const ADMIN_ITEM_DEFS: NavItemDef[] = [
   { labelKey: "admin.settings", icon: "settings", path: "/admin/settings", permission: "admin.settings" },
 ];
 
+/** Reports with nothing of their own on GovOrg: data ownership shows domain and
+ * classification, and GovOrg links no data object to another. */
+export const GOVORG_HIDDEN_PATHS = [
+  "/reports/data-classification",
+  "/reports/data-domain",
+  "/reports/data-relationships",
+];
+
 /** Reports that read GovOrg relationships or assessments, which no other metamodel has. */
 export const GOVORG_ONLY_PATHS = [
+  "/layers/ai",
+  "/reports/mandate-positions",
   "/reports/project-alignment",
   "/reports/mandate-coverage",
   "/reports/capability-coverage",
