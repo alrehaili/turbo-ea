@@ -19,6 +19,7 @@ Pixels are not read: look at every picture by eye before a release.
 from __future__ import annotations
 
 import argparse
+import base64
 import collections
 import concurrent.futures
 import fnmatch
@@ -61,6 +62,11 @@ GENERIC = {
     ],
     "private-address": [
         rb"\bhttps?://(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d{1,3}){2,3}\b",
+    ],
+    "classification-label": [
+        rb"<User[N]ame>[^<]+",
+        rb'name="[C]lassification"',
+        rb"<Label[S]tring>",
     ],
     "user-path": [rb"[A-Z]:\\{1,2}Users\\{1,2}(?!me\b|user\b|you\b|username\b|<)[A-Za-z0-9._-]+"],
 }
@@ -106,9 +112,22 @@ def allowed() -> list[tuple[str, str]]:
     return rows
 
 
+def decoded(data: bytes) -> bytes:
+    """Text an office file hides from a plain search: UTF-16, and labels in base64."""
+    out = data.replace(b"\0", b"") if b"\0" in data else data
+    for run in re.findall(rb"[A-Za-z0-9+/]{80,}={0,2}", data):
+        try:
+            out += b"\n" + base64.b64decode(run + b"=" * (-len(run) % 4))
+        except ValueError:
+            pass
+    return out
+
+
 def parts(name: str, data: bytes, depth: int = 0) -> list[tuple[str, bytes]]:
     """What can be read in a file: members of an archive, metadata of an image."""
     low = name.lower()
+    if depth and re.search(r"!(?:customXml/|docProps/|.*printerSettings)", name):
+        return [(name, decoded(data))]
     if data[:4] == b"PK\x03\x04" and depth < 3:
         out = []
         try:
