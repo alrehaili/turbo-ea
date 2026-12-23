@@ -27,6 +27,7 @@ from tests.conftest import (
     create_user,
 )
 
+SHIPPED = govorg.shipped_release().version
 API = "/api/v1/metamodel"
 
 
@@ -74,7 +75,7 @@ class TestInstall:
         ).scalar_one()
         assert ai.built_in
         release = await govorg.installed_release(db)
-        assert (release.version, release.origin) == ("1.3.0", "installation")
+        assert (release.version, release.origin) == (SHIPPED, "installation")
         roles = (
             await db.execute(
                 select(StakeholderRoleDefinition).where(
@@ -163,11 +164,11 @@ class TestRelease:
 
         headers = govorg_env["headers"]
         body = (await client.get(f"{API}/release", headers=headers)).json()
-        assert (body["installed"], body["shipped"], body["pending"]) == ("1.3.0", "9.0.0", True)
+        assert (body["installed"], body["shipped"], body["pending"]) == (SHIPPED, "9.0.0", True)
         assert [(c["key"], c["parts"]) for c in body["changes"]] == [("Vision", ["label"])]
 
         stale = await client.post(
-            f"{API}/release/apply", json={"version": "1.3.0"}, headers=headers
+            f"{API}/release/apply", json={"version": SHIPPED}, headers=headers
         )
         assert stale.status_code == 409
 
@@ -186,7 +187,7 @@ class TestRelease:
                 )
             )
         ).scalar_one()
-        assert entry.details["changes"]["version"] == {"old": "1.3.0", "new": "9.0.0"}
+        assert entry.details["changes"]["version"] == {"old": SHIPPED, "new": "9.0.0"}
 
     async def test_a_type_the_release_drops_is_reported_with_its_cards_and_kept(
         self, client, db, govorg_env, monkeypatch
@@ -236,7 +237,7 @@ class TestRelease:
         headers = govorg_env["viewer"]
         assert (await client.get(f"{API}/release", headers=headers)).status_code == 403
         denied = await client.post(
-            f"{API}/release/apply", json={"version": "1.3.0"}, headers=headers
+            f"{API}/release/apply", json={"version": SHIPPED}, headers=headers
         )
         assert denied.status_code == 403
 
@@ -343,7 +344,7 @@ class TestLock:
             json={"profile": "nora"},
             headers=govorg_env["headers"],
         )
-        assert resp.status_code == 409
+        assert resp.status_code == 405, "there is nothing to switch to any more"
         assert await govorg.stored_profile(db) == "govorg"
 
 
@@ -476,7 +477,7 @@ class TestImport:
     async def test_a_bundle_round_trips_between_govorg_workspaces(self, db, govorg_env):
         raw = await build_bundle(db)
         with parse_bundle(raw) as bundle:
-            assert bundle.manifest["metamodel"]["version"] == "1.3.0"
+            assert bundle.manifest["metamodel"]["version"] == SHIPPED
             result = await apply_bundle(db, bundle, govorg_env["admin"])
         sections = {s.sheet: s for s in result.sections}
         assert (sections["CardTypes"].created, sections["CardTypes"].updated) == (0, 0)

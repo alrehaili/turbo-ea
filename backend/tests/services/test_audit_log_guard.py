@@ -273,8 +273,8 @@ KNOWN_BULK_EXPORTS = frozenset(
         # Records ``access.audit_log.exported``: exporting the log is itself
         # on the log.
         "audit_log.py::export_audit_log",
-        # The fork's NORA downloads.
-        "migration.py::export_nora_template",
+        # The fork's downloads.
+        "govorg_workbook.py::export_workbook",
         "nea_evidence.py::download_pack",
         # Data Model Designer POC: versioned JSON export of one model.
         "data_models.py::export_model",

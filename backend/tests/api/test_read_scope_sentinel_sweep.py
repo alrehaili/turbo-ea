@@ -67,6 +67,7 @@ UNMAPPED_PARAMS = {
     "calc_id": "admin",
     "code": "viewpoint definitions are metamodel configuration",
     "conn_id": "ServiceNow admin",
+    "gap_id": "GovOrg only: hidden cards in tests/api/govorg/test_capability_assessments.py",
     "initiative_id": "PPM — no Initiative seeded",
     "install_id": "extension admin",
     "mapping_id": "ServiceNow admin",

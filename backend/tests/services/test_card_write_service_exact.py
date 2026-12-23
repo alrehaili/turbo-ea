@@ -1235,20 +1235,22 @@ async def test_protected_keys_do_nothing_when_no_attributes_are_sent(db, env, pu
     assert rel.attributes == {"cost": 100, "note": "old"}
 
 
-async def test_protected_keys_do_not_touch_a_new_relation(db, env, published):
+async def test_a_new_relation_refuses_a_protected_key(db, env, published):
     app = await create_card(db, name="Billing")
     itc = await create_card(db, card_type="ITComponent", name="Server")
-    rel, reused, _ = await svc.upsert_relation(
-        db,
-        env["actor"],
-        type_key="app_to_itc",
-        source_id=app.id,
-        target_id=itc.id,
-        attributes={"cost": 7, "note": "new"},
-        preserve_attribute_keys=frozenset({"cost"}),
-    )
+    args = {
+        "type_key": "app_to_itc",
+        "source_id": app.id,
+        "target_id": itc.id,
+        "preserve_attribute_keys": frozenset({"cost"}),
+    }
+    # An amount the caller may not enter is refused, never dropped silently (GD-29).
+    with pytest.raises(HTTPException) as refused:
+        await svc.upsert_relation(db, env["actor"], attributes={"cost": 7, "note": "new"}, **args)
+    assert refused.value.status_code == 403
+    rel, reused, _ = await svc.upsert_relation(db, env["actor"], attributes={"note": "new"}, **args)
     assert reused is False
-    assert rel.attributes == {"cost": 7, "note": "new"}
+    assert rel.attributes == {"note": "new"}
 
 
 async def test_both_relation_events_carry_the_cards_and_the_actor(db, env, published):

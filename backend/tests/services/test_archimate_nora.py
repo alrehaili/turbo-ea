@@ -104,12 +104,11 @@ async def test_backfill_fills_null_built_ins_only_and_downgrade_clears_its_own(d
     assert server.archimate_element == "device"
 
 
-async def test_a_fresh_seed_maps_the_fork_types(db):
+async def test_a_fresh_seed_has_the_upstream_mapping_only(db):
     await seed.seed_metamodel(db)
     types = {t.key: t for t in (await db.execute(select(CardType))).scalars()}
-    assert types["Vision"].archimate_element == "goal"
-    assert types["Datacenter"].archimate_element == "facility"
-    assert types["Server"].archimate_element == "node"
+    # The fork's NORA types are not seeded any more (GD-37).
+    assert not {"Vision", "Datacenter", "Server"} & set(types)
     # Upstream's own mapping is unchanged.
     assert types["Application"].archimate_element == "application-component"
 

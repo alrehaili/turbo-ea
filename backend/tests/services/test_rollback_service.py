@@ -1137,6 +1137,7 @@ class TestRelationDeleteRollback:
         from tests.conftest import create_relation, create_relation_type, create_role
 
         app, itc = ends
+        await create_role(db, key="admin", permissions={"*": True})
         await create_relation_type(
             db,
             key="costed",

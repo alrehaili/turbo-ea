@@ -24,7 +24,8 @@ def test_is_filled(value, filled):
         ({"any_filled": ["a", "b"]}, {"c": 1}, False),
         ({"field": "s", "not_equals": ["ok"]}, {"s": "bad"}, True),
         ({"field": "s", "not_equals": ["ok"]}, {"s": "ok"}, False),
-        ({"field": "s", "not_equals": ["ok"]}, {}, False),
+        ({"field": "s", "not_equals": ["ok"]}, {}, True),
+        ({"field": "s"}, {}, False),
         ({"field": "s"}, {"s": "ok"}, True),
     ],
 )
