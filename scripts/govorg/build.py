@@ -32,7 +32,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 SPEC_VERSION = "FC06.1"
 BASELINE = ROOT / "docs" / "GovOrg-EA-Metamodel-FC06-Implementation-Specification.json"
 DEV = ROOT / "dev" / "govorg-metamodel"
@@ -108,6 +108,7 @@ class Build:
         self.ar_options = vocabulary("arabic_options.txt")
         self.ar_fields = vocabulary("arabic_fields.txt")
         self.verbs = {v[0]: v[1:] for v in table("verb_rules.txt")}
+        self.cycles = {v[0]: v[1:] for v in table("cycle_rules.txt")}
         self.descriptions = {v[0]: v[1:] for v in table("block_descriptions.txt")}
         self.missing_arabic: set[str] = set()
         self.keys = {}
@@ -490,7 +491,8 @@ class Build:
                     "max_sources_per_target": 1 if d["Sources per target"] == "0..1" else None,
                     "max_targets_per_source": None,
                     "exclusive_group": group.get(rid),
-                    "forbid_cycles": src == dst and verb in am.NO_CYCLE_VERBS,
+                    "cycle_policy": self.cycle(verb)[0],
+                    "cycle_family": self.cycle(verb)[1] or None,
                     "target_mandatory": mandatory,
                     "lifecycle_enabled": rid in dated,
                     "impact_propagation": IMPACT[d["Impact direction"]],
@@ -737,7 +739,8 @@ class Build:
             "release": VERSION,
             "counts": counts,
             "exclusive_groups": am.EXCLUSIVE_GROUPS,
-            "no_cycle_verbs": am.NO_CYCLE_VERBS,
+            "cycle_rules": {v: {"policy": r[0], "family": r[1], "reason": r[2]} for v, r in self.cycles.items()},
+            "cycle_open": sorted(am.CYCLE_OPEN),
             "placement": {**self.semantics["placement"], "relationships": am.PLACEMENT},
         }
         self.spec["summary_baseline"] = self.spec["summary"]
@@ -869,15 +872,17 @@ class Build:
             ],
         )
         out[DEV / "decision-register.md"] = self.register(attributes)
+        out[DEV / "cycle-policy.md"] = self.cycle_policy(rels)
         made = {r["ref"]: r for r in relations}
         sheet(
             "relationship-mapping.csv",
-            ["Relationship ID", "Source key", "Forward label", "Target key", "Inverse label", "Storage key", "Disposition", "Max sources per target", "Mandatory for target", "Exclusive group", "Placement", "Verb group", "Direct only", "Impact direction", "Attributes", "DGA mapped", "Decision"],
+            ["Relationship ID", "Source key", "Forward label", "Target key", "Inverse label", "Storage key", "Disposition", "Max sources per target", "Mandatory for target", "Exclusive group", "Placement", "Verb group", "Direct only", "Impact direction", "Attributes", "Circle policy", "Circle family", "DGA mapped", "Decision"],
             [
                 [r["id"], self.keys[r["definition"]["Source ID"]], r["definition"]["Forward label"],
                  self.keys[r["definition"]["Target ID"]], r["definition"]["Inverse label"],
                  (made[r["id"]]["key"] if r["id"] in made else "native: " + r["definition"]["Persistence method"] if r["disposition"] == "native_projection" else "not created"),
                  r["disposition"], *self.rel_columns(made.get(r["id"])),
+                 *self.cycle(r["definition"]["Forward label"])[:2],
                  "yes" if r["dga_source_mapped"] else "",
                  (r.get("amendment") or {}).get("decision", "")]
                 for r in rels
@@ -920,6 +925,108 @@ class Build:
             "| ID | Block | Attribute | Type | Stored in | Decision | Note |",
             "|---|---|---|---|---|---|---|",
             *rows,
+            "",
+        ]
+        return "\n".join(lines)
+
+    def cycle(self, verb: str) -> tuple:
+        """``(policy, family, reason)`` of a verb."""
+        return self.cycles.get(verb, ("allow", "", ""))
+
+    def closing(self, rels: list[dict]) -> set[str]:
+        """The relationships that can be part of a circle of one meaning: links of
+        their family, or of their verb alone, lead from the target back to the source."""
+        ends = {}
+        for r in rels:
+            d = r["definition"]
+            family = self.cycle(d["Forward label"])[1] or d["Forward label"]
+            ends.setdefault(family, []).append((r["id"], d["Source ID"], d["Target ID"]))
+        out = set()
+        for links in ends.values():
+            for rid, src, dst in links:
+                reached, frontier = {dst}, {dst}
+                while frontier:
+                    frontier = {t for _, s, t in links if s in frontier} - reached
+                    reached |= frontier
+                if src in reached:
+                    out.add(rid)
+        return out
+
+    def cycle_policy(self, rels: list[dict]) -> str:
+        """The circle classification of every relationship (GD-27)."""
+        closing = self.closing(rels)
+        loose = [
+            r["id"] for r in rels
+            if r["id"] in closing and r["definition"]["Forward label"] not in self.cycles
+        ]
+        if loose:
+            raise SystemExit(f"no circle rule in cycle_rules.txt for {loose}")
+        unused = set(self.cycles) - {r["definition"]["Forward label"] for r in rels}
+        if unused:
+            raise SystemExit(f"cycle_rules.txt names unknown verbs: {sorted(unused)}")
+        words = {"prevent": "Prevent", "warn": "Report", "allow": "Allow"}
+
+        def where(r: dict) -> str:
+            how = r["definition"]["Persistence method"]
+            if r["disposition"] == "deferred_optional":
+                return "deferred, not in the metamodel yet"
+            if how == "Native hierarchy":
+                return "parent of the card"
+            if how == "Model designer link":
+                return "model designer, by model level"
+            if how.startswith("Model workspace"):
+                return "model workspace"
+            return "relationship"
+
+        def row(r: dict, *cells: str) -> str:
+            d = r["definition"]
+            return "| " + " | ".join([r["id"], d["Source"], d["Forward label"], d["Target"], *cells]) + " |"
+
+        def policy(r: dict) -> str:
+            return words[self.cycle(r["definition"]["Forward label"])[0]]
+
+        counts = {
+            w: (sum(policy(r) == w for r in rels), sum(policy(r) == w and r["id"] in closing for r in rels))
+            for w in words.values()
+        }
+        self.counts["cycle_policy"] = {w.lower(): {"relationships": a, "can_form_a_circle": b} for w, (a, b) in counts.items()}
+        lines = [
+            "# Circle policy of every relationship",
+            "",
+            "Generated by `scripts/govorg/build.py` from `scripts/govorg/cycle_rules.txt`. Do not edit by hand.",
+            "",
+            "- **Prevent**: a link that closes a circle is refused, over any number of links.",
+            "- **Report**: the link is stored, and the circle is listed in the Data Quality report.",
+            "- **Allow**: a circle is normal, or cannot form.",
+            "",
+            "Relationships of one family count together. The parent of a card counts as a link of the "
+            "family `structure` and, upwards, of `contribution`. The successor of a card counts as a link of `replacement`.",
+            "",
+            "| Policy | Relationships | Of these, can form a circle |",
+            "|---|---|---|",
+            *(f"| {w} | {a} | {b} |" for w, (a, b) in counts.items()),
+            f"| Total | {len(rels)} | {len(closing)} |",
+            "",
+            "## Waiting for a decision",
+            "",
+            "Reported until decided.",
+            "",
+            "| ID | Source | Relationship | Target | Question |",
+            "|---|---|---|---|---|",
+            *(row(r, self.cycle(r["definition"]["Forward label"])[2].removeprefix("Open: ")) for r in rels if r["id"] in am.CYCLE_OPEN),
+            "",
+            f"## The {len(closing)} relationships that can form a circle",
+            "",
+            "| ID | Source | Relationship | Target | Policy | Family | Stored as | Reason |",
+            "|---|---|---|---|---|---|---|---|",
+            *(row(r, policy(r), *self.cycle(r["definition"]["Forward label"])[1:2], where(r), self.cycle(r["definition"]["Forward label"])[2])
+              for r in rels if r["id"] in closing),
+            "",
+            f"## All {len(rels)} relationships",
+            "",
+            "| ID | Source | Relationship | Target | Policy | Family | Can form a circle |",
+            "|---|---|---|---|---|---|---|",
+            *(row(r, policy(r), self.cycle(r["definition"]["Forward label"])[1], "yes" if r["id"] in closing else "no") for r in rels),
             "",
         ]
         return "\n".join(lines)

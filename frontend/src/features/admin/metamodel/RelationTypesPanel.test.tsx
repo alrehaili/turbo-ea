@@ -209,6 +209,40 @@ describe("RelationTypesPanel — link limits", () => {
   });
 });
 
+describe("RelationTypesPanel — circular links", () => {
+  it("marks a type that refuses or reports circles, only between cards of one type", async () => {
+    renderPanel({
+      relationTypes: [
+        { ...(ORG_TO_APP as object), cycle_policy: "prevent" },
+        { ...(ORG_TO_ORG as object), cycle_policy: "prevent" },
+        { ...(ORG_TO_ORG as object), key: "org_to_org_2", cycle_policy: "warn" },
+        { ...(ORG_TO_ORG as object), key: "org_to_org_3", cycle_policy: "allow" },
+      ],
+    });
+    expect(await screen.findAllByText("No circles")).toHaveLength(1);
+    expect(screen.getAllByText("Circles reported")).toHaveLength(1);
+  });
+});
+
+describe("RelationTypesPanel — circular links setting", () => {
+  it("shows the stored policy and saves a new one", async () => {
+    const user = userEvent.setup();
+    renderPanel({ relationTypes: [{ ...(ORG_TO_APP as object), cycle_policy: "warn" }] });
+    await user.click(within(rowFor("uses")).getByRole("button", { name: /^edit$/i }));
+    const select = await screen.findByRole("combobox", { name: "Circular links" });
+    expect(select).toHaveTextContent("Allow and report");
+    await user.click(select);
+    await user.click(await screen.findByRole("option", { name: "Refuse" }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        "/metamodel/relation-types/relOrgToApp",
+        expect.objectContaining({ cycle_policy: "prevent" }),
+      ),
+    );
+  });
+});
+
 describe("RelationTypesPanel — hidden relation types", () => {
   it("hides them until the switch is on, then badges them", async () => {
     const user = userEvent.setup();

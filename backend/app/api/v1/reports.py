@@ -28,6 +28,7 @@ from app.models.tag import CardTag, Tag, TagGroup
 from app.models.todo import Todo
 from app.models.user import User
 from app.models.user_favorite import UserFavorite
+from app.services import relation_circles
 from app.services.card_flags import (
     EOL_BUCKETS,
     connected_card_ids,
@@ -2935,6 +2936,19 @@ async def data_quality(db: AsyncSession = Depends(get_db), user: User = Depends(
         "by_type": by_type,
         "worst_items": worst_items,
     }
+
+
+@router.get("/circular-relations")
+async def circular_relations(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Cards that lead back to themselves through relations of one meaning, such
+    as applications that depend on each other. ``policy`` is ``warn`` for a circle
+    that may exist and ``prevent`` for one that is older than its rule. ``links``
+    names what leads from each card to the next: a relation type key,
+    ``parent_id`` or ``successor_id``."""
+    await PermissionService.require_permission(db, user, "reports.ea_dashboard")
+    return await relation_circles.find_circles(db, await CardReadScope.load(db, user))
 
 
 @router.get("/data-quality/cards")

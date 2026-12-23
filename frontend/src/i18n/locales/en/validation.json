@@ -22,5 +22,7 @@
   "relationRule.relation_attribute_invalid": "\"{{relation}}\": the value of \"{{field}}\" is not valid.",
   "relationRule.relation_limit_reached": "\"{{card}}\" has reached its limit of {{limit}} for \"{{relation}}\". Remove the current link or give it an end date first.",
   "relationRule.relation_exclusive": "\"{{card}}\" already has a \"{{relation}}\" link to another type of card. Remove it or give it an end date first.",
-  "relationRule.relation_cycle": "This \"{{relation}}\" link would lead back to \"{{card}}\"."
+  "relationRule.relation_cycle": "This \"{{relation}}\" link would lead back to \"{{card}}\".",
+  "relationRule.parent_cycle": "\"{{card}}\" already leads back to this card, so it cannot be its parent.",
+  "relationRule.successor_cycle": "\"{{card}}\" already leads back to this card, so it cannot be its successor."
 }

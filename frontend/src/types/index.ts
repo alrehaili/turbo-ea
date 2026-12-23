@@ -1263,6 +1263,8 @@ export interface ReferenceConfig {
   padding?: number;
 }
 
+export type CyclePolicy = "allow" | "warn" | "prevent";
+
 export interface RelationType {
   key: string;
   label: string;
@@ -1278,6 +1280,10 @@ export interface RelationType {
   /** How many links one card may hold at a time on each side; null = no limit. */
   max_sources_per_target?: number | null;
   max_targets_per_source?: number | null;
+  /** What happens to a link that closes a circle: refused, reported or normal. */
+  cycle_policy?: CyclePolicy;
+  /** Types of one family count together when a circle is looked for. */
+  cycle_family?: string | null;
   built_in: boolean;
   is_hidden: boolean;
   sort_order: number;

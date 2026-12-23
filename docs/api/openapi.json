@@ -58421,6 +58421,26 @@
         ]
       }
     },
+    "/api/v1/reports/circular-relations": {
+      "get": {
+        "description": "Cards that lead back to themselves through relations of one meaning, such\nas applications that depend on each other. ``policy`` is ``warn`` for a circle\nthat may exist and ``prevent`` for one that is older than its rule. ``links``\nnames what leads from each card to the next: a relation type key,\n``parent_id`` or ``successor_id``.",
+        "operationId": "circular_relations_api_v1_reports_circular_relations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Circular Relations",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/reports/cost": {
       "get": {
         "description": "Cost aggregation report for the current fiscal year.\n\nOnly cards live in the current fiscal year count, by the same rule as\n``GET /reports/cost-treemap``. An Initiative's ``costBudget`` /\n``costActual`` count only its PPM lines in the current fiscal year when it\nhas lines of that kind (``app.services.ppm_fiscal_costs``). An item whose\nlines also fall outside the current fiscal year carries ``lifetime_cost``,\nthe all-years total of those lines (summed over the type's cost fields,\na field without such lines adding its year's figure); it is absent when\nthe year's figure is already the whole.",

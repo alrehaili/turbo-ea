@@ -43,7 +43,7 @@ from app.models.relation import Relation
 from app.models.user import User
 from app.services.card_reference import ReferenceAllocator
 from app.services.event_bus import event_bus
-from app.services.relation_rules import RelationRules
+from app.services.relation_rules import RelationRules, error_text
 
 logger = logging.getLogger(__name__)
 
@@ -665,6 +665,8 @@ async def relink_pre_existing(
     a card whose Modified date moved with nothing in its history is one nobody
     can triage (CLAUDE.md, *A write path that can move cards.updated_at…*).
     """
+    from app.services import card_write_service  # not at module level: see create_catalogue_card
+
     relinked: list[dict[str, str]] = []
     for cat_id in sorted(pre_existing):
         node = by_id.get(cat_id)
@@ -678,6 +680,11 @@ async def relink_pre_existing(
             continue
         new_parent = uuid.UUID(card_ids[cat_parent])
         old_parent = card.parent_id
+        try:
+            await card_write_service._check_parent_not_descendant(db, {card.id}, new_parent)
+        except HTTPException as exc:
+            logger.warning("catalogue: %s keeps its parent: %s", card.id, error_text(exc))
+            continue
         card.parent_id = new_parent
         card.updated_by = user_id
         await db.flush()

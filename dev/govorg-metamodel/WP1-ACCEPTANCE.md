@@ -51,7 +51,7 @@ Of the 502: 469 are relation types, 19 are deferred, and 14 use a built-in featu
 
 | Limitation | Planned for |
 |---|---|
-| Limits such as "one owner", exclusive groups and cycles are defined but not enforced. The relation list shows n:m for all of them | Done in WP2.1 (metamodel version 1.1.0) |
+| Limits such as "one owner", exclusive groups and cycles are defined but not enforced. The relation list shows n:m for all of them | Done in WP2.1 (metamodel version 1.2.0) |
 | The card banner lists only the always-mandatory fields. Conditional ones appear in the approval menu | WP2 |
 | In Arabic, linked cards on a card page, in lineage and in the dependency diagram keep their English names. The diagram also keeps English type and relation names. This is older platform behaviour | Not planned yet; suggested for WP3 |
 | Reports, viewpoints and dashboards are not adapted to the GovOrg types | WP3 |

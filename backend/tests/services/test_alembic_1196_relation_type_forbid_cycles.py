@@ -1,11 +1,10 @@
-"""Migration 1196 adds ``relation_types.forbid_cycles``, off for every existing type."""
+"""Migration 1196 adds ``relation_types.forbid_cycles``, off for every existing
+type. Migration 1197 replaces it."""
 
 from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-
-from app.models.relation_type import RelationType
 
 _PATH = (
     Path(__file__).resolve().parents[2]
@@ -19,7 +18,7 @@ mig = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mig)
 
 
-def test_it_adds_and_drops_the_flag_as_the_model_declares_it(monkeypatch):
+def test_it_adds_and_drops_the_flag(monkeypatch):
     added, dropped = [], []
     monkeypatch.setattr(mig.op, "add_column", lambda table, col: added.append((table, col)))
     monkeypatch.setattr(mig.op, "drop_column", lambda *args: dropped.append(args))
@@ -31,4 +30,3 @@ def test_it_adds_and_drops_the_flag_as_the_model_declares_it(monkeypatch):
     assert column.nullable is False
     assert str(column.server_default.arg) == "false"
     assert dropped == [("relation_types", "forbid_cycles")]
-    assert RelationType.__table__.c.forbid_cycles.nullable is False

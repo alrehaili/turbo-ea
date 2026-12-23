@@ -63,6 +63,7 @@ from app.services.impact_semantics import PROPAGATION_VALUES
 from app.services.legacy_reconciliation import legacy_reconciliation
 from app.services.permission_service import PermissionService
 from app.services.relation_orientation import side_key
+from app.services.relation_rules import ALLOW, CYCLE_POLICIES
 from app.services.seed import (
     DEFAULT_TYPE_COLORS,
     SUCCESSOR_ARCHIMATE,
@@ -128,6 +129,7 @@ _RELATION_TYPE_AUDIT_SCALARS = (
     "target_visible",
     "target_mandatory",
     "lifecycle_enabled",
+    "cycle_policy",
     "impact_propagation",
     "archimate_relationship",
     "archimate_inverse",
@@ -733,7 +735,8 @@ def _serialize_relation_type(r: RelationType) -> dict:
         "max_sources_per_target": r.max_sources_per_target,
         "max_targets_per_source": r.max_targets_per_source,
         "exclusive_group": r.exclusive_group,
-        "forbid_cycles": bool(r.forbid_cycles),
+        "cycle_policy": r.cycle_policy,
+        "cycle_family": r.cycle_family,
     }
 
 
@@ -816,6 +819,11 @@ def _validate_lifecycle_enabled(body: dict) -> None:
     that on for a shipped relation type as for their own."""
     if "lifecycle_enabled" in body and not isinstance(body["lifecycle_enabled"], bool):
         raise HTTPException(400, "lifecycle_enabled must be a boolean")
+
+
+def _validate_cycle_policy(body: dict) -> None:
+    if "cycle_policy" in body and body["cycle_policy"] not in CYCLE_POLICIES:
+        raise HTTPException(400, f"cycle_policy must be one of: {', '.join(CYCLE_POLICIES)}")
 
 
 # Fields of a built-in attribute *definition* (field or option) that admins may
@@ -2087,6 +2095,7 @@ async def create_relation_type(
             raise HTTPException(400, f"Type '{type_key}' does not exist")
 
     _validate_lifecycle_enabled(body)
+    _validate_cycle_policy(body)
     _validate_impact_propagation(body)
     _validate_relation_archimate(body)
 
@@ -2111,6 +2120,7 @@ async def create_relation_type(
         target_visible=body.get("target_visible", True),
         target_mandatory=body.get("target_mandatory", False),
         lifecycle_enabled=body.get("lifecycle_enabled", False),
+        cycle_policy=body.get("cycle_policy", ALLOW),
         impact_propagation=body.get("impact_propagation"),
         archimate_relationship=body.get("archimate_relationship"),
         archimate_inverse=body.get("archimate_inverse", False),
@@ -2185,11 +2195,13 @@ async def update_relation_type(
         "target_visible",
         "target_mandatory",
         "lifecycle_enabled",
+        "cycle_policy",
         "impact_propagation",
         "archimate_relationship",
         "archimate_inverse",
     ]
     _validate_lifecycle_enabled(body)
+    _validate_cycle_policy(body)
     _validate_impact_propagation(body)
     _validate_relation_archimate(body, r)
     for field in updatable:

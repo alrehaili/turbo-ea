@@ -71,7 +71,7 @@ from app.services.data_model import state_cache as data_model_state_cache
 from app.services.lifecycle import normalize_relation_lifecycle
 from app.services.principle_service import ensure_principle_references
 from app.services.relation_orientation import oriented
-from app.services.relation_rules import RelationRules
+from app.services.relation_rules import RelationRuleError, RelationRules
 from app.services.workspace_io import append_only as ao
 from app.services.workspace_io import exporter as exp
 from app.services.workspace_io import remap as rm
@@ -610,6 +610,14 @@ async def _apply_card_successors(
             continue
         if card.successor_id is not None:
             sr.skipped += 1
+            continue
+        try:
+            await RelationRules.check_native_link(
+                db, "successor_id", {card.id}, uuid.UUID(successor_id)
+            )
+        except RelationRuleError as exc:
+            sr.failed += 1
+            sr.errors.append(f"card {card.name!r}: {exc}")
             continue
         card.successor_id = uuid.UUID(successor_id)
         card.updated_by = user.id

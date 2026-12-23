@@ -13,12 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The structure of the GovOrg metamodel is locked in the editors and the API. Administrators can still add their own fields, types and values to open lists, and change icons and colours.
 - Conditional approval requirements: a card type can ask for a field or a link only when another value calls for it. A draft saves with gaps; approval lists what is missing.
 
-- On a GovOrg workspace every new relationship is checked, whichever way it is added: card, diagram, import, survey, scenario, integration or API. Wrong card types, a second owner or parent at the same time, links to itself, circular replacements and invalid values are refused with the reason in English or Arabic.
+- On a GovOrg workspace every new relationship is checked, whichever way it is added: card, diagram, import, survey, scenario, integration or API. Wrong card types, a second owner or parent at the same time, links to itself, links that lead back to their start and invalid values are refused with the reason in English or Arabic.
 - Relationship limits are shown as a **Max 1** label on the card and in the metamodel editor.
+- Each relation type can refuse circular links, report them or allow them. The Data Quality report lists the circles worth a review, such as applications that depend on each other.
 
 ### Changed
 - A scenario merge applies removed links before added ones, so an owner can be replaced, and its preview says why a link is refused.
 - A workspace bundle records which metamodel it was made with. A GovOrg workspace and any other workspace refuse each other's bundles.
+
+### Fixed
+- A catalogue import, a platform migration or a rollback can no longer place a card under one of its own descendants.
 
 ## [2.79.1] - 2026-12-22
 

@@ -1,0 +1,27 @@
+# Forward verb | policy | family | reason. What a relationship does about circles (GD-27).
+# prevent: refused. warn: stored, and listed in the Data Quality report. allow: normal.
+# Verbs of one family count together, and so does the parent of a card ("structure", and
+# upwards "contribution") and its successor ("replacement"). A verb that is not listed cannot
+# form a circle, because its two ends are different building blocks; the build checks that.
+Contains | prevent | structure | A part cannot contain the whole it belongs to.
+Includes | prevent | structure | A part cannot contain the whole it belongs to.
+Replaces | prevent | replacement | An element cannot take over from the one that took over from it.
+Supersedes | prevent | replacement | A policy cannot supersede the one that superseded it.
+Evolves From | prevent | derivation | A later form cannot be the origin of its own origin.
+Derived From | prevent | derivation | A model cannot be produced from its own result.
+Refines | prevent | derivation | Detail runs one way, from conceptual to logical.
+Implements | prevent | derivation | Detail runs one way, from logical to physical.
+Precedes | prevent | sequence | A step cannot come before the one it follows.
+Contributes To | prevent | contribution | A result cannot add to what it is made of; it would count twice in roll-ups.
+Depends On | warn | dependency | Real, but the elements fail together and cannot be changed or recovered one by one.
+Uses | warn | dependency | Real, but the elements fail together and cannot be changed or recovered one by one.
+Calls | warn | dependency | A process may start another that starts it again; check that the loop ends.
+Invokes | warn | dependency | Agents may call each other; check that the loop ends.
+Accessible Through | warn | dependency | Each is reached only through the other, so neither has its own entry point.
+Interacts With | allow | interaction | An exchange works both ways.
+Aligns With | allow | interaction | Two pillars reinforce each other.
+Connected To | allow | network | Networks have rings and two-way links.
+Provides Backup For | allow | replication | Two links often back each other up.
+Replicates To | allow | replication | Two-way and ring replication are normal designs.
+Fulfilled Through | warn | mandate | Open: part of a mandate is carried out by another, but two mandates may each carry a part of the other.
+Orchestrates | warn | dependency | Open: one agent directs others, but agents may also take turns directing.
