@@ -314,6 +314,7 @@ async def _purge_archived_cards_once(db, *, now=None) -> int | None:
     from app.models.app_settings import AppSettings
     from app.models.card import Card
     from app.models.relation import Relation
+    from app.services.assessment_governance import held_card_ids
     from app.services.data_model import card_link as data_model_card_link
 
     settings_row = (
@@ -332,7 +333,10 @@ async def _purge_archived_cards_once(db, *, now=None) -> int | None:
             Card.archived_at <= cutoff,
         )
     )
-    cards_to_purge = result.scalars().all()
+    cards_to_purge = list(result.scalars().all())
+    # A card an approved assessment or a gap is about stays archived (GD-32).
+    held = await held_card_ids(db, [c.id for c in cards_to_purge])
+    cards_to_purge = [c for c in cards_to_purge if c.id not in held]
     if not cards_to_purge:
         return 0
 

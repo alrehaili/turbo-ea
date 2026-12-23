@@ -157,6 +157,17 @@ class PermissionService:
         return bool(perms.get(permission))
 
     @staticmethod
+    async def holds_explicitly(db: AsyncSession, user: User, permission: str) -> bool:
+        """The permission is granted to the user's role by name. The administrator
+        wildcard does not count, nor does a role taken on through "view as role":
+        for governance steps that nobody may take merely because they administer
+        the system (GD-32)."""
+        if effective_role_key(user) != user.role:
+            return False
+        role = await PermissionService.load_role(db, effective_role_key(user))
+        return bool(role and role["permissions"].get(permission))
+
+    @staticmethod
     async def is_type_denied(db: AsyncSession, user: User, permission: str, type_key: str) -> bool:
         """True when the card type *explicitly* denies this role the permission.
 

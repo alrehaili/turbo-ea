@@ -35,7 +35,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -50,13 +50,15 @@ ASSESSMENT_RESULTS = (
     "not_assessed",
     "not_applicable",
 )
-CAPABILITY_STATUSES = ("draft", "confirmed", "superseded")
+CAPABILITY_STATUSES = ("draft", "submitted", "reviewed", "confirmed", "superseded")
+TARGET_REVISION_STATUSES = ("proposed", "approved", "rejected")
 GAP_BASES = ("maturity", "coverage")
 GAP_STATUSES = ("open", "closure_submitted", "closed", "withdrawn")
 ASSESSMENT_KINDS = ("standards", "project_alignment")
 ASSESSMENT_STATUSES = (
     "draft",
     "submitted",
+    "reviewed",
     "approved",
     "conditional",
     "rejected",
@@ -78,6 +80,13 @@ def _user_fk() -> Mapped[uuid.UUID | None]:
     return mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+
+
+def _signatures() -> Mapped[list]:
+    """Who did each step, append-only: ``[{step, user_id, name, at, for_name?}]``.
+    The name is a copy, so the record still says who assessed, reviewed and
+    approved after an account is deleted."""
+    return mapped_column(JSONB, nullable=False, default=list, server_default="[]")
 
 
 class CapabilityAssessment(UUIDMixin, TimestampMixin, Base):
@@ -105,8 +114,16 @@ class CapabilityAssessment(UUIDMixin, TimestampMixin, Base):
     target_approved_by: Mapped[uuid.UUID | None] = _user_fk()
     target_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = _user_fk()
+    submitted_by: Mapped[uuid.UUID | None] = _user_fk()
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by: Mapped[uuid.UUID | None] = _user_fk()
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_note: Mapped[str | None] = mapped_column(Text)
     confirmed_by: Mapped[uuid.UUID | None] = _user_fk()
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: The accountable owner, when a delegate confirmed for them.
+    confirmed_for: Mapped[uuid.UUID | None] = _user_fk()
+    signatures: Mapped[list] = _signatures()
 
     __table_args__ = (
         CheckConstraint(_in("status", CAPABILITY_STATUSES), name="ck_capability_assessment_status"),
@@ -120,13 +137,18 @@ class CapabilityAssessment(UUIDMixin, TimestampMixin, Base):
             "target_level BETWEEN 1 AND 5", name="ck_capability_assessment_target_level"
         ),
         Index("ix_capability_assessments_card", "card_id", "assessed_on"),
-        # One confirmed current state and one draft per capability.
+        # One confirmed current state and one assessment in progress per capability.
         Index(
-            "uq_capability_assessments_live",
+            "uq_capability_assessments_confirmed",
             "card_id",
-            "status",
             unique=True,
-            postgresql_where=text("status <> 'superseded'"),
+            postgresql_where=text("status = 'confirmed'"),
+        ),
+        Index(
+            "uq_capability_assessments_open",
+            "card_id",
+            unique=True,
+            postgresql_where=text("status IN ('draft', 'submitted', 'reviewed')"),
         ),
     )
 
@@ -144,7 +166,8 @@ class ArchitectureGap(UUIDMixin, TimestampMixin, Base):
         ForeignKey("capability_assessments.id", ondelete="CASCADE"),
         nullable=False,
     )
-    # The figures as they were then.
+    # The original baseline, target and criteria. They never change: a revised
+    # target is an ``ArchitectureGapTarget``, progress a later assessment.
     current_level: Mapped[int | None] = mapped_column(Integer)
     target_level: Mapped[int | None] = mapped_column(Integer)
     current_coverage: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -160,6 +183,7 @@ class ArchitectureGap(UUIDMixin, TimestampMixin, Base):
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_by: Mapped[uuid.UUID | None] = _user_fk()
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    signatures: Mapped[list] = _signatures()
 
     __table_args__ = (
         CheckConstraint(_in("basis", GAP_BASES), name="ck_architecture_gaps_basis"),
@@ -174,6 +198,70 @@ class ArchitectureGap(UUIDMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("status IN ('open', 'closure_submitted')"),
         ),
+    )
+
+
+class ArchitectureGapTarget(UUIDMixin, TimestampMixin, Base):
+    """A revision of a gap's approved target, kept whatever was decided.
+
+    The newest approved revision is the target in force; with none, the target
+    the gap was opened with is."""
+
+    __tablename__ = "architecture_gap_targets"
+
+    gap_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("architecture_gaps.id", ondelete="CASCADE"), nullable=False
+    )
+    #: 2 and up: revision 1 is the target on the gap itself.
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="proposed")
+    target_level: Mapped[int | None] = mapped_column(Integer)
+    acceptance_criteria: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(300), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    proposed_by: Mapped[uuid.UUID | None] = _user_fk()
+    proposed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    decided_by: Mapped[uuid.UUID | None] = _user_fk()
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_note: Mapped[str | None] = mapped_column(Text)
+    signatures: Mapped[list] = _signatures()
+
+    __table_args__ = (
+        UniqueConstraint("gap_id", "revision", name="uq_architecture_gap_targets"),
+        CheckConstraint(
+            _in("status", TARGET_REVISION_STATUSES), name="ck_architecture_gap_targets_status"
+        ),
+        CheckConstraint("target_level BETWEEN 1 AND 5", name="ck_architecture_gap_targets_level"),
+        Index(
+            "uq_architecture_gap_targets_open",
+            "gap_id",
+            unique=True,
+            postgresql_where=text("status = 'proposed'"),
+        ),
+    )
+
+
+class AssessmentDelegation(UUIDMixin, TimestampMixin, Base):
+    """The owner of a capability lets somebody confirm its assessments for a
+    limited time. The owner stays accountable; the delegation ends with the
+    date, a revocation, or the owner losing the role."""
+
+    __tablename__ = "assessment_delegations"
+
+    card_id: Mapped[uuid.UUID] = _card_fk()
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    delegate_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    valid_until: Mapped[date] = mapped_column(Date, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("owner_id <> delegate_id", name="ck_assessment_delegations_other"),
+        Index("ix_assessment_delegations_card", "card_id"),
     )
 
 
@@ -209,10 +297,14 @@ class ArchitectureAssessment(UUIDMixin, TimestampMixin, Base):
     created_by: Mapped[uuid.UUID | None] = _user_fk()
     submitted_by: Mapped[uuid.UUID | None] = _user_fk()
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by: Mapped[uuid.UUID | None] = _user_fk()
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_note: Mapped[str | None] = mapped_column(Text)
     decided_by: Mapped[uuid.UUID | None] = _user_fk()
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    #: The reviewer's reason, or the conditions of a conditional approval.
+    #: The approver's reason, or the conditions of a conditional approval.
     decision_note: Mapped[str | None] = mapped_column(Text)
+    signatures: Mapped[list] = _signatures()
 
     __table_args__ = (
         CheckConstraint(_in("kind", ASSESSMENT_KINDS), name="ck_architecture_assessments_kind"),

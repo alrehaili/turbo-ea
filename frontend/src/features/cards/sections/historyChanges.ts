@@ -99,6 +99,21 @@ export const EVENT_META: Record<string, EventMeta> = {
     icon: "cancel",
     color: STATUS_COLORS.neutral,
   },
+  "architecture_gap.target_revised": {
+    labelKey: "history.events.gapTargetRevised",
+    icon: "flag",
+    color: brand.primary,
+  },
+  "assessment_delegation.granted": {
+    labelKey: "history.events.delegationGranted",
+    icon: "supervisor_account",
+    color: brand.primary,
+  },
+  "assessment_delegation.revoked": {
+    labelKey: "history.events.delegationRevoked",
+    icon: "person_off",
+    color: STATUS_COLORS.neutral,
+  },
   "relation.created": { labelKey: "history.events.relationCreated", icon: "link", color: brand.primary },
   "relation.updated": {
     labelKey: "history.events.relationUpdated",

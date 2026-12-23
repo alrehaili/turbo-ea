@@ -1183,5 +1183,8 @@
   "history.events.gapClosureReturned": "أُعيد طلب إغلاق الفجوة",
   "history.events.gapClosed": "أُغلقت الفجوة المعمارية",
   "history.events.gapWithdrawn": "سُحبت الفجوة المعمارية",
+  "history.events.gapTargetRevised": "عُدّل مستهدف الفجوة",
+  "history.events.delegationGranted": "فُوّض تأكيد التقييم",
+  "history.events.delegationRevoked": "انتهى تفويض التقييم",
   "history.events.dataModelUnlinked": "أُزيل الربط بالنموذج في المصمم"
 }

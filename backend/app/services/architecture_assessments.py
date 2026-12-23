@@ -4,8 +4,9 @@ One assessment has a kind, a scope, a date, the rule version applied and its
 items; each item is a criterion, the card it is about and one of the five shared
 results. What was not looked at is stored as *not assessed*, never left out.
 
-``draft → submitted → approved | conditional | rejected``; a rejected one may be
-corrected and submitted again. Whoever wrote any part of it cannot decide it.
+``draft → submitted → reviewed → approved | conditional | rejected``; one that was
+returned or rejected may be corrected and submitted again. Whoever wrote any part
+of it can neither review nor decide it, and its reviewer cannot decide it.
 Approving a new assessment with the same kind, subject and scope replaces the
 earlier one, which is kept.
 
@@ -19,7 +20,6 @@ from __future__ import annotations
 import uuid
 from collections import Counter
 from collections.abc import Iterable
-from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,22 +31,18 @@ from app.models.architecture_assessment import (
 )
 from app.models.card import Card
 from app.models.governance_transition import INSTRUMENT_ASSESSMENT
-from app.models.tech_standard import StandardException
+from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException
 from app.models.user import User
 from app.services import semantics
+from app.services.assessment_governance import now as _now
+from app.services.assessment_governance import require_independent, sign, signers
+from app.services.assessment_governance import text as _text
 from app.services.capability_gaps import rule_version
+from app.services.deployment_compliance import Found
 from app.services.governance_transitions import LifecycleError, record_transition
 
 EDITABLE = ("draft", "rejected")
 DECISIONS = ("approved", "conditional", "rejected")
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _text(value: str | None) -> str | None:
-    return (value or "").strip() or None
 
 
 def result_counts(items: Iterable[ArchitectureAssessmentItem]) -> dict[str, int]:
@@ -107,16 +103,61 @@ async def create(
         rule_version=await rule_version(db),
         status="draft",
         created_by=user.id,
+        signatures=[],
     )
     _check(row)
+    sign(row, "prepared", user)
     db.add(row)
     await db.flush()
     record_transition(db, INSTRUMENT_ASSESSMENT, row.id, None, "draft", user.id)
     return row
 
 
-async def update(db: AsyncSession, row: ArchitectureAssessment, values: dict) -> None:
+def _prepared(row: ArchitectureAssessment, user: User) -> None:
+    """Whoever changes any part of it has prepared it."""
+    if user.id not in signers(row):
+        sign(row, "prepared", user)
+
+
+async def create_from_check(
+    db: AsyncSession, title: str, scope: str, found: Iterable[Found], user: User
+) -> ArchitectureAssessment:
+    """Record the standards check as it is now, one result per deployment, so it
+    can be reviewed and approved. The check itself changes every day."""
+    today = _now().date()
+    values = {"kind": "standards", "title": title, "scope": scope, "as_of": today}
+    row = await create(db, values, None, user)
+    for order, use in enumerate(found):
+        standard = use.standard
+        named = " · ".join(
+            part
+            for part in (
+                " ".join(p for p in (use.product.name, use.use.version) if p),
+                use.use.role,
+                ", ".join(sorted(use.use.environments)),
+            )
+            if part
+        )
+        against = f"{standard.name} ({standard.status})" if standard else use.verdict.reason
+        db.add(
+            ArchitectureAssessmentItem(
+                assessment_id=row.id,
+                sort_order=order,
+                criterion=named[:300],
+                card_id=use.asset.id,
+                result=use.verdict.result,
+                exception_id=use.verdict.waiver.id if use.verdict.waiver else None,
+                evidence=f"Standards check {today.isoformat()}: {against or 'excluded by scope'}",
+                recorded_by=user.id,
+            )
+        )
+    await db.flush()
+    return row
+
+
+async def update(db: AsyncSession, row: ArchitectureAssessment, values: dict, user: User) -> None:
     _require_editable(row)
+    _prepared(row, user)
     for key in ("title", "scope"):
         if key in values:
             setattr(row, key, _text(values[key]))
@@ -135,6 +176,7 @@ async def save_item(
 ) -> ArchitectureAssessmentItem:
     """Add a result, or change one."""
     _require_editable(row)
+    _prepared(row, user)
     if item is None:
         item = ArchitectureAssessmentItem(assessment_id=row.id, result="not_assessed", sort_order=0)
         db.add(item)
@@ -164,7 +206,7 @@ async def _check_item(
     exception = await db.get(StandardException, item.exception_id) if item.exception_id else None
     if (
         exception is None
-        or exception.status != "approved"
+        or exception.status not in WAIVER_ACTIVE_STATUSES
         or exception.card_id is None
         or exception.card_id != item.card_id
         or (exception.expiry_date is not None and exception.expiry_date < row.as_of)
@@ -178,9 +220,10 @@ async def _check_item(
 
 
 async def delete_item(
-    db: AsyncSession, row: ArchitectureAssessment, item: ArchitectureAssessmentItem
+    db: AsyncSession, row: ArchitectureAssessment, item: ArchitectureAssessmentItem, user: User
 ) -> None:
     _require_editable(row)
+    _prepared(row, user)
     await db.delete(item)
     await db.flush()
 
@@ -199,21 +242,59 @@ async def submit(db: AsyncSession, row: ArchitectureAssessment, user: User) -> N
     row.decided_by = None
     row.decided_at = None
     row.decision_note = None
+    row.reviewed_by = row.reviewed_at = row.review_note = None
+    sign(row, "submitted", user)
     record_transition(db, INSTRUMENT_ASSESSMENT, row.id, before, "submitted", user.id)
+    await db.flush()
+
+
+def _authors(
+    row: ArchitectureAssessment, items: Iterable[ArchitectureAssessmentItem]
+) -> set[uuid.UUID | None]:
+    wrote = {
+        uuid.UUID(s["user_id"])
+        for s in row.signatures or []
+        if s.get("step") in ("prepared", "submitted") and s.get("user_id")
+    }
+    return {row.created_by, row.submitted_by, *wrote, *(item.recorded_by for item in items)}
+
+
+async def review(
+    db: AsyncSession, row: ArchitectureAssessment, accept: bool, note: str | None, user: User
+) -> None:
+    if row.status != "submitted":
+        raise LifecycleError(409, "not_submitted", "This assessment is not waiting for a review")
+    items = (await items_of(db, [row.id]))[row.id]
+    require_independent(
+        user,
+        _authors(row, items),
+        "An assessment is reviewed by somebody who did not prepare it",
+    )
+    if not accept and _text(note) is None:
+        raise LifecycleError(422, "reason_required", "Say why the assessment is returned")
+    row.status = "reviewed" if accept else "draft"
+    row.review_note = _text(note)
+    if accept:
+        row.reviewed_by = user.id
+        row.reviewed_at = _now()
+        sign(row, "reviewed", user)
+    record_transition(
+        db, INSTRUMENT_ASSESSMENT, row.id, "submitted", row.status, user.id, reason=_text(note)
+    )
     await db.flush()
 
 
 async def decide(
     db: AsyncSession, row: ArchitectureAssessment, decision: str, note: str | None, user: User
 ) -> None:
-    if row.status != "submitted":
-        raise LifecycleError(409, "not_submitted", "This assessment is not waiting for a decision")
+    if row.status != "reviewed":
+        raise LifecycleError(409, "not_reviewed", "This assessment is not waiting for a decision")
     items = (await items_of(db, [row.id]))[row.id]
-    authors = {row.created_by, row.submitted_by, *(item.recorded_by for item in items)}
-    if user.id in authors:
-        raise LifecycleError(
-            403, "not_independent", "An assessment is decided by somebody who did not prepare it"
-        )
+    require_independent(
+        user,
+        (row.reviewed_by, *_authors(row, items)),
+        "An assessment is decided by somebody who neither prepared nor reviewed it",
+    )
     if decision != "approved" and _text(note) is None:
         raise LifecycleError(422, "reason_required", "Give the conditions or the reason")
     if decision != "rejected":
@@ -225,8 +306,9 @@ async def decide(
     row.decided_by = user.id
     row.decided_at = _now()
     row.decision_note = _text(note)
+    sign(row, decision, user)
     record_transition(
-        db, INSTRUMENT_ASSESSMENT, row.id, "submitted", decision, user.id, reason=_text(note)
+        db, INSTRUMENT_ASSESSMENT, row.id, "reviewed", decision, user.id, reason=_text(note)
     )
     await db.flush()
 

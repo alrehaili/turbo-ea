@@ -56,6 +56,7 @@ import {
   PortfolioDecisionsSection,
   KpiPerformanceSection,
   DataModelSection,
+  ProductClassificationSection,
   CommentsTab,
   TodosTab,
   StakeholdersTab,
@@ -85,6 +86,7 @@ import {
   type SectionEditRequest,
 } from "@/features/cards/dataQualityJump";
 import type { EditRequest } from "@/hooks/useEditRequest";
+import { isGovorg, typeKey } from "@/lib/semantics";
 import { DESIGNER_CARD_TYPES } from "@/features/data-models/modelCard";
 import {
   allFieldsHidden,
@@ -1260,6 +1262,12 @@ export default function CardDetailContent({
             {DESIGNER_CARD_TYPES.includes(card.type) && can("data_models.view") && (
               <ErrorBoundary label="Data Model" inline>
                 <DataModelSection card={card} />
+              </ErrorBoundary>
+            )}
+            {/* The GovOrg classification, read from the technology standards. */}
+            {isGovorg() && card.type === typeKey("technologyProduct") && can("tech_standards.view") && (
+              <ErrorBoundary label="GovOrg classification" inline>
+                <ProductClassificationSection cardId={card.id} />
               </ErrorBoundary>
             )}
             {/* KPI cards: target ratification and measurement history (D-19, D-17a). */}

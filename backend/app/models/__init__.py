@@ -7,6 +7,8 @@ from app.models.architecture_assessment import (
     ArchitectureAssessmentItem,
     ArchitectureGap,
     ArchitectureGapProject,
+    ArchitectureGapTarget,
+    AssessmentDelegation,
     CapabilityAssessment,
 )
 from app.models.architecture_decision import ArchitectureDecision
@@ -149,7 +151,7 @@ from app.models.standard import Standard, StandardPrinciple
 from app.models.survey import Survey, SurveyResponse
 from app.models.swot_entry import SwotEntry
 from app.models.tag import CardTag, Tag, TagGroup
-from app.models.tech_standard import StandardException, TechStandard
+from app.models.tech_standard import StandardApplicability, StandardException, TechStandard
 from app.models.todo import Todo
 from app.models.turbolens import (
     TurboLensAnalysisRun,
@@ -195,6 +197,7 @@ __all__ = [
     "Standard",
     "StandardPrinciple",
     "TechStandard",
+    "StandardApplicability",
     "StandardException",
     "ApprovalStep",
     "ArbReview",
@@ -328,6 +331,8 @@ __all__ = [
     "ArchitectureAssessmentItem",
     "ArchitectureGap",
     "ArchitectureGapProject",
+    "ArchitectureGapTarget",
+    "AssessmentDelegation",
     "CapabilityAssessment",
     "Benefit",
     "BenefitLink",

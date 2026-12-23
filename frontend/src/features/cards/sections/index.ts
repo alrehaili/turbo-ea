@@ -18,5 +18,6 @@ export { default as RisksTab } from "@/features/cards/sections/RisksTab";
 export { default as ComplianceTab } from "@/features/cards/sections/ComplianceTab";
 export { default as TagsSection } from "@/features/cards/sections/TagsSection";
 export { default as PortfolioDecisionsSection } from "@/features/cards/sections/PortfolioDecisionsSection";
+export { default as ProductClassificationSection } from "@/features/cards/sections/ProductClassificationSection";
 export { default as DataModelSection } from "@/features/cards/sections/DataModelSection";
 export { default as KpiPerformanceSection } from "@/features/cards/sections/KpiPerformanceSection";

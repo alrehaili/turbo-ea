@@ -1148,6 +1148,14 @@ def rewrite_signatories(signatories: Any, ids: IdMap, tally: RewriteTally) -> An
     return out
 
 
+def rewrite_signature_row(kwargs: dict[str, Any], ctx: RemapContext) -> RewriteTally:
+    """An assessment or gap: the ``user_id`` of each recorded step."""
+    tally = RewriteTally()
+    if "signatures" in kwargs:
+        kwargs["signatures"] = rewrite_signatories(kwargs["signatures"], ctx.ids, tally)
+    return tally
+
+
 def _rewrite_strings(value: Any, ids: IdMap, tally: RewriteTally) -> Any:
     """Every string anywhere inside a JSON value through
     :func:`rewrite_mention_html` (only mention spans can change)."""

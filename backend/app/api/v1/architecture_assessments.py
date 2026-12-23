@@ -1,9 +1,11 @@
 """Capability assessments, architecture gaps and shared assessments (GovOrg, WP3.2).
 
-Reading needs ``assessments.view`` and writing ``assessments.manage``; the owner
-of a capability may do both for that capability. Confirming the current level is
-for its owner alone. Approving needs ``governance.approve_step`` and is refused
-to whoever prepared the record.
+Reading needs ``assessments.view`` and preparing ``assessments.manage``; the owner
+of a capability and the owner's delegate may do both for that capability.
+Reviewing needs ``assessments.review`` and approving ``governance.approve_step``,
+each granted to the role by name: administrator rights alone give neither.
+Confirming the current level is for the owner or the delegate
+(``services/assessment_governance.py``).
 
 A card the caller may not read does not exist here: a record about it answers
 404, a hidden project or item is left out, and the counts taken over the whole
@@ -36,6 +38,8 @@ from app.models.architecture_assessment import (
     ArchitectureAssessmentItem,
     ArchitectureGap,
     ArchitectureGapProject,
+    ArchitectureGapTarget,
+    AssessmentDelegation,
     CapabilityAssessment,
 )
 from app.models.card import Card
@@ -46,14 +50,16 @@ from app.models.governance_transition import (
 )
 from app.models.user import User
 from app.services import architecture_assessments as store
+from app.services import assessment_governance as governance
 from app.services import capability_gaps as gaps
-from app.services import semantics
+from app.services import deployment_compliance, semantics
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.governance_transitions import LifecycleError, transition_history
 from app.services.permission_service import PermissionService
 
 VIEW = "assessments.view"
 MANAGE = "assessments.manage"
+REVIEW = "assessments.review"
 APPROVE = "governance.approve_step"
 
 
@@ -94,6 +100,29 @@ class CapabilityAssessmentUpdate(BaseModel):
     target_source: str | None = Field(default=None, max_length=300)
 
 
+class Review(BaseModel):
+    decision: Literal["accept", "return"]
+    note: str | None = LongText
+
+
+class DelegationCreate(BaseModel):
+    user_id: uuid.UUID
+    valid_until: date
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class TargetRevision(BaseModel):
+    target_level: int | None = Level
+    acceptance_criteria: str | None = LongText
+    source: str = Field(min_length=1, max_length=300)
+    reason: str = Field(min_length=1, max_length=4000)
+
+
+class TargetDecision(BaseModel):
+    decision: Literal["approve", "reject"]
+    note: str | None = LongText
+
+
 class GapCreate(BaseModel):
     card_id: uuid.UUID
     basis: Literal["maturity", "coverage"]
@@ -124,6 +153,11 @@ class AssessmentCreate(BaseModel):
     subject_card_id: uuid.UUID | None = None
     scope: str = Field(min_length=1, max_length=4000)
     as_of: date
+
+
+class StandardsCheckRecord(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    scope: str = Field(min_length=1, max_length=4000)
 
 
 class AssessmentUpdate(BaseModel):
@@ -193,8 +227,16 @@ async def _card(db: AsyncSession, user: User, card_id: uuid.UUID) -> Card:
 
 
 async def _may(db: AsyncSession, user: User, permission: str, card_id: uuid.UUID) -> bool:
-    return await PermissionService.check_permission(db, user, permission) or await gaps.is_owner(
-        db, card_id, user.id
+    return await PermissionService.check_permission(db, user, permission) or await _is_accountable(
+        db, user, card_id
+    )
+
+
+async def _is_accountable(db: AsyncSession, user: User, card_id: uuid.UUID) -> bool:
+    """The owner of the capability, or the delegate the owner named."""
+    return (
+        await governance.is_owner(db, card_id, user.id)
+        or await governance.active_delegation(db, card_id, user.id) is not None
     )
 
 
@@ -203,9 +245,14 @@ async def _require(db: AsyncSession, user: User, permission: str, card_id: uuid.
         raise HTTPException(403, "Insufficient permissions")
 
 
-async def _require_approver(db: AsyncSession, user: User) -> None:
+async def _require_named(db: AsyncSession, user: User, permission: str) -> None:
+    """A review or an approval: the permission must be granted to the role by
+    name. Being an administrator is not enough."""
     await PermissionService.require_permission(db, user, VIEW)
-    await PermissionService.require_permission(db, user, APPROVE)
+    if not await PermissionService.holds_explicitly(db, user, permission):
+        raise HTTPException(
+            403, "This step needs its own permission; administrator rights do not give it"
+        )
 
 
 async def _users(db: AsyncSession, ids: Iterable[uuid.UUID | None]) -> dict[uuid.UUID, dict]:
@@ -245,7 +292,15 @@ async def _assessment_rows(
         (
             i
             for r in rows
-            for i in (r.created_by, r.confirmed_by, r.target_proposed_by, r.target_approved_by)
+            for i in (
+                r.created_by,
+                r.submitted_by,
+                r.reviewed_by,
+                r.confirmed_by,
+                r.confirmed_for,
+                r.target_proposed_by,
+                r.target_approved_by,
+            )
         ),
     )
     whole = scope.is_unrestricted(mode="module")
@@ -272,8 +327,32 @@ async def _assessment_rows(
             "target_approved_at": gaps.iso(r.target_approved_at),
             "created_by": names.get(r.created_by) if r.created_by else None,
             "created_at": gaps.iso(r.created_at),
+            "submitted_by": names.get(r.submitted_by) if r.submitted_by else None,
+            "submitted_at": gaps.iso(r.submitted_at),
+            "reviewed_by": names.get(r.reviewed_by) if r.reviewed_by else None,
+            "reviewed_at": gaps.iso(r.reviewed_at),
+            "review_note": r.review_note,
             "confirmed_by": names.get(r.confirmed_by) if r.confirmed_by else None,
+            "confirmed_for": names.get(r.confirmed_for) if r.confirmed_for else None,
             "confirmed_at": gaps.iso(r.confirmed_at),
+            "signatures": r.signatures,
+        }
+        for r in rows
+    ]
+
+
+async def _delegation_rows(db: AsyncSession, card_id: uuid.UUID) -> list[dict]:
+    rows = await governance.delegations_of(db, card_id)
+    names = await _users(db, (i for r in rows for i in (r.owner_id, r.delegate_id)))
+    return [
+        {
+            "id": str(r.id),
+            "owner": names.get(r.owner_id),
+            "delegate": names.get(r.delegate_id),
+            "valid_until": gaps.iso(r.valid_until),
+            "reason": r.reason,
+            "created_at": gaps.iso(r.created_at),
+            "revoked_at": gaps.iso(r.revoked_at),
         }
         for r in rows
     ]
@@ -282,7 +361,8 @@ async def _assessment_rows(
 async def _capability_payload(db: AsyncSession, user: User, card: Card) -> dict:
     scope = await CardReadScope.load(db, user)
     rows = await gaps.assessments_of(db, card.id)
-    confirmed = next((r for r in rows if r.status == "confirmed"), None)
+    confirmed = gaps.latest_confirmed(rows, "maturity")
+    recorded = gaps.recorded_maturity(card, confirmed)
     history = await _assessment_rows(db, scope, rows)
     gap_rows = await db.execute(
         select(ArchitectureGap)
@@ -292,17 +372,36 @@ async def _capability_payload(db: AsyncSession, user: User, card: Card) -> dict:
     return {
         "card_id": str(card.id),
         "card_name": card.name,
-        # None while nobody confirmed it, or when the card was edited since:
-        # both read "Not assessed", never zero.
-        "confirmed_level": (
-            confirmed.current_level if confirmed and gaps.still_holds(confirmed, card) else None
+        # What the card says now. No level reads "Not assessed", never zero.
+        "latest_recorded": {
+            "level": recorded.level,
+            "assessed_on": recorded.assessed_on,
+            "confirmed": recorded.confirmed,
+        },
+        # What the owner last confirmed. An edit of the card does not change it.
+        "latest_confirmed": next(
+            (
+                {
+                    "level": row["current_level"],
+                    "assessed_on": row["assessed_on"],
+                    "confirmed_by": row["confirmed_by"],
+                    "confirmed_for": row["confirmed_for"],
+                    "confirmed_at": row["confirmed_at"],
+                    "assessment_id": row["id"],
+                }
+                for row in history
+                if confirmed is not None and row["id"] == str(confirmed.id)
+            ),
+            None,
         ),
-        "changed_since_confirmation": bool(confirmed and not gaps.still_holds(confirmed, card)),
         "assessments": history,
         "gaps": await _gap_rows(db, scope, list(gap_rows.scalars().all())),
         "can_edit": await _may(db, user, MANAGE, card.id),
-        "can_confirm": await gaps.is_owner(db, card.id, user.id),
-        "can_approve": await PermissionService.check_permission(db, user, APPROVE),
+        "delegations": await _delegation_rows(db, card.id),
+        "can_delegate": await governance.is_owner(db, card.id, user.id),
+        "can_review": await PermissionService.holds_explicitly(db, user, REVIEW),
+        "can_confirm": await _is_accountable(db, user, card.id),
+        "can_approve": await PermissionService.holds_explicitly(db, user, APPROVE),
     }
 
 
@@ -371,13 +470,77 @@ async def delete_capability_assessment(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Discard a draft. A confirmed assessment is kept."""
+    """Discard a draft. One that was confirmed, or whose target was approved, is kept."""
     row, card = await _capability_assessment(db, user, assessment_id)
     await _require(db, user, MANAGE, card.id)
     async with _write(db):
-        if row.status != "draft":
-            raise LifecycleError(409, "confirmed", "A confirmed assessment is not deleted")
+        if row.status != "draft" or row.target_approved_at is not None:
+            raise LifecycleError(
+                409, "not_a_draft", "Only a draft without an approved target can be deleted"
+            )
         await db.delete(row)
+
+
+@router.post("/capability-assessments/{assessment_id}/submit")
+async def submit_capability_assessment(
+    assessment_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    row, card = await _capability_assessment(db, user, assessment_id)
+    await _require(db, user, MANAGE, card.id)
+    async with _write(db):
+        await gaps.submit_assessment(db, row, card, user)
+    return await _capability_payload(db, user, card)
+
+
+@router.post("/capability-assessments/{assessment_id}/review")
+async def review_capability_assessment(
+    assessment_id: uuid.UUID,
+    body: Review,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    await _require_named(db, user, REVIEW)
+    row, card = await _capability_assessment(db, user, assessment_id)
+    async with _write(db):
+        await gaps.review_assessment(db, row, card, body.decision == "accept", body.note, user)
+    return await _capability_payload(db, user, card)
+
+
+@router.post("/cards/{card_id}/assessment-delegations", status_code=201)
+async def delegate_assessment(
+    card_id: uuid.UUID,
+    body: DelegationCreate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The owner lets somebody confirm this capability's assessments for a time."""
+    card = await _card(db, user, card_id)
+    async with _write(db):
+        gaps.require_capability(card)
+        await governance.delegate(
+            db, card.id, user, await db.get(User, body.user_id), body.valid_until, body.reason
+        )
+    return await _capability_payload(db, user, card)
+
+
+@router.post("/assessment-delegations/{delegation_id}/revoke")
+async def revoke_assessment_delegation(
+    delegation_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    row = await db.get(AssessmentDelegation, delegation_id)
+    if row is None:
+        raise HTTPException(404, "Delegation not found")
+    try:
+        card = await _card(db, user, row.card_id)
+    except HTTPException as err:
+        raise HTTPException(404, "Delegation not found") from err
+    async with _write(db):
+        await governance.revoke(db, row, user)
+    return await _capability_payload(db, user, card)
 
 
 @router.post("/capability-assessments/{assessment_id}/confirm")
@@ -387,9 +550,6 @@ async def confirm_capability_assessment(
     user: User = Depends(get_current_user),
 ):
     row, card = await _capability_assessment(db, user, assessment_id)
-    if row.current_level is not None:
-        # Confirming writes the level to the card.
-        await PermissionService.require_permission(db, user, "inventory.edit", card.id, "card.edit")
     async with _write(db):
         await gaps.confirm_assessment(db, row, card, user)
     return await _capability_payload(db, user, card)
@@ -401,7 +561,7 @@ async def approve_capability_target(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await _require_approver(db, user)
+    await _require_named(db, user, APPROVE)
     row, card = await _capability_assessment(db, user, assessment_id)
     async with _write(db):
         await gaps.approve_target(db, row, card, user)
@@ -425,6 +585,50 @@ async def get_capability_assessment_history(
 # ── Gaps ─────────────────────────────────────────────────────────────────
 
 
+def _gap_progress(
+    gap: ArchitectureGap,
+    revisions: list[ArchitectureGapTarget],
+    assessments: list[CapabilityAssessment],
+) -> dict[str, Any]:
+    """The target in force and what the latest confirmed assessment leaves of the gap."""
+    target = gaps.target_in_force(gap, revisions)
+    found = gaps.progress(gap, target, assessments)
+    row = found.assessment
+    return {
+        "target": {
+            "revision": target.revision,
+            "level": target.level,
+            "acceptance_criteria": target.criteria,
+        },
+        "progress": {
+            "assessment_id": str(row.id) if row else None,
+            "assessed_on": gaps.iso(row.assessed_on) if row else None,
+            "current_level": row.current_level if row else None,
+            "current_coverage": row.current_coverage if row else None,
+            "remaining_gap": found.remaining,
+            "improvement": found.improvement,
+            "target_met": found.target_met,
+        },
+    }
+
+
+def _revision_row(row: ArchitectureGapTarget, names: dict[uuid.UUID, dict]) -> dict[str, Any]:
+    return {
+        "revision": row.revision,
+        "status": row.status,
+        "target_level": row.target_level,
+        "acceptance_criteria": row.acceptance_criteria,
+        "source": row.source,
+        "reason": row.reason,
+        "proposed_by": names.get(row.proposed_by) if row.proposed_by else None,
+        "proposed_at": gaps.iso(row.proposed_at),
+        "decided_by": names.get(row.decided_by) if row.decided_by else None,
+        "decided_at": gaps.iso(row.decided_at),
+        "decision_note": row.decision_note,
+        "signatures": row.signatures,
+    }
+
+
 async def _gap_rows(
     db: AsyncSession, scope: CardReadScope, rows: list[ArchitectureGap]
 ) -> list[dict]:
@@ -446,8 +650,14 @@ async def _gap_rows(
     cards = await _cards(
         db, scope, [*(r.card_id for r in rows), *(link.project_id for link in links)]
     )
+    revisions = await gaps.revisions_of(db, [r.id for r in rows])
+    assessed = await gaps.assessments_by_card(db, {r.card_id for r in rows})
     names = await _users(
-        db, (i for r in rows for i in (r.created_by, r.submitted_by, r.decided_by))
+        db,
+        [
+            *(i for r in rows for i in (r.created_by, r.submitted_by, r.decided_by)),
+            *(i for g in revisions.values() for t in g for i in (t.proposed_by, t.decided_by)),
+        ],
     )
     return [
         {
@@ -457,11 +667,16 @@ async def _gap_rows(
             "basis": r.basis,
             "status": r.status,
             "assessment_id": str(r.assessment_id),
-            "current_level": r.current_level,
-            "target_level": r.target_level,
-            "gap": gaps.gap_size(r),
-            "current_coverage": r.current_coverage,
-            "acceptance_criteria": r.acceptance_criteria,
+            # As it was when the gap was opened; never rewritten.
+            "original": {
+                "current_level": r.current_level,
+                "target_level": r.target_level,
+                "gap": gaps.gap_size(r),
+                "current_coverage": r.current_coverage,
+                "acceptance_criteria": r.acceptance_criteria,
+            },
+            **_gap_progress(r, revisions[r.id], assessed.get(r.card_id, [])),
+            "target_revisions": [_revision_row(t, names) for t in revisions[r.id]],
             "finding": r.finding,
             "projects": [
                 {**cards[link.project_id], "note": link.note}
@@ -478,6 +693,7 @@ async def _gap_rows(
             "submitted_at": gaps.iso(r.submitted_at),
             "decided_by": names.get(r.decided_by) if r.decided_by else None,
             "decided_at": gaps.iso(r.decided_at),
+            "signatures": r.signatures,
         }
         for r in rows
         if r.card_id in cards
@@ -600,6 +816,34 @@ async def unlink_gap_project(
     return await _gap_payload(db, user, gap)
 
 
+@router.post("/architecture-gaps/{gap_id}/target-revisions", status_code=201)
+async def propose_gap_target(
+    gap_id: uuid.UUID,
+    body: TargetRevision,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    gap, card = await _gap(db, user, gap_id)
+    await _require(db, user, MANAGE, card.id)
+    async with _write(db):
+        await gaps.propose_target(db, gap, card, body.model_dump(), user)
+    return await _gap_payload(db, user, gap)
+
+
+@router.post("/architecture-gaps/{gap_id}/target-revisions/decide")
+async def decide_gap_target(
+    gap_id: uuid.UUID,
+    body: TargetDecision,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    await _require_named(db, user, APPROVE)
+    gap, card = await _gap(db, user, gap_id)
+    async with _write(db):
+        await gaps.decide_target(db, gap, card, body.decision == "approve", body.note, user)
+    return await _gap_payload(db, user, gap)
+
+
 @router.post("/architecture-gaps/{gap_id}/submit-closure")
 async def submit_gap_closure(
     gap_id: uuid.UUID,
@@ -621,7 +865,7 @@ async def decide_gap_closure(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await _require_approver(db, user)
+    await _require_named(db, user, APPROVE)
     gap, card = await _gap(db, user, gap_id)
     async with _write(db):
         await gaps.decide_closure(db, gap, card, body.decision == "approve", body.note, user)
@@ -635,7 +879,7 @@ async def withdraw_gap(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await _require_approver(db, user)
+    await _require_named(db, user, APPROVE)
     gap, card = await _gap(db, user, gap_id)
     async with _write(db):
         await gaps.withdraw_gap(db, gap, card, body.reason, user)
@@ -656,7 +900,7 @@ async def _store_rows(
     names = await _users(
         db,
         [
-            *(i for r in rows for i in (r.created_by, r.submitted_by, r.decided_by)),
+            *(i for r in rows for i in (r.created_by, r.submitted_by, r.reviewed_by, r.decided_by)),
             *(item.recorded_by for item in every),
         ],
     )
@@ -680,9 +924,13 @@ async def _store_rows(
             "created_at": gaps.iso(r.created_at),
             "submitted_by": names.get(r.submitted_by) if r.submitted_by else None,
             "submitted_at": gaps.iso(r.submitted_at),
+            "reviewed_by": names.get(r.reviewed_by) if r.reviewed_by else None,
+            "reviewed_at": gaps.iso(r.reviewed_at),
+            "review_note": r.review_note,
             "decided_by": names.get(r.decided_by) if r.decided_by else None,
             "decided_at": gaps.iso(r.decided_at),
             "decision_note": r.decision_note,
+            "signatures": r.signatures,
         }
         if items:
             payload["items"] = [
@@ -746,7 +994,9 @@ async def _item(
 async def list_architecture_assessments(
     kind: Literal["standards", "project_alignment"] | None = None,
     subject_card_id: uuid.UUID | None = None,
-    status: Literal["draft", "submitted", "approved", "conditional", "rejected", "superseded"]
+    status: Literal[
+        "draft", "submitted", "reviewed", "approved", "conditional", "rejected", "superseded"
+    ]
     | None = None,
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=200),
@@ -788,6 +1038,27 @@ async def create_architecture_assessment(
     return await _store_payload(db, user, row)
 
 
+@router.post("/architecture-assessments/from-standards-check", status_code=201)
+async def record_standards_check(
+    body: StandardsCheckRecord,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Keep today's technology standards check as an assessment to review and
+    approve. Only a caller who may see the whole landscape can record it."""
+    await PermissionService.require_permission(db, user, MANAGE)
+    await PermissionService.require_permission(db, user, "tech_standards.view")
+    scope = await CardReadScope.load(db, user)
+    if not scope.is_unrestricted(mode="module"):
+        raise HTTPException(403, "Recording the check needs access to every card")
+    found = await deployment_compliance.check(db, scope)
+    async with _write(db):
+        if not found:
+            raise LifecycleError(422, "no_items", "There is no technology use to record")
+        row = await store.create_from_check(db, body.title, body.scope, found, user)
+    return await _store_payload(db, user, row)
+
+
 @router.get("/architecture-assessments/{assessment_id}")
 async def get_architecture_assessment(
     assessment_id: uuid.UUID,
@@ -812,7 +1083,7 @@ async def update_architecture_assessment(
     row = await _stored(db, user, assessment_id)
     values = _changes(body, "title", "scope", "as_of")
     async with _write(db):
-        await store.update(db, row, values)
+        await store.update(db, row, values, user)
     return await _store_payload(db, user, row)
 
 
@@ -862,7 +1133,7 @@ async def delete_assessment_item(
     row = await _stored(db, user, assessment_id)
     item = await _item(db, user, row, item_id)
     async with _write(db):
-        await store.delete_item(db, row, item)
+        await store.delete_item(db, row, item, user)
     return await _store_payload(db, user, row)
 
 
@@ -879,6 +1150,30 @@ async def submit_architecture_assessment(
     return await _store_payload(db, user, row)
 
 
+async def _require_whole(db: AsyncSession, user: User, row: ArchitectureAssessment) -> None:
+    """Nobody reviews or approves results they cannot see; the answer does not
+    say which those are."""
+    scope = await CardReadScope.load(db, user)
+    items = (await store.items_of(db, [row.id]))[row.id]
+    if await scope.hidden_card_ids(db, [item.card_id for item in items], mode="module"):
+        raise HTTPException(403, "You are not allowed to decide this assessment")
+
+
+@router.post("/architecture-assessments/{assessment_id}/review")
+async def review_architecture_assessment(
+    assessment_id: uuid.UUID,
+    body: Review,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    await _require_named(db, user, REVIEW)
+    row = await _stored(db, user, assessment_id)
+    await _require_whole(db, user, row)
+    async with _write(db):
+        await store.review(db, row, body.decision == "accept", body.note, user)
+    return await _store_payload(db, user, row)
+
+
 @router.post("/architecture-assessments/{assessment_id}/decide")
 async def decide_architecture_assessment(
     assessment_id: uuid.UUID,
@@ -886,13 +1181,9 @@ async def decide_architecture_assessment(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await _require_approver(db, user)
+    await _require_named(db, user, APPROVE)
     row = await _stored(db, user, assessment_id)
-    scope = await CardReadScope.load(db, user)
-    items = (await store.items_of(db, [row.id]))[row.id]
-    if await scope.hidden_card_ids(db, [item.card_id for item in items], mode="module"):
-        # Nobody approves results they cannot see; the message does not say which.
-        raise HTTPException(403, "You are not allowed to decide this assessment")
+    await _require_whole(db, user, row)
     async with _write(db):
         await store.decide(db, row, body.decision, body.note, user)
     return await _store_payload(db, user, row)

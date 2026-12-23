@@ -50,7 +50,6 @@ ALLOWED: dict[str, tuple[int, str, str]] = {
     "backend/app/services/value_stream_catalogue_service.py": (3, "WP3.7", "Value streams; 404 on GovOrg"),
     "backend/app/services/ai_service.py": (7, "WP3.7", "Search wording per type; the GovOrg types are there too"),
     "backend/app/services/data_model/roles.py": (14, "WP3.7", "Defaults list the GovOrg keys beside these"),
-    "backend/app/services/tech_standards_scan.py": (5, "WP3.3", "Scanner still written for the old types"),
     "frontend/src/features/admin/CalculationsAdmin.tsx": (3, "WP3.7", "Example formulas"),
     "frontend/src/features/cards/sections/RelationAttributesEditor.tsx": (1, "WP3.7", "A field only that relation type has"),
     "frontend/src/features/reports/ApplicationDataCrudMatrix.tsx": (1, "WP3.5", "Report still written for the old types"),
@@ -68,7 +67,6 @@ ALLOWED: dict[str, tuple[int, str, str]] = {
     "frontend/src/features/reports/specialized/SecurityDeploymentReport.tsx": (1, "WP3.6", "Report still written for the old types"),
     "frontend/src/features/reports/TechnologyPortfolioReport.tsx": (2, "WP3.5", "Report still written for the old types"),
     "frontend/src/features/reports/TechnologyStackView.tsx": (3, "WP3.5", "Report still written for the old types"),
-    "frontend/src/features/tech-standards/TechnologyStandardsRadar.tsx": (1, "WP3.3", "Radar still written for the old types"),
     "frontend/src/features/value-stream-catalogue/ValueStreamCataloguePage.tsx": (1, "WP3.7", "Value streams; not in the GovOrg menu"),
     "frontend/src/features/view-library/blockLabel.ts": (2, "WP3.6", "Maps the old names to the new"),
     "frontend/src/lib/providerType.ts": (1, "WP3.7", "Tries both provider types"),
@@ -170,7 +168,7 @@ def _registry_errors() -> list[str]:
 
 
 #: Packages that may still hold an exception. Remove a package when it is accepted.
-OPEN_PACKAGES = ("WP3.3", "WP3.4", "WP3.5", "WP3.6", "WP3.7")
+OPEN_PACKAGES = ("WP3.4", "WP3.5", "WP3.6", "WP3.7")
 
 
 def main() -> int:

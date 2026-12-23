@@ -32,6 +32,8 @@ from app.models.architecture_assessment import (
     ArchitectureAssessmentItem,
     ArchitectureGap,
     ArchitectureGapProject,
+    ArchitectureGapTarget,
+    AssessmentDelegation,
     CapabilityAssessment,
 )
 from app.models.architecture_decision import ArchitectureDecision
@@ -122,7 +124,7 @@ from app.models.soaw import SoAW
 from app.models.stakeholder import Stakeholder
 from app.models.survey import Survey, SurveyResponse
 from app.models.swot_entry import SwotEntry
-from app.models.tech_standard import StandardException, TechStandard
+from app.models.tech_standard import StandardApplicability, StandardException, TechStandard
 from app.models.todo import Todo
 from app.models.turbolens import TurboLensAnalysisRun, TurboLensComplianceFinding
 from app.models.web_portal import WebPortal
@@ -462,9 +464,14 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         user_fk_columns=("owner_id",),
     ),
     EntitySection(
+        "StandardApplicability",
+        StandardApplicability,
+        card_fk_columns=("product_id",),
+    ),
+    EntitySection(
         "StandardExceptions",
         StandardException,
-        card_fk_columns=("card_id", "initiative_id"),
+        card_fk_columns=("card_id", "initiative_id", "product_id"),
         user_fk_columns=(
             "approver_id",
             "created_by",
@@ -598,14 +605,35 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
             "target_proposed_by",
             "target_approved_by",
             "created_by",
+            "submitted_by",
+            "reviewed_by",
             "confirmed_by",
+            "confirmed_for",
         ),
+        # Each signature names a user by id beside the name.
+        rewrite=remap.rewrite_signature_row,
+        id_bearing_columns=("signatures",),
     ),
     EntitySection(
         "ArchitectureGaps",
         ArchitectureGap,
         card_fk_columns=("card_id",),
         user_fk_columns=("created_by", "submitted_by", "decided_by"),
+        rewrite=remap.rewrite_signature_row,
+        id_bearing_columns=("signatures",),
+    ),
+    EntitySection(
+        "ArchitectureGapTargets",
+        ArchitectureGapTarget,
+        user_fk_columns=("proposed_by", "decided_by"),
+        rewrite=remap.rewrite_signature_row,
+        id_bearing_columns=("signatures",),
+    ),
+    EntitySection(
+        "AssessmentDelegations",
+        AssessmentDelegation,
+        card_fk_columns=("card_id",),
+        user_fk_columns=("owner_id", "delegate_id"),
     ),
     EntitySection(
         "ArchitectureGapProjects",
@@ -618,7 +646,9 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         "ArchitectureAssessments",
         ArchitectureAssessment,
         card_fk_columns=("subject_card_id",),
-        user_fk_columns=("created_by", "submitted_by", "decided_by"),
+        user_fk_columns=("created_by", "submitted_by", "reviewed_by", "decided_by"),
+        rewrite=remap.rewrite_signature_row,
+        id_bearing_columns=("signatures",),
     ),
     EntitySection(
         "ArchitectureAssessmentItems",

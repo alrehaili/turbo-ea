@@ -159,6 +159,9 @@ LinkRole = Literal[
     "application_product",
     "provider_application",
     "provider_product",
+    "deployment_product",
+    "application_host",
+    "product_category",
 ]
 
 # A GovOrg project change is only a proposal until someone records its delivery (GD-14).
@@ -228,6 +231,20 @@ _LINKS: dict[str, tuple[tuple[Link, ...], tuple[Link, ...]]] = {
         (Link("govorgRel163"), Link("govorgRel165")),
     ),
     "provider_product": ((Link("relProviderToITC"),), (Link("govorgRel808"),)),
+    # An asset actually uses a product: an application is developed with it or
+    # uses it, a server runs it, an appliance is based on it. A dependency
+    # between products or a project's plan is no use.
+    "deployment_product": (
+        (),
+        tuple(Link(f"govorgRel{number}") for number in (*range(232, 245), 374)),
+    ),
+    # Where an application runs; the relationship may name the environment.
+    "application_host": (
+        (),
+        (Link("govorgRel190"), Link("govorgRel191"), Link("govorgRel283")),
+    ),
+    # GovOrg records the category as a field of the product.
+    "product_category": ((Link("relITCToTechCat"),), ()),
 }
 
 FieldRole = Literal[

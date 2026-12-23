@@ -6511,3 +6511,58 @@ export interface WorkbookResult {
   issues: WorkbookIssue[];
   truncated: boolean;
 }
+
+// ── Technology standards on a GovOrg workspace ────────────────────────────
+
+/** A list value of the metamodel with its translations. */
+export interface StandardScopeOption {
+  key: string;
+  label: string;
+  translations: Record<string, string>;
+}
+
+export interface StandardScopeOptions {
+  categories: StandardScopeOption[];
+  usage_roles: StandardScopeOption[];
+  environments: StandardScopeOption[];
+}
+
+/** Where a technology standard applies. */
+export interface StandardScope {
+  product: { id: string; name: string; type: string } | null;
+  product_category: string | null;
+  version_from: string | null;
+  version_to: string | null;
+  usage_role: string | null;
+  environment: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  /** The standard does not apply to this scope. */
+  excluded: boolean;
+}
+
+/** One actual use of a technology product and its result against the standards. */
+export interface TechnologyDeployment {
+  asset: { id: string; name: string; type: string };
+  product: { id: string; name: string; type: string };
+  product_category: string | null;
+  product_version: string | null;
+  usage_role: string | null;
+  environments: string[];
+  vendor_support_end: string | null;
+  vendor_extended_support_end: string | null;
+  result: "compliant" | "non_compliant" | "approved_exception" | "not_assessed" | "not_applicable";
+  reason: string | null;
+  standard: { id: string; name: string; status: string } | null;
+  exception_id: string | null;
+  exception_expiry: string | null;
+}
+
+/** What the standards say about one product; `varies` depends on the use. */
+export interface ProductClassification {
+  status: string;
+  scopes: (Omit<StandardScope, "product" | "product_category" | "valid_from" | "valid_to"> & {
+    standard: { id: string; name: string; status: string };
+    by_category: boolean;
+  })[];
+}

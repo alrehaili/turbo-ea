@@ -951,5 +951,8 @@
   "history.events.gapClosureReturned": "Gap closure returned",
   "history.events.gapClosed": "Architecture gap closed",
   "history.events.gapWithdrawn": "Architecture gap withdrawn",
+  "history.events.gapTargetRevised": "Gap target revised",
+  "history.events.delegationGranted": "Assessment confirmation delegated",
+  "history.events.delegationRevoked": "Assessment delegation ended",
   "history.events.dataModelUnlinked": "Designer model link removed"
 }

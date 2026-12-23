@@ -44,6 +44,11 @@ export function isGovorg(): boolean {
   return govorg;
 }
 
+/** The card type of a technology category; GovOrg keeps the category on the product. */
+export function categoryTypeKey(): string {
+  return govorg ? "" : "TechCategory";
+}
+
 export function typeKey(role: TypeRole): string {
   return TYPES[role][govorg ? 1 : 0];
 }

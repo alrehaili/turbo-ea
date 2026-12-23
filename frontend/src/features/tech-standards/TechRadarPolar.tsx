@@ -91,7 +91,8 @@ export default function TechRadarPolar({
         const jitter = (k % 3) - 1; // -1, 0, 1
         const [x, y] = polar(a, midR + jitter * band * 0.22);
         blips.push({
-          key: blip.id,
+          // A standard may sit in several categories.
+          key: `${cat}:${blip.id}`,
           cx: x,
           cy: y,
           color: statusColor[status] ?? FORK_PALETTE.grey550,

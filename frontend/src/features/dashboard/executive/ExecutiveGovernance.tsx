@@ -19,6 +19,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { isGovorg } from "@/lib/semantics";
 import { canAccessPath } from "@/lib/routePermissions";
 import { hasPermission } from "@/components/RequirePermission";
 import { STATUS_COLORS } from "@/theme/tokens";
@@ -311,7 +312,11 @@ export default function ExecutiveGovernance() {
             kpi={compliance}
             icon="verified"
             title={g("dashboard.executive.governancePage.compliance.title")}
-            description={g("dashboard.executive.governancePage.compliance.description")}
+            description={g(
+              isGovorg()
+                ? "dashboard.executive.governancePage.compliance.descriptionGovorg"
+                : "dashboard.executive.governancePage.compliance.description",
+            )}
             periodText={periodText}
             formatPeriod={label}
             value={pct(compliance.value)}
@@ -377,7 +382,7 @@ export default function ExecutiveGovernance() {
                 </TableHead>
                 <TableBody>
                   {drill.rows.map((r) => (
-                    <TableRow key={`${r.card_id}:${r.standard_name}`}>
+                    <TableRow key={`${r.card_id}:${r.standard_name}:${r.component_name ?? ""}`}>
                       <TableCell>
                         {canAccessPath(user?.permissions, r.path) ? (
                           <Link component={RouterLink} to={r.path} underline="hover" dir="auto">

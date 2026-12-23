@@ -92,6 +92,7 @@ from app.models.tag import CardTag, Tag
 from app.models.todo import Todo
 from app.models.user import User
 from app.services import adr_service, card_write_service, review_outcome
+from app.services.assessment_governance import held_card_ids
 from app.services.card_write_service import RELATION_SNAPSHOT_KEY
 from app.services.cost_field_filter import keep_stored_cost_values
 from app.services.cost_write_guard import carries_costs, closed_card_costs, closed_relation_costs
@@ -539,6 +540,8 @@ async def _apply_delete_card(db: AsyncSession, op: dict[str, Any]) -> dict[str, 
     card = await _get_card(db, op["card_id"])
     if card is None:
         return _skip(op, "already_deleted")
+    if await held_card_ids(db, [card.id]):
+        return _skip(op, "assessment_records")
     await db.delete(card)
     return _ok(op)
 

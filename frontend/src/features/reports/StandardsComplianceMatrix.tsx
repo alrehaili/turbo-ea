@@ -17,6 +17,8 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
 import { api } from "@/api/client";
+import TechnologyUseMatrix from "@/features/tech-standards/TechnologyUseMatrix";
+import { isGovorg } from "@/lib/semantics";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -28,6 +30,21 @@ interface ComplianceRecord {
 }
 
 export default function StandardsComplianceMatrix() {
+  const { t } = useTranslation("reports");
+  // On a GovOrg workspace the result comes from the actual use of each product.
+  return isGovorg() ? (
+    <ReportShell title={t("standardsMatrix.title")} icon="checklist">
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        {t("techStandards.use.matrixHelp")}
+      </Typography>
+      <TechnologyUseMatrix />
+    </ReportShell>
+  ) : (
+    <ExceptionMatrix />
+  );
+}
+
+function ExceptionMatrix() {
   const { t } = useTranslation(["reports"]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

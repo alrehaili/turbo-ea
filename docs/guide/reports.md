@@ -431,3 +431,21 @@ The NORA program dashboard counts the cards you may read, in card types that are
 ## Technology standards compliance
 
 The **Technology Standards** radar's compliance scan lists the cards that use a technology outside its standard. A count of zero means something only when the landscape was assessed. When nothing is in scope yet, for example because no technology category is governed by a standard, the scan shows **Not assessed** with the reason instead of zero. When it was assessed, the scan shows how many cards were assessed out of the population, as a percentage.
+
+### On a GovOrg workspace
+
+A standard applies only where its scope says. Open the standard and add a scope for each technology product or product category, limited if needed by version, usage role, environment and dates. The closest scope decides: a product before its category, then version, role and environment.
+
+The compliance scan lists every actual use of a technology product by an application or an infrastructure asset, with one of five results:
+
+| Result | Meaning |
+|---|---|
+| **Compliant** | The standard is Preferred or Approved |
+| **Not compliant** | The standard is Restricted, Deprecated or Prohibited, and there is no valid exception |
+| **Approved exception** | An approved exception covers this use and has not expired |
+| **Not assessed** | No standard covers the use, the standard is not decided, or the version, role or environment is missing |
+| **Not applicable** | The scope says the standard does not apply here |
+
+Compliance is the share of compliant uses among those that were assessed. Coverage is the share of uses that could be assessed. The end of vendor support is shown beside the result and does not change it.
+
+**Request exception** covers only the use in that row. **Record as assessment** keeps today's results as a draft that other people review and decide.

@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -91,6 +92,7 @@ from app.services import (
     kpi_metric_link,
     notification_service,
 )
+from app.services.assessment_governance import held_card_ids
 from app.services.calculation_engine import run_calculations_for_card
 from app.services.card_flags import orphaned_condition, stale_condition
 from app.services.card_logo_service import logo_updated_map
@@ -2491,6 +2493,17 @@ async def bulk_archive_cards(
     )
 
 
+async def _refuse_assessed(db: AsyncSession, card_ids: Iterable[uuid.UUID]) -> None:
+    """A card an approved assessment or a gap is about is archived, never deleted
+    for good: the deletion would take the approval record with it (GD-32)."""
+    if await held_card_ids(db, card_ids):
+        raise HTTPException(
+            409,
+            "An approved assessment or a gap is recorded for a card in this deletion. "
+            "Archive it instead, so the record is kept.",
+        )
+
+
 @router.post("/bulk-delete", response_model=CardBulkDeleteResponse)
 async def bulk_delete_cards(
     body: CardBulkDeleteRequest,
@@ -2580,6 +2593,7 @@ async def bulk_delete_cards(
     await _ensure_permission_on_each(
         db, user, full_affected, app_perm="inventory.delete", card_perm="card.delete"
     )
+    await _refuse_assessed(db, full_affected)
 
     # No strategy means every remaining child is archived (an active one was
     # refused above): detach those so the self-FK lets the primary go, rather
@@ -3272,6 +3286,8 @@ async def delete_card(
         app_perm="inventory.delete",
         card_perm="card.delete",
     )
+
+    await _refuse_assessed(db, [primary.id, *descendants, *related_card_ids])
 
     # For disconnect/reparent, mutate the primary's children before deletion.
     # With no strategy the only children left are archived ones (an active child
