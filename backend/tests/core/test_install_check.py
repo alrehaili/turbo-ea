@@ -216,6 +216,9 @@ class TestFlags:
         assert check.message.startswith("SEED_SECURITY, SEED_NORA ")
 
     def test_an_unknown_profile_fails(self):
+        for profile in ("togaf", "govorg"):
+            checks = ic.check_settings(_settings(SEED_PROFILE=profile))
+            assert _levels(checks, "SEED_PROFILE") == [ic.OK]
         checks = ic.check_settings(_settings(SEED_PROFILE="zachman"))
         assert _levels(checks, "SEED_PROFILE") == [ic.FAIL]
 

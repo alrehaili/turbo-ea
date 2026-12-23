@@ -32,7 +32,7 @@ PLACEHOLDER_DB_PASSWORDS = frozenset(
 # The code default when POSTGRES_PASSWORD is not set at all.
 DEFAULT_DB_PASSWORD = "turboea"
 SSL_MODES = frozenset({"disable", "allow", "prefer", "require", "verify-ca", "verify-full"})
-PROFILES = frozenset({"nora", "togaf"})
+PROFILES = frozenset({"nora", "togaf", "govorg"})
 DEMO_FLAGS = ("SEED_DEMO", "SEED_BPM", "SEED_PPM", "SEED_SECURITY", "SEED_NORA")
 MIN_SECRET_KEY_LENGTH = 32
 _ORIGIN_RE = re.compile(r"^https?://(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+)(:\d{1,5})?$")
@@ -176,7 +176,7 @@ def check_settings(settings: Any) -> list[Check]:
         )
     profile = (settings.SEED_PROFILE or "").strip().lower()
     if profile not in PROFILES:
-        checks.append(Check(FAIL, "SEED_PROFILE", f"'{profile}' is not nora or togaf"))
+        checks.append(Check(FAIL, "SEED_PROFILE", f"'{profile}' is not nora, togaf or govorg"))
     else:
         checks.append(Check(OK, "SEED_PROFILE", profile))
     if settings.AI_AUTO_CONFIGURE:
