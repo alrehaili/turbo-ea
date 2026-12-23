@@ -71,6 +71,7 @@ from app.services.data_model import state_cache as data_model_state_cache
 from app.services.lifecycle import normalize_relation_lifecycle
 from app.services.principle_service import ensure_principle_references
 from app.services.relation_orientation import oriented
+from app.services.relation_rules import RelationRules
 from app.services.workspace_io import append_only as ao
 from app.services.workspace_io import exporter as exp
 from app.services.workspace_io import remap as rm
@@ -1974,6 +1975,7 @@ async def _apply_relations(
     }
 
     ledger = ao.ledger()
+    rules = await RelationRules.load(db)
     for index, row in enumerate(rows):
         data = _coerce(row, exp.RELATION_COLUMNS, exp.RELATION_JSON)
         resolved = _relation_key({**row, **data}, ids, resolver, rt_by_key)
@@ -1996,6 +1998,23 @@ async def _apply_relations(
             target_ok = ledger.require(ao.CARD, target_id, row=where, label=data.get("target_ref"))
             if not (source_ok and target_ok):
                 continue
+        lifecycle = _bundle_relation_lifecycle(data, sr)
+        reason = await rules.refusal(
+            db,
+            rtype,
+            source_id,
+            target_id,
+            attributes=data.get("attributes"),
+            lifecycle=lifecycle,
+            allow_hidden=True,
+        )
+        if reason is not None:
+            sr.conflict += 1
+            sr.errors.append(
+                f"relation {data.get('type')!r} ({data.get('source_ref')!r} -> "
+                f"{data.get('target_ref')!r}): {reason}"
+            )
+            continue
         relation = Relation(
             id=uuid.uuid4(),
             type=rtype,
@@ -2003,7 +2022,7 @@ async def _apply_relations(
             target_id=target_id,
             description=data.get("description"),
             attributes=data.get("attributes") or {},
-            lifecycle=_bundle_relation_lifecycle(data, sr),
+            lifecycle=lifecycle,
         )
         db.add(relation)
         existing[key] = relation.id

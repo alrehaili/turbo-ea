@@ -196,9 +196,12 @@ export default function AddRelationsDialog({
   }, [open, otherTypeKey]);
 
   // Only n:m (and the "many" side of 1:n) takes a second relation; a
-  // constrained type closes after one. `POST /relations` carries no
-  // cardinality guard of its own — only the bulk path does.
-  const allowsMany = rt ? rt.cardinality === "n:m" || (rt.cardinality === "1:n" && !isSource) : true;
+  // constrained type closes after one, and so does a side with a stored limit
+  // of one (the server's relationship rules refuse a second).
+  const sideLimit = isSource ? rt?.max_targets_per_source : rt?.max_sources_per_target;
+  const allowsMany = rt
+    ? sideLimit !== 1 && (rt.cardinality === "n:m" || (rt.cardinality === "1:n" && !isSource))
+    : true;
 
   const rtKey = rt?.key ?? "";
   // On THIS side only. It feeds the exclusion set, the "N already linked"

@@ -38,6 +38,7 @@ from app.models.user import User
 from app.services import stakeholder_service
 from app.services.lifecycle import PHASE_CHRONOLOGICAL, parse_lifecycle_date
 from app.services.relation_orientation import direction_for
+from app.services.relation_rules import RelationRules
 
 FIELD_KINDS = ("attribute", "relation", "lifecycle", "stakeholder")
 
@@ -275,7 +276,8 @@ async def apply_relation_change(
     API) and recalculates calculated fields on every touched card. A malformed
     answer (not a list, or an id no UUID can be read from) is refused through
     ``ref_ids``; a well-formed id whose card is gone or archived is skipped,
-    since a card can legitimately leave between the answer and the apply.
+    since a card can legitimately leave between the answer and the apply. A
+    link the relationship rules refuse raises ``RelationRuleError``.
     Returns True when anything changed."""
     # Local imports keep this module importable from card_write_service's
     # import graph without a cycle.
@@ -312,30 +314,7 @@ async def apply_relation_change(
     source_card: Card | None
     target_card: Card | None
 
-    for peer_id in sorted(to_add):
-        peer_card = await db.get(Card, peer_id)
-        # Only link to active peers; skip stale ids the respondent may carry.
-        if not peer_card or peer_card.status != "ACTIVE":
-            continue
-        if direction == "outgoing":
-            rel = Relation(type=rtk, source_id=card.id, target_id=peer_id)
-            source_card, target_card = card, peer_card
-        else:
-            rel = Relation(type=rtk, source_id=peer_id, target_id=card.id)
-            source_card, target_card = peer_card, card
-        db.add(rel)
-        await db.flush()
-        await _emit_relation_events(
-            db,
-            event_type="relation.created",
-            rel=rel,
-            source_card=source_card,
-            target_card=target_card,
-            actor_id=actor_id,
-            extra=event_extra,
-        )
-        touched.add(peer_id)
-
+    # Removals first, so an owner that is replaced makes room for the new one.
     for peer_id in sorted(to_remove):
         rel = current[peer_id]
         peer_card = await db.get(Card, peer_id)
@@ -353,6 +332,33 @@ async def apply_relation_change(
             extra=event_extra,
         )
         await db.delete(rel)
+        touched.add(peer_id)
+
+    rules = await RelationRules.load(db, [rtk])
+    for peer_id in sorted(to_add):
+        peer_card = await db.get(Card, peer_id)
+        # Only link to active peers; skip stale ids the respondent may carry.
+        if not peer_card or peer_card.status != "ACTIVE":
+            continue
+        ends = (card.id, peer_id) if direction == "outgoing" else (peer_id, card.id)
+        await rules.check(db, rtk, *ends)
+        if direction == "outgoing":
+            rel = Relation(type=rtk, source_id=card.id, target_id=peer_id)
+            source_card, target_card = card, peer_card
+        else:
+            rel = Relation(type=rtk, source_id=peer_id, target_id=card.id)
+            source_card, target_card = peer_card, card
+        db.add(rel)
+        await db.flush()
+        await _emit_relation_events(
+            db,
+            event_type="relation.created",
+            rel=rel,
+            source_card=source_card,
+            target_card=target_card,
+            actor_id=actor_id,
+            extra=event_extra,
+        )
         touched.add(peer_id)
 
     await run_calculations_for_card(db, card)

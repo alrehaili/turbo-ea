@@ -220,6 +220,19 @@ describe("error handling", () => {
     );
   });
 
+  it("words a relationship rule's refusal, keeping the detail", async () => {
+    const detail = {
+      code: "relation_self_link",
+      message: "server text",
+      params: { card: "Portal" },
+    };
+    mockFetch.mockReturnValueOnce(jsonResponse({ detail }, 422));
+    await expect(api.post("/relations", {})).rejects.toMatchObject({
+      message: '"Portal" cannot be linked to itself.',
+      detail,
+    });
+  });
+
   it("handles object detail with message field", async () => {
     mockFetch.mockReturnValueOnce(
       jsonResponse(

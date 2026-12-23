@@ -11,12 +11,16 @@ independently).
 
 from __future__ import annotations
 
+import logging
 import uuid
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.relation import Relation
+from app.services.relation_rules import RelationRules
+
+logger = logging.getLogger(__name__)
 
 # Mapping from ProcessElement FK field → relation type key
 # All three have source = BusinessProcess, target = the linked type.
@@ -73,6 +77,7 @@ async def sync_element_relations(
         Number of new relations created.
     """
     created = 0
+    rules = await RelationRules.load(db, list(ELEMENT_LINK_RELATION_MAP.values()))
 
     for field, target_ids in linked_ids.items():
         rel_type = ELEMENT_LINK_RELATION_MAP.get(field)
@@ -93,6 +98,11 @@ async def sync_element_relations(
             if tid == process_id:
                 continue
             if tid not in already_linked:
+                # The diagram is saved either way; only the link is left out.
+                reason = await rules.refusal(db, rel_type, process_id, tid)
+                if reason is not None:
+                    logger.warning("process flow: relation skipped: %s", reason)
+                    continue
                 db.add(
                     Relation(
                         type=rel_type,

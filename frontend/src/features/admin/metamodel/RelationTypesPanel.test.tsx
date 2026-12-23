@@ -195,6 +195,20 @@ describe("RelationTypesPanel — scoping", () => {
   });
 });
 
+describe("RelationTypesPanel — link limits", () => {
+  it("names the side a limit is counted on, and shows nothing without one", async () => {
+    renderPanel({
+      relationTypes: [
+        { ...(ORG_TO_APP as object), max_sources_per_target: 1, max_targets_per_source: 3 },
+        ORG_TO_ORG,
+      ],
+    });
+    expect(await screen.findByText("Max 1 per Application")).toBeInTheDocument();
+    expect(screen.getByText("Max 3 per Organization")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Max /)).toHaveLength(2);
+  });
+});
+
 describe("RelationTypesPanel — hidden relation types", () => {
   it("hides them until the switch is on, then badges them", async () => {
     const user = userEvent.setup();

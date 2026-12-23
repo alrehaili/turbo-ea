@@ -36,6 +36,7 @@ from app.services.data_quality import calc_data_quality
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.permission_service import PermissionService
 from app.services.relation_orientation import orient_endpoints
+from app.services.relation_rules import RelationRuleError, RelationRules, error_text
 
 router = APIRouter(prefix="/relations", tags=["relations"])
 
@@ -378,6 +379,16 @@ async def update_relation(
                 update_data["attributes"] = keep_stored_cost_values(
                     rel.attributes, update_data["attributes"], cost_keys
                 )
+    rules = await RelationRules.load(db, [rel.type])
+    await rules.check(
+        db,
+        rel.type,
+        rel.source_id,
+        rel.target_id,
+        attributes=update_data.get("attributes"),
+        lifecycle=new_lifecycle,
+        existing=rel,
+    )
     changed_fields = sorted(update_data.keys())
     for field, value in update_data.items():
         setattr(rel, field, value)
@@ -554,8 +565,8 @@ async def _require_cardinality_room(
 
     ``1:1`` and ``1:n`` allow one relation of the type per source; ``1:1``
     also allows one per target. ``n:m`` is unconstrained. Only the bulk path
-    applies this: ``POST /relations`` carries no cardinality guard, and the
-    card detail dialog enforces the same rule client-side.
+    applies this, and only outside GovOrg: on a GovOrg database ``RelationRules``
+    applies the cardinality to every path.
 
     Only a relation in effect today takes room: an ended one is history and a
     planned one has not started, so neither blocks a new relation.
@@ -608,6 +619,8 @@ async def apply_relation_operations(
     operations = list(operations)
     # Cost access per source card, asked once however many ops name the card.
     cost_access: dict[uuid.UUID, bool] = {}
+
+    rules = await RelationRules.load(db, {op.type for op in operations})
 
     # Preload every referenced relation type in one query.
     rt_keys: set[str] = {op.type for op in operations}
@@ -678,7 +691,16 @@ async def apply_relation_operations(
                     op_result = RelationBulkResult(row_index=op.row_index, status="deleted")
             else:
                 if rel is None:
-                    await _require_cardinality_room(db, rt_def, source_id, target_id)
+                    if not rules.strict:
+                        await _require_cardinality_room(db, rt_def, source_id, target_id)
+                    await rules.check(
+                        db,
+                        op.type,
+                        source_id,
+                        target_id,
+                        attributes=op.attributes,
+                        lifecycle=op.lifecycle,
+                    )
                     rel = card_write_service.add_relation(
                         db,
                         type_key=op.type,
@@ -702,6 +724,15 @@ async def apply_relation_operations(
                             attributes = keep_stored_cost_values(
                                 rel.attributes, attributes, cost_keys
                             )
+                    await rules.check(
+                        db,
+                        op.type,
+                        source_id,
+                        target_id,
+                        attributes=attributes,
+                        lifecycle=op.lifecycle,
+                        existing=rel,
+                    )
                     lifecycle_before = dict(rel.lifecycle or {})
                     if changed := card_write_service.merge_relation_fields(
                         rel,
@@ -730,8 +761,15 @@ async def apply_relation_operations(
         except HTTPException as exc:
             await op_sp.rollback()
             failed += 1
+            refused = exc if isinstance(exc, RelationRuleError) else None
             results.append(
-                RelationBulkResult(row_index=op.row_index, status="failed", error=exc.detail)
+                RelationBulkResult(
+                    row_index=op.row_index,
+                    status="failed",
+                    error=error_text(exc),
+                    error_code=refused.code if refused else None,
+                    error_params=refused.params if refused else None,
+                )
             )
         except Exception as exc:  # noqa: BLE001 — surface anything to the user
             await op_sp.rollback()

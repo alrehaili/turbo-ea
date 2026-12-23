@@ -222,7 +222,13 @@ describe("ScenarioPlanning — detail", () => {
   it("previews a merge, then confirms or forces it", async () => {
     mockApi.on("post", "/scenarios/s1/merge?dry_run=true", {
       dry_run: true, complete: false, applied: 1, conflicts: 0,
-      results: [{ id: "c1", op: "add", name: "x", outcome: "drift" }],
+      results: [
+        { id: "c1", op: "add", name: "x", outcome: "drift", reason: null },
+        {
+          id: "c2", op: "add_relation", name: "y", outcome: "conflict",
+          reason: { code: "relation_self_link", message: "server", params: { card: "Portal" } },
+        },
+      ],
     });
     mockApi.on("post", "/scenarios/s1/merge", { dry_run: false, applied: 1, conflicts: 0 });
     mockApi.on("post", "/scenarios/s1/merge?force=true", { dry_run: false, applied: 2, conflicts: 0 });
@@ -230,6 +236,7 @@ describe("ScenarioPlanning — detail", () => {
     await user.click(screen.getByRole("button", { name: /Merge into repository/ }));
     expect(await screen.findByText(/1 change\(s\) will apply, 0 conflict\(s\)/)).toBeInTheDocument();
     expect(screen.getByText(/need someone with broader permissions/)).toBeInTheDocument();
+    expect(screen.getByText('"Portal" cannot be linked to itself.')).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Force merge" }));
     await waitFor(() =>
       expect(mockApi.calls.some((c) => c.path === "/scenarios/s1/merge?force=true")).toBe(true),

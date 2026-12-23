@@ -1,3 +1,5 @@
+import { relationRuleText } from "@/lib/relationRuleText";
+
 const BASE = "/api/v1";
 
 /**
@@ -91,7 +93,7 @@ async function request<T>(
       : typeof detail === "string"
         ? detail
         : typeof detail === "object" && detail?.message
-          ? detail.message
+          ? (relationRuleText(detail) ?? detail.message)
           : fallback;
     throw new ApiError(msg, res.status, detail);
   }

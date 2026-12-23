@@ -183,6 +183,7 @@ COLUMN_CLASSES: dict[str, dict[str, str]] = {
         "max_sources_per_target": DATA,
         "max_targets_per_source": DATA,
         "exclusive_group": DATA,
+        "forbid_cycles": DATA,
     },
     schema.SHEET_TAG_GROUPS: {
         "name": DATA,

@@ -43,6 +43,7 @@ from app.models.relation import Relation
 from app.models.user import User
 from app.services.card_reference import ReferenceAllocator
 from app.services.event_bus import event_bus
+from app.services.relation_rules import RelationRules
 
 logger = logging.getLogger(__name__)
 
@@ -626,7 +627,8 @@ async def add_relation_once(
     source_id: uuid.UUID,
     target_id: uuid.UUID,
 ) -> bool:
-    """Stage the relation unless an identical one exists; True when one was added.
+    """Stage the relation unless an identical one exists or the relationship
+    rules refuse it; True when one was added.
 
     Each caller passes the ends in the relation type's own direction.
     """
@@ -638,6 +640,11 @@ async def add_relation_once(
         )
     )
     if exists.scalar_one_or_none() is not None:
+        return False
+    rules = await RelationRules.load(db, [relation_type])
+    reason = await rules.refusal(db, relation_type, source_id, target_id)
+    if reason is not None:
+        logger.warning("catalogue import: relation skipped: %s", reason)
         return False
     db.add(Relation(type=relation_type, source_id=source_id, target_id=target_id, attributes={}))
     return True

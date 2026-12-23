@@ -629,6 +629,10 @@ async def create_relation_type(
         lifecycle_enabled=kwargs.get("lifecycle_enabled", False),
         archimate_relationship=kwargs.get("archimate_relationship"),
         archimate_inverse=kwargs.get("archimate_inverse", False),
+        max_sources_per_target=kwargs.get("max_sources_per_target"),
+        max_targets_per_source=kwargs.get("max_targets_per_source"),
+        exclusive_group=kwargs.get("exclusive_group"),
+        forbid_cycles=kwargs.get("forbid_cycles", False),
     )
     db.add(rt)
     await db.flush()

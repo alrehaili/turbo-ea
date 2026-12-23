@@ -128,6 +128,7 @@
   "metamodel.labelVerb": "التسمية (فعل، مثل «يستخدم»)",
   "metamodel.reverseLabel": "التسمية العكسية (مثل «يُستخدم بواسطة»)",
   "metamodel.cardinality": "التعددية",
+  "metamodel.linkLimit": "الحد الأقصى {{limit}} لكل {{type}}",
   "metamodel.editRelationType": "تعديل نوع العلاقة",
   "metamodel.relKeyCaption": "المفتاح: {{key}}",
   "metamodel.relKeyExcelHint": "في Excel، هذا المفتاح هو عنوان العمود rel:{{key}} في ورقة نوع البطاقة المصدر، وهو قيمة relation_type في ورقة Relations.",

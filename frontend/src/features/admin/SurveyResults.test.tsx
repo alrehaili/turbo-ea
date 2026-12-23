@@ -355,6 +355,24 @@ describe("SurveyResults — apply", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(`POST /surveys/${SURVEY_ID}/apply failed`);
   });
 
+  it("words a relationship rule's refusal in the reader's language", async () => {
+    mockApi.on("post", `/surveys/${SURVEY_ID}/apply`, {
+      applied: 0,
+      errors: [
+        {
+          response_id: "r1",
+          error: "server text",
+          detail: { code: "relation_self_link", params: { card: "Portal" } },
+        },
+      ],
+    });
+    const { user } = renderPage();
+    await loaded();
+    await user.click(within(dataRows()[0]).getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: named(t("admin:surveyResults.applyResponses", { count: 1 })) }));
+    expect(await screen.findByRole("alert")).toHaveTextContent('"Portal" cannot be linked to itself.');
+  });
+
   it("warns about lifecycle answers skipped because an extension sets those dates", async () => {
     mockApi.on("post", `/surveys/${SURVEY_ID}/apply`, {
       applied: 1,

@@ -3,7 +3,7 @@
  * the Relations-section tests can't reach: relation attributes set once and
  * applied to every card added afterwards.
  */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -146,6 +146,19 @@ describe("AddRelationsDialog relation attributes", () => {
       "/relations",
       expect.objectContaining({ attributes: { usageType: "user" } }),
     );
+  });
+
+  it("closes after one card when this side has a limit of one, and stays open for the other side", async () => {
+    const onClose = vi.fn();
+    mountDialog({ onClose, relationType: { ...rtWithAttrs, max_sources_per_target: 1 } });
+    await userEvent.click(await screen.findByText("Finance"));
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(onClose).not.toHaveBeenCalled();
+    cleanup();
+
+    mountDialog({ onClose, relationType: { ...rtWithAttrs, max_targets_per_source: 1 } });
+    await userEvent.click(await screen.findByText("Finance"));
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(1));
   });
 
   it("runs each relation it creates through the own-write tracker", async () => {

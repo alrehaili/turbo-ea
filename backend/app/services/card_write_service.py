@@ -66,6 +66,7 @@ from app.services.extensions import field_gate, lifecycle_gate
 from app.services.hierarchy import HIERARCHY_LEVEL_KEY
 from app.services.ppm_fiscal_costs import ACTUAL_FIELD, BUDGET_FIELD, PPM_COST_FIELDS
 from app.services.relation_orientation import orient_endpoints
+from app.services.relation_rules import RelationRules
 
 # Fields that PPM budget/cost lines manage — calculations must not overwrite these.
 # One definition, shared with the fiscal-year slice the cost reports read.
@@ -1438,10 +1439,13 @@ async def restore_card_set(
     """Restore an archived card to ACTIVE — the ``POST /cards/{id}/restore``
     semantics. ``passenger_ids`` are further cards to bring back in the same
     write (the route's ``also_restore_card_ids``); those no longer archived
-    are skipped. One ``card.restored`` event per card flipped.
+    are skipped. One ``card.restored`` event per card flipped. A card whose
+    relations no longer fit is refused (``RelationRules.check_restored``).
 
     The caller has checked permissions and that ``primary`` is archived, and
     owns the commit. Returns the ids of the passengers actually flipped."""
+    rules = await RelationRules.load(db)
+    await rules.check_restored(db, [primary.id, *passenger_ids])
     await _restore_one(db, actor, primary)
     restored: list[uuid.UUID] = []
     if passenger_ids:
@@ -1722,7 +1726,19 @@ async def upsert_relation(
     reused = rel is not None
     changed: list[str] = []
     lifecycle_before: dict = {}
+    if rel is not None and attributes is not None and preserve_attribute_keys:
+        attributes = keep_stored_cost_values(rel.attributes, attributes, preserve_attribute_keys)
 
+    rules = await RelationRules.load(db, [type_key])
+    await rules.check(
+        db,
+        type_key,
+        source_id,
+        target_id,
+        attributes=attributes,
+        lifecycle=lifecycle,
+        existing=rel,
+    )
     if rel is None:
         rel = add_relation(
             db,
@@ -1734,10 +1750,6 @@ async def upsert_relation(
             lifecycle=lifecycle,
         )
     else:
-        if attributes is not None and preserve_attribute_keys:
-            attributes = keep_stored_cost_values(
-                rel.attributes, attributes, preserve_attribute_keys
-            )
         lifecycle_before = dict(rel.lifecycle or {})
         changed = merge_relation_fields(
             rel, attributes=attributes, description=description, lifecycle=lifecycle

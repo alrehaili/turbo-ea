@@ -733,6 +733,7 @@ def _serialize_relation_type(r: RelationType) -> dict:
         "max_sources_per_target": r.max_sources_per_target,
         "max_targets_per_source": r.max_targets_per_source,
         "exclusive_group": r.exclusive_group,
+        "forbid_cycles": bool(r.forbid_cycles),
     }
 
 

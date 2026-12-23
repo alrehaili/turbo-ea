@@ -29,6 +29,7 @@ from app.services import (
 )
 from app.services.event_bus import event_bus, request_batch_id
 from app.services.permission_service import PermissionService
+from app.services.relation_rules import RelationRuleError
 
 logger = logging.getLogger(__name__)
 
@@ -693,7 +694,10 @@ async def apply_responses(
             await db.flush()
         except (HTTPException, survey_apply.SurveyFieldError) as exc:
             await savepoint.rollback()
-            errors.append({"response_id": rid_str, "error": _apply_error_text(exc)})
+            error = {"response_id": rid_str, "error": _apply_error_text(exc)}
+            if isinstance(exc, RelationRuleError):
+                error["detail"] = exc.detail
+            errors.append(error)
             continue
         except Exception:
             await savepoint.rollback()

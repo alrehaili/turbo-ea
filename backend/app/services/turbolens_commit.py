@@ -20,6 +20,7 @@ from app.models.turbolens import TurboLensAnalysisRun, TurboLensAssessment
 from app.services import adr_service
 from app.services.data_quality import calc_data_quality
 from app.services.relation_orientation import orient_endpoints
+from app.services.relation_rules import RelationRules
 
 logger = logging.getLogger("turboea.turbolens.commit")
 
@@ -233,12 +234,26 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
     await db.flush()
     current_step += 1
 
+    # Links the relationship rules refuse are left out and reported.
+    rules = await RelationRules.load(db)
+    relations_refused: list[str] = []
+
+    async def allowed(type_key: str, source: uuid.UUID, target: uuid.UUID) -> bool:
+        reason = await rules.refusal(db, type_key, source, target)
+        if reason is not None:
+            relations_refused.append(str(reason))
+        return reason is None
+
     # ── Step 2: Link Initiative → Objectives ─────────────────────────────
     for oid in objective_ids:
         try:
             obj_uuid = uuid.UUID(oid)
             obj = await db.get(Card, obj_uuid)
-            if obj and obj.type == "Objective":
+            if (
+                obj
+                and obj.type == "Objective"
+                and await allowed("relInitiativeToObjective", initiative.id, obj_uuid)
+            ):
                 rel = Relation(
                     id=uuid.uuid4(),
                     type="relInitiativeToObjective",
@@ -295,7 +310,11 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
 
         # Link new card → Initiative
         rel_type_key = INITIATIVE_RELATION_MAP.get(card_type_key)
-        if rel_type_key and await _validate_relation_type(db, rel_type_key):
+        if (
+            rel_type_key
+            and await _validate_relation_type(db, rel_type_key)
+            and await allowed(rel_type_key, initiative.id, new_card.id)
+        ):
             rel = Relation(
                 id=uuid.uuid4(),
                 type=rel_type_key,
@@ -344,6 +363,8 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
         # The ends come from model output; store them the way the relation
         # type runs whichever order the model gave them in (#1140).
         source_uuid, target_uuid = await orient_endpoints(db, rel_type, source_uuid, target_uuid)
+        if not await allowed(rel_type, source_uuid, target_uuid):
+            continue
         rel = Relation(
             id=uuid.uuid4(),
             type=rel_type,
@@ -448,6 +469,7 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
         "initiative_name": initiative.name,
         "card_count": len(created_card_ids),
         "relation_count": relations_created,
+        "relations_refused": relations_refused,
         "adr_id": str(adr.id),
         "adr_reference": adr.reference_number,
     }

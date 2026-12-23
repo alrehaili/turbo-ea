@@ -611,6 +611,17 @@ Applying a version never deletes a card or anything you added. A block that a ne
 
 **Approval.** A card saves as a draft with gaps. When you approve it, the missing fields and links are listed. Some are needed only in certain cases, for example the reason for a maturity level once a level is entered.
 
+**Relationship rules.** Every new link is checked, whether it comes from a card, a diagram, an Excel or workspace import, a survey, a scenario, an integration or the API:
+
+- The link exists in the metamodel and joins the right types of cards. A card cannot be linked to itself.
+- The values entered on the link are valid.
+- Limits hold. For example, a card has one accountable owner at a time, and an application function has one parent. A small **Max 1** label marks a link with a limit.
+- **Replaces**, **Evolves From** and **Derived From** cannot lead back to where they started.
+
+Limits count links that are in effect at the same time. To replace an owner, delete the current link, or give it an end date and start the new one on that date. An ended link stays as history. Restoring an archived card is refused while one of its old links no longer fits.
+
+An import skips a refused link, reports the reason and continues with the rest. Links saved before a rule existed stay and can still be edited.
+
 **Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types.
 
 ## Lifecycle phases

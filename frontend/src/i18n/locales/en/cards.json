@@ -253,6 +253,8 @@
   "relations.title": "Relations",
   "relations.add": "Add Relation",
   "relations.cardinalityTooltip": "Cardinality {{cardinality}}: limits how many cards each side may link",
+  "relations.linkLimit": "Max {{limit}}",
+  "relations.linkLimitTooltip": "This card can have at most {{limit}} of these links at a time",
   "relations.removed": "Relation removed",
   "relations.empty": "No relations yet.",
   "relations.unknown": "Unknown",
