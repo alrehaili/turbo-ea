@@ -119,3 +119,24 @@ condition = "AND"
 paths = ['''^backend/tests/core/test_extension_signing_tiers\.py$''']
 regexTarget = "secret"
 regexes = ['''^Bcq\+2PkXxH1BFvKm7C5TdSNZ1WwnWxuabn0slA/xZQo=$''']
+
+# The GFSA metamodel names relation types by their storage key. Four legacy
+# keys pair the word "key" with a long mixed-case name, which the
+# generic-api-key rule reads as a credential. They are names from the
+# earlier NORA metamodel, not values.
+[[allowlists]]
+description = "GFSA metamodel files — four relation type keys"
+condition = "AND"
+paths = [
+  '''^docs/GFSA-EA-Metamodel-FC06-Implementation-Specification\.json$''',
+  '''^dev/gfsa-metamodel/GFSA-EA-Metamodel-FC06\.1-Implementation-Specification\.json$''',
+  '''^backend/app/metamodel/gfsa/relations\.json$''',
+  '''^scripts/gfsa/legacy_keys\.json$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^relNora2PersonaBeneficiary$''',
+  '''^relNora2BeneficiaryJourneyPhase$''',
+  '''^relNora2BeneficiaryJourneyPersona$''',
+  '''^relNora2PhaseBeneficiaryJourney$''',
+]

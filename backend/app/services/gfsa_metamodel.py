@@ -22,6 +22,7 @@ from __future__ import annotations
 import copy
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -206,7 +207,7 @@ def _covers(current: Any, wanted: Any) -> bool:
         )
     if wanted in (None, "", False):
         return current in (None, "", False)
-    return current == wanted
+    return bool(current == wanted)
 
 
 def _merge_translations(current: Any, wanted: dict) -> dict:
@@ -622,10 +623,11 @@ async def _reconcile(db: AsyncSession, release: Release, *, write: bool) -> list
     if write:
         await _ensure_ai_category(db)
     rescore: list[str] = []
-    for kind, model, definitions, rows, values_of in (
+    kinds: tuple[tuple[str, Any, dict[str, dict], dict[str, Any], Callable[..., dict]], ...] = (
         ("type", CardType, release.types, types, type_values),
         ("relation_type", RelationType, release.relations, relations, relation_values),
-    ):
+    )
+    for kind, model, definitions, rows, values_of in kinds:
         for key, definition in definitions.items():
             row = rows.get(key)
             values = values_of(definition, row)
