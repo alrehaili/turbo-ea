@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,12 @@ class ProcessElement(Base, UUIDMixin, TimestampMixin):
     """
 
     __tablename__ = "process_elements"
+    __table_args__ = (
+        CheckConstraint(
+            "application_role IN ('supports', 'automates')",
+            name="ck_process_elements_application_role",
+        ),
+    )
 
     process_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

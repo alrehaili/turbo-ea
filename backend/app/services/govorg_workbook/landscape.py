@@ -110,7 +110,7 @@ class Index:
             parent = self.cards.get(parent.parent_id) if parent.parent_id else None
         return tuple(reversed(names))
 
-    def text(self, card_id: uuid.UUID) -> str:
+    def shown(self, card_id: uuid.UUID) -> str:
         card = self.cards[card_id]
         text = " / ".join(
             n.strip().replace("\\", "\\\\").replace("/", "\\/")

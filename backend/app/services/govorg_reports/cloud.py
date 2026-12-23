@@ -85,7 +85,7 @@ async def reuse_and_demand(db: AsyncSession, user: User, scope: CardReadScope) -
         for project, environment, relation in graph.pairs(_PLANS, _PROJECT_USES)
         if not cancelled(project)
     ]
-    costs = await CostView.load(db, user, cards=[p for p, _, _ in demands])
+    costs = await CostView.load(db, user, relations=[r for _, _, r in demands])
     hosted, units = graph.sources(*_HOSTED), graph.sources(_UNIT_USES)
     using = graph.sources(_PROJECT_USES)
     owners, governed = graph.sources(_OWNER), graph.sources(_GOVERNS)

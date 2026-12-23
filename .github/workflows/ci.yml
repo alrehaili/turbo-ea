@@ -210,6 +210,8 @@ jobs:
       - run: vulture
         working-directory: backend
       - run: ruff format --check backend/
+      # Feature code asks for a role, never for a card type GovOrg does not have.
+      - run: python scripts/govorg/check_names.py
       # Last steps, reached only when every step above passed: tell later
       # pushes of this pull request that the `backend-lint` group passed on
       # these exact inputs, so they skip it (scripts/ci/verdicts.py).

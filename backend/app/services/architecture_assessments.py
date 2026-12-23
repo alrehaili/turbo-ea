@@ -34,9 +34,9 @@ from app.models.governance_transition import INSTRUMENT_ASSESSMENT
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException
 from app.models.user import User
 from app.services import assessment_kinds, semantics
+from app.services.assessment_governance import filled as _text
 from app.services.assessment_governance import now as _now
 from app.services.assessment_governance import require_independent, sign, signers
-from app.services.assessment_governance import text as _text
 from app.services.capability_gaps import rule_version
 from app.services.deployment_compliance import Found
 from app.services.governance_transitions import LifecycleError, record_transition

@@ -33,7 +33,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
-    text,
+    column,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -152,13 +152,13 @@ class CapabilityAssessment(UUIDMixin, TimestampMixin, Base):
             "uq_capability_assessments_confirmed",
             "card_id",
             unique=True,
-            postgresql_where=text("status = 'confirmed'"),
+            postgresql_where=column("status") == "confirmed",
         ),
         Index(
             "uq_capability_assessments_open",
             "card_id",
             unique=True,
-            postgresql_where=text("status IN ('draft', 'submitted', 'reviewed')"),
+            postgresql_where=column("status").in_(("draft", "submitted", "reviewed")),
         ),
     )
 
@@ -206,7 +206,7 @@ class ArchitectureGap(UUIDMixin, TimestampMixin, Base):
             "card_id",
             "basis",
             unique=True,
-            postgresql_where=text("status IN ('open', 'closure_submitted')"),
+            postgresql_where=column("status").in_(("open", "closure_submitted")),
         ),
     )
 
@@ -246,7 +246,7 @@ class ArchitectureGapTarget(UUIDMixin, TimestampMixin, Base):
             "uq_architecture_gap_targets_open",
             "gap_id",
             unique=True,
-            postgresql_where=text("status = 'proposed'"),
+            postgresql_where=column("status") == "proposed",
         ),
     )
 

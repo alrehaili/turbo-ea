@@ -10,7 +10,6 @@ already holds a card. The "GovOrg (fictional)", its people, providers and
 figures are invented.
 """
 
-# ruff: noqa: E501
 
 from __future__ import annotations
 
@@ -175,6 +174,14 @@ OWNER_BY_CATEGORY = {
 }
 
 
+# What a project's Changes link states: planned, not delivered.
+PLANNED_CHANGE = {
+    "changeAction": "enhancesModifies",
+    "architectureState": "target",
+    "deliveryStatus": "proposed",
+}
+
+
 def main() -> int:
     base = os.environ["GOVORG_TEST_URL"].rstrip("/")
     if urlparse(base).hostname not in ("127.0.0.1", "localhost"):
@@ -253,6 +260,8 @@ def main() -> int:
 
         for source, ref, target in links:
             body = {"type": by_ref[ref]["key"], "source_id": ids[source], "target_id": ids[target]}
+            if any(f["key"] == "changeAction" for f in by_ref[ref].get("attributes_schema") or []):
+                body["attributes"] = PLANNED_CHANGE
             answer = call("POST", "/relations", body)
             if answer.status_code != 201:
                 failed.append(f"{source} {ref} {target}: {answer.status_code} {answer.text[:200]}")

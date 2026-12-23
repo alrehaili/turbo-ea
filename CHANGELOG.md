@@ -50,8 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - A catalogue import, a platform migration or a rollback can no longer place a card under one of its own descendants.
+- An application whose ownership scope is empty can no longer be approved without a business and a technical owner. Only one recorded as external needs none.
+- The technology landscape report opens when a component is in several network segments, and names segments and types in the reader's language.
+- The gap summary and the exceptions report say that nothing is recorded instead of claiming that the architecture is aligned.
+- The architecture layer pages fit a phone screen.
 
 ### Security
+- The cloud reuse and demand report no longer sends the annual cost of a project's demand to people without the permission to view costs.
 - Reports, process maps, the dependency graph and TurboLens no longer send cost values, or totals of them, to people without the permission to view costs. An amount on a relationship, such as *Incremental Annual Cost*, follows the same permission.
 - Entering, changing or clearing a cost also needs the permission to view costs, everywhere: new cards and relationships, bulk changes, imports, surveys, scenarios, ServiceNow synchronisation, rollback and workspace transfer. All other fields can still be edited, and the stored costs stay as they are.
 

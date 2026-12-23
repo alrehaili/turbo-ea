@@ -154,7 +154,7 @@ async def collect(db: AsyncSession, user: User, *, lang: str, blank: bool = Fals
             elif column.key == "type":
                 row.append(rt.text[lang])
             elif column.key in ("source", "target"):
-                row.append(index.text(getattr(link, f"{column.key}_id")))
+                row.append(index.shown(getattr(link, f"{column.key}_id")))
             elif column.attribute is not None:
                 own = rt.columns.get(column.key)
                 hidden = own is not None and own.cost and not costs.sees(link.source_id)
@@ -200,7 +200,7 @@ def _card_cell(
         if linked is None:
             return None
         # Archived, or a card this reader may not see.
-        return index.text(linked) if linked in landscape.cards else lay.NO_ACCESS
+        return index.shown(linked) if linked in landscape.cards else lay.NO_ACCESS
     return lay.to_cell(column, card.value(column.key), lang)
 
 
@@ -223,7 +223,7 @@ async def _native_rows(
             verb = designer[card_link.LABELS[link.type]["label"]]
             found.append(("designer", link.source_id, verb, link.target_id))
     return [
-        [_HELD_IN[held][lang], index.text(source), verb[lang], index.text(target)]
+        [_HELD_IN[held][lang], index.shown(source), verb[lang], index.shown(target)]
         for held, source, verb, target in found
     ]
 

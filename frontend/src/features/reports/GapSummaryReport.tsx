@@ -138,8 +138,8 @@ export default function GapSummaryReport() {
       {error && <Alert severity="error">{error}</Alert>}
 
       {!loading && gaps.length === 0 && !error && (
-        <Alert severity="success">
-          {t("gapSummary.noGaps", "No gaps identified. Architecture is aligned with target state.")}
+        <Alert severity="info">
+          {t("gapSummary.noGaps", "No gaps are recorded.")}
         </Alert>
       )}
 

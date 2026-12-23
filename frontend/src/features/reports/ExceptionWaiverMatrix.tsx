@@ -155,7 +155,7 @@ export default function ExceptionWaiverMatrix() {
 
       {error && <Alert severity="error">{error}</Alert>}
 
-      {!loading && exceptions.length === 0 && !error && <Alert severity="success">{t("exceptionWaiver.empty", "No exceptions or waivers. Architecture is fully aligned.")}</Alert>}
+      {!loading && exceptions.length === 0 && !error && <Alert severity="info">{t("exceptionWaiver.empty", "No exceptions or waivers are recorded.")}</Alert>}
 
       {!loading && exceptions.length > 0 && (
         <>

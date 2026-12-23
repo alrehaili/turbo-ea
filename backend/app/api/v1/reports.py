@@ -3921,10 +3921,13 @@ async def technology_landscape_report(
 
     # Network-segment distribution (segment value from the Technical
     # Specification section, falling back to the WP1.1 securityZone field).
+    # GovOrg records several segments per component: it is listed in each.
     segments: dict = {}
     for c in rows:
         e = entry(c)
-        segments.setdefault(e["network_segment"], []).append(e)
+        held = e["network_segment"]
+        for segment in held if isinstance(held, list) else [held]:
+            segments.setdefault(segment, []).append(e)
     segment_list = [
         {"segment": seg, "components": sorted(comps, key=lambda e: e["name"].lower())}
         for seg, comps in segments.items()

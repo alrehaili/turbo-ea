@@ -52,8 +52,8 @@ from app.services.assessment_governance import (
     sign,
     signers,
 )
+from app.services.assessment_governance import filled as _text
 from app.services.assessment_governance import now as _now
-from app.services.assessment_governance import text as _text
 from app.services.card_write_service import WriteActor, update_card
 from app.services.event_bus import event_bus
 from app.services.governance_transitions import LifecycleError, record_transition

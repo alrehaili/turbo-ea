@@ -48,7 +48,7 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def text(value: str | None) -> str | None:
+def filled(value: str | None) -> str | None:
     return (value or "").strip() or None
 
 
@@ -142,14 +142,14 @@ async def delegate(
         raise LifecycleError(422, "same_person", "You are the owner already")
     if valid_until < now().date():
         raise LifecycleError(422, "past_date", "The delegation must end today or later")
-    if text(reason) is None:
+    if filled(reason) is None:
         raise LifecycleError(422, "reason_required", "Say why this is delegated")
     row = AssessmentDelegation(
         card_id=card_id,
         owner_id=owner.id,
         delegate_id=delegate_to.id,
         valid_until=valid_until,
-        reason=text(reason),
+        reason=filled(reason),
     )
     db.add(row)
     await db.flush()

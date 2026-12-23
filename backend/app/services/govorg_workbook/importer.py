@@ -424,7 +424,7 @@ class _Run:
     ) -> None:
         text = str(raw).strip()
         stored = getattr(plan.card, f"{column.key}_id") if plan.card else None
-        shown = self.before.text(stored) if stored in self.land.cards else None
+        shown = self.before.shown(stored) if stored in self.land.cards else None
         if text == lay.CLEAR:
             if stored is not None and shown is None:
                 # Not shown to this reader, so not theirs to remove either.
@@ -671,7 +671,7 @@ class _Run:
                 self.error(row, exc.code, column, **exc.params)
             return was
         if was and found and was != found:
-            cards = f"{now.text(was)} #{was}; {now.text(found)} #{found}"
+            cards = f"{now.shown(was)} #{was}; {now.shown(found)} #{found}"
             self.error(row, "reference_ambiguous", column, value=text, cards=cards)
             return None
         if was is None and found is None:

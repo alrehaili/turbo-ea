@@ -8,8 +8,8 @@ A rule asks for something only when its condition holds::
      "require_fields": ["complianceNote"]}
     {"id": "owner", "require_any_relation": [{"key": "relA", "side": "target"}, …]}
 
-No ``when`` means always. ``not_equals`` holds only for a field that has a
-value: an empty one is the required-field rule's business. Several links in
+No ``when`` means always. ``not_equals`` holds for an empty field too: an
+exemption applies only once somebody recorded it. Several links in
 ``require_any_relation`` are alternatives; one of them is enough, and what
 counts as held is the mandatory relation's own definition
 (``card_completeness.load_link_facts``).
@@ -50,7 +50,9 @@ def applies(rule: dict, attributes: dict) -> bool:
     if "any_filled" in when:
         return any(is_filled(attributes.get(k)) for k in when["any_filled"])
     value = attributes.get(when.get("field"))
-    return is_filled(value) and value not in (when.get("not_equals") or [])
+    if "not_equals" in when:
+        return value not in when["not_equals"]
+    return is_filled(value)
 
 
 def missing_fields(rules: list[dict], attributes: dict) -> list[str]:
