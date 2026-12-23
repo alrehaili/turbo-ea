@@ -4,6 +4,8 @@ export interface CardRef {
   id: string;
   name: string;
   type: string;
+  /** How the row's first card reaches this one, when no relationship links the two. */
+  path?: { start: CardRef; steps: { relation: string; reverse: boolean; card: CardRef }[] };
 }
 interface Person {
   id: string;

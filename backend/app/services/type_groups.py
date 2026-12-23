@@ -69,7 +69,7 @@ _DATACENTER_HOSTED_TYPE_KEYS: list[str] = [
 
 # Relation-type keys that express physical containment in the technology
 # landscape (data-center ⊃ component, physical-host ⊃ server). Mirrors the key
-# format produced by seed_nora_technology_relations (``relNora{src}{tgt}``).
+# format of these relationships (``relNora{src}{tgt}``).
 TECH_CONTAINMENT_RELATION_KEYS: list[str] = [
     f"relNoraDatacenter{k}" for k in _DATACENTER_HOSTED_TYPE_KEYS
 ] + ["relNoraPhysicalHostServer"]

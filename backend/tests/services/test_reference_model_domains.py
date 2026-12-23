@@ -1,15 +1,11 @@
 """The reference-model domain contract (fix plan Part 05).
 
 One table says which card types each reference-model domain classifies and
-through which code field; the NORA profile must give every one of those types
-that field, or the domain's native cards could never count.
+through which code field.
 """
 
 from __future__ import annotations
 
-import pytest
-
-from app.services.nora_profile import NORA_TYPE_FIELDS
 from app.services.reference_models import (
     STARTER_MODEL_KEYS,
     STARTER_REFERENCE_MODELS,
@@ -19,7 +15,7 @@ from app.services.reference_models import (
     domain_for_card_type,
     domain_wiring,
 )
-from app.services.type_groups import NORA_TECH_COMPONENT_TYPE_KEYS, SECURITY_TYPE_KEYS
+from app.services.type_groups import SECURITY_TYPE_KEYS
 
 
 class TestDomainWiring:
@@ -56,26 +52,6 @@ class TestDomainWiring:
     def test_primary_type_view_matches(self):
         for domain, (types, field) in domain_wiring().items():
             assert domain_card_type(domain) == (types[0], field)
-
-
-class TestProfileGivesEveryDomainTypeItsCodeField:
-    @pytest.mark.parametrize(
-        "type_key",
-        [*NORA_TECH_COMPONENT_TYPE_KEYS, *SECURITY_TYPE_KEYS],
-    )
-    def test_native_type_has_the_domain_code_field(self, type_key):
-        field = domain_code_field(domain_for_card_type(type_key))
-        defs = [f for f in NORA_TYPE_FIELDS.get(type_key, []) if f["key"] == field]
-        assert len(defs) == 1, f"{type_key} lacks {field}"
-        # Same definition as the generic type's field: text, no completeness weight.
-        assert defs[0]["type"] == "text" and defs[0]["weight"] == 0
-        assert defs[0]["translations"]
-
-    def test_the_copies_are_independent(self):
-        # A deep copy per type: editing one type's field never edits another's.
-        a = next(f for f in NORA_TYPE_FIELDS["Server"] if f["key"] == "trmCode")
-        b = next(f for f in NORA_TYPE_FIELDS["Storage"] if f["key"] == "trmCode")
-        assert a == b and a is not b
 
 
 def test_starter_keys_are_the_illustrative_models():

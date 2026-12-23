@@ -267,6 +267,56 @@ _FIELDS: dict[str, tuple[str, str]] = {
     "annual_cost": ("costTotalAnnual", "annualOperatingCost"),
 }
 
+#: Around the concepts of a conceptual data model (plan §3.2, §11.2).
+_CONCEPT_CONTEXT: tuple[tuple[str, ...], tuple[str, ...]] = (
+    (
+        *("BusinessCapability", "BusinessProcess", "BusinessContext", "GovService"),
+        *("Organization", "OrganizationalUnit", "Application"),
+    ),
+    ("BusinessCapability", "BusinessProcess", "GovService", "OrganizationalUnit", "Application"),
+)
+_CONCEPT_LINKS: tuple[tuple[str, ...], tuple[str, ...]] = (
+    (
+        "relDataObjToDataDomain",
+        "relDataObjectToCapability",
+        "relProcessToDataObj",
+        "relAppToDataObj",
+        "relNora2DataObjectApplication",
+        "relNora2DataObjectOrganizationalUnit",
+        "relGovServiceToDO",
+        "relProcessToBC",
+        "relProcessToOrg",
+        "relProcessToApp",
+        "relAppToBC",
+        "relOrgToApp",
+        "relBizCtxToBC",
+        "relProcessToBizCtx",
+        "relGovServiceToProcess",
+    ),
+    (
+        "relProcessToDataObj",
+        "relGovServiceToDO",
+        "relAppToBC",
+        "govorgRel138",  # Data Domain contains Data Object
+        "govorgRel064",  # Business Capability uses Data Object
+        "govorgRel126",  # Business Process produces Data Object
+        "govorgRel127",  # Service produces Data Object
+        "govorgRel119",  # Application uses Data Object
+        "govorgRel128",  # Application produces Data Object
+        "govorgRel133",  # Data Object has authoritative source Application
+        "govorgRel049",  # Organizational Unit owns Data Object
+        "govorgRel110",  # Organizational Unit produces Data Object
+        "govorgRel111",  # Organizational Unit consumes Data Object
+        "govorgRel112",  # Organizational Unit maintains Data Object
+        "govorgRel113",  # Organizational Unit custodian of Data Object
+        "govorgRel060",  # Business Capability realized through Business Process
+        "govorgRel045",  # Organizational Unit owns Business Process
+        "govorgRel729",  # Application supports Business Process
+        "govorgRel161",  # Organizational Unit uses Application
+        "govorgRel065",  # Service provided through Business Process
+    ),
+)
+
 _govorg = False
 
 
@@ -283,6 +333,22 @@ def is_govorg() -> bool:
 def type_keys(role: TypeRole) -> tuple[str, ...]:
     """Every card type of a role; empty when the metamodel has none."""
     return _TYPES[role][_govorg]
+
+
+def standard_type(role: TypeRole) -> str:
+    """The standard metamodel's type, for a feature GovOrg does not have at all."""
+    return _TYPES[role][0][0]
+
+
+def standard_link(role: LinkRole) -> str:
+    """The relation type behind :func:`standard_type`'s feature."""
+    return _LINKS[role][0][0].key
+
+
+def concept_context() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """What a conceptual data model shows around its concepts by default: the
+    card types, and the relation types discovery may return."""
+    return _CONCEPT_CONTEXT[_govorg], _CONCEPT_LINKS[_govorg]
 
 
 def type_key(role: TypeRole) -> str:

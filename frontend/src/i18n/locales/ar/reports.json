@@ -1008,18 +1008,6 @@
   "interop.colClassification": "التصنيف",
   "interop.colExternal": "الجهة الخارجية",
   "interop.colApplications": "التطبيقات",
-  "dataExchangeMap.title": "خريطة تبادل البيانات",
-  "dataExchangeMap.subtitle": "تدفق البيانات الشامل لكل عملية تبادل: التطبيقات المصدر وكائنات البيانات المنقولة وتخزينها والتطبيقات الهدف.",
-  "dataExchangeMap.total": "الإجمالي",
-  "dataExchangeMap.viaGsb": "عبر ناقل الخدمة الحكومي",
-  "dataExchangeMap.withStorage": "مع التخزين",
-  "dataExchangeMap.sensitiveOffGsb": "بيانات حساسة خارج ناقل الخدمة الحكومي",
-  "dataExchangeMap.sensitiveHint": "عمليات التبادل التي تحمل بيانات سرية أو سرية للغاية خارج ناقل الخدمة الحكومي: {{count}}. وجّهها عبر الناقل أو سجّل استثناءً.",
-  "dataExchangeMap.empty": "لا توجد عمليات تبادل بيانات بعد.",
-  "dataExchangeMap.colSources": "التطبيقات المصدر",
-  "dataExchangeMap.colExchange": "التبادل",
-  "dataExchangeMap.colDataObjects": "كائنات البيانات / التخزين",
-  "dataExchangeMap.colTargets": "التطبيقات الهدف",
   "orgChart.title": "الهيكل التنظيمي",
   "orgChart.subtitle": "التسلسل الهرمي التنظيمي — أحد مخرجات بنية الأعمال في نورا.",
   "orgChart.empty": "لا توجد وحدات تنظيمية بعد.",
@@ -2913,5 +2901,7 @@
   "govorg.view.col.providers": "المزوّد",
   "govorg.view.col.linkRole": "الدور",
   "govorg.view.col.linkTechnology": "التقنية",
-  "govorg.view.col.bandwidthMbps": "السعة (ميغابت/ث)"
+  "govorg.view.col.bandwidthMbps": "السعة (ميغابت/ث)",
+  "govorg.view.pathHelp": "الاسم ذو الخط المتقطع لا تربطه علاقة مباشرة بأول بطاقة في صفه. مرّر المؤشر فوقه لعرض العلاقات المسجلة التي تؤدي إليه. ولا يُحفظ هذا الربط.",
+  "govorg.view.exportPath": "{{name}} (غير مباشر: {{path}})"
 }

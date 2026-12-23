@@ -126,7 +126,6 @@ import { invalidateDateFormat, DEFAULT_DATE_FORMAT } from "@/hooks/useDateFormat
 import { invalidateGrcEnabled } from "@/hooks/useGrcEnabled";
 import { invalidateFileUploadsEnabled } from "@/hooks/useFileUploadsEnabled";
 import { MAX_AUDIT_LOG_RETENTION_DAYS } from "@/hooks/useAuditLogRetentionDays";
-import { invalidateFrameworkProfile } from "@/hooks/useFrameworkProfile";
 import { mockApi } from "@/test/apiMock";
 import { installCanvas } from "@/test/dom";
 import { hookState } from "@/test/hooks";
@@ -1010,18 +1009,5 @@ describe("SettingsAdmin — snackbar", () => {
       await vi.advanceTimersByTimeAsync(4500);
     });
     await waitFor(() => expect(screen.queryByText(t("settings.ppm.enabledSuccess"))).toBeNull());
-  });
-});
-
-describe("SettingsAdmin — framework profile", () => {
-  afterEach(() => invalidateFrameworkProfile("togaf"));
-
-  it("offers the switch, except on a GovOrg workspace", async () => {
-    invalidateFrameworkProfile("nora");
-    await renderGeneral();
-    const title = i18n.t("admin:settings.frameworkProfile.title") as string;
-    expect(screen.getByText(title)).toBeInTheDocument();
-    act(() => invalidateFrameworkProfile("govorg"));
-    expect(screen.queryByText(title)).not.toBeInTheDocument();
   });
 });

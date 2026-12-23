@@ -3648,168 +3648,6 @@ async def interoperability_report(
     }
 
 
-@router.get("/data-exchange-map")
-async def data_exchange_map_report(
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
-    """Data Exchange Map (NORA — noraPlan.md WP6.3/WP4.1): the end-to-end data
-    flow chain for every DataExchange — the source/target applications, the
-    DataObjects it carries, and the IT components those objects are stored in.
-    Complements the Service Traceability view for the Data domain. GSB routing
-    and NDMO classification are surfaced so off-GSB sensitive flows stand out.
-    [FORK FEATURE]"""
-    await PermissionService.require_permission(db, user, "reports.ea_dashboard")
-    readable = (await CardReadScope.load(db, user)).where(Card, mode="module")
-
-    # All non-archived DataExchange cards.
-    exchanges = (
-        (
-            await db.execute(
-                select(Card).where(
-                    Card.type.in_(semantics.type_keys("data_exchange")),
-                    Card.status != "ARCHIVED",
-                    *readable,
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    exchange_ids = {c.id for c in exchanges}
-
-    # Gather relations touching those exchanges in one pass:
-    #   Application --relAppToDataExchange(direction)--> DataExchange
-    #   DataExchange --relDataExchangeToDO--> DataObject
-    apps_by_exchange: dict[uuid.UUID, list[dict]] = {}
-    dataobjects_by_exchange: dict[uuid.UUID, set[uuid.UUID]] = {}
-    dataobject_ids: set[uuid.UUID] = set()
-
-    if exchange_ids:
-        app_rels = await db.execute(
-            select(Relation).where(
-                Relation.type == "relAppToDataExchange",
-                Relation.target_id.in_(exchange_ids),
-            )
-        )
-        app_source_ids: set[uuid.UUID] = set()
-        pending_apps: list[tuple[uuid.UUID, uuid.UUID, str | None]] = []
-        for rel in app_rels.scalars():
-            direction = (rel.attributes or {}).get("direction")
-            pending_apps.append((rel.target_id, rel.source_id, direction))
-            app_source_ids.add(rel.source_id)
-
-        app_names = dict(
-            (
-                await db.execute(
-                    select(Card.id, Card.name).where(Card.id.in_(app_source_ids), *readable)
-                )
-            ).all()
-        )
-        for exch_id, app_id, direction in pending_apps:
-            name = app_names.get(app_id)
-            if name is None:
-                continue
-            apps_by_exchange.setdefault(exch_id, []).append(
-                {"id": str(app_id), "name": name, "direction": direction}
-            )
-
-        do_rels = await db.execute(
-            select(Relation).where(
-                Relation.type == "relDataExchangeToDO",
-                Relation.source_id.in_(exchange_ids),
-            )
-        )
-        for rel in do_rels.scalars():
-            dataobjects_by_exchange.setdefault(rel.source_id, set()).add(rel.target_id)
-            dataobject_ids.add(rel.target_id)
-
-    # DataObject --relDataObjectToITC--> ITComponent (storage).
-    storage_by_dataobject: dict[uuid.UUID, list[dict]] = {}
-    dataobject_names: dict[uuid.UUID, str] = {}
-    if dataobject_ids:
-        dataobject_names = dict(
-            (
-                await db.execute(
-                    select(Card.id, Card.name).where(Card.id.in_(dataobject_ids), *readable)
-                )
-            ).all()
-        )
-        store_rels = await db.execute(
-            select(Relation).where(
-                Relation.type == "relDataObjectToITC",
-                Relation.source_id.in_(dataobject_ids),
-            )
-        )
-        itc_ids: set[uuid.UUID] = set()
-        pending_storage: list[tuple[uuid.UUID, uuid.UUID]] = []
-        for rel in store_rels.scalars():
-            pending_storage.append((rel.source_id, rel.target_id))
-            itc_ids.add(rel.target_id)
-        itc_names = dict(
-            (
-                await db.execute(select(Card.id, Card.name).where(Card.id.in_(itc_ids), *readable))
-            ).all()
-        )
-        for do_id, itc_id in pending_storage:
-            name = itc_names.get(itc_id)
-            if name is None:
-                continue
-            storage_by_dataobject.setdefault(do_id, []).append({"id": str(itc_id), "name": name})
-
-    def flow(c: Card) -> dict:
-        attrs = c.attributes or {}
-        sources = sorted(
-            (a for a in apps_by_exchange.get(c.id, []) if a["direction"] != "receives"),
-            key=lambda a: a["name"].lower(),
-        )
-        targets = sorted(
-            (a for a in apps_by_exchange.get(c.id, []) if a["direction"] != "sends"),
-            key=lambda a: a["name"].lower(),
-        )
-        objects = []
-        for do_id in dataobjects_by_exchange.get(c.id, set()):
-            if do_id not in dataobject_names:
-                continue  # hidden from the reader (or archived): not even its id
-            objects.append(
-                {
-                    "id": str(do_id),
-                    "name": dataobject_names.get(do_id, "?"),
-                    "storage": sorted(
-                        storage_by_dataobject.get(do_id, []), key=lambda s: s["name"].lower()
-                    ),
-                }
-            )
-        objects.sort(key=lambda o: o["name"].lower())
-        classification = attrs.get("dataClassificationCarried")
-        via_gsb = bool(attrs.get("viaGsb"))
-        return {
-            "id": str(c.id),
-            "name": c.name,
-            "exchange_method": attrs.get("exchangeMethod"),
-            "frequency": attrs.get("frequency"),
-            "via_gsb": via_gsb,
-            "classification": classification,
-            "external_party": attrs.get("externalParty"),
-            "sources": sources,
-            "targets": targets,
-            "data_objects": objects,
-            "flagged": classification in ("secret", "topSecret") and not via_gsb,
-        }
-
-    flows = sorted((flow(c) for c in exchanges), key=lambda f: f["name"].lower())
-    flagged = [f for f in flows if f["flagged"]]
-    return {
-        "items": flows,
-        "summary": {
-            "total": len(flows),
-            "via_gsb": sum(1 for f in flows if f["via_gsb"]),
-            "with_storage": sum(1 for f in flows if any(o["storage"] for o in f["data_objects"])),
-            "sensitive_off_gsb": len(flagged),
-        },
-    }
-
-
 # NORA reference-model explorer ([FORK] noraPlan.md WP1.1 companion feature).
 # Reads live counts of cards per classification bucket for each of the four
 # NORA reference models (BRM / ARM / DRM / TRM). Options come from the card
@@ -3838,7 +3676,6 @@ _REFERENCE_MODELS: list[dict] = [
     },
     {
         "key": "trm",
-        "card_type": "ITComponent",
         "field_key": "hostingModel",
         "domain": "technology",
         "code_field": "trmCode",
@@ -3882,12 +3719,12 @@ async def reference_models_report(
 
     models: list[dict] = []
     for entry in _REFERENCE_MODELS:
-        if entry["domain"] == "technology":
-            entry = {**entry, "card_type": semantics.type_key("technology_product")}
-        ct = ct_by_key.get(entry["card_type"])
+        # Technology is classified on a type that differs per metamodel.
+        card_type = entry.get("card_type") or semantics.type_key("technology_product")
+        ct = ct_by_key.get(card_type)
         model_out: dict = {
             "key": entry["key"],
-            "card_type": entry["card_type"],
+            "card_type": card_type,
             "field_key": entry["field_key"],
             "available": False,
             "total": 0,
@@ -3915,7 +3752,7 @@ async def reference_models_report(
         uncategorised = 0
         cards_res = await db.execute(
             select(Card.attributes).where(
-                Card.type == entry["card_type"],
+                Card.type == card_type,
                 Card.status != "ARCHIVED",
                 *(await CardReadScope.load(db, user)).where(Card, mode="module"),
             )

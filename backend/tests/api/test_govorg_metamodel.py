@@ -91,7 +91,7 @@ class TestInstall:
         assert (await _type(db, "Application")).updated_at == before
         assert await _count(db, MetamodelRelease) == 1
 
-    @pytest.mark.parametrize("profile", ["nora", "govorg"])
+    @pytest.mark.parametrize("profile", ["nora", "govorg", "togaf"])
     async def test_a_database_with_another_metamodel_is_never_converted(
         self, db, monkeypatch, profile
     ):
@@ -99,8 +99,8 @@ class TestInstall:
         await create_card_type(db, key="Application", built_in=True)
         assert await govorg.should_run(db) is False
 
-    async def test_an_empty_database_needs_the_setting(self, db, monkeypatch):
-        monkeypatch.setattr(govorg.settings, "SEED_PROFILE", "nora")
+    async def test_an_empty_database_gets_it_unless_another_is_asked_for(self, db, monkeypatch):
+        monkeypatch.setattr(govorg.settings, "SEED_PROFILE", "togaf")
         assert await govorg.should_run(db) is False
         monkeypatch.setattr(govorg.settings, "SEED_PROFILE", " GovOrg ")
         assert await govorg.should_run(db) is True

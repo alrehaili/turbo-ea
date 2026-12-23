@@ -367,7 +367,7 @@ def test_rows_of_an_earlier_release_keep_only_display_settings():
 
 def test_demo_seeds_are_switched_off(monkeypatch):
     monkeypatch.setattr(govorg.settings, "SEED_DEMO", True)
-    monkeypatch.setattr(govorg.settings, "SEED_NORA", True)
+    monkeypatch.setattr(govorg.settings, "SEED_PPM", True)
     govorg.disable_demo_seeds()
     assert govorg.settings.SEED_DEMO is False
-    assert govorg.settings.SEED_NORA is False
+    assert govorg.settings.SEED_PPM is False

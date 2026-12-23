@@ -569,57 +569,19 @@ async def test_email_settings(
 
 
 # ---------------------------------------------------------------------------
-# Framework profile endpoint ([FORK] NORA — noraPlan.md WP1.1)
+# Framework profile endpoint ([FORK])
 # ---------------------------------------------------------------------------
-
-
-class FrameworkProfilePayload(BaseModel):
-    profile: str = Field(pattern="^(togaf|nora)$")
 
 
 @router.get("/framework-profile")
 async def get_framework_profile_endpoint(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
-):
-    """Returns the active EA framework profile to any signed-in user."""
-    from app.services.nora_profile import get_framework_profile
-
-    return await get_framework_profile(db)
-
-
-@router.patch("/framework-profile")
-async def update_framework_profile(
-    body: FrameworkProfilePayload,
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
-    """Admin endpoint — switch the EA framework profile.
-
-    Switching to ``nora`` idempotently injects the NORA Alignment fields into
-    the built-in card types (existing customisations are preserved). Switching
-    back to ``togaf`` only flips the flag — fields and captured data remain.
-    """
-    await PermissionService.require_permission(db, user, "admin.settings")
-
-    from app.services.nora_profile import (
-        apply_nora_profile,
-        get_framework_profile,
-        set_togaf_profile,
-    )
-
-    # Recorded first: both profile switches commit inside the service.
-    old_profile = (await get_framework_profile(db)).get("profile")
-    if old_profile == "govorg":
-        raise HTTPException(409, "The GovOrg metamodel cannot be switched to another profile")
-    await _audit_setting(db, user, "framework-profile", old_profile, body.profile)
-
-    if body.profile == "nora":
-        summary = await apply_nora_profile(db)
-        return {"ok": True, "profile": "nora", **summary}
-
-    await set_togaf_profile(db)
-    return {"ok": True, "profile": "togaf"}
+) -> dict[str, str]:
+    """The metamodel this workspace uses. It is chosen when the database is
+    created and never switched."""
+    general = (await _get_or_create_row(db)).general_settings or {}
+    return {"profile": general.get("frameworkProfile", "togaf")}
 
 
 # ---------------------------------------------------------------------------

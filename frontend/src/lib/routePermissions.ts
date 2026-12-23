@@ -112,7 +112,6 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   { path: "/reports/reference-models", permission: "nora.view" },
   { path: "/reports/process-map", permission: "reports.bpm_dashboard" },
   { path: "/reports/interoperability", permission: "reports.ea_dashboard" },
-  { path: "/reports/data-exchange-map", permission: "reports.ea_dashboard" },
   { path: "/reports/technology-landscape", permission: "reports.ea_dashboard" },
   { path: "/reports/strategic-house", permission: "reports.ea_dashboard" },
   { path: "/reports/strategy-cascade", permission: "reports.ea_dashboard" },

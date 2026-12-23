@@ -49,6 +49,9 @@ const LINKS = {
   providerProduct: ["relProviderToITC", "govorgRel808"],
   productCategory: ["relITCToTechCat", ""],
   personaApplication: ["relAppToPersona", ""],
+  applicationProduct: ["relAppToITC", "govorgRel233"],
+  // GovOrg says provides and consumes as two relationships, not as a flow direction.
+  applicationInterface: ["relAppToInterface", ""],
 } as const;
 
 /** Building blocks a standard viewpoint names by a type the NORA profile hides. */
@@ -76,6 +79,19 @@ export function categoryTypeKey(): string {
 export function typeKey(role: TypeRole): string {
   return TYPES[role][govorg ? 1 : 0];
 }
+
+/** The card types a workspace may keep its organization in, first choice first. */
+export function organizationTypeKeys(): readonly string[] {
+  return govorg ? ["OrganizationalUnit"] : ["OrganizationalUnit", "Organization"];
+}
+
+/** The card types behind a card's vendor field, first choice first. */
+export function providerTypeKeys(): readonly string[] {
+  return govorg ? ["ServiceProvider"] : ["Provider", "ServiceProvider"];
+}
+
+/** Value streams exist in the standard metamodel only. */
+export const VALUE_STREAM_TYPE = "BusinessContext";
 
 export function linkKey(role: keyof typeof LINKS): string {
   return LINKS[role][govorg ? 1 : 0];

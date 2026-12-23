@@ -1,7 +1,7 @@
 # Docker deployment built from this repository
 
 This folder runs Turbo EA on any Docker host, built from **this checkout**, so
-the fork's changes (NORA profile, administrator-only accounts and so on) are
+the fork's changes (GovOrg metamodel, administrator-only accounts and so on) are
 included. The root `docker-compose.yml` is different: it pulls the upstream
 project's published images, which do not contain this fork's changes. Do not
 combine the two.
@@ -84,7 +84,7 @@ $COMPOSE ps                 # wait until gateway shows "healthy"
 ```
 
 The first build takes several minutes (it builds the frontend and fetches DrawIO).
-On first start the backend creates the database schema, the NORA profile and
+On first start the backend creates the database schema, the GovOrg metamodel and
 the first administrator. Keep the project name (`-p turboea`) the same in every
 command so the containers, network and volumes are found again.
 
@@ -159,8 +159,8 @@ docker run --rm -v turboea_backend_data:/data -v "$PWD":/out alpine \
 
 ### Demo data
 
-To load the NORA demo landscape on an empty install, set `SEED_NORA=true` in
-the settings file before the first start. The seeders run once per install.
+The sample landscape needs the standard metamodel: on an empty install, set
+`SEED_PROFILE=togaf` and `SEED_DEMO=true` before the first start. The seeders run once per install.
 `RESET_DB=true` drops **every table on every start**: set it for one start,
 then set it back to `false`. All these flags default to `false`.
 
@@ -248,8 +248,8 @@ Optional: `TURBO_EA_HOST_PORT` (18920), `POSTGRES_PORT` (5432), `DB_POOL_SIZE`
 `ACCESS_TOKEN_EXPIRE_MINUTES` (1440), `BACKEND_MEMORY_LIMIT` (2G),
 `FRONTEND_MEMORY_LIMIT` (256M), `GATEWAY_MEMORY_LIMIT` (128M), `SMTP_*`,
 `TURBO_EA_EMBED_ALLOWED_ORIGINS`, `NGINX_TRUSTED_PROXIES`, the
-`TURBO_EA_PROXY_AUTH_*` controls, `SEED_PROFILE` (`nora`; `togaf` opts out of
-the NORA profile), the `SEED_*` / `RESET_*` flags and `AI_AUTO_CONFIGURE` (all
+`TURBO_EA_PROXY_AUTH_*` controls, `SEED_PROFILE` (`govorg`; `togaf` for the
+standard metamodel), the `SEED_*` / `RESET_*` flags and `AI_AUTO_CONFIGURE` (all
 `false`).
 
 A variable reaches a container only if `compose.yml` passes it. To give the

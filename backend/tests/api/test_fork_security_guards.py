@@ -136,18 +136,6 @@ async def test_governance_rejects_an_empty_chain_without_recording(client, db, e
     assert await _rows(db, "admin.settings.updated") == []
 
 
-async def test_framework_profile_switch_is_audited(client, db, env, monkeypatch):
-    # The stored profile falls back to SEED_PROFILE; pin it so the switch is a change.
-    monkeypatch.setattr("app.config.settings.SEED_PROFILE", "nora")
-    resp = await client.patch(
-        f"{API}/settings/framework-profile", json={"profile": "togaf"}, headers=env["h"]
-    )
-    assert resp.status_code == 200
-    rows = await _rows(db, "admin.settings.updated")
-    assert [r.target_id for r in rows] == ["framework-profile"]
-    assert rows[0].details["changes"]["framework_profile"] == {"old": "nora", "new": "togaf"}
-
-
 # ── Architecture standards ───────────────────────────────────────────────
 
 
@@ -204,31 +192,6 @@ async def test_standard_writes_are_admin_only(client, db, env):
 
 
 # ── Downloads and registration ───────────────────────────────────────────
-
-
-async def test_nora_template_export_is_audited(client, db, env):
-    resp = await client.get(
-        f"{API}/migration/export/nora-template?domain=business", headers=env["h"]
-    )
-    assert resp.status_code == 200
-    rows = await _rows(db, "access.export.nora_template")
-    assert len(rows) == 1
-    assert rows[0].category == "access"
-    assert rows[0].details["context"]["domain"] == "business"
-    assert rows[0].details["context"]["size_bytes"] == len(resp.content)
-
-
-async def test_nora_template_export_rejects_an_unknown_domain(client, db, env):
-    resp = await client.get(f"{API}/migration/export/nora-template?domain=nope", headers=env["h"])
-    assert resp.status_code == 400
-    assert await _rows(db, "access.export.nora_template") == []
-
-
-async def test_nora_template_export_is_admin_only(client, db, env):
-    resp = await client.get(
-        f"{API}/migration/export/nora-template?domain=business", headers=env["viewer_h"]
-    )
-    assert resp.status_code == 403
 
 
 async def test_a_registration_attempt_is_refused_and_recorded(client, db, env):

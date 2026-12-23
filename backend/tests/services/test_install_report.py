@@ -10,7 +10,6 @@ from sqlalchemy import func, select
 from app.models.app_settings import AppSettings
 from app.models.user import User
 from app.services.install_report import demo_report, list_admins
-from app.services.seed_demo_nora import DEMO_CARDS
 from tests.conftest import create_card, create_card_type, create_user
 
 
@@ -47,17 +46,15 @@ class TestListAdmins:
 
 class TestDemoReport:
     async def test_counts_what_the_seeders_left(self, db):
-        spec = DEMO_CARDS[0]
-        await create_card_type(db, key=spec["type"], label=spec["type"])
-        await create_card(db, card_type=spec["type"], name=spec["name"])
-        await create_card(db, card_type=spec["type"], name="An organisation's own card")
+        await create_card_type(db, key="Application", label="Application")
+        await create_card(db, card_type="Application", name="One")
+        await create_card(db, card_type="Application", name="Two")
         await create_user(db, email="chief.architect@turboea.demo", role="member")
         await create_user(db, email="Someone@NexaTech.demo", role="member")
         await create_user(db, email="real@example.org", role="admin")
         row = await db.scalar(select(AppSettings).where(AppSettings.id == "default"))
         general = {
             "frameworkProfile": "nora",
-            "noraProfileVersion": 19,
             "demoSeeded": {"nora_governance": True, "benefits": True, "never": False},
         }
         if row is None:
@@ -68,10 +65,7 @@ class TestDemoReport:
 
         report = await demo_report(db)
         assert report.framework_profile == "nora"
-        assert report.profile_version == 19
         assert report.seeders_run == ["benefits", "nora_governance"]
-        assert report.nora_core_cards == 1
-        assert report.nora_core_total == len(DEMO_CARDS)
         assert report.demo_accounts == 2
         assert report.total_cards == 2
         assert report.total_users == await db.scalar(select(func.count()).select_from(User))
@@ -79,5 +73,4 @@ class TestDemoReport:
     async def test_an_empty_install(self, db):
         report = await demo_report(db)
         assert report.seeders_run == []
-        assert report.nora_core_cards == 0
         assert report.demo_accounts == 0

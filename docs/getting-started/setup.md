@@ -61,8 +61,11 @@ Turbo EA can start empty (just the built-in metamodel) or with the **NexaTech In
 Set the seed flag in `.env` **before the first startup**:
 
 ```dotenv
+SEED_PROFILE=togaf
 SEED_DEMO=true
 ```
+
+The sample data uses the standard metamodel. Without `SEED_PROFILE=togaf` a new database gets the [GovOrg metamodel](../admin/metamodel.md#the-govorg-metamodel), and the sample data switches are ignored.
 
 Then `docker compose up -d` (if you've already started, see "Reset and re-seed" below).
 
@@ -111,6 +114,7 @@ To wipe the database and start over:
 
 ```dotenv
 RESET_DB=true
+SEED_PROFILE=togaf
 SEED_DEMO=true
 ```
 
@@ -290,7 +294,7 @@ The full developer guide — branch naming, lint and test commands, pre-commit c
 | Scenario | Command |
 |----------|---------|
 | First-time start (empty data) | `docker compose pull && docker compose up -d` |
-| First-time start with demo data | Set `SEED_DEMO=true` in `.env`, then the same |
+| First-time start with demo data | Set `SEED_PROFILE=togaf` and `SEED_DEMO=true` in `.env`, then the same |
 | Add AI suggestions | Add AI vars, then `docker compose --profile ai up -d` |
 | Add MCP server | `docker compose --profile mcp up -d` |
 | Pin a version | `TURBO_EA_TAG=1.0.0 docker compose up -d` |

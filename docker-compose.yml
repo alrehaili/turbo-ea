@@ -51,6 +51,8 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-production}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8920}
       RESET_DB: ${RESET_DB:-false}
+      # The metamodel of a new, empty database: govorg, or togaf for the demo data.
+      SEED_PROFILE: ${SEED_PROFILE:-govorg}
       SEED_DEMO: ${SEED_DEMO:-false}
       SEED_BPM: ${SEED_BPM:-false}
       SEED_PPM: ${SEED_PPM:-false}

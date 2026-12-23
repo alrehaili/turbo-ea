@@ -993,18 +993,6 @@
   "interop.colClassification": "Classification",
   "interop.colExternal": "External party",
   "interop.colApplications": "Applications",
-  "dataExchangeMap.title": "Data Exchange Map",
-  "dataExchangeMap.subtitle": "The end-to-end data flow for every exchange: source applications, the data objects carried, their storage, and target applications.",
-  "dataExchangeMap.total": "Total",
-  "dataExchangeMap.viaGsb": "Via GSB",
-  "dataExchangeMap.withStorage": "With storage",
-  "dataExchangeMap.sensitiveOffGsb": "Sensitive off GSB",
-  "dataExchangeMap.sensitiveHint": "Exchanges carrying secret or top-secret data outside the Government Service Bus: {{count}}. Route them via GSB or record a waiver.",
-  "dataExchangeMap.empty": "No data exchanges yet.",
-  "dataExchangeMap.colSources": "Source apps",
-  "dataExchangeMap.colExchange": "Exchange",
-  "dataExchangeMap.colDataObjects": "Data objects / storage",
-  "dataExchangeMap.colTargets": "Target apps",
   "orgChart.title": "Organization Chart",
   "orgChart.subtitle": "The organizational hierarchy — the NORA Business Architecture org-chart artifact.",
   "orgChart.empty": "No organizational units yet.",
@@ -2757,5 +2745,7 @@
   "govorg.view.col.providers": "Provider",
   "govorg.view.col.linkRole": "Role",
   "govorg.view.col.linkTechnology": "Technology",
-  "govorg.view.col.bandwidthMbps": "Bandwidth (Mbps)"
+  "govorg.view.col.bandwidthMbps": "Bandwidth (Mbps)",
+  "govorg.view.pathHelp": "A dashed name has no direct relationship with the first card of its row. Point at it to see the recorded relationships that lead to it. The link itself is not stored.",
+  "govorg.view.exportPath": "{{name}} (indirect: {{path}})"
 }

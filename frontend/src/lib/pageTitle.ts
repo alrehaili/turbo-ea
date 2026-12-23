@@ -170,7 +170,6 @@ export const ROUTE_TITLES: RouteTitle[] = [
   { path: "/reports/app-data-crud", titleKey: "reports.appDataCrud" },
   { path: "/reports/integration-status", titleKey: "reports.integration" },
   { path: "/reports/interoperability", titleKey: "reports.interoperability" },
-  { path: "/reports/data-exchange-map", titleKey: "reports.dataExchangeMap" },
   { path: "/reports/resilience", titleKey: "reports.resilience" },
   { path: "/reports/cloud-adoption", titleKey: "reports.cloudAdoption" },
   { path: "/reports/tech-portfolio", titleKey: "reports.techPortfolio" },

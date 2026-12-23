@@ -1,11 +1,12 @@
 """Contract tests over the real shipped metamodel (fix plan Part 11).
 
-They read the seed and NORA profile definitions as data — no database — and
+They read the seed definitions as data — no database — and
 pin the assumptions the rest of the platform (and AGENTS.md) makes about them.
 """
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -14,11 +15,10 @@ import pytest
 from app.core.permissions import ALL_APP_PERMISSION_KEYS as ALL_PERMISSION_KEYS
 from app.services import seed
 from app.services.impact_semantics import DEFAULT_PROPAGATION, PROPAGATION_VALUES
-from app.services.nora_profile import NORA_CARD_TYPES, NORA_RELATION_TYPES
 
 REPO = Path(__file__).resolve().parents[3]
-TYPE_KEYS = {t["key"] for t in seed.TYPES} | {t["key"] for t in NORA_CARD_TYPES}
-ALL_RELATIONS = list(seed.RELATIONS) + list(NORA_RELATION_TYPES)
+TYPE_KEYS = {t["key"] for t in seed.TYPES}
+ALL_RELATIONS = list(seed.RELATIONS)
 
 
 def _options(fields_schema: list[dict]):
@@ -48,7 +48,7 @@ def test_several_relation_types_may_share_a_pair():
     assert any(n > 1 for n in pairs.values())
 
 
-@pytest.mark.parametrize("type_def", seed.TYPES + NORA_CARD_TYPES, ids=lambda t: t["key"])
+@pytest.mark.parametrize("type_def", seed.TYPES, ids=lambda t: t["key"])
 def test_option_keys_are_unique_and_non_empty(type_def):
     for field_key, options in _options(type_def.get("fields_schema", [])):
         keys = [o.get("key") for o in options]
@@ -57,7 +57,10 @@ def test_option_keys_are_unique_and_non_empty(type_def):
 
 
 def test_default_propagation_names_only_shipped_relations():
-    shipped = {r["key"] for r in ALL_RELATIONS}
+    # A workspace created before GovOrg still holds the security-control ones.
+    govorg = json.loads((REPO / "backend/app/metamodel/govorg/relations.json").read_text("utf-8"))
+    existing = {"relSecCtrlToApp", "relSecCtrlToData", "relSecCtrlToITC"}
+    shipped = {r["key"] for r in [*ALL_RELATIONS, *govorg]} | existing
     assert sorted(set(DEFAULT_PROPAGATION) - shipped) == []
     assert set(DEFAULT_PROPAGATION.values()) <= set(PROPAGATION_VALUES)
 

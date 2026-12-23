@@ -55,7 +55,6 @@ import { useNavbarStyle } from "@/hooks/useNavbarStyle";
 import NavbarStyleCard from "./NavbarStyleCard";
 import CustomLocalesSection from "./customLocales/CustomLocalesSection";
 import { useMetamodel } from "@/hooks/useMetamodel";
-import { useFrameworkProfile, type FrameworkProfile } from "@/hooks/useFrameworkProfile";
 import { invalidateGovernanceMode } from "@/hooks/useGovernanceMode";
 import { useEnabledLocales } from "@/hooks/useEnabledLocales";
 import { SUPPORTED_LOCALES, LOCALE_LABELS, type SupportedLocale } from "@/i18n";
@@ -247,8 +246,6 @@ function GeneralTab() {
 
   // Metamodel cache (invalidated when BPM toggle changes type visibility)
   const { types, invalidateCache: invalidateMetamodel } = useMetamodel();
-  const { profile: frameworkProfile, invalidateProfile } = useFrameworkProfile();
-  const [savingProfile, setSavingProfile] = useState(false);
   const [governance, setGovernance] = useState<{
     enabled: boolean;
     chain: string[];
@@ -635,29 +632,6 @@ function GeneralTab() {
       setError(err instanceof Error ? err.message : t("common:errors.generic"));
     } finally {
       setUploadingFavicon(false);
-    }
-  };
-
-  const handleFrameworkProfileChange = async (next: FrameworkProfile) => {
-    setSavingProfile(true);
-    setError("");
-    try {
-      const res = await api.patch<{ fields_added?: number }>("/settings/framework-profile", {
-        profile: next,
-      });
-      invalidateProfile(next);
-      invalidateMetamodel();
-      setSnack(
-        next === "nora"
-          ? t("settings.frameworkProfile.noraApplied", {
-              count: res.fields_added ?? 0,
-            })
-          : t("settings.frameworkProfile.togafApplied"),
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("common:errors.generic"));
-    } finally {
-      setSavingProfile(false);
     }
   };
 
@@ -1656,53 +1630,6 @@ function GeneralTab() {
 
       {/* ── Modules ───────────────────────────────────────────────── */}
       <SectionHeader>{t("settings.section.modules")}</SectionHeader>
-
-      {/* Framework Profile (TOGAF / NORA) — [FORK] noraPlan.md WP1.1 */}
-      {/* The GovOrg metamodel is not a switch: Administration > Metamodel shows it. */}
-      {frameworkProfile !== "govorg" && (
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
-          <MaterialSymbol icon="account_balance" size={22} color={FORK_PALETTE.grey700} />
-          <Typography variant="h6" fontWeight={600}>
-            {t("settings.frameworkProfile.title")}
-          </Typography>
-          <Chip
-            label={
-              frameworkProfile === "nora"
-                ? t("settings.frameworkProfile.noraChip")
-                : t("settings.frameworkProfile.togafChip")
-            }
-            size="small"
-            color={frameworkProfile === "nora" ? "success" : "default"}
-            sx={{ ml: 1 }}
-          />
-        </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {t("settings.frameworkProfile.description")}
-        </Typography>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={frameworkProfile === "nora"}
-              onChange={(e) =>
-                handleFrameworkProfileChange(e.target.checked ? "nora" : "togaf")
-              }
-              disabled={savingProfile}
-            />
-          }
-          label={
-            frameworkProfile === "nora"
-              ? t("settings.frameworkProfile.noraActive")
-              : t("settings.frameworkProfile.togafActive")
-          }
-        />
-        {frameworkProfile === "nora" && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {t("settings.frameworkProfile.disableNote")}
-          </Typography>
-        )}
-      </Paper>
-      )}
 
       {/* Governance workflow (multi-step approval) — [FORK] noraPlan.md WP2.2 */}
       <Paper sx={{ p: 3, mb: 3 }}>

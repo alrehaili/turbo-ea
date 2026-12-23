@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.nora_profile import NORA_HIDDEN_TYPE_KEYS
 from tests.conceptual_examples import (
     EXAMPLES,
     SERVICE_SUSTAINABILITY,
@@ -52,17 +51,6 @@ def test_the_profile_tables_only_name_types_the_profile_keeps(profile):
             roles[src_role],
             roles[tgt_role],
         ), type_key
-
-
-def test_nora_roles_avoid_the_types_the_nora_profile_hides():
-    roles, keys = PROFILES["nora"]
-    used = {t for t in roles.values() if t}
-    assert not used & set(NORA_HIDDEN_TYPE_KEYS)
-    defs = relation_definitions()
-    for type_key in keys.values():
-        d = defs[type_key]
-        assert d["source_type_key"] not in NORA_HIDDEN_TYPE_KEYS, type_key
-        assert d["target_type_key"] not in NORA_HIDDEN_TYPE_KEYS, type_key
 
 
 def test_nora_has_no_domain_so_the_domain_cards_drop_out():

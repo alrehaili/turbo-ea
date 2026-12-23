@@ -14,6 +14,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { useFieldLabel, useOptionLabel, useRelationLabel } from "@/hooks/useResolveLabel";
 import { useOptionalAuthUser } from "@/hooks/AuthContext";
 import { useCurrency } from "@/hooks/useCurrency";
+import { linkKey } from "@/lib/semantics";
 import type { FieldDef, RelationType } from "@/types";
 
 export type RelationAttributes = Record<string, unknown>;
@@ -307,7 +308,7 @@ function renderOptionLabel(
   // Provider / Consumer / Bidirectional wording. For any other
   // relation type that declares flowDirection (none in core today)
   // fall back to the relation type's own forward / reverse labels.
-  const isAppToInterface = relationType.key === "relAppToInterface";
+  const isAppToInterface = relationType.key === linkKey("applicationInterface");
   let icon = "sync_alt";
   let text: string;
   if (isAppToInterface) {

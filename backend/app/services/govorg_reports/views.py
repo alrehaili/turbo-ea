@@ -1,20 +1,28 @@
 """The viewpoints that no matrix or list can draw: each follows several
-relationships and is shown as rows of cards (WP3.6). Only what is recorded."""
+relationships and is shown as rows of cards (WP3.6). Only what is recorded.
+
+A card a row reaches through others carries its ``path``, every step a recorded
+relationship, so the reader never takes it for a direct link. Paths are worked
+out for the answer and never stored (GD-36)."""
 
 from __future__ import annotations
 
 import uuid
+from collections import deque
 from collections.abc import Iterable
 from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
+from app.models.relation import Relation
 from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.govorg_reports.graph import (
     Graph,
+    Linked,
     attribute,
+    brief,
     briefs,
     by_name,
     linked,
@@ -23,6 +31,8 @@ from app.services.govorg_reports.graph import (
 
 View = Literal["journeys", "mandates", "hosting", "security", "modules", "circuits"]
 Row = dict[str, Any]
+#: A card and the recorded steps that lead to it.
+Reached = tuple[Card, list[dict[str, Any]]]
 
 _SECURITY_HOSTS = (
     "relNora2DatacenterSecurityHardware",
@@ -69,6 +79,35 @@ def _sequence(card: Card) -> tuple[bool, float, str]:
     return not known, float(value) if known else 0.0, card.name.lower()
 
 
+def _in_order(reached: Reached) -> tuple[bool, float, str]:
+    return _sequence(reached[0])
+
+
+def _onward(links: Linked, card: Card, so_far: list[dict[str, Any]]) -> list[Reached]:
+    """What ``card`` is linked to, each with the steps that led there."""
+
+    def step(found: Card, relation: Relation) -> dict[str, Any]:
+        reverse = relation.source_id != card.id
+        return {"relation": relation.type, "reverse": reverse, "card": brief(found)}
+
+    return [(found, [*so_far, step(found, r)]) for found, r in links.get(card.id, [])]
+
+
+def _reached(start: Card, found: Iterable[Reached]) -> list[Row]:
+    """Each card once, by name and by its shortest path. ``path`` is given only
+    for a card that ``start`` has no recorded relationship with."""
+    shortest: dict[uuid.UUID, Reached] = {}
+    for card, steps in found:
+        if card.id not in shortest or len(steps) < len(shortest[card.id][1]):
+            shortest[card.id] = (card, steps)
+    return [
+        {**brief(card), "path": {"start": brief(start), "steps": steps}}
+        if len(steps) > 1
+        else brief(card)
+        for card, steps in (shortest[c.id] for c in by_name(c for c, _ in shortest.values()))
+    ]
+
+
 def _options(card: Card, key: str) -> list[str]:
     value = attribute(card, key)
     return [str(v) for v in value] if isinstance(value, list) else [str(value)] if value else []
@@ -87,20 +126,23 @@ async def _journeys(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     rows: list[Row] = []
     for journey in graph.of("BeneficiaryJourney"):
         # A journey or a phase with nothing below it still has its row.
-        found: list[Card | None] = [*sorted(linked(phases, journey.id), key=_sequence)]
-        for phase in found or [None]:
-            below: list[Card | None] = []
-            if phase:
-                below = [*sorted(linked(steps, phase.id), key=_sequence)]
-            for step in below or [None]:
+        found: list[Reached | None] = [*sorted(_onward(phases, journey, []), key=_in_order)]
+        for at in found or [None]:
+            below: list[Reached | None] = []
+            if at:
+                below = [*sorted(_onward(steps, *at), key=_in_order)]
+            for reached in below or [None]:
+                step = reached[0] if reached else None
                 rows.append(
                     {
                         "journey": briefs([journey]),
                         "personas": briefs(linked(personas, journey.id)),
                         "services": briefs(linked(services, journey.id)),
-                        "phase": briefs([phase] if phase else []),
-                        "step": briefs([step] if step else []),
-                        "applications": briefs(linked(applications, step.id) if step else []),
+                        "phase": _reached(journey, [at] if at else []),
+                        "step": _reached(journey, [reached] if reached else []),
+                        "applications": _reached(
+                            journey, _onward(applications, *reached) if reached else []
+                        ),
                         "communicationChannel": _options(step, "communicationChannel")
                         if step
                         else [],
@@ -147,16 +189,17 @@ async def _mandates(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     return rows
 
 
-def _below(contains: Any, roots: Iterable[Card]) -> dict[uuid.UUID, Card]:
-    """Everything recorded under ``roots``, each once; a circle ends the walk."""
-    found: dict[uuid.UUID, Card] = {}
-    waiting = list(roots)
+def _below(contains: Linked, roots: Iterable[Reached]) -> list[Reached]:
+    """Everything recorded under ``roots``, each once and by its shortest path;
+    a circle ends the walk."""
+    found: dict[uuid.UUID, Reached] = {}
+    waiting = deque(roots)
     while waiting:
-        card = waiting.pop()
-        if card.id not in found:
-            found[card.id] = card
-            waiting.extend(linked(contains, card.id))
-    return found
+        reached = waiting.popleft()
+        if reached[0].id not in found:
+            found[reached[0].id] = reached
+            waiting.extend(_onward(contains, *reached))
+    return list(found.values())
 
 
 async def _hosting_graph(db: AsyncSession, scope: CardReadScope) -> Graph:
@@ -174,9 +217,9 @@ async def _hosting(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     on_host = graph.sources(*semantics.link_keys("application_host"))
     rows: list[Row] = []
     for site in graph.of("Datacenter"):
-        by_type: dict[str, list[Card]] = {}
-        for asset in _below(contains, linked(hosted, site.id)).values():
-            by_type.setdefault(asset.type, []).append(asset)
+        by_type: dict[str, list[Reached]] = {}
+        for asset in _below(contains, _onward(hosted, site, [])):
+            by_type.setdefault(asset[0].type, []).append(asset)
         kinds: list[str | None] = [*sorted(by_type)]
         for key in kinds or [None]:
             assets = by_type[key] if key else []
@@ -185,9 +228,9 @@ async def _hosting(db: AsyncSession, scope: CardReadScope) -> list[Row]:
                     "datacenter": briefs([site]),
                     "facilityLocation": attribute(site, "facilityLocation"),
                     "kind": key,
-                    "assets": briefs(assets),
-                    "applications": briefs(
-                        a for asset in assets for a in linked(on_host, asset.id)
+                    "assets": _reached(site, assets),
+                    "applications": _reached(
+                        site, (a for asset in assets for a in _onward(on_host, *asset))
                     ),
                 }
             )
@@ -240,12 +283,12 @@ async def _modules(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     rows: list[Row] = []
     for app in graph.of("Application"):
         rest = linked(direct, app.id)
-        found = by_name(linked(modules, app.id))
+        found = sorted(_onward(modules, app, []), key=lambda m: m[0].name.lower())
         rows += [
             {
                 "application": briefs([app]),
-                "module": briefs([module]),
-                "functions": briefs(linked(functions, module.id)),
+                "module": _reached(app, [module]),
+                "functions": _reached(app, _onward(functions, *module)),
             }
             for module in found
         ]

@@ -58,8 +58,11 @@ docker compose up -d
 اضبط راية البذر في `.env` **قبل أول تشغيل**:
 
 ```dotenv
+SEED_PROFILE=togaf
 SEED_DEMO=true
 ```
+
+تستخدم البيانات التجريبية النموذج الفوقي القياسي. وبدون `SEED_PROFILE=togaf` تحصل قاعدة البيانات الجديدة على [النموذج الفوقي للجهة الحكومية](../admin/metamodel.md#the-govorg-metamodel)، ويتم تجاهل إعدادات البيانات التجريبية.
 
 ثم نفّذ `docker compose up -d` (إذا كنت قد بدأت بالفعل، فراجع «إعادة الضبط وإعادة البذر» أدناه).
 
@@ -108,6 +111,7 @@ SEED_DEMO=true
 
 ```dotenv
 RESET_DB=true
+SEED_PROFILE=togaf
 SEED_DEMO=true
 ```
 
@@ -287,7 +291,7 @@ make up-dev
 | السيناريو | الأمر |
 |----------|---------|
 | البدء لأول مرّة (بيانات فارغة) | `docker compose pull && docker compose up -d` |
-| البدء لأول مرّة مع بيانات العرض التوضيحي | اضبط `SEED_DEMO=true` في `.env`، ثم الأمر نفسه |
+| البدء لأول مرّة مع بيانات العرض التوضيحي | اضبط `SEED_PROFILE=togaf` و`SEED_DEMO=true` في `.env`، ثم الأمر نفسه |
 | إضافة اقتراحات الذكاء الاصطناعي | أضِف متغيّرات AI، ثم `docker compose --profile ai up -d` |
 | إضافة خادم MCP | `docker compose --profile mcp up -d` |
 | تثبيت إصدار | `TURBO_EA_TAG=1.0.0 docker compose up -d` |

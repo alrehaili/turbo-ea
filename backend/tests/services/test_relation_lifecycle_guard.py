@@ -142,9 +142,6 @@ ALL_TIME: dict[str, str] = {
     "api/v1/nora_program.py::get_dashboard": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
-    "api/v1/reports.py::data_exchange_map_report": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
-    ),
     "api/v1/reports.py::gap_analysis_report": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
@@ -177,9 +174,6 @@ ALL_TIME: dict[str, str] = {
     ),
     "services/maturity_indicators.py::_linked_count": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
-    ),
-    "services/migration/sources/nora_xlsx/xlsx_exporter.py::_related_names": (
-        "[FORK] an export lists every row, dated or not"
     ),
     "services/nora_authoring.py::_landscape_signals": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"

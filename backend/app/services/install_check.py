@@ -32,8 +32,8 @@ PLACEHOLDER_DB_PASSWORDS = frozenset(
 # The code default when POSTGRES_PASSWORD is not set at all.
 DEFAULT_DB_PASSWORD = "turboea"
 SSL_MODES = frozenset({"disable", "allow", "prefer", "require", "verify-ca", "verify-full"})
-PROFILES = frozenset({"nora", "togaf", "govorg"})
-DEMO_FLAGS = ("SEED_DEMO", "SEED_BPM", "SEED_PPM", "SEED_SECURITY", "SEED_NORA")
+PROFILES = frozenset({"govorg", "togaf"})
+DEMO_FLAGS = ("SEED_DEMO", "SEED_BPM", "SEED_PPM", "SEED_SECURITY")
 MIN_SECRET_KEY_LENGTH = 32
 _ORIGIN_RE = re.compile(r"^https?://(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+)(:\d{1,5})?$")
 
@@ -157,13 +157,6 @@ def check_settings(settings: Any) -> list[Check]:
         checks.append(
             Check(FAIL, "RESET_DB", "true: the next start DROPS EVERY TABLE; set RESET_DB=false")
         )
-    if settings.RESET_NORA_DEMO:
-        effect = (
-            "deletes and re-seeds the NORA demo cards on every start"
-            if settings.SEED_NORA
-            else "has no effect without SEED_NORA=true"
-        )
-        checks.append(Check(WARN, "RESET_NORA_DEMO", f"true: {effect}; set it to false"))
     demo = [flag for flag in DEMO_FLAGS if getattr(settings, flag)]
     if demo:
         checks.append(
@@ -176,7 +169,7 @@ def check_settings(settings: Any) -> list[Check]:
         )
     profile = (settings.SEED_PROFILE or "").strip().lower()
     if profile not in PROFILES:
-        checks.append(Check(FAIL, "SEED_PROFILE", f"'{profile}' is not nora, togaf or govorg"))
+        checks.append(Check(FAIL, "SEED_PROFILE", f"'{profile}' is not govorg or togaf"))
     else:
         checks.append(Check(OK, "SEED_PROFILE", profile))
     if settings.AI_AUTO_CONFIGURE:

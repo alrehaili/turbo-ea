@@ -219,7 +219,7 @@ Set these values:
 | `POSTGRES_SSLMODE` | `prefer` for a database on the same server. For a remote or managed database, `verify-full`, with `POSTGRES_SSLROOTCERT` pointing at its CA file when that CA is not in the system store. No client certificate is needed for password sign-in. |
 | `TURBO_EA_BACKEND_PORT` | `8000`, or another free port if something else already uses 8000. The backend only ever listens on `127.0.0.1`. |
 | `TURBO_EA_BOOTSTRAP_ADMIN_EMAIL`, `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` | The first administrator, created only on a database with no administrator; see [step 8](#first-sign-in). The password needs at least 10 characters, an uppercase letter and a digit. |
-| `SEED_PROFILE` and the `SEED_*` switches | See [Framework and sample data](#framework-and-sample-data) below. For an organisation's real data: `SEED_PROFILE=nora` (or `togaf`) and every `SEED_*` and `RESET_*` switch `false`. |
+| `SEED_PROFILE` and the `SEED_*` switches | See [Framework and sample data](#framework-and-sample-data) below. For an organisation's real data: `SEED_PROFILE=govorg` and `RESET_DB` and every other `SEED_*` switch `false`. |
 
 The file is read by systemd: plain `KEY=value` lines, with no quotes and no spaces around `=`.
 
@@ -243,7 +243,7 @@ sudo /opt/turbo-ea/src/deploy/bare-metal/validate-config.sh
 - **`POSTGRES_PASSWORD`:** not empty and not a placeholder (`change-me`, `replace-with-a-strong-password` and the like).
 - **`ALLOWED_ORIGINS`:** every entry is `scheme://host[:port]`.
 - **Bootstrap administrator:** both settings or neither, and a password that meets the rules.
-- **Destructive and sample-data switches:** `RESET_DB=true` fails. `RESET_NORA_DEMO` and the `SEED_*` switches are reported.
+- **Destructive and sample-data switches:** `RESET_DB=true` fails. The `SEED_*` switches are reported, and so is a `SEED_PROFILE` other than `govorg` or `togaf`.
 - **`HOME` and `data`:** the account can enter its home folder and write to `backend/data`.
 - **The database, with `--database`:** it signs in with the backend's own driver and TLS settings. It names the kind of failure: wrong password, missing database, unreachable server, or an unreadable file. It reports the database's owner and its schema version compared with the code's.
 
@@ -288,7 +288,7 @@ The unit file adds three protections:
 
 Two kinds of setting are easily confused:
 
-- **`SEED_PROFILE` chooses the framework.** It is configuration, not sample data. `nora` adds the NORA program view, its extra fields, the GovService card type and the governance chain. `togaf` keeps the plain TOGAF metamodel. The profile is applied on the first start. Later starts keep a NORA install up to date when the profile gains fields. A TOGAF install moves to NORA when `SEED_PROFILE=nora`. Setting `togaf` later does not turn a NORA install back. `govorg` installs the [GovOrg metamodel](metamodel.md#the-govorg-metamodel); it works only on a new, empty database and loads no sample data.
+- **`SEED_PROFILE` chooses the metamodel of a new, empty database.** It is configuration, not sample data. `govorg` (the default) installs the [GovOrg metamodel](metamodel.md#the-govorg-metamodel). `togaf` installs the standard metamodel, which the sample data below needs. A database that already holds a metamodel keeps it: no start adds, changes or restores its types because of this setting.
 - **The `SEED_*` switches add sample data** for demonstrations and training. Each seeder runs once per database and records that it ran.
 
 | Switch | What it adds |
@@ -297,9 +297,9 @@ Two kinds of setting are easily confused:
 | `SEED_BPM` | Sample business processes |
 | `SEED_PPM` | Sample projects and plans |
 | `SEED_SECURITY` | Sample compliance findings and security analysis records |
-| `SEED_NORA` | The NORA sample landscape: sample cards and relations, a draft statement of architecture work, an improvement opportunity, program-tracker progress, validated sample landscapes, the strategy house and maturity assessments, reference models, risks, compliance findings and decisions, the Saudi Government EA principles and standards catalogue, web portals, executive dashboard history, the benefits register, governance decisions and approval cycles, and demo governance accounts (`@turboea.demo`, created without a password) |
-| `RESET_NORA_DEMO` | With `SEED_NORA`, deletes the core NORA sample cards (with their relations), the sample statement of architecture work and improvement opportunity, and the sample program progress, then seeds them again. **This happens on every start while it stays `true`.** See [Moving from a demonstration to real use](#moving-from-a-demonstration-to-real-use) for what it does not remove. |
 | `RESET_DB` | **Drops every table.** Never part of normal operation. |
+
+The four `SEED_*` switches above need `SEED_PROFILE=togaf`. On a GovOrg database they are ignored.
 
 Switching a `SEED_*` switch off stops further seeding. It does not remove what was already seeded.
 
@@ -307,67 +307,45 @@ One switch adds reference content rather than sample data:
 
 | Switch | What it adds |
 |---|---|
-| `SEED_SAUDI_EA_CATALOG` | The Saudi Government EA principles (22), enterprise standards (36) with their linked principles, and the authoritative-source register (55), under **GRC → Governance**. It adds no cards, users or web portals, so it can be used on the organisation's own database. It runs once per database: a principle or standard you delete later is not brought back. `SEED_NORA` also installs this catalogue. |
+| `SEED_SAUDI_EA_CATALOG` | The Saudi Government EA principles (22), enterprise standards (36) with their linked principles, and the authoritative-source register (55), under **GRC → Governance**. It adds no cards, users or web portals, so it can be used on the organisation's own database. It runs once per database: a principle or standard you delete later is not brought back. |
 
 The catalogue is written in this project from public DGA, NCA, SDAIA and international sources. It is a draft for the EA office to review and adopt, not an official publication: check each entry before you declare it the organisation's standard.
 
-Settings for the four usual cases:
+Settings for the three usual cases:
 
-=== "Organisation, NORA"
+=== "Organisation"
 
     ```ini
-    SEED_PROFILE=nora
+    SEED_PROFILE=govorg
     RESET_DB=false
-    RESET_NORA_DEMO=false
     SEED_DEMO=false
     SEED_BPM=false
     SEED_PPM=false
     SEED_SECURITY=false
-    SEED_NORA=false
     SEED_SAUDI_EA_CATALOG=true   # optional: Saudi EA principles and standards
     AI_AUTO_CONFIGURE=false
     ```
 
-=== "NORA demonstration or training"
+=== "Demonstration or training"
 
     ```ini
-    SEED_PROFILE=nora
+    SEED_PROFILE=togaf
     RESET_DB=false
-    RESET_NORA_DEMO=false
-    SEED_NORA=true
-    SEED_SECURITY=true     # optional: sample compliance findings
-    SEED_DEMO=false
-    SEED_BPM=false
-    SEED_PPM=false
+    SEED_DEMO=true
     AI_AUTO_CONFIGURE=false
     ```
 
     Use a database of its own (for example `POSTGRES_DB=turboea_demo`), never the organisation's.
 
-=== "Organisation, TOGAF"
-
-    ```ini
-    SEED_PROFILE=togaf     # before the first start; a NORA install stays NORA
-    RESET_DB=false
-    RESET_NORA_DEMO=false
-    SEED_DEMO=false
-    SEED_BPM=false
-    SEED_PPM=false
-    SEED_SECURITY=false
-    SEED_NORA=false
-    AI_AUTO_CONFIGURE=false
-    ```
-
 === "Upgrading an existing install"
 
-    Keep the values the install already has. Only check that these are off:
+    Keep the values the install already has, with two checks:
 
     ```ini
     RESET_DB=false
-    RESET_NORA_DEMO=false
     ```
 
-    Leave `SEED_PROFILE` as it is. Each `SEED_*` switch that is `true` only re-runs seeders that have not run yet; set them to `false` unless the install is a demonstration.
+    Remove `SEED_NORA`, `RESET_NORA_DEMO` and `SEED_PROFILE=nora`: they no longer exist. The database keeps its metamodel and its cards. Set the other `SEED_*` switches to `false` unless the install is a demonstration.
 
 ## 6. Build the frontend and install the diagram editor
 
@@ -593,7 +571,7 @@ Earlier installs kept the code in `/opt/turbo-ea/backend` and the settings in `/
     |---|---|
     | `take` | The new file lacks the setting or still holds a placeholder or the example's value, and the old file has a real value: `SECRET_KEY`, `POSTGRES_*`, `ALLOWED_ORIGINS`, SMTP and SSO settings. |
     | `keep` | The new file already has a real value. `DIFFERS` marks a setting where the old file disagrees: decide which is right and edit the new file. |
-    | `skip` | `RESET_DB`, `RESET_NORA_DEMO` and the `SEED_*` sample-data switches are never carried. Neither are Docker Compose settings (`HOST_PORT`, `NGINX_*`) or a `POSTGRES_HOST` that names a Compose service (`db`). |
+    | `skip` | `RESET_DB` and the `SEED_*` sample-data switches are never carried, and neither are settings that no longer exist (`SEED_NORA`, `RESET_NORA_DEMO`, `SEED_PROFILE=nora`). Neither are Docker Compose settings (`HOST_PORT`, `NGINX_*`) or a `POSTGRES_HOST` that names a Compose service (`db`). |
 
     Then write it:
 
@@ -622,17 +600,7 @@ Leave `/opt/turbo-ea/backend` and `/opt/turbo-ea/.env` in place until the new in
 
 ## Moving from a demonstration to real use { #moving-from-a-demonstration-to-real-use }
 
-Switching the `SEED_*` switches off stops new sample data, but it does not remove what is already there. `RESET_NORA_DEMO` is not a clean-up either. It deletes only the core NORA sample cards (with their relations), the sample statement of architecture work, the sample improvement opportunity and the sample program progress, and then seeds them again on the same start. These stay behind after it:
-
-- the validated sample landscapes and the landscape and viewpoint top-ups;
-- the strategy house and maturity assessments;
-- the reference models and the principles and standards catalogue;
-- sample risks, compliance findings and decisions;
-- web portals;
-- executive dashboard history and the benefits register;
-- governance decisions;
-- the demo accounts;
-- everything `SEED_DEMO`, `SEED_BPM`, `SEED_PPM` and `SEED_SECURITY` added.
+Switching the `SEED_*` switches off stops new sample data, but it does not remove what is already there: cards, relations, documents, diagrams, risks, decisions, web portals and the demo accounts all stay.
 
 See what a database holds, without changing anything:
 
@@ -640,14 +608,14 @@ See what a database holds, without changing anything:
 sudo /opt/turbo-ea/src/deploy/bare-metal/cli.sh demo-data-report
 ```
 
-It lists the framework profile, the sample-data seeders that have run on this database, how many core NORA sample cards are present, and how many accounts use the demo address domains.
+It lists the metamodel profile, the sample-data seeders that have run on this database, and how many accounts use the demo address domains.
 
 **The supported way to real use is a new, empty database.** Sample records cannot be told apart from an organisation's own reliably: a name, a type or an email domain can match real records too. Deleting by pattern can remove real work. So:
 
 1. Keep the demonstration database as it is. It stays available for training and as a fallback.
 2. Create a new database with the step 3 commands, using another name. Replace `turboea` with `turboea_prod` in the two `datname` and `CREATE DATABASE` lines and in `\c`.
-3. Back up the settings file, then set `POSTGRES_DB=turboea_prod` and switch every `SEED_*` and `RESET_*` setting to `false` (the "Organisation" settings in [Framework and sample data](#framework-and-sample-data)). Keep `SECRET_KEY`.
-4. Run `sudo /opt/turbo-ea/src/deploy/bare-metal/build-backend.sh --restart`. The backend creates the schema and applies the framework profile. The bootstrap settings create the first administrator, because the new database has none.
+3. Back up the settings file, then set `POSTGRES_DB=turboea_prod` and switch `RESET_DB` and every `SEED_*` switch to `false` (the "Organisation" settings in [Framework and sample data](#framework-and-sample-data)). Keep `SECRET_KEY`.
+4. Run `sudo /opt/turbo-ea/src/deploy/bare-metal/build-backend.sh --restart`. The backend creates the schema and installs the metamodel. The bootstrap settings create the first administrator, because the new database has none.
 5. Re-enter the instance settings (SSO, email, the App Base URL) under **Admin → Settings**: they belong to the database.
 
 If real work has already been entered into a demonstration database, move it rather than deleting around it: export it with [Workspace Transfer](workspace-transfer.md) and review what the export contains before importing it into the new database, or re-create it in the new database. Do not use `RESET_DB` for this: it deletes everything, real work included.

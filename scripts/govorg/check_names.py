@@ -37,26 +37,15 @@ RELATION = re.compile(
 #: Not feature code: the standard metamodel itself, what converts to or from it,
 #: and the registries that say which names belong to which metamodel.
 SKIPPED = re.compile(
-    r"backend/app/(metamodel/|services/(seed|migration/|nora_profile|nora_dga_fields"
-    r"|archimate_nora|semantics\.py|type_groups\.py|impact_semantics\.py))"
+    r"backend/app/(metamodel/|services/(seed|migration/"
+    r"|semantics\.py|type_groups\.py|impact_semantics\.py))"
     r"|frontend/src/(lib/semantics\.ts|theme/|i18n/|types/)|\.test\.tsx?$|/test/"
 )
 
 #: file: (names, the work package that resolves it, why it is there today).
-#: Every entry is temporary; the package that owns it removes the entry.
-ALLOWED: dict[str, tuple[int, str, str]] = {
-    "backend/app/api/v1/reports.py": (4, "WP3.7", "Data exchange map; the type is gone, so it is empty"),
-    "backend/app/api/v1/value_stream_catalogue.py": (2, "WP3.7", "Value streams; answers 404 on GovOrg"),
-    "backend/app/services/value_stream_catalogue_service.py": (3, "WP3.7", "Value streams; 404 on GovOrg"),
-    "backend/app/services/ai_service.py": (7, "WP3.7", "Search wording per type; the GovOrg types are there too"),
-    "backend/app/services/data_model/roles.py": (14, "WP3.7", "Defaults list the GovOrg keys beside these"),
-    "frontend/src/features/admin/CalculationsAdmin.tsx": (3, "WP3.7", "Example formulas"),
-    "frontend/src/features/cards/sections/RelationAttributesEditor.tsx": (1, "WP3.7", "A field only that relation type has"),
-    "frontend/src/features/reports/neaViewpoints.ts": (12, "WP3.7", "Not used by any page; removed with the legacy code"),
-    "frontend/src/features/reports/orgChart.ts": (1, "WP3.7", "Lists the GovOrg type first"),
-    "frontend/src/features/value-stream-catalogue/ValueStreamCataloguePage.tsx": (1, "WP3.7", "Value streams; not in the GovOrg menu"),
-    "frontend/src/lib/providerType.ts": (1, "WP3.7", "Tries both provider types"),
-}
+#: Empty since WP3.7: feature code names no retired type. A new entry needs an
+#: open package in OPEN_PACKAGES.
+ALLOWED: dict[str, tuple[int, str, str]] = {}
 
 
 def _relations() -> frozenset[str]:
@@ -150,11 +139,16 @@ def _registry_errors() -> list[str]:
         for role, (_standard, key) in semantics._FIELDS.items()
         if key and key not in fields
     ]
+    out += [
+        f"semantics: the concept context names {key}, which GovOrg does not have"
+        for key in (*semantics._CONCEPT_CONTEXT[1], *semantics._CONCEPT_LINKS[1])
+        if key not in types and key not in known
+    ]
     return out
 
 
 #: Packages that may still hold an exception. Remove a package when it is accepted.
-OPEN_PACKAGES = ("WP3.7",)
+OPEN_PACKAGES: tuple[str, ...] = ()
 
 
 def main() -> int:

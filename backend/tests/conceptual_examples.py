@@ -184,12 +184,43 @@ HR = Example(
 EXAMPLES: dict[str, Example] = {e.key: e for e in (SERVICE_SUSTAINABILITY, HR)}
 
 
-def relation_definitions() -> dict[str, dict]:
-    """Every built-in relation type definition the product ships, by key."""
-    from app.services import seed
-    from app.services.nora_profile import NORA_RELATION_TYPES
+#: Not seeded any more; a workspace created before GovOrg still holds them.
+EXISTING_WORKSPACE_RELATIONS: list[dict] = [
+    {
+        "key": "relGovServiceToDO",
+        "label": "uses",
+        "reverse_label": "is used by",
+        "source_type_key": "GovService",
+        "target_type_key": "DataObject",
+        "cardinality": "n:m",
+        "attributes_schema": [],
+    },
+    {
+        "key": "relNora2DataObjectApplication",
+        "label": "is used in",
+        "reverse_label": "uses",
+        "source_type_key": "DataObject",
+        "target_type_key": "Application",
+        "cardinality": "n:m",
+        "attributes_schema": [],
+    },
+    {
+        "key": "relNora2DataObjectOrganizationalUnit",
+        "label": "is owned by",
+        "reverse_label": "owns",
+        "source_type_key": "DataObject",
+        "target_type_key": "OrganizationalUnit",
+        "cardinality": "n:1",
+        "attributes_schema": [],
+    },
+]
 
-    return {r["key"]: r for r in [*seed.RELATIONS, *NORA_RELATION_TYPES]}
+
+def relation_definitions() -> dict[str, dict]:
+    """The relation types the examples use, by key."""
+    from app.services import seed
+
+    return {r["key"]: r for r in [*seed.RELATIONS, *EXISTING_WORKSPACE_RELATIONS]}
 
 
 @dataclass(frozen=True)

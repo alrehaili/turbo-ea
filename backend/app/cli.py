@@ -130,11 +130,9 @@ def _demo_data_report() -> int:
     from app.services.install_report import DEMO_EMAIL_DOMAINS, demo_report
 
     report = asyncio.run(_with_session(demo_report))
-    version = f" v{report.profile_version}" if report.profile_version else ""
-    print(f"Framework profile: {report.framework_profile or 'not applied yet'}{version}")
+    print(f"Metamodel: {report.framework_profile or 'standard'}")
     print(f"Cards: {report.total_cards}, users: {report.total_users}")
     print("Demo seeders that have run: " + (", ".join(report.seeders_run) or "none recorded"))
-    print(f"Core NORA demo cards present: {report.nora_core_cards} of {report.nora_core_total}")
     print(f"Accounts at {' / '.join(DEMO_EMAIL_DOMAINS)}: {report.demo_accounts}")
     print("This report changes nothing.")
     return 0

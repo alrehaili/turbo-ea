@@ -25,7 +25,7 @@ import httpx
 
 from app.config import settings as app_config
 from app.core.encryption import decrypt_value
-from app.services import azure_openai, bedrock, openai_chat
+from app.services import azure_openai, bedrock, openai_chat, semantics
 
 logger = logging.getLogger("turboea.ai")
 
@@ -285,7 +285,7 @@ _TYPE_SEARCH_CONTEXT: dict[str, dict[str, Any]] = {
             },
         ],
     },
-    "ITComponent": {
+    semantics.standard_type("technology_product"): {
         "search_suffix": "technology product",
         "llm_context": "an IT infrastructure component, software product, or cloud service",
     },
@@ -297,7 +297,7 @@ _TYPE_SEARCH_CONTEXT: dict[str, dict[str, Any]] = {
         "search_suffix": "data model",
         "llm_context": "a data entity or information object",
     },
-    "Organization": {
+    semantics.standard_type("organization"): {
         "search_suffix": "company organization",
         "llm_context": "a company, business unit, or organizational entity",
     },
@@ -305,7 +305,7 @@ _TYPE_SEARCH_CONTEXT: dict[str, dict[str, Any]] = {
         "search_suffix": "business capability",
         "llm_context": "a business capability in an enterprise architecture context",
     },
-    "BusinessContext": {
+    semantics.standard_type("business_context"): {
         "search_suffix": "business process",
         "llm_context": "a business context such as a value stream or customer journey",
     },
@@ -313,15 +313,15 @@ _TYPE_SEARCH_CONTEXT: dict[str, dict[str, Any]] = {
         "search_suffix": "business process",
         "llm_context": "a business process in an enterprise context",
     },
-    "Provider": {
+    semantics.standard_type("provider"): {
         "search_suffix": "technology vendor",
         "llm_context": "a technology vendor or service provider",
     },
-    "Platform": {
+    semantics.standard_type("platform"): {
         "search_suffix": "technology platform",
         "llm_context": "a technology or business platform",
     },
-    "Initiative": {
+    semantics.standard_type("delivery"): {
         "search_suffix": "project initiative",
         "llm_context": "a strategic initiative, program, or project",
     },
@@ -329,11 +329,11 @@ _TYPE_SEARCH_CONTEXT: dict[str, dict[str, Any]] = {
         "search_suffix": "strategic objective",
         "llm_context": "a strategic objective or business goal",
     },
-    "TechCategory": {
+    semantics.standard_type("technology_category"): {
         "search_suffix": "technology category",
         "llm_context": "a technology category for classifying IT components",
     },
-    # The GovOrg names of four of the types above.
+    # What GovOrg has in their place.
     "TechnologyProduct": {
         "search_suffix": "technology product",
         "llm_context": "a technology product: a software or hardware product and its version",

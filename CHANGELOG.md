@@ -38,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **GovOrg workbook**: one Excel file with a sheet for each building block and one for all relationships, in English or Arabic, for download and import. An import shows every change and error first, and never deletes, duplicates or overwrites newer work.
 
 ### Changed
+- A new, empty database gets the GovOrg metamodel by default. The sample data now needs `SEED_PROFILE=togaf`. A database that already holds another metamodel keeps it unchanged.
+- In the views of the View Library a card that is only reached through others is dashed, and shows the recorded relationships that lead to it, on screen and in the Excel export.
+- On a GovOrg workspace **Administration > Migration** offers the workspace transfer only.
 - A project or initiative with no recorded budget or actual cost shows a dash instead of zero, on its pages, its report and the strategy map.
 - A scenario merge applies removed links before added ones, so an owner can be replaced, and its preview says why a link is refused.
 - A workspace bundle records which metamodel it was made with. A GovOrg workspace and any other workspace refuse each other's bundles.
@@ -49,6 +52,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 - Reports, process maps, the dependency graph and TurboLens no longer send cost values, or totals of them, to people without the permission to view costs. An amount on a relationship, such as *Incremental Annual Cost*, follows the same permission.
 - Entering, changing or clearing a cost also needs the permission to view costs, everywhere: new cards and relationships, bulk changes, imports, surveys, scenarios, ServiceNow synchronisation, rollback and workspace transfer. All other fields can still be edited, and the stored costs stay as they are.
+
+### Removed
+- The NORA profile with its switch, sample data (`SEED_NORA`, `RESET_NORA_DEMO`), saved report presets, Excel template import and export, and the Data Exchange Map. The Integration Landscape report covers data exchange on GovOrg.
 
 ## [2.79.1] - 2026-12-22
 

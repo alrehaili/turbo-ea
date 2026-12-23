@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
@@ -52,10 +52,7 @@ async def list_admins(db: AsyncSession) -> list[AdminRow]:
 @dataclass(frozen=True)
 class DemoReport:
     framework_profile: str | None
-    profile_version: int | None
     seeders_run: list[str]
-    nora_core_cards: int
-    nora_core_total: int
     demo_accounts: int
     total_cards: int
     total_users: int
@@ -64,27 +61,15 @@ class DemoReport:
 async def demo_report(db: AsyncSession) -> DemoReport:
     from app.models.app_settings import AppSettings
     from app.models.card import Card
-    from app.services.seed_demo_nora import DEMO_CARDS
     from app.services.seed_markers import MARKER_KEY
 
     row = await db.scalar(select(AppSettings).where(AppSettings.id == "default"))
     general = (row.general_settings if row else None) or {}
     markers = general.get(MARKER_KEY) or {}
-    keys = [(spec["name"], spec["type"]) for spec in DEMO_CARDS]
-    core = (
-        await db.scalar(
-            select(func.count()).select_from(Card).where(tuple_(Card.name, Card.type).in_(keys))
-        )
-        if keys
-        else 0
-    )
     demo_accounts = await _count_demo_accounts(db)
     return DemoReport(
         framework_profile=general.get("frameworkProfile"),
-        profile_version=general.get("noraProfileVersion"),
         seeders_run=sorted(k for k, v in markers.items() if v),
-        nora_core_cards=int(core or 0),
-        nora_core_total=len(keys),
         demo_accounts=demo_accounts,
         total_cards=int(await db.scalar(select(func.count()).select_from(Card)) or 0),
         total_users=int(await db.scalar(select(func.count()).select_from(User)) or 0),

@@ -2,19 +2,16 @@
  * Which card type stands behind a card's "vendor" field, and through which
  * relation type it is linked.
  *
- * The generic `Provider` type is superseded by `ServiceProvider` under the NORA
- * profile (and hidden there), so the vendor picker must never hard-code
- * `Provider`: it searches, creates and links the first candidate type that is
+ * GovOrg keeps vendors in `ServiceProvider`, another workspace in `Provider` or
+ * both, so the vendor picker never names a type: it searches, creates and links the first candidate type that is
  * visible and that some relation type connects to the card's type. When no
  * visible candidate is related, the first visible one is still searched (the
  * pick is kept as vendor text, with nothing to link); when no candidate is
  * visible at all, there is no provider to pick and the vendor field is plain
  * text.
  */
+import { providerTypeKeys } from "@/lib/semantics";
 import type { CardType, RelationType } from "@/types";
-
-/** Candidate provider types, most specific last; the first that qualifies wins. */
-export const PROVIDER_TYPE_CANDIDATES: readonly string[] = ["Provider", "ServiceProvider"];
 
 export interface ProviderLink {
   /** The provider card type to search and create. */
@@ -37,7 +34,7 @@ export function resolveProviderLink(
 ): ProviderLink | null {
   if (!cardTypeKey) return null;
   let unlinked: ProviderLink | null = null;
-  for (const providerTypeKey of PROVIDER_TYPE_CANDIDATES) {
+  for (const providerTypeKey of providerTypeKeys()) {
     const providerType = types.find((t) => t.key === providerTypeKey);
     if (!providerType || providerType.is_hidden) continue;
     const candidates = relationTypes.filter(

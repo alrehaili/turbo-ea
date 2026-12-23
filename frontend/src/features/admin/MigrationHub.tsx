@@ -1,6 +1,7 @@
 import { Box, Tab, Tabs } from "@mui/material";
 import { Suspense, lazy, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isGovorg } from "@/lib/semantics";
 
 const MigrationAdmin = lazy(() => import("./MigrationAdmin"));
 const WorkspaceTransferAdmin = lazy(() => import("./WorkspaceTransferAdmin"));
@@ -14,6 +15,15 @@ const WorkspaceTransferAdmin = lazy(() => import("./WorkspaceTransferAdmin"));
 export default function MigrationHub() {
   const { t } = useTranslation("admin");
   const [tab, setTab] = useState(0);
+
+  // A foreign platform brings its own card types, which GovOrg does not accept.
+  if (isGovorg()) {
+    return (
+      <Suspense fallback={null}>
+        <WorkspaceTransferAdmin />
+      </Suspense>
+    );
+  }
 
   return (
     <Box>

@@ -86,10 +86,8 @@ def boot(monkeypatch):
         "SEED_BPM",
         "SEED_PPM",
         "SEED_SECURITY",
-        "SEED_NORA",
         "SEED_SAUDI_EA_CATALOG",
         "SEED_DATA_MODELS",
-        "RESET_NORA_DEMO",
     ):
         monkeypatch.setattr(main.settings, name, False)
     monkeypatch.setattr(main.settings, "BOOTSTRAP_ADMIN_EMAIL", "")
@@ -115,17 +113,18 @@ def boot(monkeypatch):
     patched = {}
     for target in (
         "app.services.seed.seed_metamodel",
-        # The fork's NORA steps, which run on every boot.
-        "app.services.seed_viewpoints.seed_nora_viewpoints",
-        "app.services.seed_nora_presets.seed_nora_presets",
-        "app.services.nora_profile.ensure_framework_profile",
+        "app.services.seed_viewpoints.seed_viewpoints",
         "app.services.extensions.instance_id.ensure_instance_id",
         "app.services.email_backends.runtime.apply_email_settings_to_runtime",
     ):
         patched[target] = AsyncMock() if "runtime" not in target else MagicMock()
         monkeypatch.setattr(target, patched[target])
-    # A database that does not use the GovOrg metamodel, unless a test says so.
-    for name, value in (("should_run", False), ("ensure_installed", None)):
+    # A database on the standard metamodel, unless a test says so.
+    for name, value in (
+        ("should_run", False),
+        ("seeds_standard", True),
+        ("ensure_installed", None),
+    ):
         target = f"app.services.govorg_metamodel.{name}"
         patched[target] = AsyncMock(return_value=value)
         monkeypatch.setattr(target, patched[target])
@@ -177,11 +176,7 @@ class TestMigrateAndSeed:
         seed = boot.patched["app.services.seed.seed_metamodel"]
         assert seed.await_args.kwargs == {"with_types": False}
         assert boot.patched["app.services.govorg_metamodel.ensure_installed"].await_count == 1
-        for legacy in (
-            "app.services.seed_viewpoints.seed_nora_viewpoints",
-            "app.services.seed_nora_presets.seed_nora_presets",
-        ):
-            assert boot.patched[legacy].await_count == 0
+        assert boot.patched["app.services.seed_viewpoints.seed_viewpoints"].await_count == 1
         assert main.settings.SEED_DEMO is False
 
     @pytest.mark.parametrize(("has_alembic", "version"), [(False, None), (True, None)])

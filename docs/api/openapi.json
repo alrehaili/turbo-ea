@@ -12627,20 +12627,6 @@
         "title": "ForgotPasswordRequest",
         "type": "object"
       },
-      "FrameworkProfilePayload": {
-        "properties": {
-          "profile": {
-            "pattern": "^(togaf|nora)$",
-            "title": "Profile",
-            "type": "string"
-          }
-        },
-        "required": [
-          "profile"
-        ],
-        "title": "FrameworkProfilePayload",
-        "type": "object"
-      },
       "GamificationEnabledPayload": {
         "properties": {
           "enabled": {
@@ -55293,49 +55279,6 @@
         ]
       }
     },
-    "/api/v1/migration/export/nora-template": {
-      "get": {
-        "description": "Export the live landscape back into a DGA \u062d\u0635\u0631 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a template workbook\nfor one domain (the reverse of the ``nora_xlsx`` importer). Lets an agency\nsubmit its filled files or round-trip-validate an import.\n[FORK FEATURE] \u2014 noraPlan.md WP6.6.",
-        "operationId": "export_nora_template_api_v1_migration_export_nora_template_get",
-        "parameters": [
-          {
-            "description": "One of: business, applications, data, technology, security",
-            "in": "query",
-            "name": "domain",
-            "required": true,
-            "schema": {
-              "description": "One of: business, applications, data, technology, security",
-              "title": "Domain",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Export Nora Template",
-        "tags": [
-          "Migration"
-        ]
-      }
-    },
     "/api/v1/migration/sources": {
       "get": {
         "description": "Return every registered source adapter so the picker can render them.",
@@ -62009,26 +61952,6 @@
           }
         },
         "summary": "Dashboard",
-        "tags": [
-          "reports"
-        ]
-      }
-    },
-    "/api/v1/reports/data-exchange-map": {
-      "get": {
-        "description": "Data Exchange Map (NORA \u2014 noraPlan.md WP6.3/WP4.1): the end-to-end data\nflow chain for every DataExchange \u2014 the source/target applications, the\nDataObjects it carries, and the IT components those objects are stored in.\nComplements the Service Traceability view for the Data domain. GSB routing\nand NDMO classification are surfaced so off-GSB sensitive flows stand out.\n[FORK FEATURE]",
-        "operationId": "data_exchange_map_report_api_v1_reports_data_exchange_map_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Data Exchange Map Report",
         "tags": [
           "reports"
         ]
@@ -69184,57 +69107,25 @@
     },
     "/api/v1/settings/framework-profile": {
       "get": {
-        "description": "Returns the active EA framework profile to any signed-in user.",
+        "description": "The metamodel this workspace uses. It is chosen when the database is\ncreated and never switched.",
         "operationId": "get_framework_profile_endpoint_api_v1_settings_framework_profile_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Get Framework Profile Endpoint Api V1 Settings Framework Profile Get",
+                  "type": "object"
+                }
               }
             },
             "description": "Successful Response"
           }
         },
         "summary": "Get Framework Profile Endpoint",
-        "tags": [
-          "settings"
-        ]
-      },
-      "patch": {
-        "description": "Admin endpoint \u2014 switch the EA framework profile.\n\nSwitching to ``nora`` idempotently injects the NORA Alignment fields into\nthe built-in card types (existing customisations are preserved). Switching\nback to ``togaf`` only flips the flag \u2014 fields and captured data remain.",
-        "operationId": "update_framework_profile_api_v1_settings_framework_profile_patch",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FrameworkProfilePayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update Framework Profile",
         "tags": [
           "settings"
         ]

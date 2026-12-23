@@ -34,13 +34,11 @@ def _settings(**overrides) -> SimpleNamespace:
         BOOTSTRAP_ADMIN_EMAIL="",
         BOOTSTRAP_ADMIN_PASSWORD="",
         RESET_DB=False,
-        RESET_NORA_DEMO=False,
         SEED_DEMO=False,
         SEED_BPM=False,
         SEED_PPM=False,
         SEED_SECURITY=False,
-        SEED_NORA=False,
-        SEED_PROFILE="nora",
+        SEED_PROFILE="govorg",
         AI_AUTO_CONFIGURE=False,
     )
     values.update(overrides)
@@ -62,7 +60,7 @@ class TestACleanConfiguration:
         assert {c.level for c in checks} == {ic.OK}
 
     def test_names_the_profile(self):
-        assert _by_name(ic.check_settings(_settings()), "SEED_PROFILE")[0].message == "nora"
+        assert _by_name(ic.check_settings(_settings()), "SEED_PROFILE")[0].message == "govorg"
 
 
 class TestSecretKey:
@@ -199,21 +197,11 @@ class TestFlags:
         checks = ic.check_settings(_settings(RESET_DB=True))
         assert _levels(checks, "RESET_DB") == [ic.FAIL]
 
-    def test_reset_nora_demo_with_seed_nora_warns_it_runs_every_start(self):
-        checks = ic.check_settings(_settings(RESET_NORA_DEMO=True, SEED_NORA=True))
-        check = _by_name(checks, "RESET_NORA_DEMO")[0]
-        assert check.level == ic.WARN
-        assert "every start" in check.message
-
-    def test_reset_nora_demo_alone_has_no_effect(self):
-        check = _by_name(ic.check_settings(_settings(RESET_NORA_DEMO=True)), "RESET_NORA_DEMO")[0]
-        assert "no effect" in check.message
-
     def test_demo_switches_are_named(self):
-        checks = ic.check_settings(_settings(SEED_NORA=True, SEED_SECURITY=True))
+        checks = ic.check_settings(_settings(SEED_PPM=True, SEED_SECURITY=True))
         check = _by_name(checks, "SEED_*")[0]
         assert check.level == ic.WARN
-        assert check.message.startswith("SEED_SECURITY, SEED_NORA ")
+        assert check.message.startswith("SEED_PPM, SEED_SECURITY ")
 
     def test_an_unknown_profile_fails(self):
         for profile in ("togaf", "govorg"):
