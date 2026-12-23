@@ -22,6 +22,8 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
+import TechnologyExposureReport from "@/features/govorg-reports/TechnologyExposureReport";
+import { isGovorg, linkKey, typeKey } from "@/lib/semantics";
 
 interface TechAsset {
   id: string;
@@ -33,7 +35,7 @@ interface TechAsset {
   criticality: string;
 }
 
-export default function TechnologyPortfolioReport() {
+function StandardTechnologyPortfolioReport() {
   const { t } = useTranslation(["reports"]);
   const [search, setSearch] = useState("");
   const [assets, setAssets] = useState<TechAsset[]>([]);
@@ -46,8 +48,8 @@ export default function TechnologyPortfolioReport() {
         try {
           setLoading(true);
           const [cardResp, vendorRels] = await Promise.all([
-            api.get<{ items: any[] }>("/cards?type=ITComponent&page_size=1000"),
-            api.get<any[]>("/relations?type=relProviderToITC").catch(() => []),
+            api.get<{ items: any[] }>(`/cards?type=${typeKey("technologyProduct")}&page_size=1000`),
+            api.get<any[]>(`/relations?type=${linkKey("providerProduct")}`).catch(() => []),
           ]);
           const cards = Array.isArray(cardResp) ? cardResp : cardResp.items || [];
 
@@ -217,4 +219,8 @@ export default function TechnologyPortfolioReport() {
       )}
     </ReportShell>
   );
+}
+
+export default function TechnologyPortfolioReport() {
+  return isGovorg() ? <TechnologyExposureReport view="products" /> : <StandardTechnologyPortfolioReport />;
 }

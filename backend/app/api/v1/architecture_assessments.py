@@ -157,13 +157,21 @@ class AssessmentItemCreate(BaseModel):
 
 
 class AssessmentCreate(BaseModel):
-    kind: Literal["standards", "project_alignment"]
+    kind: Literal["standards", "project_alignment", "dga_evidence"]
     title: str = Field(min_length=1, max_length=300)
     subject_card_id: uuid.UUID | None = None
     scope: str = Field(min_length=1, max_length=4000)
     as_of: date
     #: Results recorded together with the assessment.
     items: list[AssessmentItemCreate] = Field(default_factory=list, max_length=200)
+
+
+class RequirementAnswer(BaseModel):
+    #: Several at once: one artifact often answers a whole block.
+    criteria: list[str] = Field(min_length=1, max_length=1000)
+    result: Result
+    card_id: uuid.UUID | None = None
+    evidence: str | None = LongText
 
 
 class StandardsCheckRecord(BaseModel):
@@ -1003,7 +1011,7 @@ async def _item(
 
 @router.get("/architecture-assessments")
 async def list_architecture_assessments(
-    kind: Literal["standards", "project_alignment"] | None = None,
+    kind: Literal["standards", "project_alignment", "dga_evidence"] | None = None,
     subject_card_id: uuid.UUID | None = None,
     status: Literal[
         "draft", "submitted", "reviewed", "approved", "conditional", "rejected", "superseded"
@@ -1135,6 +1143,24 @@ async def update_assessment_item(
     async with _write(db):
         await store.save_item(db, row, item, values, user)
     return await _store_payload(db, user, row)
+
+
+@router.put("/architecture-assessments/{assessment_id}/requirements", status_code=204)
+async def answer_requirements(
+    assessment_id: uuid.UUID,
+    body: RequirementAnswer,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> None:
+    """Record whether source requirements apply and which approved card answers them."""
+    await _require_named(db, user, MANAGE)
+    row = await _stored(db, user, assessment_id)
+    if body.card_id is not None:
+        await _card(db, user, body.card_id)
+    async with _write(db):
+        await store.set_requirements(
+            db, row, body.criteria, body.model_dump(exclude={"criteria"}), user
+        )
 
 
 @router.delete("/architecture-assessments/{assessment_id}/items/{item_id}")

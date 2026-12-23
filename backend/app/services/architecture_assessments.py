@@ -39,6 +39,7 @@ from app.services.assessment_governance import require_independent, sign, signer
 from app.services.assessment_governance import text as _text
 from app.services.capability_gaps import rule_version
 from app.services.deployment_compliance import Found
+from app.services.govorg_reports import evidence as dga
 from app.services.govorg_reports.change import ALIGNMENT_CRITERIA, project_facts
 from app.services.governance_transitions import LifecycleError, record_transition
 
@@ -193,9 +194,34 @@ async def save_item(
     return item
 
 
+async def set_requirements(
+    db: AsyncSession, row: ArchitectureAssessment, criteria: list[str], values: dict, user: User
+) -> None:
+    """Record one answer for several source requirements of an evidence pack."""
+    if row.kind != dga.KIND:
+        raise LifecycleError(422, "not_a_pack", "This assessment is not an evidence pack")
+    order = {key: at for at, key in enumerate(dga.requirements())}
+    unknown = [key for key in criteria if key not in order]
+    if unknown:
+        raise LifecycleError(
+            422, "unknown_requirement", f"Not a source requirement: {', '.join(unknown[:5])}"
+        )
+    held = {i.criterion: i for i in (await items_of(db, [row.id]))[row.id]}
+    for key in dict.fromkeys(criteria):
+        await save_item(
+            db,
+            row,
+            held.get(key),
+            {**values, "criterion": key, "sort_order": order[key]},
+            user,
+        )
+
+
 async def _check_item(
     db: AsyncSession, row: ArchitectureAssessment, item: ArchitectureAssessmentItem
 ) -> None:
+    if row.kind == dga.KIND:
+        await _check_requirement(db, item)
     if item.result in ("compliant", "non_compliant") and item.evidence is None:
         raise LifecycleError(
             422, "evidence_required", f"“{item.criterion}” needs evidence for its result"
@@ -218,6 +244,23 @@ async def _check_item(
             "exception_required",
             f"“{item.criterion}” needs an approved exception for the same card, "
             "valid on the assessment date",
+        )
+
+
+async def _check_requirement(db: AsyncSession, item: ArchitectureAssessmentItem) -> None:
+    """A requirement is met by an approved card, never by the mapping alone."""
+    if item.criterion not in dga.requirements():
+        raise LifecycleError(
+            422, "unknown_requirement", f"Not a source requirement: {item.criterion}"
+        )
+    if item.result == "approved_exception" and item.exception_id is None:
+        raise LifecycleError(422, "exception_required", "Name the approved exception")
+    if item.result != "compliant":
+        return
+    artifact = await db.get(Card, item.card_id) if item.card_id else None
+    if artifact is None or artifact.status != "ACTIVE" or artifact.approval_status != "APPROVED":
+        raise LifecycleError(
+            422, "artifact_required", f"“{item.criterion}” needs an approved card as its evidence"
         )
 
 

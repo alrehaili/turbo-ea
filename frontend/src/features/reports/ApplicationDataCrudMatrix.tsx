@@ -19,6 +19,8 @@ import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
+import DataOwnershipGovorgReport from "@/features/govorg-reports/DataOwnershipGovorgReport";
+import { isGovorg, linkKey } from "@/lib/semantics";
 
 interface AppDataCrudEntry {
   appName: string;
@@ -29,7 +31,7 @@ interface AppDataCrudEntry {
   delete: boolean;
 }
 
-export default function ApplicationDataCrudMatrix() {
+function StandardApplicationDataCrudMatrix() {
   const { t } = useTranslation(["reports"]);
   const [data, setData] = useState<AppDataCrudEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +46,7 @@ export default function ApplicationDataCrudMatrix() {
           setError(null);
           // relAppToDataObj carries real CRUD boolean attributes
           // (crudCreate/crudRead/crudUpdate/crudDelete) on each relation.
-          const relations = await api.get<any[]>("/relations?type=relAppToDataObj");
+          const relations = await api.get<any[]>(`/relations?type=${linkKey("applicationData")}`);
 
           const entries: AppDataCrudEntry[] = relations.map((rel) => {
             const a = rel.attributes || {};
@@ -193,4 +195,8 @@ export default function ApplicationDataCrudMatrix() {
       )}
     </ReportShell>
   );
+}
+
+export default function ApplicationDataCrudMatrix() {
+  return isGovorg() ? <DataOwnershipGovorgReport view="applications" /> : <StandardApplicationDataCrudMatrix />;
 }

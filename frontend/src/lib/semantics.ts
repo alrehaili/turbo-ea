@@ -33,6 +33,13 @@ const FIELDS: Record<FieldRole, readonly [string, string]> = {
   annualCost: ["costTotalAnnual", "annualOperatingCost"],
 };
 
+/** Relation types a screen asks the server for by key; "" when there is none. */
+const LINKS = {
+  applicationData: ["relAppToDataObj", "govorgRel119"],
+  providerProduct: ["relProviderToITC", "govorgRel808"],
+  productCategory: ["relITCToTechCat", ""],
+} as const;
+
 let govorg = false;
 
 /** Takes the framework profile; called when the bootstrap settings arrive. */
@@ -51,6 +58,10 @@ export function categoryTypeKey(): string {
 
 export function typeKey(role: TypeRole): string {
   return TYPES[role][govorg ? 1 : 0];
+}
+
+export function linkKey(role: keyof typeof LINKS): string {
+  return LINKS[role][govorg ? 1 : 0];
 }
 
 /** The field of a role; "", which no card has, when the metamodel has none. */

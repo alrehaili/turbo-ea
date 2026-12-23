@@ -1,6 +1,7 @@
 /** What the GovOrg reports share: the page frame, a table that exports in full, and card links. */
 import { type ReactNode, useMemo, useState } from "react";
 import { Link as RouterLink } from "react-router";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -189,6 +190,16 @@ export function Metrics({ items }: { items: Metric[] }) {
 }
 
 export const pct = (value: number | null): string => (value === null ? "—" : `${value}%`);
+
+/** How much of a population was assessed at all, shown beside every percentage
+ *  that leaves the unknown ones out (GD-34). */
+export function assessmentCoverage(t: TFunction<"reports">, assessed: number, total: number): Metric {
+  return {
+    label: t("govorg.assessmentCoverage"),
+    value: total === 0 ? t("govorg.notAssessed") : pct(Math.round((1000 * assessed) / total) / 10),
+    help: t("govorg.ofTotal", { part: assessed, total }),
+  };
+}
 
 /** Loads one report and frames it. On another metamodel nothing is asked for. */
 export function GovorgReport<T extends { restricted?: boolean }>({

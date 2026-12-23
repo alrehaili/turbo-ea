@@ -54,7 +54,7 @@ CAPABILITY_STATUSES = ("draft", "submitted", "reviewed", "confirmed", "supersede
 TARGET_REVISION_STATUSES = ("proposed", "approved", "rejected")
 GAP_BASES = ("maturity", "coverage")
 GAP_STATUSES = ("open", "closure_submitted", "closed", "withdrawn")
-ASSESSMENT_KINDS = ("standards", "project_alignment")
+ASSESSMENT_KINDS = ("standards", "project_alignment", "dga_evidence")
 ASSESSMENT_STATUSES = (
     "draft",
     "submitted",

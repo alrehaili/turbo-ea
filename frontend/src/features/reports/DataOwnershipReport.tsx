@@ -22,6 +22,8 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
+import DataOwnershipGovorgReport from "@/features/govorg-reports/DataOwnershipGovorgReport";
+import { isGovorg } from "@/lib/semantics";
 
 interface DataOwnershipRow {
   id: string;
@@ -34,7 +36,7 @@ interface DataOwnershipRow {
   hasSteward: boolean;
 }
 
-export default function DataOwnershipReport() {
+function StandardDataOwnershipReport() {
   const { t } = useTranslation(["reports"]);
   const [search, setSearch] = useState("");
   const [data, setData] = useState<DataOwnershipRow[]>([]);
@@ -263,4 +265,8 @@ export default function DataOwnershipReport() {
       )}
     </ReportShell>
   );
+}
+
+export default function DataOwnershipReport() {
+  return isGovorg() ? <DataOwnershipGovorgReport /> : <StandardDataOwnershipReport />;
 }

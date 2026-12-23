@@ -39,6 +39,8 @@ import { useReadableColor } from "@/hooks/useReadableColor";
 import { toLocalDate } from "@/lib/dates";
 import { eolProductLabel } from "@/lib/eolCustom";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import TechnologyExposureReport from "@/features/govorg-reports/TechnologyExposureReport";
+import { isGovorg } from "@/lib/semantics";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -244,7 +246,7 @@ function KpiCard({
 /*  Main component                                                     */
 /* ------------------------------------------------------------------ */
 
-export default function EolReport() {
+function StandardEolReport() {
   const theme = useTheme();
   const readable = useReadableColor();
   const { t } = useTranslation(["reports", "common"]);
@@ -1220,4 +1222,8 @@ export default function EolReport() {
       />
     </ReportShell>
   );
+}
+
+export default function EolReport() {
+  return isGovorg() ? <TechnologyExposureReport /> : <StandardEolReport />;
 }

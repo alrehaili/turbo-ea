@@ -96,6 +96,11 @@ export default function ArchitectureChangesReport() {
         },
       },
       { label: t("govorg.state"), text: (r) => t(`common:architectureState.${r.state}`, r.state) },
+      {
+        label: t("govorg.change.delivery"),
+        text: (r) => t(`govorg.change.scope.${r.delivery}`),
+        cell: (r) => <StatusChip label={t(`govorg.change.scope.${r.delivery}`)} tone={r.delivery === "delivered" ? "success" : "default"} />,
+      },
       { label: t("govorg.change.action"), text: (r) => r.actions.map((a) => text("changeAction", a)).join(", ") || "—" },
       {
         label: t("govorg.change.baseline"),
@@ -198,6 +203,9 @@ export default function ArchitectureChangesReport() {
             <Metrics
               items={[
                 { label: t("govorg.change.changes"), value: d.summary.changes },
+                { label: t("govorg.change.scope.planned"), value: d.summary.planned },
+                { label: t("govorg.change.scope.partly"), value: d.summary.partly },
+                { label: t("govorg.change.scope.delivered"), value: d.summary.delivered },
                 { label: t("govorg.change.traced"), value: d.summary.traced },
                 { label: t("govorg.change.untraced"), value: d.summary.untraced },
                 { label: t("govorg.change.withoutObjective"), value: d.summary.without_objective },

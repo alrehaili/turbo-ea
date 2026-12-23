@@ -1,0 +1,149 @@
+/** Executive EA value (FC05-24). Plans and forecasts are never shown as achieved. */
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
+import { useDateFormat } from "@/hooks/useDateFormat";
+import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import type { ExecutiveValue } from "./types";
+import { useFieldValue } from "./useFieldValue";
+
+type Project = ExecutiveValue["projects"][number];
+type Kpi = ExecutiveValue["kpis"][number];
+interface Compared {
+  id: string;
+  label: string;
+  now: string;
+  before: string;
+}
+
+export default function ExecutiveValueReport() {
+  const { t } = useTranslation("reports");
+  const { formatDate } = useDateFormat();
+  const { text } = useFieldValue();
+  const [period, setPeriod] = useState("");
+
+  const { projects, kpis } = useMemo(() => {
+    const timing = (r: Project) =>
+      r.review === "exempt" || r.review === "unknown"
+        ? "—"
+        : t(`govorg.value.timing.${r.late === null ? "unknown" : r.late ? "late" : "on_time"}`);
+    const measured = (value: number | null, on: string | null) =>
+      value === null ? t("govorg.notRecorded") : `${value}${on ? ` (${formatDate(on)})` : ""}`;
+    const projects: Column<Project>[] = [
+      { label: t("govorg.project"), text: (r) => r.name, cell: (r) => <CardLinks cards={[r]} /> },
+      { label: t("govorg.value.review"), text: (r) => t(`govorg.value.reviewOf.${r.review}`) },
+      { label: t("govorg.value.timeliness"), text: timing },
+      { label: t("govorg.value.start"), text: (r) => (r.start_date ? formatDate(r.start_date) : t("govorg.notRecorded")) },
+      {
+        label: t("govorg.value.alignment"),
+        text: (r) => (r.alignment === "not_assessed" ? t("govorg.notAssessed") : t(`govorg.assessmentStatus.${r.alignment}`)),
+      },
+    ];
+    const kpis: Column<Kpi>[] = [
+      { label: t("govorg.value.kpi"), text: (r) => r.name, cell: (r) => <CardLinks cards={[r]} /> },
+      { label: t("govorg.strategy.objectives"), text: (r) => names(r.objectives), cell: (r) => <CardLinks cards={r.objectives} /> },
+      { label: t("govorg.owners"), text: (r) => r.owners.join(", ") || t("govorg.notRecorded") },
+      { label: t("govorg.mandate.source"), text: (r) => r.source ?? t("govorg.notRecorded") },
+      { label: t("govorg.value.unit"), text: (r) => text("measurementUnit", r.unit) },
+      { label: t("govorg.value.baseline"), text: (r) => measured(r.baseline, r.baseline_on) },
+      { label: t("govorg.value.actual"), text: (r) => measured(r.actual, r.measured_on) },
+      { label: t("govorg.capability.target"), text: (r) => measured(r.target, r.target_on) },
+      {
+        label: t("govorg.result"),
+        text: (r) => t(`govorg.coverage.${r.result}`),
+        cell: (r) => (
+          <StatusChip label={t(`govorg.coverage.${r.result}`)} tone={r.result === "met" ? "success" : r.result === "not_met" ? "error" : "default"} />
+        ),
+      },
+    ];
+    return { projects, kpis };
+  }, [t, text, formatDate]);
+
+  const comparison: Column<Compared>[] = [
+    { label: t("govorg.value.measure"), text: (r) => r.label },
+    { label: t("govorg.value.now"), text: (r) => r.now },
+    { label: t("govorg.value.before"), text: (r) => r.before },
+  ];
+  const compared = (d: ExecutiveValue): Compared[] => {
+    const share = (f: ExecutiveValue["decisions"]["current"]) =>
+      `${f.pct === null ? t("govorg.notAssessed") : pct(f.pct)} · ${t("govorg.ofTotal", { part: f.on_time, total: f.eligible })} · ${f.period.key}`;
+    const rows: Compared[] = [
+      { id: "decisions", label: t("govorg.value.decisions"), now: share(d.decisions.current), before: share(d.decisions.previous) },
+    ];
+    const b = d.benefits;
+    if (b) {
+      rows.push({
+        id: "confirmed",
+        label: t("govorg.value.confirmedResults"),
+        now: `${b.counts.actuals_confirmed} · FY${b.fiscal_year}`,
+        before: `${b.previous_counts.actuals_confirmed} · FY${b.fiscal_year - 1}`,
+      });
+      const currencies = [...new Set([...(b.amounts ?? []), ...(b.previous_amounts ?? [])].map((a) => a.currency))];
+      for (const currency of currencies) {
+        const amount = (list: typeof b.amounts, key: "confirmed" | "reported") =>
+          (list?.find((a) => a.currency === currency)?.[key] ?? 0).toLocaleString();
+        for (const key of ["confirmed", "reported"] as const)
+          rows.push({
+            id: `${currency}-${key}`,
+            label: `${t(`govorg.value.amount.${key}`)} (${currency})`,
+            now: amount(b.amounts, key),
+            before: amount(b.previous_amounts, key),
+          });
+      }
+    }
+    return rows;
+  };
+  const forecast = (d: ExecutiveValue) =>
+    d.benefits?.amounts?.map((a) => `${a.planned.toLocaleString()} ${a.currency}`).join(" · ") || "—";
+
+  return (
+    <GovorgReport<ExecutiveValue>
+      title={t("govorg.value.title")}
+      icon="monitoring"
+      help={t("govorg.value.help")}
+      path={`/reports/govorg/executive-value${period ? `?period=${encodeURIComponent(period)}` : ""}`}
+      sheets={(d) => [
+        sheet(t("govorg.value.comparison"), comparison, compared(d)),
+        sheet(t("govorg.value.projects"), projects, d.projects),
+        sheet(t("govorg.strategy.kpis"), kpis, d.kpis),
+      ]}
+    >
+      {(d) => (
+        <>
+          <TextField select size="small" label={t("govorg.value.period")} value={d.period.key} onChange={(e) => setPeriod(e.target.value)} sx={{ minWidth: 160, mb: 2 }}>
+            {[...new Set([d.period.key, ...d.available_periods])].map((key) => (
+              <MenuItem key={key} value={key}>
+                {key}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Metrics
+            items={[
+              {
+                label: t("govorg.value.onTime"),
+                value: d.governance.on_time_pct === null ? t("govorg.notAssessed") : pct(d.governance.on_time_pct),
+                help: t("govorg.ofTotal", { part: d.governance.on_time, total: d.governance.required }),
+              },
+              { label: t("govorg.value.lateReviews"), value: d.governance.late },
+              { label: t("govorg.value.noStartDate"), value: d.governance.date_unknown },
+              { label: t("govorg.value.undetermined"), value: d.governance.undetermined },
+              { ...assessmentCoverage(t, d.alignment.assessed, d.governance.projects), label: t("govorg.value.alignmentCoverage") },
+              { label: t("govorg.assessmentStatus.conditional"), value: d.alignment.conditional },
+              {
+                label: t("govorg.value.kpisMet"),
+                value: d.kpi_summary.met_pct === null ? t("govorg.notAssessed") : pct(d.kpi_summary.met_pct),
+                help: t("govorg.ofTotal", { part: d.kpi_summary.met, total: d.kpi_summary.assessed }),
+              },
+              { ...assessmentCoverage(t, d.kpi_summary.assessed, d.kpi_summary.kpis), label: t("govorg.value.kpisMeasured") },
+              { label: t("govorg.value.forecast"), value: forecast(d), help: t("govorg.value.forecastHelp") },
+            ]}
+          />
+          <ReportTable title={t("govorg.value.comparison")} columns={comparison} rows={compared(d)} rowKey={(r) => r.id} empty={t("govorg.none")} />
+          <ReportTable title={t("govorg.value.projects")} columns={projects} rows={d.projects} rowKey={(r) => r.id} empty={t("govorg.value.noProjects")} />
+          <ReportTable title={t("govorg.strategy.kpis")} columns={kpis} rows={d.kpis} rowKey={(r) => r.id} empty={t("govorg.value.noKpis")} />
+        </>
+      )}
+    </GovorgReport>
+  );
+}

@@ -126,6 +126,9 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       { labelKey: "reports.capabilityCoverage", icon: "grid_on", path: "/reports/capability-coverage" },
       { labelKey: "reports.capabilityGaps", icon: "stacked_line_chart", path: "/reports/capability-gaps", permission: "assessments.view" },
       { labelKey: "reports.timeRationalization", icon: "recycling", path: "/reports/time-rationalization" },
+      { labelKey: "reports.executiveValue", icon: "monitoring", path: "/reports/executive-value", permission: "reports.executive_dashboard" },
+      { labelKey: "reports.dgaEvidence", icon: "folder_check", path: "/reports/dga-evidence", permission: "assessments.view" },
+      { labelKey: "reports.inventoryReadiness", icon: "checklist", path: "/reports/inventory-readiness" },
       // ── Business & Services ──
       { labelKey: "reports.orgChart", icon: "corporate_fare", path: "/reports/org-chart", dividerLabel: "reports.groupBusiness" },
       { labelKey: "reports.serviceCatalogue", icon: "assured_workload", path: "/reports/service-catalogue", permission: "inventory.view" },
@@ -139,6 +142,7 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       { labelKey: "reports.dataClassification", icon: "label", path: "/reports/data-classification" },
       { labelKey: "reports.dataDomains", icon: "category", path: "/reports/data-domain" },
       { labelKey: "reports.dataOwnership", icon: "person_check", path: "/reports/data-ownership" },
+      { labelKey: "reports.dataModelTrace", icon: "account_tree", path: "/reports/data-model-trace" },
       { labelKey: "reports.appDataCrud", icon: "grid_3x3", path: "/reports/app-data-crud" },
       { labelKey: "reports.integration", icon: "sync", path: "/reports/integration-status" },
       { labelKey: "reports.interoperability", icon: "lan", path: "/reports/interoperability" },
@@ -317,4 +321,8 @@ export const GOVORG_ONLY_PATHS = [
   "/reports/capability-coverage",
   "/reports/capability-gaps",
   "/reports/time-rationalization",
+  "/reports/data-model-trace",
+  "/reports/inventory-readiness",
+  "/reports/dga-evidence",
+  "/reports/executive-value",
 ];

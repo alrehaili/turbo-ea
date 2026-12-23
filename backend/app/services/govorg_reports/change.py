@@ -335,6 +335,15 @@ def _own_action(card: Card) -> str | None:
     return "replaces" if card.successor_id else None
 
 
+def _delivery(changes: list[dict[str, Any]]) -> str:
+    """Planned scope is not delivered scope: what the project links say (GD-34)."""
+    said = [change["delivery_status"] for change in changes]
+    if not said or None in said:
+        return "not_stated"
+    delivered = said.count("delivered")
+    return "planned" if not delivered else "delivered" if delivered == len(said) else "partly"
+
+
 def _wave(end: date) -> str:
     return f"{end.year}-Q{(end.month - 1) // 3 + 1}"
 
@@ -404,6 +413,7 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
         ]
         delivering = {p.id for p, _ in links}
         baseline = _baseline(card, actions, replaced.get(card.id, []))
+        facts = [_change(r) for _, r in links]
         out.append(
             {
                 **brief(card),
@@ -423,6 +433,7 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
                 ],
                 "used_by": briefs(p for p in linked(using, card.id) if p.id not in delivering),
                 "traced": bool(links),
+                "delivery": _delivery(facts),
             }
         )
 
@@ -455,6 +466,10 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
             "changes": len(out),
             "traced": sum(row["traced"] for row in out),
             "untraced": sum(not row["traced"] for row in out),
+            **{
+                state: sum(row["delivery"] == state for row in out)
+                for state in ("planned", "partly", "delivered", "not_stated")
+            },
             "without_objective": sum(
                 row["traced"] and not any(p["objectives"] for p in row["projects"]) for row in out
             ),

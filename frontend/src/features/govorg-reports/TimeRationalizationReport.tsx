@@ -12,7 +12,7 @@ import Typography from "@mui/material/Typography";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useCurrency } from "@/hooks/useCurrency";
 import { hasPermission } from "@/components/RequirePermission";
-import { CardLinks, GovorgReport, Metrics, names, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, ReportTable, sheet, StatusChip, type Column } from "./parts";
 import type { TimeProposal, TimeRationalization, TimeRow } from "./types";
 
 /** As the quadrant is drawn: high business fit on top, high technical fit last. */
@@ -120,6 +120,11 @@ export default function TimeRationalizationReport() {
           <Metrics
             items={[
               { label: t("govorg.time.applications"), value: d.summary.applications },
+              assessmentCoverage(
+                t,
+                d.applications.filter((a) => a.business_fit !== null && a.technical_fit !== null).length,
+                d.summary.applications,
+              ),
               { label: t("govorg.time.proposed.review"), value: d.summary.review, help: t("govorg.time.reviewHelp") },
               { label: t("govorg.time.decided"), value: d.summary.decided },
               { label: t("govorg.time.differs"), value: d.summary.differs, help: t("govorg.time.differsHelp") },

@@ -17,7 +17,18 @@ from app.models.card import Card
 from app.models.user import User
 from app.services import semantics
 from app.services.card_read_scope import CardReadScope, require_card_readable
-from app.services.govorg_reports import change, strategy, time_fit
+from app.services.govorg_reports import (
+    change,
+    cloud,
+    data,
+    evidence,
+    integration,
+    strategy,
+    technology,
+    time_fit,
+    value,
+)
+from app.services.govorg_reports import readiness as inventory_readiness
 from app.services.permission_service import PermissionService
 
 
@@ -96,6 +107,97 @@ async def architecture_changes(
 ):
     """Architecture changes, the projects that make them and the delivery waves."""
     return await change.architecture_changes(db, await _scope(db, user))
+
+
+@router.get("/technology-exposure")
+async def technology_exposure(
+    first: int = Query(180, ge=1, le=3650, description="Days: the first window"),
+    second: int = Query(365, ge=2, le=3650, description="Days: the second window"),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Products past or near the end of support, by deployment and environment."""
+    scope = await _scope(db, user)
+    if first >= second:
+        raise HTTPException(422, "The first window must be shorter than the second")
+    today = datetime.now(timezone.utc).date()
+    return await technology.lifecycle(db, scope, today, first=first, second=second)
+
+
+@router.get("/cloud")
+async def cloud_reuse_and_demand(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Cloud environments, who uses them today and what projects plan to use."""
+    return await cloud.reuse_and_demand(db, user, await _scope(db, user))
+
+
+@router.get("/data-ownership")
+async def data_ownership(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Owner, domain, use, custody and authoritative source of every data object."""
+    return await data.ownership(db, await _scope(db, user))
+
+
+@router.get("/data-model-trace")
+async def data_model_trace(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Each concept and the logical and physical entities linked to it."""
+    return await data.trace(db, user, await _scope(db, user))
+
+
+@router.get("/integration")
+async def integration_landscape(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Every interface once, with its ends, data, pattern and external reach."""
+    return await integration.landscape(db, await _scope(db, user))
+
+
+@router.get("/inventory-readiness")
+async def inventory_readiness_report(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """What the approved rules still ask of the cards put forward for approval."""
+    return await inventory_readiness.inventory(db, await _scope(db, user))
+
+
+@router.get("/dga-evidence")
+async def dga_evidence(
+    draft: bool = Query(False, description="The pack being prepared, not the approved one"),
+    include_hidden: bool = Query(False, description="Count the hidden card types too"),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Every DGA source requirement with the approved artifact that answers it."""
+    scope = await _scope(db, user)
+    await PermissionService.require_permission(db, user, "assessments.view")
+    found = await evidence.pack(db, scope, draft=draft, include_hidden=include_hidden)
+    named = PermissionService.holds_explicitly
+    return {
+        **found,
+        "can_manage": await named(db, user, "assessments.manage"),
+        "can_review": await named(db, user, "assessments.review"),
+        "can_approve": await named(db, user, "governance.approve_step"),
+    }
+
+
+@router.get("/executive-value")
+async def executive_value(
+    period: str | None = Query(None, max_length=10, description="FY2026 or FY2026-Q4"),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Governance coverage, decisions carried out, KPI results and benefits."""
+    scope = await _scope(db, user)
+    await PermissionService.require_permission(db, user, "reports.executive_dashboard")
+    today = datetime.now(timezone.utc).date()
+    try:
+        return await value.executive_value(db, user, scope, today, period)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("/project-alignment/{project_id}")

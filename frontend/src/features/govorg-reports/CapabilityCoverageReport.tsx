@@ -12,7 +12,7 @@ import { useTheme } from "@mui/material/styles";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { inkOn } from "@/lib/color";
 import { HEATMAP_RAMP, STATUS_COLORS } from "@/theme/tokens";
-import { CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
 import type { CapabilityCoverage, CapabilityRow } from "./types";
 import { useFieldValue } from "./useFieldValue";
 
@@ -175,6 +175,11 @@ export default function CapabilityCoverageReport() {
                 value: pct(d.summary.coverage_pct),
                 help: t("govorg.ofTotal", { part: d.summary.covered, total: d.summary.capabilities }),
               },
+              assessmentCoverage(
+                t,
+                d.summary.capabilities - (d.summary.maturity.not_assessed ?? 0),
+                d.summary.capabilities,
+              ),
               { label: t("govorg.capability.noOwner"), value: d.summary.without_owner },
               { label: t("govorg.capability.withoutRealization"), value: d.summary.without_realization },
               { label: t("govorg.notAssessed"), value: d.summary.maturity.not_assessed ?? 0, help: t("govorg.capability.notAssessedHelp") },

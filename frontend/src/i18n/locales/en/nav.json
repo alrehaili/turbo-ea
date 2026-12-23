@@ -387,5 +387,9 @@
   "reports.mandateCoverage": "Mandate Coverage",
   "reports.capabilityCoverage": "Capability Coverage",
   "reports.capabilityGaps": "Capability Gaps",
-  "reports.timeRationalization": "TIME Rationalization"
+  "reports.timeRationalization": "TIME Rationalization",
+  "reports.dataModelTrace": "Data Model Trace",
+  "reports.inventoryReadiness": "Inventory Readiness",
+  "reports.dgaEvidence": "DGA Evidence Pack",
+  "reports.executiveValue": "EA Value"
 }

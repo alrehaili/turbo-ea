@@ -20332,6 +20332,60 @@
         "title": "ReporterOut",
         "type": "object"
       },
+      "RequirementAnswer": {
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "criteria": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Criteria",
+            "type": "array"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "result": {
+            "enum": [
+              "compliant",
+              "non_compliant",
+              "approved_exception",
+              "not_assessed",
+              "not_applicable"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "criteria",
+          "result"
+        ],
+        "title": "RequirementAnswer",
+        "type": "object"
+      },
       "RequirementCreate": {
         "properties": {
           "card_ids": {
@@ -27833,7 +27887,8 @@
           "kind": {
             "enum": [
               "standards",
-              "project_alignment"
+              "project_alignment",
+              "dga_evidence"
             ],
             "title": "Kind",
             "type": "string"
@@ -35459,7 +35514,8 @@
                 {
                   "enum": [
                     "standards",
-                    "project_alignment"
+                    "project_alignment",
+                    "dga_evidence"
                   ],
                   "type": "string"
                 },
@@ -35936,6 +35992,53 @@
           }
         },
         "summary": "Update Assessment Item",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}/requirements": {
+      "put": {
+        "description": "Record whether source requirements apply and which approved card answers them.",
+        "operationId": "answer_requirements_api_v1_architecture_assessments__assessment_id__requirements_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Requirements",
         "tags": [
           "Architecture assessments"
         ]
@@ -62626,6 +62729,213 @@
         ]
       }
     },
+    "/api/v1/reports/govorg/cloud": {
+      "get": {
+        "description": "Cloud environments, who uses them today and what projects plan to use.",
+        "operationId": "cloud_reuse_and_demand_api_v1_reports_govorg_cloud_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cloud Reuse And Demand",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/data-model-trace": {
+      "get": {
+        "description": "Each concept and the logical and physical entities linked to it.",
+        "operationId": "data_model_trace_api_v1_reports_govorg_data_model_trace_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Data Model Trace",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/data-ownership": {
+      "get": {
+        "description": "Owner, domain, use, custody and authoritative source of every data object.",
+        "operationId": "data_ownership_api_v1_reports_govorg_data_ownership_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Data Ownership",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/dga-evidence": {
+      "get": {
+        "description": "Every DGA source requirement with the approved artifact that answers it.",
+        "operationId": "dga_evidence_api_v1_reports_govorg_dga_evidence_get",
+        "parameters": [
+          {
+            "description": "The pack being prepared, not the approved one",
+            "in": "query",
+            "name": "draft",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "The pack being prepared, not the approved one",
+              "title": "Draft",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Count the hidden card types too",
+            "in": "query",
+            "name": "include_hidden",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Count the hidden card types too",
+              "title": "Include Hidden",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dga Evidence",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/executive-value": {
+      "get": {
+        "description": "Governance coverage, decisions carried out, KPI results and benefits.",
+        "operationId": "executive_value_api_v1_reports_govorg_executive_value_get",
+        "parameters": [
+          {
+            "description": "FY2026 or FY2026-Q4",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 10,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "FY2026 or FY2026-Q4",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Executive Value",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/integration": {
+      "get": {
+        "description": "Every interface once, with its ends, data, pattern and external reach.",
+        "operationId": "integration_landscape_api_v1_reports_govorg_integration_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Integration Landscape",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/inventory-readiness": {
+      "get": {
+        "description": "What the approved rules still ask of the cards put forward for approval.",
+        "operationId": "inventory_readiness_report_api_v1_reports_govorg_inventory_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Inventory Readiness Report",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
     "/api/v1/reports/govorg/mandates": {
       "get": {
         "description": "Mandates in effect on the day, who is accountable and what realizes them.",
@@ -62754,6 +63064,66 @@
           }
         },
         "summary": "Strategy Contribution",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/technology-exposure": {
+      "get": {
+        "description": "Products past or near the end of support, by deployment and environment.",
+        "operationId": "technology_exposure_api_v1_reports_govorg_technology_exposure_get",
+        "parameters": [
+          {
+            "description": "Days: the first window",
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 180,
+              "description": "Days: the first window",
+              "maximum": 3650,
+              "minimum": 1,
+              "title": "First",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Days: the second window",
+            "in": "query",
+            "name": "second",
+            "required": false,
+            "schema": {
+              "default": 365,
+              "description": "Days: the second window",
+              "maximum": 3650,
+              "minimum": 2,
+              "title": "Second",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Technology Exposure",
         "tags": [
           "GovOrg reports"
         ]

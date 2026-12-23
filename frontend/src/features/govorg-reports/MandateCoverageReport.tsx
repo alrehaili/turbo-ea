@@ -6,7 +6,7 @@ import Typography from "@mui/material/Typography";
 import { DateField } from "@/components/DateField";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { todayIsoDate } from "@/lib/dates";
-import { CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
 import type { MandateCoverage } from "./types";
 
 type Row = MandateCoverage["mandates"][number];
@@ -94,6 +94,7 @@ export default function MandateCoverageReport() {
                 value: pct(d.summary.coverage_pct),
                 help: t("govorg.ofTotal", { part: d.summary.covered, total: d.summary.eligible }),
               },
+              assessmentCoverage(t, d.summary.eligible, d.summary.eligible + d.summary.unknown),
               { label: t("govorg.mandate.responsibility.unassigned"), value: d.summary.unassigned },
               { label: t("govorg.mandate.responsibility.ambiguous"), value: d.summary.ambiguous },
               { label: t("govorg.mandate.withoutRealization"), value: d.summary.without_realization },

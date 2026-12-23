@@ -395,5 +395,9 @@
   "reports.mandateCoverage": "تغطية الاختصاصات",
   "reports.capabilityCoverage": "تغطية القدرات",
   "reports.capabilityGaps": "فجوات القدرات",
-  "reports.timeRationalization": "ترشيد التطبيقات (TIME)"
+  "reports.timeRationalization": "ترشيد التطبيقات (TIME)",
+  "reports.dataModelTrace": "تتبع نماذج البيانات",
+  "reports.inventoryReadiness": "جاهزية المخزون",
+  "reports.dgaEvidence": "حزمة أدلة هيئة الحكومة الرقمية",
+  "reports.executiveValue": "قيمة البنية المؤسسية"
 }

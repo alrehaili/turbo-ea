@@ -463,5 +463,13 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **Capability Gaps** | The register of gaps. Select a row to link projects, revise the target or request closure. A finished project does not close a gap |
 | **TIME Rationalization** | A proposal for each application from its fit scores, beside the recorded decision. You can change what counts as low and high |
 | **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date |
+| **Technology Lifecycle Exposure** | Which products in use are past or near the end of support, by deployment and environment. Opens from **End of Life**, **Technology Portfolio** and **Technology Stack** |
+| **Cloud Reuse & Demand** | Who uses each cloud environment, what projects plan, and what is still open. It does not approve capacity or funding. Opens from **Cloud Adoption** |
+| **Data Ownership & Sources** | Owner, producers, users, custodian and authoritative source of each data object, with conflicts and gaps |
+| **Data Model Trace** | Which concepts are traced to an approved logical and physical model bound to the catalog |
+| **Integration Landscape** | Every interface with its producer, consumers, data and external reach. Opens from **Interoperability** |
+| **Inventory Readiness** | What the approved rules still ask of cards that are no longer drafts, by card, owner and type |
+| **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it and its evidence. A mapped requirement is not a met one. Exports to Word and Excel |
+| **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period |
 
 Maturity is assessed on the **Business Capability** card, under **Maturity assessments**.

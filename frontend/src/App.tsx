@@ -43,6 +43,10 @@ const DependencyReport = lazy(() => import("@/features/reports/DependencyReport"
 const GapAnalysisReport = lazy(() => import("@/features/reports/GapAnalysisReport"));
 const ProjectAlignmentReport = lazy(() => import("@/features/govorg-reports/ProjectAlignmentReport"));
 const MandateCoverageReport = lazy(() => import("@/features/govorg-reports/MandateCoverageReport"));
+const DataModelTraceReport = lazy(() => import("@/features/govorg-reports/DataModelTraceReport"));
+const InventoryReadinessReport = lazy(() => import("@/features/govorg-reports/InventoryReadinessReport"));
+const DgaEvidenceReport = lazy(() => import("@/features/govorg-reports/DgaEvidenceReport"));
+const ExecutiveValueReport = lazy(() => import("@/features/govorg-reports/ExecutiveValueReport"));
 const CapabilityCoverageReport = lazy(() => import("@/features/govorg-reports/CapabilityCoverageReport"));
 const CapabilityGapsReport = lazy(() => import("@/features/govorg-reports/CapabilityGapsReport"));
 const TimeRationalizationReport = lazy(() => import("@/features/govorg-reports/TimeRationalizationReport"));
@@ -318,6 +322,10 @@ function AppRoutes() {
                 <Route path="/reports/gap-analysis" element={<GapAnalysisReport />} />
                 <Route path="/reports/project-alignment" element={<ProjectAlignmentReport />} />
                 <Route path="/reports/mandate-coverage" element={<MandateCoverageReport />} />
+                <Route path="/reports/data-model-trace" element={<DataModelTraceReport />} />
+                <Route path="/reports/inventory-readiness" element={<InventoryReadinessReport />} />
+                <Route path="/reports/dga-evidence" element={<DgaEvidenceReport />} />
+                <Route path="/reports/executive-value" element={<ExecutiveValueReport />} />
                 <Route path="/reports/capability-coverage" element={<CapabilityCoverageReport />} />
                 <Route path="/reports/capability-gaps" element={<CapabilityGapsReport />} />
                 <Route path="/reports/time-rationalization" element={<TimeRationalizationReport />} />

@@ -153,11 +153,21 @@ export interface ArchitectureChanges {
     projects: (CardRef & ChangeFacts & { end_date: string | null; objectives: CardRef[] })[];
     used_by: CardRef[];
     traced: boolean;
+    delivery: "planned" | "partly" | "delivered" | "not_stated";
   })[];
   waves: { wave: string; projects: DeliveryRow[] }[];
   backlog: (DeliveryRow & { reason: "undated" | "not_approved" })[];
   summary: Record<
-    "changes" | "traced" | "untraced" | "without_objective" | "baseline_missing" | "backlog",
+    | "changes"
+    | "traced"
+    | "untraced"
+    | "planned"
+    | "partly"
+    | "delivered"
+    | "not_stated"
+    | "without_objective"
+    | "baseline_missing"
+    | "backlog",
     number
   >;
   restricted: boolean;
@@ -316,4 +326,328 @@ export interface CapabilityAssessments {
   can_review: boolean;
   can_confirm: boolean;
   can_approve: boolean;
+}
+
+export type SupportState = "unsupported" | "within_first" | "within_second" | "later" | "unknown";
+export interface SupportFacts {
+  product: CardRef;
+  version: string | null;
+  category: string | null;
+  support_end: string | null;
+  extended_support_end: string | null;
+  source: string | null;
+  state: SupportState;
+  days: number | null;
+  replacements: CardRef[];
+}
+export interface TechnologyExposure {
+  exposures: (SupportFacts & {
+    id: string;
+    asset: CardRef | null;
+    role: string | null;
+    environment: string | null;
+    applications: CardRef[];
+    services: CardRef[];
+    criticality: string | null;
+  })[];
+  products: (SupportFacts & { providers: CardRef[]; used: boolean })[];
+  days: { first: number; second: number };
+  summary: Record<
+    SupportState | "products_in_use" | "products_dated" | "affected_applications" | "without_replacement",
+    number
+  >;
+  restricted: boolean;
+}
+
+export interface CloudReuse {
+  environments: (CardRef & {
+    state: string;
+    deployment_model: string | null;
+    service_model: string[];
+    country: string | null;
+    region: string | null;
+    environment: string[];
+    owners: CardRef[];
+    governed_by: CardRef[];
+    providers: CardRef[];
+    consumers: CardRef[];
+    storage: (CardRef & { usable_gb: number | null; allocated_gb: number | null; assessed_on: string | null })[];
+    planned_demand: number;
+  })[];
+  demand: {
+    id: string;
+    project: CardRef;
+    environment: CardRef;
+    kind: "planned" | "in_use";
+    status: string | null;
+    start: string | null;
+    end: string | null;
+    annual_cost: number | null;
+    cost_visible: boolean;
+    funding: string | null;
+    assessment: string | null;
+    open_points: string[];
+    position: "defer" | "conditional" | "ready_for_decision";
+    closed: boolean;
+    alternatives: CardRef[];
+  }[];
+  summary: Record<
+    | "environments"
+    | "applications"
+    | "applications_in_cloud"
+    | "planned_demand"
+    | "not_funded"
+    | "without_assessment"
+    | "readiness_assessed",
+    number
+  >;
+  restricted: boolean;
+}
+
+export type DataSource = CardRef & { scope: string | null };
+export interface DataOwnership {
+  data: (CardRef & {
+    owners: CardRef[];
+    steward: string | null;
+    domains: CardRef[];
+    domain_owners: CardRef[];
+    producers: CardRef[];
+    maintainers: CardRef[];
+    consumers: CardRef[];
+    custodians: CardRef[];
+    stored_in: CardRef[];
+    sources: DataSource[];
+    source_conflict: boolean;
+    classification: string | null;
+    glossary: string | null;
+    missing: string[];
+    attributes: (CardRef & {
+      owners: CardRef[];
+      owner_inherited: boolean;
+      sources: DataSource[];
+      source_conflict: boolean;
+      classification: string | null;
+      glossary: string | null;
+    })[];
+  })[];
+  summary: Record<
+    | "data"
+    | "owned"
+    | "without_owner"
+    | "without_domain"
+    | "without_glossary"
+    | "without_source"
+    | "without_classification"
+    | "conflicts",
+    number
+  > & { owned_pct: number | null };
+  restricted: boolean;
+}
+
+export interface TraceStep {
+  model_id: string;
+  model: string;
+  kind: string;
+  entity: string | null;
+  namespace: string | null;
+  standing: string;
+  pinned: number | null;
+  latest: number | null;
+  untyped_columns: number;
+  issues: string[];
+}
+export interface DataModelTrace {
+  available: boolean;
+  concepts: {
+    id: string;
+    concept: string;
+    model_id: string;
+    model: string;
+    standing: string;
+    counted: boolean;
+    data: CardRef[];
+    status: "complete" | "partial" | "not_assessed";
+    chains: TraceStep[][];
+  }[];
+  summary:
+    | (Record<"concepts" | "complete" | "partial" | "not_assessed" | "not_approved", number> & {
+        coverage_pct: number | null;
+      })
+    | null;
+  restricted: boolean;
+}
+
+export interface IntegrationLandscape {
+  interfaces: (CardRef & {
+    state: string;
+    producers: CardRef[];
+    consumers: CardRef[];
+    delivers: CardRef[];
+    receives: CardRef[];
+    functions: CardRef[];
+    routed_through: CardRef[];
+    circuits: CardRef[];
+    pattern: string | null;
+    types: string[];
+    frequency: string | null;
+    documentation: string | null;
+    reach: string[];
+    missing: string[];
+    duplicates: CardRef[];
+  })[];
+  summary: Record<
+    "interfaces" | "national" | "sectoral" | "routed" | "duplicates" | "incomplete" | "undocumented",
+    number
+  >;
+  restricted: boolean;
+}
+
+export interface ReadinessFinding {
+  kind: "missing_field" | "missing_relation" | "invalid_value" | "conflict" | "unconfirmed_current" | "stale";
+  key?: string;
+  side?: "source" | "target";
+  label?: string;
+}
+export interface InventoryReadiness {
+  cards: (CardRef & {
+    approval: string;
+    eligible: boolean;
+    ready: boolean;
+    owners: CardRef[];
+    findings: ReadinessFinding[];
+  })[];
+  types: {
+    type: string;
+    category: string;
+    cards: number;
+    eligible: number;
+    drafts: number;
+    ready: number;
+    ready_pct: number | null;
+  }[];
+  owners: {
+    id: string;
+    owner: CardRef | null;
+    cards: number;
+    eligible: number;
+    ready: number;
+    ready_pct: number | null;
+  }[];
+  pending: { id: string; label: string; kind: string }[];
+  summary: Record<
+    "cards" | "eligible" | "drafts" | "ready" | "circles" | ReadinessFinding["kind"],
+    number
+  > & { ready_pct: number | null };
+  restricted: boolean;
+}
+
+export interface EvidencePack {
+  requirements: {
+    id: string;
+    kind: "block" | "attribute" | "relationship";
+    label: Record<string, string> | null;
+    types: string[];
+    elements: string[];
+    domain: string | null;
+    hidden: boolean;
+    result: Result;
+    artifact: CardRef | null;
+    artifact_hidden: boolean;
+    artifact_approved: boolean | null;
+    evidence: string | null;
+    recorded_by: string | null;
+    ready: boolean;
+  }[];
+  pack: {
+    id: string;
+    title: string;
+    scope: string;
+    status: string;
+    as_of: string;
+    rule_version: string;
+    reviewed_by: string | null;
+    decided_by: string | null;
+    decided_at: string | null;
+    decision_note: string | null;
+  } | null;
+  has_draft: boolean;
+  has_approved: boolean;
+  summary: Record<
+    | "source_items"
+    | "mapped"
+    | "applicable"
+    | "evidenced"
+    | "deviations"
+    | "missing"
+    | "not_applicable"
+    | "not_assessed",
+    number
+  > & { readiness_pct: number | null };
+  can_manage: boolean;
+  can_review: boolean;
+  can_approve: boolean;
+  restricted: boolean;
+}
+
+interface DecisionFigures {
+  period: { key: string };
+  eligible: number;
+  on_time: number;
+  late: number;
+  open: number;
+  pct: number | null;
+}
+interface BenefitAmount {
+  currency: string;
+  planned: number;
+  reported: number;
+  confirmed: number;
+}
+interface BenefitCounts {
+  benefits: number;
+  actuals_awaiting_finance: number;
+  actuals_confirmed: number;
+}
+export interface ExecutiveValue {
+  period: { key: string };
+  available_periods: string[];
+  projects: (CardRef & {
+    review: "governed" | "ungoverned" | "exempt" | "unknown";
+    reviewed_on: string | null;
+    start_date: string | null;
+    late: boolean | null;
+    alignment: string;
+  })[];
+  governance: Record<
+    "projects" | "required" | "reviewed" | "on_time" | "late" | "date_unknown" | "exempt" | "undetermined",
+    number
+  > & { on_time_pct: number | null };
+  alignment: Record<"assessed" | "approved" | "conditional" | "not_assessed", number> & {
+    assessed_pct: number | null;
+  };
+  decisions: { current: DecisionFigures; previous: DecisionFigures };
+  kpis: (CardRef & {
+    objectives: CardRef[];
+    owners: string[];
+    source: string | null;
+    unit: string | null;
+    frequency: string | null;
+    baseline: number | null;
+    baseline_on: string | null;
+    actual: number | null;
+    measured_on: string | null;
+    target: number | null;
+    target_on: string | null;
+    result: "met" | "not_met" | "not_assessed";
+    change: number | null;
+  })[];
+  kpi_summary: { kpis: number; assessed: number; met: number; met_pct: number | null };
+  benefits: {
+    fiscal_year: number;
+    counts: BenefitCounts;
+    previous_counts: BenefitCounts;
+    amounts: BenefitAmount[] | null;
+    previous_amounts: BenefitAmount[] | null;
+  } | null;
+  restricted: boolean;
 }
