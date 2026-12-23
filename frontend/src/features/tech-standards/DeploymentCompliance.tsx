@@ -15,6 +15,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Link from "@mui/material/Link";
+import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
@@ -65,6 +66,7 @@ export default function DeploymentCompliance({
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
   const [expiry, setExpiry] = useState("");
+  const [environment, setEnvironment] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,6 +81,8 @@ export default function DeploymentCompliance({
     setFirst("");
     setSecond("");
     setExpiry("");
+    // One environment needs no choice; several must be chosen from, or all covered.
+    setEnvironment(next.kind === "exception" && next.use.environments.length === 1 ? next.use.environments[0] : "");
     setFailure(null);
     setSaved(false);
     setForm(next);
@@ -98,6 +102,7 @@ export default function DeploymentCompliance({
           product_id: form.use.product.id,
           product_version: form.use.product_version,
           usage_role: form.use.usage_role,
+          environment: environment || null,
           justification: first,
           compensating_controls: second || null,
           expiry_date: expiry,
@@ -310,6 +315,21 @@ export default function DeploymentCompliance({
               value={second}
               onChange={(e) => setSecond(e.target.value)}
             />
+            {form?.kind === "exception" && form.use.environments.length > 0 && (
+              <TextField
+                select
+                label={t("techStandards.scope.environment")}
+                value={environment}
+                onChange={(e) => setEnvironment(e.target.value)}
+              >
+                <MenuItem value="">{t("techStandards.scope.anyEnvironment")}</MenuItem>
+                {form.use.environments.map((key) => (
+                  <MenuItem key={key} value={key}>
+                    {label("environments", key)}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             {form?.kind === "exception" && (
               <TextField
                 required

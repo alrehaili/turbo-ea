@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timezone
+from typing import Any
 
 from sqlalchemy import not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -106,6 +107,12 @@ MODES = ("connected", "directed")
 def _criticality(card: Card) -> str | None:
     """The ``businessCriticality`` option key stored on a card, if present."""
     return criticality_value(card.attributes)
+
+
+def _environments(relation: Any) -> list[str]:
+    """The environments the relation names; none recorded is an empty list."""
+    value = (getattr(relation, "attributes", None) or {}).get("environment")
+    return [str(v) for v in (value if isinstance(value, list) else [value]) if v]
 
 
 async def gather_impact(
@@ -178,7 +185,16 @@ async def gather_impact(
     # path holds the chain of card names from the center to the node (exclusive
     # of the center itself), so the UI can render "App A → Interface B → ...".
     card_map: dict[uuid.UUID, Card] = {center_id: center}
-    visited: dict[uuid.UUID, dict] = {center_id: {"depth": 0, "path": [], "relation_label": None}}
+    visited: dict[uuid.UUID, dict] = {
+        center_id: {
+            "depth": 0,
+            "path": [],
+            "relation_label": None,
+            "also": {},
+            "environments": [],
+            "verified": True,
+        }
+    }
     hidden_neighbours: set[uuid.UUID] = set()
     skipped_relations: set[uuid.UUID] = set()
     frontier = [center_id]
@@ -223,7 +239,11 @@ async def gather_impact(
                     neighbor, forward = r.source_id, False
                 else:
                     continue
-                if neighbor in visited or neighbor not in card_map:
+                if neighbor not in card_map:
+                    continue
+                seen = visited.get(neighbor)
+                # Another way of the same length is kept; a longer one is not.
+                if seen is not None and seen["depth"] != hop:
                     continue
                 if directed:
                     crosses = propagates(propagation_by_type.get(r.type), from_source=forward)
@@ -233,6 +253,10 @@ async def gather_impact(
                     if not crosses:
                         non_propagating.add(r.id)
                         continue
+                if seen is not None:
+                    if nid != seen["via"]:
+                        seen["also"][nid] = card_map[nid].name
+                    continue
                 info = rel_labels.get(r.type, {})
                 fwd = info.get("label") or r.type
                 label = fwd if forward else (info.get("reverse_label") or fwd)
@@ -240,6 +264,12 @@ async def gather_impact(
                     "depth": hop,
                     "path": visited[nid]["path"] + [card_map[neighbor].name],
                     "relation_label": label,
+                    "via": nid,
+                    "also": {},
+                    "environments": _environments(r),
+                    # Every card on the way, itself included, is approved.
+                    "verified": visited[nid]["verified"]
+                    and card_map[neighbor].approval_status == "APPROVED",
                 }
                 next_frontier.append(neighbor)
         # Deterministic order: the next hop's paths do not depend on row order.
@@ -280,6 +310,10 @@ async def gather_impact(
             "depth": meta["depth"],
             "path": meta["path"],
             "relation_label": meta["relation_label"],
+            "also_through": sorted(meta["also"].values(), key=str.lower),
+            "state": card.architecture_state,
+            "environments": meta["environments"],
+            "verified": meta["verified"],
             "criticality": crit,
             "criticality_tier": tier,
             "is_critical": is_critical,

@@ -27822,6 +27822,14 @@
             "title": "As Of",
             "type": "string"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentItemCreate"
+            },
+            "maxItems": 200,
+            "title": "Items",
+            "type": "array"
+          },
           "kind": {
             "enum": [
               "standards",
@@ -62575,6 +62583,239 @@
         "summary": "Gap Analysis Report",
         "tags": [
           "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/capabilities": {
+      "get": {
+        "description": "Coverage, confirmed maturity, target and open gap of every capability.",
+        "operationId": "capability_coverage_api_v1_reports_govorg_capabilities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Capability Coverage",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/changes": {
+      "get": {
+        "description": "Architecture changes, the projects that make them and the delivery waves.",
+        "operationId": "architecture_changes_api_v1_reports_govorg_changes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Architecture Changes",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/mandates": {
+      "get": {
+        "description": "Mandates in effect on the day, who is accountable and what realizes them.",
+        "operationId": "mandate_coverage_api_v1_reports_govorg_mandates_get",
+        "parameters": [
+          {
+            "description": "Default today, UTC",
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default today, UTC",
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mandate Coverage",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/project-alignment/{project_id}": {
+      "get": {
+        "description": "What is recorded about the alignment of one project.",
+        "operationId": "project_alignment_api_v1_reports_govorg_project_alignment__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Alignment",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/replacements": {
+      "get": {
+        "description": "Every recorded replacement, what still depends on the old card and what is open.",
+        "operationId": "replacement_comparison_api_v1_reports_govorg_replacements_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Replacement Comparison",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/strategy-contribution": {
+      "get": {
+        "description": "What contributes to each objective, direct and inherited kept apart.",
+        "operationId": "strategy_contribution_api_v1_reports_govorg_strategy_contribution_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Strategy Contribution",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/time": {
+      "get": {
+        "description": "A TIME proposal for every application beside the recorded decision.",
+        "operationId": "time_rationalization_api_v1_reports_govorg_time_get",
+        "parameters": [
+          {
+            "description": "Highest score read as low",
+            "in": "query",
+            "name": "low_max",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "description": "Highest score read as low",
+              "maximum": 4,
+              "minimum": 1,
+              "title": "Low Max",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Lowest score read as high",
+            "in": "query",
+            "name": "high_min",
+            "required": false,
+            "schema": {
+              "default": 4,
+              "description": "Lowest score read as high",
+              "maximum": 5,
+              "minimum": 2,
+              "title": "High Min",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Time Rationalization",
+        "tags": [
+          "GovOrg reports"
         ]
       }
     },

@@ -449,3 +449,19 @@ The compliance scan lists every actual use of a technology product by an applica
 Compliance is the share of compliant uses among those that were assessed. Coverage is the share of uses that could be assessed. The end of vendor support is shown beside the result and does not change it.
 
 **Request exception** covers only the use in that row. **Record as assessment** keeps today's results as a draft that other people review and decide.
+
+## GovOrg reports
+
+These reports are available when the workspace uses the GovOrg metamodel.
+
+| Report | What it answers |
+|--------|-----------------|
+| **Project Alignment** | What a project contributes to and changes, and the assessment of its architecture. Exports to Word and Excel. It does not approve the project or its funding |
+| **Strategy Contribution** | Which projects contribute to each objective, directly or through an initiative |
+| **Mandate Coverage** | Which mandates in force have one accountable unit and a capability. A mandate without a source or start date is *Unknown* and not counted |
+| **Capability Coverage** | Owner, realization, confirmed maturity, target and gap of each capability |
+| **Capability Gaps** | The register of gaps. Select a row to link projects, revise the target or request closure. A finished project does not close a gap |
+| **TIME Rationalization** | A proposal for each application from its fit scores, beside the recorded decision. You can change what counts as low and high |
+| **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date |
+
+Maturity is assessed on the **Business Capability** card, under **Maturity assessments**.

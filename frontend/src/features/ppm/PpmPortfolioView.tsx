@@ -139,7 +139,7 @@ function CostBar({
   label,
   derivedTip,
 }: {
-  actual: number;
+  actual: number | null;
   planned: number;
   currency: string;
   label?: string;
@@ -813,7 +813,7 @@ export default function PpmPortfolioView({
             <RestrictedAmount variant="caption" />
           ) : (
             <CostBar
-              actual={money(f.capexActual)}
+              actual={f.capexActual === null ? null : money(f.capexActual)}
               planned={money(f.capexPlanned)}
               currency={currency}
               derivedTip={derivedCostTip(f)}
@@ -827,7 +827,7 @@ export default function PpmPortfolioView({
             <RestrictedAmount variant="caption" />
           ) : (
             <CostBar
-              actual={money(f.opexActual)}
+              actual={f.opexActual === null ? null : money(f.opexActual)}
               planned={money(f.opexPlanned)}
               currency={currency}
               derivedTip={derivedCostTip(f)}
@@ -978,7 +978,7 @@ export default function PpmPortfolioView({
           <Box display="flex" gap={2} mt={0.75}>
             <Box flex={1}>
               <CostBar
-                actual={money(f.capexActual)}
+                actual={f.capexActual === null ? null : money(f.capexActual)}
                 planned={money(f.capexPlanned)}
                 currency={currency}
                 label={t("capex")}
@@ -987,7 +987,7 @@ export default function PpmPortfolioView({
             </Box>
             <Box flex={1}>
               <CostBar
-                actual={money(f.opexActual)}
+                actual={f.opexActual === null ? null : money(f.opexActual)}
                 planned={money(f.opexPlanned)}
                 currency={currency}
                 label={t("opex")}
@@ -1105,7 +1105,7 @@ export default function PpmPortfolioView({
         <Box />
         <Box sx={{ px: 0.5, display: "flex", justifyContent: "center" }}>
           <CostBar
-            actual={money(f.capexActual)}
+            actual={f.capexActual === null ? null : money(f.capexActual)}
             planned={money(f.capexPlanned)}
             currency={currency}
             derivedTip={derivedCostTip(f)}
@@ -1113,7 +1113,7 @@ export default function PpmPortfolioView({
         </Box>
         <Box sx={{ px: 0.5, display: "flex", justifyContent: "center" }}>
           <CostBar
-            actual={money(f.opexActual)}
+            actual={f.opexActual === null ? null : money(f.opexActual)}
             planned={money(f.opexPlanned)}
             currency={currency}
             derivedTip={derivedCostTip(f)}
@@ -1153,7 +1153,7 @@ export default function PpmPortfolioView({
           <Box display="flex" gap={2} mt={0.75}>
             <Box flex={1}>
               <CostBar
-                actual={money(f.capexActual)}
+                actual={f.capexActual === null ? null : money(f.capexActual)}
                 planned={money(f.capexPlanned)}
                 currency={currency}
                 label={t("capex")}
@@ -1162,7 +1162,7 @@ export default function PpmPortfolioView({
             </Box>
             <Box flex={1}>
               <CostBar
-                actual={money(f.opexActual)}
+                actual={f.opexActual === null ? null : money(f.opexActual)}
                 planned={money(f.opexPlanned)}
                 currency={currency}
                 label={t("opex")}

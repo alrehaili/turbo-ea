@@ -39,6 +39,7 @@ from app.services.assessment_governance import require_independent, sign, signer
 from app.services.assessment_governance import text as _text
 from app.services.capability_gaps import rule_version
 from app.services.deployment_compliance import Found
+from app.services.govorg_reports.change import ALIGNMENT_CRITERIA, project_facts
 from app.services.governance_transitions import LifecycleError, record_transition
 
 EDITABLE = ("draft", "rejected")
@@ -229,6 +230,31 @@ async def delete_item(
     await db.flush()
 
 
+async def _check_alignment(
+    db: AsyncSession, row: ArchitectureAssessment, items: list[ArchitectureAssessmentItem]
+) -> None:
+    """Every criterion is answered, and nothing is called aligned that the
+    repository does not record (FC05-01)."""
+    given = {item.criterion for item in items}
+    aligned = {item.criterion for item in items if item.result == "compliant"}
+    missing = [key for key in ALIGNMENT_CRITERIA if key not in given]
+    if missing:
+        raise LifecycleError(
+            422, "criteria_missing", f"Not answered: {', '.join(missing)}. Use “not assessed”"
+        )
+    if row.subject_card_id is None:
+        raise LifecycleError(422, "project_required", "An alignment assessment is about a project")
+    traced, changes = await project_facts(db, row.subject_card_id)
+    if "strategy_trace" in aligned and not traced:
+        raise LifecycleError(
+            422, "no_trace", "The project is not linked to an objective, directly or by initiative"
+        )
+    if "target_change" in aligned and not changes:
+        raise LifecycleError(
+            422, "no_change", "The project has no Changes link; using a card delivers nothing"
+        )
+
+
 async def submit(db: AsyncSession, row: ArchitectureAssessment, user: User) -> None:
     _require_editable(row)
     items = (await items_of(db, [row.id]))[row.id]
@@ -236,6 +262,8 @@ async def submit(db: AsyncSession, row: ArchitectureAssessment, user: User) -> N
         raise LifecycleError(422, "no_items", "Add at least one result before submitting")
     for item in items:
         await _check_item(db, row, item)
+    if row.kind == "project_alignment":
+        await _check_alignment(db, row, items)
     before, row.status = row.status, "submitted"
     row.rule_version = await rule_version(db)
     row.submitted_by = user.id
@@ -298,6 +326,16 @@ async def decide(
     )
     if decision != "approved" and _text(note) is None:
         raise LifecycleError(422, "reason_required", "Give the conditions or the reason")
+    if (
+        decision == "approved"
+        and row.kind == "project_alignment"
+        and any(item.result in ("non_compliant", "not_assessed") for item in items)
+    ):
+        raise LifecycleError(
+            409,
+            "unresolved_findings",
+            "A criterion is not aligned or not assessed; approve with conditions or reject",
+        )
     if decision != "rejected":
         # An exception may have been withdrawn since the submission.
         for item in items:

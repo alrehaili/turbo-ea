@@ -49,7 +49,7 @@ import type {
   ComplianceStatus,
   TurboLensComplianceFinding,
 } from "@/types";
-import { complianceCardTypes } from "@/features/grc/compliance/complianceCardTypes";
+import { complianceCardTypes, OTHER_TYPES } from "@/features/grc/compliance/complianceCardTypes";
 
 export interface ComplianceFilters {
   statuses: Set<ComplianceStatus>;
@@ -412,7 +412,10 @@ export default function ComplianceFilterSidebar({
           <FilterCheckboxList
             items={complianceCardTypes().map((ct) => ({
               key: ct,
-              label: typeLabel(getType(ct)) || t(ct === "Application" ? "eol.application" : "eol.itComponent"),
+              label:
+                ct === OTHER_TYPES
+                  ? tCards("compliance.filters.otherTypes")
+                  : typeLabel(getType(ct)) || t(ct === "Application" ? "eol.application" : "eol.itComponent"),
               color: cardTypeColor(ct),
               icon: (ct === "Application" ? "apps" : "memory"),
               checked: filters.cardTypes.has(ct),

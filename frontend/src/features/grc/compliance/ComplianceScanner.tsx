@@ -39,7 +39,7 @@ import type {
 } from "@/types";
 import ComplianceHeatmap from "./ComplianceHeatmap";
 import ComplianceGrid from "@/features/grc/compliance/ComplianceGrid";
-import { complianceCardTypes } from "@/features/grc/compliance/complianceCardTypes";
+import { cardTypeShown, complianceCardTypes } from "@/features/grc/compliance/complianceCardTypes";
 import type { ComplianceFilters } from "@/features/grc/compliance/ComplianceFilterSidebar";
 import CreateComplianceFindingDialog from "@/features/grc/compliance/CreateComplianceFindingDialog";
 import CreateRiskDialog from "@/features/grc/risk/CreateRiskDialog";
@@ -428,7 +428,7 @@ export default function ComplianceScanner() {
     items = items.filter(
       (f) =>
         !f.card_type ||
-        complianceCardTypeFilter.has(f.card_type),
+        cardTypeShown(f.card_type, complianceCardTypeFilter),
     );
     return items;
   }, [

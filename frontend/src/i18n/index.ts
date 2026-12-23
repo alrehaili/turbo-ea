@@ -19,6 +19,7 @@ import grcEn from "./locales/en/grc.json";
 import notificationsEn from "./locales/en/notifications.json";
 import validationEn from "./locales/en/validation.json";
 import admEn from "./locales/en/adm.json";
+import govorgTermsEn from "./locales/en/govorgTerms.json";
 
 
 // [FORK] This deployment targets Saudi government entities: only English and
@@ -78,6 +79,7 @@ i18n
         notifications: notificationsEn,
         validation: validationEn,
         adm: admEn,
+        govorgTerms: govorgTermsEn,
       },
     },
     fallbackLng: "en",
@@ -108,6 +110,27 @@ const LOADERS: Partial<Record<SupportedLocale, () => Promise<Record<string, Reco
     ar: () => import("./arResources").then((m) => m.default),
   };
 const loaded = new Set<string>(["en"]);
+
+/**
+ * The words the GovOrg metamodel uses for the same things: the work a screen
+ * lists is a project there, not an initiative. `govorgTerms.json` holds, per
+ * namespace, only the strings that differ; they replace the standard ones.
+ */
+let govorgTerms = false;
+
+function overlayGovorgTerms(lng: string): void {
+  const terms = i18n.getResourceBundle(lng, "govorgTerms") as Record<string, unknown> | undefined;
+  for (const [ns, data] of Object.entries(terms ?? {})) {
+    i18n.addResourceBundle(lng, ns, data, true, true);
+  }
+}
+
+/** Called when the workspace turns out to use the GovOrg metamodel. */
+export function applyGovorgWording(): void {
+  if (govorgTerms) return;
+  govorgTerms = true;
+  loaded.forEach(overlayGovorgTerms);
+}
 const inflight = new Map<string, Promise<void>>();
 
 function baseLocale(locale: string | undefined | null): string {
@@ -132,6 +155,7 @@ export function loadLanguage(locale: string | undefined | null): Promise<void> {
           i18n.addResourceBundle(lng, ns, data, true, true);
         }
         loaded.add(lng);
+        if (govorgTerms) overlayGovorgTerms(lng);
       })
       .finally(() => inflight.delete(lng));
     inflight.set(lng, pending);

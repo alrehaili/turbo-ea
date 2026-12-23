@@ -164,15 +164,7 @@ const GROUP_GAP = 18;
 const HEADER_H = 26;
 const PADDING = 28;
 
-const FALLBACK_COLORS: Record<string, string> = {
-  Application: CARD_TYPE_COLORS.Application,
-  Interface: CARD_TYPE_COLORS.Interface,
-  ITComponent: CARD_TYPE_COLORS.ITComponent,
-  DataObject: CARD_TYPE_COLORS.DataObject,
-  BusinessCapability: CARD_TYPE_COLORS.BusinessCapability,
-  Organization: CARD_TYPE_COLORS.Organization,
-  Initiative: CARD_TYPE_COLORS.Initiative,
-};
+const FALLBACK_COLORS: Record<string, string> = CARD_TYPE_COLORS;
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */

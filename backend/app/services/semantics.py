@@ -162,6 +162,9 @@ LinkRole = Literal[
     "deployment_product",
     "application_host",
     "product_category",
+    "project_change",
+    "initiative_project",
+    "objective_initiative",
 ]
 
 # A GovOrg project change is only a proposal until someone records its delivery (GD-14).
@@ -245,6 +248,10 @@ _LINKS: dict[str, tuple[tuple[Link, ...], tuple[Link, ...]]] = {
     ),
     # GovOrg records the category as a field of the product.
     "product_category": ((Link("relITCToTechCat"),), ()),
+    # A project changes a card. What it uses is never read as a change (GD-14).
+    "project_change": ((), tuple(Link(f"govorgRel{number}") for number in range(681, 722))),
+    "initiative_project": ((), (Link("relNora2InitiativeProject"),)),
+    "objective_initiative": ((), (Link("govorgRel019"),)),
 }
 
 FieldRole = Literal[

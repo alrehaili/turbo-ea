@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [2.80.0] - 2026-12-23
 
 ### Added
+- GovOrg reports: project architecture alignment (with Word export), strategy contribution, mandate coverage, capability coverage and maturity, capability gaps, TIME rationalization, and architecture changes with a roadmap.
+- Business capability cards on a GovOrg workspace show their maturity assessments and gaps, with the review, confirmation and approval steps.
+- **Change Impact** on a GovOrg workspace filters by reach, state, environment and approved evidence, and lists replacements with their open points.
+- On a GovOrg workspace, portfolio and delivery screens say *project*, and an actual cost nobody recorded is shown as a dash instead of 0.
 - The GovOrg metamodel: 55 building blocks, 714 attributes and 502 relationships in English and Arabic, traced to the DGA requirements. `SEED_PROFILE=govorg` installs it on a new, empty database; an existing workspace is never converted.
 - **Administration > Metamodel** on a GovOrg workspace shows the installed version, what differs from it and what the workspace added. A new version is applied only after an administrator has reviewed its changes.
 - The structure of the GovOrg metamodel is locked in the editors and the API. Administrators can still add their own fields, types and values to open lists, and change icons and colours.

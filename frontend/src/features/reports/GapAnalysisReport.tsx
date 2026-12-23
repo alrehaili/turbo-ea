@@ -34,6 +34,7 @@ import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { FORK_PALETTE } from "@/theme/tokens";
 import { isGovorg, typeKey } from "@/lib/semantics";
+import ArchitectureChangesReport from "@/features/govorg-reports/ArchitectureChangesReport";
 
 interface GapInitiative {
   id: string;
@@ -65,9 +66,13 @@ const BUCKETS: Array<{ key: "create" | "replace" | "modify" | "retire"; icon: st
 ];
 
 const TRANSITION_ROLES = ["introduces", "modifies", "retires"] as const;
-const GOVORG_CHANGE_ACTION: Record<string, string> = { modifies: "enhancesModifies" };
 
+/** The GovOrg metamodel has its own change report on the same address. */
 export default function GapAnalysisReport() {
+  return isGovorg() ? <ArchitectureChangesReport /> : <StandardGapAnalysis />;
+}
+
+function StandardGapAnalysis() {
   const { t } = useTranslation(["reports", "common", "cards"]);
   const { relationTypes } = useMetamodel();
   const delivery = typeKey("delivery");
@@ -91,16 +96,12 @@ export default function GapAnalysisReport() {
     load();
   }, [load]);
 
-  /**
-   * The relation type linking the delivery work ↔ the row's type. GovOrg has more
-   * than one for a pair; the one that records a change says so in its fields.
-   */
+  /** The relation type linking the delivery work ↔ the row's type. */
   const relationFor = (row: GapRow) =>
     relationTypes.find(
       (rt) =>
-        ((rt.source_type_key === delivery && rt.target_type_key === row.type) ||
-          (rt.target_type_key === delivery && rt.source_type_key === row.type)) &&
-        (!isGovorg() || (rt.attributes_schema ?? []).some((f) => f.key === "changeAction")),
+        (rt.source_type_key === delivery && rt.target_type_key === row.type) ||
+          (rt.target_type_key === delivery && rt.source_type_key === row.type),
     );
 
   const assign = async () => {
@@ -114,15 +115,7 @@ export default function GapAnalysisReport() {
         type: rt.key,
         source_id: initiativeIsSource ? initiative.id : assignFor.id,
         target_id: initiativeIsSource ? assignFor.id : initiative.id,
-        // GovOrg records a proposed change (GD-14); it is delivered only later.
-        attributes: isGovorg()
-          ? {
-              changeAction: GOVORG_CHANGE_ACTION[transitionRole] ?? transitionRole,
-              architectureState:
-                assignFor.architecture_state === "transition" ? "transition" : "target",
-              deliveryStatus: "proposed",
-            }
-          : { transitionRole },
+        attributes: { transitionRole },
       });
       setAssignFor(null);
       setInitiative(null);

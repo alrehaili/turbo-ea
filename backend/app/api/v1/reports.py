@@ -3364,6 +3364,15 @@ async def gap_analysis_report(
             )
             .where(
                 Relation.source_id.in_(changed_ids) | Relation.target_id.in_(changed_ids),
+                # GovOrg: only a Changes link delivers, and only while in effect.
+                *(
+                    (
+                        Relation.type.in_(semantics.link_keys("project_change")),
+                        lifecycle_in_effect_sql(Relation),
+                    )
+                    if semantics.is_govorg()
+                    else ()
+                ),
                 *readable,
             )
         )
@@ -3375,7 +3384,9 @@ async def gap_analysis_report(
                 {
                     "id": str(initiative.id),
                     "name": initiative.name,
-                    "transition_role": (rel.attributes or {}).get("transitionRole"),
+                    "transition_role": (rel.attributes or {}).get(
+                        "changeAction" if semantics.is_govorg() else "transitionRole"
+                    ),
                 }
             )
 

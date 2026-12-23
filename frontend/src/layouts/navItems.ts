@@ -120,6 +120,12 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       { labelKey: "reports.gapAnalysis", icon: "join_inner", path: "/reports/gap-analysis" },
       { labelKey: "reports.gapSummary", icon: "difference", path: "/reports/gap-summary" },
       { labelKey: "reports.initiativeGaps", icon: "assignment_turned_in", path: "/reports/initiative-gap-traceability" },
+      // The GovOrg reports; hidden on the other metamodels (GOVORG_ONLY_PATHS).
+      { labelKey: "reports.projectAlignment", icon: "fact_check", path: "/reports/project-alignment" },
+      { labelKey: "reports.mandateCoverage", icon: "gavel", path: "/reports/mandate-coverage" },
+      { labelKey: "reports.capabilityCoverage", icon: "grid_on", path: "/reports/capability-coverage" },
+      { labelKey: "reports.capabilityGaps", icon: "stacked_line_chart", path: "/reports/capability-gaps", permission: "assessments.view" },
+      { labelKey: "reports.timeRationalization", icon: "recycling", path: "/reports/time-rationalization" },
       // ── Business & Services ──
       { labelKey: "reports.orgChart", icon: "corporate_fare", path: "/reports/org-chart", dividerLabel: "reports.groupBusiness" },
       { labelKey: "reports.serviceCatalogue", icon: "assured_workload", path: "/reports/service-catalogue", permission: "inventory.view" },
@@ -302,4 +308,13 @@ export const ADMIN_ITEM_DEFS: NavItemDef[] = [
   { labelKey: "admin.surveys", icon: "assignment", path: "/admin/surveys", permission: "surveys.manage" },
   { labelKey: "admin.extensions", icon: "extension", path: "/admin/extensions", permission: "admin.manage_extensions" },
   { labelKey: "admin.settings", icon: "settings", path: "/admin/settings", permission: "admin.settings" },
+];
+
+/** Reports that read GovOrg relationships or assessments, which no other metamodel has. */
+export const GOVORG_ONLY_PATHS = [
+  "/reports/project-alignment",
+  "/reports/mandate-coverage",
+  "/reports/capability-coverage",
+  "/reports/capability-gaps",
+  "/reports/time-rationalization",
 ];

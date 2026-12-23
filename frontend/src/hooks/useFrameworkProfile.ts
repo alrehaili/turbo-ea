@@ -7,6 +7,7 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/api/client";
+import { applyGovorgWording } from "@/i18n";
 import { setSemanticProfile } from "@/lib/semantics";
 
 export type FrameworkProfile = "togaf" | "nora" | "govorg";
@@ -17,6 +18,7 @@ let _listeners: Array<(v: FrameworkProfile) => void> = [];
 
 function _notify(v: FrameworkProfile) {
   setSemanticProfile(v);
+  if (v === "govorg") applyGovorgWording();
   _cached = v;
   _listeners.forEach((fn) => fn(v));
 }

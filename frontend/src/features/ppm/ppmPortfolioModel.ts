@@ -155,10 +155,12 @@ export interface CostBarModel {
  * plan to be over.
  */
 export function costBarModel(
-  actual: number,
+  /** `null`: nobody recorded an actual cost, which is not a cost of 0. */
+  recorded: number | null,
   planned: number,
   currency: string,
 ): CostBarModel | null {
+  const actual = recorded ?? 0;
   if (!planned && !actual) return null;
   const pct = planned > 0 ? (actual / planned) * 100 : 0;
   return {
@@ -166,6 +168,7 @@ export function costBarModel(
     fillPct: Math.min(pct, 100),
     overPct: Math.min(pct, 130),
     ...costPair(actual, planned, currency),
+    ...(recorded === null ? { actualText: "—" } : {}),
   };
 }
 

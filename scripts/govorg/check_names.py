@@ -54,9 +54,7 @@ ALLOWED: dict[str, tuple[int, str, str]] = {
     "frontend/src/features/cards/sections/RelationAttributesEditor.tsx": (1, "WP3.7", "A field only that relation type has"),
     "frontend/src/features/reports/ApplicationDataCrudMatrix.tsx": (1, "WP3.5", "Report still written for the old types"),
     "frontend/src/features/reports/BeneficiaryLandscape.tsx": (1, "WP3.6", "A column heading, not a type"),
-    "frontend/src/features/reports/DependencyReport.tsx": (3, "WP3.4", "Fallback colours; the metamodel colour comes first"),
     "frontend/src/features/reports/ExperienceHeatmap.tsx": (1, "WP3.6", "Journeys; the view still uses the old types"),
-    "frontend/src/features/reports/InitiativeGapTraceability.tsx": (1, "WP3.4", "A column heading, not a type"),
     "frontend/src/features/reports/InteroperabilityReport.tsx": (1, "WP3.5", "The kinds the server may answer"),
     "frontend/src/features/reports/JourneyMap.tsx": (1, "WP3.6", "Journeys; the view still uses the old types"),
     "frontend/src/features/reports/neaViewpoints.ts": (12, "WP3.6", "Viewpoints still written for the old types"),
@@ -168,7 +166,7 @@ def _registry_errors() -> list[str]:
 
 
 #: Packages that may still hold an exception. Remove a package when it is accepted.
-OPEN_PACKAGES = ("WP3.4", "WP3.5", "WP3.6", "WP3.7")
+OPEN_PACKAGES = ("WP3.5", "WP3.6", "WP3.7")
 
 
 def main() -> int:

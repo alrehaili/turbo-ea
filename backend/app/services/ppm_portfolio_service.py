@@ -634,6 +634,7 @@ async def build_gantt_items(
         },
     )
 
+    with_cost_lines = {row[0] for row in cost_rows.actual}
     items: list[PpmGanttItem] = []
     for card in initiatives:
         attrs = card.attributes or {}
@@ -659,6 +660,8 @@ async def build_gantt_items(
 
         groups = [PpmGroupRef(id=str(gid), name=gname) for gid, gname in group_map.get(card.id, [])]
         costs = cost_agg.get(card.id, {})
+        # GovOrg has no actual cost field: without cost lines the actual is unknown, not 0.
+        actual_known = semantics.field_key("delivery_actual") or card.id in with_cost_lines
 
         items.append(
             PpmGanttItem(
@@ -685,9 +688,9 @@ async def build_gantt_items(
                 **(
                     {
                         "capex_planned": costs.get("capex_planned", 0),
-                        "capex_actual": costs.get("capex_actual", 0),
+                        "capex_actual": costs.get("capex_actual", 0) if actual_known else None,
                         "opex_planned": costs.get("opex_planned", 0),
-                        "opex_actual": costs.get("opex_actual", 0),
+                        "opex_actual": costs.get("opex_actual", 0) if actual_known else None,
                     }
                     if cost_card_ids is None or card.id in cost_card_ids
                     else {

@@ -56,6 +56,7 @@ import {
   PortfolioDecisionsSection,
   KpiPerformanceSection,
   DataModelSection,
+  CapabilityAssessmentSection,
   ProductClassificationSection,
   CommentsTab,
   TodosTab,
@@ -1268,6 +1269,12 @@ export default function CardDetailContent({
             {isGovorg() && card.type === typeKey("technologyProduct") && can("tech_standards.view") && (
               <ErrorBoundary label="GovOrg classification" inline>
                 <ProductClassificationSection cardId={card.id} />
+              </ErrorBoundary>
+            )}
+            {/* GovOrg maturity assessments: prepared, reviewed, confirmed by the owner. */}
+            {isGovorg() && card.type === "BusinessCapability" && can("assessments.view") && (
+              <ErrorBoundary label="Capability assessments" inline>
+                <CapabilityAssessmentSection cardId={card.id} />
               </ErrorBoundary>
             )}
             {/* KPI cards: target ratification and measurement history (D-19, D-17a). */}

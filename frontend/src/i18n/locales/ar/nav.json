@@ -390,5 +390,10 @@
   "noraProgram.landscape.inconsistentDates_two": "بطاقتان ({{count}}) تواريخ دورة حياتهما غير مرتبة؛ وتوضع كل منهما حسب أكثر مراحلها تقدمًا مما بدأ.",
   "noraProgram.landscape.inconsistentDates_few": "{{count}} بطاقات تواريخ دورة حياتها غير مرتبة؛ وتوضع كل منها حسب أكثر مراحلها تقدمًا مما بدأ.",
   "noraProgram.landscape.inconsistentDates_many": "{{count}} بطاقة تواريخ دورة حياتها غير مرتبة؛ وتوضع كل منها حسب أكثر مراحلها تقدمًا مما بدأ.",
-  "noraProgram.landscape.inconsistentDates_other": "{{count}} بطاقة تواريخ دورة حياتها غير مرتبة؛ وتوضع كل منها حسب أكثر مراحلها تقدمًا مما بدأ."
+  "noraProgram.landscape.inconsistentDates_other": "{{count}} بطاقة تواريخ دورة حياتها غير مرتبة؛ وتوضع كل منها حسب أكثر مراحلها تقدمًا مما بدأ.",
+  "reports.projectAlignment": "مواءمة المشاريع",
+  "reports.mandateCoverage": "تغطية الاختصاصات",
+  "reports.capabilityCoverage": "تغطية القدرات",
+  "reports.capabilityGaps": "فجوات القدرات",
+  "reports.timeRationalization": "ترشيد التطبيقات (TIME)"
 }

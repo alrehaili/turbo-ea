@@ -147,12 +147,23 @@ class GapProjectLink(BaseModel):
     note: str | None = LongText
 
 
+class AssessmentItemCreate(BaseModel):
+    criterion: str = Field(min_length=1, max_length=300)
+    card_id: uuid.UUID | None = None
+    result: Result = "not_assessed"
+    exception_id: uuid.UUID | None = None
+    evidence: str | None = LongText
+    sort_order: int = 0
+
+
 class AssessmentCreate(BaseModel):
     kind: Literal["standards", "project_alignment"]
     title: str = Field(min_length=1, max_length=300)
     subject_card_id: uuid.UUID | None = None
     scope: str = Field(min_length=1, max_length=4000)
     as_of: date
+    #: Results recorded together with the assessment.
+    items: list[AssessmentItemCreate] = Field(default_factory=list, max_length=200)
 
 
 class StandardsCheckRecord(BaseModel):
@@ -164,15 +175,6 @@ class AssessmentUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=300)
     scope: str | None = LongText
     as_of: date | None = None
-
-
-class AssessmentItemCreate(BaseModel):
-    criterion: str = Field(min_length=1, max_length=300)
-    card_id: uuid.UUID | None = None
-    result: Result = "not_assessed"
-    exception_id: uuid.UUID | None = None
-    evidence: str | None = LongText
-    sort_order: int = 0
 
 
 class AssessmentItemUpdate(BaseModel):
@@ -709,7 +711,12 @@ async def _gap_payload(db: AsyncSession, user: User, gap: ArchitectureGap) -> di
     rows = await _gap_rows(db, scope, [gap])
     if not rows:
         raise HTTPException(404, "Gap not found")
-    return {**rows[0], "history": await transition_history(db, INSTRUMENT_GAP, gap.id)}
+    return {
+        **rows[0],
+        "history": await transition_history(db, INSTRUMENT_GAP, gap.id),
+        "can_edit": await _may(db, user, MANAGE, gap.card_id),
+        "can_approve": await PermissionService.holds_explicitly(db, user, APPROVE),
+    }
 
 
 async def _gap(db: AsyncSession, user: User, gap_id: uuid.UUID) -> tuple[ArchitectureGap, Card]:
@@ -1037,8 +1044,12 @@ async def create_architecture_assessment(
 ):
     await _require_named(db, user, MANAGE)
     subject = await _card(db, user, body.subject_card_id) if body.subject_card_id else None
+    for card_id in {item.card_id for item in body.items if item.card_id}:
+        await _card(db, user, card_id)
     async with _write(db):
-        row = await store.create(db, body.model_dump(), subject, user)
+        row = await store.create(db, body.model_dump(exclude={"items"}), subject, user)
+        for item in body.items:
+            await store.save_item(db, row, None, item.model_dump(), user)
     return await _store_payload(db, user, row)
 
 
