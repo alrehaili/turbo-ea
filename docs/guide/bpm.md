@@ -68,6 +68,7 @@ BPMN elements can be **linked to EA cards**. For example, link a task in your pr
 - Every named task, event and gateway of the published flow is a row of the **Process Steps & Elements** table below the diagram (a draft has the same table under **Pre-link Elements**, applied when the draft is approved)
 - Click the **Application**, **Data Object** or **IT Component** cell of a step and pick the card — the picker browses the inventory, so nothing is typed by hand
 - The link is stored on the step and creates a relation between the process and the card, so it is visible in both the process flow and the card's Relations tab
+- On a workspace with the GovOrg metamodel, a linked application also asks what it does for the step: **Supports the step** or **Performs the step**. The relationship between the application and the process (*Supports* or *Automates*) is recorded only after you choose. A process and an application can have both. Changing the choice later does not remove a relationship already recorded; remove it on the card
 - The **Business Process** column links a step to the process it hands over to — see below
 - The same five links are offered **in the editor** while a draft is open: a **Linked cards** group in the properties panel, and a **Link cards** entry on the context pad that opens a menu of them
 - Pools and lanes can be linked to Organization cards, which the steps inside them inherit — see [Pools and lanes](#pools-and-lanes) below

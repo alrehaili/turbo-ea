@@ -34,6 +34,11 @@ INSTRUMENT_ARB_IMPL = "arb_impl"
 #: A maturity self-assessment: draft -> submitted -> approved, or re-opened to
 #: draft with a reason (fix plan Part 04, migration 1183).
 INSTRUMENT_MATURITY = "maturity"
+#: WP3.2 (migration 1201): a capability's confirmed state and target, a gap,
+#: and a shared architecture assessment.
+INSTRUMENT_CAPABILITY = "capability"
+INSTRUMENT_GAP = "gap"
+INSTRUMENT_ASSESSMENT = "assessment"
 INSTRUMENTS = (
     INSTRUMENT_ADR,
     INSTRUMENT_ARB,
@@ -41,6 +46,9 @@ INSTRUMENTS = (
     INSTRUMENT_ADR_IMPL,
     INSTRUMENT_ARB_IMPL,
     INSTRUMENT_MATURITY,
+    INSTRUMENT_CAPABILITY,
+    INSTRUMENT_GAP,
+    INSTRUMENT_ASSESSMENT,
 )
 
 #: Who a waiting interval is attributable to (D-39). Only ``requester`` and
@@ -93,7 +101,8 @@ class GovernanceTransition(UUIDMixin, TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint(
-            "instrument IN ('adr', 'arb', 'exception', 'adr_impl', 'arb_impl', 'maturity')",
+            "instrument IN ('adr', 'arb', 'exception', 'adr_impl', 'arb_impl', 'maturity', "
+            "'capability', 'gap', 'assessment')",
             name="ck_governance_transitions_instrument",
         ),
         CheckConstraint(

@@ -1176,5 +1176,12 @@
   "kpiPerformance.cancel": "إلغاء",
   "kpiPerformance.save": "حفظ",
   "history.events.dataModelLinked": "تم الربط بنموذج في المصمم",
+  "history.events.capabilityConfirmed": "أكّد المالك المستوى الحالي",
+  "history.events.capabilityTargetApproved": "اعتُمد المستهدف",
+  "history.events.gapOpened": "فُتحت فجوة معمارية",
+  "history.events.gapClosureSubmitted": "قُدّم طلب إغلاق الفجوة",
+  "history.events.gapClosureReturned": "أُعيد طلب إغلاق الفجوة",
+  "history.events.gapClosed": "أُغلقت الفجوة المعمارية",
+  "history.events.gapWithdrawn": "سُحبت الفجوة المعمارية",
   "history.events.dataModelUnlinked": "أُزيل الربط بالنموذج في المصمم"
 }

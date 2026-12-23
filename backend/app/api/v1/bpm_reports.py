@@ -19,6 +19,7 @@ from app.services.bpm_dashboard_service import build_bpm_dashboard
 from app.services.bpmn_parser import is_lane_type
 from app.services.card_read_scope import CardReadScope
 from app.services.cost_redaction import CostView
+from app.services.element_relation_sync import application_role
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.permission_service import PermissionService
 from app.services.process_lane_orgs import inherited_organizations
@@ -123,6 +124,8 @@ async def process_application_matrix(
                 "process_id": str(pid),
                 "application_id": str(app_id),
                 "source": "relation",
+                # Which relation it is: Supports and Automates are not the same.
+                "application_role": application_role(r.type),
                 "attributes": costs.relation(r),
             }
         )
@@ -135,6 +138,7 @@ async def process_application_matrix(
                 "process_id": str(e.process_id),
                 "application_id": str(e.application_id),
                 "source": "element",
+                "application_role": e.application_role,
                 "element_name": e.name,
                 "element_type": e.element_type,
                 "event_definition_type": e.event_definition_type,

@@ -7,8 +7,8 @@ means the feature silently shows nothing on a GovOrg database.
 
     python scripts/govorg/check_names.py
 
-``ALLOWED`` lists the files that may still name them, each with its reason and
-how many names it has. A file that names more, or fewer, fails: the count only
+``ALLOWED`` lists the files that may still name them, each with the work package
+that resolves it, its reason and how many names it has (``--list`` prints them). A file that names more, or fewer, fails: the count only
 goes down, and it is lowered in the same change.
 """
 
@@ -42,99 +42,36 @@ SKIPPED = re.compile(
     r"|frontend/src/(lib/semantics\.ts|theme/|i18n/|types/)|\.test\.tsx?$|/test/"
 )
 
-ALLOWED: dict[str, tuple[int, str]] = {
-    # Backend
-    "backend/app/api/v1/reports.py": (
-        4,
-        "Data exchange map; the type is gone, so it is empty (3.7)",
-    ),
-    "backend/app/api/v1/value_stream_catalogue.py": (
-        2,
-        "Value streams; answers 404 on GovOrg",
-    ),
-    "backend/app/services/value_stream_catalogue_service.py": (
-        3,
-        "Value streams; 404 on GovOrg",
-    ),
-    "backend/app/services/ai_service.py": (
-        7,
-        "Search wording per type; the GovOrg types are there too",
-    ),
-    "backend/app/services/data_model/roles.py": (
-        14,
-        "Defaults list the GovOrg keys beside these",
-    ),
-    "backend/app/services/tech_standards_scan.py": (5, "Rebuilt in 3.3"),
-    # Frontend
-    "frontend/src/features/admin/CalculationsAdmin.tsx": (3, "Example formulas"),
-    "frontend/src/features/cards/sections/RelationAttributesEditor.tsx": (
-        1,
-        "A field only that relation type has",
-    ),
-    "frontend/src/features/reports/ApplicationDataCrudMatrix.tsx": (
-        1,
-        "Rebuilt in 3.4 or 3.5",
-    ),
-    "frontend/src/features/reports/BeneficiaryLandscape.tsx": (
-        1,
-        "A column heading, not a type",
-    ),
-    "frontend/src/features/reports/DependencyReport.tsx": (
-        3,
-        "Fallback colours; the metamodel colour comes first",
-    ),
-    "frontend/src/features/reports/ExperienceHeatmap.tsx": (
-        1,
-        "Journeys; rebuilt in 3.6",
-    ),
-    "frontend/src/features/reports/InitiativeGapTraceability.tsx": (
-        1,
-        "A column heading, not a type",
-    ),
-    "frontend/src/features/reports/InteroperabilityReport.tsx": (
-        1,
-        "The kinds the server may answer",
-    ),
-    "frontend/src/features/reports/JourneyMap.tsx": (1, "Journeys; rebuilt in 3.6"),
-    "frontend/src/features/reports/neaViewpoints.ts": (12, "Rebuilt in 3.6"),
-    "frontend/src/features/reports/orgChart.ts": (1, "Lists the GovOrg type first"),
-    "frontend/src/features/reports/PersonaBeneficiaryMapping.tsx": (
-        2,
-        "Journeys; rebuilt in 3.6",
-    ),
-    "frontend/src/features/reports/SecurityControlsCoverage.tsx": (
-        1,
-        "Rebuilt in 3.4 or 3.5",
-    ),
-    "frontend/src/features/reports/SecurityOverviewReport.tsx": (
-        1,
-        "Rebuilt in 3.4 or 3.5",
-    ),
-    "frontend/src/features/reports/specialized/SecurityDeploymentReport.tsx": (
-        1,
-        "Rebuilt in 3.4 or 3.5",
-    ),
-    "frontend/src/features/reports/TechnologyPortfolioReport.tsx": (
-        2,
-        "Rebuilt in 3.4 or 3.5",
-    ),
-    "frontend/src/features/reports/TechnologyStackView.tsx": (
-        3,
-        "Rebuilt in 3.4 or 3.5",
-    ),
-    "frontend/src/features/tech-standards/TechnologyStandardsRadar.tsx": (
-        1,
-        "Rebuilt in 3.3",
-    ),
-    "frontend/src/features/value-stream-catalogue/ValueStreamCataloguePage.tsx": (
-        1,
-        "Value streams; not in the GovOrg menu",
-    ),
-    "frontend/src/features/view-library/blockLabel.ts": (
-        2,
-        "Maps the old names to the new",
-    ),
-    "frontend/src/lib/providerType.ts": (1, "Tries both provider types"),
+#: file: (names, the work package that resolves it, why it is there today).
+#: Every entry is temporary; the package that owns it removes the entry.
+ALLOWED: dict[str, tuple[int, str, str]] = {
+    "backend/app/api/v1/reports.py": (4, "WP3.7", "Data exchange map; the type is gone, so it is empty"),
+    "backend/app/api/v1/value_stream_catalogue.py": (2, "WP3.7", "Value streams; answers 404 on GovOrg"),
+    "backend/app/services/value_stream_catalogue_service.py": (3, "WP3.7", "Value streams; 404 on GovOrg"),
+    "backend/app/services/ai_service.py": (7, "WP3.7", "Search wording per type; the GovOrg types are there too"),
+    "backend/app/services/data_model/roles.py": (14, "WP3.7", "Defaults list the GovOrg keys beside these"),
+    "backend/app/services/tech_standards_scan.py": (5, "WP3.3", "Scanner still written for the old types"),
+    "frontend/src/features/admin/CalculationsAdmin.tsx": (3, "WP3.7", "Example formulas"),
+    "frontend/src/features/cards/sections/RelationAttributesEditor.tsx": (1, "WP3.7", "A field only that relation type has"),
+    "frontend/src/features/reports/ApplicationDataCrudMatrix.tsx": (1, "WP3.5", "Report still written for the old types"),
+    "frontend/src/features/reports/BeneficiaryLandscape.tsx": (1, "WP3.6", "A column heading, not a type"),
+    "frontend/src/features/reports/DependencyReport.tsx": (3, "WP3.4", "Fallback colours; the metamodel colour comes first"),
+    "frontend/src/features/reports/ExperienceHeatmap.tsx": (1, "WP3.6", "Journeys; the view still uses the old types"),
+    "frontend/src/features/reports/InitiativeGapTraceability.tsx": (1, "WP3.4", "A column heading, not a type"),
+    "frontend/src/features/reports/InteroperabilityReport.tsx": (1, "WP3.5", "The kinds the server may answer"),
+    "frontend/src/features/reports/JourneyMap.tsx": (1, "WP3.6", "Journeys; the view still uses the old types"),
+    "frontend/src/features/reports/neaViewpoints.ts": (12, "WP3.6", "Viewpoints still written for the old types"),
+    "frontend/src/features/reports/orgChart.ts": (1, "WP3.7", "Lists the GovOrg type first"),
+    "frontend/src/features/reports/PersonaBeneficiaryMapping.tsx": (2, "WP3.6", "Journeys; the view still uses the old types"),
+    "frontend/src/features/reports/SecurityControlsCoverage.tsx": (1, "WP3.6", "Report still written for the old types"),
+    "frontend/src/features/reports/SecurityOverviewReport.tsx": (1, "WP3.6", "Report still written for the old types"),
+    "frontend/src/features/reports/specialized/SecurityDeploymentReport.tsx": (1, "WP3.6", "Report still written for the old types"),
+    "frontend/src/features/reports/TechnologyPortfolioReport.tsx": (2, "WP3.5", "Report still written for the old types"),
+    "frontend/src/features/reports/TechnologyStackView.tsx": (3, "WP3.5", "Report still written for the old types"),
+    "frontend/src/features/tech-standards/TechnologyStandardsRadar.tsx": (1, "WP3.3", "Radar still written for the old types"),
+    "frontend/src/features/value-stream-catalogue/ValueStreamCataloguePage.tsx": (1, "WP3.7", "Value streams; not in the GovOrg menu"),
+    "frontend/src/features/view-library/blockLabel.ts": (2, "WP3.6", "Maps the old names to the new"),
+    "frontend/src/lib/providerType.ts": (1, "WP3.7", "Tries both provider types"),
 }
 
 
@@ -232,9 +169,24 @@ def _registry_errors() -> list[str]:
     return out
 
 
+#: Packages that may still hold an exception. Remove a package when it is accepted.
+OPEN_PACKAGES = ("WP3.3", "WP3.4", "WP3.5", "WP3.6", "WP3.7")
+
+
 def main() -> int:
+    if "--list" in sys.argv:
+        for name, (count, package, reason) in sorted(
+            ALLOWED.items(), key=lambda item: (item[1][1], item[0])
+        ):
+            print(f"| {package} | `{name}` | {count} | {reason} |")
+        return 0
     known = _relations()
     failures = _registry_errors()
+    failures += [
+        f"{name}: the exception names {package or 'no package'}, which is not open"
+        for name, (_count, package, reason) in ALLOWED.items()
+        if package not in OPEN_PACKAGES or not reason
+    ]
     files = [
         *(ROOT / "backend/app").rglob("*.py"),
         *(ROOT / "frontend/src").rglob("*.ts"),
@@ -246,7 +198,7 @@ def main() -> int:
         if SKIPPED.search(name):
             continue
         found = names(path, known)
-        allowed = ALLOWED.get(name, (0, ""))[0]
+        allowed = ALLOWED.get(name, (0, "", ""))[0]
         if found:
             seen.add(name)
         if len(found) == allowed:

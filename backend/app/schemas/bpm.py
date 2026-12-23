@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -17,6 +18,8 @@ class ElementUpdate(BaseModel):
     """Update EA cross-references on an extracted BPMN element."""
 
     application_id: str | None = None
+    # GovOrg only: what the application does for the step; "" clears it.
+    application_role: Literal["supports", "automates", ""] | None = None
     data_object_id: str | None = None
     it_component_id: str | None = None
     # The BusinessProcess the step links to. Refused on a data artefact, and

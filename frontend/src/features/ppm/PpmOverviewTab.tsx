@@ -20,7 +20,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { KPI_VALUE_SX } from "./ppmStyles";
 import RestrictedAmount from "./RestrictedAmount";
 import DerivedValue from "./DerivedValue";
-import { financialTotals } from "./derivedFinancials";
+import { financialTotals, isRecorded } from "./derivedFinancials";
 import { compactAmount } from "./ppmPortfolioFormat";
 import { BudgetBar, CompletionRing, HealthDot } from "./ppmVisuals";
 import type {
@@ -196,6 +196,9 @@ export default function PpmOverviewTab({
   const actualTip = totals.actual.derived ? t("derivedActualTooltip", { count }) : undefined;
   const varianceTip = [budgetTip, actualTip].filter(Boolean).join(" \u00b7 ") || undefined;
   const variance = totals.budget.total - totals.actual.total;
+  const budgetRecorded = isRecorded(budgetLines, totals.budget);
+  const actualRecorded = isRecorded(costLines, totals.actual);
+  const bothRecorded = budgetRecorded && actualRecorded;
 
   const typeConfig = getType(card.type);
 
@@ -374,7 +377,7 @@ export default function PpmOverviewTab({
               {costsRestricted ? (
                 <RestrictedAmount variant="h6" />
               ) : (
-                <DerivedValue tip={budgetTip}>{kpiAmount(totals.budget.total)}</DerivedValue>
+                <DerivedValue tip={budgetTip}>{budgetRecorded ? kpiAmount(totals.budget.total) : "\u2014"}</DerivedValue>
               )}
             </Typography>
           </Box>
@@ -386,7 +389,7 @@ export default function PpmOverviewTab({
               {costsRestricted ? (
                 <RestrictedAmount variant="h6" />
               ) : (
-                <DerivedValue tip={actualTip}>{kpiAmount(totals.actual.total)}</DerivedValue>
+                <DerivedValue tip={actualTip}>{actualRecorded ? kpiAmount(totals.actual.total) : "\u2014"}</DerivedValue>
               )}
             </Typography>
           </Box>
@@ -397,18 +400,18 @@ export default function PpmOverviewTab({
             <Typography
               variant="h6"
               fontWeight={600}
-              color={costsRestricted ? undefined : variance < 0 ? "error" : "success.main"}
+              color={costsRestricted || !bothRecorded ? undefined : variance < 0 ? "error" : "success.main"}
               sx={KPI_VALUE_SX}
             >
               {costsRestricted ? (
                 <RestrictedAmount variant="h6" />
               ) : (
-                <DerivedValue tip={varianceTip}>{kpiAmount(variance)}</DerivedValue>
+                <DerivedValue tip={varianceTip}>{bothRecorded ? kpiAmount(variance) : "\u2014"}</DerivedValue>
               )}
             </Typography>
           </Box>
         </Box>
-        {!costsRestricted && (
+        {!costsRestricted && bothRecorded && (
         <>
         <BudgetBar
           label={t("budgetBarTotal")}

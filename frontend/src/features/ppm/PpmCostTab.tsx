@@ -35,7 +35,7 @@ import {
 } from "./costTableGroups";
 import DerivedValue from "./DerivedValue";
 import { compactAmount } from "./ppmPortfolioFormat";
-import { derivedYearGroups, financialTotals } from "./derivedFinancials";
+import { derivedYearGroups, financialTotals, isRecorded } from "./derivedFinancials";
 import { BudgetTable, CostTable } from "./PpmCostTables";
 import type { PpmCostLine, PpmBudgetLine, PpmRollupOut } from "@/types";
 
@@ -120,7 +120,6 @@ export default function PpmCostTab({
   // Summary-bar figures read in k / M so the derived glyph beside them cannot wrap them.
   const kpiAmount = (n: number) =>
     costsRestricted ? <RestrictedAmount /> : compactAmount(n, currency, fmt.format);
-  const budgetKpi = (n: number) => (budgetKnown ? kpiAmount(n) : "\u2014");
   // A failed delete, shown above the table it failed in.
   const [budgetListError, setBudgetListError] = useState<string | null>(null);
   const [costListError, setCostListError] = useState<string | null>(null);
@@ -158,6 +157,12 @@ export default function PpmCostTab({
   // kind — the initiatives' beneath it (see derivedFinancials). The budget
   // side is only ever derived once its own lines are known to be none.
   const totals = financialTotals(budgetLines, costLines, rollup);
+  // A side with no lines, here or beneath, is not recorded: "—", never zero.
+  const budgetRecorded = budgetKnown && isRecorded(budgetLines, totals.budget);
+  const actualRecorded = isRecorded(costLines, totals.actual);
+  const bothRecorded = budgetRecorded && actualRecorded;
+  const budgetKpi = (n: number) => (costsRestricted || budgetRecorded ? kpiAmount(n) : "\u2014");
+  const actualKpi = (n: number) => (costsRestricted || actualRecorded ? kpiAmount(n) : "\u2014");
   const budgetDerived = budgetKnown && totals.budget.derived;
   const actualDerived = totals.actual.derived;
   const count = rollup?.descendant_count;
@@ -318,7 +323,7 @@ export default function PpmCostTab({
             {t("totalActual")}
           </Typography>
           <Typography variant="h6" fontWeight={600} sx={KPI_VALUE_SX}>
-            <DerivedValue tip={actualTip}>{kpiAmount(totalActual)}</DerivedValue>
+            <DerivedValue tip={actualTip}>{actualKpi(totalActual)}</DerivedValue>
           </Typography>
         </Box>
         <Box>
@@ -329,7 +334,7 @@ export default function PpmCostTab({
             variant="h6"
             fontWeight={600}
             color={
-              !budgetKnown || costsRestricted
+              !budgetKnown || costsRestricted || !bothRecorded
                 ? undefined
                 : totalActual > totalBudget
                   ? "error"
@@ -337,7 +342,9 @@ export default function PpmCostTab({
             }
             sx={KPI_VALUE_SX}
           >
-            <DerivedValue tip={varianceTip}>{budgetKpi(totalBudget - totalActual)}</DerivedValue>
+            <DerivedValue tip={varianceTip}>
+              {costsRestricted || bothRecorded ? kpiAmount(totalBudget - totalActual) : "\u2014"}
+            </DerivedValue>
           </Typography>
         </Box>
         <Box>
@@ -345,7 +352,7 @@ export default function PpmCostTab({
             {t("capex")}
           </Typography>
           <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
-            <DerivedValue tip={actualTip}>{kpiAmount(totals.actual.capex)}</DerivedValue>
+            <DerivedValue tip={actualTip}>{actualKpi(totals.actual.capex)}</DerivedValue>
             {" / "}
             <DerivedValue tip={budgetTip}>{budgetKpi(totals.budget.capex)}</DerivedValue>
           </Typography>
@@ -355,7 +362,7 @@ export default function PpmCostTab({
             {t("opex")}
           </Typography>
           <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
-            <DerivedValue tip={actualTip}>{kpiAmount(totals.actual.opex)}</DerivedValue>
+            <DerivedValue tip={actualTip}>{actualKpi(totals.actual.opex)}</DerivedValue>
             {" / "}
             <DerivedValue tip={budgetTip}>{budgetKpi(totals.budget.opex)}</DerivedValue>
           </Typography>

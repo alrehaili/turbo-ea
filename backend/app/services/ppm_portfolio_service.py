@@ -735,7 +735,7 @@ def build_dashboard(
     for card in initiatives:
         sub = card.subtype or "Other"
         by_subtype[sub] = by_subtype.get(sub, 0) + 1
-        init_status = (card.attributes or {}).get("initiativeStatus", "Unknown")
+        init_status = (card.attributes or {}).get(semantics.field_key("delivery_status"), "Unknown")
         by_status[init_status] = by_status.get(init_status, 0) + 1
 
         report = latest.get(card.id)

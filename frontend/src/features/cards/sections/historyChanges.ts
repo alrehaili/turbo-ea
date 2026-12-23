@@ -64,6 +64,41 @@ export const EVENT_META: Record<string, EventMeta> = {
     icon: "link_off",
     color: STATUS_COLORS.neutral,
   },
+  "capability_assessment.confirmed": {
+    labelKey: "history.events.capabilityConfirmed",
+    icon: "verified",
+    color: STATUS_COLORS.success,
+  },
+  "capability_assessment.target_approved": {
+    labelKey: "history.events.capabilityTargetApproved",
+    icon: "flag",
+    color: STATUS_COLORS.success,
+  },
+  "architecture_gap.opened": {
+    labelKey: "history.events.gapOpened",
+    icon: "report",
+    color: STATUS_COLORS.warning,
+  },
+  "architecture_gap.closure_submitted": {
+    labelKey: "history.events.gapClosureSubmitted",
+    icon: "outgoing_mail",
+    color: brand.primary,
+  },
+  "architecture_gap.closure_returned": {
+    labelKey: "history.events.gapClosureReturned",
+    icon: "undo",
+    color: STATUS_COLORS.warning,
+  },
+  "architecture_gap.closed": {
+    labelKey: "history.events.gapClosed",
+    icon: "task_alt",
+    color: STATUS_COLORS.success,
+  },
+  "architecture_gap.withdrawn": {
+    labelKey: "history.events.gapWithdrawn",
+    icon: "cancel",
+    color: STATUS_COLORS.neutral,
+  },
   "relation.created": { labelKey: "history.events.relationCreated", icon: "link", color: brand.primary },
   "relation.updated": {
     labelKey: "history.events.relationUpdated",

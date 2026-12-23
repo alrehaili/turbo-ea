@@ -160,8 +160,10 @@ async def gather_strategy_map(
         return {"id": str(cid), "name": c.name, "type": c.type, "subtype": c.subtype}
 
     out_objectives: list[dict] = []
-    total_budget = 0.0
-    total_actual = 0.0
+    # None until an amount is found: nothing recorded is not the same as zero.
+    # GovOrg has no actual-cost field, so that total stays None there.
+    total_budget: float | None = None
+    total_actual: float | None = None
     total_initiatives: set[uuid.UUID] = set()
     total_apps: set[uuid.UUID] = set()
     health_breakdown = {"onTrack": 0, "atRisk": 0, "offTrack": 0}
@@ -185,10 +187,10 @@ async def gather_strategy_map(
             show_costs = can_view_costs or init_id in cost_card_ids
             budget = _num_attr(init, semantics.field_key("delivery_budget")) if show_costs else None
             actual = _num_attr(init, semantics.field_key("delivery_actual")) if show_costs else None
-            if budget:
-                total_budget += budget
-            if actual:
-                total_actual += actual
+            if budget is not None:
+                total_budget = (total_budget or 0.0) + budget
+            if actual is not None:
+                total_actual = (total_actual or 0.0) + actual
             init_rows.append(
                 {
                     **_card_brief(init_id),

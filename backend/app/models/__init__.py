@@ -2,6 +2,13 @@ from app.models.adm import AdmPhase, AdmPhaseArtefact, AdmWorkspace
 from app.models.app_settings import AppSettings
 from app.models.approval_step import ApprovalStep
 from app.models.arb_review import ArbReview
+from app.models.architecture_assessment import (
+    ArchitectureAssessment,
+    ArchitectureAssessmentItem,
+    ArchitectureGap,
+    ArchitectureGapProject,
+    CapabilityAssessment,
+)
 from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
 from app.models.architecture_decision_diagram import ArchitectureDecisionDiagram
@@ -317,6 +324,11 @@ __all__ = [
     "DecisionImplementation",
     "RiskGovernanceLink",
     "EaReviewApplicability",
+    "ArchitectureAssessment",
+    "ArchitectureAssessmentItem",
+    "ArchitectureGap",
+    "ArchitectureGapProject",
+    "CapabilityAssessment",
     "Benefit",
     "BenefitLink",
     "BenefitActual",

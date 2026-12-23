@@ -45,20 +45,45 @@ ELEMENT_LINK_ROLES: dict[str, semantics.LinkRole] = {
     "business_process_id": "process_call",
 }
 
+# GovOrg: what a step says about its application (``application_role``). Supports
+# and Automates mean different things, so the person states which one it is; a
+# step without a role records no relation (GD-31). The BPMN task type, the
+# parser's ``is_automated`` and a relation of the other kind decide nothing.
+STEP_APPLICATION_ROLES: dict[str, semantics.LinkRole] = {
+    "supports": "process_supported_by",
+    "automates": "process_automated_by",
+}
+
 # The FK columns on ``process_elements`` that mint a relation — the key set
 # every write path collects from, in one place.
 ELEMENT_LINK_KEYS: tuple[str, ...] = tuple(ELEMENT_LINK_ROLES)
+
+
+def application_role(relation_type: str) -> str | None:
+    """The step role a process ↔ application relation type records, if any."""
+    for name, role in STEP_APPLICATION_ROLES.items():
+        if relation_type in semantics.link_keys(role):
+            return name
+    return None
 
 
 def element_link_ids(elements) -> dict[str, set[uuid.UUID]]:
     """Collect the linked card ids of ``elements`` per FK field, in the shape
     :func:`sync_element_relations` takes."""
     link_ids: dict[str, set[uuid.UUID]] = {key: set() for key in ELEMENT_LINK_KEYS}
+    if semantics.is_govorg():
+        link_ids.update({role: set() for role in STEP_APPLICATION_ROLES})
     for elem in elements:
         for key in ELEMENT_LINK_KEYS:
             value = getattr(elem, key, None)
-            if value:
-                link_ids[key].add(value)
+            if not value:
+                continue
+            if key == "application_id" and semantics.is_govorg():
+                role = getattr(elem, "application_role", None)
+                if role in STEP_APPLICATION_ROLES:
+                    link_ids[role].add(value)
+                continue
+            link_ids[key].add(value)
     return link_ids
 
 
@@ -74,21 +99,26 @@ async def sync_element_relations(
         process_id: The BusinessProcess card UUID.
         linked_ids: Dict mapping element FK field name to a set of target
                     card UUIDs.  e.g.
-                    {"application_id": {uuid1, uuid2}, "data_object_id": {uuid3}}
+                    {"application_id": {uuid1, uuid2}, "data_object_id": {uuid3}}.
+                    On GovOrg an application comes under its role instead
+                    ("supports" / "automates"); one without a role is ignored.
 
     Returns:
         Number of new relations created.
     """
     created = 0
-    rules = await RelationRules.load(db, list(semantics.link_keys(*ELEMENT_LINK_ROLES.values())))
+    roles = {**ELEMENT_LINK_ROLES, **STEP_APPLICATION_ROLES}
+    if semantics.is_govorg():
+        del roles["application_id"]
+    rules = await RelationRules.load(db, list(semantics.link_keys(*roles.values())))
 
     for field, target_ids in linked_ids.items():
-        role = ELEMENT_LINK_ROLES.get(field)
+        role = roles.get(field)
         if role is None or not target_ids or not semantics.links(role):
             continue
         links = semantics.links(role)
-        # Any relation of the role already says it: an application that automates
-        # the process does not also need "supports".
+        # Any relation of the role already says it: a process that produces a
+        # data object is not also said to use it (the rule of the verb Uses).
         known = [link.key for link in links]
 
         # Load existing relations of this type for this process in one query

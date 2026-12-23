@@ -27,6 +27,13 @@ import sqlalchemy as sa
 from app.models.adm import AdmPhase, AdmPhaseArtefact, AdmWorkspace
 from app.models.approval_step import ApprovalStep
 from app.models.arb_review import ArbReview
+from app.models.architecture_assessment import (
+    ArchitectureAssessment,
+    ArchitectureAssessmentItem,
+    ArchitectureGap,
+    ArchitectureGapProject,
+    CapabilityAssessment,
+)
 from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
 from app.models.architecture_decision_diagram import ArchitectureDecisionDiagram
@@ -581,6 +588,43 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         EaReviewApplicability,
         card_fk_columns=("card_id",),
         user_fk_columns=("decided_by",),
+    ),
+    # Capability assessments, gaps and their projects (WP3.2), parents first.
+    EntitySection(
+        "CapabilityAssessments",
+        CapabilityAssessment,
+        card_fk_columns=("card_id",),
+        user_fk_columns=(
+            "target_proposed_by",
+            "target_approved_by",
+            "created_by",
+            "confirmed_by",
+        ),
+    ),
+    EntitySection(
+        "ArchitectureGaps",
+        ArchitectureGap,
+        card_fk_columns=("card_id",),
+        user_fk_columns=("created_by", "submitted_by", "decided_by"),
+    ),
+    EntitySection(
+        "ArchitectureGapProjects",
+        ArchitectureGapProject,
+        card_fk_columns=("project_id",),
+        user_fk_columns=("created_by",),
+    ),
+    # Shared assessment results; an item's exception is a module row, above.
+    EntitySection(
+        "ArchitectureAssessments",
+        ArchitectureAssessment,
+        card_fk_columns=("subject_card_id",),
+        user_fk_columns=("created_by", "submitted_by", "decided_by"),
+    ),
+    EntitySection(
+        "ArchitectureAssessmentItems",
+        ArchitectureAssessmentItem,
+        card_fk_columns=("card_id",),
+        user_fk_columns=("recorded_by",),
     ),
     # A card's review chain (governance mode, WP2.2): every step of the
     # current round, with its submitter and actor, so an in-flight review

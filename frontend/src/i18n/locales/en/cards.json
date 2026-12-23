@@ -944,5 +944,12 @@
     "dataModelCounts": "{{traces}} links · {{contextCount}} context cards · {{relationships}} relationships · {{provenance}} source references · {{domains}} domain associations"
   },
   "history.events.dataModelLinked": "Linked to a designer model",
+  "history.events.capabilityConfirmed": "Current level confirmed by the owner",
+  "history.events.capabilityTargetApproved": "Target approved",
+  "history.events.gapOpened": "Architecture gap opened",
+  "history.events.gapClosureSubmitted": "Gap closure submitted",
+  "history.events.gapClosureReturned": "Gap closure returned",
+  "history.events.gapClosed": "Architecture gap closed",
+  "history.events.gapWithdrawn": "Architecture gap withdrawn",
   "history.events.dataModelUnlinked": "Designer model link removed"
 }

@@ -57,7 +57,9 @@ import MessageFlowsTable from "./MessageFlowsTable";
 import { isArtefactType, splitLaneRows } from "./elementTypes";
 import OrgLinkCell, { LINK_CELL_SX } from "./OrgLinkCell";
 import PoolsAndLanesTable from "./PoolsAndLanesTable";
+import ApplicationRoleSelect from "./ApplicationRoleSelect";
 import { isEditingCell } from "./editingCell";
+import { isGovorg } from "@/lib/semantics";
 import { api } from "@/api/client";
 import { failureMessage, wordFailure } from "@/lib/failureMessage";
 import { useDateFormat } from "@/hooks/useDateFormat";
@@ -878,7 +880,15 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
                         />
                       )}
                     </TableCell>
-                    <TableCell>{artefact ? dash : renderEditableCell(e, "application", "Application", onUpdate, elemKey)}</TableCell>
+                    <TableCell>
+                      {artefact ? dash : renderEditableCell(e, "application", "Application", onUpdate, elemKey)}
+                      {!artefact && isGovorg() && e.application_id && (
+                        <ApplicationRoleSelect
+                          value={e.application_role}
+                          onChange={(role) => onUpdate(elemKey, { application_role: role })}
+                        />
+                      )}
+                    </TableCell>
                     <TableCell>{renderEditableCell(e, "data_object", "DataObject", onUpdate, elemKey)}</TableCell>
                     <TableCell>{artefact ? dash : renderEditableCell(e, "it_component", linkKindType("it_component"), onUpdate, elemKey)}</TableCell>
                     <TableCell>

@@ -135,6 +135,8 @@ class Link:
 
 LinkRole = Literal[
     "process_application",
+    "process_supported_by",
+    "process_automated_by",
     "process_capability",
     "process_organization",
     "process_context",
@@ -169,10 +171,14 @@ _PROPOSED = (
 _LINKS: dict[str, tuple[tuple[Link, ...], tuple[Link, ...]]] = {
     "process_application": (
         (Link("relProcessToApp"),),
-        # Supports, then Automates: a step that uses an application does not
-        # say that the application performs it.
+        # For reading only: Supports and Automates are two different facts, and
+        # a pair may hold both. What a step says is recorded through the two
+        # roles below, never by choosing one of these.
         (Link("govorgRel729", True), Link("relNora2ApplicationBusinessProcess", True)),
     ),
+    # The application helps without doing the work / performs at least one step.
+    "process_supported_by": ((), (Link("govorgRel729", True),)),
+    "process_automated_by": ((), (Link("relNora2ApplicationBusinessProcess", True),)),
     "process_capability": ((Link("relProcessToBC"),), (Link("govorgRel060", True),)),
     "process_organization": ((Link("relProcessToOrg"),), (Link("govorgRel045", True),)),
     "process_context": ((Link("relProcessToBizCtx"),), ()),

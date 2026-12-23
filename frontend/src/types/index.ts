@@ -3522,6 +3522,8 @@ export interface ProcessElement {
   definition_name?: string | null;
   application_id?: string;
   application_name?: string;
+  /** GovOrg: what the application does for the step; null until someone says. */
+  application_role?: "supports" | "automates" | null;
   data_object_id?: string;
   data_object_name?: string;
   it_component_id?: string;

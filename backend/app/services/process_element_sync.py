@@ -54,6 +54,7 @@ from app.services.bpmn_parser import (
     ParsedBpmn,
     is_lane_type,
 )
+from app.services.element_relation_sync import STEP_APPLICATION_ROLES
 
 DraftLinkApplier = Callable[[ProcessElement, dict], None]
 
@@ -111,6 +112,15 @@ def element_link_card_types() -> dict[str, str]:
         "business_process_id": "BusinessProcess",
         "organization_ids": semantics.type_key("organization"),
     }
+
+
+def check_application_role(role: object) -> None:
+    """A step's application role is one of the two the GovOrg metamodel defines;
+    the standard metamodel has a single relation and takes none."""
+    if not semantics.is_govorg():
+        raise HTTPException(400, "application_role is not used by this metamodel")
+    if not isinstance(role, str) or role not in STEP_APPLICATION_ROLES:
+        raise HTTPException(400, "application_role must be supports or automates")
 
 
 def _link_card_id(key: str, value: object) -> uuid.UUID:
@@ -244,6 +254,7 @@ async def sync_process_elements(
             # A pool or lane takes the Organization link alone.
             elem.called_element = None
             elem.application_id = None
+            elem.application_role = None
             elem.data_object_id = None
             elem.it_component_id = None
             elem.business_process_id = None

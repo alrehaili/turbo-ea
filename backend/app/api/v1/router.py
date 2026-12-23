@@ -5,6 +5,7 @@ from app.api.v1 import (
     adr,
     ai_suggest,
     arb,
+    architecture_assessments,
     audit_log,
     auth,
     benefits,
@@ -178,6 +179,7 @@ api_router.include_router(decision_actions.router)
 api_router.include_router(risk_governance.router)
 # EA governance applicability assessments of initiatives (D-37).
 api_router.include_router(ea_applicability.router)
+api_router.include_router(architecture_assessments.router)
 # Benefits register (D-12, D-14, D-29, D-43; Phase 4).
 api_router.include_router(benefits.router)
 api_router.include_router(scenarios.router)

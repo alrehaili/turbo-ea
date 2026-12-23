@@ -41,7 +41,7 @@ interface StrategyMap {
     objective_count: number;
     initiative_count: number;
     application_count: number;
-    /** null without `costs.view` (`costs_restricted`). */
+    /** null without `costs.view` (`costs_restricted`), or when no amount is recorded. */
     total_budget: number | null;
     total_actual: number | null;
     costs_restricted?: boolean;
@@ -139,8 +139,10 @@ export default function ExecutiveStrategyMap() {
               value={
                 data.summary.total_budget != null ? (
                   fmtShort(data.summary.total_budget)
-                ) : (
+                ) : data.summary.costs_restricted ? (
                   t("ppm:costsRestricted")
+                ) : (
+                  "—"
                 )
               }
               icon="savings"

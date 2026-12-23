@@ -25,9 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - What a data model describes, refines or implements appears on the cards, in the dependency diagrams and in the impact analysis.
 - A table in a physical data model can implement a concept directly when there is no logical model. The trace points out a table linked to the same concept both ways.
 - On a GovOrg workspace project portfolio management, the strategy map, process flows, TurboLens, compliance and the other built-in features work with the GovOrg card types: Project, Organizational Unit, Service Provider and Technology Product.
+- On a GovOrg workspace a process step says whether its linked application **supports** or **performs** the step. The relationship with the process is recorded only after that choice.
+- On a GovOrg workspace the API keeps capability assessments, architecture gaps and architecture assessments. A gap opens only after the owner confirms the current level and somebody else approves the target, and closes only after a new assessment and an independent approval; a finished project never closes it.
 - **GovOrg workbook**: one Excel file with a sheet for each building block and one for all relationships, in English or Arabic, for download and import. An import shows every change and error first, and never deletes, duplicates or overwrites newer work.
 
 ### Changed
+- A project or initiative with no recorded budget or actual cost shows a dash instead of zero, on its pages, its report and the strategy map.
 - A scenario merge applies removed links before added ones, so an owner can be replaced, and its preview says why a link is refused.
 - A workspace bundle records which metamodel it was made with. A GovOrg workspace and any other workspace refuse each other's bundles.
 - Exporting a workspace bundle, a LeanIX snapshot or a NORA template needs the permission to view all costs, because the file contains them.
