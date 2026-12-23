@@ -1148,11 +1148,11 @@ public class ControlPanel {
                         new Field("POSTGRES_PASSWORD", "Password", Kind.SECRET, ""),
                 }},
                 {"Startup data", new Field[]{
+                        new Field("SEED_PROFILE", "Metamodel of a new database (demo data needs togaf)", Kind.CHOICE, "", "govorg", "togaf"),
                         new Field("SEED_DEMO", "Seed NexaTech demo data", Kind.FLAG, ""),
                         new Field("SEED_BPM", "Seed demo BPM processes", Kind.FLAG, ""),
                         new Field("SEED_PPM", "Seed demo PPM data", Kind.FLAG, ""),
                         new Field("SEED_SECURITY", "Seed demo compliance findings", Kind.FLAG, ""),
-                        new Field("SEED_NORA", "Seed NORA content", Kind.FLAG, ""),
                         new Field("SEED_SAUDI_EA_CATALOG", "Install Saudi EA principles and standards", Kind.FLAG, ""),
                         new Field("RESET_DB", "RESET_DB - drop every table on start", Kind.FLAG, ""),
                 }},

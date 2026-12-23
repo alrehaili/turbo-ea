@@ -11,7 +11,7 @@
 #   * SECRET_KEY: set and not a known placeholder (whatever its length);
 #   * POSTGRES_PASSWORD: not a placeholder; POSTGRES_SSLMODE valid;
 #   * ALLOWED_ORIGINS: complete scheme://host[:port] origins;
-#   * the bootstrap administrator settings, RESET_DB, RESET_NORA_DEMO and the
+#   * the bootstrap administrator settings, RESET_DB and the
 #     SEED_* sample-data switches;
 #   * HOME and backend/data, as the service account sees them;
 #   * the backend port: free, or held by this service;

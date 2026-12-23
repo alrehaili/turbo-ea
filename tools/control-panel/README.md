@@ -35,8 +35,8 @@ The backend reads its configuration with `os.getenv` only, so the panel loads
 `backend/.env` and passes every `KEY=value` line to uvicorn as an environment variable.
 *Settings…* edits that file:
 
-- **Common**: database connection, startup seeds (`SEED_DEMO`, `SEED_BPM`, `SEED_PPM`,
-  `SEED_SECURITY`, `SEED_NORA`, `RESET_DB`), environment, secret key, CORS, AI and SMTP.
+- **Common**: database connection, startup seeds (`SEED_PROFILE`, `SEED_DEMO`, `SEED_BPM`, `SEED_PPM`,
+  `SEED_SECURITY`, `RESET_DB`), environment, secret key, CORS, AI and SMTP.
 - **Raw .env**: the whole file, for any other variable.
 
 Existing lines are rewritten in place, so comments and order survive. Settings apply on
