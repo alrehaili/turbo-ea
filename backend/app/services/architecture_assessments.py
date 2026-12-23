@@ -209,7 +209,8 @@ async def _check_item(
         or exception.status not in WAIVER_ACTIVE_STATUSES
         or exception.card_id is None
         or exception.card_id != item.card_id
-        or (exception.expiry_date is not None and exception.expiry_date < row.as_of)
+        or exception.expiry_date is None
+        or exception.expiry_date < row.as_of
     ):
         raise LifecycleError(
             422,

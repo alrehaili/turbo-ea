@@ -181,6 +181,7 @@ async def load_scopes(db: AsyncSession, standard_id: uuid.UUID | None = None) ->
 
 
 async def _waivers(db: AsyncSession, today: date) -> list[rules.Waiver]:
+    """The exceptions in force. One without an end date covers nothing (GD-33)."""
     rows = await db.execute(
         select(StandardException).where(
             StandardException.status.in_(WAIVER_ACTIVE_STATUSES),
@@ -199,7 +200,7 @@ async def _waivers(db: AsyncSession, today: date) -> list[rules.Waiver]:
             expires=e.expiry_date,
         )
         for e in rows.scalars().all()
-        if e.card_id is not None and (e.expiry_date is None or e.expiry_date >= today)
+        if e.card_id is not None and e.expiry_date is not None and e.expiry_date >= today
     ]
 
 

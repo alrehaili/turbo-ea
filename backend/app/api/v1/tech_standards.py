@@ -517,7 +517,14 @@ async def compliance_scan(
     assessed at all, so an empty population is not read as compliance.
     """
     await PermissionService.require_permission(db, user, "tech_standards.view")
-    return await scan_with_assessment(db, read_scope=await CardReadScope.load(db, user))
+    read_scope = await CardReadScope.load(db, user)
+    result = await scan_with_assessment(db, read_scope=read_scope)
+    if semantics.is_govorg():
+        # What POST /architecture-assessments/from-standards-check will accept.
+        result["can_record"] = read_scope.is_unrestricted(
+            mode="module"
+        ) and await PermissionService.holds_explicitly(db, user, "assessments.manage")
+    return result
 
 
 @router.get("/exceptions")
@@ -815,7 +822,10 @@ async def decide_exception(
                 "message": "The requester of an exception cannot approve it",
             },
         )
-    governance_transitions.decide_exception(db, exc, action, user.id)
+    try:
+        governance_transitions.decide_exception(db, exc, action, user.id)
+    except governance_transitions.LifecycleError as err:
+        raise _lifecycle_http(err) from err
     await db.commit()
     await db.refresh(exc)
     cards = await _card_brief_map(db, {exc.card_id, exc.initiative_id, exc.product_id}, read_scope)

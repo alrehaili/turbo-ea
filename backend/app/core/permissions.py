@@ -319,7 +319,8 @@ APP_PERMISSIONS: dict[str, dict] = {
             "assessments.manage": (
                 "Prepare assessments and collect their evidence, propose targets, open "
                 "gaps, link projects and submit a closure. Current maturity is confirmed "
-                "only by the capability's owner or the owner's delegate."
+                "only by the capability's owner or the owner's delegate. Administrator rights "
+                "alone do not give this permission."
             ),
             "assessments.review": (
                 "Review an assessment somebody else prepared. Approving a target, a "

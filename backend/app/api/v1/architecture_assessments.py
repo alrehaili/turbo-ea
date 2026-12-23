@@ -227,9 +227,13 @@ async def _card(db: AsyncSession, user: User, card_id: uuid.UUID) -> Card:
 
 
 async def _may(db: AsyncSession, user: User, permission: str, card_id: uuid.UUID) -> bool:
-    return await PermissionService.check_permission(db, user, permission) or await _is_accountable(
-        db, user, card_id
-    )
+    """The permission, or the owner of the capability. Preparing takes the
+    permission by name: administrator rights do not give it (GD-32)."""
+    if permission == MANAGE:
+        held = await PermissionService.holds_explicitly(db, user, permission)
+    else:
+        held = await PermissionService.check_permission(db, user, permission)
+    return held or await _is_accountable(db, user, card_id)
 
 
 async def _is_accountable(db: AsyncSession, user: User, card_id: uuid.UUID) -> bool:
@@ -246,8 +250,8 @@ async def _require(db: AsyncSession, user: User, permission: str, card_id: uuid.
 
 
 async def _require_named(db: AsyncSession, user: User, permission: str) -> None:
-    """A review or an approval: the permission must be granted to the role by
-    name. Being an administrator is not enough."""
+    """Preparing, reviewing or approving: the permission must be granted to the
+    role by name. Being an administrator is not enough."""
     await PermissionService.require_permission(db, user, VIEW)
     if not await PermissionService.holds_explicitly(db, user, permission):
         raise HTTPException(
@@ -1031,7 +1035,7 @@ async def create_architecture_assessment(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await PermissionService.require_permission(db, user, MANAGE)
+    await _require_named(db, user, MANAGE)
     subject = await _card(db, user, body.subject_card_id) if body.subject_card_id else None
     async with _write(db):
         row = await store.create(db, body.model_dump(), subject, user)
@@ -1046,7 +1050,7 @@ async def record_standards_check(
 ):
     """Keep today's technology standards check as an assessment to review and
     approve. Only a caller who may see the whole landscape can record it."""
-    await PermissionService.require_permission(db, user, MANAGE)
+    await _require_named(db, user, MANAGE)
     await PermissionService.require_permission(db, user, "tech_standards.view")
     scope = await CardReadScope.load(db, user)
     if not scope.is_unrestricted(mode="module"):
@@ -1079,7 +1083,7 @@ async def update_architecture_assessment(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await PermissionService.require_permission(db, user, MANAGE)
+    await _require_named(db, user, MANAGE)
     row = await _stored(db, user, assessment_id)
     values = _changes(body, "title", "scope", "as_of")
     async with _write(db):
@@ -1094,7 +1098,7 @@ async def add_assessment_item(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await PermissionService.require_permission(db, user, MANAGE)
+    await _require_named(db, user, MANAGE)
     row = await _stored(db, user, assessment_id)
     if body.card_id is not None:
         await _card(db, user, body.card_id)
@@ -1111,7 +1115,7 @@ async def update_assessment_item(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await PermissionService.require_permission(db, user, MANAGE)
+    await _require_named(db, user, MANAGE)
     row = await _stored(db, user, assessment_id)
     item = await _item(db, user, row, item_id)
     values = _changes(body, "criterion", "result", "sort_order")
@@ -1129,7 +1133,7 @@ async def delete_assessment_item(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await PermissionService.require_permission(db, user, MANAGE)
+    await _require_named(db, user, MANAGE)
     row = await _stored(db, user, assessment_id)
     item = await _item(db, user, row, item_id)
     async with _write(db):
@@ -1143,7 +1147,7 @@ async def submit_architecture_assessment(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    await PermissionService.require_permission(db, user, MANAGE)
+    await _require_named(db, user, MANAGE)
     row = await _stored(db, user, assessment_id)
     async with _write(db):
         await store.submit(db, row, user)

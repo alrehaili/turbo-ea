@@ -153,6 +153,7 @@ interface ScanData {
   /** GovOrg: every actual use and its result. */
   deployments?: TechnologyDeployment[];
   results?: Record<string, number>;
+  can_record?: boolean;
 }
 
 const EXC_STATUS_COLOR: Record<string, "default" | "info" | "success" | "error" | "warning"> = {
@@ -537,7 +538,7 @@ export default function TechnologyStandardsRadar() {
           results={scan.results ?? {}}
           assessment={scan.assessment}
           canRequest={can("tech_standards.manage")}
-          canRecord={can("assessments.manage")}
+          canRecord={scan.can_record ?? false}
           onChanged={load}
         />
       )}
