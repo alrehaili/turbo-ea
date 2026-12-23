@@ -54,7 +54,17 @@ CAPABILITY_STATUSES = ("draft", "submitted", "reviewed", "confirmed", "supersede
 TARGET_REVISION_STATUSES = ("proposed", "approved", "rejected")
 GAP_BASES = ("maturity", "coverage")
 GAP_STATUSES = ("open", "closure_submitted", "closed", "withdrawn")
-ASSESSMENT_KINDS = ("standards", "project_alignment", "dga_evidence")
+ASSESSMENT_KINDS = (
+    "standards",
+    "project_alignment",
+    "dga_evidence",
+    "application_overlap",
+    "open_source",
+    "security_alignment",
+    "ai_readiness",
+)
+#: What an overlap assessment recommends for the two applications.
+RECOMMENDATIONS = ("reuse", "integrate", "consolidate", "retain")
 ASSESSMENT_STATUSES = (
     "draft",
     "submitted",
@@ -290,6 +300,9 @@ class ArchitectureAssessment(UUIDMixin, TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     #: The project or other card assessed; NULL for a landscape-wide assessment.
     subject_card_id: Mapped[uuid.UUID | None] = _card_fk(nullable=True)
+    #: The other application of an overlap assessment.
+    related_card_id: Mapped[uuid.UUID | None] = _card_fk(nullable=True)
+    recommendation: Mapped[str | None] = mapped_column(String(16))
     scope: Mapped[str] = mapped_column(Text, nullable=False)
     as_of: Mapped[date] = mapped_column(Date, nullable=False)
     rule_version: Mapped[str] = mapped_column(String(60), nullable=False)
@@ -311,7 +324,12 @@ class ArchitectureAssessment(UUIDMixin, TimestampMixin, Base):
         CheckConstraint(
             _in("status", ASSESSMENT_STATUSES), name="ck_architecture_assessments_status"
         ),
+        CheckConstraint(
+            _in("recommendation", RECOMMENDATIONS),
+            name="ck_architecture_assessments_recommendation",
+        ),
         Index("ix_architecture_assessments_subject", "subject_card_id"),
+        Index("ix_architecture_assessments_related", "related_card_id"),
         Index("ix_architecture_assessments_kind", "kind", "status"),
     )
 

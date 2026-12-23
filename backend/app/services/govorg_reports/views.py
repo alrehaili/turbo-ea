@@ -1,45 +1,35 @@
 """The viewpoints that no matrix or list can draw: each follows several
-relationships and is shown as rows of cards (WP3.6). Only what is recorded.
-
-A card a row reaches through others carries its ``path``, every step a recorded
-relationship, so the reader never takes it for a direct link. Paths are worked
-out for the answer and never stored (GD-36)."""
+relationships and is shown as rows of cards (WP3.6). Only what is recorded. What a row reaches
+through other cards comes from :mod:`paths`."""
 
 from __future__ import annotations
 
-import uuid
-from collections import deque
-from collections.abc import Iterable
 from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
-from app.models.relation import Relation
 from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.govorg_reports.graph import (
     Graph,
-    Linked,
     attribute,
-    brief,
     briefs,
     by_name,
+    choices,
     linked,
     load_graph,
 )
+from app.services.govorg_reports.paths import Reached, Row, below, onward, reached_cards
 
 View = Literal["journeys", "mandates", "hosting", "security", "modules", "circuits"]
-Row = dict[str, Any]
-#: A card and the recorded steps that lead to it.
-Reached = tuple[Card, list[dict[str, Any]]]
 
 _SECURITY_HOSTS = (
     "relNora2DatacenterSecurityHardware",
     "relNora2DatacenterSecuritySoftware",
     "relNora2DatacenterSecurityService",
 )
-_SITE_HOSTS = (
+SITE_HOSTS = (
     "relNoraDatacenterPhysicalHost",
     "relNoraDatacenterServer",
     "relNoraDatacenterNetworkDevice",
@@ -51,11 +41,11 @@ _SITE_HOSTS = (
     *_SECURITY_HOSTS,
     *("govorgRel181", "govorgRel182", "govorgRel801"),
 )
-_CONTAINS = (
+CONTAINS = (
     *("relNoraPhysicalHostServer", "govorgRel187", "govorgRel188"),
     *("govorgRel272", "govorgRel273", "govorgRel274", "govorgRel275", "govorgRel276"),
 )
-_ASSETS = {
+ASSETS = {
     *("PhysicalHost", "Server", "NetworkDevice", "Storage", "PeripheralDevice", "NetworkCircuit"),
     *("ContainerizationEngine", "InfrastructureService", "InfrastructureManagementTool"),
     *("SecurityHardware", "SecuritySoftware", "SecurityService"),
@@ -65,7 +55,7 @@ _CONNECTED = (
     *("govorgRel175", "govorgRel193", "govorgRel194", "govorgRel195", "govorgRel196"),
     *("govorgRel197", "govorgRel198", "govorgRel277", "govorgRel722"),
 )
-_SECURITY_FUNCTION = {
+SECURITY_FUNCTION = {
     "SecurityHardware": "securityFunction",
     "SecuritySoftware": "securityFunction",
     "SecurityService": "securityServiceFunction",
@@ -83,36 +73,6 @@ def _in_order(reached: Reached) -> tuple[bool, float, str]:
     return _sequence(reached[0])
 
 
-def _onward(links: Linked, card: Card, so_far: list[dict[str, Any]]) -> list[Reached]:
-    """What ``card`` is linked to, each with the steps that led there."""
-
-    def step(found: Card, relation: Relation) -> dict[str, Any]:
-        reverse = relation.source_id != card.id
-        return {"relation": relation.type, "reverse": reverse, "card": brief(found)}
-
-    return [(found, [*so_far, step(found, r)]) for found, r in links.get(card.id, [])]
-
-
-def _reached(start: Card, found: Iterable[Reached]) -> list[Row]:
-    """Each card once, by name and by its shortest path. ``path`` is given only
-    for a card that ``start`` has no recorded relationship with."""
-    shortest: dict[uuid.UUID, Reached] = {}
-    for card, steps in found:
-        if card.id not in shortest or len(steps) < len(shortest[card.id][1]):
-            shortest[card.id] = (card, steps)
-    return [
-        {**brief(card), "path": {"start": brief(start), "steps": steps}}
-        if len(steps) > 1
-        else brief(card)
-        for card, steps in (shortest[c.id] for c in by_name(c for c, _ in shortest.values()))
-    ]
-
-
-def _options(card: Card, key: str) -> list[str]:
-    value = attribute(card, key)
-    return [str(v) for v in value] if isinstance(value, list) else [str(value)] if value else []
-
-
 async def _journeys(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     graph = await load_graph(
         db,
@@ -126,27 +86,27 @@ async def _journeys(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     rows: list[Row] = []
     for journey in graph.of("BeneficiaryJourney"):
         # A journey or a phase with nothing below it still has its row.
-        found: list[Reached | None] = [*sorted(_onward(phases, journey, []), key=_in_order)]
+        found: list[Reached | None] = [*sorted(onward(phases, journey, []), key=_in_order)]
         for at in found or [None]:
-            below: list[Reached | None] = []
+            found_steps: list[Reached | None] = []
             if at:
-                below = [*sorted(_onward(steps, *at), key=_in_order)]
-            for reached in below or [None]:
+                found_steps = [*sorted(onward(steps, *at), key=_in_order)]
+            for reached in found_steps or [None]:
                 step = reached[0] if reached else None
                 rows.append(
                     {
                         "journey": briefs([journey]),
                         "personas": briefs(linked(personas, journey.id)),
                         "services": briefs(linked(services, journey.id)),
-                        "phase": _reached(journey, [at] if at else []),
-                        "step": _reached(journey, [reached] if reached else []),
-                        "applications": _reached(
-                            journey, _onward(applications, *reached) if reached else []
+                        "phase": reached_cards(journey, [at] if at else []),
+                        "step": reached_cards(journey, [reached] if reached else []),
+                        "applications": reached_cards(
+                            journey, onward(applications, *reached) if reached else []
                         ),
-                        "communicationChannel": _options(step, "communicationChannel")
+                        "communicationChannel": choices(step, "communicationChannel")
                         if step
                         else [],
-                        "priority": _options(step, "priority") if step else [],
+                        "priority": choices(step, "priority") if step else [],
                         "associatedGaps": attribute(step, "associatedGaps") if step else None,
                         "improvementOpportunities": attribute(step, "improvementOpportunities")
                         if step
@@ -189,36 +149,23 @@ async def _mandates(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     return rows
 
 
-def _below(contains: Linked, roots: Iterable[Reached]) -> list[Reached]:
-    """Everything recorded under ``roots``, each once and by its shortest path;
-    a circle ends the walk."""
-    found: dict[uuid.UUID, Reached] = {}
-    waiting = deque(roots)
-    while waiting:
-        reached = waiting.popleft()
-        if reached[0].id not in found:
-            found[reached[0].id] = reached
-            waiting.extend(_onward(contains, *reached))
-    return list(found.values())
-
-
 async def _hosting_graph(db: AsyncSession, scope: CardReadScope) -> Graph:
     return await load_graph(
         db,
         scope,
-        {"Datacenter", "Application", *_ASSETS},
-        {*_SITE_HOSTS, *_CONTAINS, *semantics.link_keys("application_host")},
+        {"Datacenter", "Application", *ASSETS},
+        {*SITE_HOSTS, *CONTAINS, *semantics.link_keys("application_host")},
     )
 
 
 async def _hosting(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     graph = await _hosting_graph(db, scope)
-    hosted, contains = graph.targets(*_SITE_HOSTS), graph.targets(*_CONTAINS)
+    hosted, contains = graph.targets(*SITE_HOSTS), graph.targets(*CONTAINS)
     on_host = graph.sources(*semantics.link_keys("application_host"))
     rows: list[Row] = []
     for site in graph.of("Datacenter"):
         by_type: dict[str, list[Reached]] = {}
-        for asset in _below(contains, _onward(hosted, site, [])):
+        for asset in below(contains, onward(hosted, site, [])):
             by_type.setdefault(asset[0].type, []).append(asset)
         kinds: list[str | None] = [*sorted(by_type)]
         for key in kinds or [None]:
@@ -228,9 +175,9 @@ async def _hosting(db: AsyncSession, scope: CardReadScope) -> list[Row]:
                     "datacenter": briefs([site]),
                     "facilityLocation": attribute(site, "facilityLocation"),
                     "kind": key,
-                    "assets": _reached(site, assets),
-                    "applications": _reached(
-                        site, (a for asset in assets for a in _onward(on_host, *asset))
+                    "assets": reached_cards(site, assets),
+                    "applications": reached_cards(
+                        site, (a for asset in assets for a in onward(on_host, *asset))
                     ),
                 }
             )
@@ -241,7 +188,7 @@ async def _security(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     graph = await load_graph(
         db,
         scope,
-        {"Datacenter", "Application", *_SECURITY_FUNCTION},
+        {"Datacenter", "Application", *SECURITY_FUNCTION},
         {
             *_SECURITY_HOSTS,
             *("govorgRel306", "govorgRel320", "govorgRel334"),
@@ -250,9 +197,9 @@ async def _security(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     sites = graph.sources(*_SECURITY_HOSTS)
     secured = graph.targets("govorgRel306", "govorgRel320", "govorgRel334")
     groups: dict[tuple[str, str, str], list[Card]] = {}
-    for asset in graph.of(*_SECURITY_FUNCTION):
-        field = _SECURITY_FUNCTION[asset.type]
-        for function in _options(asset, field) or [""]:
+    for asset in graph.of(*SECURITY_FUNCTION):
+        field = SECURITY_FUNCTION[asset.type]
+        for function in choices(asset, field) or [""]:
             groups.setdefault((function, asset.type, field), []).append(asset)
     return [
         {
@@ -283,12 +230,12 @@ async def _modules(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     rows: list[Row] = []
     for app in graph.of("Application"):
         rest = linked(direct, app.id)
-        found = sorted(_onward(modules, app, []), key=lambda m: m[0].name.lower())
+        found = sorted(onward(modules, app, []), key=lambda m: m[0].name.lower())
         rows += [
             {
                 "application": briefs([app]),
-                "module": _reached(app, [module]),
-                "functions": _reached(app, _onward(functions, *module)),
+                "module": reached_cards(app, [module]),
+                "functions": reached_cards(app, onward(functions, *module)),
             }
             for module in found
         ]
@@ -301,7 +248,7 @@ async def _circuits(db: AsyncSession, scope: CardReadScope) -> list[Row]:
     graph = await load_graph(
         db,
         scope,
-        {"Interface", "Datacenter", "ServiceProvider", *_ASSETS},
+        {"Interface", "Datacenter", "ServiceProvider", *ASSETS},
         {"govorgRel182", "govorgRel200", *_CONNECTED},
     )
     sites, providers = graph.sources("govorgRel182"), graph.sources("govorgRel200")
@@ -312,8 +259,8 @@ async def _circuits(db: AsyncSession, scope: CardReadScope) -> list[Row]:
             "datacenters": briefs(linked(sites, circuit.id)),
             "connected": briefs(linked(connected, circuit.id)),
             "providers": briefs(linked(providers, circuit.id)),
-            "linkRole": _options(circuit, "linkRole"),
-            "linkTechnology": _options(circuit, "linkTechnology"),
+            "linkRole": choices(circuit, "linkRole"),
+            "linkTechnology": choices(circuit, "linkTechnology"),
             "bandwidthMbps": attribute(circuit, "bandwidthMbps"),
         }
         for circuit in graph.of("NetworkCircuit")

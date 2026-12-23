@@ -645,7 +645,7 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     EntitySection(
         "ArchitectureAssessments",
         ArchitectureAssessment,
-        card_fk_columns=("subject_card_id",),
+        card_fk_columns=("subject_card_id", "related_card_id"),
         user_fk_columns=("created_by", "submitted_by", "reviewed_by", "decided_by"),
         rewrite=remap.rewrite_signature_row,
         id_bearing_columns=("signatures",),

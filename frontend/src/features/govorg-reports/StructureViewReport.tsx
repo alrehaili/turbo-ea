@@ -1,15 +1,11 @@
 /** The viewpoints that follow several relationships, as one table each (WP3.6). */
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link as RouterLink } from "react-router";
-import Box from "@mui/material/Box";
-import Link from "@mui/material/Link";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import MaterialSymbol from "@/components/MaterialSymbol";
 import { useMetamodel } from "@/hooks/useMetamodel";
-import { useRelationLabel, useTypeLabel } from "@/hooks/useResolveLabel";
+import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { GovorgReport, ReportTable, sheet, type Column } from "./parts";
+import { PathLinks, usePathText } from "./PathLinks";
 import type { CardRef } from "./types";
 import { useFieldValue } from "./useFieldValue";
 
@@ -47,51 +43,6 @@ const VIEWS: Record<View, { icon: string; columns: string[] }> = {
   },
 };
 const isCards = (cell: Cell): cell is CardRef[] => Array.isArray(cell) && typeof cell[0] === "object";
-
-/** Every recorded relationship between the row's first card and this one. */
-function usePathText() {
-  const { relationTypes } = useMetamodel();
-  const relationLabel = useRelationLabel();
-  return useCallback((card: CardRef): string => {
-    if (!card.path) return "";
-    const steps = card.path.steps.map((s) => {
-      const type = relationTypes.find((r) => r.key === s.relation);
-      return `[${type ? relationLabel(type, s.reverse) : s.relation}] ${s.card.name}`;
-    });
-    return [card.path.start.name, ...steps].join(" → ");
-  }, [relationTypes, relationLabel]);
-}
-
-/** Cards of a cell; one that is not linked directly is dashed and says its path. */
-function PathLinks({ cards, pathText }: { cards: CardRef[]; pathText: (card: CardRef) => string }) {
-  return (
-    <>
-      {cards.map((card, index) => (
-        <Box component="span" key={card.id}>
-          {index > 0 && ", "}
-          {card.path ? (
-            <Tooltip title={pathText(card)} describeChild>
-              <Link
-                component={RouterLink}
-                to={`/cards/${card.id}`}
-                dir="auto"
-                underline="none"
-                sx={{ borderBottom: "1px dashed", fontStyle: "italic" }}
-              >
-                {card.name}
-                <MaterialSymbol icon="conversion_path" size={14} style={{ marginInlineStart: 2 }} />
-              </Link>
-            </Tooltip>
-          ) : (
-            <Link component={RouterLink} to={`/cards/${card.id}`} dir="auto">
-              {card.name}
-            </Link>
-          )}
-        </Box>
-      ))}
-    </>
-  );
-}
 
 export default function StructureViewReport({ view }: { view: View }) {
   const { t } = useTranslation("reports");

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timezone
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,14 +16,20 @@ from app.api.deps import get_current_user
 from app.database import get_db
 from app.models.card import Card
 from app.models.user import User
-from app.services import semantics
+from app.services import assessment_kinds, semantics
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.govorg_reports import (
+    ai,
     change,
     cloud,
+    concentration,
     data,
+    digitization,
     evidence,
     integration,
+    open_source,
+    overlap,
+    security,
     strategy,
     technology,
     time_fit,
@@ -46,6 +53,33 @@ router = APIRouter(
 async def _scope(db: AsyncSession, user: User) -> CardReadScope:
     await PermissionService.require_permission(db, user, "reports.ea_dashboard")
     return await CardReadScope.load(db, user)
+
+
+async def _assessing(db: AsyncSession, user: User, kind: str) -> dict[str, Any]:
+    """What the assessment of a row asks, and which of its steps the reader holds."""
+    return {
+        "criteria": assessment_kinds.CRITERIA[kind],
+        "can_assess": await _may(db, user, "assessments.view"),
+        **await _rights(db, user),
+    }
+
+
+async def _rights(db: AsyncSession, user: User) -> dict[str, bool]:
+    """Which steps of an assessment the reader holds by name."""
+    named = PermissionService.holds_explicitly
+    return {
+        "can_manage": await named(db, user, "assessments.manage"),
+        "can_review": await named(db, user, "assessments.review"),
+        "can_approve": await named(db, user, "governance.approve_step"),
+    }
+
+
+async def _may(db: AsyncSession, user: User, key: str) -> bool:
+    return await PermissionService.check_permission(db, user, key)
+
+
+def _today() -> date:
+    return datetime.now(timezone.utc).date()
 
 
 @router.get("/strategy-contribution")
@@ -176,13 +210,7 @@ async def dga_evidence(
     scope = await _scope(db, user)
     await PermissionService.require_permission(db, user, "assessments.view")
     found = await evidence.pack(db, scope, draft=draft, include_hidden=include_hidden)
-    named = PermissionService.holds_explicitly
-    return {
-        **found,
-        "can_manage": await named(db, user, "assessments.manage"),
-        "can_review": await named(db, user, "assessments.review"),
-        "can_approve": await named(db, user, "governance.approve_step"),
-    }
+    return {**found, **await _rights(db, user)}
 
 
 @router.get("/executive-value")
@@ -227,7 +255,6 @@ async def project_alignment(
     ):
         raise HTTPException(404, "Project not found")
     may = PermissionService.check_permission
-    named = PermissionService.holds_explicitly
     found = await change.alignment(
         db,
         scope,
@@ -236,9 +263,67 @@ async def project_alignment(
         with_gaps=await may(db, user, "assessments.view"),
         with_standards=await may(db, user, "tech_standards.view"),
     )
-    return {
-        **found,
-        "can_manage": await named(db, user, "assessments.manage"),
-        "can_review": await named(db, user, "assessments.review"),
-        "can_approve": await named(db, user, "governance.approve_step"),
-    }
+    return {**found, **await _rights(db, user)}
+
+
+@router.get("/digitization")
+async def service_digitization(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Automation of services and processes, and how services are reached."""
+    return await digitization.report(db, await _scope(db, user), _today())
+
+
+@router.get("/application-overlap")
+async def application_overlap(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Applications that do the same work, as candidates for an assessment."""
+    scope = await _scope(db, user)
+    assessed = await _may(db, user, "assessments.view")
+    found = await overlap.report(db, scope, _today(), with_assessments=assessed)
+    return {**found, **await _assessing(db, user, assessment_kinds.OVERLAP)}
+
+
+@router.get("/open-source")
+async def open_source_adoption(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Open-source applications and components, kept apart, and the candidates."""
+    scope = await _scope(db, user)
+    assessed = await _may(db, user, "assessments.view")
+    found = await open_source.report(db, scope, _today(), with_assessments=assessed)
+    return {**found, **await _assessing(db, user, assessment_kinds.OPEN_SOURCE)}
+
+
+@router.get("/infrastructure-concentration")
+async def infrastructure_concentration(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """What each data center, cloud and cluster carries."""
+    return await concentration.report(db, await _scope(db, user), _today())
+
+
+@router.get("/security-alignment")
+async def security_alignment(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Declared protections, policies, risks and assessment of each asset."""
+    scope = await _scope(db, user)
+    found = await security.report(
+        db,
+        scope,
+        _today(),
+        with_assessments=await _may(db, user, "assessments.view"),
+        with_risks=await _may(db, user, "risks.view"),
+    )
+    return {**found, **await _assessing(db, user, assessment_kinds.SECURITY)}
+
+
+@router.get("/ai-readiness")
+async def ai_readiness(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    """Each AI use case with its need, solution, data and open points."""
+    scope = await _scope(db, user)
+    assessed = await _may(db, user, "assessments.view")
+    found = await ai.report(db, scope, with_assessments=assessed)
+    return {**found, **await _assessing(db, user, assessment_kinds.AI)}

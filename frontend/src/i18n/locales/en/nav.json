@@ -388,5 +388,11 @@
   "reports.executiveValue": "EA Value",
   "reports.aiLayer": "AI Layer",
   "reports.aiSummary": "AI Summary",
-  "reports.mandatePositions": "Mandates & Positions"
+  "reports.mandatePositions": "Mandates & Positions",
+  "reports.serviceDigitization": "Service Digitization",
+  "reports.applicationOverlap": "Application Overlap",
+  "reports.openSource": "Open Source",
+  "reports.infrastructureConcentration": "Infrastructure Concentration",
+  "reports.securityAlignment": "Security Alignment",
+  "reports.aiReadiness": "AI Readiness"
 }

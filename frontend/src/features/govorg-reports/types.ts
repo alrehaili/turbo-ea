@@ -226,9 +226,23 @@ export interface StoredItem {
   exception_id: string | null;
   evidence: string | null;
 }
+export type Recommendation = "reuse" | "integrate" | "consolidate" | "retain";
+export interface AssessmentRights {
+  can_manage: boolean;
+  can_review: boolean;
+  can_approve: boolean;
+}
+export interface AssessmentSubject {
+  kind: "project_alignment" | "application_overlap" | "open_source" | "security_alignment" | "ai_readiness";
+  card: CardRef;
+  /** The other application of an overlap assessment. */
+  related?: CardRef;
+  criteria: string[];
+}
 export interface StoredAssessment {
   id: string;
   title: string;
+  recommendation?: Recommendation | null;
   scope: string;
   as_of: string;
   status: string;
@@ -665,5 +679,163 @@ export interface ExecutiveValue {
     amounts: BenefitAmount[] | null;
     previous_amounts: BenefitAmount[] | null;
   } | null;
+  restricted: boolean;
+}
+
+/** The assessment in force of a report row, or the newest one. */
+export interface LatestAssessment {
+  status: string;
+  as_of: string;
+  recommendation: Recommendation | null;
+  results: Record<string, Result>;
+}
+interface Assessing extends AssessmentRights {
+  criteria: string[];
+  can_assess: boolean;
+}
+
+interface Digitized extends CardRef {
+  owners: CardRef[];
+  automation: string | null;
+  maturity: string | null;
+  supported_by: CardRef[];
+  automated_by: CardRef[];
+}
+interface AutomationShare {
+  levels: Record<string, number>;
+  assessed: number;
+  total: number;
+}
+export interface Digitization {
+  services: (Digitized & {
+    audience: string | null;
+    channels: string[];
+    processes: CardRef[];
+    manual_processes: CardRef[];
+    platforms: (CardRef & { scope: string[]; access: string[] })[];
+  })[];
+  processes: (Digitized & { services: CardRef[] })[];
+  distribution: { services: AutomationShare; processes: AutomationShare };
+  channels: Record<string, number>;
+  without_channel: number;
+  restricted: boolean;
+}
+
+export interface ApplicationOverlap extends Assessing {
+  pairs: {
+    id: string;
+    first: CardRef;
+    second: CardRef;
+    basis: "functional" | "capability";
+    shared: CardRef[];
+    capabilities: CardRef[];
+    only_first: CardRef[];
+    only_second: CardRef[];
+    similarity: number | null;
+    assessment: LatestAssessment | null;
+  }[];
+  summary: { pairs: number; functional: number; decided: number | null; applications: number; comparable: number };
+  restricted: boolean;
+}
+
+interface Licensed extends CardRef {
+  model: string | null;
+  verified: boolean;
+  expression: string | null;
+  reference: string | null;
+  licenses: CardRef[];
+  assessment: LatestAssessment | null;
+}
+export interface OpenSourceAdoption extends Assessing {
+  applications: (Licensed & {
+    open_components: CardRef[];
+    unverified_components: CardRef[];
+    components: number;
+  })[];
+  products: (Licensed & { version: string | null; state: string; used_by: CardRef[] })[];
+  summary: Record<
+    | "applications"
+    | "verified"
+    | "open_source"
+    | "labelled_only"
+    | "unknown"
+    | "using_components"
+    | "with_components",
+    number
+  > & { models: Record<string, number> };
+  restricted: boolean;
+}
+
+export interface Capacity {
+  count: number;
+  cpu: number | null;
+  ram_gb: number | null;
+  missing: number;
+}
+export interface InfrastructureConcentration {
+  scopes: (CardRef & {
+    assets: Record<string, number>;
+    hosts: Capacity;
+    virtual_servers: Capacity;
+    physical_servers: Capacity;
+    untyped_servers: number;
+    without_environment: number;
+    applications: CardRef[];
+    critical: CardRef[];
+    oldest_update: string | null;
+  })[];
+  applications: (CardRef & {
+    criticality: string | null;
+    hosts: CardRef[];
+    locations: CardRef[];
+    review: boolean;
+  })[];
+  summary: Record<
+    "applications" | "hosted" | "critical" | "criticality_known" | "one_host" | "without_location",
+    number
+  >;
+  restricted: boolean;
+}
+
+export interface SecurityAlignment extends Assessing {
+  assets: (CardRef & {
+    criticality: string | null;
+    classification: string | null;
+    authentication: string[];
+    mfa: string | null;
+    can_be_secured: boolean;
+    protections: (CardRef & { field: string; functions: string[] })[];
+    policies: CardRef[];
+    risks: { id: string; reference: string; title: string; level: string | null }[] | null;
+    assessment: LatestAssessment | null;
+  })[];
+  summary: Record<"applications" | "mapped" | "critical_unmapped" | "data_objects" | "classified", number> & {
+    assessed: number | null;
+  };
+  restricted: boolean;
+}
+
+export interface AiReadiness extends Assessing {
+  use_cases: (CardRef & {
+    lifecycle: string | null;
+    stage: "planned" | "pilot" | "implemented" | null;
+    oversight: string | null;
+    value: string | null;
+    problem: string | null;
+    owners: CardRef[];
+    needs: CardRef[];
+    kpis: CardRef[];
+    solution: CardRef[];
+    data: CardRef[];
+    hosting: CardRef[];
+    policies: CardRef[];
+    protections: CardRef[];
+    unbounded_agents: CardRef[];
+    open_points: string[];
+    assessment: LatestAssessment | null;
+  })[];
+  summary: Record<"use_cases" | "planned" | "pilot" | "implemented" | "other" | "with_open_points", number> & {
+    assessed: number | null;
+  };
   restricted: boolean;
 }

@@ -33,7 +33,7 @@ from app.models.card import Card
 from app.models.governance_transition import INSTRUMENT_ASSESSMENT
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException
 from app.models.user import User
-from app.services import semantics
+from app.services import assessment_kinds, semantics
 from app.services.assessment_governance import now as _now
 from app.services.assessment_governance import require_independent, sign, signers
 from app.services.assessment_governance import text as _text
@@ -90,18 +90,28 @@ def _check(row: ArchitectureAssessment) -> None:
 
 
 async def create(
-    db: AsyncSession, values: dict, subject: Card | None, user: User
+    db: AsyncSession,
+    values: dict,
+    subject: Card | None,
+    user: User,
+    related: Card | None = None,
 ) -> ArchitectureAssessment:
     if values["kind"] == "project_alignment" and (
         subject is None or subject.type != semantics.type_key("delivery")
     ):
         raise LifecycleError(422, "project_required", "An alignment assessment is about a project")
+    related = assessment_kinds.check_subject(values["kind"], subject, related)
+    if related is not None and subject is not None and str(related.id) < str(subject.id):
+        # A pair is one subject, whichever of the two was chosen first.
+        subject, related = related, subject
     row = ArchitectureAssessment(
         kind=values["kind"],
         title=_text(values["title"]),
         scope=_text(values["scope"]),
         as_of=values["as_of"],
         subject_card_id=subject.id if subject else None,
+        related_card_id=related.id if related else None,
+        recommendation=values.get("recommendation"),
         rule_version=await rule_version(db),
         status="draft",
         created_by=user.id,
@@ -163,6 +173,8 @@ async def update(db: AsyncSession, row: ArchitectureAssessment, values: dict, us
     for key in ("title", "scope"):
         if key in values:
             setattr(row, key, _text(values[key]))
+    if "recommendation" in values:
+        row.recommendation = values["recommendation"]
     if "as_of" in values:
         row.as_of = values["as_of"]
     _check(row)
@@ -307,6 +319,7 @@ async def submit(db: AsyncSession, row: ArchitectureAssessment, user: User) -> N
         await _check_item(db, row, item)
     if row.kind == "project_alignment":
         await _check_alignment(db, row, items)
+    await assessment_kinds.check(db, row, items)
     before, row.status = row.status, "submitted"
     row.rule_version = await rule_version(db)
     row.submitted_by = user.id
@@ -379,7 +392,14 @@ async def decide(
             "unresolved_findings",
             "A criterion is not aligned or not assessed; approve with conditions or reject",
         )
+    if decision == "approved" and assessment_kinds.is_open(row, items):
+        raise LifecycleError(
+            409,
+            "unresolved_findings",
+            "A criterion is not met or not assessed; approve with conditions or reject",
+        )
     if decision != "rejected":
+        await assessment_kinds.check(db, row, items)
         # An exception may have been withdrawn since the submission.
         for item in items:
             await _check_item(db, row, item)
@@ -402,6 +422,7 @@ async def _supersede_earlier(db: AsyncSession, row: ArchitectureAssessment, user
             ArchitectureAssessment.kind == row.kind,
             ArchitectureAssessment.scope == row.scope,
             ArchitectureAssessment.subject_card_id.is_not_distinct_from(row.subject_card_id),
+            ArchitectureAssessment.related_card_id.is_not_distinct_from(row.related_card_id),
             ArchitectureAssessment.status.in_(("approved", "conditional")),
         )
     )

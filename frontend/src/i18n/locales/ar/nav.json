@@ -396,5 +396,11 @@
   "reports.executiveValue": "قيمة البنية المؤسسية",
   "reports.aiLayer": "طبقة الذكاء الاصطناعي",
   "reports.aiSummary": "ملخص الذكاء الاصطناعي",
-  "reports.mandatePositions": "الاختصاصات والمناصب"
+  "reports.mandatePositions": "الاختصاصات والمناصب",
+  "reports.serviceDigitization": "رقمنة الخدمات",
+  "reports.applicationOverlap": "تداخل التطبيقات",
+  "reports.openSource": "المصادر المفتوحة",
+  "reports.infrastructureConcentration": "تركّز البنية التحتية",
+  "reports.securityAlignment": "المواءمة الأمنية",
+  "reports.aiReadiness": "جاهزية الذكاء الاصطناعي"
 }

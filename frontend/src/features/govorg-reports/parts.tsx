@@ -191,12 +191,16 @@ export function Metrics({ items }: { items: Metric[] }) {
 
 export const pct = (value: number | null): string => (value === null ? "—" : `${value}%`);
 
+/** A part of a whole in percent; nothing to divide by is unknown, not zero. */
+export const share = (part: number, total: number): number | null =>
+  total === 0 ? null : Math.round((1000 * part) / total) / 10;
+
 /** How much of a population was assessed at all, shown beside every percentage
  *  that leaves the unknown ones out (GD-34). */
 export function assessmentCoverage(t: TFunction<"reports">, assessed: number, total: number): Metric {
   return {
     label: t("govorg.assessmentCoverage"),
-    value: total === 0 ? t("govorg.notAssessed") : pct(Math.round((1000 * assessed) / total) / 10),
+    value: total === 0 ? t("govorg.notAssessed") : pct(share(assessed, total)),
     help: t("govorg.ofTotal", { part: assessed, total }),
   };
 }

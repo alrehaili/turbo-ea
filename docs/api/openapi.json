@@ -27874,10 +27874,43 @@
             "enum": [
               "standards",
               "project_alignment",
-              "dga_evidence"
+              "dga_evidence",
+              "application_overlap",
+              "open_source",
+              "security_alignment",
+              "ai_readiness"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reuse",
+                  "integrate",
+                  "consolidate",
+                  "retain"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "related_card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Card Id"
           },
           "scope": {
             "maxLength": 4000,
@@ -27926,6 +27959,23 @@
               }
             ],
             "title": "As Of"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reuse",
+                  "integrate",
+                  "consolidate",
+                  "retain"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
           },
           "scope": {
             "anyOf": [
@@ -35501,7 +35551,11 @@
                   "enum": [
                     "standards",
                     "project_alignment",
-                    "dga_evidence"
+                    "dga_evidence",
+                    "application_overlap",
+                    "open_source",
+                    "security_alignment",
+                    "ai_readiness"
                   ],
                   "type": "string"
                 },
@@ -35527,6 +35581,23 @@
                 }
               ],
               "title": "Subject Card Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "related_card_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Related Card Id"
             }
           },
           {
@@ -62612,6 +62683,46 @@
         ]
       }
     },
+    "/api/v1/reports/govorg/ai-readiness": {
+      "get": {
+        "description": "Each AI use case with its need, solution, data and open points.",
+        "operationId": "ai_readiness_api_v1_reports_govorg_ai_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ai Readiness",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/application-overlap": {
+      "get": {
+        "description": "Applications that do the same work, as candidates for an assessment.",
+        "operationId": "application_overlap_api_v1_reports_govorg_application_overlap_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Application Overlap",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
     "/api/v1/reports/govorg/capabilities": {
       "get": {
         "description": "Coverage, confirmed maturity, target and open gap of every capability.",
@@ -62768,6 +62879,26 @@
         ]
       }
     },
+    "/api/v1/reports/govorg/digitization": {
+      "get": {
+        "description": "Automation of services and processes, and how services are reached.",
+        "operationId": "service_digitization_api_v1_reports_govorg_digitization_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Service Digitization",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
     "/api/v1/reports/govorg/executive-value": {
       "get": {
         "description": "Governance coverage, decisions carried out, KPI results and benefits.",
@@ -62814,6 +62945,26 @@
           }
         },
         "summary": "Executive Value",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/infrastructure-concentration": {
+      "get": {
+        "description": "What each data center, cloud and cluster carries.",
+        "operationId": "infrastructure_concentration_api_v1_reports_govorg_infrastructure_concentration_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Infrastructure Concentration",
         "tags": [
           "GovOrg reports"
         ]
@@ -62910,6 +63061,26 @@
         ]
       }
     },
+    "/api/v1/reports/govorg/open-source": {
+      "get": {
+        "description": "Open-source applications and components, kept apart, and the candidates.",
+        "operationId": "open_source_adoption_api_v1_reports_govorg_open_source_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Open Source Adoption",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
     "/api/v1/reports/govorg/project-alignment/{project_id}": {
       "get": {
         "description": "What is recorded about the alignment of one project.",
@@ -62967,6 +63138,26 @@
           }
         },
         "summary": "Replacement Comparison",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/security-alignment": {
+      "get": {
+        "description": "Declared protections, policies, risks and assessment of each asset.",
+        "operationId": "security_alignment_api_v1_reports_govorg_security_alignment_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Security Alignment",
         "tags": [
           "GovOrg reports"
         ]

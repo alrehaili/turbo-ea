@@ -199,6 +199,9 @@ async def held_card_ids(db: AsyncSession, card_ids: Iterable[uuid.UUID]) -> set[
         select(ArchitectureAssessment.subject_card_id).where(
             ArchitectureAssessment.subject_card_id.in_(ids), decided
         ),
+        select(ArchitectureAssessment.related_card_id).where(
+            ArchitectureAssessment.related_card_id.in_(ids), decided
+        ),
         select(ArchitectureAssessmentItem.card_id)
         .join(
             ArchitectureAssessment,

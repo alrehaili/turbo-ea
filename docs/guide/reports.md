@@ -471,6 +471,14 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **Inventory Readiness** | What the approved rules still ask of cards that are no longer drafts, by card, owner and type |
 | **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it and its evidence. A mapped requirement is not a met one. Exports to Word and Excel |
 | **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period |
+| **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted |
+| **Application Overlap** | Applications that share work, as candidates. Open **Assessment** on a row to record whether to reuse, integrate, consolidate or keep both |
+| **Open Source** | Open-source applications, and applications with an open-source component, counted apart. Only licensing with evidence counts |
+| **Infrastructure Concentration** | What each data center, cloud and cluster carries, and critical applications with one recorded host. It does not certify resilience |
+| **Security Alignment** | Protections, policies, risks and assessment of each asset. A recorded protection is not a tested one |
+| **AI Readiness** | Each AI use case with its need, solution, data, hosting and protections, and what is still open |
+
+Overlap, open-source, security and AI assessments are prepared, reviewed and decided by different people. With a criterion that is not met or not assessed, they can only be approved with conditions or rejected.
 
 **View Library** opens all 67 viewpoints on GovOrg building blocks. Journeys, mandates and positions, data centers, security functions, application modules and network circuits have a table of their own. The **AI** layer has a page under **Architecture**.
 

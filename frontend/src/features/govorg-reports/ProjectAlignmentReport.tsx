@@ -202,7 +202,8 @@ export default function ProjectAlignmentReport() {
               {(list.error || stored.error) && <Alert severity="error">{errorText(list.error ?? stored.error)}</Alert>}
               {list.data && !stored.loading && (
                 <AlignmentAssessment
-                  facts={d}
+                  subject={{ kind: "project_alignment", card: d.project, criteria: d.criteria }}
+                  rights={d}
                   stored={assessment}
                   onChanged={(id) => {
                     setChosen(id);

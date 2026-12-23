@@ -44,6 +44,12 @@ const DependencyReport = lazy(() => import("@/features/reports/DependencyReport"
 const GapAnalysisReport = lazy(() => import("@/features/reports/GapAnalysisReport"));
 const ProjectAlignmentReport = lazy(() => import("@/features/govorg-reports/ProjectAlignmentReport"));
 const MandateCoverageReport = lazy(() => import("@/features/govorg-reports/MandateCoverageReport"));
+const ServiceDigitizationReport = lazy(() => import("@/features/govorg-reports/ServiceDigitizationReport"));
+const ApplicationOverlapReport = lazy(() => import("@/features/govorg-reports/ApplicationOverlapReport"));
+const OpenSourceReport = lazy(() => import("@/features/govorg-reports/OpenSourceReport"));
+const InfrastructureConcentrationReport = lazy(() => import("@/features/govorg-reports/InfrastructureConcentrationReport"));
+const SecurityAlignmentReport = lazy(() => import("@/features/govorg-reports/SecurityAlignmentReport"));
+const AiReadinessReport = lazy(() => import("@/features/govorg-reports/AiReadinessReport"));
 const DataOwnershipGovorgReport = lazy(() => import("@/features/govorg-reports/DataOwnershipGovorgReport"));
 const StructureViewReport = lazy(() => import("@/features/govorg-reports/StructureViewReport"));
 const DataModelTraceReport = lazy(() => import("@/features/govorg-reports/DataModelTraceReport"));
@@ -331,6 +337,12 @@ function AppRoutes() {
                 <Route path="/reports/gap-analysis" element={<GapAnalysisReport />} />
                 <Route path="/reports/project-alignment" element={<ProjectAlignmentReport />} />
                 <Route path="/reports/mandate-coverage" element={<MandateCoverageReport />} />
+                <Route path="/reports/digitization" element={<ServiceDigitizationReport />} />
+                <Route path="/reports/application-overlap" element={<ApplicationOverlapReport />} />
+                <Route path="/reports/open-source" element={<OpenSourceReport />} />
+                <Route path="/reports/infrastructure-concentration" element={<InfrastructureConcentrationReport />} />
+                <Route path="/reports/security-alignment" element={<SecurityAlignmentReport />} />
+                <Route path="/reports/ai-readiness" element={<AiReadinessReport />} />
                 <Route path="/reports/mandate-positions" element={<StructureViewReport view="mandates" />} />
                 <Route path="/reports/data-model-trace" element={<DataModelTraceReport />} />
                 <Route path="/reports/inventory-readiness" element={<InventoryReadinessReport />} />

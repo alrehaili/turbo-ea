@@ -116,7 +116,7 @@ def _merge(first: Graph, second: Graph) -> Graph:
     return Graph({**first.cards, **second.cards}, list(relations.values()))
 
 
-async def _risks(db: AsyncSession, cards: dict[uuid.UUID, Card]) -> list[dict[str, Any]]:
+async def risks_on(db: AsyncSession, cards: dict[uuid.UUID, Card]) -> list[dict[str, Any]]:
     rows = await db.execute(
         select(Risk, RiskCard.card_id)
         .join(RiskCard, RiskCard.risk_id == Risk.id)
@@ -252,7 +252,9 @@ async def alignment(
         # Dependencies only: using something delivers nothing.
         "uses": briefs(used.values()),
         "depends_on": briefs(t for s, t, _ in graph.pairs(_PROJECT_DEPENDS) if s.id == project.id),
-        "risks": (await _risks(db, {project.id: project, **changed_cards}) if with_risks else None),
+        "risks": (
+            await risks_on(db, {project.id: project, **changed_cards}) if with_risks else None
+        ),
         "gaps": await _gaps(db, scope, project.id) if with_gaps else None,
         "standards": standards,
         "criteria": list(ALIGNMENT_CRITERIA),

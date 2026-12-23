@@ -131,6 +131,12 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       { labelKey: "reports.executiveValue", icon: "monitoring", path: "/reports/executive-value", permission: "reports.executive_dashboard" },
       { labelKey: "reports.dgaEvidence", icon: "folder_check", path: "/reports/dga-evidence", permission: "assessments.view" },
       { labelKey: "reports.inventoryReadiness", icon: "checklist", path: "/reports/inventory-readiness" },
+      { labelKey: "reports.serviceDigitization", icon: "speed", path: "/reports/digitization" },
+      { labelKey: "reports.applicationOverlap", icon: "join_inner", path: "/reports/application-overlap" },
+      { labelKey: "reports.openSource", icon: "code", path: "/reports/open-source" },
+      { labelKey: "reports.infrastructureConcentration", icon: "hub", path: "/reports/infrastructure-concentration" },
+      { labelKey: "reports.securityAlignment", icon: "shield", path: "/reports/security-alignment" },
+      { labelKey: "reports.aiReadiness", icon: "smart_toy", path: "/reports/ai-readiness" },
       // ── Business & Services ──
       { labelKey: "reports.orgChart", icon: "corporate_fare", path: "/reports/org-chart", dividerLabel: "reports.groupBusiness" },
       { labelKey: "reports.serviceCatalogue", icon: "assured_workload", path: "/reports/service-catalogue", permission: "inventory.view" },
@@ -336,4 +342,10 @@ export const GOVORG_ONLY_PATHS = [
   "/reports/inventory-readiness",
   "/reports/dga-evidence",
   "/reports/executive-value",
+  "/reports/digitization",
+  "/reports/application-overlap",
+  "/reports/open-source",
+  "/reports/infrastructure-concentration",
+  "/reports/security-alignment",
+  "/reports/ai-readiness",
 ];

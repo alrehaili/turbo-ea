@@ -15,7 +15,11 @@ from app.models.card import Card
 from app.models.relation import Relation
 from app.services.card_read_scope import CardReadScope
 from app.services.graph_scope import hidden_card_type_keys
-from app.services.lifecycle import lifecycle_in_effect_sql, parse_lifecycle_date
+from app.services.lifecycle import (
+    lifecycle_in_effect,
+    lifecycle_in_effect_sql,
+    parse_lifecycle_date,
+)
 
 Linked = dict[uuid.UUID, list[tuple[Card, Relation]]]
 
@@ -26,6 +30,23 @@ def attribute(card: Card, key: str) -> Any:
 
 def day(card: Card, key: str) -> date | None:
     return parse_lifecycle_date(attribute(card, key))
+
+
+def is_current(card: Card, on: date) -> bool:
+    """Part of the current architecture, and its own lifecycle says so too."""
+    return card.architecture_state == "current" and lifecycle_in_effect(card.lifecycle, on=on)
+
+
+def choice(card: Card, key: str) -> str | None:
+    """A recorded option; "not assessed" and an empty field are both unknown."""
+    value = attribute(card, key)
+    return value if value and value != "notAssessed" else None
+
+
+def choices(card: Card, key: str) -> list[str]:
+    value = attribute(card, key)
+    listed = value if isinstance(value, list) else [value] if value else []
+    return [str(v) for v in listed if v != "notAssessed"]
 
 
 def brief(card: Card) -> dict[str, str]:

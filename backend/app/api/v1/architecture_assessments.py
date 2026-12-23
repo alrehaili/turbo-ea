@@ -147,6 +147,18 @@ class GapProjectLink(BaseModel):
     note: str | None = LongText
 
 
+Kind = Literal[
+    "standards",
+    "project_alignment",
+    "dga_evidence",
+    "application_overlap",
+    "open_source",
+    "security_alignment",
+    "ai_readiness",
+]
+Recommendation = Literal["reuse", "integrate", "consolidate", "retain"]
+
+
 class AssessmentItemCreate(BaseModel):
     criterion: str = Field(min_length=1, max_length=300)
     card_id: uuid.UUID | None = None
@@ -157,9 +169,12 @@ class AssessmentItemCreate(BaseModel):
 
 
 class AssessmentCreate(BaseModel):
-    kind: Literal["standards", "project_alignment", "dga_evidence"]
+    kind: Kind
     title: str = Field(min_length=1, max_length=300)
     subject_card_id: uuid.UUID | None = None
+    #: The other application of an overlap assessment.
+    related_card_id: uuid.UUID | None = None
+    recommendation: Recommendation | None = None
     scope: str = Field(min_length=1, max_length=4000)
     as_of: date
     #: Results recorded together with the assessment.
@@ -183,6 +198,7 @@ class AssessmentUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=300)
     scope: str | None = LongText
     as_of: date | None = None
+    recommendation: Recommendation | None = None
 
 
 class AssessmentItemUpdate(BaseModel):
@@ -914,7 +930,12 @@ async def _store_rows(
     by_assessment = await store.items_of(db, [r.id for r in rows])
     every = [item for group in by_assessment.values() for item in group]
     cards = await _cards(
-        db, scope, [*(r.subject_card_id for r in rows), *(item.card_id for item in every)]
+        db,
+        scope,
+        [
+            *(i for r in rows for i in (r.subject_card_id, r.related_card_id)),
+            *(item.card_id for item in every),
+        ],
     )
     names = await _users(
         db,
@@ -925,7 +946,7 @@ async def _store_rows(
     )
     out = []
     for r in rows:
-        if r.subject_card_id is not None and r.subject_card_id not in cards:
+        if any(i is not None and i not in cards for i in (r.subject_card_id, r.related_card_id)):
             continue
         visible = [i for i in by_assessment[r.id] if i.card_id is None or i.card_id in cards]
         payload: dict[str, Any] = {
@@ -933,6 +954,8 @@ async def _store_rows(
             "kind": r.kind,
             "title": r.title,
             "subject": cards.get(r.subject_card_id) if r.subject_card_id else None,
+            "related": cards.get(r.related_card_id) if r.related_card_id else None,
+            "recommendation": r.recommendation,
             "scope": r.scope,
             "as_of": gaps.iso(r.as_of),
             "rule_version": r.rule_version,
@@ -987,9 +1010,11 @@ async def _stored(db: AsyncSession, user: User, assessment_id: uuid.UUID) -> Arc
     ).scalar_one_or_none()
     if row is None:
         raise HTTPException(404, "Assessment not found")
-    if row.subject_card_id is not None:
+    for card_id in (row.subject_card_id, row.related_card_id):
+        if card_id is None:
+            continue
         try:
-            await require_card_readable(db, user, row.subject_card_id, mode="module")
+            await require_card_readable(db, user, card_id, mode="module")
         except HTTPException as err:
             raise HTTPException(404, "Assessment not found") from err
     return row
@@ -1011,8 +1036,9 @@ async def _item(
 
 @router.get("/architecture-assessments")
 async def list_architecture_assessments(
-    kind: Literal["standards", "project_alignment", "dga_evidence"] | None = None,
+    kind: Kind | None = None,
     subject_card_id: uuid.UUID | None = None,
+    related_card_id: uuid.UUID | None = None,
     status: Literal[
         "draft", "submitted", "reviewed", "approved", "conditional", "rejected", "superseded"
     ]
@@ -1034,6 +1060,8 @@ async def list_architecture_assessments(
         query = query.where(ArchitectureAssessment.kind == kind)
     if subject_card_id is not None:
         query = query.where(ArchitectureAssessment.subject_card_id == subject_card_id)
+    if related_card_id is not None:
+        query = query.where(ArchitectureAssessment.related_card_id == related_card_id)
     if status is not None:
         query = query.where(ArchitectureAssessment.status == status)
     rows = await db.execute(
@@ -1052,10 +1080,11 @@ async def create_architecture_assessment(
 ):
     await _require_named(db, user, MANAGE)
     subject = await _card(db, user, body.subject_card_id) if body.subject_card_id else None
+    related = await _card(db, user, body.related_card_id) if body.related_card_id else None
     for card_id in {item.card_id for item in body.items if item.card_id}:
         await _card(db, user, card_id)
     async with _write(db):
-        row = await store.create(db, body.model_dump(exclude={"items"}), subject, user)
+        row = await store.create(db, body.model_dump(exclude={"items"}), subject, user, related)
         for item in body.items:
             await store.save_item(db, row, None, item.model_dump(), user)
     return await _store_payload(db, user, row)
