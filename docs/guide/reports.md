@@ -363,6 +363,7 @@ The **Data Quality Report** is a **completeness dashboard** that shows how well 
 - **Overall score** — Average data quality across all cards
 - **By type** — Breakdown showing which card types have the best/worst completeness
 - **Individual cards** — List of cards with the lowest data quality, prioritized for improvement
+- **Circular links** — Cards that lead back to themselves, such as applications that depend on each other. **Review** marks a circle to check; **Not allowed** marks one saved before its rule existed. Shown only when there are any
 
 Cards with an empty **mandatory field** or required built-in attribute, or a required stakeholder role nobody holds, always score **0%** — the weighted calculation only resumes once every required one is filled — so the lowest-scoring list surfaces exactly the cards whose required data is still missing.
 

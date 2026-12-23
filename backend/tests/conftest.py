@@ -632,7 +632,8 @@ async def create_relation_type(
         max_sources_per_target=kwargs.get("max_sources_per_target"),
         max_targets_per_source=kwargs.get("max_targets_per_source"),
         exclusive_group=kwargs.get("exclusive_group"),
-        forbid_cycles=kwargs.get("forbid_cycles", False),
+        cycle_policy=kwargs.get("cycle_policy", "allow"),
+        cycle_family=kwargs.get("cycle_family"),
     )
     db.add(rt)
     await db.flush()

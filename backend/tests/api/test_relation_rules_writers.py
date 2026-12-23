@@ -77,7 +77,7 @@ async def env(db):
         label="Replaces",
         source_type_key="Application",
         target_type_key="Application",
-        forbid_cycles=True,
+        cycle_policy="prevent",
     )
     await create_relation_type(
         db, key=USES, label="Uses", source_type_key="Unit", target_type_key="Application"

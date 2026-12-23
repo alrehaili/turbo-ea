@@ -30,6 +30,7 @@ import type {
   CardType as FSType,
   RelationType as RType,
   MetamodelTranslations,
+  CyclePolicy,
 } from "@/types";
 import CardTypeEndpoint from "./CardTypeEndpoint";
 import RelationTypeValuesDialog from "./RelationTypeValuesDialog";
@@ -152,6 +153,39 @@ function ImpactPropagationSelect({
   );
 }
 
+const CYCLE_POLICIES: CyclePolicy[] = ["allow", "warn", "prevent"];
+
+/** What happens when links of this type lead back to the card they start from. */
+function CyclePolicySelect({
+  value,
+  onChange,
+}: {
+  value: CyclePolicy;
+  onChange: (value: CyclePolicy) => void;
+}) {
+  const { t } = useTranslation("admin");
+  return (
+    <FormControl fullWidth size="small" sx={{ mt: 2 }}>
+      <InputLabel id="relation-cycle-policy">{t("metamodel.cyclePolicyLabel")}</InputLabel>
+      <Select
+        labelId="relation-cycle-policy"
+        label={t("metamodel.cyclePolicyLabel")}
+        value={value}
+        onChange={(e) => onChange(e.target.value as CyclePolicy)}
+      >
+        {CYCLE_POLICIES.map((p) => (
+          <MenuItem key={p} value={p}>
+            {t(`metamodel.cyclePolicyOption.${p}`)}
+          </MenuItem>
+        ))}
+      </Select>
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+        {t("metamodel.cyclePolicyHint")}
+      </Typography>
+    </FormControl>
+  );
+}
+
 /** The ArchiMate half of a relation type: its relationship and direction. */
 interface ArchimateMapping {
   relationship: string | null;
@@ -254,6 +288,7 @@ function blankRelation(source = "") {
     target_type_key: "",
     cardinality: "1:n" as "1:1" | "1:n" | "n:m",
     lifecycle_enabled: false,
+    cycle_policy: "allow" as CyclePolicy,
     archimate_relationship: null as string | null,
     archimate_inverse: false,
     translations: {} as MetamodelTranslations,
@@ -446,6 +481,7 @@ export default function RelationTypesPanel({
         reverse_label: editRel.reverse_label,
         cardinality: editRel.cardinality,
         lifecycle_enabled: !!editRel.lifecycle_enabled,
+        cycle_policy: editRel.cycle_policy ?? "allow",
         impact_propagation: editRel.impact_propagation ?? null,
         archimate_relationship: editRel.archimate_relationship ?? null,
         archimate_inverse: !!editRel.archimate_relationship && !!editRel.archimate_inverse,
@@ -708,6 +744,16 @@ export default function RelationTypesPanel({
                     />
                   ) : null,
                 )}
+                {/* Every link type has a policy; the chip is for those it can matter to. */}
+                {rt.source_type_key === rt.target_type_key &&
+                  (rt.cycle_policy === "warn" || rt.cycle_policy === "prevent") && (
+                    <Chip
+                      size="small"
+                      label={t(`metamodel.cyclePolicyChip.${rt.cycle_policy}`)}
+                      variant="outlined"
+                      sx={{ height: 22, fontSize: 11 }}
+                    />
+                  )}
                 {rt.source_ref && (
                   <Chip
                     size="small"
@@ -951,6 +997,10 @@ export default function RelationTypesPanel({
             checked={newRel.lifecycle_enabled}
             onChange={(v) => setNewRel({ ...newRel, lifecycle_enabled: v })}
           />
+          <CyclePolicySelect
+            value={newRel.cycle_policy}
+            onChange={(v) => setNewRel({ ...newRel, cycle_policy: v })}
+          />
           <ArchimateRelationshipControls
             value={{
               relationship: newRel.archimate_relationship,
@@ -1098,6 +1148,10 @@ export default function RelationTypesPanel({
               <TrackLifecycleSwitch
                 checked={!!editRel.lifecycle_enabled}
                 onChange={(v) => setEditRel({ ...editRel, lifecycle_enabled: v })}
+              />
+              <CyclePolicySelect
+                value={editRel.cycle_policy ?? "allow"}
+                onChange={(v) => setEditRel({ ...editRel, cycle_policy: v })}
               />
               <ImpactPropagationSelect
                 value={editRel.impact_propagation}

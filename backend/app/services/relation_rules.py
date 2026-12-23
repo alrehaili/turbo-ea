@@ -9,7 +9,7 @@ inserts a row, or changes a row's attributes or dates. It raises
 Two levels:
 
 * **Limits** stored on a relation type (``max_sources_per_target``,
-  ``max_targets_per_source``, ``exclusive_group``, ``forbid_cycles``) apply
+  ``max_targets_per_source``, ``exclusive_group``, ``cycle_policy``) apply
   wherever they are set.
 * **Structure** (known and visible type, matching ends, no self-link, valid
   attributes, the type's cardinality on every path) applies on a GFSA database,
@@ -21,6 +21,13 @@ period overlaps the new one's from today on. An ended relation is history and a
 planned one without an Active date has not started, so neither takes room. A
 relation to an archived card takes none either; restoring that card asks again
 (:meth:`RelationRules.check_restored`).
+
+A **circle** is judged by meaning, not per relation type: the types of one
+``cycle_family`` count together, over any number of links, and the parent and
+the successor of a card count as links of their family (:data:`_NATIVE_LINKS`).
+``cycle_policy`` says what happens: ``prevent`` refuses the link, ``warn`` stores
+it and lists the circle in the Data Quality report (``relation_circles``), and
+``allow`` treats a circle as normal.
 
 ``test_relation_rules_guard.py`` fails on a module that constructs a
 ``Relation`` without using this one.
@@ -45,11 +52,24 @@ from app.services import gfsa_metamodel
 from app.services.lifecycle import (
     _PLANNED_PHASES,
     _utc_today,
+    lifecycle_in_effect,
     lifecycle_in_effect_sql,
     parse_lifecycle_date,
 )
 
 Period = tuple[date, date]
+
+PREVENT, WARN, ALLOW = "prevent", "warn", "allow"
+CYCLE_POLICIES = (PREVENT, WARN, ALLOW)
+STRUCTURE, CONTRIBUTION, REPLACEMENT = "structure", "contribution", "replacement"
+#: The columns of a card that are links of a family, and which way they point:
+#: a parent contains its child (``to_card``), a child contributes to its parent
+#: (``to_value``), a successor replaces the card (``to_card``).
+_NATIVE_LINKS = {
+    ("parent_id", STRUCTURE): "to_card",
+    ("parent_id", CONTRIBUTION): "to_value",
+    ("successor_id", REPLACEMENT): "to_card",
+}
 
 
 class RelationRuleError(HTTPException):
@@ -174,14 +194,21 @@ class RelationRules:
     @classmethod
     async def load(cls, db: AsyncSession, keys: Collection[str] | None = None) -> RelationRules:
         """The rules for ``keys`` (every type when ``None``), with the other
-        members of their exclusive groups."""
+        members of their exclusive groups and circle families."""
         query = select(RelationType)
         if keys is not None:
             groups = select(RelationType.exclusive_group).where(
                 RelationType.key.in_(keys), RelationType.exclusive_group.is_not(None)
             )
+            families = select(RelationType.cycle_family).where(
+                RelationType.key.in_(keys), RelationType.cycle_policy == PREVENT
+            )
             query = query.where(
-                or_(RelationType.key.in_(keys), RelationType.exclusive_group.in_(groups))
+                or_(
+                    RelationType.key.in_(keys),
+                    RelationType.exclusive_group.in_(groups),
+                    RelationType.cycle_family.in_(families),
+                )
             )
         rows = (await db.execute(query)).scalars()
         return cls(await gfsa_metamodel.is_active(db), {rt.key: rt for rt in rows})
@@ -226,7 +253,9 @@ class RelationRules:
             return
         skip = {*ignore, *([existing.id] if existing is not None else [])}
         await self._check_limits(db, rt, source_id, target_id, lifecycle, skip)
-        if rt.forbid_cycles:
+        if rt.cycle_policy == PREVENT and lifecycle_in_effect(
+            dict(lifecycle or {}), or_planned=True
+        ):
             await self._check_cycle(db, rt, source_id, target_id, skip)
 
     async def refusal(
@@ -470,7 +499,79 @@ class RelationRules:
             limit=limit,
         )
 
-    # ── Cycles ─────────────────────────────────────────────────────────
+    # ── Circles ────────────────────────────────────────────────────────
+
+    def _family(self, rt: RelationType) -> list[RelationType]:
+        """The types whose links count together when a circle is looked for."""
+        return [
+            other
+            for other in self.types.values()
+            if other.key == rt.key
+            or (
+                rt.cycle_family
+                and other.cycle_family == rt.cycle_family
+                and other.cycle_policy == PREVENT
+            )
+        ]
+
+    def _can_close(self, types: list[RelationType], start: str, end: str) -> bool:
+        """Whether links of ``types`` can lead from a ``start`` card to an ``end``
+        card. Only a GFSA database guarantees the card types at both ends."""
+        if not self.strict:
+            return True
+        reached, frontier = {start}, {start}
+        while frontier:
+            step = {t.target_type_key for t in types if t.source_type_key in frontier}
+            frontier = step - reached
+            reached |= frontier
+        return end in reached
+
+    async def _lock_family(self, db: AsyncSession, name: str) -> None:
+        # Two halves of one circle touch different cards, so the family is locked.
+        await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"circle:{name}"))))
+        await db.flush()
+
+    async def _leads_to(
+        self,
+        db: AsyncSession,
+        types: list[RelationType],
+        family: str | None,
+        start: Collection[uuid.UUID],
+        goal: Collection[uuid.UUID],
+        skip: Collection[uuid.UUID] = (),
+    ) -> uuid.UUID | None:
+        """The ``goal`` card that ``start`` leads to, over any number of links.
+
+        The parent and successor of a card count as links of their family. A
+        link that has ended does not count; a planned one does. An archived card
+        does, so that restoring it cannot close a circle.
+        """
+        keys = [t.key for t in types]
+        native = {field: way for (field, name), way in _NATIVE_LINKS.items() if name == family}
+        seen: set[uuid.UUID] = set()
+        frontier = set(start)
+        while frontier:
+            for card_id in frontier & set(goal):
+                return card_id
+            seen |= frontier
+            rows = await db.execute(
+                select(Relation.id, Relation.target_id).where(
+                    Relation.type.in_(keys),
+                    Relation.source_id.in_(frontier),
+                    lifecycle_in_effect_sql(Relation, or_planned=True),
+                )
+            )
+            step = {target for rid, target in rows.all() if rid not in skip}
+            for field, way in native.items():
+                link = getattr(Card, field)
+                query = (
+                    select(Card.id).where(link.in_(frontier))
+                    if way == "to_card"
+                    else select(link).where(Card.id.in_(frontier), link.is_not(None))
+                )
+                step |= set((await db.execute(query)).scalars())
+            frontier = step - seen
+        return None
 
     async def _check_cycle(
         self,
@@ -480,29 +581,56 @@ class RelationRules:
         target_id: uuid.UUID,
         skip: set[uuid.UUID],
     ) -> None:
-        """Refuse a link whose target already leads back to its source.
+        """Refuse a link whose target already leads back to its source."""
+        types = self._family(rt)
+        if not self._can_close(types, rt.target_type_key, rt.source_type_key):
+            return
+        await self._lock_family(db, rt.cycle_family or rt.key)
+        if await self._leads_to(db, types, rt.cycle_family, {target_id}, {source_id}, skip):
+            name = (await self._cards(db, source_id))[source_id][1]
+            raise RelationRuleError(
+                409,
+                "relation_cycle",
+                f"This '{rt.label}' link would lead back to '{name}'",
+                card=name,
+                relation=_names(rt.label, rt.translations),
+            )
 
-        Dates do not matter: a succession that has ended still happened.
+    @classmethod
+    async def check_native_link(
+        cls,
+        db: AsyncSession,
+        field: str,
+        card_ids: Collection[uuid.UUID],
+        value: uuid.UUID | None,
+    ) -> None:
+        """Refuse a parent or successor that would close a circle with relations.
+
+        ``field`` is ``parent_id`` or ``successor_id`` and ``value`` the card it
+        is about to hold on every one of ``card_ids``.
         """
-        # Two halves of one circle touch different cards, so the type is locked.
-        await db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"relation:{rt.key}"))))
-        await db.flush()
-        seen: set[uuid.UUID] = set()
-        frontier = {target_id}
-        while frontier:
-            if source_id in frontier:
-                name = (await self._cards(db, source_id))[source_id][1]
+        if value is None or not card_ids:
+            return
+        families = [family for name, family in _NATIVE_LINKS if name == field]
+        rows = await db.execute(
+            select(RelationType).where(
+                RelationType.cycle_policy == PREVENT, RelationType.cycle_family.in_(families)
+            )
+        )
+        rules = cls(await gfsa_metamodel.is_active(db), {rt.key: rt for rt in rows.scalars()})
+        for family in sorted(families):
+            types = [t for t in rules.types.values() if t.cycle_family == family]
+            if not types and not rules.strict:
+                continue
+            await rules._lock_family(db, family)
+            start, goal = set(card_ids), {value}
+            if _NATIVE_LINKS[field, family] == "to_value":
+                start, goal = goal, start
+            if await rules._leads_to(db, types, family, start, goal):
+                name = (await rules._cards(db, value))[value][1]
                 raise RelationRuleError(
                     409,
-                    "relation_cycle",
-                    f"This '{rt.label}' link would lead back to '{name}'",
+                    f"{field.removesuffix('_id')}_cycle",
+                    f"'{name}' already leads back to this card, so the link would form a circle",
                     card=name,
-                    relation=_names(rt.label, rt.translations),
                 )
-            seen |= frontier
-            rows = await db.execute(
-                select(Relation.id, Relation.target_id).where(
-                    Relation.type == rt.key, Relation.source_id.in_(frontier)
-                )
-            )
-            frontier = {target for rid, target in rows.all() if rid not in skip} - seen

@@ -579,6 +579,15 @@ async def _apply_restore_card_fields(db: AsyncSession, op: dict[str, Any]) -> di
     card = await _get_card(db, op["card_id"])
     if card is None:
         return _skip(op, "card_not_found")
+    fields = op.get("fields") or {}
+    parent_id, successor_id = (
+        uuid.UUID(fields[k]) if fields.get(k) else None for k in ("parent_id", "successor_id")
+    )
+    try:
+        await card_write_service._check_parent_not_descendant(db, {card.id}, parent_id)
+        await RelationRules.check_native_link(db, "successor_id", {card.id}, successor_id)
+    except HTTPException:
+        return _skip(op, "relation_rule")
     # The "old" snapshot in the event payload was already serialised for
     # JSON (UUIDs as strings, dicts intact). Re-coerce parent_id back to
     # UUID; everything else is set verbatim.
@@ -618,8 +627,8 @@ async def _apply_restore_card_fields(db: AsyncSession, op: dict[str, Any]) -> di
             if locked_phases:
                 result["locked_phases"] = locked_phases
             continue
-        if k == "parent_id" and v:
-            v = uuid.UUID(v)
+        if k in ("parent_id", "successor_id"):
+            v = parent_id if k == "parent_id" else successor_id
         setattr(card, k, v)
     if legacy_attrs:
         # Survey applies before 2.163.0 recorded one ``attr_<key>`` change per

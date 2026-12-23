@@ -295,8 +295,8 @@ TECHNOLOGY_USAGE_ROLES = (
 
 # GD-06: relationships whose targets may have one source across the whole group.
 EXCLUSIVE_GROUPS = {"application_function_parent": ["REL-141", "REL-142"]}
-# GD-27: verbs whose chain may not lead back to its start.
-NO_CYCLE_VERBS = ("Replaces", "Evolves From", "Derived From")
+# GD-27: the policy is by verb (cycle_rules.txt); these await a decision.
+CYCLE_OPEN = {"REL-056", "REL-387"}
 PLACEMENT = {
     "physical_location": ["REL-176", "REL-177", "REL-178", "REL-179", "REL-180", "REL-181", "REL-182", "REL-287", "REL-801"],
     "logical_hosting": ["REL-108", "REL-109", "REL-183", "REL-184", "REL-185", "REL-186", "REL-190", "REL-191", "REL-210", "REL-211", "REL-213", "REL-214", "REL-215", "REL-216", "REL-283", "REL-284", "REL-288", "REL-289", "REL-339", "REL-340", "REL-341", "REL-370", "REL-371", "REL-372", "REL-373", "REL-388", "REL-389", "REL-390"],

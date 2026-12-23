@@ -616,7 +616,11 @@ Applying a version never deletes a card or anything you added. A block that a ne
 - The link exists in the metamodel and joins the right types of cards. A card cannot be linked to itself.
 - The values entered on the link are valid.
 - Limits hold. For example, a card has one accountable owner at a time, and an application function has one parent. A small **Max 1** label marks a link with a limit.
-- **Replaces**, **Evolves From** and **Derived From** cannot lead back to where they started.
+- Links that must run one way cannot lead back to where they started, over any number of cards. This covers parts, replacements, origins, sequences and contributions, and includes the parent and the successor of a card. For example, an objective cannot contribute to its own child.
+
+Dependencies may form a circle, such as two applications that depend on each other. The link is saved, and the circle is listed in the [Data Quality report](../guide/reports.md#data-quality-report) for review. Circles between interactions, network connections and replication are normal and are not listed. An ended link never counts.
+
+For a link type you added yourself, choose **Allow**, **Allow and report** or **Refuse** under **Circular links** when you create or edit it.
 
 Limits count links that are in effect at the same time. To replace an owner, delete the current link, or give it an end date and start the new one on that date. An ended link stays as history. Restoring an archived card is refused while one of its old links no longer fits.
 

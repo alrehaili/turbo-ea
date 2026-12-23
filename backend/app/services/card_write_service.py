@@ -622,15 +622,18 @@ async def _check_parent_not_descendant(
     cards being moved means that parent sits inside that card's own subtree,
     so the move would detach the whole branch into an unreachable loop.
 
-    Note that nothing else in the card API guards this — ``_walk_ancestor_chain``
-    and friends merely cycle-*guard* their own traversal with a ``seen`` set and
-    never raise. Mass re-parenting makes the mistake easy to hit, and the
+    Every writer that moves an existing card asks this: nothing else guards it —
+    ``_walk_ancestor_chain`` and friends merely cycle-*guard* their own traversal
+    with a ``seen`` set and never raise. Mass re-parenting makes the mistake easy to hit, and the
     client cannot practically exclude the descendants of N cards up front.
     """
     if new_parent_id is None:
         return  # detaching to root can never cycle
     if new_parent_id in card_ids:
         raise HTTPException(400, "Cannot set a card as its own parent")
+    # Relations of the same meaning count too (an objective that contributes to
+    # its own child). First, because it holds the lock two moves compete for.
+    await RelationRules.check_native_link(db, "parent_id", card_ids, new_parent_id)
 
     current: uuid.UUID | None = new_parent_id
     seen: set[uuid.UUID] = set()
@@ -1038,6 +1041,10 @@ async def update_card(
         if new_pid != card.parent_id:
             await _check_parent_not_descendant(db, {card.id}, new_pid)
             await _check_hierarchy_depth(db, card, new_pid)
+    if updates.get("successor_id"):
+        successor_id = uuid.UUID(updates["successor_id"])
+        if successor_id != card.successor_id:
+            await RelationRules.check_native_link(db, "successor_id", {card.id}, successor_id)
 
     # Guard: the parent-link label must be a declared option, and cannot outlive
     # the edge it describes. Resolved against the FINAL parent so setting a

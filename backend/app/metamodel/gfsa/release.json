@@ -1,9 +1,9 @@
 {
  "profile": "gfsa",
- "version": "1.1.0",
+ "version": "1.2.0",
  "specification": "FC06.1",
  "baseline_sha256": "4a954cb123f1209089121e504d01063861ebc2a6d522a7f3be18ac03a9d7af86",
- "hash": "df1eb8f36738413dc0687cb16c3d3f5005dc446c48f1e55b97d62a6e5a69e4d7",
+ "hash": "e550a654fb8dc97a2e78c33f1ec8d596015028c133e2f119409a388d1d449a3d",
  "counts": {
   "blocks": 55,
   "attributes": 714,

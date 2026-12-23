@@ -57,6 +57,7 @@ from app.models.stakeholder import Stakeholder
 from app.models.tag import CardTag, Tag, TagGroup
 from app.models.user import User
 from app.services import card_type_categories, kpi_metric_link
+from app.services.card_write_service import _check_parent_not_descendant
 from app.services.data_quality import rescore_cards
 from app.services.event_bus import event_bus
 from app.services.extensions import field_gate, lifecycle_gate
@@ -416,6 +417,9 @@ async def _apply_single_card(
         ).scalar_one_or_none()
         if existing_card is None:
             raise ValueError(f"target card {staged.target_id} no longer exists")
+        if parent_id is not None and parent_id != existing_card.parent_id:
+            # Before the first change, so a refused row leaves the card as it was.
+            await _check_parent_not_descendant(db, {existing_card.id}, parent_id)
         card = existing_card
         # Snapshot before the merge so the History entry below can say what
         # actually moved. `staged.diff` is unusable for this: it is computed at

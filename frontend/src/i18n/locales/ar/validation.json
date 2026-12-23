@@ -22,5 +22,7 @@
   "relationRule.relation_attribute_invalid": "العلاقة «{{relation}}»: قيمة الحقل «{{field}}» غير صالحة.",
   "relationRule.relation_limit_reached": "بلغت «{{card}}» الحد الأقصى ({{limit}}) للعلاقة «{{relation}}». احذف الرابط الحالي أو حدد له تاريخ انتهاء أولًا.",
   "relationRule.relation_exclusive": "لدى «{{card}}» بالفعل علاقة «{{relation}}» مع نوع آخر من البطاقات. احذفها أو حدد لها تاريخ انتهاء أولًا.",
-  "relationRule.relation_cycle": "هذه العلاقة «{{relation}}» ستعود في حلقة إلى «{{card}}»."
+  "relationRule.relation_cycle": "هذه العلاقة «{{relation}}» ستعود في حلقة إلى «{{card}}».",
+  "relationRule.parent_cycle": "«{{card}}» تعود في حلقة إلى هذه البطاقة، فلا يمكن أن تكون البطاقة الأصل لها.",
+  "relationRule.successor_cycle": "«{{card}}» تعود في حلقة إلى هذه البطاقة، فلا يمكن أن تكون بديلًا عنها."
 }
