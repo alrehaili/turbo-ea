@@ -3,7 +3,7 @@
   "key": "DataObject",
   "ref": "DA-01",
   "label": "Data Entity",
-  "description": "A business subject GovOrg keeps data about.",
+  "description": "A business subject the organization keeps data about.",
   "icon": "database",
   "color": "#774fcc",
   "category": "Data",
@@ -270,8 +270,8 @@
     "ar": "كيان البيانات"
    },
    "description": {
-    "en": "A business subject GovOrg keeps data about.",
-    "ar": "موضوع أعمال تحتفظ الهيئة ببيانات عنه."
+    "en": "A business subject the organization keeps data about.",
+    "ar": "موضوع أعمال تحتفظ الجهة ببيانات عنه."
    }
   }
  },

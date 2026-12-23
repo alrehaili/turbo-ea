@@ -6,7 +6,7 @@
 
 Everything goes through the public API, so every platform rule applies. It
 refuses a workspace that is not on this computer, is not a GovOrg workspace, or
-already holds a card. The "National Dates Authority", its people, providers and
+already holds a card. The "GovOrg (fictional)", its people, providers and
 figures are invented.
 """
 
@@ -25,12 +25,12 @@ D = "2026-09-30"  # one assessment date for the whole set
 # id, type, English name, Arabic name, attributes, parent id
 CARDS: list[tuple] = [
     # ── Strategy ──
-    ("vis", "Vision", "Vision 2030 of the Authority", "رؤية الهيئة 2030", {"visionStatement": "A leading, sustainable and digitally enabled dates sector.", "visionScope": "The national dates sector, from farm to export."}),
-    ("mis", "Mission", "Mission of the Authority", "رسالة الهيئة", {"missionStatement": "Regulate, support and grow the dates sector with proactive services.", "missionScope": "Farmers, factories and exporters."}),
+    ("vis", "Vision", "Vision 2030 of GovOrg", "رؤية الجهة 2030", {"visionStatement": "A leading, sustainable and digitally enabled furniture sector.", "visionScope": "The national furniture sector, from workshop to export."}),
+    ("mis", "Mission", "Mission of GovOrg", "رسالة الجهة", {"missionStatement": "Regulate, support and grow the furniture sector with proactive services.", "missionScope": "Workshops, factories and exporters."}),
     ("pil1", "Pillar", "Service excellence", "تميّز الخدمات", {"officialCode": "P1"}),
     ("pil2", "Pillar", "Sector sustainability", "استدامة القطاع", {"officialCode": "P2"}),
     ("obj1", "Objective", "Improve beneficiary satisfaction", "رفع رضا المستفيدين", {"objectiveType": "strategic", "officialCode": "SO-01", "targetAchievementDate": "2028-12-31"}),
-    ("obj2", "Objective", "Increase date exports", "زيادة صادرات التمور", {"objectiveType": "strategic", "officialCode": "SO-02", "targetAchievementDate": "2029-12-31"}),
+    ("obj2", "Objective", "Increase furniture exports", "زيادة صادرات الأثاث", {"objectiveType": "strategic", "officialCode": "SO-02", "targetAchievementDate": "2029-12-31"}),
     ("obj3", "Objective", "Shorten licence issuance", "تقليص مدة إصدار التراخيص", {"objectiveType": "operational", "officialCode": "OO-01", "targetAchievementDate": "2027-06-30"}, "obj1"),
     ("ini1", "Initiative", "Digital services transformation", "التحول الرقمي للخدمات", {"initiativeType": "strategic", "initiativeLifecycle": "inProgress", "startDate": "2026-01-01", "completionEndDate": "2027-12-31", "costBudget": 12000000}),
     ("prj1", "Project", "Licensing platform modernisation", "تحديث منصة التراخيص", {"projectStatus": "active", "projectCategory": "digitalTransformation", "startDate": "2026-03-01", "completionEndDate": "2027-03-31", "executionType": "hybrid", "priority": "high", "budget": 4500000}),
@@ -38,35 +38,35 @@ CARDS: list[tuple] = [
     ("kpi1", "KPI", "Beneficiary satisfaction rate", "نسبة رضا المستفيدين", {"indicatorLevel": "strategic", "measurementUnit": "percentage", "measurementFrequency": "quarterly", "polarity": "ascending", "actualValue": 82, "lastMeasuredDate": D, "baselineValue": 74, "baselineDate": "2025-12-31", "targetValue": 90, "targetValueDate": "2028-12-31"}),
     ("kpi2", "KPI", "Average licence issuance time", "متوسط مدة إصدار الترخيص", {"indicatorLevel": "operational", "measurementUnit": "days", "measurementFrequency": "monthly", "polarity": "descending", "actualValue": 9, "lastMeasuredDate": D, "targetValue": 3, "targetValueDate": "2027-06-30"}),
     # ── Business ──
-    ("auth", "OrganizationalUnit", "National Dates Authority", "الهيئة الوطنية للتمور", {"unitType": "authority", "geographicLocation": "Riyadh"}),
+    ("auth", "OrganizationalUnit", "GovOrg (fictional)", "جهة حكومية (وهمية)", {"unitType": "authority", "geographicLocation": "Riyadh"}),
     ("ou_srv", "OrganizationalUnit", "Services Sector", "قطاع الخدمات", {"unitType": "sector"}, "auth"),
     ("ou_lic", "OrganizationalUnit", "Licensing Department", "إدارة التراخيص", {"unitType": "department"}, "ou_srv"),
     ("ou_it", "OrganizationalUnit", "Information Technology Department", "إدارة تقنية المعلومات", {"unitType": "department"}, "auth"),
     ("ou_data", "OrganizationalUnit", "Data Management Office", "مكتب إدارة البيانات", {"unitType": "department"}, "auth"),
     ("ou_sec", "OrganizationalUnit", "Cybersecurity Department", "إدارة الأمن السيبراني", {"unitType": "department"}, "auth"),
     ("ou_str", "OrganizationalUnit", "Strategy Office", "مكتب الاستراتيجية", {"unitType": "department"}, "auth"),
-    ("man1", "Mandate", "Regulate date factories", "تنظيم مصانع التمور", {"officialCode": "M-01", "mandateKind": "statutory", "authorityReference": "Fictional Statute, article 4", "effectiveFrom": "2020-01-01"}),
+    ("man1", "Mandate", "Regulate furniture factories", "تنظيم مصانع الأثاث", {"officialCode": "M-01", "mandateKind": "statutory", "authorityReference": "Fictional Statute, article 4", "effectiveFrom": "2020-01-01"}),
     ("cap1", "BusinessCapability", "Licensing management", "إدارة التراخيص", {"capabilityType": "operational", "strategicImportance": "critical", "maturity": "3", "maturityAssessmentDate": D, "maturityJustification": "Defined and measured, but partly manual."}),
     ("cap2", "BusinessCapability", "Application review", "مراجعة الطلبات", {"capabilityType": "operational", "strategicImportance": "high"}, "cap1"),
     ("cap3", "BusinessCapability", "Quality inspection", "فحص الجودة", {"capabilityType": "operational", "strategicImportance": "high"}),
     ("cap4", "BusinessCapability", "Data management", "إدارة البيانات", {"capabilityType": "supporting", "strategicImportance": "high"}),
     ("pg1", "ProcessesGroup", "Licensing processes", "إجراءات التراخيص", {"officialCode": "PG-01", "groupType": "core"}),
     ("pro1", "BusinessProcess", "Issue a factory licence", "إصدار ترخيص مصنع", {"officialCode": "PR-01", "processType": "core", "automationLevel": "3", "durationDays": 5, "durationCalendar": "businessDays", "beneficiaryType": ["businessSector"], "triggerEvent": "A factory submits an application."}),
-    ("pro2", "BusinessProcess", "Inspect date quality", "فحص جودة التمور", {"officialCode": "PR-02", "processType": "core", "automationLevel": "1", "beneficiaryType": ["businessSector", "individuals"]}),
+    ("pro2", "BusinessProcess", "Inspect product quality", "فحص جودة المنتجات", {"officialCode": "PR-02", "processType": "core", "automationLevel": "1", "beneficiaryType": ["businessSector", "individuals"]}),
     ("act1", "Activity", "Check submitted documents", "التحقق من المستندات", {"officialCode": "AC-01", "automationLevel": "3"}),
     ("act2", "Activity", "Approve the licence", "اعتماد الترخيص", {"officialCode": "AC-02", "automationLevel": "2"}),
-    ("srv1", "GovService", "Date factory licence", "ترخيص مصنع تمور", {"officialCode": "SV-01", "serviceType": "core", "serviceStatus": "active", "serviceAudience": "external", "serviceMaturity": "transactional", "automationLevel": "3", "beneficiaryType": ["businessSector"], "deliveryChannel": ["webBrowser", "mobileApplication"], "slaDays": 5, "slaCalendar": "businessDays", "serviceFees": 2000}),
+    ("srv1", "GovService", "Furniture factory licence", "ترخيص مصنع أثاث", {"officialCode": "SV-01", "serviceType": "core", "serviceStatus": "active", "serviceAudience": "external", "serviceMaturity": "transactional", "automationLevel": "3", "beneficiaryType": ["businessSector"], "deliveryChannel": ["webBrowser", "mobileApplication"], "slaDays": 5, "slaCalendar": "businessDays", "serviceFees": 2000}),
     ("srv2", "GovService", "Export quality certificate", "شهادة جودة التصدير", {"officialCode": "SV-02", "serviceType": "core", "serviceStatus": "active", "serviceAudience": "external", "serviceMaturity": "interactive", "automationLevel": "1", "beneficiaryType": ["businessSector"], "deliveryChannel": ["webBrowser", "serviceCenter"]}),
     ("srv3", "GovService", "Report a quality concern", "الإبلاغ عن مخالفة جودة", {"officialCode": "SV-03", "serviceType": "supporting", "serviceStatus": "active", "serviceAudience": "both", "serviceMaturity": "notAssessed", "automationLevel": "notAssessed", "beneficiaryType": ["individuals"], "deliveryChannel": ["webBrowser", "mobileApplication"]}),
     ("pol1", "Policy", "Personal data protection policy", "سياسة حماية البيانات الشخصية", {"officialCode": "PO-01", "policyType": "internal", "policyStatus": "active", "policyActivationDate": "2025-01-01", "policyLink": "https://example.com/policies/privacy"}),
-    ("sp1", "ServiceProvider", "Nakheel Digital (fictional)", "نخيل الرقمية (وهمية)", {"fieldOfActivity": ["technology"], "geographicLocation": "Riyadh"}),
+    ("sp1", "ServiceProvider", "Example Digital (fictional)", "مثال الرقمية (وهمية)", {"fieldOfActivity": ["technology"], "geographicLocation": "Riyadh"}),
     ("sp2", "ServiceProvider", "Oasis Secure Services (fictional)", "الواحة للخدمات الأمنية (وهمية)", {"fieldOfActivity": ["security"], "geographicLocation": "Jeddah"}),
     ("prd1", "Product", "Factory licence document", "وثيقة ترخيص المصنع", {"officialCode": "PD-01", "productType": "document"}),
     ("pos1", "Position", "Director of Licensing", "مدير التراخيص", {"grade": "12"}),
     ("rol1", "Role", "Licence reviewer", "مراجع التراخيص", {"roleType": "core"}),
     ("tpl1", "ModelTemplate", "Licence application form", "نموذج طلب الترخيص", {"officialCode": "TM-01", "templateType": "serviceRequestForm", "documentVersion": "2.0", "templateLink": "https://example.com/forms/licence"}),
     # ── Beneficiary experience ──
-    ("ben1", "Beneficiary", "Date factories", "مصانع التمور", {"beneficiaryType": "businessSector"}),
+    ("ben1", "Beneficiary", "Furniture factories", "مصانع الأثاث", {"beneficiaryType": "businessSector"}),
     ("ben2", "Beneficiary", "Consumers", "المستهلكون", {"beneficiaryType": "individuals"}),
     ("per1", "Persona", "Factory owner", "صاحب مصنع", {"personaObjectives": "Obtain a licence quickly without visiting an office."}),
     ("jou1", "BeneficiaryJourney", "Obtain a factory licence", "الحصول على ترخيص مصنع", {"journeyObjective": "Go from idea to licensed factory."}),
@@ -99,7 +99,7 @@ CARDS: list[tuple] = [
     # ── Technology ──
     ("dc1", "Datacenter", "Riyadh primary data center", "مركز البيانات الرئيسي بالرياض", {"dataCenterRole": ["primary"], "country": "saudiArabia", "tier": "tierIII", "hostingType": "onPremises", "environment": ["production"], "typeOfOperation": "internal"}),
     ("dc2", "Datacenter", "Jeddah recovery data center", "مركز بيانات التعافي بجدة", {"dataCenterRole": ["dr"], "country": "saudiArabia", "tier": "tierII", "hostingType": "colocation", "environment": ["dr"], "typeOfOperation": "outsourced"}),
-    ("cl1", "CloudEnvironment", "Authority private cloud", "السحابة الخاصة بالهيئة", {"cloudDeploymentModel": "private", "cloudServiceModel": ["iaas", "paas"], "country": "saudiArabia", "cloudRegion": "riyadh", "environment": ["production"], "criticality": "critical"}),
+    ("cl1", "CloudEnvironment", "GovOrg private cloud", "السحابة الخاصة بالجهة", {"cloudDeploymentModel": "private", "cloudServiceModel": ["iaas", "paas"], "country": "saudiArabia", "cloudRegion": "riyadh", "environment": ["production"], "criticality": "critical"}),
     ("ho1", "PhysicalHost", "HOST-01", "المضيف HOST-01", {"hostTechnology": "rack", "hypervisorType": "kvm", "physicalCPUCores": 64, "physicalRam": 512, "supportEndDate": "2029-12-31", "supportContractStatus": "active"}),
     ("sv1", "Server", "srv-lic-app-01", "خادم تطبيق التراخيص", {"serverRole": ["application", "containerHost"], "serverType": "virtual", "operatingSystemType": "linux", "environment": ["production"], "cpuCount": 16, "ramGB": 64, "backup": "yes", "disasterRecovery": "yes"}),
     ("sv2", "Server", "srv-lic-db-01", "خادم قاعدة بيانات التراخيص", {"serverRole": ["database"], "serverType": "virtual", "operatingSystemType": "linux", "environment": ["production"], "cpuCount": 16, "ramGB": 128, "backup": "yes", "disasterRecovery": "yes"}),
@@ -116,16 +116,16 @@ CARDS: list[tuple] = [
     ("tp2", "TechnologyProduct", "PostgreSQL 13", "PostgreSQL 13", {"productCategory": "dbms", "productVersionModel": "13", "manufacturerPublisher": "ossPublisher", "softwareLicensingModel": "openSource", "supportEndDate": "2025-11-13"}),
     ("tp3", "TechnologyProduct", "Lab Suite 7 (fictional)", "حزمة المختبر 7 (وهمية)", {"productCategory": "other", "productVersionModel": "7", "manufacturerPublisher": "other", "softwareLicensingModel": "proprietary"}),
     # Two editions; which one is deployed is not recorded, so its licence stays unverified.
-    ("tp4", "TechnologyProduct", "Dates Search Engine 4 (fictional)", "محرك بحث التمور 4 (وهمي)", {"productCategory": "other", "productVersionModel": "4", "manufacturerPublisher": "other", "softwareLicensingModel": "dualLicensed", "licenseIdentifierExpression": "AGPL-3.0 or commercial"}),
+    ("tp4", "TechnologyProduct", "Sample Search Engine 4 (fictional)", "محرك بحث تجريبي 4 (وهمي)", {"productCategory": "other", "productVersionModel": "4", "manufacturerPublisher": "other", "softwareLicensingModel": "dualLicensed", "licenseIdentifierExpression": "AGPL-3.0 or commercial"}),
     ("cu1", "InfrastructureCluster", "Virtualisation cluster A", "عنقود الافتراضية أ", {"clusterType": "virtualization", "environment": ["production"], "deploymentModel": "onPremises", "criticality": "critical"}),
     # ── Security ──
     ("sh1", "SecurityHardware", "Perimeter firewall", "جدار الحماية الطرفي", {"securityFunction": ["internetWANDCFirewall", "ips"], "networkSegment": ["internet", "dmz"], "criticality": "critical"}),
     ("ss1", "SecuritySoftware", "Security event monitoring", "مراقبة الأحداث الأمنية", {"securityFunction": ["siem"], "deploymentModel": "onPremises", "environment": ["production"], "criticality": "critical"}),
     ("se1", "SecurityService", "Managed security operations", "عمليات أمنية مُدارة", {"securityServiceFunction": ["socAsAService"], "contractStatus": "active", "startDate": "2026-01-01", "completionEndDate": "2027-12-31", "typeOfOperation": "outsourced", "annualOperatingCost": 600000, "costBasis": "actual"}),
     # ── AI ──
-    ("uc1", "AIUseCase", "Detect defects in date images", "كشف عيوب التمور من الصور", {"businessProblem": "Manual inspection is slow and inconsistent.", "aiCapability": ["computerVision"], "aiUseCaseLifecycle": "pilot", "humanOversight": "humanApprovalRequired", "expectedBusinessValue": "high", "priority": "high"}),
+    ("uc1", "AIUseCase", "Detect defects in product images", "كشف عيوب المنتجات من الصور", {"businessProblem": "Manual inspection is slow and inconsistent.", "aiCapability": ["computerVision"], "aiUseCaseLifecycle": "pilot", "humanOversight": "humanApprovalRequired", "expectedBusinessValue": "high", "priority": "high"}),
     ("uc2", "AIUseCase", "Answer licensing questions", "الإجابة عن أسئلة التراخيص", {"businessProblem": "The call centre repeats the same answers.", "aiCapability": ["conversationalAI", "generativeAI"], "aiUseCaseLifecycle": "approved", "humanOversight": "humanSupervision", "expectedBusinessValue": "medium", "priority": "medium"}),
-    ("am1", "AIModel", "Date defect vision model", "نموذج رؤية عيوب التمور", {"aiModelType": "vision", "aiDeployment": "privateCloud", "criticality": "medium", "inputModalities": ["image"], "outputModalities": ["structuredData"], "acquisitionType": "fineTuned"}),
+    ("am1", "AIModel", "Product defect vision model", "نموذج رؤية عيوب المنتجات", {"aiModelType": "vision", "aiDeployment": "privateCloud", "criticality": "medium", "inputModalities": ["image"], "outputModalities": ["structuredData"], "acquisitionType": "fineTuned"}),
     ("am2", "AIModel", "Arabic language model", "نموذج اللغة العربية", {"aiModelType": "llm", "aiDeployment": "privateCloud", "criticality": "medium", "inputModalities": ["text"], "outputModalities": ["text"], "acquisitionType": "pretrained"}),
     ("ag1", "AIAgent", "Licensing assistant", "مساعد التراخيص", {"agentPurpose": "Answers questions and prepares draft applications.", "agentType": "conversational", "autonomyLevel": "approvalBased", "humanOversight": "humanApprovalRequired", "interactionMode": ["chatText"], "permittedActionScope": ["readData", "generateContent"]}),
     # An agent that may change records with no boundary and no oversight: it cannot be approved unconditionally.
@@ -218,7 +218,7 @@ def main() -> int:
             if key not in incomplete:
                 body["description"] = f"{name}: sample {label} of the fictional Authority."
                 body["translations"]["ar"]["description"] = (
-                    f"{arabic}: مثال على {label_ar} في الهيئة الافتراضية."
+                    f"{arabic}: مثال على {label_ar} في الجهة الافتراضية."
                 )
                 required = types[kind]["section_config"].get("__required") or {}
                 if "lifecycle" in required:

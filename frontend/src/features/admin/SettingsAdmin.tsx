@@ -35,6 +35,8 @@ import {
   type DateFormatKey,
 } from "@/hooks/useDateFormat";
 import { invalidateAppTitle, DEFAULT_APP_TITLE } from "@/hooks/useAppTitle";
+import { DEFAULT_ORGANIZATION, type OrganizationName } from "@/i18n";
+import OrganizationCard from "./OrganizationCard";
 import { invalidateGrcEnabled } from "@/hooks/useGrcEnabled";
 import { invalidateSponsorButtonEnabled } from "@/hooks/useSponsorButtonEnabled";
 import { invalidateGamificationEnabled } from "@/hooks/useGamificationEnabled";
@@ -167,6 +169,7 @@ interface GeneralSettingsBootstrap {
   currency: string;
   date_format: string;
   app_title: string;
+  organization_name?: OrganizationName;
   bpm_enabled: boolean;
   bpm_require_separate_approver: boolean;
   ppm_enabled: boolean;
@@ -338,6 +341,7 @@ function GeneralTab() {
 
   // App title state
   const [appTitle, setAppTitle] = useState(DEFAULT_APP_TITLE);
+  const [organization, setOrganizationValue] = useState<OrganizationName>(DEFAULT_ORGANIZATION);
   const [savingAppTitle, setSavingAppTitle] = useState(false);
 
   // BPM toggle state
@@ -487,6 +491,7 @@ function GeneralTab() {
           setAuditRetentionInput(String(general.audit_log_retention_days));
         }
         setAppTitle(general.app_title || DEFAULT_APP_TITLE);
+        setOrganizationValue(general.organization_name ?? DEFAULT_ORGANIZATION);
         const fmt = (DATE_FORMAT_OPTIONS as string[]).includes(general.date_format)
           ? (general.date_format as DateFormatKey)
           : DEFAULT_DATE_FORMAT;
@@ -991,6 +996,12 @@ function GeneralTab() {
 
       {/* ── Appearance ────────────────────────────────────────────── */}
       <SectionHeader>{t("settings.section.appearance")}</SectionHeader>
+
+      <OrganizationCard
+        key={`${organization.en}|${organization.ar}`}
+        value={organization}
+        onSaved={setSnack}
+      />
 
       {/* App title Settings */}
       <Paper sx={{ p: 3, mb: 3 }}>

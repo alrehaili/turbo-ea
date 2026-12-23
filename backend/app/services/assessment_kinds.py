@@ -20,8 +20,8 @@ from app.models.architecture_assessment import (
 )
 from app.models.card import Card
 from app.services.card_read_scope import CardReadScope
-from app.services.govorg_reports.graph import attribute, choice, choices, linked, load_around
 from app.services.governance_transitions import LifecycleError
+from app.services.govorg_reports.graph import attribute, choice, choices, linked, load_around
 
 OVERLAP, OPEN_SOURCE = "application_overlap", "open_source"
 SECURITY, AI = "security_alignment", "ai_readiness"

@@ -24,61 +24,61 @@
 
 Dashboard → Executive → Overview → Initiative delivery. Read the warning that no staleness threshold is configured, with oldest report counted 1 February 2026. Expected: current health respects an agreed reporting cadence. Actual: age does not exclude a report. UI is transparent, so this is a readiness/configuration issue rather than a hidden calculation defect.
 
-Evidence: [overview](TurboEA-Assessment-Evidence/executive-overview.txt). Recommendation: configure a business-owned freshness threshold and classify expired reports separately. Do not silently remove unknowns from coverage.
+Evidence: overview (`executive-overview.txt`, not kept in the repository). Recommendation: configure a business-owned freshness threshold and classify expired reports separately. Do not silently remove unknowns from coverage.
 
 ### F02 — annual cost baseline
 
 Inventory → search Success → SAP SuccessFactors. Compare Cost & Ownership annual cost SAR 220,000 with Portfolio Decisions annual cost SAR 350k. Expected: compatible scope/date or a clear explanation. Actual: captured card displays different amounts without explaining the relationship. Historical decision scope may be legitimate; root cause is unresolved.
 
-Evidence: [application](TurboEA-Assessment-Evidence/successfactors.txt). Recommendation: show source, scope and effective date; reconcile before using replacement ROI.
+Evidence: application (`successfactors.txt`, not kept in the repository). Recommendation: show source, scope and effective date; reconcile before using replacement ROI.
 
 ### F03 — delivery trace does not terminate
 
 Create synthetic target application; Gap Analysis flags it untraceable. Create a transition-state Initiative and assign it to the target using Introduces. Expected: target becomes traceable to delivery with a clear terminal rule. Actual: target is linked correctly, while that Initiative becomes a New untraceable change needing a delivering initiative.
 
-Evidence: [before](TurboEA-Assessment-Evidence/gap-analysis-target.txt), [after](TurboEA-Assessment-Evidence/gap-trace-resolved.txt). Recommendation: define and explain a terminating delivery rule for initiative/transition containers. No circular self-assignment was attempted.
+Evidence: before (`gap-analysis-target.txt`, not kept in the repository), after (`gap-trace-resolved.txt`, not kept in the repository). Recommendation: define and explain a terminating delivery rule for initiative/transition containers. No circular self-assignment was attempted.
 
 ### F04 — cross-model refinement workflow
 
 Create conceptual, logical and physical Employee models from Employee Data inventory. Select conceptual Employee Data → Technical references. Inspect logical entity properties. Expected: explicit refinement can be created or a clear route given; shared inventory references need not automatically create it. Actual: conceptual section is read-only and says No cross-model links recorded; no authoring control appeared in the tested inspectors.
 
-Evidence: [reference panel](TurboEA-Assessment-Evidence/cross-model-reference-test.txt), [logical import](TurboEA-Assessment-Evidence/employee-logical-import.txt). Documentation describes explicit links and revision pins, but displaying/supporting link data is not a successful authoring workflow. Recommendation: expose a discoverable link-authoring path. This finding does not assert the backend lacks link storage.
+Evidence: reference panel (`cross-model-reference-test.txt`, not kept in the repository), logical import (`employee-logical-import.txt`, not kept in the repository). Documentation describes explicit links and revision pins, but displaying/supporting link data is not a successful authoring workflow. Recommendation: expose a discoverable link-authoring path. This finding does not assert the backend lacks link storage.
 
 ### F05 — transition concepts are fragmented
 
 Create isolated HR scenario with successor and retirement; save transition phases in its description. Create target application, link predecessor SuccessFactors and delivering initiative. Open Gap Analysis and Transition Roadmap. Expected: the replacement story carries through with clear classification and sequencing. Actual: target remains New with Replaces blank; roadmap lists unscheduled items. Scenario editor exposes name/description, not phase/date sequencing.
 
-Evidence: [scenario](TurboEA-Assessment-Evidence/replacement-scenario.txt), [gap](TurboEA-Assessment-Evidence/gap-replacement-linked.txt), [roadmap](TurboEA-Assessment-Evidence/transition-roadmap.txt). Missing dates were not treated as a calculation defect. Recommendation: explain separate change classification, predecessor and delivery semantics and guide the architect through scheduling.
+Evidence: scenario (`replacement-scenario.txt`, not kept in the repository), gap (`gap-replacement-linked.txt`, not kept in the repository), roadmap (`transition-roadmap.txt`, not kept in the repository). Missing dates were not treated as a calculation defect. Recommendation: explain separate change classification, predecessor and delivery semantics and guide the architect through scheduling.
 
 ### F06 — physical completeness
 
 Create physical model from inventory, import Employee Data, publish. Expected: structural validation can pass while missing native metadata is highlighted. Actual: native types remain Not recorded and publication reports zero warnings. This is not proof of invalid SQL generation; no SQL deployment was tested.
 
-Evidence: [import](TurboEA-Assessment-Evidence/employee-physical-import.txt), [validation](TurboEA-Assessment-Evidence/physical-publish-validation.txt). Recommendation: add advice or a completeness label distinguishing descriptive publication from executable design readiness.
+Evidence: import (`employee-physical-import.txt`, not kept in the repository), validation (`physical-publish-validation.txt`, not kept in the repository). Recommendation: add advice or a completeness label distinguishing descriptive publication from executable design readiness.
 
 ### F07 — overview governance headline
 
 Dashboard → Executive → Overview. Governance card shows target 75%, status/owner/confidence, without headline result. Governance detail shows 42.9%, three of seven independently verified by deadline.
 
-Evidence: [overview screenshot](TurboEA-Assessment-Evidence/executive-overview.png), [detail](TurboEA-Assessment-Evidence/executive-governance.txt). Recommendation: show the same result or explicit unavailable reason. The detailed arithmetic itself reconciles.
+Evidence: overview screenshot (`executive-overview.png`, not kept in the repository), detail (`executive-governance.txt`, not kept in the repository). Recommendation: show the same result or explicit unavailable reason. The detailed arithmetic itself reconciles.
 
 ### F08 — pack scope
 
 Generate/download NEA pack. Overview records current/approved cards 480/478; earlier visible NORA page shows 362/360. Expected: scope identifies whether hidden types or other records are included. Actual: a reviewer cannot readily reconcile populations from the displayed labels. This is not a proven count bug or authorization leak.
 
-Evidence: [workbook](TurboEA-Assessment-Evidence/nea_evidence_2026-12-19_1651.xlsx), [loaded NORA state](TurboEA-Assessment-Evidence/nora-pack-created.txt). Recommendation: include visibility/population definitions. The 54 programme rows are not a defect: 44 phase rows plus ten practice entries.
+Evidence: workbook (`nea_evidence_2026-12-19_1651.xlsx`, not kept in the repository), loaded NORA state (`nora-pack-created.txt`, not kept in the repository). Recommendation: include visibility/population definitions. The 54 programme rows are not a defect: 44 phase rows plus ten practice entries.
 
 ### F09 — conformance/evidence prerequisites
 
 Architecture → View Library: 67/67 renderers, 22/52 views with data in every measured block, No conformance policy active. Governance → Reference Models: sparse draft kits. Downloaded pack has no maturity result or approval-history events.
 
-Evidence: [views](TurboEA-Assessment-Evidence/view-library.txt), [references](TurboEA-Assessment-Evidence/reference-models-actual.txt), [workbook inspection](TurboEA-Assessment-Evidence/workbook-inspection.json). Recommendation: populate and approve actual evidence; configure applicable policy and map official evidence requirements. This is workspace readiness, not a claim that 67 views are unnecessary or broken.
+Evidence: views (`view-library.txt`, not kept in the repository), references (`reference-models-actual.txt`, not kept in the repository), workbook inspection (`workbook-inspection.json`, not kept in the repository). Recommendation: populate and approve actual evidence; configure applicable policy and map official evidence requirements. This is workspace readiness, not a claim that 67 views are unnecessary or broken.
 
 ### F10 — source evidence substance
 
 Executive Strategy → digital-channel KPI source card. Q4 value 81 is Verified, with narrative Quarterly measurement from the source system. The sampled record does not expose an independently inspected source artifact.
 
-Evidence: [KPI source](TurboEA-Assessment-Evidence/kpi-digital-transactions.txt). Recommendation: durable evidence references, owners and source period should support verification. No source-data falsity is alleged.
+Evidence: KPI source (`kpi-digital-transactions.txt`, not kept in the repository). Recommendation: durable evidence references, owners and source period should support verification. No source-data falsity is alleged.
 
 ## Additional reporting finding
 
@@ -86,7 +86,7 @@ Evidence: [KPI source](TurboEA-Assessment-Evidence/kpi-digital-transactions.txt)
 
 Open Technology Standards → Compliance. It displays green Violations: 0 and No standards violations detected. Compare Executive → Governance: Technology standards compliance is Not available because no standard references a category. Expected: both surfaces distinguish no assessed population from assessed zero violations. Actual: the operational tab omits that qualifier.
 
-Evidence: [compliance screenshot](TurboEA-Assessment-Evidence/standards-compliance.png), [tab state](TurboEA-Assessment-Evidence/standards-compliance.txt), [executive explanation](TurboEA-Assessment-Evidence/executive-governance.txt). Recommendation: show assessed population and prerequisite status on the tab; do not infer formal compliance. This is a reporting failure, not proof that a configured rule misses violations.
+Evidence: compliance screenshot (`standards-compliance.png`, not kept in the repository), tab state (`standards-compliance.txt`, not kept in the repository), executive explanation (`executive-governance.txt`, not kept in the repository). Recommendation: show assessed population and prerequisite status on the tab; do not infer formal compliance. This is a reporting failure, not proof that a configured rule misses violations.
 
 ## Additional positive controls
 

@@ -22,7 +22,7 @@
     "physical_location": {"question": "In which building does it stand?", "rule": "At most one data center for an installed asset. A cluster, link or cloud environment may span several."},
     "logical_hosting": {"question": "On what does it run?", "rule": "Any number, qualified by environment and hosting role."},
     "cloud_membership": {"question": "Which cloud environment is it part of?", "rule": "At most one environment for a server or storage unit. Independent of physical location."},
-    "not_exclusive": "Physical location, logical hosting and cloud membership answer different questions, so one asset may have all three. A private cloud in a GovOrg data center has a Hosts link from that data center.",
+    "not_exclusive": "Physical location, logical hosting and cloud membership answer different questions, so one asset may have all three. A private cloud in the organization's data center has a Hosts link from that data center.",
     "consistency_check": "When a server names a data center and its cloud environment names different ones, report the difference. Do not block the save."
   },
   "ownership": [

@@ -1,35 +1,35 @@
 # Block | English | Arabic
-ST-01 | The future state GovOrg works towards. | الحالة المستقبلية التي تسعى إليها الهيئة.
-ST-02 | The reason GovOrg exists and whom it serves. | سبب وجود الهيئة ومن تخدمه.
-ST-03 | A result GovOrg has committed to reach. | نتيجة التزمت الهيئة بتحقيقها.
+ST-01 | The future state the organization works towards. | الحالة المستقبلية التي تسعى إليها الجهة.
+ST-02 | The reason the organization exists and whom it serves. | سبب وجود الجهة ومن تخدمه.
+ST-03 | A result the organization has committed to reach. | نتيجة التزمت الجهة بتحقيقها.
 ST-04 | A main theme that groups strategic objectives. | محور رئيس يجمع الأهداف الاستراتيجية.
 ST-05 | A set of projects that together deliver a strategic change. | مجموعة مشاريع تحقق معًا تغييرًا استراتيجيًا.
 ST-06 | Time-bound work that delivers architecture changes. | عمل محدد المدة ينفذ تغييرات في البنية المؤسسية.
 ST-07 | A measure that shows progress against a target. | مقياس يبيّن التقدم نحو مستهدف.
-BA-01 | A unit in the official GovOrg organization structure. | وحدة في الهيكل التنظيمي الرسمي للهيئة.
+BA-01 | A unit in the official organization structure. | وحدة في الهيكل التنظيمي الرسمي للجهة.
 BA-02 | A responsibility assigned by law, delegation or internal decision. | مسؤولية مسندة بنظام أو تفويض أو قرار داخلي.
-BA-03 | What GovOrg must be able to do, whoever does it. | ما يجب أن تكون الهيئة قادرة على أدائه أيًا كان من يؤديه.
+BA-03 | What the organization must be able to do, whoever does it. | ما يجب أن تكون الجهة قادرة على أدائه أيًا كان من يؤديه.
 BA-04 | A repeatable flow of work that produces a result. | تسلسل عمل متكرر ينتج نتيجة.
-BA-05 | Something GovOrg provides to a beneficiary. | ما تقدمه الهيئة إلى المستفيد.
+BA-05 | Something the organization provides to a beneficiary. | ما تقدمه الجهة إلى المستفيد.
 BA-06 | A rule or instrument that must be followed. | قاعدة أو وثيقة ملزمة الاتباع.
-BA-07 | An external party that supplies or delivers something to GovOrg. | جهة خارجية تورّد للهيئة أو تقدم لها خدمة.
+BA-07 | An external party that supplies or delivers something to the organization. | جهة خارجية تورّد للجهة أو تقدم لها خدمة.
 BA-08 | A catalogue group of related processes. | مجموعة إجراءات مترابطة في دليل الإجراءات.
 BA-09 | A piece of work inside one process. | جزء من العمل داخل إجراء واحد.
 BA-10 | A concrete output handed to a beneficiary. | مخرج ملموس يُسلَّم إلى المستفيد.
 BA-11 | An approved post in an organizational unit. | وظيفة معتمدة في وحدة تنظيمية.
 BA-12 | A set of duties a person can take on. | مجموعة مهام يمكن أن يتولاها شخص.
 BA-13 | An official form, guide or template. | نموذج أو دليل أو قالب رسمي.
-BE-01 | A group that receives GovOrg services. | فئة تتلقى خدمات الهيئة.
+BE-01 | A group that receives the organization's services. | فئة تتلقى خدمات الجهة.
 BE-02 | The path a beneficiary follows to reach a goal. | المسار الذي يسلكه المستفيد لبلوغ هدفه.
 BE-03 | A typical member of a beneficiary group, without personal data. | نموذج لفرد من فئة المستفيدين دون بيانات شخصية.
 BE-04 | One stage of a beneficiary journey. | مرحلة من رحلة المستفيد.
 BE-05 | One interaction inside a journey phase. | تفاعل واحد ضمن مرحلة من الرحلة.
-DA-01 | A business subject GovOrg keeps data about. | موضوع أعمال تحتفظ الهيئة ببيانات عنه.
+DA-01 | A business subject the organization keeps data about. | موضوع أعمال تحتفظ الجهة ببيانات عنه.
 DA-02 | A place where data is kept. | مكان تُحفظ فيه البيانات.
 DA-03 | One characteristic of a data entity. | خاصية واحدة من خصائص كيان البيانات.
 DA-04 | A conceptual, logical or physical data model. | نموذج بيانات مفاهيمي أو منطقي أو فيزيائي.
 DA-05 | A subject area that groups data entities. | مجال موضوعي يجمع كيانات البيانات.
-AA-01 | A software system that supports GovOrg work. | نظام برمجي يدعم أعمال الهيئة.
+AA-01 | A software system that supports the organization's work. | نظام برمجي يدعم أعمال الجهة.
 AA-02 | A distinct part of an application. | جزء مستقل من التطبيق.
 AA-03 | One function an application performs. | وظيفة واحدة يؤديها التطبيق.
 AA-04 | A technical connection point that exchanges data. | نقطة اتصال تقنية لتبادل البيانات.
@@ -44,12 +44,12 @@ TA-08 | A tool that monitors or manages infrastructure. | أداة لمراقب�
 TA-09 | A right to use a technology product. | حق استخدام منتج تقني.
 TA-10 | A shared technical service, such as DNS or backup. | خدمة تقنية مشتركة مثل DNS أو النسخ الاحتياطي.
 TA-11 | An end-user or field device. | جهاز للمستخدم النهائي أو للميدان.
-TA-12 | A product and version that GovOrg can use and set standards for. | منتج وإصدار يمكن للهيئة استخدامه ووضع معايير له.
+TA-12 | A product and version that the organization can use and set standards for. | منتج وإصدار يمكن للجهة استخدامه ووضع معايير له.
 TA-13 | A group of hosts or servers that work as one. | مجموعة مضيفين أو خوادم تعمل كوحدة واحدة.
 TA-14 | A cloud account, subscription or private cloud. | حساب أو اشتراك سحابي أو سحابة خاصة.
 SA-01 | A physical security device. | جهاز أمني فعلي.
 SA-02 | Software that protects or monitors security. | برنامج للحماية أو للمراقبة الأمنية.
-SA-03 | A security service provided to GovOrg. | خدمة أمنية مقدمة إلى الهيئة.
+SA-03 | A security service provided to the organization. | خدمة أمنية مقدمة إلى الجهة.
 AI-01 | A business problem to be addressed with AI. | مشكلة أعمال تُعالج بالذكاء الاصطناعي.
 AI-02 | A trained model used by applications or agents. | نموذج مدرَّب تستخدمه التطبيقات أو الوكلاء.
 AI-03 | Software that acts on a goal using AI models. | برنامج يعمل لتحقيق هدف باستخدام نماذج الذكاء الاصطناعي.

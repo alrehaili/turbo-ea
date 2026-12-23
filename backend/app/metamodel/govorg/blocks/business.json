@@ -3,7 +3,7 @@
   "key": "OrganizationalUnit",
   "ref": "BA-01",
   "label": "Organizational Unit",
-  "description": "A unit in the official GovOrg organization structure.",
+  "description": "A unit in the official organization structure.",
   "icon": "account_tree",
   "color": "#2889ff",
   "category": "Business",
@@ -199,8 +199,8 @@
     "ar": "الوحدة التنظيمية"
    },
    "description": {
-    "en": "A unit in the official GovOrg organization structure.",
-    "ar": "وحدة في الهيكل التنظيمي الرسمي للهيئة."
+    "en": "A unit in the official organization structure.",
+    "ar": "وحدة في الهيكل التنظيمي الرسمي للجهة."
    }
   }
  },
@@ -444,7 +444,7 @@
   "key": "BusinessCapability",
   "ref": "BA-03",
   "label": "Business Capability",
-  "description": "What GovOrg must be able to do, whoever does it.",
+  "description": "What the organization must be able to do, whoever does it.",
   "icon": "account_tree",
   "color": "#003399",
   "category": "Business",
@@ -690,8 +690,8 @@
     "ar": "قدرة الأعمال"
    },
    "description": {
-    "en": "What GovOrg must be able to do, whoever does it.",
-    "ar": "ما يجب أن تكون الهيئة قادرة على أدائه أيًا كان من يؤديه."
+    "en": "What the organization must be able to do, whoever does it.",
+    "ar": "ما يجب أن تكون الجهة قادرة على أدائه أيًا كان من يؤديه."
    }
   }
  },
@@ -1137,7 +1137,7 @@
   "key": "GovService",
   "ref": "BA-05",
   "label": "Service",
-  "description": "Something GovOrg provides to a beneficiary.",
+  "description": "Something the organization provides to a beneficiary.",
   "icon": "handshake",
   "color": "#00897b",
   "category": "Business",
@@ -1728,8 +1728,8 @@
     "ar": "الخدمة"
    },
    "description": {
-    "en": "Something GovOrg provides to a beneficiary.",
-    "ar": "ما تقدمه الهيئة إلى المستفيد."
+    "en": "Something the organization provides to a beneficiary.",
+    "ar": "ما تقدمه الجهة إلى المستفيد."
    }
   }
  },
@@ -1951,7 +1951,7 @@
   "key": "ServiceProvider",
   "ref": "BA-07",
   "label": "Service Provider",
-  "description": "An external party that supplies or delivers something to GovOrg.",
+  "description": "An external party that supplies or delivers something to the organization.",
   "icon": "handshake",
   "color": "#ffa31f",
   "category": "Business",
@@ -2095,8 +2095,8 @@
     "ar": "مقدم الخدمة"
    },
    "description": {
-    "en": "An external party that supplies or delivers something to GovOrg.",
-    "ar": "جهة خارجية تورّد للهيئة أو تقدم لها خدمة."
+    "en": "An external party that supplies or delivers something to the organization.",
+    "ar": "جهة خارجية تورّد للجهة أو تقدم لها خدمة."
    }
   }
  },

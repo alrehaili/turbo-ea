@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [2.80.0] - 2026-12-23
 
 ### Added
+- **Settings > Organization** sets the name of the organization in English and Arabic. Screen texts and exported documents show it; the default is GovOrg.
 - GovOrg reports: project architecture alignment (with Word export), strategy contribution, mandate coverage, capability coverage and maturity, capability gaps, TIME rationalization, and architecture changes with a roadmap.
 - GovOrg reports for service digitization, application overlap, open source, infrastructure concentration, security alignment and AI readiness, with reviewed assessments for overlap, open source, security and AI.
 - More GovOrg reports: technology lifecycle exposure, cloud reuse and demand, data ownership and sources, data model trace, integration landscape, inventory readiness, EA value, and a DGA evidence pack that is prepared, reviewed and approved in the app and exports to Word and Excel.

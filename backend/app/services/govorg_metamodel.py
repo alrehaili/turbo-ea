@@ -944,6 +944,8 @@ async def protect_import(db: AsyncSession) -> None:
         ).scalars()
     )
     if returned:
-        raise ImportRefusedError(f"Card types retired by the GovOrg metamodel: {', '.join(returned)}")
+        raise ImportRefusedError(
+            f"Card types retired by the GovOrg metamodel: {', '.join(returned)}"
+        )
     if _matches(await installed_release(db), release):
         await _reconcile(db, release, write=True)

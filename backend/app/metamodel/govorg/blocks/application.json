@@ -3,7 +3,7 @@
   "key": "Application",
   "ref": "AA-01",
   "label": "Application",
-  "description": "A software system that supports GovOrg work.",
+  "description": "A software system that supports the organization's work.",
   "icon": "apps",
   "color": "#0f7eb5",
   "category": "Application",
@@ -44,7 +44,7 @@
    },
    {
     "id": "AA-01-R03",
-    "ref": "An application GovOrg does not own needs no internal owner",
+    "ref": "An application the organization does not own needs no internal owner",
     "when": {
      "field": "ownershipScope",
      "not_equals": [
@@ -60,7 +60,7 @@
    },
    {
     "id": "AA-01-R04",
-    "ref": "An application GovOrg does not own needs no internal owner",
+    "ref": "An application the organization does not own needs no internal owner",
     "when": {
      "field": "ownershipScope",
      "not_equals": [
@@ -1421,8 +1421,8 @@
     "ar": "التطبيق"
    },
    "description": {
-    "en": "A software system that supports GovOrg work.",
-    "ar": "نظام برمجي يدعم أعمال الهيئة."
+    "en": "A software system that supports the organization's work.",
+    "ar": "نظام برمجي يدعم أعمال الجهة."
    }
   }
  },

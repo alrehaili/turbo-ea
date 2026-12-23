@@ -58,6 +58,35 @@ export function dirForLocale(locale: string | undefined | null): "rtl" | "ltr" {
   return isRtlLocale(locale) ? "rtl" : "ltr";
 }
 
+/** The organization the workspace belongs to; the same default as the backend's `app_identity.py`. */
+export interface OrganizationName {
+  en: string;
+  ar: string;
+}
+export const DEFAULT_ORGANIZATION: OrganizationName = { en: "GovOrg", ar: "جهة حكومية" };
+let organization = DEFAULT_ORGANIZATION;
+
+/** The organization's name in the current language. */
+export function organizationName(): string {
+  return baseLocale(i18n.language) === "ar" ? organization.ar : organization.en;
+}
+
+/** Every string may say `{{organization}}`; no caller passes the value. */
+function fillOrganization(): void {
+  const interpolation = i18n.options.interpolation;
+  if (interpolation) interpolation.defaultVariables = { organization: organizationName() };
+}
+
+/** Called with the name from the settings; mounted screens show it at once. */
+export function setOrganization(name: OrganizationName | undefined): void {
+  if (!name || (name.en === organization.en && name.ar === organization.ar)) return;
+  organization = name;
+  i18n.emit("languageChanged", i18n.language);
+}
+
+// Before React's own listener, so a screen re-renders with the name already set.
+i18n.on("languageChanged", fillOrganization);
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -91,6 +120,7 @@ i18n
     defaultNS: "common",
     interpolation: {
       escapeValue: false, // React already escapes
+      defaultVariables: { organization: DEFAULT_ORGANIZATION.en },
     },
     detection: {
       order: ["localStorage"],

@@ -3,7 +3,7 @@
   "key": "Vision",
   "ref": "ST-01",
   "label": "Vision",
-  "description": "The future state GovOrg works towards.",
+  "description": "The future state the organization works towards.",
   "icon": "visibility",
   "color": "#c7527d",
   "category": "Strategy",
@@ -101,8 +101,8 @@
     "ar": "الرؤية"
    },
    "description": {
-    "en": "The future state GovOrg works towards.",
-    "ar": "الحالة المستقبلية التي تسعى إليها الهيئة."
+    "en": "The future state the organization works towards.",
+    "ar": "الحالة المستقبلية التي تسعى إليها الجهة."
    }
   }
  },
@@ -110,7 +110,7 @@
   "key": "Mission",
   "ref": "ST-02",
   "label": "Mission",
-  "description": "The reason GovOrg exists and whom it serves.",
+  "description": "The reason the organization exists and whom it serves.",
   "icon": "assignment",
   "color": "#c7527d",
   "category": "Strategy",
@@ -208,8 +208,8 @@
     "ar": "الرسالة"
    },
    "description": {
-    "en": "The reason GovOrg exists and whom it serves.",
-    "ar": "سبب وجود الهيئة ومن تخدمه."
+    "en": "The reason the organization exists and whom it serves.",
+    "ar": "سبب وجود الجهة ومن تخدمه."
    }
   }
  },
@@ -217,7 +217,7 @@
   "key": "Objective",
   "ref": "ST-03",
   "label": "Objective",
-  "description": "A result GovOrg has committed to reach.",
+  "description": "A result the organization has committed to reach.",
   "icon": "flag",
   "color": "#c7527d",
   "category": "Strategy",
@@ -353,8 +353,8 @@
     "ar": "الهدف"
    },
    "description": {
-    "en": "A result GovOrg has committed to reach.",
-    "ar": "نتيجة التزمت الهيئة بتحقيقها."
+    "en": "A result the organization has committed to reach.",
+    "ar": "نتيجة التزمت الجهة بتحقيقها."
    }
   }
  },

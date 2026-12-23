@@ -1,0 +1,3 @@
+# rule<TAB>path glob<TAB>reason. Only findings somebody has looked at.
+private-address	backend/tests/api/test_catalog.py	Invented address in a test of the address check
+private-address	frontend/src/features/admin/OpenMetadataAdmin.test.tsx	Invented address in a form test

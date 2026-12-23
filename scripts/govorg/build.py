@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 SPEC_VERSION = "FC06.1"
 HELD_IN = {
     "Native hierarchy": "hierarchy",
@@ -440,7 +440,7 @@ class Build:
                         "field": self.field_key["AA-01-A027"],
                         "not_equals": ["external"],
                     },
-                    "An application GovOrg does not own needs no internal owner",
+                    "An application the organization does not own needs no internal owner",
                     require_any_relation=[{"key": self.rel_key[rid], "side": "target"}],
                 )
         if block == "AA-03":

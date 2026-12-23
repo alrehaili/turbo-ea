@@ -102,7 +102,7 @@ ATTRIBUTES: dict[str, tuple[str, str, str | None, str]] = {
     # GD-01: only states that mean the same as a native phase move to it.
     "AA-01-A011": (NATIVE, "GD-01", _LIFECYCLE, "Planned, Under Development, Active, Phasing Out and Retired are the native phases. Cancelled is kept in Exceptional Status."),
     "ST-07-A018": (NATIVE, "GD-01", _LIFECYCLE, "Draft, Active and Retired are the native phases Plan, Active and End of Life."),
-    "BA-07-A005": (NATIVE, "GD-01", _LIFECYCLE, "Active and Inactive describe whether GovOrg works with the provider, which is the card's lifecycle. The state of each agreement is on the contract relationship (GD-10)."),
+    "BA-07-A005": (NATIVE, "GD-01", _LIFECYCLE, "Active and Inactive describe whether the organization works with the provider, which is the card's lifecycle. The state of each agreement is on the contract relationship (GD-10)."),
     # GD-02: only the actual go-live and retirement dates equal a native date.
     "AA-01-A009": (NATIVE, "GD-02", _LIFECYCLE + ".active", "The actual go-live date is the native Active date."),
     "AA-01-A024": (NATIVE, "GD-02", _LIFECYCLE + ".endOfLife", "The actual retirement date is the native End of Life date."),
@@ -263,7 +263,7 @@ UNCHECKED_CONDITIONS = {
 
 # Relationships the decisions add (IDs from 801 so they never meet an FC06 ID).
 NEW_RELATIONSHIPS = [
-    ("REL-801", "TA-01", "Hosts", "TA-14", "Hosted In", "0..*", "Source to target", "GD-06", "A private cloud may stand in one or more GovOrg data centers."),
+    ("REL-801", "TA-01", "Hosts", "TA-14", "Hosted In", "0..*", "Source to target", "GD-06", "A private cloud may stand in one or more of the organization's data centers."),
     ("REL-802", "AA-04", "Routed Through", "TA-12", "Routes", "0..*", "Target to source", "GD-26", "FC06 names Technology Product as an integration platform but defines no relationship."),
     ("REL-803", "AA-04", "Routed Through", "TA-10", "Routes", "0..*", "Target to source", "GD-26", "An installed message queue or gateway is an Infrastructure Service, not an Application."),
     ("REL-804", "AI-01", "Serves", "BA-01", "Served By", "0..*", "None", "GD-26", "Internal units can be beneficiaries of an AI use case."),

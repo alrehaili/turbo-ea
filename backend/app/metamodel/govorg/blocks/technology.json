@@ -5619,7 +5619,7 @@
   "key": "TechnologyProduct",
   "ref": "TA-12",
   "label": "Technology Product",
-  "description": "A product and version that GovOrg can use and set standards for.",
+  "description": "A product and version that the organization can use and set standards for.",
   "icon": "category",
   "color": "#d29270",
   "category": "Technology",
@@ -6128,8 +6128,8 @@
     "ar": "المنتج التقني"
    },
    "description": {
-    "en": "A product and version that GovOrg can use and set standards for.",
-    "ar": "منتج وإصدار يمكن للهيئة استخدامه ووضع معايير له."
+    "en": "A product and version that the organization can use and set standards for.",
+    "ar": "منتج وإصدار يمكن للجهة استخدامه ووضع معايير له."
    }
   }
  },

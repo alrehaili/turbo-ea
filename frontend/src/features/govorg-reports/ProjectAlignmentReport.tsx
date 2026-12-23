@@ -8,6 +8,7 @@ import Button from "@mui/material/Button";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { organizationName } from "@/i18n";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import { hasPermission } from "@/components/RequirePermission";
 import type { ExportSheet } from "@/features/reports/reportExport";
@@ -118,6 +119,7 @@ export default function ProjectAlignmentReport() {
       await exportAlignmentDocx({
         title: `${t("govorg.align.title")}: ${d.project.name}`,
         lines: [
+          organizationName(),
           assessment
             ? `${assessment.title} · ${t(`govorg.assessmentStatus.${assessment.status}`)} · ${formatDate(assessment.as_of)}`
             : t("govorg.align.none"),

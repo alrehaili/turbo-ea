@@ -1039,7 +1039,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
             await govorg_metamodel.ensure_installed(db)
             await seed_viewpoints(db, GOVORG_VIEWPOINTS)
     # Which types play which role; fixed for the life of the process.
-    semantics.use_profile(semantics.GovOrg if uses_govorg else None)
+    semantics.use_profile(semantics.GOVORG if uses_govorg else None)
     if not uses_standard:
         govorg_metamodel.disable_demo_seeds()
     logger.info("[startup] Metamodel seed complete")

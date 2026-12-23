@@ -1113,7 +1113,7 @@
   "key": "SecurityService",
   "ref": "SA-03",
   "label": "Security Service",
-  "description": "A security service provided to GovOrg.",
+  "description": "A security service provided to the organization.",
   "icon": "security",
   "color": "#a6566d",
   "category": "Security",
@@ -1605,8 +1605,8 @@
     "ar": "الخدمة الأمنية"
    },
    "description": {
-    "en": "A security service provided to GovOrg.",
-    "ar": "خدمة أمنية مقدمة إلى الهيئة."
+    "en": "A security service provided to the organization.",
+    "ar": "خدمة أمنية مقدمة إلى الجهة."
    }
   }
  }

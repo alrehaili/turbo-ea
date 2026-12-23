@@ -3,7 +3,7 @@
   "key": "Beneficiary",
   "ref": "BE-01",
   "label": "Beneficiary",
-  "description": "A group that receives GovOrg services.",
+  "description": "A group that receives the organization's services.",
   "icon": "group",
   "color": "#d81b60",
   "category": "Beneficiary Experience",
@@ -107,8 +107,8 @@
     "ar": "المستفيد"
    },
    "description": {
-    "en": "A group that receives GovOrg services.",
-    "ar": "فئة تتلقى خدمات الهيئة."
+    "en": "A group that receives the organization's services.",
+    "ar": "فئة تتلقى خدمات الجهة."
    }
   }
  },

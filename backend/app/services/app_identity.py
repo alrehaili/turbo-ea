@@ -13,9 +13,27 @@ it is safe to call from a notification-building path that is mid-transaction.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from app.config import settings
 
 DEFAULT_APP_TITLE = "Turbo EA"
+
+
+# The organization the workspace belongs to, by language. ``general_settings
+# .organizationName`` replaces it; nothing in the code names a real organization.
+ORGANIZATION_KEY = "organizationName"
+DEFAULT_ORGANIZATION = {"en": "GovOrg", "ar": "جهة حكومية"}
+
+
+def organization_name(general: Mapping[str, Any] | None) -> dict[str, str]:
+    """The organization's name per language. An empty one falls back to the other
+    language, and to the default when neither is set."""
+    stored = (general or {}).get(ORGANIZATION_KEY) or {}
+    names = {lang: str(stored.get(lang) or "").strip() for lang in DEFAULT_ORGANIZATION}
+    other = names["en"] or names["ar"]
+    return {lang: names[lang] or other or DEFAULT_ORGANIZATION[lang] for lang in names}
 
 
 def get_app_title() -> str:

@@ -13,9 +13,9 @@ import pytest
 
 from tests.conceptual_examples import (
     EXAMPLES,
-    SERVICE_SUSTAINABILITY,
     HR,
     PROFILES,
+    SERVICE_SUSTAINABILITY,
     plan,
     relation_definitions,
 )

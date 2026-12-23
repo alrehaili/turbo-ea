@@ -126,7 +126,7 @@
    "question": "Which cloud environment is it part of?",
    "rule": "At most one environment for a server or storage unit. Independent of physical location."
   },
-  "not_exclusive": "Physical location, logical hosting and cloud membership answer different questions, so one asset may have all three. A private cloud in a GovOrg data center has a Hosts link from that data center.",
+  "not_exclusive": "Physical location, logical hosting and cloud membership answer different questions, so one asset may have all three. A private cloud in the organization's data center has a Hosts link from that data center.",
   "consistency_check": "When a server names a data center and its cloud environment names different ones, report the difference. Do not block the save.",
   "relationships": {
    "physical_location": [

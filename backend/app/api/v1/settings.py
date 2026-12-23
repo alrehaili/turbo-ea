@@ -35,7 +35,12 @@ from app.services import (
     semantics,
 )
 from app.services.ai_service import DEFAULT_AZURE_API_VERSION
-from app.services.app_identity import DEFAULT_APP_TITLE
+from app.services.app_identity import (
+    DEFAULT_APP_TITLE,
+    DEFAULT_ORGANIZATION,
+    ORGANIZATION_KEY,
+    organization_name,
+)
 from app.services.bedrock import is_valid_region
 from app.services.card_read_scope import CardReadScope
 from app.services.email_backends.base import (
@@ -88,6 +93,11 @@ class CurrencyPayload(BaseModel):
 
 class AppTitlePayload(BaseModel):
     app_title: str = Field(default="", max_length=64)
+
+
+class OrganizationPayload(BaseModel):
+    en: str = Field(default="", max_length=120)
+    ar: str = Field(default="", max_length=120)
 
 
 class SsoRoleMapRow(BaseModel):
@@ -194,6 +204,7 @@ _SETTING_FIELDS = {
     "currency": "currency",
     "date-format": "date_format",
     "app-title": "app_title",
+    "organization": "organization_name",
     "fiscal-year-start": "fiscal_year_start",
     "initiative-report-staleness": "report_staleness_days",
     "archive-retention-days": "retention_days",
@@ -405,6 +416,7 @@ async def get_bootstrap(db: AsyncSession = Depends(get_db)):
         "currency": general.get("currency", DEFAULT_CURRENCY),
         "date_format": general.get("dateFormat", DEFAULT_DATE_FORMAT),
         "app_title": (general.get("app_title") or "").strip() or DEFAULT_APP_TITLE,
+        "organization_name": organization_name(general),
         "navbar_bg": general.get("navbarBg", DEFAULT_NAVBAR_BG),
         "navbar_fg": general.get("navbarFg", DEFAULT_NAVBAR_FG),
         "bpm_enabled": general.get("bpmEnabled", True),
@@ -851,6 +863,34 @@ async def update_app_title(
     app_config.APP_TITLE = trimmed or DEFAULT_APP_TITLE
 
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Organization name (read through GET /settings/bootstrap)
+# ---------------------------------------------------------------------------
+
+
+@router.patch("/organization")
+async def update_organization(
+    body: OrganizationPayload,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Admin endpoint — set the name of the organization the workspace belongs to."""
+    await PermissionService.require_permission(db, user, "admin.settings")
+
+    row = await _get_or_create_row(db)
+    general = dict(row.general_settings or {})
+    old = general.get(ORGANIZATION_KEY) or {}
+    new = {"en": body.en.strip(), "ar": body.ar.strip()}
+    general[ORGANIZATION_KEY] = new
+    row.general_settings = general
+    shown = [
+        " / ".join(n for n in (v.get(k) for k in DEFAULT_ORGANIZATION) if n) for v in (old, new)
+    ]
+    await _audit_setting(db, user, "organization", shown[0], shown[1])
+    await db.commit()
+    return organization_name(general)
 
 
 # ---------------------------------------------------------------------------

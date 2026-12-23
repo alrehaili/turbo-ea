@@ -1,5 +1,7 @@
 # Gate 3 status — WP-E and WP-F
 
+> Some pictures named here are not kept in the repository.
+
 Date: 2026-12-17. Branch: `feature/conceptual-data-model`.
 
 **Gate 3 is pending, not accepted.** The user instructed **“no tests”** during

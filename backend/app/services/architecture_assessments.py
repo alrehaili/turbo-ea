@@ -39,9 +39,9 @@ from app.services.assessment_governance import require_independent, sign, signer
 from app.services.assessment_governance import text as _text
 from app.services.capability_gaps import rule_version
 from app.services.deployment_compliance import Found
+from app.services.governance_transitions import LifecycleError, record_transition
 from app.services.govorg_reports import evidence as dga
 from app.services.govorg_reports.change import ALIGNMENT_CRITERIA, project_facts
-from app.services.governance_transitions import LifecycleError, record_transition
 
 EDITABLE = ("draft", "rejected")
 DECISIONS = ("approved", "conditional", "rejected")

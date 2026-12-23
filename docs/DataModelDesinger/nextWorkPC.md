@@ -5,7 +5,7 @@ Read this first. It says where the work stands, which rules apply, how to rebuil
 ## 1. Where we are
 
 - **Phase:** isolated POC. It is **stopped at the POC evidence review gate**. On 2026-12-12 the user chose to stop instead of approving a second POC gate.
-- **Branch:** `DataModel`, pushed to `origin` (`alrehaili/turbo-ea`). It was cut from `main` @ `3c24934fc` (VERSION 2.63.0). **It is not merged and must not be merged** without the user's explicit approval.
+- **Branch:** `DataModel`, pushed to `origin` (`<owner>/turbo-ea`). It was cut from `main` @ `3c24934fc` (VERSION 2.63.0). **It is not merged and must not be merged** without the user's explicit approval.
 - **Evidence:** [`DataModelDesignerPOCReport.md`](DataModelDesignerPOCReport.md) has the measured results, test outcomes, status of each hard criterion, the revised decision matrix (C 4.07 · B 3.81 · D 3.14 not evaluated · A 2.28) and the recommendation (**keep Option C**: a dedicated semantic domain with a React Flow adapter).
 - **Design set:** [`promoteDATA.md`](promoteDATA.md) is the entry point. It references [`DataModelDesignerEvaluation.md`](DataModelDesignerEvaluation.md), [`DataModelDesignerArchitecture.md`](DataModelDesignerArchitecture.md), [`DataModelDesignerUX.md`](DataModelDesignerUX.md), [`DataModelDesignerPOC.md`](DataModelDesignerPOC.md) and [`DataModelDesignerWorkplan.md`](DataModelDesignerWorkplan.md).
 

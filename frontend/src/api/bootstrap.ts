@@ -21,6 +21,7 @@ import {
   type DateFormatKey,
 } from "@/hooks/useDateFormat";
 import { invalidateAppTitle } from "@/hooks/useAppTitle";
+import { setOrganization, type OrganizationName } from "@/i18n";
 import { invalidateCurrency } from "@/hooks/useCurrency";
 import { invalidateBpmEnabled } from "@/hooks/useBpmEnabled";
 import { invalidateComplianceRegulations } from "@/hooks/useComplianceRegulations";
@@ -57,6 +58,7 @@ type BootstrapResponse = {
   currency: string;
   date_format: string;
   app_title: string;
+  organization_name?: OrganizationName;
   navbar_bg: string;
   navbar_fg: string;
   bpm_enabled: boolean;
@@ -114,6 +116,7 @@ export function primeBootstrap(): Promise<void> {
       invalidateDateFormat(fmt);
 
       invalidateAppTitle(r.app_title);
+      setOrganization(r.organization_name);
 
       // invalidateNavbarStyle validates the hex values itself.
       invalidateNavbarStyle({ bg: r.navbar_bg, fg: r.navbar_fg });

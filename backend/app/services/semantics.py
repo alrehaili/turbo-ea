@@ -32,7 +32,7 @@ from typing import Any, Literal
 
 from app.services import type_groups as groups
 
-GovOrg = "govorg"
+GOVORG = "govorg"
 
 TypeRole = Literal[
     "delivery",
@@ -323,7 +323,7 @@ _govorg = False
 def use_profile(profile: str | None) -> None:
     """Take the stored framework profile; called once, at start."""
     global _govorg
-    _govorg = profile == GovOrg
+    _govorg = profile == GOVORG
 
 
 def is_govorg() -> bool:

@@ -539,7 +539,9 @@ async def create_stakeholder_role(
 async def _refuse_definition_role(db: AsyncSession, type_key: str, role_key: str) -> None:
     """A role the GovOrg metamodel defines keeps its key and name and stays available; its
     permissions and quality settings are the workspace's."""
-    if govorg_metamodel.is_definition_role(type_key, role_key) and await govorg_metamodel.is_active(db):
+    if govorg_metamodel.is_definition_role(type_key, role_key) and await govorg_metamodel.is_active(
+        db
+    ):
         raise HTTPException(409, f"The role '{role_key}' belongs to the GovOrg metamodel")
 
 

@@ -105,7 +105,9 @@ class TestInstall:
         monkeypatch.setattr(govorg.settings, "SEED_PROFILE", " GovOrg ")
         assert await govorg.should_run(db) is True
 
-    async def test_a_govorg_database_stays_one_whatever_the_setting(self, db, govorg_env, monkeypatch):
+    async def test_a_govorg_database_stays_one_whatever_the_setting(
+        self, db, govorg_env, monkeypatch
+    ):
         monkeypatch.setattr(govorg.settings, "SEED_PROFILE", "nora")
         assert await govorg.should_run(db) is True
 
@@ -314,7 +316,9 @@ class TestLock:
         cleared = await client.patch(path, json={"purpose": None}, headers=headers)
         assert (cleared.status_code, cleared.json()["purpose"]) == (200, None)
 
-    async def test_a_retired_type_cannot_be_created_and_a_local_one_can(self, client, db, govorg_env):
+    async def test_a_retired_type_cannot_be_created_and_a_local_one_can(
+        self, client, db, govorg_env
+    ):
         headers = govorg_env["headers"]
         body = {"key": "ITComponent", "label": "IT Component"}
         assert (await client.post(f"{API}/types", json=body, headers=headers)).status_code == 409
@@ -498,7 +502,11 @@ class TestImport:
 
     @pytest.mark.parametrize(
         "manifest",
-        [{}, {"metamodel": None}, {"metamodel": {"profile": "govorg", "version": "9", "hash": "x"}}],
+        [
+            {},
+            {"metamodel": None},
+            {"metamodel": {"profile": "govorg", "version": "9", "hash": "x"}},
+        ],
     )
     async def test_another_metamodel_or_release_is_refused(self, db, govorg_env, manifest):
         raw = await build_bundle(db)
