@@ -18,6 +18,7 @@ from app.services import process_map_service
 from app.services.bpm_dashboard_service import build_bpm_dashboard
 from app.services.bpmn_parser import is_lane_type
 from app.services.card_read_scope import CardReadScope
+from app.services.cost_redaction import CostView
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.permission_service import PermissionService
 from app.services.process_lane_orgs import inherited_organizations
@@ -67,12 +68,13 @@ async def capability_process_matrix(
 
     rows = [{"id": str(pid), "name": card_map[pid].name} for pid in process_ids if pid in card_map]
     columns = [{"id": str(cid), "name": card_map[cid].name} for cid in cap_ids if cid in card_map]
+    costs = await CostView.load(db, user, relations=rels)
     # A cell is only as visible as both of its ends.
     cells = [
         {
             "process_id": str(r.source_id),
             "capability_id": str(r.target_id),
-            "attributes": r.attributes or {},
+            "attributes": costs.relation(r),
         }
         for r in rels
         if r.source_id in card_map and r.target_id in card_map
@@ -106,6 +108,7 @@ async def process_application_matrix(
     process_ids: set = set()
     app_ids: set = set()
     cells: list[dict] = []
+    costs = await CostView.load(db, user, relations=rels)
 
     for r in rels:
         process_ids.add(r.source_id)
@@ -115,7 +118,7 @@ async def process_application_matrix(
                 "process_id": str(r.source_id),
                 "application_id": str(r.target_id),
                 "source": "relation",
-                "attributes": r.attributes or {},
+                "attributes": costs.relation(r),
             }
         )
 
@@ -182,15 +185,18 @@ async def process_dependencies(
         return {"nodes": [], "edges": []}
 
     readable = (await CardReadScope.load(db, user)).where(Card, mode="module")
-    card_result = await db.execute(select(Card).where(Card.id.in_(node_ids), *readable))
+    node_cards = list(
+        (await db.execute(select(Card).where(Card.id.in_(node_ids), *readable))).scalars()
+    )
+    costs = await CostView.load(db, user, cards=node_cards)
     nodes = [
         {
             "id": str(card.id),
             "name": card.name,
             "subtype": card.subtype,
-            "attributes": card.attributes or {},
+            "attributes": costs.card(card),
         }
-        for card in card_result.scalars().all()
+        for card in node_cards
     ]
     # An edge is only as visible as both of its ends.
     visible = {n["id"] for n in nodes}
@@ -471,11 +477,15 @@ async def process_map(
     await PermissionService.require_permission(db, user, "reports.bpm_dashboard")
 
     data = await process_map_service.build_process_map(
-        db, process_map_service.ProcessScope(), read_scope=await CardReadScope.load(db, user)
+        db,
+        process_map_service.ProcessScope(),
+        read_scope=await CardReadScope.load(db, user),
+        reader=user,
     )
     if not data.processes:
         return {"items": [], "organizations": [], "business_contexts": []}
 
+    costs = await CostView.load(db, user, cards=data.processes)
     items = []
     for p in data.processes:
         pid = str(p.id)
@@ -486,7 +496,7 @@ async def process_map(
                 "name": p.name,
                 "subtype": p.subtype,
                 "parent_id": str(p.parent_id) if p.parent_id else None,
-                "attributes": p.attributes or {},
+                "attributes": costs.card(p),
                 "lifecycle": p.lifecycle or {},
                 "app_count": len(linked_apps),
                 "total_cost": process_map_service.total_app_cost(linked_apps),
@@ -632,6 +642,7 @@ async def value_stream_matrix(
     assigned_ids: set[str] = set()
 
     # Pre-build proc_dict for every process so children can be inserted later
+    costs = await CostView.load(db, user, cards=processes)
     proc_dicts: dict[str, dict] = {}
     for p in processes:
         pid = str(p.id)
@@ -640,7 +651,7 @@ async def value_stream_matrix(
             "name": p.name,
             "subtype": p.subtype,
             "parent_id": str(p.parent_id) if p.parent_id else None,
-            "attributes": p.attributes or {},
+            "attributes": costs.card(p),
             "lifecycle": p.lifecycle or {},
             "apps": p_apps.get(pid, []),
         }
@@ -708,7 +719,7 @@ async def value_stream_matrix(
             "id": str(p.id),
             "name": p.name,
             "subtype": p.subtype,
-            "attributes": p.attributes or {},
+            "attributes": costs.card(p),
         }
         for p in processes
         if str(p.id) not in assigned_ids

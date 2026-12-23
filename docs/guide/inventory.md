@@ -423,6 +423,34 @@ Click **Export** in the toolbar and choose one of two options:
 
 An Excel cell holds at most 32,767 characters. When a value is longer — a very long description, or one card with around a thousand relations of one type — the export stops and names the card and the column instead of writing a broken file.
 
+### GovOrg workbook { #govorg-workbook }
+
+On a workspace with the GovOrg metamodel, **Export** and **Import** also offer the **GovOrg workbook**: one Excel file for the whole inventory.
+
+| Sheet | Holds |
+|---|---|
+| One per building block | Its cards with name, description, parent, successor, lifecycle dates, state and every attribute |
+| **Relationships** | One row for each relationship, with its dates and details. Two cards can have several rows, one for each kind of relationship |
+| **Built-in relationships** | Parents, successors and the links of data models, for reading only. The first column says where to change each one |
+| **Guide** | How to fill the workbook |
+
+**Download workbook** fills it with the cards you may see, in the language you are using. **Download blank workbook** gives the same sheets without rows. A workbook in either language can be imported.
+
+**Filling it.**
+
+- An empty cell changes nothing. To remove a value, type `[clear]`.
+- To add a card or a relationship, fill a new row and leave its ID empty. If it already exists, the row is refused.
+- Write another card by its name, or by its path when it has a parent: `Parent / Child`. When several cards fit, add `#` and the card ID.
+- Deleting a row deletes nothing. Archive cards and remove relationships in the application.
+
+**Importing it.** Choose the file. You first see how many rows are new, changed and unchanged on each sheet, each changed value, and every error with its sheet, row and column. Nothing is written at this point. Import becomes available when there is no error, and then writes all changes or none.
+
+A row is refused when its card or relationship was changed in the application after the export. Download the workbook again in that case. The limits and rules for relationships are the same as on the card.
+
+**Costs.** `[no access]` stands in a cost cell you may not see. It stays as it is, and you cannot change that cost through the workbook.
+
+Tags, stakeholders, comments and files are not in the workbook. To move a whole workspace, use [Workspace transfer](../admin/workspace-transfer.md).
+
 ### Round-trip tips
 
 - Edit the workbook in Excel, save as `.xlsx`, re-import. Cards land via `(type, parent_path, name)` matching even if you didn't keep the `id` column.

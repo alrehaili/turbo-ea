@@ -60,6 +60,7 @@ from app.schemas.turbolens import (
 )
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.card_search import card_search_filter, card_search_rank
+from app.services.cost_redaction import CostView
 from app.services.permission_service import PermissionService
 from app.services.turbolens_ai import get_ai_config, is_ai_configured
 from app.services.type_groups import INFRASTRUCTURE_TYPE_KEYS
@@ -204,6 +205,7 @@ async def turbolens_overview(
     # Every KPI below counts only the cards the reader may see.
     read_scope = await CardReadScope.load(db, user)
     active = (Card.status != "ARCHIVED", *read_scope.where(Card, mode="module"))
+    sees_costs = await PermissionService.sees_all_costs(db, user)
 
     # Card counts by type
     type_counts = await db.execute(
@@ -230,13 +232,13 @@ async def turbolens_overview(
     quality_silver = silver_result.scalar() or 0
     quality_gold = gold_result.scalar() or 0
 
-    # Total annual IT cost
+    # Total annual IT cost, over the cards whose costs this reader sees
     cost_result = await db.execute(
         select(func.sum(cast(Card.attributes["costTotalAnnual"].as_string(), SAFloat))).where(
             *active, Card.attributes["costTotalAnnual"].isnot(None)
         )
     )
-    total_cost = cost_result.scalar() or 0
+    total_cost = (cost_result.scalar() or 0) if sees_costs else 0
 
     # Vendor count
     vendor_count = await db.execute(select(func.count(TurboLensVendorAnalysis.id)))
@@ -319,6 +321,10 @@ async def get_vendors(
     vendors = [
         VendorAnalysisOut.model_validate(v, from_attributes=True) for v in result.scalars().all()
     ]
+    if not await PermissionService.sees_all_costs(db, user):
+        # A total over many cards, so only the landscape-wide permission shows it.
+        for v in vendors:
+            v.total_cost = 0
     read_scope = await CardReadScope.load(db, user)
     if read_scope.is_unrestricted(mode="module"):
         return vendors
@@ -394,9 +400,13 @@ async def get_vendor_hierarchy(
     result = await db.execute(
         select(TurboLensVendorHierarchy).order_by(TurboLensVendorHierarchy.app_count.desc())
     )
-    return [
+    nodes = [
         VendorHierarchyOut.model_validate(v, from_attributes=True) for v in result.scalars().all()
     ]
+    if not await PermissionService.sees_all_costs(db, user):
+        for node in nodes:
+            node.total_cost = 0
+    return nodes
 
 
 # ── Duplicate Detection ───────────────────────────────────────────────────
@@ -777,6 +787,9 @@ async def architect_objective_dependencies(
             cur = parent
         return path
 
+    costs = await CostView.load(
+        db, user, cards=[card_map[nid] for nid in visited if nid in card_map]
+    )
     nodes = []
     for nid in visited:
         card = card_map.get(nid)
@@ -788,7 +801,7 @@ async def architect_objective_dependencies(
                 "name": card.name,
                 "type": card.type,
                 "lifecycle": card.lifecycle,
-                "attributes": card.attributes,
+                "attributes": costs.card(card),
                 "parent_id": str(card.parent_id) if card.parent_id else None,
                 "path": _ancestor_path(nid),
             }

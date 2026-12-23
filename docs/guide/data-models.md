@@ -120,13 +120,15 @@ Linking never changes the card. You only see links to cards you may read.
 
 ### Cross-model links
 
-An entity in a logical model can record the concept it **refines** in a conceptual model. A table in a physical model can record the logical entity it **implements**. Open the entity's panel and, under **Cross-model links**, choose **Refines a concept…** or **Implements a logical entity…**. Then pick a model you may view and one of its entities.
+An entity in a logical model can record the concept it **refines** in a conceptual model. A table in a physical model can record the logical entity it **implements**. When there is no logical model, the table can implement a concept directly; you do not need to create a logical model only for the trace. Open the entity's panel and, under **Cross-model links**, choose **Refines a concept…** or **Implements…**. Then pick a model you may view and one of its entities.
+
+A link always points to a more conceptual level, so links never form a circle.
 
 - **Version.** Keep *Working draft* to follow later changes to the target model, or pin the link to one of its published revisions.
 - **Suggestions.** Entities that link to the same inventory card as this one are listed first and marked **Suggested**. That is a hint only: a link is created only when you choose one.
 - **Removing.** Remove a link with the icon beside it.
 
-Links are recorded on the logical or physical model, which needs edit access. A conceptual model only shows the logical entities that refine its concepts. A published revision is read-only, so its links cannot be added or removed.
+Links are recorded on the logical or physical model, which needs edit access. A conceptual model only shows the logical entities and tables linked to its concepts. A published revision is read-only, so its links cannot be added or removed.
 
 ### The model's card in the inventory
 
@@ -149,7 +151,7 @@ To change the state, select it in the designer. Declaring an observed model as A
 
 Mapped entities and cross-model links also appear as relationships between cards: *Describes*, *Refines* and *Implements*. They are listed on both cards and drawn in the dependency diagrams and the impact analysis. They are changed only in the designer.
 
-**Trace** lists each recorded chain from concept to logical entity to physical table, with the table's catalog reference. It points out a linked entity that no longer exists, a link to an older revision and columns without a data type.
+**Trace** lists each recorded chain from concept to logical entity to physical table, with the table's catalog reference. A table linked directly to a concept is a complete chain without a logical entity. It points out a linked entity that no longer exists, a link to an older revision, columns without a data type, and a table linked to the same concept both directly and through a logical entity.
 
 ### Views
 

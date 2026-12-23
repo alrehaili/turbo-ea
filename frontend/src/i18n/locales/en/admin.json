@@ -3849,5 +3849,6 @@
   "openmetadata.deleteTitle": "Delete connection?",
   "openmetadata.deleteBody": "Delete the connection “{{name}}” and its stored token? The explorer stops showing this catalog.",
   "securityLog.actionLabels.admin_data_model_card_linked": "Data model linked to a card",
-  "securityLog.actionLabels.admin_data_model_card_unlinked": "Data model card link removed"
+  "securityLog.actionLabels.admin_data_model_card_unlinked": "Data model card link removed",
+  "securityLog.actionLabels.access_export_govorg_workbook": "GovOrg workbook exported"
 }

@@ -367,11 +367,12 @@ async def check_link_writes(
         raise CardReferenceError(404, "DM_MODEL_NOT_FOUND", "Data model not found")
     for lk in added:
         target = models[lk.to_model_id]
-        if target["kind"] != semantic.LINK_KINDS[lk.kind][1]:
+        levels = semantic.LINK_KINDS[lk.kind][1]
+        if target["kind"] not in levels:
             raise CardReferenceError(
                 422,
                 "DM_LINK_KIND",
-                f"{lk.kind} points to a {semantic.LINK_KINDS[lk.kind][1]} model",
+                f"{lk.kind} points to a {' or '.join(levels)} model",
             )
         if lk.to_revision_number is None:
             exists = bool(await entity_names(db, {(lk.to_model_id, lk.to_entity_id)}))

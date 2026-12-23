@@ -10,7 +10,7 @@ Supersedes | prevent | replacement | A policy cannot supersede the one that supe
 Evolves From | prevent | derivation | A later form cannot be the origin of its own origin.
 Derived From | prevent | derivation | A model cannot be produced from its own result.
 Refines | prevent | derivation | Detail runs one way, from conceptual to logical.
-Implements | prevent | derivation | Detail runs one way, from logical to physical.
+Implements | prevent | derivation | Detail runs one way, from a conceptual or logical model to a physical one.
 Precedes | prevent | sequence | A step cannot come before the one it follows.
 Contributes To | prevent | contribution | A result cannot add to what it is made of; it would count twice in roll-ups.
 Depends On | warn | dependency | Real, but the elements fail together and cannot be changed or recovered one by one.

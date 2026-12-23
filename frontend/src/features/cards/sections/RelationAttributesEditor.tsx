@@ -12,6 +12,8 @@ import { useTranslation } from "react-i18next";
 import { DateField } from "@/components/DateField";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useFieldLabel, useOptionLabel, useRelationLabel } from "@/hooks/useResolveLabel";
+import { useOptionalAuthUser } from "@/hooks/AuthContext";
+import { useCurrency } from "@/hooks/useCurrency";
 import type { FieldDef, RelationType } from "@/types";
 
 export type RelationAttributes = Record<string, unknown>;
@@ -45,7 +47,15 @@ export default function RelationAttributesEditor({
   const optLabel = useOptionLabel();
   const relLabel = useRelationLabel();
 
-  const schema = relationType.attributes_schema ?? [];
+  const user = useOptionalAuthUser();
+  const { currency } = useCurrency();
+  const seesCosts = !user || !!user.permissions?.["*"] || !!user.permissions?.["costs.view"];
+
+  // The server leaves out an amount this person may not see and keeps it on a
+  // save, so an empty field here would look like "no amount".
+  const schema = (relationType.attributes_schema ?? []).filter(
+    (f) => f.type !== "cost" || seesCosts || value[f.key] !== undefined,
+  );
   if (schema.length === 0) return null;
 
   const setField = (field: FieldDef) => (next: unknown) => {
@@ -74,6 +84,7 @@ export default function RelationAttributesEditor({
               <FieldInput
                 key={field.key}
                 field={field}
+                currency={currency}
                 relationType={relationType}
                 value={value[field.key]}
                 onChange={setField(field)}
@@ -89,6 +100,7 @@ export default function RelationAttributesEditor({
           <FieldInput
             key={group.fields[0].key}
             field={group.fields[0]}
+            currency={currency}
             relationType={relationType}
             value={value[group.fields[0].key]}
             onChange={setField(group.fields[0])}
@@ -118,6 +130,7 @@ function groupFields(schema: FieldDef[]): { flags: boolean; fields: FieldDef[] }
 
 interface FieldInputProps {
   field: FieldDef;
+  currency: string;
   relationType: RelationType;
   value: unknown;
   onChange: (next: unknown) => void;
@@ -128,7 +141,7 @@ interface FieldInputProps {
   disabled?: boolean;
 }
 
-function FieldInput({ field, relationType, value, onChange, fieldLabel, optLabel, relLabel, t, disabled }: FieldInputProps) {
+function FieldInput({ field, currency, relationType, value, onChange, fieldLabel, optLabel, relLabel, t, disabled }: FieldInputProps) {
   const label = fieldLabel(field);
 
   if (field.type === "single_select") {
@@ -224,8 +237,8 @@ function FieldInput({ field, relationType, value, onChange, fieldLabel, optLabel
   if (TYPED.has(field.type)) {
     return (
       <TypedInput
-        label={label}
-        numeric={field.type === "number"}
+        label={field.type === "cost" ? `${label} (${currency})` : label}
+        numeric={field.type === "number" || field.type === "cost"}
         value={typeof value === "string" || typeof value === "number" ? String(value) : ""}
         onCommit={onChange}
         disabled={disabled}
@@ -237,7 +250,7 @@ function FieldInput({ field, relationType, value, onChange, fieldLabel, optLabel
 }
 
 /** Types entered by typing. */
-const TYPED = new Set(["text", "url", "number"]);
+const TYPED = new Set(["text", "url", "number", "cost"]);
 
 /**
  * Keeps the typed text to itself until the field is left: a change can be

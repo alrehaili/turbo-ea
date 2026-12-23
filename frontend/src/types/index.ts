@@ -6132,7 +6132,7 @@ export interface DmTraceCell {
   namespace?: string | null;
   pinned_revision: number | null;
   latest_revision: number | null;
-  issue: "target_missing" | "pin_outdated" | null;
+  issue: "target_missing" | "pin_outdated" | "direct_and_indirect" | null;
   untyped_columns?: number;
   source?: { fqn: string; provider: string | null; connection: string | null; fetched_at: string | null } | null;
 }
@@ -6461,4 +6461,51 @@ export interface MetamodelReleaseStatus {
     applied_by: string | null;
     summary: { created?: number; updated?: number };
   }[];
+}
+
+/* ---- GovOrg Excel workbook (backend/app/schemas/govorg_workbook.py) ---- */
+
+export interface WorkbookFieldChange {
+  column: Record<"en" | "ar", string>;
+  old: unknown;
+  new: unknown;
+}
+
+export interface WorkbookRowChange {
+  sheet: string;
+  row: number;
+  kind: "card" | "relationship";
+  action: "create" | "update";
+  name: string;
+  fields: WorkbookFieldChange[];
+}
+
+export interface WorkbookIssue {
+  level: "error" | "warning";
+  code: string;
+  sheet: string;
+  row: number | null;
+  column: Record<"en" | "ar", string> | null;
+  params: Record<string, unknown>;
+  message: string | null;
+}
+
+export interface WorkbookResult {
+  applied: boolean;
+  digest: string;
+  created: number;
+  updated: number;
+  unchanged: number;
+  errors: number;
+  warnings: number;
+  sheets: {
+    sheet: string;
+    created: number;
+    updated: number;
+    unchanged: number;
+    errors: number;
+  }[];
+  changes: WorkbookRowChange[];
+  issues: WorkbookIssue[];
+  truncated: boolean;
 }

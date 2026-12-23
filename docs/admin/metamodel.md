@@ -630,7 +630,7 @@ An import skips a refused link, reports the reason and continues with the rest. 
 
 **Relationships kept by built-in features.** A few approved relationships have no relation type, because the platform already stores them: parts are the card's **Hierarchy**, replacements its **Lineage**, and the links between data entities belong to the data models. **Details** in the panel at the top lists them.
 
-**Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types.
+**Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types. Cards and relationships can be edited in Excel with the [GovOrg workbook](../guide/inventory.md#govorg-workbook).
 
 ## Lifecycle phases
 

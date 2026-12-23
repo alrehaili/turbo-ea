@@ -323,3 +323,20 @@ def is_mandatory_target(rel_id: str, approval_minimum: str) -> bool:
         or approval_minimum.startswith(_OWNER_MINIMUM)
         or approval_minimum.startswith(_PARENT_MINIMUMS)
     )
+
+# Amounts on a relationship: cost fields, so the cost permissions cover them.
+MONEY_RELATIONSHIP_ATTRIBUTES = {"Incremental Annual Cost": "GD-29"}
+
+# FC06 allowed this and WP2.3 narrowed it without approval; GD-28 restores it.
+DIRECT_IMPLEMENTATION = {
+    "REL-123": (
+        "Physical to logical, or to conceptual directly when no logical model exists. "
+        "Every link points to a more conceptual level, so no circle is possible."
+    )
+}
+DIRECT_IMPLEMENTATION_RULES = {
+    "FC05-17-R01": (
+        "physical implements logical;",
+        "physical implements logical, or conceptual directly when no logical model exists (GD-28);",
+    )
+}

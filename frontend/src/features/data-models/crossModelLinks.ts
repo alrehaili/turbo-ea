@@ -2,7 +2,8 @@
  * Cross-model refinement links (assessment F04).
  *
  * Mirrors ``semantic.LINK_KINDS`` on the server: a logical entity *refines* a
- * conceptual one, a physical entity *implements* a logical one. A conceptual
+ * conceptual one, a physical entity *implements* a logical one, or a conceptual
+ * one directly where there is no logical model. A conceptual
  * model is a link target only. The server validates every link again (level,
  * visibility, the entity existing in the draft or in the pinned revision); this
  * module only shapes what the dialog offers.
@@ -13,13 +14,13 @@ export type LinkKind = "refines" | "implements";
 
 export interface LinkSpec {
   kind: LinkKind;
-  /** The level of the model this kind points to. */
-  targetKind: "conceptual" | "logical";
+  /** The levels of model this kind may point to, the usual one first. */
+  targetKinds: ("conceptual" | "logical")[];
 }
 
 const LINK_SPECS: Record<string, LinkSpec> = {
-  logical: { kind: "refines", targetKind: "conceptual" },
-  physical: { kind: "implements", targetKind: "logical" },
+  logical: { kind: "refines", targetKinds: ["conceptual"] },
+  physical: { kind: "implements", targetKinds: ["logical", "conceptual"] },
 };
 
 /** The link an entity of this model level may author, or null (conceptual). */

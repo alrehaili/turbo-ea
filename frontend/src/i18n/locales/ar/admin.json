@@ -4206,5 +4206,6 @@
   "openmetadata.deleteTitle": "حذف الاتصال؟",
   "openmetadata.deleteBody": "هل تريد حذف الاتصال «{{name}}» والرمز المخزَّن الخاص به؟ سيتوقف المستكشف عن عرض هذا الكتالوج.",
   "securityLog.actionLabels.admin_data_model_card_linked": "تم ربط نموذج البيانات ببطاقة",
-  "securityLog.actionLabels.admin_data_model_card_unlinked": "أُزيل ربط نموذج البيانات بالبطاقة"
+  "securityLog.actionLabels.admin_data_model_card_unlinked": "أُزيل ربط نموذج البيانات بالبطاقة",
+  "securityLog.actionLabels.access_export_govorg_workbook": "تم تصدير مصنف جهة حكومية"
 }

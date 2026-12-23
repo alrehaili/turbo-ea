@@ -172,8 +172,10 @@ export const api = {
           const err = await res.json().catch(() => ({ detail: res.statusText }));
           const msg = Array.isArray(err.detail)
             ? err.detail.map((e: { msg?: string }) => e.msg || JSON.stringify(e)).join("; ")
-            : err.detail || res.statusText;
-          throw new Error(msg);
+            : typeof err.detail === "object" && typeof err.detail?.message === "string"
+              ? err.detail.message
+              : err.detail || res.statusText;
+          throw new ApiError(msg, res.status, err.detail);
         }
         return res.json() as Promise<T>;
       },

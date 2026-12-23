@@ -39,7 +39,7 @@ Relationships of one family count together. The parent of a card counts as a lin
 | REL-082 | Service | Contains | Service | Prevent | structure | parent of the card | A part cannot contain the whole it belongs to. |
 | REL-091 | Policy | Supersedes | Policy | Prevent | replacement | deferred, not in the metamodel yet | A policy cannot supersede the one that superseded it. |
 | REL-122 | Data Model | Refines | Data Model | Prevent | derivation | model designer, by model level | Detail runs one way, from conceptual to logical. |
-| REL-123 | Data Model | Implements | Data Model | Prevent | derivation | model designer, by model level | Detail runs one way, from logical to physical. |
+| REL-123 | Data Model | Implements | Data Model | Prevent | derivation | model designer, by model level | Detail runs one way, from a conceptual or logical model to a physical one. |
 | REL-124 | Data Model | Evolves From | Data Model | Prevent | derivation | relationship | A later form cannot be the origin of its own origin. |
 | REL-137 | Data Domain | Contains | Data Domain | Prevent | structure | parent of the card | A part cannot contain the whole it belongs to. |
 | REL-171 | Application | Depends On | Application | Report | dependency | relationship | Real, but the elements fail together and cannot be changed or recovered one by one. |

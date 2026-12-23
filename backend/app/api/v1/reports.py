@@ -61,7 +61,7 @@ from app.services.cost_attribution import (
     split_share,
 )
 from app.services.cost_field_filter import cost_field_keys_from_card_schema
-from app.services.cost_redaction import card_cost_redaction_map, redact_portfolio_costs
+from app.services.cost_redaction import CostView, card_cost_redaction_map, redact_portfolio_costs
 from app.services.cost_value import cost_value
 from app.services.data_flow_service import gather_data_flow
 from app.services.data_model import card_link as data_model_card_link
@@ -1341,6 +1341,11 @@ async def matrix(
             )
 
     attr_filters = _parse_matrix_attr_filters(attr, pair_schemas)
+    # Filtering by an amount tells what it is.
+    if any(
+        kind == "cost" for kind, _ in attr_filters.values()
+    ) and not await PermissionService.sees_all_costs(db, user):
+        raise HTTPException(403, "Not enough permissions")
 
     # Column-level selects: only id / name / parent_id are ever used, so there
     # is no reason to hydrate whole Card rows for both axes.
@@ -1375,7 +1380,7 @@ async def matrix(
         # the metamodel says nothing about.
         src_card, tgt_card = aliased(Card), aliased(Card)
         stmt = (
-            select(Relation.type, Relation.source_id, Relation.target_id, Relation.attributes)
+            select(Relation)
             .join(src_card, Relation.source_id == src_card.id)
             .join(tgt_card, Relation.target_id == tgt_card.id)
             .where(
@@ -1402,8 +1407,11 @@ async def matrix(
             stmt = stmt.where(or_(Relation.type != rt_key, or_(*clauses)))
 
         row_id_set = {str(row.id) for row in rows}
-        for rel_type, source_id, target_id, attributes in (await db.execute(stmt)).all():
-            sid, tid = str(source_id), str(target_id)
+        matched = list((await db.execute(stmt)).scalars())
+        costs = await CostView.load(db, user, relations=matched)
+        for rel in matched:
+            rel_type, attributes = rel.type, costs.relation(rel)
+            sid, tid = str(rel.source_id), str(rel.target_id)
             if sid in row_id_set:
                 row_id, col_id, orientation = sid, tid, "f"
             else:
@@ -1415,7 +1423,7 @@ async def matrix(
             # Attributes are read through the relation's own schema, whichever
             # type it is; a type the metamodel no longer knows contributes none.
             declared = {f.get("key") for f in all_schemas.get(rel_type, [])}
-            kept = {k: v for k, v in (attributes or {}).items() if k in declared and v is not None}
+            kept = {k: v for k, v in attributes.items() if k in declared and v is not None}
             edges.append((row_id, col_id, rel_type, orientation, kept))
 
     truncated = len(edges) > MATRIX_MAX_EDGES
@@ -2328,6 +2336,7 @@ async def capability_heatmap(
     # lists stay complete — the web client recomputes every figure itself at
     # the travelled date from them and `app_link_lifecycles`.
     today_pairs = link_keys_in_effect(cap_app_link_lcs, cap_app_undated)
+    cap_costs = await CostView.load(db, user, cards=caps)
     caps_today: dict[str, int] = {}
     for _cid, aid in today_pairs:
         caps_today[aid] = caps_today.get(aid, 0) + 1
@@ -2358,7 +2367,7 @@ async def capability_heatmap(
             "app_count": app_count,
             "total_cost": total_cost,
             "risk_count": risk_count,
-            "attributes": c.attributes,
+            "attributes": cap_costs.card(c),
             "apps": [_app_to_dict(a) for a in linked_apps],
         }
         # Only the links every relation of which is dated; the key is absent
@@ -2594,6 +2603,7 @@ async def dependencies(
     # whose type has logos switched off never appear in the map, so the view
     # needs no rule of its own.
     logos = await logo_updated_map(db, visible_cards)
+    costs = await CostView.load(db, user, cards=visible_cards, relations=rels)
 
     nodes = []
     for nid in visible_ids:
@@ -2611,7 +2621,7 @@ async def dependencies(
                 # as an "Alias" row under the name, like the subtype (#1211).
                 "alias": card.alias,
                 "lifecycle": _get_lifecycle_deps(card),
-                "attributes": card.attributes,
+                "attributes": costs.card(card),
                 "parent_id": str(card.parent_id) if card.parent_id else None,
                 "path": _ancestor_path(nid),
                 "logo_updated_at": logo_at.isoformat() if logo_at else None,
@@ -2645,7 +2655,7 @@ async def dependencies(
             "label": rt_info.get("label", r.type),
             "reverse_label": rt_info.get("reverse_label"),
             "description": r.description,
-            "attributes": r.attributes,
+            "attributes": costs.relation(r),
         }
         # The relation's own dates, for the client's time travel. Only a dated
         # relation carries the key: absent means always in effect.

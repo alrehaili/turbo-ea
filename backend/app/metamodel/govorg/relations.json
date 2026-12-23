@@ -17068,7 +17068,7 @@
    {
     "key": "incrementalAnnualCost",
     "label": "Incremental Annual Cost",
-    "type": "number",
+    "type": "cost",
     "required": false,
     "translations": {
      "ar": "التكلفة السنوية الإضافية"
@@ -17302,7 +17302,7 @@
    {
     "key": "incrementalAnnualCost",
     "label": "Incremental Annual Cost",
-    "type": "number",
+    "type": "cost",
     "required": false,
     "translations": {
      "ar": "التكلفة السنوية الإضافية"

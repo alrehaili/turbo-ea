@@ -271,6 +271,7 @@ async def export_nora_template(
     submit its filled files or round-trip-validate an import.
     [FORK FEATURE] — noraPlan.md WP6.6."""
     await PermissionService.require_permission(db, user, "admin.migrate")
+    await PermissionService.require_all_costs(db, user)
 
     from app.services.migration.sources.nora_xlsx.xlsx_exporter import (
         DOMAIN_NATIVE_TYPES,
@@ -327,6 +328,7 @@ async def export_workspace(
     gated like the workspace bundle export rather than per card type.
     """
     await PermissionService.require_permission(db, user, "admin.export_workspace")
+    await PermissionService.require_all_costs(db, user)
     try:
         source = get_source(source_key)
     except KeyError:

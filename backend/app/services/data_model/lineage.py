@@ -1,13 +1,17 @@
 """Conceptual → logical → physical trace of one model, entity by entity.
 
 Read from the entity links people record in the designer (a logical entity
-*refines* a concept, a table *implements* a logical entity); nothing is
-inferred from names. Each row is one chain through the model's entity, with the
-catalog reference of the table where there is one. Models the reader may not
-open are left out, like in the designer.
+*refines* a concept, a table *implements* a logical entity, or a concept
+directly where there is no logical model); nothing is inferred from names. Each
+row is one chain through the model's entity, with the catalog reference of the
+table where there is one. Models the reader may not open are left out, like in
+the designer.
 
 A link that cannot be relied on says why (``issue``): its target entity is
-gone, or it is pinned to a revision older than the latest published one.
+gone, or it is pinned to a revision older than the latest published one. A
+table linked to a concept directly although its logical entity already refines
+that concept is pointed out too (``direct_and_indirect``): the direct link adds
+nothing and can drift from the other.
 A row says what is recorded; it is not a coverage claim for the model.
 """
 
@@ -55,8 +59,8 @@ def chains(
 ) -> list[list[tuple[Node, DataModelEntityLink | None]]]:
     """Every chain through ``start``, from the most conceptual end down.
 
-    Each step carries the link to the step *above* it. The kinds of the two
-    ends are fixed per link, so a chain is at most three steps long and cannot
+    Each step carries the link to the step *above* it. Every link points to a
+    more conceptual level, so a chain is at most three steps long and cannot
     return to where it began.
     """
 
@@ -79,6 +83,15 @@ def chains(
         ]
 
     return [above + below for above in ups(start) for below in downs(start)]
+
+
+def skips_a_level(table: Node, concept: Node, up: dict[Node, list[DataModelEntityLink]]) -> bool:
+    """Whether ``table`` also reaches ``concept`` through a logical entity."""
+    return any(
+        (above.to_model_id, above.to_entity_id) == concept
+        for lk in up.get(table, [])
+        for above in up.get((lk.to_model_id, lk.to_entity_id), [])
+    )
 
 
 async def _links(
@@ -202,9 +215,15 @@ async def trace(db: AsyncSession, user: User, model: DataModel) -> dict[str, Any
             for i, (node, _link) in enumerate(chain):
                 # The link that points at this node belongs to the step below.
                 below = chain[i + 1][1] if i + 1 < len(chain) else None
+                issue = None
+                if below is not None:
+                    issue = link_issue(below, node in entities, latest.get(node[0]))
+                    table = (below.model_id, below.entity_id)
+                    if issue is None and skips_a_level(table, node, up):
+                        issue = "direct_and_indirect"
                 row[known[node[0]].kind] = cell(
                     node,
-                    link_issue(below, node in entities, latest.get(node[0])) if below else None,
+                    issue,
                     below.to_revision_number if below else None,
                 )
             rows.append(row)

@@ -23,13 +23,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A model's state says whether it is observed, declared or approved. Declaring an observed model a design, or changing the state of a published one, needs the permission to publish data models.
 - **Trace** in the designer and on the card follows each entity from concept to logical entity to physical table and its catalog reference.
 - What a data model describes, refines or implements appears on the cards, in the dependency diagrams and in the impact analysis.
+- A table in a physical data model can implement a concept directly when there is no logical model. The trace points out a table linked to the same concept both ways.
+- **GovOrg workbook**: one Excel file with a sheet for each building block and one for all relationships, in English or Arabic, for download and import. An import shows every change and error first, and never deletes, duplicates or overwrites newer work.
 
 ### Changed
 - A scenario merge applies removed links before added ones, so an owner can be replaced, and its preview says why a link is refused.
 - A workspace bundle records which metamodel it was made with. A GovOrg workspace and any other workspace refuse each other's bundles.
+- Exporting a workspace bundle, a LeanIX snapshot or a NORA template needs the permission to view all costs, because the file contains them.
 
 ### Fixed
 - A catalogue import, a platform migration or a rollback can no longer place a card under one of its own descendants.
+
+### Security
+- Reports, process maps, the dependency graph and TurboLens no longer send cost values, or totals of them, to people without the permission to view costs. An amount on a relationship, such as *Incremental Annual Cost*, follows the same permission.
 
 ## [2.79.1] - 2026-12-22
 

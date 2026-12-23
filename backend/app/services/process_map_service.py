@@ -38,11 +38,13 @@ from app.models.process_flow_version import ProcessFlowVersion
 from app.models.relation import Relation
 from app.models.tag import CardTag
 from app.services.bpmn_parser import LANE_TYPES, is_lane_type
+from app.services.cost_redaction import CostView
 from app.services.cost_value import cost_value
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.process_lane_orgs import inherited_organizations
 
 if TYPE_CHECKING:
+    from app.models.user import User
     from app.services.card_read_scope import CardReadScope
 from app.schemas.bpm_public import (
     PUBLIC_PROCESS_ATTRIBUTES,
@@ -190,6 +192,7 @@ async def build_process_map(
     *,
     include_landscape: bool = True,
     read_scope: CardReadScope | None = None,
+    reader: User | None = None,
 ) -> ProcessMapData:
     """Load the process landscape: hierarchy plus related apps, data, orgs, contexts.
 
@@ -202,6 +205,8 @@ async def build_process_map(
     ``read_scope`` limits every card this map loads to the ones an
     authenticated reader may see (module mode). The portal passes none: a
     published portal is an explicit publication with its own configuration.
+    ``reader`` is the person whose cost access decides which amounts the linked
+    applications carry; the portal, which drops applications, passes none.
     """
     readable = read_scope.where(Card, mode="module") if read_scope is not None else ()
     processes = await load_processes(db, scope)
@@ -243,6 +248,11 @@ async def build_process_map(
         )
     )
     rels = rels_result.scalars().all()
+    costs = (
+        CostView()
+        if reader is None
+        else await CostView.load(db, reader, cards=apps, relations=rels)
+    )
 
     proc_id_set = {str(p.id) for p in processes}
     app_id_set = {str(a.id) for a in apps}
@@ -260,9 +270,9 @@ async def build_process_map(
             "id": str(card.id),
             "name": card.name,
             "subtype": card.subtype,
-            "attributes": card.attributes or {},
+            "attributes": costs.card(card),
             "lifecycle": card.lifecycle or {},
-            "rel_attributes": rel.attributes or {},
+            "rel_attributes": costs.relation(rel),
         }
 
     # Dispatch on the ENDPOINTS' card types, not on a hardcoded relation-type key:

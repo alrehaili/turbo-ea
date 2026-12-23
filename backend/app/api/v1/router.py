@@ -41,6 +41,7 @@ from app.api.v1 import (
     extensions,
     favorites,
     file_attachments,
+    govorg_workbook,
     improvement_opportunities,
     kpi_measurements,
     maturity,
@@ -184,3 +185,5 @@ api_router.include_router(ops.router)
 api_router.include_router(viewpoints.router)
 api_router.include_router(conformance.router)
 api_router.include_router(custom_locales.router)
+# The GovOrg Excel workbook (WP2.4).
+api_router.include_router(govorg_workbook.router)

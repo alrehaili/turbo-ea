@@ -453,23 +453,23 @@
     "crossLinks": {
       "title": {
         "refines": "Link to the concept this entity refines",
-        "implements": "Link to the logical entity this table implements"
+        "implements": "Link to the entity or concept this table implements"
       },
       "help": {
         "refines": "Choose a conceptual model you can view and the concept this logical entity refines. The link is recorded on this model only; nothing is created automatically.",
-        "implements": "Choose a logical model you can view and the entity this physical table implements. The link is recorded on this model only; nothing is created automatically."
+        "implements": "Choose a logical model and the entity this table implements. If there is no logical model, choose a conceptual model and link to the concept directly. The link is recorded on this model only; nothing is created automatically."
       },
       "add": {
         "refines": "Refines a concept…",
-        "implements": "Implements a logical entity…"
+        "implements": "Implements…"
       },
       "none": {
         "refines": "This entity does not refine a concept yet.",
-        "implements": "This table does not implement a logical entity yet."
+        "implements": "This table does not implement a logical entity or a concept yet."
       },
       "noModels": {
-        "conceptual": "No conceptual model is available to you.",
-        "logical": "No logical model is available to you."
+        "refines": "No conceptual model is available to you.",
+        "implements": "No logical or conceptual model is available to you."
       },
       "targetModel": "Model",
       "targetEntity": "Entity",
@@ -482,7 +482,8 @@
       "suggested": "Suggested",
       "remove": "Remove the cross-model link to {{name}}",
       "loading": "Loading",
-      "conceptualHint": "No logical entity refines this concept yet. Add the link from the entity's panel in a logical model."
+      "conceptualHint": "No logical entity or table is linked to this concept yet. Add the link from the entity's panel in a logical or physical model.",
+      "directHelp": "This links the table to a concept directly. Use it when there is no logical model. If a logical entity already refines the concept, link to that entity instead."
     },
     "findingMessage": {
       "DM_NATIVE_TYPE_MISSING": "Columns without a native database type: {{n}}. The model describes the data but is not an implementable database design yet. Record each native type; none is inferred."
@@ -1370,7 +1371,8 @@
         "truncated": "Showing {{n}} of {{total}} rows.",
         "issue": {
           "target_missing": "The linked entity no longer exists",
-          "pin_outdated": "A newer revision is published: {{n}}"
+          "pin_outdated": "A newer revision is published: {{n}}",
+          "direct_and_indirect": "Linked directly and through a logical entity; keep one of them"
         }
       }
     }

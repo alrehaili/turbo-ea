@@ -3044,6 +3044,59 @@
         "title": "Body_import_new_model_api_v1_reference_models_import_post",
         "type": "object"
       },
+      "Body_import_workbook_api_v1_govorg_workbook_import_post": {
+        "properties": {
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "digest"
+        ],
+        "title": "Body_import_workbook_api_v1_govorg_workbook_import_post",
+        "type": "object"
+      },
+      "Body_preview_workbook_api_v1_govorg_workbook_preview_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_workbook_api_v1_govorg_workbook_preview_post",
+        "type": "object"
+      },
       "Body_replace_file_attachment_api_v1_file_attachments__attachment_id__content_put": {
         "properties": {
           "category": {
@@ -26347,6 +26400,253 @@
         "title": "WidgetLayout",
         "type": "object"
       },
+      "WorkbookFieldChange": {
+        "properties": {
+          "column": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Column",
+            "type": "object"
+          },
+          "new": {
+            "title": "New"
+          },
+          "old": {
+            "title": "Old"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "WorkbookFieldChange",
+        "type": "object"
+      },
+      "WorkbookIssue": {
+        "description": "One thing the reader has to know about a cell, row or sheet. ``code``\nis what the web app translates; ``message`` is set when a shared rule\nrefused the row.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "level": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "params": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "code",
+          "sheet"
+        ],
+        "title": "WorkbookIssue",
+        "type": "object"
+      },
+      "WorkbookResult": {
+        "description": "What a workbook changes. ``digest`` stands for exactly these changes:\nthe import takes it back and refuses when they are no longer the same.",
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookRowChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookSheetCount"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "applied",
+          "digest",
+          "created",
+          "updated",
+          "unchanged",
+          "errors",
+          "warnings",
+          "sheets",
+          "changes",
+          "issues",
+          "truncated"
+        ],
+        "title": "WorkbookResult",
+        "type": "object"
+      },
+      "WorkbookRowChange": {
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "update"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookFieldChange"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "card",
+              "relationship"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "row",
+          "kind",
+          "action",
+          "name",
+          "fields"
+        ],
+        "title": "WorkbookRowChange",
+        "type": "object"
+      },
+      "WorkbookSheetCount": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sheet",
+          "created",
+          "updated",
+          "unchanged",
+          "errors"
+        ],
+        "title": "WorkbookSheetCount",
+        "type": "object"
+      },
       "WorkspaceCreate": {
         "properties": {
           "description": {
@@ -48454,6 +48754,146 @@
         "summary": "Download File Attachment",
         "tags": [
           "file-attachments"
+        ]
+      }
+    },
+    "/api/v1/govorg-workbook/export": {
+      "get": {
+        "description": "The cards and relationships the user can see, one sheet per building\nblock; ``blank`` gives the same workbook without rows, to fill in.",
+        "operationId": "export_workbook_api_v1_govorg_workbook_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "blank",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Blank",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Workbook",
+        "tags": [
+          "govorg-workbook"
+        ]
+      }
+    },
+    "/api/v1/govorg-workbook/import": {
+      "post": {
+        "description": "Import the workbook whose preview returned ``digest``: all of it, or\nnothing. When the inventory changed meanwhile the new preview comes back\nwith ``applied: false``.",
+        "operationId": "import_workbook_api_v1_govorg_workbook_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_workbook_api_v1_govorg_workbook_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Workbook",
+        "tags": [
+          "govorg-workbook"
+        ]
+      }
+    },
+    "/api/v1/govorg-workbook/preview": {
+      "post": {
+        "description": "What importing this workbook would change, and everything wrong with it.",
+        "operationId": "preview_workbook_api_v1_govorg_workbook_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_workbook_api_v1_govorg_workbook_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Workbook",
+        "tags": [
+          "govorg-workbook"
         ]
       }
     },

@@ -24,7 +24,9 @@ import io
 import json
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -32,7 +34,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 SPEC_VERSION = "FC06.1"
 HELD_IN = {
     "Native hierarchy": "hierarchy",
@@ -98,6 +100,18 @@ def option_key(label: str) -> str:
 def split_values(raw: str | None) -> list[str]:
     text = re.sub(r"\([^()]*;[^()]*\)", "", raw or "")
     return [v.strip() for v in text.split(";") if v.strip()]
+
+
+def _rules(node: Any) -> Iterator[dict]:
+    """Every ``{id, specification}`` rule anywhere in the specification."""
+    if isinstance(node, dict):
+        if isinstance(node.get("id"), str) and isinstance(node.get("specification"), str):
+            yield node
+        for value in node.values():
+            yield from _rules(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _rules(value)
 
 
 class Build:
@@ -246,6 +260,20 @@ class Build:
             if ra["Attribute"] in am.REPLACED_RELATIONSHIP_ATTRIBUTES:
                 storage, decision = am.REPLACED_RELATIONSHIP_ATTRIBUTES[ra["Attribute"]]
                 ra["amendment"] = {"decision": decision, "storage": storage, "change": "replaced"}
+            elif ra["Attribute"] in am.MONEY_RELATIONSHIP_ATTRIBUTES:
+                ra["Type"] = "Currency"
+                ra["amendment"] = {
+                    "decision": am.MONEY_RELATIONSHIP_ATTRIBUTES[ra["Attribute"]],
+                    "change": "changed",
+                }
+        for rid, note in am.DIRECT_IMPLEMENTATION.items():
+            by_id[rid]["Implementation note"] = f"GD-28: {note}"
+        for rule in _rules(self.spec):
+            if rule["id"] in am.DIRECT_IMPLEMENTATION_RULES:
+                old, new = am.DIRECT_IMPLEMENTATION_RULES[rule["id"]]
+                if old not in rule["specification"]:
+                    raise SystemExit(f"{rule['id']}: text to amend not found")
+                rule["specification"] = rule["specification"].replace(old, new)
         tool = next(a for a in self.meta["attributes"] if a["id"] == "TA-08-A005")
         functions = tool["definition"]["Allowed values / reference targets"]
         for ra in self.meta["relationship_attributes"]:
@@ -468,7 +496,7 @@ class Build:
                     if "multi" in kind
                     else "single_select"
                     if kind in ("enumeration", "single select")
-                    else {"decimal": "number", "integer": "number"}.get(kind, kind)
+                    else {"decimal": "number", "integer": "number", "currency": "cost"}.get(kind, kind)
                 )
                 if kind == "reference":
                     kind = "text"

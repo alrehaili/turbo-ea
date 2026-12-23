@@ -138,6 +138,7 @@ async def export_workspace(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "admin.export_workspace")
+    await PermissionService.require_all_costs(db, user)
     data = await build_bundle(db, include_archived=include_archived)
     await audit_log.record(
         db,
