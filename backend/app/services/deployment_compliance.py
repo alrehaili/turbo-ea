@@ -385,7 +385,8 @@ async def classification(db: AsyncSession, product: Card) -> dict[str, Any]:
     """The GovOrg classification of a product, read from the standards each time.
 
     ``status`` is one word when every scope of the closest kind agrees,
-    ``varies`` when it depends on the use, ``not_assessed`` when none applies."""
+    ``varies`` when it depends on the use, ``not_assessed`` when none applies or
+    the version does not tell."""
     attributes = product.attributes or {}
     today = date.today()
     rows = await db.execute(
@@ -406,10 +407,16 @@ async def classification(db: AsyncSession, product: Card) -> dict[str, Any]:
         and rules.version_in_range(version, row.version_from, row.version_to) is not False
     ]
     counting = [(r, s) for r, s in applying if not r.excluded]
-    closest = [s.status for r, s in counting if r.product_id is not None] or [
-        s.status for _, s in counting
-    ]
-    status = "not_assessed" if not closest else closest[0] if len(set(closest)) == 1 else "varies"
+    nearest = [(r, s) for r, s in counting if r.product_id is not None] or counting
+    closest = {s.status for _, s in nearest}
+    # A version that cannot be compared leaves open whether the standard applies.
+    unknown = any(
+        rules.version_in_range(version, r.version_from, r.version_to) is None for r, _ in nearest
+    )
+    if not closest or unknown:
+        status = "not_assessed"
+    else:
+        status = closest.pop() if len(closest) == 1 else "varies"
     return {
         "status": status,
         "scopes": [

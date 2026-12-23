@@ -48,6 +48,7 @@ CLASSIFICATION_RESULT = {
 _ORDER = (NON_COMPLIANT, NOT_ASSESSED, APPROVED_EXCEPTION, COMPLIANT, NOT_APPLICABLE)
 
 _VERSION = re.compile(r"^v?(\d+(?:\.\d+)*)$", re.IGNORECASE)
+_LEADING = re.compile(r"^v?(\d+(?:\.\d+)*)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -133,6 +134,15 @@ def _padded(version: tuple[int, ...], width: int) -> tuple[int, ...]:
     return version + (0,) * (width - len(version))
 
 
+def _other_number(a: str | None, b: str | None) -> bool:
+    """Whether both begin with a number and the numbers differ."""
+    left, right = (_LEADING.match((v or "").strip()) for v in (a, b))
+    if left is None or right is None:
+        return False
+    pairs = zip(left.group(1).split("."), right.group(1).split("."), strict=False)
+    return any(int(x) != int(y) for x, y in pairs)
+
+
 def version_in_range(value: str | None, low: str | None, high: str | None) -> bool | None:
     """``None`` when it cannot be told. The upper end includes everything below
     it in the numbering: "to 17" holds 17.0.9."""
@@ -144,8 +154,10 @@ def version_in_range(value: str | None, low: str | None, high: str | None) -> bo
         return True
     version, lowest, highest = parse_version(value), parse_version(low), parse_version(high)
     if version is None or (low and lowest is None) or (high and highest is None):
-        # A name such as "2019 R2" can only be compared as a whole.
-        return False if low and high and same_version(low, high) else None
+        # A name such as "2019 R2" can only be compared as a whole. For a single
+        # version another leading number is another version; "8u202" may be an 8.
+        single = low if low and high and same_version(low, high) else None
+        return False if single and _other_number(value, single) else None
     if lowest is not None:
         width = max(len(version), len(lowest))
         if _padded(version, width) < _padded(lowest, width):

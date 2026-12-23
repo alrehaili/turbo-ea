@@ -51,6 +51,7 @@ from app.services import (
     govorg_metamodel,
     principle_service,
 )
+from app.services.assessment_governance import held_card_ids
 from app.services.card_read_scope import CardReadScope
 from app.services.data_model import card_dependents as dm_card_dependents
 from app.services.extensions import contribution_guard, field_gate
@@ -1888,6 +1889,13 @@ async def delete_type(
         # Deleting the cards is a permanent inventory delete, so it takes that
         # permission on top of the metamodel one (every default admin holds both).
         await PermissionService.require_permission(db, user, "inventory.delete")
+        card_ids = (await db.execute(select(Card.id).where(Card.type == key))).scalars().all()
+        if await held_card_ids(db, card_ids):
+            raise HTTPException(
+                409,
+                "An approved assessment, a gap or the scope of an exception is recorded for a "
+                "card of this type. Hide the type instead, so the record is kept.",
+            )
 
     # Before the cards go: what their deletion takes out of data-model drafts.
     await dm_card_dependents.record_deletion_impact(
