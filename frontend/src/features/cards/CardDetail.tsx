@@ -27,6 +27,8 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { alpha, useTheme } from "@mui/material/styles";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
+import ModelStateChip from "@/features/data-models/ModelStateChip";
+import { MODEL_CARD_TYPE } from "@/features/data-models/modelCard";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import CardLogoMenu from "@/components/CardLogoMenu";
 import CardLogoAvatar from "@/components/CardLogoAvatar";
@@ -1037,12 +1039,17 @@ export default function CardDetail() {
                 borderRadius: "16px",
               }}
             >
-              <ArchitectureStateBadge
-                state={card.architecture_state ?? "current"}
-                changeType={card.change_type ?? null}
-                canChange={perms.can_edit && !isArchived}
-                onChange={handleArchitectureStateChange}
-              />
+              {card.type === MODEL_CARD_TYPE ? (
+                // Its designer model's state; changed there, never on the card.
+                <ModelStateChip model={card.data_model ?? {}} />
+              ) : (
+                <ArchitectureStateBadge
+                  state={(card.architecture_state ?? "current") as ArchitectureState}
+                  changeType={card.change_type ?? null}
+                  canChange={perms.can_edit && !isArchived}
+                  onChange={handleArchitectureStateChange}
+                />
+              )}
               <LifecycleBadge lifecycle={card.lifecycle} />
               <ApprovalStatusBadge
                 status={card.approval_status}
@@ -1178,7 +1185,7 @@ export default function CardDetail() {
         </Box>
 
         {/* ── Successor field (for target-state cards) ── */}
-        {card.architecture_state === "target" && (
+        {card.architecture_state === "target" && card.type !== MODEL_CARD_TYPE && (
           <Box sx={{ px: 3, py: 1.5, display: "flex", alignItems: "center" }}>
             <SuccessorFieldSection
               card={card}

@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - A project shows everything it changes in one **Architecture changes** table with action, state, evidence and delivery status.
 - Text, number, date and multiple-choice details of a relationship can be entered on the card.
 - The relation types list in **Administration > Metamodel** has a search box and, on a GovOrg workspace, a purpose filter.
+- On a GovOrg workspace a **Data Model** card belongs to one model in the Data Model Designer. Each opens the other, and the card shows the model's type, architecture state and published revision without copying them.
+- A model's state says whether it is observed, declared or approved. Declaring an observed model a design, or changing the state of a published one, needs the permission to publish data models.
+- **Trace** in the designer and on the card follows each entity from concept to logical entity to physical table and its catalog reference.
+- What a data model describes, refines or implements appears on the cards, in the dependency diagrams and in the impact analysis.
 
 ### Changed
 - A scenario merge applies removed links before added ones, so an owner can be replaced, and its preview says why a link is refused.

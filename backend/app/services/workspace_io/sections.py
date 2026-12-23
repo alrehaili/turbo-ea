@@ -711,7 +711,8 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     # Every row keeps its id, so keys, key members, a relationship's
     # referenced key and its ordered FK members resolve verbatim; ``ordinal``
     # is part of the member tables' primary key, so order travels exactly.
-    # A trace is the one card FK. Views map entity ids (module PKs) to layout.
+    # A trace and the model's own card are the card FKs. Views map entity ids
+    # (module PKs) to layout.
     # A published revision is an immutable snapshot: inserted when missing,
     # its trace card ids translated, never rewritten afterwards.
     # ``data_model_commands`` stays behind on purpose: it is the idempotency
@@ -719,7 +720,14 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     # recorded result), its results hold this instance's card ids, and undo /
     # redo history lives in the browser, not in it. ``revision`` travels, so
     # a client's next command is checked against the imported counter.
-    EntitySection("DataModels", DataModel, user_fk_columns=("created_by", "owner_id")),
+    # The link to its Data Model card is one to one on the target as well.
+    EntitySection(
+        "DataModels",
+        DataModel,
+        card_fk_columns=("card_id",),
+        unique_card_columns=("card_id",),
+        user_fk_columns=("created_by", "owner_id"),
+    ),
     # Who a restricted model is shared with, by email; a person the target
     # does not have is refused (the column is NOT NULL), never shared blindly.
     EntitySection(

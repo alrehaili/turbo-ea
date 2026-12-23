@@ -223,7 +223,13 @@ class CardResponse(BaseModel):
     reference: str | None = None
     alias: str | None = None
     translations: dict = {}
+    # A Data Model card's state is its designer model's, so it can also be
+    # ``observed`` or ``none`` (no model, or none the reader may open).
     architecture_state: str = "current"
+    # Data Model cards only: the designer model, read live
+    # (``data_model/card_link.card_models``). ``{"restricted": true}`` for one
+    # the reader may not open; ``None`` when there is none.
+    data_model: dict | None = None
     change_type: str | None = None
     successor_id: str | None = None
     archived_at: datetime | None = None

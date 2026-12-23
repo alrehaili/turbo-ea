@@ -55,6 +55,7 @@ import {
   LayeredDependencySection,
   PortfolioDecisionsSection,
   KpiPerformanceSection,
+  DataModelSection,
   CommentsTab,
   TodosTab,
   StakeholdersTab,
@@ -84,6 +85,7 @@ import {
   type SectionEditRequest,
 } from "@/features/cards/dataQualityJump";
 import type { EditRequest } from "@/hooks/useEditRequest";
+import { DESIGNER_CARD_TYPES } from "@/features/data-models/modelCard";
 import {
   allFieldsHidden,
   buildSectionOrder,
@@ -1254,6 +1256,12 @@ export default function CardDetailContent({
             <ErrorBoundary label="Portfolio Decisions" inline>
               <PortfolioDecisionsSection cardId={card.id} />
             </ErrorBoundary>
+            {/* What the Data Model Designer holds about this card. */}
+            {DESIGNER_CARD_TYPES.includes(card.type) && can("data_models.view") && (
+              <ErrorBoundary label="Data Model" inline>
+                <DataModelSection card={card} />
+              </ErrorBoundary>
+            )}
             {/* KPI cards: target ratification and measurement history (D-19, D-17a). */}
             {card.type === "KPI" && (
               <ErrorBoundary label="KPI Performance" inline>

@@ -128,6 +128,29 @@ An entity in a logical model can record the concept it **refines** in a conceptu
 
 Links are recorded on the logical or physical model, which needs edit access. A conceptual model only shows the logical entities that refine its concepts. A published revision is read-only, so its links cannot be added or removed.
 
+### The model's card in the inventory
+
+On a workspace with the GovOrg metamodel, a model can belong to a **Data Model** card. One card has one model, and one model has one card.
+
+- **From the card**, the **Data model** section creates a designer model or links an existing one, and **Open in the designer** opens it.
+- **In the designer**, **Link to a card** chooses or creates the card. **Inventory card** opens it.
+
+You need edit rights on both the model and the card. While they are linked, the name and description come from the card and are edited there. The card reads the model type, architecture state and published revision from the designer, so nothing has to be copied. Removing the link keeps the card, the model and all revisions.
+
+The architecture state is shown together with how far you can rely on it:
+
+| Shown as | Meaning |
+|---|---|
+| **Observed** | Read from a catalog. It shows what the database reported, not an approved design |
+| **Not published** | As-Is, To-Be or Transition is declared, but no revision is published |
+| **Approved** | The state is declared and a revision is published |
+
+To change the state, select it in the designer. Declaring an observed model as As-Is, To-Be or Transition, or changing the state of a published model, needs the permission to publish data models.
+
+Mapped entities and cross-model links also appear as relationships between cards: *Describes*, *Refines* and *Implements*. They are listed on both cards and drawn in the dependency diagrams and the impact analysis. They are changed only in the designer.
+
+**Trace** lists each recorded chain from concept to logical entity to physical table, with the table's catalog reference. It points out a linked entity that no longer exists, a link to an older revision and columns without a data type.
+
 ### Views
 
 A model can have several views of the same entities. A view decides only which entities are shown and where; entities, columns, keys and relationships are shared by every view, so a change made in one view is in all of them. Pick the view in the toolbar. **Show in this view** and **Remove from this view** in the entity list add an entity to the current view or take it out of it, without deleting it.

@@ -5889,6 +5889,18 @@
             ],
             "title": "Created Via"
           },
+          "data_model": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Model"
+          },
           "data_quality": {
             "title": "Data Quality",
             "type": "number"
@@ -8476,6 +8488,25 @@
         "title": "DataModelAccessUpdate",
         "type": "object"
       },
+      "DataModelCardLink": {
+        "description": "The Data Model card to link; ``null`` creates one named after the model.",
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          }
+        },
+        "title": "DataModelCardLink",
+        "type": "object"
+      },
       "DataModelCommandRequest": {
         "properties": {
           "expected_revision": {
@@ -8537,6 +8568,18 @@
             ],
             "title": "Architecture State",
             "type": "string"
+          },
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
           },
           "description": {
             "anyOf": [
@@ -8711,7 +8754,7 @@
         "type": "object"
       },
       "DataModelUpdate": {
-        "description": "Only the fields sent change. ``observed`` is set by reverse engineering only.",
+        "description": "Only the fields sent change. ``observed`` is set by reverse engineering only.\n\nName and description of a linked model are its card's: 409 here. Declaring\nan observed model a design, or changing the state of a published model, is\nan approval and needs ``data_models.publish``.",
         "properties": {
           "architecture_state": {
             "anyOf": [
@@ -44103,6 +44146,48 @@
         ]
       }
     },
+    "/api/v1/data-models/for-card/{card_id}": {
+      "get": {
+        "description": "What the designer holds about one card.\n\nFor a Data Model card: its model (or ``restricted`` when it has one the\ncaller may not open), where a reverse-engineered model was read from, and\nwhether the caller may link one. For every card: the relationships the\ndesigner keeps, such as the models that describe a data object.",
+        "operationId": "get_for_card_api_v1_data_models_for_card__card_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get For Card",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
     "/api/v1/data-models/import": {
       "post": {
         "operationId": "import_model_api_v1_data_models_import_post",
@@ -44455,6 +44540,98 @@
           }
         },
         "summary": "Update Access",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/card": {
+      "delete": {
+        "description": "End the link. The card and the model, with its revisions, both stay.",
+        "operationId": "unlink_card_api_v1_data_models__data_model_id__card_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlink Card",
+        "tags": [
+          "data-models"
+        ]
+      },
+      "put": {
+        "description": "Link the model to its Data Model card in the inventory, one to one.",
+        "operationId": "link_card_api_v1_data_models__data_model_id__card_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataModelCardLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Card",
         "tags": [
           "data-models"
         ]
@@ -45027,6 +45204,48 @@
           }
         },
         "summary": "Search Model",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/trace": {
+      "get": {
+        "description": "Conceptual \u2192 logical \u2192 physical, one row per recorded chain.",
+        "operationId": "get_trace_api_v1_data_models__data_model_id__trace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Trace",
         "tags": [
           "data-models"
         ]

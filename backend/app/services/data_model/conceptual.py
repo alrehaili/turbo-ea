@@ -115,12 +115,12 @@ async def viewable_models(db: AsyncSession, user: User | None, ids: set[str]) ->
         .scalars()
         .all()
     )
+    from app.services.data_model import card_link
+
     levels = await dm_access.levels_for(db, user, models)
-    return {
-        str(m.id): {"id": str(m.id), "name": m.name, "kind": m.kind}
-        for m in models
-        if levels.get(m.id) is not None
-    }
+    seen = [m for m in models if levels.get(m.id) is not None]
+    names = await card_link.names(db, user, seen)
+    return {str(m.id): {"id": str(m.id), "name": names[m.id], "kind": m.kind} for m in seen}
 
 
 async def shape_semantic(

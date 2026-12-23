@@ -5,6 +5,9 @@ paths:
   - "backend/app/services/govorg_metamodel.py"
   - "backend/app/services/approval_rules.py"
   - "dev/govorg-metamodel/**"
+  - "backend/app/services/data_model/card_link.py"
+  - "backend/app/services/data_model/lineage.py"
+  - "frontend/src/features/data-models/modelCard.ts"
   - "frontend/src/features/admin/metamodel/metamodelLock.ts"
   - "frontend/src/features/admin/metamodel/MetamodelReleasePanel.tsx"
 ---
@@ -19,5 +22,6 @@ paths:
 - The circle policy of every relationship comes from its verb in `scripts/govorg/cycle_rules.txt` (GD-27); the result for all 502 is `dev/govorg-metamodel/cycle-policy.md`. The build stops when a relationship that can close a circle has no rule.
 - `relation_types.purpose` (registry: `core/relation_purposes.py`, mirrored by `frontend/src/lib/relationPurpose.ts`) comes from the verb through `scripts/govorg/purposes.txt`. It alone switches the grouped card screens on; with no purpose on any type the screens stay as upstream. In the inventory a purposed relation column is on by default only when mandatory.
 - `native.json` lists the 14 relationships a built-in feature holds (hierarchy, lineage, data model). Do not create relation types for the 11 without one.
+- **A Data Model card and its designer model are linked only by `data_models.card_id`** (unique, migration 1199; `services/data_model/card_link.py`). Type, state, revision, name and the REL-120 / 121 / 122 / 123 / 731 relationships are read live: never copy them onto the card, an attribute or a `relations` row. `effective_state` is the card's architecture state in SQL; `cards.architecture_state` means nothing on this type and `refuse_model_state` guards its writers. A graph reader adds `projected_links`. A model the reader may not open is `restricted`, without name or state. `standing` decides observed / proposed / approved; nothing else may call a model approved.
 - Conditional approval lives in `approval_rules.py`; what counts as a held link is `card_completeness.load_link_facts`, not a second definition.
 - A project's change link (Changes, with Delivery Status) states a proposed or delivered change. It never edits the target card's state (GD-14).

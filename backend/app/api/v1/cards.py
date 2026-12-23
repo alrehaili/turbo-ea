@@ -138,6 +138,7 @@ from app.services.cost_field_filter import (
 )
 from app.services.cost_redaction import card_cost_redaction_map as _cost_redaction_map
 from app.services.data_model import card_dependents as dm_card_dependents
+from app.services.data_model import card_link as dm_card_link
 from app.services.data_quality import calc_data_quality, calc_data_quality_breakdown
 from app.services.document_event_scope import document_event_read_filters
 from app.services.event_bus import event_bus
@@ -157,8 +158,12 @@ def _card_to_response(
     strip_cost_keys: frozenset[str] = frozenset(),
     logo_updated_at: datetime | None = None,
     lock_cache: dict[str, str | None] | None = None,
+    data_model: dict | None = None,
 ) -> CardResponse:
-    """``lock_cache``: one dict shared by every row of a list response, so each
+    """``data_model``: a Data Model card's designer model (``dm_card_link.card_models``),
+    which alone says the card's architecture state.
+
+    ``lock_cache``: one dict shared by every row of a list response, so each
     lifecycle claim's owner is resolved once per request (``lifecycle_gate``)."""
     tags = []
     for t in card.tags or []:
@@ -202,7 +207,12 @@ def _card_to_response(
         reference=card.reference,
         alias=card.alias,
         translations=card.translations or {},
-        architecture_state=card.architecture_state or "current",
+        architecture_state=(
+            (data_model or {}).get("architecture_state", "none")
+            if card.type == dm_card_link.CARD_TYPE
+            else card.architecture_state or "current"
+        ),
+        data_model=data_model,
         change_type=card.change_type,
         successor_id=str(card.successor_id) if card.successor_id else None,
         archived_at=card.archived_at,
@@ -250,6 +260,7 @@ async def _card_response_with_cost_check(db: AsyncSession, user: User, card: Car
         card,
         strip_cost_keys=redact.get(card.id, frozenset()),
         logo_updated_at=logos.get(card.id),
+        data_model=(await dm_card_link.card_models(db, user, [card])).get(card.id),
     )
 
 
@@ -463,8 +474,9 @@ async def list_cards(
         q = q.where(Card.approval_status.in_(statuses))
         count_q = count_q.where(Card.approval_status.in_(statuses))
     if architecture_state:
-        q = q.where(Card.architecture_state == architecture_state)
-        count_q = count_q.where(Card.architecture_state == architecture_state)
+        in_state = await dm_card_link.effective_state(db, user) == architecture_state
+        q = q.where(in_state)
+        count_q = count_q.where(in_state)
     if change_type:
         types_list = [t.strip() for t in change_type.split(",") if t.strip()]
         # Validate each change_type value
@@ -550,6 +562,7 @@ async def list_cards(
     cards = list(result.scalars().all())
     redact = await _cost_redaction_map(db, user, cards)
     logos = await logo_updated_map(db, cards)
+    models = await dm_card_link.card_models(db, user, cards)
     lock_cache: dict[str, str | None] = {}
     items = [
         _card_to_response(
@@ -557,6 +570,7 @@ async def list_cards(
             strip_cost_keys=redact.get(card.id, frozenset()),
             logo_updated_at=logos.get(card.id),
             lock_cache=lock_cache,
+            data_model=models.get(card.id),
         )
         for card in cards
     ]
@@ -746,10 +760,14 @@ async def list_my_created_cards(
     result = await db.execute(q)
     cards = list(result.scalars().all())
     redact = await _cost_redaction_map(db, user, cards)
+    models = await dm_card_link.card_models(db, user, cards)
     lock_cache: dict[str, str | None] = {}
     items = [
         _card_to_response(
-            card, strip_cost_keys=redact.get(card.id, frozenset()), lock_cache=lock_cache
+            card,
+            strip_cost_keys=redact.get(card.id, frozenset()),
+            lock_cache=lock_cache,
+            data_model=models.get(card.id),
         )
         for card in cards
     ]
@@ -2158,6 +2176,8 @@ async def bulk_update(
                     has_parent=final_pid is not None,
                 )
             old_val = getattr(card, field)
+            if old_val != value and field == "architecture_state":
+                card_write_service.refuse_model_state(card.type, value or "none")
             if old_val != value:
                 before[field] = str(old_val) if field == "parent_id" and old_val else old_val
                 after[field] = str(value) if field == "parent_id" and value else value
@@ -2278,10 +2298,14 @@ async def bulk_update(
     )
     sheets = list(result.scalars().all())
     redact = await _cost_redaction_map(db, user, sheets)
+    models = await dm_card_link.card_models(db, user, sheets)
     lock_cache: dict[str, str | None] = {}
     return [
         _card_to_response(
-            card, strip_cost_keys=redact.get(card.id, frozenset()), lock_cache=lock_cache
+            card,
+            strip_cost_keys=redact.get(card.id, frozenset()),
+            lock_cache=lock_cache,
+            data_model=models.get(card.id),
         )
         for card in sheets
     ]

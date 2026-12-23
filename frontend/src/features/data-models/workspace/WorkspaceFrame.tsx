@@ -29,6 +29,8 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import type { DmPublishedRevision } from "@/types";
 import { ApiError } from "@/api/client";
 import RevisionComparisonDialog from "../RevisionComparisonDialog";
+import ModelCardControl from "../ModelCardControl";
+import ModelTraceDialog from "../ModelTraceDialog";
 import ShareModelDialog from "../ShareModelDialog";
 import { errorText } from "./commandErrors";
 import type { ModelSession } from "./useModelSession";
@@ -144,6 +146,7 @@ export default function WorkspaceFrame({
   const [review, setReview] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [history, setHistory] = useState(false);
+  const [tracing, setTracing] = useState(false);
   const latest = Math.max(0, ...(detail.data?.revisions ?? []).map((r) => r.number));
   const published = useApiQuery<DmPublishedRevision>(latest ? `/data-models/${modelId}/revisions/${latest}` : null);
   const validationCurrent = session.validationRevision === content.data?.revision;
@@ -180,10 +183,12 @@ export default function WorkspaceFrame({
           {detail.data.name}
         </Typography>
         <Chip size="small" label={t(`dataModels.kind.${detail.data.kind}`)} />
+        <ModelCardControl model={detail.data} canEdit={session.canEdit} onChanged={session.reloadDetail} />
         <Chip size="small" variant="outlined" label={t("dataModels.release.draft", { n: content.data.revision })} />
         <Chip size="small" color={latest ? "success" : "default"} variant="outlined" label={latest ? t("dataModels.release.latest", { n: latest }) : t("dataModels.release.unpublished")} />
         <Button size="small" disabled={!latest} onClick={() => setComparing(true)}>{t("dataModels.compare.title")}</Button>
         <Button size="small" onClick={() => setHistory(true)}>{t("dataModels.release.history")}</Button>
+        <Button size="small" onClick={() => setTracing(true)}>{t("dataModels.cardLink.trace.open")}</Button>
         <ToolbarDivider />
         <ToolButton label={t("dataModels.undo")} shortcut="Ctrl+Z" icon="undo" disabled={readOnly || undo.length === 0} onClick={doUndo} />
         <ToolButton label={t("dataModels.redo")} shortcut="Ctrl+Y" icon="redo" disabled={readOnly || redo.length === 0} onClick={doRedo} />
@@ -253,6 +258,7 @@ export default function WorkspaceFrame({
         {t("dataModels.release.working")}{latest > 0 && published.data && ` · ${t(published.data.source_revision === content.data.revision ? "dataModels.release.sameSemantic" : "dataModels.release.changed")}`}
       </Typography>
       {children}
+      {tracing && <ModelTraceDialog modelId={modelId} onClose={() => setTracing(false)} />}
       {comparing && <RevisionComparisonDialog modelId={modelId} revisions={detail.data.revisions} draftKey={`${content.data.revision}:${session.view?.id}:${session.view?.view_revision}`} unsaved={publishingBlocked || busy || syncing || contentStale} onClose={() => setComparing(false)} />}
       <Dialog open={history} onClose={() => setHistory(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{t("dataModels.release.history")}</DialogTitle>

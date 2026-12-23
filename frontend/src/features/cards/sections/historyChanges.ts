@@ -58,6 +58,12 @@ export const EVENT_META: Record<string, EventMeta> = {
     icon: "person_remove",
     color: STATUS_COLORS.error,
   },
+  "card.data_model.linked": { labelKey: "history.events.dataModelLinked", icon: "schema", color: brand.primary },
+  "card.data_model.unlinked": {
+    labelKey: "history.events.dataModelUnlinked",
+    icon: "link_off",
+    color: STATUS_COLORS.neutral,
+  },
   "relation.created": { labelKey: "history.events.relationCreated", icon: "link", color: brand.primary },
   "relation.updated": {
     labelKey: "history.events.relationUpdated",

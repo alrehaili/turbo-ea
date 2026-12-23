@@ -488,6 +488,7 @@ async def scenario_diff(
                         depth=1,
                         change_type=c.op,
                         read_scope=read_scope,
+                        user=user,
                     )
                     impact = imp["summary"]["total_affected"]
                     affected_total += impact

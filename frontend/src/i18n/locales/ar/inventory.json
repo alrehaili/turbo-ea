@@ -371,7 +371,7 @@
   "import.errors.typeMismatch": "الصف {{row}}: عدم تطابق النوع — الملف يحتوي على «{{fileType}}»، والموجود يحتوي على «{{existingType}}»",
   "import.errors.invalidParentId": "الصف {{row}}: تنسيق parent_id غير صالح «{{parentId}}»",
   "import.errors.parentArchived": "الصف {{row}}: العنصر الأصل «{{name}}» مؤرشف — استعده، أو امسح العنصر الأصل في هذا الصف",
-  "import.errors.parentNotFound":"الصف {{row}}: لم يتم العثور على parent_id «{{parentId}}» — يجب أن يشير إلى بطاقة موجودة أو صف في هذا الملف، أو استخدِم عمود parent_path بدلًا من ذلك",
+  "import.errors.parentNotFound": "الصف {{row}}: لم يتم العثور على parent_id «{{parentId}}» — يجب أن يشير إلى بطاقة موجودة أو صف في هذا الملف، أو استخدِم عمود parent_path بدلًا من ذلك",
   "import.errors.parentSelfReference": "الصف {{row}}: لا يمكن أن يشير الأصل إلى نفسه",
   "import.errors.invalidParentPath": "الصف {{row}}: تعذّر حل مسار الأصل «{{path}}» — لا توجد بطاقة بهذا التسلسل في هذا المثيل أو في الملف",
   "import.errors.invalidApprovalStatus": "الصف {{row}}: approval_status غير صالح «{{status}}» (الصالح: DRAFT، APPROVED، BROKEN، REJECTED)",
@@ -472,5 +472,7 @@
   "bulkApproval.confirmCount_many": "سيُطبَّق هذا على {{count}} بطاقة محددة.",
   "bulkApproval.confirmCount_other": "سيُطبَّق هذا على {{count}} بطاقة محددة.",
   "bulkApproval.results": "النتائج",
-  "bulkApproval.resultsSummary": "نجح {{succeeded}}، وفشل {{failed}}"
+  "bulkApproval.resultsSummary": "نجح {{succeeded}}، وفشل {{failed}}",
+  "columns.modelType": "نوع النموذج",
+  "columns.modelRevision": "إصدار النموذج"
 }

@@ -371,5 +371,7 @@
   "bulkApproval.confirmCount_one": "This will apply to {{count}} selected card.",
   "bulkApproval.confirmCount_other": "This will apply to {{count}} selected cards.",
   "bulkApproval.results": "Results",
-  "bulkApproval.resultsSummary": "{{succeeded}} succeeded, {{failed}} failed"
+  "bulkApproval.resultsSummary": "{{succeeded}} succeeded, {{failed}} failed",
+  "columns.modelType": "Model type",
+  "columns.modelRevision": "Model version"
 }

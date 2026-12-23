@@ -1710,5 +1710,7 @@
   "filePreview.zoomIn": "Zoom in",
   "filePreview.zoomOut": "Zoom out",
   "filePreview.zoomPercent": "{{percent}}%",
-  "filePreview.fitWidth": "Fit to width"
+  "filePreview.fitWidth": "Fit to width",
+  "architectureState.observed": "Observed",
+  "architectureState.none": "Not stated"
 }

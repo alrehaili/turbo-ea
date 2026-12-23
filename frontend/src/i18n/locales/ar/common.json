@@ -2056,5 +2056,7 @@
   "filePreview.zoomIn": "تكبير",
   "filePreview.zoomOut": "تصغير",
   "filePreview.zoomPercent": "{{percent}}%",
-  "filePreview.fitWidth": "ملاءمة العرض"
+  "filePreview.fitWidth": "ملاءمة العرض",
+  "architectureState.observed": "مرصود",
+  "architectureState.none": "غير محدد"
 }

@@ -51,6 +51,7 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.risk import Risk, RiskCard
+from app.models.user import User
 from app.services.card_read_scope import CardReadScope
 from app.services.criticality import (
     CRITICAL_TIERS,
@@ -58,6 +59,7 @@ from app.services.criticality import (
     criticality_tier,
     criticality_value,
 )
+from app.services.data_model import card_link
 from app.services.graph_scope import hidden_card_type_keys
 from app.services.impact_semantics import propagates
 from app.services.lifecycle import lifecycle_in_effect_sql
@@ -118,6 +120,7 @@ async def gather_impact(
     as_of: date | None = None,
     include_risks: bool = True,
     mode: str = "connected",
+    user: User | None = None,
 ) -> dict:
     """Compute the blast radius of a change to ``center_id``.
 
@@ -132,6 +135,10 @@ async def gather_impact(
     either direction. ``mode="directed"`` is assessed dependency impact: a
     relation is crossed only in the direction its type's ``impact_propagation``
     allows; ``none`` relations are context and unassessed ones are counted.
+
+    ``user`` is the reader, for the relationships kept in the Data Model
+    Designer (``data_model/card_link.projected_links``); without one they are
+    left out.
     """
     if mode not in MODES:
         raise ValueError("unknown impact mode")
@@ -161,7 +168,7 @@ async def gather_impact(
             RelationType.impact_propagation,
         )
     )
-    rel_labels: dict[str, dict] = {}
+    rel_labels: dict[str, dict] = dict(card_link.LABELS)
     propagation_by_type: dict[str, str | None] = {}
     for key, label, reverse_label, propagation in rt_res.all():
         rel_labels[key] = {"label": label, "reverse_label": reverse_label}
@@ -182,7 +189,11 @@ async def gather_impact(
             break
         touching = or_(Relation.source_id.in_(frontier), Relation.target_id.in_(frontier))
         in_effect = lifecycle_in_effect_sql(Relation, today=analysis_date)
-        rels = list((await db.execute(select(Relation).where(touching, in_effect))).scalars().all())
+        rels: list[Relation | card_link.ProjectedLink] = list(
+            (await db.execute(select(Relation).where(touching, in_effect))).scalars().all()
+        )
+        if user is not None:
+            rels += await card_link.projected_links(db, user, frontier)
         # Relations not in effect on the analysis date are not walked; they are
         # counted so the result can say how much dated context it left out.
         not_in_effect = await db.execute(select(Relation.id).where(touching, not_(in_effect)))

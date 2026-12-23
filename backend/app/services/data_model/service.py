@@ -93,6 +93,14 @@ async def create_model(
 _MODEL_FIELDS = ("name", "description", "architecture_state")
 
 
+def state_needs_approval(model: DataModel, new: str | None, published: int | None) -> bool:
+    """Whether setting ``new`` is an approval rather than an edit: declaring an
+    observed model a design, or changing the state of a published one."""
+    if new is None or new == model.architecture_state:
+        return False
+    return model.architecture_state == "observed" or bool(published)
+
+
 def update_model(model: DataModel, changes: dict[str, Any]) -> dict[str, dict]:
     """Name, description and architecture state of a model (not its content).
 
@@ -646,12 +654,17 @@ async def export_model(
         .all()
     )
     creator = await db.get(User, model.created_by) if model.created_by else None
+    name = model.name
+    if user is not None and model.card_id is not None:
+        from app.services.data_model import card_link
+
+        name = (await card_link.names(db, user, [model]))[model.id]
     return {
         "format": EXPORT_FORMAT,
         "format_version": EXPORT_FORMAT_VERSION,
         "model": {
             "id": str(model.id),
-            "name": model.name,
+            "name": name,
             "kind": model.kind,
             "status": model.status,
             "description": model.description,

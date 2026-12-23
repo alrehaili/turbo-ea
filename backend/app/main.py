@@ -314,6 +314,7 @@ async def _purge_archived_cards_once(db, *, now=None) -> int | None:
     from app.models.app_settings import AppSettings
     from app.models.card import Card
     from app.models.relation import Relation
+    from app.services.data_model import card_link as data_model_card_link
 
     settings_row = (
         await db.execute(select(AppSettings).where(AppSettings.id == "default"))
@@ -347,6 +348,9 @@ async def _purge_archived_cards_once(db, *, now=None) -> int | None:
     )
     for rel in rels.scalars().all():
         await db.delete(rel)
+
+    # A purged Data Model card leaves its designer model, under the card's name.
+    await data_model_card_link.hand_back(db, purged_ids)
 
     # Self-heal stranded children: any card whose `parent_id` still
     # points at a card we're about to purge gets disconnected first.

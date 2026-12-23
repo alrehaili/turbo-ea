@@ -64,6 +64,7 @@ from app.services.cost_field_filter import cost_field_keys_from_card_schema
 from app.services.cost_redaction import card_cost_redaction_map, redact_portfolio_costs
 from app.services.cost_value import cost_value
 from app.services.data_flow_service import gather_data_flow
+from app.services.data_model import card_link as data_model_card_link
 from app.services.data_quality_bands import DQ_BAND_BOUNDS, band_of, dq_band_condition
 from app.services.document_event_scope import document_event_read_filters
 from app.services.eol_custom_service import is_custom_product, load_custom_cycles
@@ -2418,7 +2419,11 @@ async def capability_heatmap(
     return payload
 
 
-def _speaks_for_collapse(candidate: Relation, current: Relation, today: date) -> bool:
+def _speaks_for_collapse(
+    candidate: Relation | data_model_card_link.ProjectedLink,
+    current: Relation | data_model_card_link.ProjectedLink,
+    today: date,
+) -> bool:
     """Whether ``candidate`` should replace ``current`` as the one row an edge
     collapsing several rows of one relation type carries: wider dates
     (``lifecycle_breadth``) win, then the smaller id."""
@@ -2523,12 +2528,16 @@ async def dependencies(
         rels_result = await db.execute(rels_stmt)
     else:
         rels_result = await db.execute(select(Relation).where(False))
-    rels = rels_result.scalars().all()
+    rels: list[Relation | data_model_card_link.ProjectedLink] = list(rels_result.scalars().all())
+    # What the Data Model Designer holds between cards is a dependency too; it
+    # is derived on every read and never stored as a relation.
+    rels += await data_model_card_link.projected_links(db, user)
 
     rt_result = await db.execute(
         select(RelationType.key, RelationType.label, RelationType.reverse_label)
     )
     rel_type_info = {row[0]: {"label": row[1], "reverse_label": row[2]} for row in rt_result.all()}
+    rel_type_info |= data_model_card_link.LABELS
 
     # If center_id, do BFS to limited depth
     if center_id and center_id in sheet_map:
@@ -2617,7 +2626,7 @@ async def dependencies(
     # them is the one whose dates cover the most (`lifecycle_breadth`): undated
     # if any row is, else one in effect today, else the one ending latest. Ties
     # go to the smaller row id, so the choice never depends on row order.
-    collapsed: dict[str, Relation] = {}
+    collapsed: dict[str, Relation | data_model_card_link.ProjectedLink] = {}
     today = datetime.now(timezone.utc).date()
     for r in rels:
         sid, tid = str(r.source_id), str(r.target_id)
@@ -2712,6 +2721,7 @@ async def change_impact(
             as_of=as_of,
             include_risks=await PermissionService.check_permission(db, user, "risks.view"),
             mode=mode,
+            user=user,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

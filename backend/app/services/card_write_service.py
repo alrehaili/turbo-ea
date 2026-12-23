@@ -814,6 +814,20 @@ async def _recalc_changed_descendants(
 # ---------------------------------------------------------------------------
 
 
+def refuse_model_state(type_key: str, state: object) -> None:
+    """A Data Model card has no state of its own: it is the designer model's
+    (``data_model/card_link.py``), so two values can never disagree."""
+    if type_key == "DataModel" and state not in (None, "current"):
+        raise HTTPException(
+            422,
+            {
+                "code": "data_model_state",
+                "message": "The architecture state of a Data Model card is set on its "
+                "model in the Data Model Designer",
+            },
+        )
+
+
 async def create_card(
     db: AsyncSession,
     actor: WriteActor,
@@ -846,6 +860,7 @@ async def create_card(
     # Guard: a field an inactive or unlicensed extension contributed is
     # read-only — a new card may not fill it in (403 extension_fields_locked).
     attributes = await field_gate.enforce_field_lock(db, type_key, {}, attributes)
+    refuse_model_state(type_key, architecture_state)
     await _validate_url_attributes(db, type_key, attributes or {})
     await _validate_percentage_attributes(db, type_key, attributes or {})
     await _check_metric_link(db, actor, type_key, attributes, None, None)
@@ -1088,6 +1103,12 @@ async def update_card(
             exclude_card_id=card.id,
         )
 
+    if "architecture_state" in updates:
+        # Its own value sent back (a form that saves everything) changes nothing.
+        if card.type == "DataModel" and updates["architecture_state"] == card.architecture_state:
+            updates = {k: v for k, v in updates.items() if k != "architecture_state"}
+        else:
+            refuse_model_state(card.type, updates["architecture_state"] or "none")
     changes = {}
     for field, value in updates.items():
         if field in ("parent_id", "successor_id") and value is not None:

@@ -75,8 +75,14 @@ class DataModel(Base, TimestampMixin):
     architecture_state: Mapped[str] = mapped_column(
         String(20), nullable=False, default="none", server_default="none"
     )
+    # The model's card in the inventory, one to one (``data_model/card_link.py``).
+    card_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("cards.id", ondelete="SET NULL", name="fk_data_models_card"),
+    )
 
     __table_args__ = (
+        UniqueConstraint("card_id", name="uq_data_models_card"),
         CheckConstraint("kind IN ('conceptual','logical','physical')", name="ck_dm_kind"),
         CheckConstraint("status IN ('draft','published','archived')", name="ck_dm_status"),
         CheckConstraint("access IN ('open','restricted')", name="ck_dm_access"),

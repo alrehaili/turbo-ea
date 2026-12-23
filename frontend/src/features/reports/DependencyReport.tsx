@@ -49,6 +49,7 @@ import {
 import { alpha, useTheme } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { withModelVerbs } from "@/features/data-models/modelCard";
 import { useReadableCardTypes } from "@/hooks/useReadableCardTypes";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useSavedReport } from "@/hooks/useSavedReport";
@@ -734,7 +735,7 @@ export default function DependencyReport() {
         });
         if (!isCurrent()) return;
         setRawNodes(r.nodes);
-        setRawEdges(r.edges);
+        setRawEdges(withModelVerbs(r.edges, t as (k: string) => string));
       } finally {
         // Previously only cleared inside `.then`, so a failed request span
         // forever; and only the winner may clear it (#882).

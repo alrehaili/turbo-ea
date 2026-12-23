@@ -11,7 +11,8 @@ label.
 * ``visible_references`` is the warning shown before the deletion: only the
   models the person may view are named; no count of other models is given.
 * ``record_deletion_impact`` writes one Security & admin log row per affected
-  model, in the deletion's transaction and before its rows go.
+  model, in the deletion's transaction and before its rows go. A deleted Data
+  Model card leaves its designer model, which takes over the card's name.
 """
 
 from __future__ import annotations
@@ -108,7 +109,10 @@ async def record_deletion_impact(
 ) -> int:
     """One ``admin.data_model.cards_deleted`` row per model the deletion
     changes. Call before the cards are deleted. Returns the number of models."""
+    from app.services.data_model import card_link
+
     ids = list(card_ids)
+    await card_link.hand_back(db, ids)
     refs = await references(db, ids)
     if not refs:
         return 0

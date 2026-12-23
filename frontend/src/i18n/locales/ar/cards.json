@@ -1174,5 +1174,7 @@
   "kpiPerformance.reasonField": "سبب التصحيح",
   "kpiPerformance.noteField": "ملاحظة (اختيارية)",
   "kpiPerformance.cancel": "إلغاء",
-  "kpiPerformance.save": "حفظ"
+  "kpiPerformance.save": "حفظ",
+  "history.events.dataModelLinked": "تم الربط بنموذج في المصمم",
+  "history.events.dataModelUnlinked": "أُزيل الربط بالنموذج في المصمم"
 }

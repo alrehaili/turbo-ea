@@ -86,6 +86,7 @@ import InventoryFilterSidebar, {
   filtersAfterTypeToggle,
   hierarchyLabelColumnApplies,
   logoColumnApplies,
+  modelColumnsApply,
   treeGroupingApplies,
   normalizeRelationFilterKeys,
   normalizeSelectAttributeFilters,
@@ -5070,6 +5071,8 @@ export default function InventoryPage() {
             current: t("common:architectureState.current"),
             transition: t("common:architectureState.transition"),
             target: t("common:architectureState.target"),
+            observed: t("common:architectureState.observed"),
+            none: t("common:architectureState.none"),
           };
           const color = stateColors[p.value] || FORK_PALETTE.grey500;
           const label = stateLabels[p.value] || p.value;
@@ -5082,6 +5085,27 @@ export default function InventoryPage() {
           );
         },
       },
+      ...(modelColumnsApply(filters.types)
+        ? [
+            {
+              colId: "core_model_kind",
+              headerName: t("columns.modelType"),
+              width: 130,
+              hide: !selectedColumns.has("core_model_kind"),
+              valueGetter: (p: { data?: Card }) => {
+                const kind = p.data?.data_model?.kind;
+                return kind ? t(`diagrams:dataModels.kind.${kind}`) : "";
+              },
+            },
+            {
+              colId: "core_model_revision",
+              headerName: t("columns.modelRevision"),
+              width: 130,
+              hide: !selectedColumns.has("core_model_revision"),
+              valueGetter: (p: { data?: Card }) => p.data?.data_model?.published_revision ?? null,
+            },
+          ]
+        : []),
       {
         colId: "core_change_type",
         field: "change_type",

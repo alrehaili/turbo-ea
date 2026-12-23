@@ -1381,7 +1381,10 @@ export interface Card {
   /** Per-locale content; `name` / `description` / `alias` are the English baseline. */
   translations?: CardTranslations;
   /** Architecture-state slice (NORA current/target — [FORK] WP2.1). */
-  architecture_state?: "current" | "transition" | "target";
+  /** `observed` / `none` only on a Data Model card: its state is its designer model's. */
+  architecture_state?: "current" | "transition" | "target" | "observed" | "none";
+  /** Data Model cards: the designer model, read live from the designer. */
+  data_model?: DmCardModel | null;
   change_type?: "create" | "modify" | "replace" | "retire" | "consolidate" | null;
   successor_id?: string | null;
   archived_at?: string;
@@ -6093,6 +6096,52 @@ export interface DmModelSummary {
   access: DmAccessMode;
   /** The caller's own level on this model. */
   my_access: DmAccessLevel | null;
+  /** Its Data Model card, when it has one this reader may read. */
+  card?: { id: string; name: string; type: string; status: string } | null;
+  published_revision?: number | null;
+  standing?: DmStanding;
+}
+
+/** `observed`: read from a catalog. `approved`: declared and published. */
+export type DmStanding = "observed" | "not_stated" | "proposed" | "approved";
+
+/** A card's designer model; one the reader may not open says only that. */
+export interface DmCardModel {
+  restricted?: boolean;
+  id?: string;
+  kind?: DmModelSummary["kind"];
+  architecture_state?: DmModelSummary["architecture_state"];
+  standing?: DmStanding;
+  published_revision?: number | null;
+}
+
+/** `GET /data-models/for-card/{id}`. */
+export interface DmForCard {
+  is_model_card: boolean;
+  model: DmModelSummary | null;
+  restricted: boolean;
+  provenance: { provider: string; connection: string; fetched_at: string } | null;
+  can_link: boolean;
+  relationships: { type: string; outgoing: boolean; card: { id: string; name: string; type: string }; count: number }[];
+}
+
+export interface DmTraceCell {
+  model: { id: string; name: string; state: string };
+  entity_id: string;
+  name: string | null;
+  namespace?: string | null;
+  pinned_revision: number | null;
+  latest_revision: number | null;
+  issue: "target_missing" | "pin_outdated" | null;
+  untyped_columns?: number;
+  source?: { fqn: string; provider: string | null; connection: string | null; fetched_at: string | null } | null;
+}
+
+/** `GET /data-models/{id}/trace`. */
+export interface DmTrace {
+  rows: Record<DmModelSummary["kind"], DmTraceCell | null>[];
+  total: number;
+  truncated: boolean;
 }
 
 export type DmAccessMode = "open" | "restricted";

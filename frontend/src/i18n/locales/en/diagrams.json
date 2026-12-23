@@ -1321,6 +1321,58 @@
       "loadingTypes": "Loading compatible relation types…",
       "compatibleTypes": "{{n}} compatible inventory relation types. Model-local relationships do not require a mapping.",
       "useModelLocal": "Use model-local relationship"
+    },
+    "cardLink": {
+      "section": "Data model",
+      "card": "Inventory card",
+      "openCard": "Open the inventory card",
+      "openDesigner": "Open in the designer",
+      "link": "Link to a card",
+      "linkSelected": "Link this card",
+      "unlink": "Remove the link to the card",
+      "linkHelp": "Choose the Data Model card this model belongs to, or create one. A card has one model and a model has one card. While they are linked, the name and description come from the card.",
+      "unlinkHelp": "The card and the model both stay, with all revisions. The model keeps the card's current name.",
+      "createCard": "Create a card",
+      "createModel": "Create a designer model",
+      "linkModel": "Link an existing model",
+      "linkModelHelp": "Models that have no card yet and that you can edit.",
+      "notLinked": "This card has no designer model yet. Its type, architecture state and version are unknown until it has one.",
+      "restricted": "This card has a designer model you do not have access to. Ask its owner to share it.",
+      "readFrom": "Read from {{connection}} on {{date}}.",
+      "relationshipsHelp": "Recorded in the Data Model Designer and kept up to date from there.",
+      "entities": "Entities: {{n}}",
+      "standing": {
+        "proposed": "Not published",
+        "approved": "Approved, revision {{n}}"
+      },
+      "standingHelp": {
+        "observed": "Read from a catalog. It shows what the database reported, not an approved design.",
+        "not_stated": "No architecture state is recorded in the designer.",
+        "proposed": "The state is declared, but no revision is published, so it is not approved.",
+        "approved": "The state is declared and a revision is published."
+      },
+      "verbs": {
+        "describes": "Describes",
+        "describesReverse": "Described by",
+        "refines": "Refines",
+        "refinesReverse": "Refined by",
+        "implements": "Implements",
+        "implementsReverse": "Implemented by"
+      },
+      "trace": {
+        "open": "Trace",
+        "title": "Conceptual, logical and physical trace",
+        "help": "Each row is one chain of links recorded in the designer. An empty cell means no link is recorded.",
+        "empty": "This model has no entities yet.",
+        "none": "No link recorded",
+        "pinned": "Linked to revision {{n}}",
+        "untyped": "Columns without a data type: {{n}}",
+        "truncated": "Showing {{n}} of {{total}} rows.",
+        "issue": {
+          "target_missing": "The linked entity no longer exists",
+          "pin_outdated": "A newer revision is published: {{n}}"
+        }
+      }
     }
   }
 }

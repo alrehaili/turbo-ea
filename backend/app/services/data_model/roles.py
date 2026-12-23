@@ -62,6 +62,24 @@ DEFAULT_ROLES: dict[str, list[str]] = {
         "relBizCtxToBC",
         "relProcessToBizCtx",
         "relGovServiceToProcess",
+        # The same meanings under the keys the GovOrg definition gave them.
+        "govorgRel138",  # Data Domain contains Data Object
+        "govorgRel064",  # Business Capability uses Data Object
+        "govorgRel126",  # Business Process produces Data Object
+        "govorgRel127",  # Service produces Data Object
+        "govorgRel119",  # Application uses Data Object
+        "govorgRel128",  # Application produces Data Object
+        "govorgRel133",  # Data Object has authoritative source Application
+        "govorgRel049",  # Organizational Unit owns Data Object
+        "govorgRel110",  # Organizational Unit produces Data Object
+        "govorgRel111",  # Organizational Unit consumes Data Object
+        "govorgRel112",  # Organizational Unit maintains Data Object
+        "govorgRel113",  # Organizational Unit custodian of Data Object
+        "govorgRel060",  # Business Capability realized through Business Process
+        "govorgRel045",  # Organizational Unit owns Business Process
+        "govorgRel729",  # Application supports Business Process
+        "govorgRel161",  # Organizational Unit uses Application
+        "govorgRel065",  # Service provided through Business Process
     ],
 }
 
