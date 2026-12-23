@@ -1,0 +1,653 @@
+[
+ {
+  "key": "Beneficiary",
+  "ref": "BE-01",
+  "label": "Beneficiary",
+  "description": "A group that receives GFSA services.",
+  "icon": "group",
+  "color": "#d81b60",
+  "category": "Beneficiary Experience",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-actor",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "beneficiaryType",
+      "ref": "BE-01-A003",
+      "label": "Beneficiary Type",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع المستفيد"
+      },
+      "options": [
+       {
+        "key": "internalBeneficiary",
+        "label": "Internal Beneficiary",
+        "translations": {
+         "ar": "مستفيد داخلي"
+        }
+       },
+       {
+        "key": "governmentEntity",
+        "label": "Government Entity",
+        "translations": {
+         "ar": "جهة حكومية"
+        }
+       },
+       {
+        "key": "businessSector",
+        "label": "Business Sector",
+        "translations": {
+         "ar": "قطاع الأعمال"
+        }
+       },
+       {
+        "key": "individuals",
+        "label": "Individuals",
+        "translations": {
+         "ar": "الأفراد"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 20,
+  "translations": {
+   "label": {
+    "en": "Beneficiary",
+    "ar": "المستفيد"
+   },
+   "description": {
+    "en": "A group that receives GFSA services.",
+    "ar": "فئة تتلقى خدمات الهيئة."
+   }
+  }
+ },
+ {
+  "key": "BeneficiaryJourney",
+  "ref": "BE-02",
+  "label": "Beneficiary Journey",
+  "description": "The path a beneficiary follows to reach a goal.",
+  "icon": "map",
+  "color": "#f06292",
+  "category": "Beneficiary Experience",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "value-stream",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BE-02-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "journeyObjective",
+      "ref": "BE-02-A004",
+      "label": "Journey Objective",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "هدف الرحلة"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 21,
+  "translations": {
+   "label": {
+    "en": "Beneficiary Journey",
+    "ar": "رحلة المستفيد"
+   },
+   "description": {
+    "en": "The path a beneficiary follows to reach a goal.",
+    "ar": "المسار الذي يسلكه المستفيد لبلوغ هدفه."
+   }
+  }
+ },
+ {
+  "key": "Persona",
+  "ref": "BE-03",
+  "label": "Persona",
+  "description": "A typical member of a beneficiary group, without personal data.",
+  "icon": "person",
+  "color": "#9c27b0",
+  "category": "Beneficiary Experience",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-role",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BE-03-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "personaObjectives",
+      "ref": "BE-03-A004",
+      "label": "Persona Objectives",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أهداف الشخصية"
+      }
+     },
+     {
+      "key": "demographicInformation",
+      "ref": "BE-03-A005",
+      "label": "Demographic Information",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "المعلومات الديموغرافية"
+      },
+      "help": "Describe groups only. Do not enter personal data.",
+      "helpTranslations": {
+       "ar": "صف الفئات فقط، ولا تُدخل بيانات شخصية."
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 22,
+  "translations": {
+   "label": {
+    "en": "Persona",
+    "ar": "الشخصية"
+   },
+   "description": {
+    "en": "A typical member of a beneficiary group, without personal data.",
+    "ar": "نموذج لفرد من فئة المستفيدين دون بيانات شخصية."
+   }
+  }
+ },
+ {
+  "key": "Phase",
+  "ref": "BE-04",
+  "label": "Journey Phase",
+  "description": "One stage of a beneficiary journey.",
+  "icon": "linear_scale",
+  "color": "#fe6690",
+  "category": "Beneficiary Experience",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "value-stream",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BE-04-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "sequence",
+      "ref": "BE-04-A004",
+      "label": "Sequence",
+      "type": "number",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الترتيب"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 23,
+  "translations": {
+   "label": {
+    "en": "Journey Phase",
+    "ar": "مرحلة الرحلة"
+   },
+   "description": {
+    "en": "One stage of a beneficiary journey.",
+    "ar": "مرحلة من رحلة المستفيد."
+   }
+  }
+ },
+ {
+  "key": "Step",
+  "ref": "BE-05",
+  "label": "Journey Step",
+  "description": "One interaction inside a journey phase.",
+  "icon": "footprint",
+  "color": "#fe6690",
+  "category": "Beneficiary Experience",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-process",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BE-05-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "priority",
+      "ref": "BE-05-A007",
+      "label": "Priority",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الأولوية"
+      },
+      "options": [
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       }
+      ]
+     },
+     {
+      "key": "sequence",
+      "ref": "BE-05-A009",
+      "label": "Sequence",
+      "type": "number",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الترتيب"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "associatedGaps",
+      "ref": "BE-05-A004",
+      "label": "Associated Gaps",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الفجوات المرتبطة"
+      }
+     },
+     {
+      "key": "improvementOpportunities",
+      "ref": "BE-05-A005",
+      "label": "Improvement Opportunities",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "فرص التحسين"
+      }
+     },
+     {
+      "key": "expectedImpact",
+      "ref": "BE-05-A006",
+      "label": "Expected Impact",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأثر المتوقع"
+      }
+     },
+     {
+      "key": "communicationChannel",
+      "ref": "BE-05-A008",
+      "label": "Communication Channel",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قناة التواصل"
+      },
+      "options": [
+       {
+        "key": "web",
+        "label": "Web",
+        "translations": {
+         "ar": "الويب"
+        }
+       },
+       {
+        "key": "mobile",
+        "label": "Mobile",
+        "translations": {
+         "ar": "الجوال"
+        }
+       },
+       {
+        "key": "serviceCenter",
+        "label": "Service Center",
+        "translations": {
+         "ar": "مركز الخدمة"
+        }
+       },
+       {
+        "key": "callCenter",
+        "label": "Call Center",
+        "translations": {
+         "ar": "مركز الاتصال"
+        }
+       },
+       {
+        "key": "email",
+        "label": "Email",
+        "translations": {
+         "ar": "البريد الإلكتروني"
+        }
+       },
+       {
+        "key": "api",
+        "label": "API",
+        "translations": {
+         "ar": "واجهة برمجة التطبيقات (API)"
+        }
+       },
+       {
+        "key": "conversationalInterface",
+        "label": "Conversational Interface",
+        "translations": {
+         "ar": "واجهة محادثة"
+        }
+       },
+       {
+        "key": "aiAgent",
+        "label": "AI Agent",
+        "translations": {
+         "ar": "وكيل ذكاء اصطناعي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 24,
+  "translations": {
+   "label": {
+    "en": "Journey Step",
+    "ar": "خطوة الرحلة"
+   },
+   "description": {
+    "en": "One interaction inside a journey phase.",
+    "ar": "تفاعل واحد ضمن مرحلة من الرحلة."
+   }
+  }
+ }
+]

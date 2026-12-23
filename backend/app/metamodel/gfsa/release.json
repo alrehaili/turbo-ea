@@ -1,0 +1,91 @@
+{
+ "profile": "gfsa",
+ "version": "1.0.0",
+ "specification": "FC06.1",
+ "baseline_sha256": "4a954cb123f1209089121e504d01063861ebc2a6d522a7f3be18ac03a9d7af86",
+ "hash": "107117ad5bbaf209b17badde183a24a93b50abba7a79540c2189d7134a0e8112",
+ "counts": {
+  "blocks": 55,
+  "attributes": 714,
+  "attribute_disposition": {
+   "canonical_relationship_projection": 65,
+   "controlled_source_reference": 36,
+   "core_field": 114,
+   "deferred_extension": 33,
+   "derived_read_only": 17,
+   "native_inherited_override": 2,
+   "native_shared_field": 186,
+   "on_demand_field": 198,
+   "relationship_or_reference_mapping": 10,
+   "source_snapshot_optional": 53
+  },
+  "stored_fields": 441,
+  "required_fields": 30,
+  "approval_rules": 29,
+  "approval_check": {
+   "always required by the platform": 55,
+   "conditional rule": 26,
+   "mandatory relationship": 5,
+   "not checked": 2,
+   "required built-in": 58,
+   "required field": 30
+  },
+  "relationships": 502,
+  "relationship_disposition": {
+   "deferred_optional": 19,
+   "enabled_canonical": 469,
+   "native_projection": 14
+  },
+  "relation_types_created": 472,
+  "relation_keys_reused": 69,
+  "relation_types_with_source_limit": 60,
+  "relation_types_mandatory": 45,
+  "impact_direction": {
+   "none": 147,
+   "source_to_target": 166,
+   "target_to_source": 159
+  },
+  "relationship_attribute_rows": 442,
+  "relationship_attributes_replaced": 100,
+  "relationship_attributes_on_deferred": 3,
+  "relationship_attributes_created": 339,
+  "dga_rows": 734,
+  "amended_attributes": 132,
+  "amendments_by_decision": {
+   "GD-01": 35,
+   "GD-02": 100,
+   "GD-03": 2,
+   "GD-04": 40,
+   "GD-06": 1,
+   "GD-07": 2,
+   "GD-08": 3,
+   "GD-10": 3,
+   "GD-11": 33,
+   "GD-13": 2,
+   "GD-14": 41,
+   "GD-20": 3,
+   "GD-25": 2,
+   "GD-26": 10,
+   "Override": 8
+  }
+ },
+ "retired_types": [
+  "BeneficiaryPersona",
+  "BusinessContext",
+  "Channel",
+  "DataDictionary",
+  "DataExchange",
+  "DataProduct",
+  "DataTerm",
+  "ITComponent",
+  "Journey",
+  "JourneyImprovement",
+  "Location",
+  "Organization",
+  "Platform",
+  "Provider",
+  "SecurityControl",
+  "SecurityFunction",
+  "TechCategory"
+ ]
+}

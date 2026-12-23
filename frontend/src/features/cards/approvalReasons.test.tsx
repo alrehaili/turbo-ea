@@ -223,3 +223,26 @@ describe("builtinJumpTarget", () => {
     expect(builtinJumpTarget("subtype")).toBeNull();
   });
 });
+
+describe("useApprovalReasons — alternative links", () => {
+  it("reads links that satisfy the same requirement as one reason", () => {
+    const [reason, ...rest] = reasons("Application", {
+      missing_required_fields: [],
+      missing_tag_groups: [],
+      data_quality: null,
+      missing_relations: [
+        {
+          key: "relAppToITC",
+          label: "x",
+          side: "target",
+          other_type_key: "ITComponent",
+          alternatives: [
+            { key: "relGone", label: "owned by", side: "target", other_type_key: "Gone" },
+          ],
+        },
+      ],
+    });
+    expect(rest).toEqual([]);
+    expect(reason.label).toBe("Relation: hosts (IT Component) or Relation: owned by (Gone)");
+  });
+});

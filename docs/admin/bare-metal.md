@@ -288,7 +288,7 @@ The unit file adds three protections:
 
 Two kinds of setting are easily confused:
 
-- **`SEED_PROFILE` chooses the framework.** It is configuration, not sample data. `nora` adds the NORA program view, its extra fields, the GovService card type and the governance chain. `togaf` keeps the plain TOGAF metamodel. The profile is applied on the first start. Later starts keep a NORA install up to date when the profile gains fields. A TOGAF install moves to NORA when `SEED_PROFILE=nora`. Setting `togaf` later does not turn a NORA install back.
+- **`SEED_PROFILE` chooses the framework.** It is configuration, not sample data. `nora` adds the NORA program view, its extra fields, the GovService card type and the governance chain. `togaf` keeps the plain TOGAF metamodel. The profile is applied on the first start. Later starts keep a NORA install up to date when the profile gains fields. A TOGAF install moves to NORA when `SEED_PROFILE=nora`. Setting `togaf` later does not turn a NORA install back. `gfsa` installs the [GFSA metamodel](metamodel.md#the-gfsa-metamodel); it works only on a new, empty database and loads no sample data.
 - **The `SEED_*` switches add sample data** for demonstrations and training. Each seeder runs once per database and records that it ran.
 
 | Switch | What it adds |

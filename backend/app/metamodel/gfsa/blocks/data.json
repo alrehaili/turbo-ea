@@ -1,0 +1,829 @@
+[
+ {
+  "key": "DataObject",
+  "ref": "DA-01",
+  "label": "Data Entity",
+  "description": "A business subject GFSA keeps data about.",
+  "icon": "database",
+  "color": "#774fcc",
+  "category": "Data",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "data-object",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "DA-01-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "storageClassification",
+      "ref": "DA-01-A007",
+      "label": "Storage Classification",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تصنيف التخزين"
+      },
+      "options": [
+       {
+        "key": "withinSaudiArabia",
+        "label": "Within Saudi Arabia",
+        "translations": {
+         "ar": "داخل المملكة العربية السعودية"
+        }
+       },
+       {
+        "key": "outsideSaudiArabiaException",
+        "label": "Outside Saudi Arabia (exception)",
+        "translations": {
+         "ar": "خارج المملكة العربية السعودية (استثناء)"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "Record verified evidence only. Do not assume the country.",
+      "helpTranslations": {
+       "ar": "سجّل ما تم التحقق منه فقط، ولا تفترض الدولة."
+      }
+     },
+     {
+      "key": "informationClassification",
+      "ref": "DA-01-A012",
+      "label": "Information Classification",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تصنيف المعلومات"
+      },
+      "options": [
+       {
+        "key": "strictlyConfidential",
+        "label": "Strictly Confidential",
+        "translations": {
+         "ar": "سري للغاية"
+        }
+       },
+       {
+        "key": "confidential",
+        "label": "Confidential",
+        "translations": {
+         "ar": "سري"
+        }
+       },
+       {
+        "key": "restricted",
+        "label": "Restricted",
+        "translations": {
+         "ar": "مقيّد"
+        }
+       },
+       {
+        "key": "public",
+        "label": "Public",
+        "translations": {
+         "ar": "عام"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "structureClassification",
+      "ref": "DA-01-A008",
+      "label": "Structure Classification",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تصنيف الهيكل"
+      },
+      "options": [
+       {
+        "key": "structured",
+        "label": "Structured",
+        "translations": {
+         "ar": "مهيكلة"
+        }
+       },
+       {
+        "key": "semiStructured",
+        "label": "Semi-structured",
+        "translations": {
+         "ar": "شبه مهيكلة"
+        }
+       },
+       {
+        "key": "unstructured",
+        "label": "Unstructured",
+        "translations": {
+         "ar": "غير مهيكلة"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "dataBusinessRules",
+      "ref": "DA-01-A009",
+      "label": "Data Business Rules",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قواعد أعمال البيانات"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "dataStorageRules",
+      "ref": "DA-01-A011",
+      "label": "Data Storage Rules",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قواعد تخزين البيانات"
+      }
+     },
+     {
+      "key": "dataSteward",
+      "ref": "DA-01-A015",
+      "label": "Data Steward",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مشرف البيانات"
+      }
+     },
+     {
+      "key": "glossaryReference",
+      "ref": "DA-01-A016",
+      "label": "Glossary Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع مسرد الأعمال"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "steward",
+    "label": "Steward",
+    "translations": {
+     "label": {
+      "ar": "المشرف"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 25,
+  "translations": {
+   "label": {
+    "en": "Data Entity",
+    "ar": "كيان البيانات"
+   },
+   "description": {
+    "en": "A business subject GFSA keeps data about.",
+    "ar": "موضوع أعمال تحتفظ الهيئة ببيانات عنه."
+   }
+  }
+ },
+ {
+  "key": "DataVault",
+  "ref": "DA-02",
+  "label": "Data Vault",
+  "description": "A place where data is kept.",
+  "icon": "storage",
+  "color": "#689f38",
+  "category": "Data",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "artifact",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "DA-02-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "vaultType",
+      "ref": "DA-02-A004",
+      "label": "Vault Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع مستودع البيانات"
+      },
+      "options": [
+       {
+        "key": "electronicDatabase",
+        "label": "Electronic Database",
+        "translations": {
+         "ar": "قاعدة بيانات إلكترونية"
+        }
+       },
+       {
+        "key": "digitalArchive",
+        "label": "Digital Archive",
+        "translations": {
+         "ar": "أرشيف رقمي"
+        }
+       },
+       {
+        "key": "paperArchive",
+        "label": "Paper Archive",
+        "translations": {
+         "ar": "أرشيف ورقي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "dataStructure",
+      "ref": "DA-02-A005",
+      "label": "Structure",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "هيكل المستودع"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 26,
+  "translations": {
+   "label": {
+    "en": "Data Vault",
+    "ar": "مستودع البيانات"
+   },
+   "description": {
+    "en": "A place where data is kept.",
+    "ar": "مكان تُحفظ فيه البيانات."
+   }
+  }
+ },
+ {
+  "key": "DataAttribute",
+  "ref": "DA-03",
+  "label": "Data Attribute",
+  "description": "One characteristic of a data entity.",
+  "icon": "tune",
+  "color": "#7986cb",
+  "category": "Data",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "data-object",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "attributeType",
+      "ref": "DA-03-A003",
+      "label": "Attribute Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع سمة البيانات"
+      },
+      "options": [
+       {
+        "key": "text",
+        "label": "Text",
+        "translations": {
+         "ar": "نص"
+        }
+       },
+       {
+        "key": "number",
+        "label": "Number",
+        "translations": {
+         "ar": "رقم"
+        }
+       },
+       {
+        "key": "date",
+        "label": "Date",
+        "translations": {
+         "ar": "تاريخ"
+        }
+       },
+       {
+        "key": "datetime",
+        "label": "DateTime",
+        "translations": {
+         "ar": "تاريخ ووقت"
+        }
+       },
+       {
+        "key": "boolean",
+        "label": "Boolean",
+        "translations": {
+         "ar": "منطقي"
+        }
+       },
+       {
+        "key": "image",
+        "label": "Image",
+        "translations": {
+         "ar": "صورة"
+        }
+       },
+       {
+        "key": "binary",
+        "label": "Binary",
+        "translations": {
+         "ar": "ثنائي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "informationClassification",
+      "ref": "DA-03-A005",
+      "label": "Information Classification",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تصنيف المعلومات"
+      },
+      "options": [
+       {
+        "key": "strictlyConfidential",
+        "label": "Strictly Confidential",
+        "translations": {
+         "ar": "سري للغاية"
+        }
+       },
+       {
+        "key": "confidential",
+        "label": "Confidential",
+        "translations": {
+         "ar": "سري"
+        }
+       },
+       {
+        "key": "restricted",
+        "label": "Restricted",
+        "translations": {
+         "ar": "مقيّد"
+        }
+       },
+       {
+        "key": "public",
+        "label": "Public",
+        "translations": {
+         "ar": "عام"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "qualityRules",
+      "ref": "DA-03-A004",
+      "label": "Quality Rules",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قواعد جودة البيانات"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "glossaryTermReference",
+      "ref": "DA-03-A008",
+      "label": "Glossary Term Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع مصطلح الأعمال"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "steward",
+    "label": "Steward",
+    "translations": {
+     "label": {
+      "ar": "المشرف"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 27,
+  "translations": {
+   "label": {
+    "en": "Data Attribute",
+    "ar": "سمة البيانات"
+   },
+   "description": {
+    "en": "One characteristic of a data entity.",
+    "ar": "خاصية واحدة من خصائص كيان البيانات."
+   }
+  }
+ },
+ {
+  "key": "DataModel",
+  "ref": "DA-04",
+  "label": "Data Model",
+  "description": "A conceptual, logical or physical data model.",
+  "icon": "schema",
+  "color": "#5e35b1",
+  "category": "Data",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "data-object",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "DA-04-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "lastReviewedDate",
+      "ref": "DA-04-A008",
+      "label": "Last Reviewed Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ آخر مراجعة"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description",
+    "lifecycle"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 28,
+  "translations": {
+   "label": {
+    "en": "Data Model",
+    "ar": "نموذج البيانات"
+   },
+   "description": {
+    "en": "A conceptual, logical or physical data model.",
+    "ar": "نموذج بيانات مفاهيمي أو منطقي أو فيزيائي."
+   }
+  }
+ },
+ {
+  "key": "DataDomain",
+  "ref": "DA-05",
+  "label": "Data Domain",
+  "description": "A subject area that groups data entities.",
+  "icon": "hub",
+  "color": "#5e35b1",
+  "category": "Data",
+  "has_hierarchy": true,
+  "has_successors": false,
+  "archimate_element": "grouping",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "DA-05-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "__required": [
+    "description",
+    "lifecycle"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "steward",
+    "label": "Steward",
+    "translations": {
+     "label": {
+      "ar": "المشرف"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 29,
+  "translations": {
+   "label": {
+    "en": "Data Domain",
+    "ar": "مجال البيانات"
+   },
+   "description": {
+    "en": "A subject area that groups data entities.",
+    "ar": "مجال موضوعي يجمع كيانات البيانات."
+   }
+  }
+ }
+]

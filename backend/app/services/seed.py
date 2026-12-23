@@ -10794,8 +10794,11 @@ BUILTIN_RESOURCE_TYPES: list[dict[str, Any]] = [
 ]
 
 
-async def seed_metamodel(db: AsyncSession) -> None:
+async def seed_metamodel(db: AsyncSession, *, with_types: bool = True) -> None:
     """Seed the default metamodel, adding any missing types and relations.
+
+    ``with_types=False`` seeds only what does not depend on a card type (roles,
+    layers, regulations, resource types): the GFSA metamodel brings its own.
 
     On a fresh DB every type and relation is inserted. On an existing DB,
     only types/relations whose key is not yet present are added, and
@@ -10814,8 +10817,8 @@ async def seed_metamodel(db: AsyncSession) -> None:
     # TYPES / RELATIONS are module constants that the demo seeders and tests
     # read too, so injecting into them in place made those readers depend on
     # whether a seed had already run in the same process.
-    types = copy.deepcopy(TYPES)
-    relations = copy.deepcopy(RELATIONS)
+    types = copy.deepcopy(TYPES) if with_types else []
+    relations = copy.deepcopy(RELATIONS) if with_types else []
 
     # Inject the built-in hierarchyLevel field into every hierarchical type
     # (before English-translation injection so the field's "en" label is stamped

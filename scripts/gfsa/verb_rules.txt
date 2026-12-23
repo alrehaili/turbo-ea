@@ -1,0 +1,82 @@
+# Forward verb | group | English rule | Arabic rule. One rule per verb (GD-20).
+Accessible Through | access | The source is reached through the target; the target does not perform the source's work. | يُوصل إلى المصدر عبر الهدف، ولا يؤدي الهدف عمل المصدر.
+Achieved Through | strategy | The initiative is an approved way to reach the objective. | المبادرة وسيلة معتمدة لبلوغ الهدف.
+Aligns With | strategy | Two pillars reinforce each other; neither contains the other. | ركيزتان تعزز إحداهما الأخرى دون احتواء.
+Authorizes | mandate | The mandate is the legal basis for providing the service. | الاختصاص هو السند النظامي لتقديم الخدمة.
+Automates | automation | The source performs at least one step of the work. Partial automation and steps that wait for a human approval count. If it only informs or records, use Supports. | يؤدي المصدر خطوة واحدة على الأقل من العمل، ويشمل ذلك الأتمتة الجزئية والخطوات التي تنتظر موافقة بشرية. إن كان يوفر معلومات أو يسجل فقط فاستخدم يدعم.
+Based On | technology | The installed element is an instance of this product. Manufacturer, model and licence facts are read from the product. | العنصر المركّب نسخة من هذا المنتج، وتُقرأ بيانات المصنع والطراز والترخيص من المنتج.
+Business Owner Of | ownership | The one unit accountable for the business value and use of the application. | الوحدة الواحدة المساءلة عن قيمة التطبيق واستخدامه في الأعمال.
+Calls | process | One process starts another as part of its own flow; it is not its parent. | يبدأ إجراءٌ إجراءً آخر ضمن مساره دون أن يكون أعلى منه.
+Changes | change | The project proposes or delivers this change. It never edits the confirmed current or target state. | يقترح المشروع هذا التغيير أو ينفذه، ولا يعدّل الحالة الحالية أو المستهدفة المؤكدة.
+Connected Through | connection | The source uses this network link to communicate. | يستخدم المصدر هذه الوصلة للاتصال.
+Consumes | data | The source receives the finished data, service or interface from someone else. | يتلقى المصدر البيانات أو الخدمة أو الواجهة من جهة أخرى.
+Contains | structure | The target is a part of the source and does not exist on its own outside it, or is a member of it. | الهدف جزء من المصدر أو عضو فيه.
+Contributes To | contribution | The source adds to the result of the target without being accountable for it. | يضيف المصدر إلى نتيجة الهدف دون أن يكون مساءلًا عنها.
+Covers | scope | The target is inside the scope of the source. | يقع الهدف ضمن نطاق المصدر.
+Custodian Of | ownership | The unit keeps the data safe and available. Custody is not ownership and gives no right to decide on use. | تحفظ الوحدة البيانات وتتيحها، والحفظ ليس ملكية ولا يمنح حق تقرير الاستخدام.
+Delivered Through | service | The application is a channel or platform through which the service reaches its beneficiary. | التطبيق قناة أو منصة تصل الخدمة عبرها إلى المستفيد.
+Delivered With | provider | The provider takes part in delivering the service. | يشارك مقدم الخدمة في تقديم الخدمة.
+Delivers | data | The interface hands this data to its consumer. | تسلّم الواجهة هذه البيانات إلى مستهلكها.
+Depends On | dependency | The source stops working or loses value when the target is unavailable. Use a more specific verb when one fits. | يتوقف المصدر أو تنقص قيمته عند غياب الهدف. استخدم فعلًا أدق عند توفره.
+Derived From | derivation | The model was produced from the other model, for example by fine-tuning. | أُنتج النموذج من النموذج الآخر، مثل الضبط الدقيق.
+Developed Using | technology | The product was used to build the application. If it is needed at run time, use Uses. | استُخدم المنتج في بناء التطبيق. إن كان مطلوبًا وقت التشغيل فاستخدم يستخدم.
+Develops | provider | The source builds the application or changes its code. | يبني المصدر التطبيق أو يغيّر شفرته.
+Enables | capability | The capability makes the service possible. | تجعل القدرة الخدمة ممكنة.
+Enhances | change | The source raises the capability's performance or maturity. | يرفع المصدر أداء القدرة أو نضجها.
+Enters Into Contracts With | provider | An agreement exists between the unit and the provider. Its type and status are on this link; contract management is not. | توجد اتفاقية بين الوحدة ومقدم الخدمة، ويُسجل نوعها وحالتها على هذه العلاقة دون إدارة العقد.
+Evaluated Using | ai-data | The data was used to test the model, not to train it. | استُخدمت البيانات لاختبار النموذج لا لتدريبه.
+Evolves From | derivation | The data model is a later form of the other, in the same level of detail. | نموذج البيانات صيغة لاحقة من الآخر بالمستوى نفسه من التفصيل.
+Executes | execution | The source carries out the work. Accountability stays with the owner. | ينفذ المصدر العمل، وتبقى المساءلة على المالك.
+Exposes | access | The interface makes this application function callable. | تتيح الواجهة استدعاء وظيفة التطبيق.
+Fulfilled Through | mandate | Part of the mandate is carried out by the other mandate. | يُستوفى جزء من الاختصاص من خلال الاختصاص الآخر.
+Governs | ownership | The source sets binding rules for the target. It does not own or run it. | يضع المصدر قواعد ملزمة للهدف دون أن يملكه أو يشغّله.
+Has Authoritative Source | data | The target holds the trusted original. State the scope when there is more than one. | يحتفظ الهدف بالأصل الموثوق. حدد النطاق عند تعدد المصادر.
+Has Mandate | mandate | The unit is legally assigned the mandate. Mark one unit as the lead. | أُسند الاختصاص نظامًا إلى الوحدة. حدد وحدة رئيسية واحدة.
+Hosted In | hosting | Logical hosting in a cloud environment or storage. It says nothing about the building. | استضافة منطقية في بيئة سحابية أو وحدة تخزين، ولا تدل على المبنى.
+Hosted On | hosting | Logical hosting on a server or cluster. | استضافة منطقية على خادم أو مجموعة.
+Hosts | hosting | From a data center: physical location. From a physical host: the server runs on that machine. | من مركز بيانات: موقع فعلي. من مضيف فعلي: يعمل الخادم على ذلك الجهاز.
+Implemented Through | realization | The target puts the source into practice. | يضع الهدف المصدر موضع التطبيق.
+Improves | change | The use case makes the process or service better, measured or expected. | تحسّن حالة الاستخدام الإجراء أو الخدمة قياسًا أو توقعًا.
+Includes | structure | An ordered part of the journey. The order is stored on the part. | جزء مرتب من الرحلة، ويُحفظ الترتيب على الجزء.
+Interacts With | interaction | The two exchange information or service. Use a specific verb when one fits. | يتبادل الطرفان معلومات أو خدمة. استخدم فعلًا أدق عند توفره.
+Invokes | ai-use | The agent calls the target to do work on its behalf. | يستدعي الوكيل الهدف لأداء عمل نيابة عنه.
+Leads | strategy | The vision gives direction to the mission. | توجّه الرؤية الرسالة.
+Linked To | provider | An organisational link exists without a contract. With a contract, use Enters Into Contracts With. | توجد صلة تنظيمية دون عقد. عند وجود عقد استخدم يتعاقد مع.
+Maintains | execution | The source keeps the target correct or working after delivery. | يحافظ المصدر على صحة الهدف أو عمله بعد التسليم.
+Manages | technical-management | Technical administration: configuration, monitoring or data-store control. It is not ownership. | إدارة تقنية تشمل الإعداد والمراقبة وضبط مخزن البيانات، وليست ملكية.
+Measured By | measurement | The KPI shows how well the source performs. | يبيّن المؤشر مدى جودة أداء المصدر.
+Operates | technical-management | The source runs the target day to day. | يشغّل المصدر الهدف يوميًا.
+Owns | ownership | The one unit accountable for the element. | الوحدة الواحدة المساءلة عن العنصر.
+Participates In | provider | The provider performs part of the process. | يؤدي مقدم الخدمة جزءًا من الإجراء.
+Performs | execution | The position or role does the work. | يؤدي شاغل الوظيفة أو الدور العمل.
+Plans To Use | cloud-demand | Future demand only. Change to Uses when consumption starts. | طلب مستقبلي فقط. غيّرها إلى يستخدم عند بدء الاستهلاك.
+Produces | data | The source creates the target for the first time. | ينشئ المصدر الهدف أول مرة.
+Provided Through | service | The target delivers the source to the recipient. | يوصل الهدف المصدر إلى المتلقي.
+Provided To | service | The target receives the service or product. | يتلقى الهدف الخدمة أو المنتج.
+Provides | provider | The source makes the target available. For a provider, it delivers the element or its service. | يتيح المصدر الهدف. ولمقدم الخدمة: يوفر العنصر أو خدمته.
+Reads | data | The source looks at the data without changing it. | يطّلع المصدر على البيانات دون تغييرها.
+Realized Through | realization | The process is how the capability is carried out. | الإجراء هو كيفية أداء القدرة.
+Receives | data | The interface takes this data in. | تستقبل الواجهة هذه البيانات.
+References | ai-data | The knowledge base includes the policy as a source. | تتضمن قاعدة المعرفة السياسة كمصدر.
+Replaces | lineage | The source takes over from the target. A version of the same element is not a replacement. | يحل المصدر محل الهدف. والإصدار الجديد من العنصر نفسه لا يعد إحلالًا.
+Replicates To | dependency | Data is copied to the target for resilience. | تُنسخ البيانات إلى الهدف لتعزيز الاستمرارية.
+Represents | beneficiary | The persona describes typical members of the beneficiary group. | تصف الشخصية أفرادًا نموذجيين من فئة المستفيدين.
+Requires | ai-data | The use case cannot work without this data. | لا تعمل حالة الاستخدام دون هذه البيانات.
+Responsible For | ownership | Data stewardship: the role looks after quality and definition. The owner stays accountable. | إشراف على البيانات: يعتني الدور بالجودة والتعريف، ويبقى المالك مساءلًا.
+Routed Through | integration | Traffic of the interface passes through the platform. The platform is not its provider or consumer. | تمر حركة الواجهة عبر المنصة، والمنصة ليست مزودها ولا مستهلكها.
+Runs On | hosting | Logical hosting on a container platform or cluster. | استضافة منطقية على منصة حاويات أو مجموعة.
+Runs | technology | The product is installed on the server. | المنتج مثبت على الخادم.
+Secures | security | The security element protects the target. | يحمي العنصر الأمني الهدف.
+Serves | beneficiary | The target gains the value. An owner is not a beneficiary unless it also gains the value. | يحصل الهدف على القيمة. ولا يُعد المالك مستفيدًا إلا إذا حصل عليها.
+Sourced From | data | The KPI value is taken from the target. | تؤخذ قيمة المؤشر من الهدف.
+Sponsors | ownership | The position secures approval and funding for the project. It is not the project owner. | يؤمّن شاغل الوظيفة الموافقة والتمويل للمشروع، وليس مالك المشروع.
+Stored In | data | The data physically rests in the target. | تُحفظ البيانات فعليًا في الهدف.
+Supplies | provider | The provider sells or licenses the item. Delivery as a running service is Provides. | يبيع مقدم الخدمة العنصر أو يرخّصه. أما تقديمه كخدمة قائمة فهو يوفر.
+Supported By | support | The target helps the source without doing its work. | يساعد الهدف المصدر دون أداء عمله.
+Supports | support | The source helps the target without doing its work. If it performs a step, use Automates. | يساعد المصدر الهدف دون أداء عمله. إن أدى خطوة فاستخدم يؤتمت.
+Technical Owner Of | ownership | The one unit accountable for the application's technical health. | الوحدة الواحدة المساءلة عن السلامة التقنية للتطبيق.
+Technically Manages | technical-management | The role administers the application. It is not the technical owner. | يدير الدور التطبيق تقنيًا، وليس المالك التقني.
+Trained On | ai-data | The data was used to train or tune the model. | استُخدمت البيانات لتدريب النموذج أو ضبطه.
+Translates To | strategy | The mission is expressed as this objective. | تُترجم الرسالة إلى هذا الهدف.
+Uses | use | General use when no more specific verb is known. Do not add Uses beside Reads, Writes, Produces or Runs On for the same pair. | استخدام عام عند عدم توفر فعل أدق. لا تضف يستخدم مع يقرأ أو يكتب أو ينتج أو يعمل على للزوج نفسه.
+Writes | data | The source changes or adds data. | يغيّر المصدر البيانات أو يضيف إليها.

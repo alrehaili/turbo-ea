@@ -1,0 +1,3696 @@
+{
+ "blocks": [
+  [
+   "Vision",
+   "ST-01"
+  ],
+  [
+   "Mission",
+   "ST-02"
+  ],
+  [
+   "Objective",
+   "ST-03"
+  ],
+  [
+   "Pillar",
+   "ST-04"
+  ],
+  [
+   "Initiative",
+   "ST-05"
+  ],
+  [
+   "Project",
+   "ST-06"
+  ],
+  [
+   "Key Performance Indicator",
+   "ST-07"
+  ],
+  [
+   "Organizational Unit",
+   "BA-01"
+  ],
+  [
+   "Business Capability",
+   "BA-03"
+  ],
+  [
+   "Business Process",
+   "BA-04"
+  ],
+  [
+   "Service",
+   "BA-05"
+  ],
+  [
+   "Policy",
+   "BA-06"
+  ],
+  [
+   "Service Provider",
+   "BA-07"
+  ],
+  [
+   "Processes Group",
+   "BA-08"
+  ],
+  [
+   "Activity",
+   "BA-09"
+  ],
+  [
+   "Product",
+   "BA-10"
+  ],
+  [
+   "Position",
+   "BA-11"
+  ],
+  [
+   "Role",
+   "BA-12"
+  ],
+  [
+   "Model/Template",
+   "BA-13"
+  ],
+  [
+   "Beneficiary",
+   "BE-01"
+  ],
+  [
+   "Beneficiary Journey",
+   "BE-02"
+  ],
+  [
+   "Persona",
+   "BE-03"
+  ],
+  [
+   "Phase",
+   "BE-04"
+  ],
+  [
+   "Step",
+   "BE-05"
+  ],
+  [
+   "Data Entity",
+   "DA-01"
+  ],
+  [
+   "Data Vault",
+   "DA-02"
+  ],
+  [
+   "Data Attributes",
+   "DA-03"
+  ],
+  [
+   "Application",
+   "AA-01"
+  ],
+  [
+   "Application Modules",
+   "AA-02"
+  ],
+  [
+   "Application Function",
+   "AA-03"
+  ],
+  [
+   "Technical Integration Interface",
+   "AA-04"
+  ],
+  [
+   "Data Center",
+   "TA-01"
+  ],
+  [
+   "Physical Host",
+   "TA-02"
+  ],
+  [
+   "Server",
+   "TA-03"
+  ],
+  [
+   "Network Device",
+   "TA-04"
+  ],
+  [
+   "Network Link",
+   "TA-05"
+  ],
+  [
+   "Storage",
+   "TA-06"
+  ],
+  [
+   "Containerization Engine",
+   "TA-07"
+  ],
+  [
+   "Infrastructure Management Tool",
+   "TA-08"
+  ],
+  [
+   "License",
+   "TA-09"
+  ],
+  [
+   "Infrastructure Service",
+   "TA-10"
+  ],
+  [
+   "Peripheral Device",
+   "TA-11"
+  ],
+  [
+   "Security Hardware",
+   "SA-01"
+  ],
+  [
+   "Security Software",
+   "SA-02"
+  ],
+  [
+   "Security Service",
+   "SA-03"
+  ]
+ ],
+ "attributes": [
+  [
+   "ST-01 #1 Vision Statement",
+   {
+    "ST-01-A003": "cards.attributes.visionStatement"
+   }
+  ],
+  [
+   "ST-01 #2 Scope of the Vision",
+   {
+    "ST-01-A004": "cards.attributes.visionScope"
+   }
+  ],
+  [
+   "ST-02 #1 Mission Statement",
+   {
+    "ST-02-A003": "cards.attributes.missionStatement"
+   }
+  ],
+  [
+   "ST-02 #2 Scope of the Mission",
+   {
+    "ST-02-A004": "cards.attributes.missionScope"
+   }
+  ],
+  [
+   "ST-03 #1 Code",
+   {
+    "ST-03-A004": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "ST-03 #2 Name",
+   {
+    "ST-03-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "ST-03 #3 Description",
+   {
+    "ST-03-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "ST-03 #4 Type",
+   {
+    "ST-03-A003": "cards.attributes.objectiveType"
+   }
+  ],
+  [
+   "ST-04 #1 Code",
+   {
+    "ST-04-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "ST-04 #2 Name",
+   {
+    "ST-04-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "ST-04 #3 Description",
+   {
+    "ST-04-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "ST-05 #1 Code",
+   {
+    "ST-05-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "ST-05 #2 Name",
+   {
+    "ST-05-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "ST-05 #3 Description",
+   {
+    "ST-05-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "ST-05 #4 Type",
+   {
+    "ST-05-A004": "cards.attributes.initiativeType"
+   }
+  ],
+  [
+   "ST-05 #5 Owner of the Initiative",
+   {
+    "ST-05-A005": "projection of its relationship"
+   }
+  ],
+  [
+   "ST-05 #6 Start Date",
+   {
+    "ST-05-A006": "cards.attributes.startDate"
+   }
+  ],
+  [
+   "ST-05 #7 Completion Date",
+   {
+    "ST-05-A007": "cards.attributes.completionEndDate"
+   }
+  ],
+  [
+   "ST-05 #8 Budget",
+   {
+    "ST-05-A008": "cards.attributes.costBudget"
+   }
+  ],
+  [
+   "ST-06 #1 Code",
+   {
+    "ST-06-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "ST-06 #2 Name",
+   {
+    "ST-06-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "ST-06 #3 Description",
+   {
+    "ST-06-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "ST-06 #4 Project Scope of Work",
+   {
+    "ST-06-A004": "cards.attributes.scopeOfWork"
+   }
+  ],
+  [
+   "ST-06 #5 Project Sponsor",
+   {
+    "ST-06-A005": "projection of REL-805"
+   }
+  ],
+  [
+   "ST-06 #6 Project Owner",
+   {
+    "ST-06-A006": "projection of its relationship"
+   }
+  ],
+  [
+   "ST-06 #7 Project Manager",
+   {
+    "ST-06-A007": "cards.attributes.manager"
+   }
+  ],
+  [
+   "ST-06 #8 Project Deliverables",
+   {
+    "ST-06-A008": "relationship or reference; no field"
+   }
+  ],
+  [
+   "ST-06 #9 Status of the Project",
+   {
+    "ST-06-A009": "cards.attributes.projectStatus"
+   }
+  ],
+  [
+   "ST-06 #10 Entity in Charge of Execution",
+   {
+    "ST-06-A010": "cards.attributes.executionType"
+   }
+  ],
+  [
+   "ST-06 #11 Start Date",
+   {
+    "ST-06-A011": "cards.attributes.startDate"
+   }
+  ],
+  [
+   "ST-06 #12 Completion Date",
+   {
+    "ST-06-A012": "cards.attributes.completionEndDate"
+   }
+  ],
+  [
+   "ST-06 #13 Budget",
+   {
+    "ST-06-A013": "cards.attributes.budget"
+   }
+  ],
+  [
+   "ST-06 #14 Currency",
+   {
+    "ST-06-A014": "platform currency setting (SAR)"
+   }
+  ],
+  [
+   "ST-06 #15 Priority",
+   {
+    "ST-06-A015": "cards.attributes.priority"
+   }
+  ],
+  [
+   "ST-07 #1 Code",
+   {
+    "ST-07-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "ST-07 #2 Name",
+   {
+    "ST-07-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "ST-07 #3 Description",
+   {
+    "ST-07-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "ST-07 #4 Indicator Level",
+   {
+    "ST-07-A004": "cards.attributes.indicatorLevel"
+   }
+  ],
+  [
+   "ST-07 #5 Calculation Formula",
+   {
+    "ST-07-A005": "cards.attributes.calculationFormula"
+   }
+  ],
+  [
+   "ST-07 #6 Data Source",
+   {
+    "ST-07-A006": "projection of its relationship"
+   }
+  ],
+  [
+   "ST-07 #7 Measurement Periodicity",
+   {
+    "ST-07-A007": "cards.attributes.measurementFrequency"
+   }
+  ],
+  [
+   "ST-07 #8 Measurement Unit",
+   {
+    "ST-07-A008": "cards.attributes.measurementUnit"
+   }
+  ],
+  [
+   "ST-07 #9 Polarity of Measurement",
+   {
+    "ST-07-A009": "cards.attributes.polarity"
+   }
+  ],
+  [
+   "ST-07 #10 Actual Indicator Value",
+   {
+    "ST-07-A010": "cards.attributes.actualValue"
+   }
+  ],
+  [
+   "ST-07 #11 Date of Last Indicator Measurement",
+   {
+    "ST-07-A011": "cards.attributes.lastMeasuredDate"
+   }
+  ],
+  [
+   "ST-07 #12 Baseline Value",
+   {
+    "ST-07-A012": "cards.attributes.baselineValue"
+   }
+  ],
+  [
+   "ST-07 #13 Baseline Measurement Date",
+   {
+    "ST-07-A013": "cards.attributes.baselineDate"
+   }
+  ],
+  [
+   "ST-07 #14 Target Value",
+   {
+    "ST-07-A014": "cards.attributes.targetValue"
+   }
+  ],
+  [
+   "ST-07 #15 Date for Specifying Target Value",
+   {
+    "ST-07-A015": "cards.attributes.targetValueDate"
+   }
+  ],
+  [
+   "BA-01 #1 Name",
+   {
+    "BA-01-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-01 #2 Description",
+   {
+    "BA-01-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-01 #3 Type",
+   {
+    "BA-01-A003": "cards.attributes.unitType"
+   }
+  ],
+  [
+   "BA-01 #4 Organizational Dependency",
+   {
+    "BA-01-A004": "projection of its relationship"
+   }
+  ],
+  [
+   "BA-01 #5 Mandates",
+   {
+    "BA-01-A005": "projection of its relationship"
+   }
+  ],
+  [
+   "BA-01 #6 Geographic Location",
+   {
+    "BA-01-A006": "cards.attributes.geographicLocation"
+   }
+  ],
+  [
+   "BA-03 #1 Name",
+   {
+    "BA-03-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-03 #2 Description",
+   {
+    "BA-03-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-03 #3 Capability Type",
+   {
+    "BA-03-A003": "cards.attributes.capabilityType"
+   }
+  ],
+  [
+   "BA-03 #4 Capability Maturity Level",
+   {
+    "BA-03-A004": "cards.attributes.maturity"
+   }
+  ],
+  [
+   "BA-04 #1 Code",
+   {
+    "BA-04-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BA-04 #2 Name",
+   {
+    "BA-04-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-04 #3 Description",
+   {
+    "BA-04-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-04 #4 Owner",
+   {
+    "BA-04-A004": "projection of its relationship"
+   }
+  ],
+  [
+   "BA-04 #5 Process Classification",
+   {
+    "BA-04-A005": "calculated; no field until its calculation exists"
+   }
+  ],
+  [
+   "BA-04 #6 Type",
+   {
+    "BA-04-A006": "cards.attributes.processType"
+   }
+  ],
+  [
+   "BA-04 #7 Type of Beneficiary",
+   {
+    "BA-04-A007": "cards.attributes.beneficiaryType"
+   }
+  ],
+  [
+   "BA-04 #8 Agreement on the Timeline for Process Execution",
+   {
+    "BA-04-A017": "cards.attributes.durationDays",
+    "BA-04-A018": "cards.attributes.durationCalendar"
+   }
+  ],
+  [
+   "BA-04 #9 Launch Event",
+   {
+    "BA-04-A008": "cards.attributes.triggerEvent"
+   }
+  ],
+  [
+   "BA-04 #10 Process Execution Steps",
+   {
+    "BA-04-A009": "cards.attributes.processExecutionSteps"
+   }
+  ],
+  [
+   "BA-04 #11 Process Inputs",
+   {
+    "BA-04-A010": "cards.attributes.processInputs"
+   }
+  ],
+  [
+   "BA-04 #12 Process Deliverables",
+   {
+    "BA-04-A011": "cards.attributes.processOutputs"
+   }
+  ],
+  [
+   "BA-04 #13 Business Rules",
+   {
+    "BA-04-A012": "cards.attributes.businessRules"
+   }
+  ],
+  [
+   "BA-04 #14 Participating Entities",
+   {
+    "BA-04-A013": "relationship or reference; no field"
+   }
+  ],
+  [
+   "BA-04 #15 Automation Level",
+   {
+    "BA-04-A014": "cards.attributes.automationLevel"
+   }
+  ],
+  [
+   "BA-05 #1 Code",
+   {
+    "BA-05-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BA-05 #2 Name",
+   {
+    "BA-05-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-05 #3 Description",
+   {
+    "BA-05-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-05 #4 Classification",
+   {
+    "BA-05-A004": "calculated; no field until its calculation exists"
+   }
+  ],
+  [
+   "BA-05 #5 Service Type",
+   {
+    "BA-05-A005": "cards.attributes.serviceType"
+   }
+  ],
+  [
+   "BA-05 #6 Geographic Coverage",
+   {
+    "BA-05-A006": "cards.attributes.geoCoverage"
+   }
+  ],
+  [
+   "BA-05 #7 Automation Level",
+   {
+    "BA-05-A007": "cards.attributes.automationLevel"
+   }
+  ],
+  [
+   "BA-05 #8 Type of Beneficiary",
+   {
+    "BA-05-A008": "cards.attributes.beneficiaryType"
+   }
+  ],
+  [
+   "BA-05 #9 Requirements for Obtaining the Service",
+   {
+    "BA-05-A009": "cards.attributes.serviceRequirements"
+   }
+  ],
+  [
+   "BA-05 #10 Service Execution Steps",
+   {
+    "BA-05-A010": "cards.attributes.serviceExecutionSteps"
+   }
+  ],
+  [
+   "BA-05 #11 Service Level Agreement (SLA)",
+   {
+    "BA-05-A011": "cards.attributes.slaDays"
+   }
+  ],
+  [
+   "BA-05 #12 Service Input",
+   {
+    "BA-05-A012": "cards.attributes.serviceInputs"
+   }
+  ],
+  [
+   "BA-05 #13 Service Deliverable",
+   {
+    "BA-05-A013": "cards.attributes.serviceOutputs"
+   }
+  ],
+  [
+   "BA-05 #14 Entities Participating in Service Provision",
+   {
+    "BA-05-A014": "relationship or reference; no field"
+   }
+  ],
+  [
+   "BA-05 #15 Service Status",
+   {
+    "BA-05-A015": "cards.attributes.serviceStatus"
+   }
+  ],
+  [
+   "BA-05 #16 Key Performance Indicator",
+   {
+    "BA-05-A016": "projection of its relationship"
+   }
+  ],
+  [
+   "BA-05 #17 Service Fees",
+   {
+    "BA-05-A017": "cards.attributes.serviceFees"
+   }
+  ],
+  [
+   "BA-05 #18 Rate of Applications",
+   {
+    "BA-05-A018": "cards.attributes.applicationRate"
+   }
+  ],
+  [
+   "BA-05 #19 Feedback",
+   {
+    "BA-05-A019": "cards.attributes.feedback"
+   }
+  ],
+  [
+   "BA-06 #1 Code",
+   {
+    "BA-06-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BA-06 #2 Name",
+   {
+    "BA-06-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-06 #3 Description",
+   {
+    "BA-06-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-06 #4 Owner",
+   {
+    "BA-06-A004": "projection of its relationship"
+   }
+  ],
+  [
+   "BA-06 #5 Type",
+   {
+    "BA-06-A005": "cards.attributes.policyType"
+   }
+  ],
+  [
+   "BA-06 #6 Status",
+   {
+    "BA-06-A006": "cards.attributes.policyStatus"
+   }
+  ],
+  [
+   "BA-06 #7 Policy Activation Date",
+   {
+    "BA-06-A007": "cards.attributes.policyActivationDate"
+   }
+  ],
+  [
+   "BA-06 #8 Policy Link",
+   {
+    "BA-06-A008": "cards.attributes.policyLink"
+   }
+  ],
+  [
+   "BA-07 #1 Name",
+   {
+    "BA-07-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-07 #2 Description",
+   {
+    "BA-07-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-07 #3 Type of Contractual Relationship",
+   {
+    "BA-07-A003": "relationship or reference; no field"
+   }
+  ],
+  [
+   "BA-07 #4 Services Provided",
+   {
+    "BA-07-A004": "relationship or reference; no field"
+   }
+  ],
+  [
+   "BA-07 #5 Service Provider Status",
+   {
+    "BA-07-A005": "cards.lifecycle"
+   }
+  ],
+  [
+   "BA-07 #6 Compliance and Certifications",
+   {
+    "BA-07-A006": "cards.attributes.complianceCertifications"
+   }
+  ],
+  [
+   "BA-07 #7 Field of Activity",
+   {
+    "BA-07-A007": "cards.attributes.fieldOfActivity"
+   }
+  ],
+  [
+   "BA-07 #8 Relationship Status",
+   {
+    "BA-07-A008": "relationship or reference; no field"
+   }
+  ],
+  [
+   "BA-07 #9 Geographic Location",
+   {
+    "BA-07-A009": "cards.attributes.geographicLocation"
+   }
+  ],
+  [
+   "BA-08 #1 Code",
+   {
+    "BA-08-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BA-08 #2 Name",
+   {
+    "BA-08-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-08 #3 Description",
+   {
+    "BA-08-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-08 #4 Type",
+   {
+    "BA-08-A004": "cards.attributes.groupType"
+   }
+  ],
+  [
+   "BA-09 #1 Code",
+   {
+    "BA-09-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BA-09 #2 Name",
+   {
+    "BA-09-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-09 #3 Description",
+   {
+    "BA-09-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-09 #4 Agreement in the Timeline for Executing the Activity",
+   {
+    "BA-09-A004": "cards.attributes.timeline"
+   }
+  ],
+  [
+   "BA-09 #5 Activity Inputs",
+   {
+    "BA-09-A005": "cards.attributes.activityInputs"
+   }
+  ],
+  [
+   "BA-09 #6 Activity Deliverables",
+   {
+    "BA-09-A006": "cards.attributes.activityDeliverables"
+   }
+  ],
+  [
+   "BA-09 #7 Automation Level",
+   {
+    "BA-09-A007": "cards.attributes.automationLevel"
+   }
+  ],
+  [
+   "BA-10 #1 Code",
+   {
+    "BA-10-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BA-10 #2 Name",
+   {
+    "BA-10-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-10 #3 Description",
+   {
+    "BA-10-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-10 #4 Product Type",
+   {
+    "BA-10-A004": "cards.attributes.productType"
+   }
+  ],
+  [
+   "BA-10 #5 Product Owner",
+   {
+    "BA-10-A005": "projection of its relationship"
+   }
+  ],
+  [
+   "BA-10 #6 Beneficiary",
+   {
+    "BA-10-A006": "projection of its relationship"
+   }
+  ],
+  [
+   "BA-11 #1 Name",
+   {
+    "BA-11-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-11 #2 Description",
+   {
+    "BA-11-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-11 #3 Mandates of the Position",
+   {
+    "BA-11-A003": "cards.attributes.positionMandates"
+   }
+  ],
+  [
+   "BA-11 #4 Position Qualifications",
+   {
+    "BA-11-A004": "cards.attributes.positionQualifications"
+   }
+  ],
+  [
+   "BA-11 #5 Grade",
+   {
+    "BA-11-A005": "cards.attributes.grade"
+   }
+  ],
+  [
+   "BA-12 #1 Name",
+   {
+    "BA-12-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-12 #2 Description",
+   {
+    "BA-12-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-12 #3 Role Type",
+   {
+    "BA-12-A003": "cards.attributes.roleType"
+   }
+  ],
+  [
+   "BA-13 #1 Code",
+   {
+    "BA-13-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BA-13 #2 Name",
+   {
+    "BA-13-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BA-13 #3 Description",
+   {
+    "BA-13-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BA-13 #4 Type",
+   {
+    "BA-13-A004": "cards.attributes.templateType"
+   }
+  ],
+  [
+   "BA-13 #5 Link",
+   {
+    "BA-13-A005": "cards.attributes.templateLink"
+   }
+  ],
+  [
+   "BE-01 #1 Name",
+   {
+    "BE-01-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BE-01 #2 Description",
+   {
+    "BE-01-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BE-01 #3 Type",
+   {
+    "BE-01-A003": "cards.attributes.beneficiaryType"
+   }
+  ],
+  [
+   "BE-02 #1 Code",
+   {
+    "BE-02-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BE-02 #2 Description",
+   {
+    "BE-02-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BE-02 #3 Objective",
+   {
+    "BE-02-A004": "cards.attributes.journeyObjective"
+   }
+  ],
+  [
+   "BE-03 #1 Code",
+   {
+    "BE-03-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BE-03 #2 Name",
+   {
+    "BE-03-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BE-03 #3 Description",
+   {
+    "BE-03-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BE-03 #4 Objectives",
+   {
+    "BE-03-A004": "cards.attributes.personaObjectives"
+   }
+  ],
+  [
+   "BE-03 #5 Demographic Information",
+   {
+    "BE-03-A005": "cards.attributes.demographicInformation"
+   }
+  ],
+  [
+   "BE-04 #1 Code",
+   {
+    "BE-04-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BE-04 #2 Name",
+   {
+    "BE-04-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BE-04 #3 Description",
+   {
+    "BE-04-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "BE-05 #1 Code",
+   {
+    "BE-05-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "BE-05 #2 Name",
+   {
+    "BE-05-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "BE-05 #3 Associated Gaps",
+   {
+    "BE-05-A004": "cards.attributes.associatedGaps"
+   }
+  ],
+  [
+   "BE-05 #4 Opportunities for Improvement",
+   {
+    "BE-05-A005": "cards.attributes.improvementOpportunities"
+   }
+  ],
+  [
+   "BE-05 #5 Expected Impact",
+   {
+    "BE-05-A006": "cards.attributes.expectedImpact"
+   }
+  ],
+  [
+   "BE-05 #6 Priority",
+   {
+    "BE-05-A007": "cards.attributes.priority"
+   }
+  ],
+  [
+   "BE-05 #7 Communication Channel",
+   {
+    "BE-05-A008": "cards.attributes.communicationChannel"
+   }
+  ],
+  [
+   "DA-01 #1 Code",
+   {
+    "DA-01-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "DA-01 #2 Name",
+   {
+    "DA-01-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "DA-01 #3 Description",
+   {
+    "DA-01-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "DA-01 #4 Key Internal Beneficiaries",
+   {
+    "DA-01-A004": "projection of its relationship"
+   }
+  ],
+  [
+   "DA-01 #5 Key External Consumers",
+   {
+    "DA-01-A005": "relationship or reference; no field"
+   }
+  ],
+  [
+   "DA-01 #6 Data Source",
+   {
+    "DA-01-A006": "projection of its relationship"
+   }
+  ],
+  [
+   "DA-01 #7 Storage Classification",
+   {
+    "DA-01-A007": "cards.attributes.storageClassification"
+   }
+  ],
+  [
+   "DA-01 #8 Structure Classification",
+   {
+    "DA-01-A008": "cards.attributes.structureClassification"
+   }
+  ],
+  [
+   "DA-01 #9 Data Business Rules",
+   {
+    "DA-01-A009": "cards.attributes.dataBusinessRules"
+   }
+  ],
+  [
+   "DA-01 #10 Security Controls",
+   {
+    "DA-01-A010": "relationship or reference; no field"
+   }
+  ],
+  [
+   "DA-01 #11 Data Storage Rules",
+   {
+    "DA-01-A011": "cards.attributes.dataStorageRules"
+   }
+  ],
+  [
+   "DA-01 #12 Data Entity Classification",
+   {
+    "DA-01-A012": "cards.attributes.informationClassification"
+   }
+  ],
+  [
+   "DA-02 #1 Code",
+   {
+    "DA-02-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "DA-02 #2 Name",
+   {
+    "DA-02-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "DA-02 #3 Description",
+   {
+    "DA-02-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "DA-02 #4 Type",
+   {
+    "DA-02-A004": "cards.attributes.vaultType"
+   }
+  ],
+  [
+   "DA-02 #5 Structure",
+   {
+    "DA-02-A005": "cards.attributes.dataStructure"
+   }
+  ],
+  [
+   "DA-03 #1 Name",
+   {
+    "DA-03-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "DA-03 #2 Description",
+   {
+    "DA-03-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "DA-03 #3 Type",
+   {
+    "DA-03-A003": "cards.attributes.attributeType"
+   }
+  ],
+  [
+   "DA-03 #4 Quality Rules",
+   {
+    "DA-03-A004": "cards.attributes.qualityRules"
+   }
+  ],
+  [
+   "DA-03 #5 Classification",
+   {
+    "DA-03-A005": "cards.attributes.informationClassification"
+   }
+  ],
+  [
+   "AA-01 #1 Code",
+   {
+    "AA-01-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "AA-01 #2 Name",
+   {
+    "AA-01-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "AA-01 #3 Description",
+   {
+    "AA-01-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "AA-01 #4 Layer",
+   {
+    "AA-01-A004": "cards.attributes.appLayer"
+   }
+  ],
+  [
+   "AA-01 #5 Development Source",
+   {
+    "AA-01-A005": "cards.attributes.developmentSource"
+   }
+  ],
+  [
+   "AA-01 #6 Development Type",
+   {
+    "AA-01-A006": "cards.attributes.developmentType"
+   }
+  ],
+  [
+   "AA-01 #7 Application Link",
+   {
+    "AA-01-A007": "cards.attributes.appUrl"
+   }
+  ],
+  [
+   "AA-01 #8 Authentication Type",
+   {
+    "AA-01-A008": "cards.attributes.authenticationMethod"
+   }
+  ],
+  [
+   "AA-01 #9 Launch Date",
+   {
+    "AA-01-A009": "cards.lifecycle.active"
+   }
+  ],
+  [
+   "AA-01 #10 Importance",
+   {
+    "AA-01-A010": "cards.attributes.criticality"
+   }
+  ],
+  [
+   "AA-01 #11 Application Status",
+   {
+    "AA-01-A011": "cards.lifecycle"
+   }
+  ],
+  [
+   "AA-01 #12 Pattern of the Architecture Structure",
+   {
+    "AA-01-A012": "cards.attributes.architecturePattern"
+   }
+  ],
+  [
+   "AA-01 #13 Capital Cost",
+   {
+    "AA-01-A013": "cards.attributes.costCapex"
+   }
+  ],
+  [
+   "AA-01 #14 Operating Cost",
+   {
+    "AA-01-A014": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "AA-01 #15 Technology Used for Development",
+   {
+    "AA-01-A015": "projection of its relationship"
+   }
+  ],
+  [
+   "AA-01 #16 Provider of Development and Maintenance Services",
+   {
+    "AA-01-A016": "projection of its relationship"
+   }
+  ],
+  [
+   "AA-01 #17 Access Channel",
+   {
+    "AA-01-A017": "cards.attributes.accessMethod"
+   }
+  ],
+  [
+   "AA-02 #1 Name",
+   {
+    "AA-02-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "AA-02 #2 Description",
+   {
+    "AA-02-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "AA-03 #1 Name",
+   {
+    "AA-03-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "AA-03 #2 Description",
+   {
+    "AA-03-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "AA-04 #1 Code",
+   {
+    "AA-04-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "AA-04 #2 Name",
+   {
+    "AA-04-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "AA-04 #3 Description",
+   {
+    "AA-04-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "AA-04 #4 Consumer",
+   {
+    "AA-04-A004": "projection of its relationship"
+   }
+  ],
+  [
+   "AA-04 #5 Product",
+   {
+    "AA-04-A005": "projection of its relationship"
+   }
+  ],
+  [
+   "AA-04 #6 Inputs",
+   {
+    "AA-04-A006": "relationship or reference; no field"
+   }
+  ],
+  [
+   "AA-04 #7 Deliverables",
+   {
+    "AA-04-A007": "relationship or reference; no field"
+   }
+  ],
+  [
+   "AA-04 #8 Scope of the Connection",
+   {
+    "AA-04-A008": "cards.attributes.connectionScope"
+   }
+  ],
+  [
+   "AA-04 #9 Integration Platform",
+   {
+    "AA-04-A009": "projection of its relationship"
+   }
+  ],
+  [
+   "AA-04 #10 Connection Pattern",
+   {
+    "AA-04-A010": "cards.attributes.connectionPattern"
+   }
+  ],
+  [
+   "AA-04 #11 Integration Type",
+   {
+    "AA-04-A011": "cards.attributes.integrationType"
+   }
+  ],
+  [
+   "AA-04 #12 Data Format",
+   {
+    "AA-04-A012": "cards.attributes.dataFormat"
+   }
+  ],
+  [
+   "TA-01 #1 Code",
+   {
+    "TA-01-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "TA-01 #2 Name",
+   {
+    "TA-01-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-01 #3 Role",
+   {
+    "TA-01-A004": "cards.attributes.dataCenterRole"
+   }
+  ],
+  [
+   "TA-01 #4 Classification Level",
+   {
+    "TA-01-A005": "cards.attributes.tier"
+   }
+  ],
+  [
+   "TA-01 #5 Location",
+   {
+    "TA-01-A006": "cards.attributes.facilityLocation"
+   }
+  ],
+  [
+   "TA-01 #6 Type",
+   {
+    "TA-01-A007": "cards.attributes.hostingType"
+   }
+  ],
+  [
+   "TA-01 #7 Environment",
+   {
+    "TA-01-A008": "cards.attributes.environment"
+   }
+  ],
+  [
+   "TA-01 #8 Type of Operation",
+   {
+    "TA-01-A009": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-01 #9 Capital Cost",
+   {
+    "TA-01-A010": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-01 #10 Operating Cost",
+   {
+    "TA-01-A011": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-02 #1 Name",
+   {
+    "TA-02-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-02 #2 Manufacturer",
+   {
+    "TA-02-A003": "projection of TA-12-A004 through REL-235"
+   }
+  ],
+  [
+   "TA-02 #3 Model",
+   {
+    "TA-02-A004": "projection of TA-12-A006 through REL-235"
+   }
+  ],
+  [
+   "TA-02 #4 Technology",
+   {
+    "TA-02-A005": "cards.attributes.hostTechnology"
+   }
+  ],
+  [
+   "TA-02 #5 Vault",
+   {
+    "TA-02-A006": "cards.attributes.rackCabinetID"
+   }
+  ],
+  [
+   "TA-02 #6 Cluster ID",
+   {
+    "TA-02-A007": "projection of its relationship"
+   }
+  ],
+  [
+   "TA-02 #7 Type of Virtual Machine Monitor",
+   {
+    "TA-02-A008": "cards.attributes.hypervisorType"
+   }
+  ],
+  [
+   "TA-02 #8 Version of Virtual Machine Monitor",
+   {
+    "TA-02-A009": "cards.attributes.hypervisorVersion"
+   }
+  ],
+  [
+   "TA-02 #9 Network Segment",
+   {
+    "TA-02-A010": "cards.attributes.networkSegment"
+   }
+  ],
+  [
+   "TA-02 #10 Central Processing Unit",
+   {
+    "TA-02-A011": "cards.attributes.cpuSpecification"
+   }
+  ],
+  [
+   "TA-02 #11 Total Physical CPU Cores",
+   {
+    "TA-02-A012": "cards.attributes.physicalCPUCores"
+   }
+  ],
+  [
+   "TA-02 #12 Physical RAM",
+   {
+    "TA-02-A013": "cards.attributes.physicalRam"
+   }
+  ],
+  [
+   "TA-02 #13 Local Storage Capacity",
+   {
+    "TA-02-A014": "cards.attributes.localStorageGB"
+   }
+  ],
+  [
+   "TA-02 #14 Support End Date",
+   {
+    "TA-02-A015": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "TA-02 #15 Support Contract Status",
+   {
+    "TA-02-A016": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "TA-02 #16 Type of Operation",
+   {
+    "TA-02-A017": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-02 #17 Capital Cost",
+   {
+    "TA-02-A018": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-02 #18 Operating Cost",
+   {
+    "TA-02-A019": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-03 #1 Server Name",
+   {
+    "TA-03-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-03 #2 Server Type",
+   {
+    "TA-03-A003": "cards.attributes.serverType"
+   }
+  ],
+  [
+   "TA-03 #3 Operating System Type",
+   {
+    "TA-03-A004": "cards.attributes.operatingSystemType"
+   }
+  ],
+  [
+   "TA-03 #4 Operating System Version",
+   {
+    "TA-03-A005": "cards.attributes.operatingSystemVersion"
+   }
+  ],
+  [
+   "TA-03 #5 Cluster ID",
+   {
+    "TA-03-A006": "projection of its relationship"
+   }
+  ],
+  [
+   "TA-03 #6 Network Segment",
+   {
+    "TA-03-A007": "cards.attributes.networkSegment"
+   }
+  ],
+  [
+   "TA-03 #7 Central Processing Units",
+   {
+    "TA-03-A008": "cards.attributes.cpuCount"
+   }
+  ],
+  [
+   "TA-03 #8 Random Access Memory",
+   {
+    "TA-03-A009": "cards.attributes.ramGB"
+   }
+  ],
+  [
+   "TA-03 #9 Disc",
+   {
+    "TA-03-A010": "cards.attributes.disk"
+   }
+  ],
+  [
+   "TA-03 #10 Role",
+   {
+    "TA-03-A011": "cards.attributes.serverRole"
+   }
+  ],
+  [
+   "TA-03 #11 Environment",
+   {
+    "TA-03-A012": "cards.attributes.environment"
+   }
+  ],
+  [
+   "TA-03 #12 Backup",
+   {
+    "TA-03-A013": "cards.attributes.backup"
+   }
+  ],
+  [
+   "TA-03 #13 Disaster Recovery",
+   {
+    "TA-03-A014": "cards.attributes.disasterRecovery"
+   }
+  ],
+  [
+   "TA-03 #14 Status",
+   {
+    "TA-03-A015": "cards.attributes.lastKnownOperatingStatus"
+   }
+  ],
+  [
+   "TA-03 #15 Type of Operation",
+   {
+    "TA-03-A016": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-03 #16 Capital Cost",
+   {
+    "TA-03-A017": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-03 #17 Operating Cost",
+   {
+    "TA-03-A018": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-04 #1 Name",
+   {
+    "TA-04-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-04 #2 Manufacturer",
+   {
+    "TA-04-A003": "projection of TA-12-A004 through REL-236"
+   }
+  ],
+  [
+   "TA-04 #3 Model",
+   {
+    "TA-04-A004": "projection of TA-12-A006 through REL-236"
+   }
+  ],
+  [
+   "TA-04 #4 Location",
+   {
+    "TA-04-A005": "projection of its relationship"
+   }
+  ],
+  [
+   "TA-04 #5 Network Segment",
+   {
+    "TA-04-A006": "cards.attributes.networkSegment"
+   }
+  ],
+  [
+   "TA-04 #6 Type",
+   {
+    "TA-04-A007": "cards.attributes.deviceType"
+   }
+  ],
+  [
+   "TA-04 #7 Function",
+   {
+    "TA-04-A008": "cards.attributes.networkFunction"
+   }
+  ],
+  [
+   "TA-04 #8 Firmware Version",
+   {
+    "TA-04-A009": "cards.attributes.firmwareVersion"
+   }
+  ],
+  [
+   "TA-04 #9 Support End Date",
+   {
+    "TA-04-A010": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "TA-04 #10 Support Contract Status",
+   {
+    "TA-04-A011": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "TA-04 #11 Type of Operation",
+   {
+    "TA-04-A012": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-04 #12 Capital Cost",
+   {
+    "TA-04-A013": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-04 #13 Operating Cost",
+   {
+    "TA-04-A014": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-05 #1 Code",
+   {
+    "TA-05-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "TA-05 #2 Location",
+   {
+    "TA-05-A004": "projection of its relationship"
+   }
+  ],
+  [
+   "TA-05 #3 Bandwidth",
+   {
+    "TA-05-A005": "cards.attributes.bandwidthMbps"
+   }
+  ],
+  [
+   "TA-05 #4 Technology",
+   {
+    "TA-05-A006": "cards.attributes.linkTechnology"
+   }
+  ],
+  [
+   "TA-05 #5 Service",
+   {
+    "TA-05-A007": "cards.attributes.networkServiceType"
+   }
+  ],
+  [
+   "TA-05 #6 Role",
+   {
+    "TA-05-A008": "cards.attributes.linkRole"
+   }
+  ],
+  [
+   "TA-05 #7 Type of Operation",
+   {
+    "TA-05-A009": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-05 #8 Capital Cost",
+   {
+    "TA-05-A010": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-05 #9 Operating Cost",
+   {
+    "TA-05-A011": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-05 #10 Subscription Fees",
+   {
+    "TA-05-A012": "cards.attributes.subscriptionFees"
+   }
+  ],
+  [
+   "TA-06 #1 Name",
+   {
+    "TA-06-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-06 #2 Manufacturer",
+   {
+    "TA-06-A003": "projection of TA-12-A004 through REL-237"
+   }
+  ],
+  [
+   "TA-06 #3 Model",
+   {
+    "TA-06-A004": "projection of TA-12-A006 through REL-237"
+   }
+  ],
+  [
+   "TA-06 #4 Firmware Version",
+   {
+    "TA-06-A005": "cards.attributes.firmwareVersion"
+   }
+  ],
+  [
+   "TA-06 #5 Network Segment",
+   {
+    "TA-06-A006": "cards.attributes.networkSegment"
+   }
+  ],
+  [
+   "TA-06 #6 Storage Capacity",
+   {
+    "TA-06-A007": "cards.attributes.usableCapacityGB"
+   }
+  ],
+  [
+   "TA-06 #7 Support End Date",
+   {
+    "TA-06-A008": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "TA-06 #8 Support Contract Status",
+   {
+    "TA-06-A009": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "TA-06 #9 Type of Operation",
+   {
+    "TA-06-A010": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-06 #10 Capital Cost",
+   {
+    "TA-06-A011": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-06 #11 Operating Cost",
+   {
+    "TA-06-A012": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-07 #1 Name",
+   {
+    "TA-07-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-07 #2 Manufacturer",
+   {
+    "TA-07-A003": "projection of TA-12-A004 through REL-238"
+   }
+  ],
+  [
+   "TA-07 #3 Model",
+   {
+    "TA-07-A004": "projection of TA-12-A006 through REL-238"
+   }
+  ],
+  [
+   "TA-07 #4 Network Segment",
+   {
+    "TA-07-A005": "cards.attributes.networkSegment"
+   }
+  ],
+  [
+   "TA-07 #5 Environment",
+   {
+    "TA-07-A006": "cards.attributes.environment"
+   }
+  ],
+  [
+   "TA-07 #6 Support End Date",
+   {
+    "TA-07-A007": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "TA-07 #7 Support Contract Status",
+   {
+    "TA-07-A008": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "TA-07 #8 Type of Operation",
+   {
+    "TA-07-A009": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-07 #9 Capital Cost",
+   {
+    "TA-07-A010": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-07 #10 Operating Cost",
+   {
+    "TA-07-A011": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-08 #1 Name",
+   {
+    "TA-08-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-08 #2 Manufacturer",
+   {
+    "TA-08-A003": "projection of TA-12-A004 through REL-240"
+   }
+  ],
+  [
+   "TA-08 #3 Version",
+   {
+    "TA-08-A004": "cards.attributes.version"
+   }
+  ],
+  [
+   "TA-08 #4 Function",
+   {
+    "TA-08-A005": "cards.attributes.managementFunction"
+   }
+  ],
+  [
+   "TA-08 #5 Support End Date",
+   {
+    "TA-08-A006": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "TA-08 #6 Support Contract Status",
+   {
+    "TA-08-A007": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "TA-08 #7 Type of Operation",
+   {
+    "TA-08-A008": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-08 #8 Capital Cost",
+   {
+    "TA-08-A009": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-08 #9 Operating Cost",
+   {
+    "TA-08-A010": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-09 #1 Code",
+   {
+    "TA-09-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "TA-09 #2 License Name",
+   {
+    "TA-09-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-09 #3 Manufacturer",
+   {
+    "TA-09-A004": "projection of TA-12-A004 through REL-260"
+   }
+  ],
+  [
+   "TA-09 #4 Quantity",
+   {
+    "TA-09-A005": "cards.attributes.quantity"
+   }
+  ],
+  [
+   "TA-09 #5 Type",
+   {
+    "TA-09-A006": "cards.attributes.licenseType"
+   }
+  ],
+  [
+   "TA-09 #6 Date of Obtaining",
+   {
+    "TA-09-A007": "cards.attributes.obtainedDate"
+   }
+  ],
+  [
+   "TA-09 #7 Expiry Date",
+   {
+    "TA-09-A008": "cards.attributes.expiryDate"
+   }
+  ],
+  [
+   "TA-09 #8 Capital Cost",
+   {
+    "TA-09-A009": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-09 #9 Operating Cost",
+   {
+    "TA-09-A010": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-10 #1 Service Code",
+   {
+    "TA-10-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "TA-10 #2 Name",
+   {
+    "TA-10-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-10 #3 Manufacturer",
+   {
+    "TA-10-A004": "projection of TA-12-A004 through REL-239"
+   }
+  ],
+  [
+   "TA-10 #4 Version",
+   {
+    "TA-10-A005": "cards.attributes.version"
+   }
+  ],
+  [
+   "TA-10 #5 Function",
+   {
+    "TA-10-A006": "cards.attributes.serviceFunction"
+   }
+  ],
+  [
+   "TA-10 #6 Support End Date",
+   {
+    "TA-10-A007": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "TA-10 #7 Support Contract Status",
+   {
+    "TA-10-A008": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "TA-10 #8 Type of Operation",
+   {
+    "TA-10-A009": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-10 #9 Capital Cost",
+   {
+    "TA-10-A010": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-10 #10 Operating Cost",
+   {
+    "TA-10-A011": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "TA-11 #1 Code",
+   {
+    "TA-11-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "TA-11 #2 Device Name",
+   {
+    "TA-11-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "TA-11 #3 Manufacturer",
+   {
+    "TA-11-A004": "projection of TA-12-A004 through REL-241"
+   }
+  ],
+  [
+   "TA-11 #4 Model",
+   {
+    "TA-11-A005": "projection of TA-12-A006 through REL-241"
+   }
+  ],
+  [
+   "TA-11 #5 Location",
+   {
+    "TA-11-A006": "projection of its relationship"
+   }
+  ],
+  [
+   "TA-11 #6 Function",
+   {
+    "TA-11-A007": "cards.attributes.peripheralFunction"
+   }
+  ],
+  [
+   "TA-11 #7 Operating System Or Firmware",
+   {
+    "TA-11-A008": "cards.attributes.operatingSystemFirmware",
+    "TA-11-A009": "cards.attributes.osFirmwareVersion"
+   }
+  ],
+  [
+   "TA-11 #8 Support End Date",
+   {
+    "TA-11-A010": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "TA-11 #9 Support Contract Status",
+   {
+    "TA-11-A011": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "TA-11 #10 Type of Operation",
+   {
+    "TA-11-A012": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "TA-11 #11 Capital Cost",
+   {
+    "TA-11-A013": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "TA-11 #12 Operating Cost",
+   {
+    "TA-11-A014": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "SA-01 #1 Code",
+   {
+    "SA-01-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "SA-01 #2 Name",
+   {
+    "SA-01-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "SA-01 #3 Manufacturer",
+   {
+    "SA-01-A004": "projection of TA-12-A004 through REL-243"
+   }
+  ],
+  [
+   "SA-01 #4 Model",
+   {
+    "SA-01-A005": "projection of TA-12-A006 through REL-243"
+   }
+  ],
+  [
+   "SA-01 #5 Network Segment",
+   {
+    "SA-01-A006": "cards.attributes.networkSegment"
+   }
+  ],
+  [
+   "SA-01 #6 Function",
+   {
+    "SA-01-A007": "cards.attributes.securityFunction"
+   }
+  ],
+  [
+   "SA-01 #7 Firmware Version",
+   {
+    "SA-01-A008": "cards.attributes.firmwareVersion"
+   }
+  ],
+  [
+   "SA-01 #9 Support End Date",
+   {
+    "SA-01-A009": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "SA-01 #10 Support Contract Status",
+   {
+    "SA-01-A010": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "SA-01 #11 Type of Operation",
+   {
+    "SA-01-A011": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "SA-01 #12 Capital Cost",
+   {
+    "SA-01-A012": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "SA-01 #13 Operating Cost",
+   {
+    "SA-01-A013": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "SA-02 #1 Code",
+   {
+    "SA-02-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "SA-02 #2 Name",
+   {
+    "SA-02-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "SA-02 #3 Manufacturer",
+   {
+    "SA-02-A004": "projection of TA-12-A004 through REL-244"
+   }
+  ],
+  [
+   "SA-02 #4 Version",
+   {
+    "SA-02-A005": "cards.attributes.version"
+   }
+  ],
+  [
+   "SA-02 #5 Function",
+   {
+    "SA-02-A006": "cards.attributes.securityFunction"
+   }
+  ],
+  [
+   "SA-02 #6 Support End Date",
+   {
+    "SA-02-A007": "cards.attributes.supportEndDate"
+   }
+  ],
+  [
+   "SA-02 #7 Support Contract Status",
+   {
+    "SA-02-A008": "cards.attributes.supportContractStatus"
+   }
+  ],
+  [
+   "SA-02 #8 Type of Operation",
+   {
+    "SA-02-A009": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "SA-02 #9 Capital Cost",
+   {
+    "SA-02-A010": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "SA-02 #10 Operating Cost",
+   {
+    "SA-02-A011": "cards.attributes.annualOperatingCost"
+   }
+  ],
+  [
+   "SA-03 #1 Code",
+   {
+    "SA-03-A003": "cards.attributes.officialCode"
+   }
+  ],
+  [
+   "SA-03 #2 Service Name",
+   {
+    "SA-03-A001": "cards.name + cards.translations"
+   }
+  ],
+  [
+   "SA-03 #3 Function",
+   {
+    "SA-03-A004": "cards.attributes.securityServiceFunction"
+   }
+  ],
+  [
+   "SA-03 #4 Description",
+   {
+    "SA-03-A002": "cards.description + cards.translations"
+   }
+  ],
+  [
+   "SA-03 #5 Status of the Service Provision Contract",
+   {
+    "SA-03-A005": "cards.attributes.contractStatus"
+   }
+  ],
+  [
+   "SA-03 #6 Type of Operation",
+   {
+    "SA-03-A006": "cards.attributes.typeOfOperation"
+   }
+  ],
+  [
+   "SA-03 #7 Capital Cost",
+   {
+    "SA-03-A007": "cards.attributes.capitalCost"
+   }
+  ],
+  [
+   "SA-03 #8 Operating Cost",
+   {
+    "SA-03-A008": "cards.attributes.annualOperatingCost"
+   }
+  ]
+ ],
+ "relationships": [
+  [
+   "DGA-R1-001",
+   "REL-008"
+  ],
+  [
+   "DGA-R1-002",
+   "REL-009"
+  ],
+  [
+   "DGA-R1-003",
+   "REL-001"
+  ],
+  [
+   "DGA-R1-004",
+   "REL-011"
+  ],
+  [
+   "DGA-R1-005",
+   "REL-010"
+  ],
+  [
+   "DGA-R1-006",
+   "REL-012"
+  ],
+  [
+   "DGA-R1-007",
+   "REL-013"
+  ],
+  [
+   "DGA-R1-008",
+   "REL-018"
+  ],
+  [
+   "DGA-R1-009",
+   "REL-019"
+  ],
+  [
+   "DGA-R1-010",
+   "REL-012"
+  ],
+  [
+   "DGA-R1-011",
+   "REL-004"
+  ],
+  [
+   "DGA-R1-012",
+   "REL-030"
+  ],
+  [
+   "DGA-R1-013",
+   "REL-014"
+  ],
+  [
+   "DGA-R1-014",
+   "REL-013"
+  ],
+  [
+   "DGA-R1-015",
+   "REL-024"
+  ],
+  [
+   "DGA-R1-016",
+   "REL-014"
+  ],
+  [
+   "DGA-R1-017",
+   "REL-019"
+  ],
+  [
+   "DGA-R1-018",
+   "REL-005"
+  ],
+  [
+   "DGA-R1-019",
+   "REL-031"
+  ],
+  [
+   "DGA-R1-020",
+   "REL-006"
+  ],
+  [
+   "DGA-R1-021",
+   "REL-025"
+  ],
+  [
+   "DGA-R1-022",
+   "REL-024"
+  ],
+  [
+   "DGA-R1-023",
+   "REL-032"
+  ],
+  [
+   "DGA-R1-024",
+   "REL-026"
+  ],
+  [
+   "DGA-R1-025",
+   "REL-030"
+  ],
+  [
+   "DGA-R1-026",
+   "REL-031"
+  ],
+  [
+   "DGA-R1-027",
+   "REL-032"
+  ],
+  [
+   "DGA-R1-028",
+   "REL-036"
+  ],
+  [
+   "DGA-R1-029",
+   "REL-007"
+  ],
+  [
+   "DGA-R1-030",
+   "REL-035"
+  ],
+  [
+   "DGA-R1-031",
+   "REL-034"
+  ],
+  [
+   "DGA-R2-001",
+   "REL-051"
+  ],
+  [
+   "DGA-R2-002",
+   "REL-061"
+  ],
+  [
+   "DGA-R2-003",
+   "REL-064"
+  ],
+  [
+   "DGA-R2-004",
+   "REL-001"
+  ],
+  [
+   "DGA-R2-005",
+   "REL-004"
+  ],
+  [
+   "DGA-R2-006",
+   "REL-005"
+  ],
+  [
+   "DGA-R2-007",
+   "REL-006"
+  ],
+  [
+   "DGA-R2-008",
+   "REL-025"
+  ],
+  [
+   "DGA-R2-009",
+   "REL-044"
+  ],
+  [
+   "DGA-R2-010",
+   "REL-046"
+  ],
+  [
+   "DGA-R2-011",
+   "REL-007"
+  ],
+  [
+   "DGA-R2-012",
+   "REL-049"
+  ],
+  [
+   "DGA-R2-013",
+   "REL-041"
+  ],
+  [
+   "DGA-R2-014",
+   "REL-055"
+  ],
+  [
+   "DGA-R2-015",
+   "REL-042"
+  ],
+  [
+   "DGA-R2-016",
+   "REL-095"
+  ],
+  [
+   "DGA-R2-017",
+   "REL-066"
+  ],
+  [
+   "DGA-R2-018",
+   "REL-096"
+  ],
+  [
+   "DGA-R2-019",
+   "REL-046"
+  ],
+  [
+   "DGA-R2-020",
+   "REL-065"
+  ],
+  [
+   "DGA-R2-021",
+   "REL-067"
+  ],
+  [
+   "DGA-R2-022",
+   "REL-066"
+  ],
+  [
+   "DGA-R2-023",
+   "REL-068"
+  ],
+  [
+   "DGA-R2-024",
+   "REL-035"
+  ],
+  [
+   "DGA-R2-025",
+   "REL-070"
+  ],
+  [
+   "DGA-R2-026",
+   "REL-147"
+  ],
+  [
+   "DGA-R2-027",
+   "REL-147"
+  ],
+  [
+   "DGA-R2-028",
+   "REL-072"
+  ],
+  [
+   "DGA-R2-029",
+   "REL-073"
+  ],
+  [
+   "DGA-R2-030",
+   "REL-061"
+  ],
+  [
+   "DGA-R2-031",
+   "REL-072"
+  ],
+  [
+   "DGA-R2-032",
+   "REL-065"
+  ],
+  [
+   "DGA-R2-033",
+   "REL-069"
+  ],
+  [
+   "DGA-R2-034",
+   "REL-075"
+  ],
+  [
+   "DGA-R2-035",
+   "REL-083"
+  ],
+  [
+   "DGA-R2-036",
+   "REL-034"
+  ],
+  [
+   "DGA-R2-037",
+   "REL-071"
+  ],
+  [
+   "DGA-R2-038",
+   "REL-078"
+  ],
+  [
+   "DGA-R2-039",
+   "REL-146"
+  ],
+  [
+   "DGA-R2-040",
+   "REL-078"
+  ],
+  [
+   "DGA-R2-041",
+   "REL-076"
+  ],
+  [
+   "DGA-R2-042",
+   "REL-084"
+  ],
+  [
+   "DGA-R2-043",
+   "REL-070"
+  ],
+  [
+   "DGA-R2-044",
+   "REL-071"
+  ],
+  [
+   "DGA-R2-045",
+   "REL-092"
+  ],
+  [
+   "DGA-R2-046",
+   "REL-093"
+  ],
+  [
+   "DGA-R2-047",
+   "REL-094"
+  ],
+  [
+   "DGA-R2-048",
+   "REL-073"
+  ],
+  [
+   "DGA-R2-049",
+   "REL-074"
+  ],
+  [
+   "DGA-R2-050",
+   "REL-041"
+  ],
+  [
+   "DGA-R2-051",
+   "REL-074"
+  ],
+  [
+   "DGA-R2-052",
+   "REL-075"
+  ],
+  [
+   "DGA-R2-053",
+   "REL-076"
+  ],
+  [
+   "DGA-R2-054",
+   "REL-077"
+  ],
+  [
+   "DGA-R2-055",
+   "REL-083"
+  ],
+  [
+   "DGA-R2-056",
+   "REL-085"
+  ],
+  [
+   "DGA-R2-057",
+   "REL-068"
+  ],
+  [
+   "DGA-R2-058",
+   "REL-069"
+  ],
+  [
+   "DGA-R2-059",
+   "REL-097"
+  ],
+  [
+   "DGA-R3-001",
+   "REL-067"
+  ],
+  [
+   "DGA-R3-002",
+   "REL-098"
+  ],
+  [
+   "DGA-R3-003",
+   "REL-099"
+  ],
+  [
+   "DGA-R3-004",
+   "REL-100"
+  ],
+  [
+   "DGA-R3-005",
+   "REL-102"
+  ],
+  [
+   "DGA-R3-006",
+   "REL-101"
+  ],
+  [
+   "DGA-R3-007",
+   "REL-100"
+  ],
+  [
+   "DGA-R3-008",
+   "REL-100"
+  ],
+  [
+   "DGA-R3-009",
+   "REL-101"
+  ],
+  [
+   "DGA-R3-010",
+   "REL-103"
+  ],
+  [
+   "DGA-R3-011",
+   "REL-102"
+  ],
+  [
+   "DGA-R3-012",
+   "REL-103"
+  ],
+  [
+   "DGA-R4-002",
+   "REL-106"
+  ],
+  [
+   "DGA-R4-003",
+   "REL-107"
+  ],
+  [
+   "DGA-R4-004",
+   "REL-077"
+  ],
+  [
+   "DGA-R4-005",
+   "REL-085"
+  ],
+  [
+   "DGA-R4-006",
+   "REL-064"
+  ],
+  [
+   "DGA-R4-007",
+   "REL-049"
+  ],
+  [
+   "DGA-R4-008",
+   "REL-097"
+  ],
+  [
+   "DGA-R4-009",
+   "REL-119"
+  ],
+  [
+   "DGA-R4-010",
+   "REL-106"
+  ],
+  [
+   "DGA-R4-012",
+   "REL-107"
+  ],
+  [
+   "DGA-R4-013",
+   "REL-108"
+  ],
+  [
+   "DGA-R4-014",
+   "REL-109"
+  ],
+  [
+   "DGA-R4-015",
+   "REL-305"
+  ],
+  [
+   "DGA-R4-016",
+   "REL-319"
+  ],
+  [
+   "DGA-R4-017",
+   "REL-333"
+  ],
+  [
+   "DGA-R5-001",
+   "REL-140"
+  ],
+  [
+   "DGA-R5-002",
+   "REL-143"
+  ],
+  [
+   "DGA-R5-003",
+   "REL-144"
+  ],
+  [
+   "DGA-R5-004",
+   "REL-145"
+  ],
+  [
+   "DGA-R5-005",
+   "REL-159"
+  ],
+  [
+   "DGA-R5-006",
+   "REL-146"
+  ],
+  [
+   "DGA-R5-007",
+   "REL-174"
+  ],
+  [
+   "DGA-R5-008",
+   "REL-119"
+  ],
+  [
+   "DGA-R5-009",
+   "REL-320"
+  ],
+  [
+   "DGA-R5-010",
+   "REL-306"
+  ],
+  [
+   "DGA-R5-011",
+   "REL-334"
+  ],
+  [
+   "DGA-R5-012",
+   "REL-190"
+  ],
+  [
+   "DGA-R5-013",
+   "REL-140"
+  ],
+  [
+   "DGA-R5-014",
+   "REL-142"
+  ],
+  [
+   "DGA-R5-015",
+   "REL-321"
+  ],
+  [
+   "DGA-R5-016",
+   "REL-307"
+  ],
+  [
+   "DGA-R5-017",
+   "REL-335"
+  ],
+  [
+   "DGA-R5-018",
+   "REL-142"
+  ],
+  [
+   "DGA-R5-019",
+   "REL-166"
+  ],
+  [
+   "DGA-R5-020",
+   "REL-322"
+  ],
+  [
+   "DGA-R5-021",
+   "REL-336"
+  ],
+  [
+   "DGA-R5-022",
+   "REL-167"
+  ],
+  [
+   "DGA-R5-023",
+   "REL-166"
+  ],
+  [
+   "DGA-R5-024",
+   "REL-169"
+  ],
+  [
+   "DGA-R5-025",
+   "REL-323"
+  ],
+  [
+   "DGA-R5-026",
+   "REL-337"
+  ],
+  [
+   "DGA-R6-001",
+   "REL-202"
+  ],
+  [
+   "DGA-R6-002",
+   "REL-184"
+  ],
+  [
+   "DGA-R6-003",
+   "REL-180"
+  ],
+  [
+   "DGA-R6-004",
+   "REL-176"
+  ],
+  [
+   "DGA-R6-005",
+   "REL-177"
+  ],
+  [
+   "DGA-R6-006",
+   "REL-178"
+  ],
+  [
+   "DGA-R6-007",
+   "REL-179"
+  ],
+  [
+   "DGA-R6-008",
+   "REL-183"
+  ],
+  [
+   "DGA-R6-009",
+   "REL-185"
+  ],
+  [
+   "DGA-R6-010",
+   "REL-182"
+  ],
+  [
+   "DGA-R6-011",
+   "REL-287"
+  ],
+  [
+   "DGA-R6-012",
+   "REL-288"
+  ],
+  [
+   "DGA-R6-013",
+   "REL-176"
+  ],
+  [
+   "DGA-R6-014",
+   "REL-186"
+  ],
+  [
+   "DGA-R6-015",
+   "REL-220"
+  ],
+  [
+   "DGA-R6-016",
+   "REL-248"
+  ],
+  [
+   "DGA-R6-017",
+   "REL-194"
+  ],
+  [
+   "DGA-R6-018",
+   "REL-436"
+  ],
+  [
+   "DGA-R6-019",
+   "REL-433"
+  ],
+  [
+   "DGA-R6-020",
+   "REL-296"
+  ],
+  [
+   "DGA-R6-021",
+   "REL-310"
+  ],
+  [
+   "DGA-R6-022",
+   "REL-324"
+  ],
+  [
+   "DGA-R6-023",
+   "REL-177"
+  ],
+  [
+   "DGA-R6-024",
+   "REL-186"
+  ],
+  [
+   "DGA-R6-025",
+   "REL-249"
+  ],
+  [
+   "DGA-R6-026",
+   "REL-221"
+  ],
+  [
+   "DGA-R6-027",
+   "REL-442"
+  ],
+  [
+   "DGA-R6-028",
+   "REL-439"
+  ],
+  [
+   "DGA-R6-029",
+   "REL-190"
+  ],
+  [
+   "DGA-R6-030",
+   "REL-109"
+  ],
+  [
+   "DGA-R6-031",
+   "REL-297"
+  ],
+  [
+   "DGA-R6-032",
+   "REL-311"
+  ],
+  [
+   "DGA-R6-033",
+   "REL-325"
+  ],
+  [
+   "DGA-R6-034",
+   "REL-222"
+  ],
+  [
+   "DGA-R6-035",
+   "REL-178"
+  ],
+  [
+   "DGA-R6-036",
+   "REL-250"
+  ],
+  [
+   "DGA-R6-037",
+   "REL-193"
+  ],
+  [
+   "DGA-R6-038",
+   "REL-448"
+  ],
+  [
+   "DGA-R6-039",
+   "REL-445"
+  ],
+  [
+   "DGA-R6-040",
+   "REL-298"
+  ],
+  [
+   "DGA-R6-041",
+   "REL-312"
+  ],
+  [
+   "DGA-R6-042",
+   "REL-326"
+  ],
+  [
+   "DGA-R6-043",
+   "REL-451"
+  ],
+  [
+   "DGA-R6-044",
+   "REL-200"
+  ],
+  [
+   "DGA-R6-045",
+   "REL-182"
+  ],
+  [
+   "DGA-R6-046",
+   "REL-223"
+  ],
+  [
+   "DGA-R6-047",
+   "REL-197"
+  ],
+  [
+   "DGA-R6-048",
+   "REL-194"
+  ],
+  [
+   "DGA-R6-049",
+   "REL-198"
+  ],
+  [
+   "DGA-R6-050",
+   "REL-193"
+  ],
+  [
+   "DGA-R6-051",
+   "REL-722"
+  ],
+  [
+   "DGA-R6-052",
+   "REL-304"
+  ],
+  [
+   "DGA-R6-053",
+   "REL-318"
+  ],
+  [
+   "DGA-R6-054",
+   "REL-332"
+  ],
+  [
+   "DGA-R6-055",
+   "REL-179"
+  ],
+  [
+   "DGA-R6-056",
+   "REL-224"
+  ],
+  [
+   "DGA-R6-057",
+   "REL-198"
+  ],
+  [
+   "DGA-R6-058",
+   "REL-251"
+  ],
+  [
+   "DGA-R6-059",
+   "REL-459"
+  ],
+  [
+   "DGA-R6-060",
+   "REL-456"
+  ],
+  [
+   "DGA-R6-061",
+   "REL-299"
+  ],
+  [
+   "DGA-R6-062",
+   "REL-313"
+  ],
+  [
+   "DGA-R6-063",
+   "REL-327"
+  ],
+  [
+   "DGA-R6-064",
+   "REL-108"
+  ],
+  [
+   "DGA-R6-065",
+   "REL-183"
+  ],
+  [
+   "DGA-R6-066",
+   "REL-226"
+  ],
+  [
+   "DGA-R6-067",
+   "REL-252"
+  ],
+  [
+   "DGA-R6-068",
+   "REL-465"
+  ],
+  [
+   "DGA-R6-069",
+   "REL-462"
+  ],
+  [
+   "DGA-R6-070",
+   "REL-300"
+  ],
+  [
+   "DGA-R6-071",
+   "REL-314"
+  ],
+  [
+   "DGA-R6-072",
+   "REL-328"
+  ],
+  [
+   "DGA-R6-073",
+   "REL-185"
+  ],
+  [
+   "DGA-R6-074",
+   "REL-220"
+  ],
+  [
+   "DGA-R6-075",
+   "REL-221"
+  ],
+  [
+   "DGA-R6-076",
+   "REL-222"
+  ],
+  [
+   "DGA-R6-077",
+   "REL-224"
+  ],
+  [
+   "DGA-R6-078",
+   "REL-226"
+  ],
+  [
+   "DGA-R6-079",
+   "REL-228"
+  ],
+  [
+   "DGA-R6-080",
+   "REL-227"
+  ],
+  [
+   "DGA-R6-081",
+   "REL-223"
+  ],
+  [
+   "DGA-R6-082",
+   "REL-254"
+  ],
+  [
+   "DGA-R6-083",
+   "REL-468"
+  ],
+  [
+   "DGA-R6-084",
+   "REL-471"
+  ],
+  [
+   "DGA-R6-085",
+   "REL-302"
+  ],
+  [
+   "DGA-R6-086",
+   "REL-316"
+  ],
+  [
+   "DGA-R6-087",
+   "REL-330"
+  ],
+  [
+   "DGA-R6-088",
+   "REL-231"
+  ],
+  [
+   "DGA-R6-089",
+   "REL-230"
+  ],
+  [
+   "DGA-R6-090",
+   "REL-248"
+  ],
+  [
+   "DGA-R6-091",
+   "REL-249"
+  ],
+  [
+   "DGA-R6-092",
+   "REL-254"
+  ],
+  [
+   "DGA-R6-093",
+   "REL-253"
+  ],
+  [
+   "DGA-R6-094",
+   "REL-252"
+  ],
+  [
+   "DGA-R6-095",
+   "REL-250"
+  ],
+  [
+   "DGA-R6-096",
+   "REL-251"
+  ],
+  [
+   "DGA-R6-097",
+   "REL-255"
+  ],
+  [
+   "DGA-R6-098",
+   "REL-261"
+  ],
+  [
+   "DGA-R6-099",
+   "REL-264"
+  ],
+  [
+   "DGA-R6-100",
+   "REL-257"
+  ],
+  [
+   "DGA-R6-101",
+   "REL-258"
+  ],
+  [
+   "DGA-R6-102",
+   "REL-228"
+  ],
+  [
+   "DGA-R6-103",
+   "REL-197"
+  ],
+  [
+   "DGA-R6-104",
+   "REL-255"
+  ],
+  [
+   "DGA-R6-105",
+   "REL-201"
+  ],
+  [
+   "DGA-R6-106",
+   "REL-262"
+  ],
+  [
+   "DGA-R6-107",
+   "REL-301"
+  ],
+  [
+   "DGA-R6-108",
+   "REL-315"
+  ],
+  [
+   "DGA-R6-109",
+   "REL-329"
+  ],
+  [
+   "DGA-R6-110",
+   "REL-184"
+  ],
+  [
+   "DGA-R6-111",
+   "REL-227"
+  ],
+  [
+   "DGA-R6-112",
+   "REL-253"
+  ],
+  [
+   "DGA-R6-113",
+   "REL-479"
+  ],
+  [
+   "DGA-R6-114",
+   "REL-476"
+  ],
+  [
+   "DGA-R6-115",
+   "REL-303"
+  ],
+  [
+   "DGA-R6-116",
+   "REL-317"
+  ],
+  [
+   "DGA-R6-117",
+   "REL-331"
+  ],
+  [
+   "DGA-R7-001",
+   "REL-287"
+  ],
+  [
+   "DGA-R7-002",
+   "REL-257"
+  ],
+  [
+   "DGA-R7-003",
+   "REL-296"
+  ],
+  [
+   "DGA-R7-004",
+   "REL-297"
+  ],
+  [
+   "DGA-R7-005",
+   "REL-298"
+  ],
+  [
+   "DGA-R7-006",
+   "REL-299"
+  ],
+  [
+   "DGA-R7-007",
+   "REL-300"
+  ],
+  [
+   "DGA-R7-008",
+   "REL-301"
+  ],
+  [
+   "DGA-R7-009",
+   "REL-302"
+  ],
+  [
+   "DGA-R7-010",
+   "REL-303"
+  ],
+  [
+   "DGA-R7-011",
+   "REL-304"
+  ],
+  [
+   "DGA-R7-012",
+   "REL-293"
+  ],
+  [
+   "DGA-R7-013",
+   "REL-290"
+  ],
+  [
+   "DGA-R7-013-2",
+   "REL-305"
+  ],
+  [
+   "DGA-R7-014",
+   "REL-309"
+  ],
+  [
+   "DGA-R7-015",
+   "REL-308"
+  ],
+  [
+   "DGA-R7-016",
+   "REL-307"
+  ],
+  [
+   "DGA-R7-017",
+   "REL-306"
+  ],
+  [
+   "DGA-R7-018",
+   "REL-288"
+  ],
+  [
+   "DGA-R7-019",
+   "REL-258"
+  ],
+  [
+   "DGA-R7-020",
+   "REL-310"
+  ],
+  [
+   "DGA-R7-021",
+   "REL-311"
+  ],
+  [
+   "DGA-R7-022",
+   "REL-312"
+  ],
+  [
+   "DGA-R7-023",
+   "REL-313"
+  ],
+  [
+   "DGA-R7-024",
+   "REL-314"
+  ],
+  [
+   "DGA-R7-025",
+   "REL-315"
+  ],
+  [
+   "DGA-R7-026",
+   "REL-316"
+  ],
+  [
+   "DGA-R7-027",
+   "REL-317"
+  ],
+  [
+   "DGA-R7-028",
+   "REL-318"
+  ],
+  [
+   "DGA-R7-029",
+   "REL-294"
+  ],
+  [
+   "DGA-R7-027-2",
+   "REL-291"
+  ],
+  [
+   "DGA-R7-028-2",
+   "REL-319"
+  ],
+  [
+   "DGA-R7-029-2",
+   "REL-320"
+  ],
+  [
+   "DGA-R7-030",
+   "REL-321"
+  ],
+  [
+   "DGA-R7-031",
+   "REL-323"
+  ],
+  [
+   "DGA-R7-032",
+   "REL-322"
+  ],
+  [
+   "DGA-R7-033",
+   "REL-289"
+  ],
+  [
+   "DGA-R7-034",
+   "REL-259"
+  ],
+  [
+   "DGA-R7-035",
+   "REL-324"
+  ],
+  [
+   "DGA-R7-036",
+   "REL-325"
+  ],
+  [
+   "DGA-R7-037",
+   "REL-326"
+  ],
+  [
+   "DGA-R7-038",
+   "REL-327"
+  ],
+  [
+   "DGA-R7-039",
+   "REL-328"
+  ],
+  [
+   "DGA-R7-040",
+   "REL-329"
+  ],
+  [
+   "DGA-R7-041",
+   "REL-330"
+  ],
+  [
+   "DGA-R7-042",
+   "REL-331"
+  ],
+  [
+   "DGA-R7-043",
+   "REL-332"
+  ],
+  [
+   "DGA-R7-044",
+   "REL-295"
+  ],
+  [
+   "DGA-R7-045",
+   "REL-292"
+  ],
+  [
+   "DGA-R7-046",
+   "REL-333"
+  ],
+  [
+   "DGA-R7-047",
+   "REL-334"
+  ],
+  [
+   "DGA-R7-048",
+   "REL-335"
+  ],
+  [
+   "DGA-R7-049",
+   "REL-336"
+  ],
+  [
+   "DGA-R7-050",
+   "REL-337"
+  ]
+ ]
+}

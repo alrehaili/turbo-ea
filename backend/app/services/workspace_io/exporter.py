@@ -41,6 +41,7 @@ from app.models.relation_type import RelationType
 from app.models.standard import Standard, StandardPrinciple
 from app.models.tag import CardTag, Tag, TagGroup
 from app.models.user import User
+from app.services import gfsa_metamodel
 from app.services.workspace_io import bundle as bundle_io
 from app.services.workspace_io import entities, schema
 from app.services.workspace_io.secrets import portable_general_settings
@@ -76,6 +77,9 @@ CARD_TYPE_COLUMNS = (
     "is_hidden",
     "sort_order",
     "translations",
+    "source_profile",
+    "source_ref",
+    "approval_rules",
 )
 CARD_TYPE_JSON = frozenset(
     {
@@ -87,6 +91,7 @@ CARD_TYPE_JSON = frozenset(
         "reference_config",
         "role_permissions",
         "translations",
+        "approval_rules",
     }
 )
 
@@ -111,6 +116,11 @@ RELATION_TYPE_COLUMNS = (
     "impact_propagation",
     "archimate_relationship",
     "archimate_inverse",
+    "source_profile",
+    "source_ref",
+    "max_sources_per_target",
+    "max_targets_per_source",
+    "exclusive_group",
 )
 RELATION_TYPE_JSON = frozenset({"attributes_schema", "translations"})
 
@@ -480,6 +490,7 @@ async def build_bundle(db: AsyncSession, *, include_archived: bool = False) -> b
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "source_url": os.getenv("TURBO_EA_PUBLIC_URL", ""),
         "include_archived": include_archived,
+        "metamodel": await gfsa_metamodel.manifest_entry(db),
         "sections": section_counts,
         "assets": sorted(assets.keys()),
     }

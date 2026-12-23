@@ -666,6 +666,7 @@
   "sections.tags": "الوسوم",
   "approval.blockedTitle": "لا يمكن الموافقة بعد",
   "approval.missingRelation": "العلاقة: {{label}} ({{otherType}})",
+  "approval.or": "أو",
   "approval.missingTagGroup": "مجموعة الوسوم: {{name}}",
   "approval.missingRequiredField": "حقل مطلوب: {{field}}",
   "approval.missingRequiredRole": "دور صاحب مصلحة مطلوب: {{role}}",

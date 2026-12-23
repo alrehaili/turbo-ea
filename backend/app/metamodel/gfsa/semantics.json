@@ -1,0 +1,387 @@
+{
+ "automation_scale": {
+  "0": {
+   "label": "0 – Non-Digital",
+   "rule": "Paper, verbal or manual work only.",
+   "rule_ar": "عمل ورقي أو شفهي أو يدوي فقط."
+  },
+  "1": {
+   "label": "1 – Digitally Enabled",
+   "rule": "People do the work using general digital tools, such as email or office files.",
+   "rule_ar": "يؤدي الأشخاص العمل بأدوات رقمية عامة مثل البريد وملفات المكتب."
+  },
+  "2": {
+   "label": "2 – Digitally Managed",
+   "rule": "A system records and tracks the work; people perform every step.",
+   "rule_ar": "يسجل نظام العمل ويتتبعه، ويؤدي الأشخاص كل الخطوات."
+  },
+  "3": {
+   "label": "3 – Partially Automated",
+   "rule": "A system performs at least one step. People perform others, including approvals.",
+   "rule_ar": "يؤدي نظام خطوة واحدة على الأقل، ويؤدي الأشخاص خطوات أخرى ومنها الموافقات."
+  },
+  "4": {
+   "label": "4 – Fully Automated",
+   "rule": "A system performs every step. A required human approval may remain as a control, but no person does the work itself.",
+   "rule_ar": "يؤدي نظام كل الخطوات. وقد تبقى موافقة بشرية مطلوبة كضابط، دون أن يؤدي شخص العمل نفسه."
+  },
+  "notAssessed": {
+   "label": "Not Assessed",
+   "rule": "Outside the scale. Never counted as 0 and never averaged.",
+   "rule_ar": "خارج المقياس، ولا يُحسب صفرًا ولا يدخل في المتوسط."
+  }
+ },
+ "derived_relationships": [
+  {
+   "id": "DR-01",
+   "result": "Application supports a capability",
+   "path": [
+    "Application Automates or Supports Business Process",
+    "Business Capability Realized Through Business Process"
+   ],
+   "rule": "Report the derived link. Record the direct link only when no process has been modelled or the application supports the capability outside those processes."
+  },
+  {
+   "id": "DR-02",
+   "result": "Application supports an objective",
+   "path": [
+    "Application Supports Business Capability",
+    "Business Capability Supports Objective"
+   ],
+   "rule": "Report only. A direct link needs its own evidence, such as a business case."
+  },
+  {
+   "id": "DR-03",
+   "result": "Module or function automation counts for its application",
+   "path": [
+    "Application Contains Application Module",
+    "Application Module Automates Business Process"
+   ],
+   "rule": "Roll up to the application in reports. Do not record the same automation again on the application."
+  },
+  {
+   "id": "DR-04",
+   "result": "Data center of an application",
+   "path": [
+    "Application Hosted On Server",
+    "Data Center Hosts Server"
+   ],
+   "rule": "Report only. Physical location is recorded on the asset, never on the application."
+  },
+  {
+   "id": "DR-05",
+   "result": "Data center of a cloud workload",
+   "path": [
+    "Application Hosted In Cloud Environment",
+    "Data Center Hosts Cloud Environment"
+   ],
+   "rule": "Report only, and only when the cloud environment names its data center. Otherwise the location is unknown, not external."
+  },
+  {
+   "id": "DR-06",
+   "result": "Provider exposure of an application",
+   "path": [
+    "Application Hosted In Cloud Environment",
+    "Service Provider Provides Cloud Environment"
+   ],
+   "rule": "Report as indirect exposure. It is not a Develops or Maintains link."
+  },
+  {
+   "id": "DR-07",
+   "result": "Applications exchanging data",
+   "path": [
+    "Application Provides Technical Integration Interface",
+    "Application Consumes Technical Integration Interface"
+   ],
+   "rule": "Report the data flow from the interface. Depends On between the applications is recorded only for a non-interface dependency."
+  },
+  {
+   "id": "DR-08",
+   "result": "Initiative contribution to a capability",
+   "path": [
+    "Initiative Contains Project",
+    "Project Changes Business Capability"
+   ],
+   "rule": "Roll up. The initiative's own Enhances link is a planning statement and is shown separately."
+  },
+  {
+   "id": "DR-09",
+   "result": "Vendor and support facts of an installed asset",
+   "path": [
+    "Asset Based On Technology Product"
+   ],
+   "rule": "Read from the product. A date stored on the asset is an exception and wins for that asset only."
+  }
+ ],
+ "placement": {
+  "physical_location": {
+   "question": "In which building does it stand?",
+   "rule": "At most one data center for an installed asset. A cluster, link or cloud environment may span several."
+  },
+  "logical_hosting": {
+   "question": "On what does it run?",
+   "rule": "Any number, qualified by environment and hosting role."
+  },
+  "cloud_membership": {
+   "question": "Which cloud environment is it part of?",
+   "rule": "At most one environment for a server or storage unit. Independent of physical location."
+  },
+  "not_exclusive": "Physical location, logical hosting and cloud membership answer different questions, so one asset may have all three. A private cloud in a GFSA data center has a Hosts link from that data center.",
+  "consistency_check": "When a server names a data center and its cloud environment names different ones, report the difference. Do not block the save.",
+  "relationships": {
+   "physical_location": [
+    "REL-176",
+    "REL-177",
+    "REL-178",
+    "REL-179",
+    "REL-180",
+    "REL-181",
+    "REL-182",
+    "REL-287",
+    "REL-801"
+   ],
+   "logical_hosting": [
+    "REL-108",
+    "REL-109",
+    "REL-183",
+    "REL-184",
+    "REL-185",
+    "REL-186",
+    "REL-190",
+    "REL-191",
+    "REL-210",
+    "REL-211",
+    "REL-213",
+    "REL-214",
+    "REL-215",
+    "REL-216",
+    "REL-283",
+    "REL-284",
+    "REL-288",
+    "REL-289",
+    "REL-339",
+    "REL-340",
+    "REL-341",
+    "REL-370",
+    "REL-371",
+    "REL-372",
+    "REL-373",
+    "REL-388",
+    "REL-389",
+    "REL-390"
+   ],
+   "cloud_membership": [
+    "REL-272",
+    "REL-273",
+    "REL-274",
+    "REL-275",
+    "REL-276"
+   ]
+  }
+ },
+ "ownership": [
+  {
+   "block": "BA-02",
+   "ownership": "Not applicable: a mandate is assigned by law, not owned",
+   "accountability": "Direct: Has Mandate, with one lead unit",
+   "stewardship": "Legal or strategy office, stakeholder role",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": null
+  },
+  {
+   "block": "BA-07",
+   "ownership": "Not applicable: an external party",
+   "accountability": "Direct stakeholder role: who manages the relationship. Not inferred from contracts, because several units may contract",
+   "stewardship": "Same role",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": null
+  },
+  {
+   "block": "BA-08",
+   "ownership": "Not applicable: a catalogue grouping",
+   "accountability": "Direct stakeholder role. Not taken from member processes, whose owners differ",
+   "stewardship": "Process catalogue steward",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": null
+  },
+  {
+   "block": "BA-09",
+   "ownership": "Not separate: an activity exists only inside its process",
+   "accountability": "Inherited from the one parent process",
+   "stewardship": "Inherited",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": {
+    "relationship": "REL-078",
+    "covers": [
+     "accountability",
+     "stewardship"
+    ]
+   }
+  },
+  {
+   "block": "BA-11",
+   "ownership": "Not applicable",
+   "accountability": "From the unit that contains the position",
+   "stewardship": "Human Resources is the source; direct stakeholder role",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": {
+    "relationship": "REL-041",
+    "covers": [
+     "accountability"
+    ]
+   }
+  },
+  {
+   "block": "BA-12",
+   "ownership": "Not applicable: roles are shared",
+   "accountability": "Direct stakeholder role. Not taken from positions that perform it",
+   "stewardship": "Same role",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": null
+  },
+  {
+   "block": "BA-13",
+   "ownership": "Not applicable",
+   "accountability": "Direct stakeholder role: who approves the revision. Not taken from the services that use it",
+   "stewardship": "Direct stakeholder role",
+   "custody": "The document system named in the link",
+   "technical_management": "Not applicable",
+   "inherits_from": null
+  },
+  {
+   "block": "BE-01",
+   "ownership": "Not applicable: a group of people or bodies",
+   "accountability": "Direct stakeholder role for the definition",
+   "stewardship": "Beneficiary experience office",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": null
+  },
+  {
+   "block": "BE-02",
+   "ownership": "Not separate",
+   "accountability": "Direct stakeholder role. Not taken from the services covered, because a journey crosses several",
+   "stewardship": "Same role",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": null
+  },
+  {
+   "block": "BE-03",
+   "ownership": "Not applicable",
+   "accountability": "Direct stakeholder role for the definition",
+   "stewardship": "Beneficiary experience office",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": null
+  },
+  {
+   "block": "BE-04",
+   "ownership": "Not separate",
+   "accountability": "Inherited from the one parent journey",
+   "stewardship": "Inherited",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": {
+    "relationship": "REL-102",
+    "covers": [
+     "accountability",
+     "stewardship"
+    ]
+   }
+  },
+  {
+   "block": "BE-05",
+   "ownership": "Not separate",
+   "accountability": "Inherited from the parent phase, and so from the journey. The unit behind the step stays visible through its application or service",
+   "stewardship": "Inherited",
+   "custody": "Not applicable",
+   "technical_management": "Not applicable",
+   "inherits_from": {
+    "relationship": "REL-103",
+    "covers": [
+     "accountability",
+     "stewardship"
+    ]
+   }
+  },
+  {
+   "block": "DA-03",
+   "ownership": "Inherited from the data entity, unless an explicit owner override exists (REL-806)",
+   "accountability": "Follows ownership",
+   "stewardship": "Inherited from the entity's steward",
+   "custody": "Not inherited: it follows where the entity is stored",
+   "technical_management": "Not applicable",
+   "inherits_from": {
+    "relationship": "REL-106",
+    "covers": [
+     "ownership",
+     "accountability",
+     "stewardship"
+    ],
+    "override": "REL-806"
+   }
+  },
+  {
+   "block": "AA-02",
+   "ownership": "Business ownership inherited from the application",
+   "accountability": "Follows business ownership",
+   "stewardship": "Not applicable",
+   "custody": "Not applicable",
+   "technical_management": "Not inherited: a module may have its own technical manager, stakeholder role",
+   "inherits_from": {
+    "relationship": "REL-140",
+    "covers": [
+     "ownership",
+     "accountability"
+    ]
+   }
+  },
+  {
+   "block": "AA-03",
+   "ownership": "Business ownership inherited from its one parent, module or application",
+   "accountability": "Follows business ownership",
+   "stewardship": "Not applicable",
+   "custody": "Not applicable",
+   "technical_management": "From the parent module or application",
+   "inherits_from": {
+    "relationship": "REL-141 or REL-142",
+    "covers": [
+     "ownership",
+     "accountability",
+     "technical_management"
+    ]
+   }
+  },
+  {
+   "block": "AA-04",
+   "ownership": "Not separate",
+   "accountability": "Business owner of the one providing application. Consumers and routing platforms are never accountable. Direct stakeholder role when the provider is not in the inventory",
+   "stewardship": "Not applicable",
+   "custody": "Not applicable",
+   "technical_management": "Technical owner of the providing application, unless a technical manager is named",
+   "inherits_from": {
+    "relationship": "REL-143",
+    "covers": [
+     "accountability",
+     "technical_management"
+    ]
+   }
+  },
+  {
+   "block": "TA-12",
+   "ownership": "Not applicable: owned by its vendor or community",
+   "accountability": "Direct stakeholder role: who approves its standards position. Not taken from users of the product",
+   "stewardship": "Technology standards office",
+   "custody": "Not applicable",
+   "technical_management": "Belongs to each installed asset, not to the product",
+   "inherits_from": null
+  }
+ ]
+}

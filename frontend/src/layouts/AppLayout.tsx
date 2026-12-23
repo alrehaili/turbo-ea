@@ -226,8 +226,8 @@ export default function AppLayout({ children, user, onLogout }: Props) {
     if (!bpmEnabled) hidden.add("/bpm");
     if (!ppmEnabled) hidden.add("/ppm");
     if (!grcEnabled) hidden.add("/grc");
-    if (frameworkProfile !== "nora") {
-      // NORA-methodology tools.
+    if (frameworkProfile === "togaf") {
+      // NORA-methodology tools; the GFSA metamodel keeps them.
       for (const p of ["/nora-program", "/reference-models", "/maturity", "/reference-models/manage"]) {
         hidden.add(p);
       }
@@ -1358,7 +1358,8 @@ export default function AppLayout({ children, user, onLogout }: Props) {
                 <ListItemText>{item.label}</ListItemText>
               </MenuItem>
             ))}
-            {can("admin.settings") && (
+            {/* A GFSA workspace has no other profile to switch to. */}
+            {can("admin.settings") && frameworkProfile !== "gfsa" && (
               <MenuItem
                 disabled={togglingNora}
                 onClick={() => toggleNoraProfile()}

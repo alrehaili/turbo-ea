@@ -174,7 +174,7 @@ export function primeBootstrap(): Promise<void> {
         Array.isArray(r.resource_types) ? r.resource_types : [],
       );
 
-      invalidateFrameworkProfile(r.framework_profile === "nora" ? "nora" : "togaf");
+      invalidateFrameworkProfile(r.framework_profile === "nora" || r.framework_profile === "gfsa" ? r.framework_profile : "togaf");
       invalidateGovernanceMode(Boolean(r.governance_mode));
       // Only prime when the backend sent the list: an older backend has no
       // registry, and an empty prime would stop the hook fetching it.

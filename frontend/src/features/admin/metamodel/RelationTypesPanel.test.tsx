@@ -707,3 +707,22 @@ describe("RelationTypesPanel — ArchiMate relationship", () => {
     );
   });
 });
+
+describe("RelationTypesPanel — relation types of the GFSA metamodel", () => {
+  const icons = (row: HTMLElement) =>
+    [...row.querySelectorAll("button .material-symbols-outlined")].map((i) => i.textContent);
+
+  it("shows the ID and offers neither edit nor delete", () => {
+    renderPanel({
+      relationTypes: [
+        { ...(ORG_TO_APP as object), source_profile: "gfsa", source_ref: "REL-050" },
+        ORG_TO_ORG,
+      ],
+    });
+    expect(screen.getByText("REL-050")).toBeInTheDocument();
+    const locked = icons(rowFor("uses"));
+    expect(locked).not.toContain("edit");
+    expect(locked).not.toContain("delete");
+    expect(icons(rowFor("has site"))).toEqual(expect.arrayContaining(["edit", "delete"]));
+  });
+});

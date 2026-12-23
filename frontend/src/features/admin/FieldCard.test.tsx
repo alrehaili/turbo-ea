@@ -116,3 +116,20 @@ describe("FieldCard — a protected (built-in) row", () => {
     expect(onEdit).toHaveBeenCalledOnce();
   });
 });
+
+describe("FieldCard — a field of the GFSA metamodel", () => {
+  const actions = { onEdit: vi.fn(), onDelete: vi.fn(), onMove: vi.fn() };
+  const locked = { key: "scope", label: "Scope", type: "text", ref: "ST-01-A004" };
+
+  it("shows its ID and offers no action", () => {
+    setup({ field: locked, ...actions });
+    expect(screen.getByText("ST-01-A004")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("offers only the edit when its list is open", () => {
+    setup({ field: { ...locked, type: "single_select", open_options: true }, ...actions });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(deleteButtons()).toHaveLength(0);
+  });
+});

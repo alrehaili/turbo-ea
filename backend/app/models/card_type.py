@@ -65,3 +65,11 @@ class CardType(Base, UUIDMixin, TimestampMixin):
     is_hidden: Mapped[bool] = mapped_column(Boolean, default=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     translations: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    # The shipped definition this row belongs to ("gfsa" + its FC06 ID); NULL is
+    # a row of this instance. Structure is locked while set. Migration 1195.
+    source_profile: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    source_ref: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Conditional approval requirements (``services/approval_rules.py``).
+    approval_rules: Mapped[list] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )

@@ -1,0 +1,1504 @@
+[
+ {
+  "key": "Vision",
+  "ref": "ST-01",
+  "label": "Vision",
+  "description": "The future state GFSA works towards.",
+  "icon": "visibility",
+  "color": "#c7527d",
+  "category": "Strategy",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "goal",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "visionStatement",
+      "ref": "ST-01-A003",
+      "label": "Vision Statement",
+      "type": "multiline_text",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نص الرؤية"
+      }
+     },
+     {
+      "key": "visionScope",
+      "ref": "ST-01-A004",
+      "label": "Vision Scope",
+      "type": "multiline_text",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نطاق الرؤية"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "officialSourceReference",
+      "ref": "ST-01-A005",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 0,
+  "translations": {
+   "label": {
+    "en": "Vision",
+    "ar": "الرؤية"
+   },
+   "description": {
+    "en": "The future state GFSA works towards.",
+    "ar": "الحالة المستقبلية التي تسعى إليها الهيئة."
+   }
+  }
+ },
+ {
+  "key": "Mission",
+  "ref": "ST-02",
+  "label": "Mission",
+  "description": "The reason GFSA exists and whom it serves.",
+  "icon": "assignment",
+  "color": "#c7527d",
+  "category": "Strategy",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "goal",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "missionStatement",
+      "ref": "ST-02-A003",
+      "label": "Mission Statement",
+      "type": "multiline_text",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نص الرسالة"
+      }
+     },
+     {
+      "key": "missionScope",
+      "ref": "ST-02-A004",
+      "label": "Mission Scope",
+      "type": "multiline_text",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نطاق الرسالة"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "officialSourceReference",
+      "ref": "ST-02-A005",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 1,
+  "translations": {
+   "label": {
+    "en": "Mission",
+    "ar": "الرسالة"
+   },
+   "description": {
+    "en": "The reason GFSA exists and whom it serves.",
+    "ar": "سبب وجود الهيئة ومن تخدمه."
+   }
+  }
+ },
+ {
+  "key": "Objective",
+  "ref": "ST-03",
+  "label": "Objective",
+  "description": "A result GFSA has committed to reach.",
+  "icon": "flag",
+  "color": "#c7527d",
+  "category": "Strategy",
+  "has_hierarchy": true,
+  "has_successors": false,
+  "archimate_element": "goal",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "objectiveType",
+      "ref": "ST-03-A003",
+      "label": "Objective Type",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع الهدف"
+      },
+      "options": [
+       {
+        "key": "strategic",
+        "label": "Strategic",
+        "translations": {
+         "ar": "استراتيجي"
+        }
+       },
+       {
+        "key": "operational",
+        "label": "Operational",
+        "translations": {
+         "ar": "تشغيلي"
+        }
+       }
+      ]
+     },
+     {
+      "key": "officialCode",
+      "ref": "ST-03-A004",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "targetAchievementDate",
+      "ref": "ST-03-A007",
+      "label": "Target Achievement Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ تحقيق الهدف"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "officialSourceReference",
+      "ref": "ST-03-A005",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 2,
+  "translations": {
+   "label": {
+    "en": "Objective",
+    "ar": "الهدف"
+   },
+   "description": {
+    "en": "A result GFSA has committed to reach.",
+    "ar": "نتيجة التزمت الهيئة بتحقيقها."
+   }
+  }
+ },
+ {
+  "key": "Pillar",
+  "ref": "ST-04",
+  "label": "Pillar",
+  "description": "A main theme that groups strategic objectives.",
+  "icon": "architecture",
+  "color": "#c2185b",
+  "category": "Strategy",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "goal",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "ST-04-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "officialSourceReference",
+      "ref": "ST-04-A004",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 3,
+  "translations": {
+   "label": {
+    "en": "Pillar",
+    "ar": "الركيزة"
+   },
+   "description": {
+    "en": "A main theme that groups strategic objectives.",
+    "ar": "محور رئيس يجمع الأهداف الاستراتيجية."
+   }
+  }
+ },
+ {
+  "key": "Initiative",
+  "ref": "ST-05",
+  "label": "Initiative",
+  "description": "A set of projects that together deliver a strategic change.",
+  "icon": "rocket_launch",
+  "color": "#33cc58",
+  "category": "Strategy",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "work-package",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "ST-05-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "initiativeType",
+      "ref": "ST-05-A004",
+      "label": "Initiative Type",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع المبادرة"
+      },
+      "options": [
+       {
+        "key": "strategic",
+        "label": "Strategic",
+        "translations": {
+         "ar": "استراتيجي"
+        }
+       },
+       {
+        "key": "technical",
+        "label": "Technical",
+        "translations": {
+         "ar": "تقني"
+        }
+       },
+       {
+        "key": "operational",
+        "label": "Operational",
+        "translations": {
+         "ar": "تشغيلي"
+        }
+       }
+      ]
+     },
+     {
+      "key": "initiativeLifecycle",
+      "ref": "ST-05-A010",
+      "label": "Initiative Lifecycle",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "حالة المبادرة"
+      },
+      "options": [
+       {
+        "key": "proposed",
+        "label": "Proposed",
+        "translations": {
+         "ar": "مقترح"
+        }
+       },
+       {
+        "key": "approved",
+        "label": "Approved",
+        "translations": {
+         "ar": "معتمد"
+        }
+       },
+       {
+        "key": "inProgress",
+        "label": "In Progress",
+        "translations": {
+         "ar": "قيد التنفيذ"
+        }
+       },
+       {
+        "key": "completed",
+        "label": "Completed",
+        "translations": {
+         "ar": "مكتمل"
+        }
+       },
+       {
+        "key": "onHold",
+        "label": "On Hold",
+        "translations": {
+         "ar": "معلَّقة"
+        }
+       },
+       {
+        "key": "cancelled",
+        "label": "Cancelled",
+        "translations": {
+         "ar": "ملغى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "startDate",
+      "ref": "ST-05-A006",
+      "label": "Start Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ البدء"
+      }
+     },
+     {
+      "key": "completionEndDate",
+      "ref": "ST-05-A007",
+      "label": "Completion / End Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ الانتهاء"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "costBudget",
+      "ref": "ST-05-A008",
+      "label": "Budget",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الميزانية"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "officialSourceReference",
+      "ref": "ST-05-A009",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 4,
+  "translations": {
+   "label": {
+    "en": "Initiative",
+    "ar": "المبادرة"
+   },
+   "description": {
+    "en": "A set of projects that together deliver a strategic change.",
+    "ar": "مجموعة مشاريع تحقق معًا تغييرًا استراتيجيًا."
+   }
+  }
+ },
+ {
+  "key": "Project",
+  "ref": "ST-06",
+  "label": "Project",
+  "description": "Time-bound work that delivers architecture changes.",
+  "icon": "assignment_turned_in",
+  "color": "#33cc58",
+  "category": "Strategy",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "work-package",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "ST-06-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "scopeOfWork",
+      "ref": "ST-06-A004",
+      "label": "Project Scope of Work",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نطاق عمل المشروع"
+      }
+     },
+     {
+      "key": "projectStatus",
+      "ref": "ST-06-A009",
+      "label": "Project Status",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "حالة المشروع"
+      },
+      "options": [
+       {
+        "key": "proposed",
+        "label": "Proposed",
+        "translations": {
+         "ar": "مقترح"
+        }
+       },
+       {
+        "key": "approved",
+        "label": "Approved",
+        "translations": {
+         "ar": "معتمد"
+        }
+       },
+       {
+        "key": "scheduled",
+        "label": "Scheduled",
+        "translations": {
+         "ar": "مجدول"
+        }
+       },
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "suspended",
+        "label": "Suspended",
+        "translations": {
+         "ar": "معلّق"
+        }
+       },
+       {
+        "key": "completed",
+        "label": "Completed",
+        "translations": {
+         "ar": "مكتمل"
+        }
+       },
+       {
+        "key": "cancelled",
+        "label": "Cancelled",
+        "translations": {
+         "ar": "ملغى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "projectCategory",
+      "ref": "ST-06-A017",
+      "label": "Project Category",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "فئة المشروع"
+      },
+      "options": [
+       {
+        "key": "businessTransformation",
+        "label": "Business Transformation",
+        "translations": {
+         "ar": "تحول الأعمال"
+        }
+       },
+       {
+        "key": "digitalTransformation",
+        "label": "Digital Transformation",
+        "translations": {
+         "ar": "التحول الرقمي"
+        }
+       },
+       {
+        "key": "applicationDevelopment",
+        "label": "Application Development",
+        "translations": {
+         "ar": "تطوير التطبيقات"
+        }
+       },
+       {
+        "key": "dataAnalytics",
+        "label": "Data & Analytics",
+        "translations": {
+         "ar": "البيانات والتحليلات"
+        }
+       },
+       {
+        "key": "infrastructure",
+        "label": "Infrastructure",
+        "translations": {
+         "ar": "البنية التحتية"
+        }
+       },
+       {
+        "key": "cybersecurity",
+        "label": "Cybersecurity",
+        "translations": {
+         "ar": "الأمن السيبراني"
+        }
+       },
+       {
+        "key": "ai",
+        "label": "AI",
+        "translations": {
+         "ar": "الذكاء الاصطناعي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "startDate",
+      "ref": "ST-06-A011",
+      "label": "Start Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ البدء"
+      }
+     },
+     {
+      "key": "completionEndDate",
+      "ref": "ST-06-A012",
+      "label": "Completion / End Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ الانتهاء"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "executionType",
+      "ref": "ST-06-A010",
+      "label": "Execution Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التنفيذ"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "priority",
+      "ref": "ST-06-A015",
+      "label": "Priority",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأولوية"
+      },
+      "options": [
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "budget",
+      "ref": "ST-06-A013",
+      "label": "Budget",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الميزانية"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "manager",
+      "ref": "ST-06-A007",
+      "label": "Project Manager",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدير المشروع"
+      }
+     },
+     {
+      "key": "officialSourceReference",
+      "ref": "ST-06-A016",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 5,
+  "translations": {
+   "label": {
+    "en": "Project",
+    "ar": "المشروع"
+   },
+   "description": {
+    "en": "Time-bound work that delivers architecture changes.",
+    "ar": "عمل محدد المدة ينفذ تغييرات في البنية المؤسسية."
+   }
+  }
+ },
+ {
+  "key": "KPI",
+  "ref": "ST-07",
+  "label": "KPI",
+  "description": "A measure that shows progress against a target.",
+  "icon": "speed",
+  "color": "#c2185b",
+  "category": "Strategy",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": null,
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "ST-07-R01",
+    "ref": "KPI actual value needs its date",
+    "when": {
+     "any_filled": [
+      "actualValue"
+     ]
+    },
+    "require_fields": [
+     "lastMeasuredDate"
+    ]
+   },
+   {
+    "id": "ST-07-R02",
+    "ref": "KPI baseline needs its date",
+    "when": {
+     "any_filled": [
+      "baselineValue"
+     ]
+    },
+    "require_fields": [
+     "baselineDate"
+    ]
+   },
+   {
+    "id": "ST-07-R03",
+    "ref": "KPI target needs its date",
+    "when": {
+     "any_filled": [
+      "targetValue"
+     ]
+    },
+    "require_fields": [
+     "targetValueDate"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "ST-07-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "indicatorLevel",
+      "ref": "ST-07-A004",
+      "label": "Indicator Level",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "مستوى المؤشر"
+      },
+      "options": [
+       {
+        "key": "strategic",
+        "label": "Strategic",
+        "translations": {
+         "ar": "استراتيجي"
+        }
+       },
+       {
+        "key": "operational",
+        "label": "Operational",
+        "translations": {
+         "ar": "تشغيلي"
+        }
+       }
+      ]
+     },
+     {
+      "key": "measurementFrequency",
+      "ref": "ST-07-A007",
+      "label": "Measurement Frequency",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "دورية القياس"
+      },
+      "options": [
+       {
+        "key": "daily",
+        "label": "Daily",
+        "translations": {
+         "ar": "يومي"
+        }
+       },
+       {
+        "key": "weekly",
+        "label": "Weekly",
+        "translations": {
+         "ar": "أسبوعي"
+        }
+       },
+       {
+        "key": "monthly",
+        "label": "Monthly",
+        "translations": {
+         "ar": "شهري"
+        }
+       },
+       {
+        "key": "quarterly",
+        "label": "Quarterly",
+        "translations": {
+         "ar": "ربع سنوي"
+        }
+       },
+       {
+        "key": "semiannual",
+        "label": "Semiannual",
+        "translations": {
+         "ar": "نصف سنوي"
+        }
+       },
+       {
+        "key": "annual",
+        "label": "Annual",
+        "translations": {
+         "ar": "سنوي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "measurementUnit",
+      "ref": "ST-07-A008",
+      "label": "Measurement Unit",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "وحدة القياس"
+      },
+      "options": [
+       {
+        "key": "percentage",
+        "label": "Percentage",
+        "translations": {
+         "ar": "نسبة مئوية"
+        }
+       },
+       {
+        "key": "number",
+        "label": "Number",
+        "translations": {
+         "ar": "رقم"
+        }
+       },
+       {
+        "key": "days",
+        "label": "Days",
+        "translations": {
+         "ar": "أيام"
+        }
+       },
+       {
+        "key": "hours",
+        "label": "Hours",
+        "translations": {
+         "ar": "ساعات"
+        }
+       },
+       {
+        "key": "minutes",
+        "label": "Minutes",
+        "translations": {
+         "ar": "دقائق"
+        }
+       },
+       {
+        "key": "sar",
+        "label": "SAR",
+        "translations": {
+         "ar": "ريال سعودي"
+        }
+       },
+       {
+        "key": "ratio",
+        "label": "Ratio",
+        "translations": {
+         "ar": "نسبة"
+        }
+       },
+       {
+        "key": "score",
+        "label": "Score",
+        "translations": {
+         "ar": "درجة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "polarity",
+      "ref": "ST-07-A009",
+      "label": "Polarity",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "قطبية القياس"
+      },
+      "options": [
+       {
+        "key": "ascending",
+        "label": "Ascending",
+        "translations": {
+         "ar": "تصاعدية"
+        }
+       },
+       {
+        "key": "descending",
+        "label": "Descending",
+        "translations": {
+         "ar": "تنازلية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "lastMeasuredDate",
+      "ref": "ST-07-A011",
+      "label": "Last Measurement Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ آخر قياس"
+      }
+     },
+     {
+      "key": "baselineDate",
+      "ref": "ST-07-A013",
+      "label": "Baseline Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ القيمة الأساسية"
+      }
+     },
+     {
+      "key": "targetValueDate",
+      "ref": "ST-07-A015",
+      "label": "Target Value Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ تحديد المستهدف"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "calculationFormula",
+      "ref": "ST-07-A005",
+      "label": "Calculation Formula",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معادلة الاحتساب"
+      }
+     },
+     {
+      "key": "actualValue",
+      "ref": "ST-07-A010",
+      "label": "Actual Value",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "القيمة الفعلية"
+      }
+     },
+     {
+      "key": "baselineValue",
+      "ref": "ST-07-A012",
+      "label": "Baseline Value",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "القيمة الأساسية"
+      }
+     },
+     {
+      "key": "targetValue",
+      "ref": "ST-07-A014",
+      "label": "Target Value",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "القيمة المستهدفة"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "officialSourceReference",
+      "ref": "ST-07-A017",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 6,
+  "translations": {
+   "label": {
+    "en": "KPI",
+    "ar": "مؤشر الأداء"
+   },
+   "description": {
+    "en": "A measure that shows progress against a target.",
+    "ar": "مقياس يبيّن التقدم نحو مستهدف."
+   }
+  }
+ }
+]

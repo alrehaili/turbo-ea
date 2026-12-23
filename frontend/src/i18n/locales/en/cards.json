@@ -628,6 +628,7 @@
   "sections.tags": "Tags",
   "approval.blockedTitle": "Cannot approve yet",
   "approval.missingRelation": "Relation: {{label}} ({{otherType}})",
+  "approval.or": "or",
   "approval.missingTagGroup": "Tag group: {{name}}",
   "approval.missingRequiredField": "Required field: {{field}}",
   "approval.missingRequiredRole": "Required stakeholder role: {{role}}",

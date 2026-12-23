@@ -66,7 +66,7 @@ from app.database import async_session, get_db
 from app.models.card_type import CardType
 from app.models.migration import Migration, StagedRecord
 from app.models.user import User
-from app.services import audit_log
+from app.services import audit_log, gfsa_metamodel
 from app.services.migration.apply import apply_migration
 from app.services.migration.export_snapshot import build_export_snapshot
 from app.services.migration.registry import SOURCES, get_source
@@ -846,6 +846,12 @@ async def apply_migration_endpoint(
         raise HTTPException(
             status_code=400,
             detail=f"Cannot apply migration in status {m.status!r}",
+        )
+    if await gfsa_metamodel.is_active(db):
+        raise HTTPException(
+            status_code=409,
+            detail="A platform migration brings its own card types, which the GFSA metamodel "
+            "does not accept. Import cards from a workbook instead.",
         )
     m.status = "applying"
     await audit_log.record(

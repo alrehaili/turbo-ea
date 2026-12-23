@@ -1,0 +1,266 @@
+{
+ "attributes": [
+  {
+   "ref": "ST-07-A016",
+   "label": "Target Achievement Date",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "BA-04-A016",
+   "label": "Execution Frequency",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "BA-04-A019",
+   "label": "Regulatory Relevance",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "BA-05-A024",
+   "label": "Fee Model",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "BA-05-A025",
+   "label": "National Shared Service Consumer",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "BA-06-A010",
+   "label": "Policy Clauses",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "AA-01-A037",
+   "label": "Target Version",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-01-A013",
+   "label": "City / Region",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-01-A016",
+   "label": "Facility Certification Status",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-01-A017",
+   "label": "Facility Certification Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-02-A023",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-02-A024",
+   "label": "GPU Type",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-02-A025",
+   "label": "GPU Count",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-03-A023",
+   "label": "GPU Allocation",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-04-A018",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-05-A013",
+   "label": "Circuit ID",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-05-A014",
+   "label": "Subscription Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-06-A014",
+   "label": "Access Type",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-06-A015",
+   "label": "Raw Capacity (GB)",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-06-A022",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-07-A016",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-08-A014",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-09-A012",
+   "label": "Support End Date",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-10-A016",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-11-A015",
+   "label": "Quantity",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-11-A017",
+   "label": "Inventory Date",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-11-A021",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-12-A008",
+   "label": "Release Date",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-12-A015",
+   "label": "Product Website",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "TA-13-A005",
+   "label": "Cluster Architecture",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "SA-01-A017",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "SA-02-A016",
+   "label": "Support Contract Expiry",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  },
+  {
+   "ref": "AI-02-A013",
+   "label": "Model Reference",
+   "reason": "Optional GFSA-only extension without demonstrated substantive FC05 use; excluded from default form, retained in design registry."
+  }
+ ],
+ "relationships": [
+  {
+   "ref": "REL-020",
+   "label": "Organizational Unit Contributes To Objective",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-052",
+   "label": "Organizational Unit Executes Business Process",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-080",
+   "label": "Business Process Precedes Business Process",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-091",
+   "label": "Policy Supersedes Policy",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-139",
+   "label": "Data Domain Related To Business Capability",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-192",
+   "label": "Network Device Connected To Network Device",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-199",
+   "label": "Network Link Provides Backup For Network Link",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-208",
+   "label": "Storage Connected To Network Device",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-271",
+   "label": "Peripheral Device Connected To Network Device",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-382",
+   "label": "AI Agent Performs Activity",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-387",
+   "label": "AI Agent Orchestrates AI Agent",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-395",
+   "label": "AI Knowledge Base References Model/Template",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-397",
+   "label": "AI Knowledge Base Managed By Application",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-429",
+   "label": "Organizational Unit Operates Data Center",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-431",
+   "label": "Service Provider Operates Data Center",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-477",
+   "label": "Organizational Unit Operates Infrastructure Service",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-480",
+   "label": "Service Provider Operates Infrastructure Service",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-491",
+   "label": "Organizational Unit Operates Infrastructure Cluster",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  },
+  {
+   "ref": "REL-494",
+   "label": "Service Provider Operates Infrastructure Cluster",
+   "reason": "GFSA-only, no explicit substantive FC05 consumer, no impact direction or projected ownership dependency; keep registry definition but hide from default relation picker until approved use."
+  }
+ ]
+}

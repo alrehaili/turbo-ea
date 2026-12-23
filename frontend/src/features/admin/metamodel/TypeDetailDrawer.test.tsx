@@ -2236,3 +2236,27 @@ describe("TypeDetailDrawer — built-in attribute dialog", () => {
     await waitFor(() => expect(edit).toBeEnabled());
   });
 });
+
+describe("TypeDetailDrawer — a building block of the GFSA metamodel", () => {
+  const LOCKED = { ...APP_WITH_EN, source_profile: "gfsa", source_ref: "AA-01" } as CardType;
+
+  it("says it is locked, disables the structure and saves display settings only", async () => {
+    const { user } = renderDrawer("Application", [LOCKED]);
+    expect(await screen.findByText(/^AA-01 belongs to the GFSA metamodel/)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: LABEL_FIELD })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: DESCRIPTION_FIELD })).toBeDisabled();
+    expect(screen.getByLabelText(ta("metamodel.typeDrawer.supportsHierarchy"))).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: ta("metamodel.typeDrawer.deleteType") }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: tc("actions.save") }));
+    await waitFor(() => expect(mockApi.callsOf("patch", /^\/metamodel\/types\//)).toHaveLength(1));
+    expect(Object.keys(lastPatchBody()).sort()).toEqual([
+      "allow_card_logo",
+      "color",
+      "icon",
+      "reference_config",
+    ]);
+  });
+});
