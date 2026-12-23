@@ -488,6 +488,24 @@ describe("executeImport — relation operations", () => {
     expect(result).toMatchObject({ ...expected, failedDetails: [] });
   });
 
+  it("words a relationship rule's refusal in the reader's language", async () => {
+    mockApi.on("post", "/relations/bulk", {
+      results: [
+        {
+          row_index: 5,
+          status: "failed",
+          error: "server text",
+          error_code: "relation_self_link",
+          error_params: { card: "Portal" },
+        },
+      ],
+    });
+    const result = await executeImport(report({ relationOps: [relationOp()] }));
+    expect(result.failedDetails).toEqual([
+      { row: 5, message: '"Portal" cannot be linked to itself.' },
+    ]);
+  });
+
   it("reports a failed result with its error, or as unknown without one", async () => {
     bulk("failed", "no such target");
     const withError = await executeImport(report({ relationOps: [relationOp()] }));

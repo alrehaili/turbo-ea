@@ -319,6 +319,20 @@ describe("RelationsSection — a plain relation type", () => {
     );
   });
 
+  it("shows the limit of the side the card sits on, and not the other one", async () => {
+    withMetamodel(
+      [APP, OBJ],
+      [{ ...APP_TO_OBJ, max_targets_per_source: 2, max_sources_per_target: 1 }],
+    );
+    routeRelations([rel("1", "Grow revenue", { type: "appToObj", targetType: "Objective" })]);
+    const { user } = mount();
+    await user.hover(await screen.findByText("Max 2"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "This card can have at most 2 of these links at a time",
+    );
+    expect(screen.queryByText("Max 1")).not.toBeInTheDocument();
+  });
+
   it("drops the n:m chip, the unconstrained default", async () => {
     routeRelations([rel("1", "Grow revenue", { type: "appToObj", targetType: "Objective" })]);
     mount();

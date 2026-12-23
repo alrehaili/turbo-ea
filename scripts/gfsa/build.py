@@ -32,7 +32,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SPEC_VERSION = "FC06.1"
 BASELINE = ROOT / "docs" / "GFSA-EA-Metamodel-FC06-Implementation-Specification.json"
 DEV = ROOT / "dev" / "gfsa-metamodel"
@@ -490,6 +490,7 @@ class Build:
                     "max_sources_per_target": 1 if d["Sources per target"] == "0..1" else None,
                     "max_targets_per_source": None,
                     "exclusive_group": group.get(rid),
+                    "forbid_cycles": src == dst and verb in am.NO_CYCLE_VERBS,
                     "target_mandatory": mandatory,
                     "lifecycle_enabled": rid in dated,
                     "impact_propagation": IMPACT[d["Impact direction"]],
@@ -736,6 +737,7 @@ class Build:
             "release": VERSION,
             "counts": counts,
             "exclusive_groups": am.EXCLUSIVE_GROUPS,
+            "no_cycle_verbs": am.NO_CYCLE_VERBS,
             "placement": {**self.semantics["placement"], "relationships": am.PLACEMENT},
         }
         self.spec["summary_baseline"] = self.spec["summary"]

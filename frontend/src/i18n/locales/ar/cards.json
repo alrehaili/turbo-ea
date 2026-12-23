@@ -256,6 +256,8 @@
   "relations.title": "العلاقات",
   "relations.add": "إضافة علاقة",
   "relations.cardinalityTooltip": "العددية {{cardinality}}: تحدّ من عدد البطاقات التي يمكن لكل طرف ربطها",
+  "relations.linkLimit": "الحد الأقصى {{limit}}",
+  "relations.linkLimitTooltip": "الحد الأقصى لهذه البطاقة من هذا النوع من الروابط في الوقت نفسه: {{limit}}",
   "relations.removed": "أُزيلت العلاقة",
   "relations.empty": "لا توجد علاقات بعد.",
   "relations.unknown": "غير معروف",

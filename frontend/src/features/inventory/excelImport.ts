@@ -3,6 +3,7 @@ import * as XLSX from "xlsx";
 import { api } from "@/api/client";
 import { fieldLabel, relationLabel, typeLabel } from "@/hooks/useResolveLabel";
 import i18n from "@/i18n";
+import { relationRuleText } from "@/lib/relationRuleText";
 import {
   ARABIC_CONTENT_COLUMNS,
   mergeArabicContent,
@@ -37,6 +38,17 @@ export interface ImportError {
   row: number;
   column?: string;
   message: string;
+}
+
+/** Why `/relations/bulk` refused a row; a relationship rule also sends a code. */
+interface RelationFailure {
+  error?: string;
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
+}
+
+function relationFailureText(r: RelationFailure): string | undefined {
+  return relationRuleText({ code: r.error_code, params: r.error_params }) ?? r.error;
 }
 
 export interface ImportWarning {
@@ -2468,14 +2480,14 @@ export async function executeImport(
         description: op.description,
       };
       const resp = await api.post<{
-        results: { status: "upserted" | "deleted" | "noop" | "failed"; error?: string }[];
+        results: ({ status: "upserted" | "deleted" | "noop" | "failed" } & RelationFailure)[];
       }>("/relations/bulk", { operations: [{ row_index: op.rowIndex, ...payload }] });
       const r = resp.results[0];
       if (r.status === "upserted") relationsUpserted++;
       else if (r.status === "deleted") relationsDeleted++;
       else if (r.status === "failed") {
         relationsFailed++;
-        failedDetails.push({ row: op.rowIndex, message: r.error ?? t("import.errors.unknown") });
+        failedDetails.push({ row: op.rowIndex, message: relationFailureText(r) ?? t("import.errors.unknown") });
       }
     } catch (e) {
       relationsFailed++;
@@ -2714,7 +2726,7 @@ export async function executeMultiSheetImport(
     };
     try {
       const resp = await api.post<{
-        results: { row_index: number; status: string; error?: string }[];
+        results: ({ row_index: number; status: string } & RelationFailure)[];
       }>("/relations/bulk", body);
       for (const r of resp.results) {
         if (r.status === "upserted") relationsUpserted++;
@@ -2722,7 +2734,7 @@ export async function executeMultiSheetImport(
         else if (r.status === "failed") {
           relationsFailed++;
           const op = opByWire.get(r.row_index);
-          pushFailure(op ?? { rowIndex: r.row_index }, r.error ?? t("import.errors.unknown"));
+          pushFailure(op ?? { rowIndex: r.row_index }, relationFailureText(r) ?? t("import.errors.unknown"));
         }
       }
     } catch (e) {

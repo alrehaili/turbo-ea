@@ -146,6 +146,7 @@ from app.services.extensions import field_gate, lifecycle_gate
 from app.services.lifecycle import lifecycle_in_effect_sql, lifecycle_rank
 from app.services.nora_landscape import get_segment_card_ids
 from app.services.permission_service import PermissionService
+from app.services.relation_rules import RelationRules
 
 router = APIRouter(prefix="/cards", tags=["cards"])
 
@@ -2737,6 +2738,8 @@ async def bulk_restore_cards(
     )
 
     await _refuse_metric_link_collisions(db, to_restore)
+    rules = await RelationRules.load(db)
+    await rules.check_restored(db, [c.id for c in to_restore])
     restored_card_ids: list[str] = []
     for card in to_restore:
         card.status = "ACTIVE"

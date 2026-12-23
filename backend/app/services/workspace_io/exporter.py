@@ -121,6 +121,7 @@ RELATION_TYPE_COLUMNS = (
     "max_sources_per_target",
     "max_targets_per_source",
     "exclusive_group",
+    "forbid_cycles",
 )
 RELATION_TYPE_JSON = frozenset({"attributes_schema", "translations"})
 

@@ -1275,6 +1275,9 @@ export interface RelationType {
   /** See `CardType.source_profile`. */
   source_profile?: string | null;
   source_ref?: string | null;
+  /** How many links one card may hold at a time on each side; null = no limit. */
+  max_sources_per_target?: number | null;
+  max_targets_per_source?: number | null;
   built_in: boolean;
   is_hidden: boolean;
   sort_order: number;
@@ -2937,7 +2940,7 @@ export interface Survey {
  *  sets those dates automatically (the rest of the response was applied). */
 export interface SurveyApplyResult {
   applied: number;
-  errors: { response_id: string; error: string }[];
+  errors: { response_id: string; error: string; detail?: unknown }[];
   skipped?: { response_id: string; card_id: string; phases: string[] }[];
 }
 

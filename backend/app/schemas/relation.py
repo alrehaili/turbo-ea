@@ -109,6 +109,9 @@ class RelationBulkResult(BaseModel):
     status: Literal["upserted", "deleted", "noop", "failed"]
     relation_id: str | None = None
     error: str | None = None
+    # Set when a relationship rule refused the row: what the web app translates.
+    error_code: str | None = None
+    error_params: dict | None = None
 
 
 class RelationBulkResponse(BaseModel):

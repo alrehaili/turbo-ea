@@ -53,11 +53,11 @@ async def _count(db, model) -> int:
 
 
 def _next_release(monkeypatch, **changes) -> gfsa.Release:
-    """Ship a release 1.1.0 whose Vision differs from the installed one."""
+    """Ship a release 9.0.0 whose Vision differs from the installed one."""
     current = gfsa.shipped_release()
     types = copy.deepcopy(current.types)
     types["Vision"].update(changes)
-    release = dataclasses.replace(current, version="1.1.0", content_hash="f" * 64, types=types)
+    release = dataclasses.replace(current, version="9.0.0", content_hash="f" * 64, types=types)
     monkeypatch.setattr(gfsa, "shipped_release", lambda: release)
     return release
 
@@ -74,7 +74,7 @@ class TestInstall:
         ).scalar_one()
         assert ai.built_in
         release = await gfsa.installed_release(db)
-        assert (release.version, release.origin) == ("1.0.0", "installation")
+        assert (release.version, release.origin) == ("1.1.0", "installation")
         roles = (
             await db.execute(
                 select(StakeholderRoleDefinition).where(
@@ -161,15 +161,15 @@ class TestRelease:
 
         headers = gfsa_env["headers"]
         body = (await client.get(f"{API}/release", headers=headers)).json()
-        assert (body["installed"], body["shipped"], body["pending"]) == ("1.0.0", "1.1.0", True)
+        assert (body["installed"], body["shipped"], body["pending"]) == ("1.1.0", "9.0.0", True)
         assert [(c["key"], c["parts"]) for c in body["changes"]] == [("Vision", ["label"])]
 
         stale = await client.post(
-            f"{API}/release/apply", json={"version": "1.0.0"}, headers=headers
+            f"{API}/release/apply", json={"version": "1.1.0"}, headers=headers
         )
         assert stale.status_code == 409
 
-        done = await client.post(f"{API}/release/apply", json={"version": "1.1.0"}, headers=headers)
+        done = await client.post(f"{API}/release/apply", json={"version": "9.0.0"}, headers=headers)
         assert done.status_code == 200
         body = done.json()
         assert body["pending"] is False
@@ -184,7 +184,7 @@ class TestRelease:
                 )
             )
         ).scalar_one()
-        assert entry.details["changes"]["version"] == {"old": "1.0.0", "new": "1.1.0"}
+        assert entry.details["changes"]["version"] == {"old": "1.1.0", "new": "9.0.0"}
 
     async def test_a_type_the_release_drops_is_reported_with_its_cards_and_kept(
         self, client, db, gfsa_env, monkeypatch
@@ -234,7 +234,7 @@ class TestRelease:
         headers = gfsa_env["viewer"]
         assert (await client.get(f"{API}/release", headers=headers)).status_code == 403
         denied = await client.post(
-            f"{API}/release/apply", json={"version": "1.0.0"}, headers=headers
+            f"{API}/release/apply", json={"version": "1.1.0"}, headers=headers
         )
         assert denied.status_code == 403
 
@@ -438,7 +438,7 @@ class TestImport:
     async def test_a_bundle_round_trips_between_gfsa_workspaces(self, db, gfsa_env):
         raw = await build_bundle(db)
         with parse_bundle(raw) as bundle:
-            assert bundle.manifest["metamodel"]["version"] == "1.0.0"
+            assert bundle.manifest["metamodel"]["version"] == "1.1.0"
             result = await apply_bundle(db, bundle, gfsa_env["admin"])
         sections = {s.sheet: s for s in result.sections}
         assert (sections["CardTypes"].created, sections["CardTypes"].updated) == (0, 0)

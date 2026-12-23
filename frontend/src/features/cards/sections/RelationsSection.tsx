@@ -522,6 +522,9 @@ function RelationGroup({
     );
   };
 
+  // How many links of this type the card may hold on the side it sits on.
+  const sideLimit = isSource ? rt.max_targets_per_source : rt.max_sources_per_target;
+
   // Collapsible subtype group (#792). Header label resolves the whole
   // SubtypeDef (never the key — see useResolveLabel #661 caveat); the
   // trailing no-subtype bucket uses a dedicated i18n label.
@@ -605,6 +608,16 @@ function RelationGroup({
             <Chip
               size="small"
               label={rt.cardinality}
+              variant="outlined"
+              sx={{ height: 20, fontSize: "0.65rem" }}
+            />
+          </Tooltip>
+        )}
+        {sideLimit && (
+          <Tooltip title={t("relations.linkLimitTooltip", { limit: sideLimit })}>
+            <Chip
+              size="small"
+              label={t("relations.linkLimit", { limit: sideLimit })}
               variant="outlined"
               sx={{ height: 20, fontSize: "0.65rem" }}
             />

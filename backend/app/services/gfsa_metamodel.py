@@ -84,6 +84,7 @@ _RELATION_COLUMNS = (
     "max_sources_per_target",
     "max_targets_per_source",
     "exclusive_group",
+    "forbid_cycles",
 )
 # Taken from the definition when a row is created, the instance's afterwards.
 _TYPE_DISPLAY = ("icon", "color", "sort_order")

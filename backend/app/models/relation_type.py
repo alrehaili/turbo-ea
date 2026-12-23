@@ -62,3 +62,5 @@ class RelationType(Base, UUIDMixin, TimestampMixin):
     max_sources_per_target: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     max_targets_per_source: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     exclusive_group: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    # A chain of this type may not lead back to its start (Replaces). Migration 1196.
+    forbid_cycles: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

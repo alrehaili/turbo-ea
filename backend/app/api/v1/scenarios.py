@@ -39,6 +39,7 @@ from app.services.event_bus import event_bus
 from app.services.impact_service import gather_impact
 from app.services.permission_service import PermissionService
 from app.services.relation_orientation import orient_endpoints
+from app.services.relation_rules import RelationRuleError, RelationRules
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
 
@@ -596,6 +597,13 @@ async def merge_scenario(
         raise HTTPException(status_code=400, detail="Scenario already merged")
 
     changes = await _changes(db, scenario_id)
+    order = {c.id: i for i, c in enumerate(changes)}
+    # Removals first, so replacing an owner makes room for the new one.
+    changes.sort(key=lambda c: c.op != "remove_relation")
+    rules = await RelationRules.load(db)
+    # A dry run does the same writes and rolls them back: whether a relation
+    # fits depends on the changes applied before it.
+    preview = await db.begin_nested() if dry_run else None
     read_scope = await CardReadScope.load(db, user)
     refs_all: set[uuid.UUID] = set()
     for c in changes:
@@ -614,6 +622,7 @@ async def merge_scenario(
         if c.merge_status == "applied":
             continue
         outcome = "applied"
+        refused: RelationRuleError | None = None
         authorization = await _merge_authorization(db, user, c, hidden)
         if authorization == "withheld":
             # Not applied, not reported, not counted (D-30): the merger cannot
@@ -649,20 +658,23 @@ async def merge_scenario(
                 uuid.UUID(payload["target_id"]),
             )
             existing = await _relation_exists(db, payload["relation_type"], src, tgt)
-            if existing is not None:
+            if existing is None:
+                refused = await rules.refusal(
+                    db, payload["relation_type"], src, tgt, attributes=payload.get("attributes")
+                )
+            if existing is not None or refused is not None:
                 outcome = "conflict"
                 conflicts += 1
             else:
-                if not dry_run:
-                    db.add(
-                        Relation(
-                            type=payload["relation_type"],
-                            source_id=src,
-                            target_id=tgt,
-                            attributes=payload.get("attributes") or {},
-                        )
+                db.add(
+                    Relation(
+                        type=payload["relation_type"],
+                        source_id=src,
+                        target_id=tgt,
+                        attributes=payload.get("attributes") or {},
                     )
-                    await db.flush()
+                )
+                await db.flush()
                 applied += 1
         elif c.op == "remove_relation":
             payload = c.payload or {}
@@ -675,8 +687,8 @@ async def merge_scenario(
                 outcome = "conflict"
                 conflicts += 1
             else:
-                if not dry_run:
-                    await db.delete(rel)
+                await db.delete(rel)
+                await db.flush()
                 applied += 1
         else:
             res = await db.execute(
@@ -687,10 +699,9 @@ async def merge_scenario(
                 outcome = "conflict"
                 conflicts += 1
             elif c.op == "retire":
-                if not dry_run:
-                    target.status = "ARCHIVED"
-                    target.archived_at = now
-                    target.updated_by = user.id
+                target.status = "ARCHIVED"
+                target.archived_at = now
+                target.updated_by = user.id
                 applied += 1
             elif c.op == "modify":
                 drift = _field_drift(c, target)
@@ -713,7 +724,20 @@ async def merge_scenario(
                     applied += 1
         if not dry_run:
             c.merge_status = outcome
-        results.append({"id": str(c.id), "op": c.op, "name": c.name, "outcome": outcome})
+        results.append(
+            {
+                "id": str(c.id),
+                "op": c.op,
+                "name": c.name,
+                "outcome": outcome,
+                # Why a relation was refused, when a relationship rule did it.
+                "reason": refused.detail if refused is not None else None,
+            }
+        )
+
+    if preview is not None:
+        await preview.rollback()
+    results.sort(key=lambda r: order[uuid.UUID(r["id"])])
 
     if not dry_run:
         if complete:

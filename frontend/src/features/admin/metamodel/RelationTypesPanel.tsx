@@ -689,6 +689,25 @@ export default function RelationTypesPanel({
                   variant="outlined"
                   sx={{ height: 22, fontSize: 11 }}
                 />
+                {(
+                  [
+                    [rt.max_sources_per_target, rt.target_type_key],
+                    [rt.max_targets_per_source, rt.source_type_key],
+                  ] as const
+                ).map(([limit, key]) =>
+                  limit ? (
+                    <Chip
+                      key={key}
+                      size="small"
+                      label={t("metamodel.linkLimit", {
+                        limit,
+                        type: typeLabel(resolveType(key)) || key,
+                      })}
+                      variant="outlined"
+                      sx={{ height: 22, fontSize: 11 }}
+                    />
+                  ) : null,
+                )}
                 {rt.source_ref && (
                   <Chip
                     size="small"

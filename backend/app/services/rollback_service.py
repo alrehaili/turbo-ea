@@ -96,6 +96,7 @@ from app.services.event_bus import event_bus
 from app.services.extensions import field_gate, lifecycle_gate
 from app.services.mutation_batch_service import batch_to_dict, create_batch
 from app.services.relation_orientation import orient_endpoints
+from app.services.relation_rules import RelationRuleError, RelationRules
 
 # ---------------------------------------------------------------------------
 # Planning
@@ -549,6 +550,10 @@ async def _apply_restore_card(db: AsyncSession, op: dict[str, Any]) -> dict[str,
     card = await _get_card(db, op["card_id"])
     if card is None:
         return _skip(op, "card_not_found")
+    try:
+        await (await RelationRules.load(db)).check_restored(db, [card.id])
+    except RelationRuleError:
+        return _skip(op, "relation_rule")
     card.archived_at = None
     card.status = "ACTIVE"
     return _ok(op)
@@ -685,6 +690,18 @@ async def _apply_recreate_relation(db: AsyncSession, op: dict[str, Any]) -> dict
     source_id, target_id = await orient_endpoints(db, rt, source_id, target_id)
     if await card_write_service.find_relation(db, type_key, source_id, target_id) is not None:
         return _skip(op, "already_exists")
+    # Something else may have taken its place since: a new owner, say.
+    refused = await (await RelationRules.load(db, [type_key])).refusal(
+        db,
+        type_key,
+        source_id,
+        target_id,
+        attributes=snapshot.get("attributes"),
+        lifecycle=snapshot.get("lifecycle"),
+        allow_hidden=True,
+    )
+    if refused is not None:
+        return _skip(op, "relation_rule")
     rel = card_write_service.add_relation(
         db,
         type_key=type_key,
