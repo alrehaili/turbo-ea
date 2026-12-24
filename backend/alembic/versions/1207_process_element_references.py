@@ -38,5 +38,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for column in COLUMNS:
-        op.drop_constraint(f"fk_process_elements_{column}", "process_elements", type_="foreignkey")
+        # The foreign key goes with its column. Dropping it by name fails on a new
+        # database, where the tables come from the models and Postgres named it.
         op.drop_column("process_elements", column)

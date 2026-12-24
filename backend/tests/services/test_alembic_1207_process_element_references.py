@@ -37,14 +37,15 @@ def test_the_columns_match_the_model(monkeypatch):
         assert key.ondelete == model_key.ondelete == "SET NULL"
 
 
-def test_downgrade_drops_what_upgrade_added(monkeypatch):
+def test_downgrade_drops_the_columns_and_names_no_foreign_key(monkeypatch):
+    """A database built from the models has the same keys under other names, so
+    dropping one by name fails there. Postgres drops it with its column."""
+
+    def by_name(*args, **kwargs):
+        raise AssertionError("a foreign key must not be dropped by name")
+
     done: list[tuple] = []
-    monkeypatch.setattr(mig.op, "drop_constraint", lambda n, t, type_: done.append((n, t)))
+    monkeypatch.setattr(mig.op, "drop_constraint", by_name)
     monkeypatch.setattr(mig.op, "drop_column", lambda t, n: done.append((t, n)))
     mig.downgrade()
-    assert done == [
-        ("fk_process_elements_activity_id", "process_elements"),
-        ("process_elements", "activity_id"),
-        ("fk_process_elements_role_id", "process_elements"),
-        ("process_elements", "role_id"),
-    ]
+    assert done == [("process_elements", "activity_id"), ("process_elements", "role_id")]

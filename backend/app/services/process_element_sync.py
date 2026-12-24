@@ -125,7 +125,11 @@ def element_link_card_types() -> dict[str, str]:
         "organization_ids": semantics.type_key("organization"),
     }
     # A metamodel without activities or business roles has no such reference.
-    for key, role in (("activity_id", "activity"), ("role_id", "business_role")):
+    references: tuple[tuple[str, semantics.TypeRole], ...] = (
+        ("activity_id", "activity"),
+        ("role_id", "business_role"),
+    )
+    for key, role in references:
         types.update({key: card_type for card_type in semantics.type_keys(role)})
     return types
 
