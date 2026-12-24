@@ -4,7 +4,7 @@ without a database connection."""
 from __future__ import annotations
 
 import io
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -78,6 +78,12 @@ _GUIDE: tuple[lay.Labels, ...] = (
         "يعرض الاستيراد كل التغييرات أولًا. ولا يُكتب شيء ما دام في المصنف خطأ.",
     ),
 )
+_COLLECTOR_GUIDE = lay._l(
+    "This workbook collects only the building blocks listed below. A relationship can also name a "
+    "card of another building block, when that card is already in the application.",
+    "يجمع هذا المصنف العناصر البنائية المذكورة أدناه فقط. ويمكن لعلاقة أن تذكر أيضًا بطاقة من "
+    "عنصر بنائي آخر إذا كانت البطاقة مسجّلة في التطبيق.",
+)
 _COUNT_HEADINGS = (
     lay._l("Sheet", "الورقة"),
     lay._l("Rows", "الأسطر"),
@@ -106,27 +112,56 @@ class Export:
     relationship_names: list[str]
     cards: int = 0
     links: int = 0
+    #: The names of the chosen building blocks; empty when all are in the file.
+    chosen: list[str] = field(default_factory=list)
 
 
-async def collect(db: AsyncSession, user: User, *, lang: str, blank: bool = False) -> Export:
-    """Everything the workbook shows this reader; ``blank`` leaves the rows out."""
+class TypesUnavailableError(ValueError):
+    """A chosen building block does not exist, is hidden, or may not be seen."""
+
+
+async def collect(
+    db: AsyncSession,
+    user: User,
+    *,
+    lang: str,
+    blank: bool = False,
+    types: Collection[str] = (),
+) -> Export:
+    """Everything the workbook shows this reader; ``blank`` leaves the rows out.
+
+    ``types`` makes a collector: only these building blocks, and the
+    relationships with at least one end in them. The other end is still written
+    by its path among all cards, so the import finds the same card again.
+    Raises :class:`TypesUnavailableError`.
+    """
     scope = await CardReadScope.load(db, user)
     landscape = await Landscape.load(db, scope)
     layout = landscape.layout
-    cards = [] if blank else list(landscape.cards.values())
-    links = [] if blank else list(landscape.links.values())
+    if missing := set(types) - set(layout.types):
+        raise TypesUnavailableError(", ".join(sorted(missing)))
+    covered = set(types) or set(layout.types)
+    relationship_types = {
+        key: rt
+        for key, rt in layout.relationship_types.items()
+        if rt.source_type in covered or rt.target_type in covered
+    }
+    cards = [] if blank else [c for c in landscape.cards.values() if c.type in covered]
+    links = [] if blank else [x for x in landscape.links.values() if x.type in relationship_types]
     costs = await CostView.load(db, user, cards=cards, relations=links)
     index = Index(landscape.cards)
     titles = lay.sheet_titles(
         [
             *((key, lay.WORDS[key][lang]) for key in (lay.GUIDE, lay.RELATIONSHIPS, lay.NATIVE)),
             (lay.LISTS, "Lists"),
-            *((key, names[lang]) for key, names in layout.types.items()),
+            *((key, names[lang]) for key, names in layout.types.items() if key in covered),
         ]
     )
 
     sheets: list[Sheet] = []
     for type_key, all_columns in layout.cards.items():
+        if type_key not in covered:
+            continue
         may_cost = costs.sees_all or await PermissionService.has_app_permission(
             db, user, "costs.view", card_type_key=type_key
         )
@@ -143,10 +178,10 @@ async def collect(db: AsyncSession, user: User, *, lang: str, blank: bool = Fals
     relationship = Sheet(
         lay.RELATIONSHIPS,
         titles[lay.RELATIONSHIPS],
-        lay.relationship_columns(layout.relationship_types.values()),
+        lay.relationship_columns(relationship_types.values()),
     )
     for link in links:
-        rt = layout.relationship_types[link.type]
+        rt = relationship_types[link.type]
         row: list[Any] = []
         for column in relationship.columns:
             if column.key == lay.RELATIONSHIPS:
@@ -177,14 +212,15 @@ async def collect(db: AsyncSession, user: User, *, lang: str, blank: bool = Fals
                 for key in ("source", "type", "target")
             ),
         ],
-        [] if blank else await _native_rows(db, user, landscape, index, lang),
+        [] if blank else await _native_rows(db, user, landscape, index, lang, covered),
     )
     return Export(
         lang,
         [relationship, native, *sheets],
-        [rt.text[lang] for rt in layout.relationship_types.values()],
+        [rt.text[lang] for rt in relationship_types.values()],
         len(cards),
         len(links),
+        [names[lang] for key, names in layout.types.items() if key in covered] if types else [],
     )
 
 
@@ -205,7 +241,12 @@ def _card_cell(
 
 
 async def _native_rows(
-    db: AsyncSession, user: User, landscape: Landscape, index: Index, lang: str
+    db: AsyncSession,
+    user: User,
+    landscape: Landscape,
+    index: Index,
+    lang: str,
+    covered: Collection[str],
 ) -> list[list[Any]]:
     definition = govorg_metamodel.shipped_release().native
     verbs = {(n["source_type_key"], n["held_in"]): lay.labels_of(n) for n in definition}
@@ -225,6 +266,7 @@ async def _native_rows(
     return [
         [_HELD_IN[held][lang], index.shown(source), verb[lang], index.shown(target)]
         for held, source, verb, target in found
+        if landscape.cards[source].type in covered or landscape.cards[target].type in covered
     ]
 
 
@@ -289,7 +331,7 @@ def _write_guide(ws: Worksheet, export: Export) -> None:
     ws.row_dimensions[lay.KEY_ROW].hidden = True
     ws.column_dimensions["A"].width = 100
     row = lay.HEADING_ROW
-    for text in _GUIDE:
+    for text in (_COLLECTOR_GUIDE, *_GUIDE) if export.chosen else _GUIDE:
         _put(ws, row, 1, text[lang]).alignment = Alignment(wrap_text=True, vertical="top")
         row += 1
     row += 1

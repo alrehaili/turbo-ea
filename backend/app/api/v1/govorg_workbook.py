@@ -11,9 +11,18 @@ from __future__ import annotations
 import io
 from collections import Counter
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -53,14 +62,23 @@ async def _require_govorg(db: AsyncSession) -> None:
 async def export_workbook(
     lang: Language = "en",
     blank: bool = False,
+    types: Annotated[list[str] | None, Query(max_length=500)] = None,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> StreamingResponse:
     """The cards and relationships the user can see, one sheet per building
-    block; ``blank`` gives the same workbook without rows, to fill in."""
+    block; ``blank`` gives the same workbook without rows, to fill in.
+
+    ``types`` (repeatable) makes a data collector: a workbook with only these
+    building blocks and the relationships that touch them. It is imported like
+    the full one."""
     await PermissionService.require_permission(db, user, "inventory.export")
     await _require_govorg(db)
-    export = await exporter.collect(db, user, lang=lang, blank=blank)
+    try:
+        export = await exporter.collect(db, user, lang=lang, blank=blank, types=types or ())
+    except exporter.TypesUnavailableError as exc:
+        message = f"These building blocks are not available: {exc}"
+        raise HTTPException(422, {"code": "type_unavailable", "message": message}) from exc
     # Nothing below reads the database: the connection goes back while the file
     # is built, and the record takes one for its insert only.
     await db.commit()
@@ -70,11 +88,17 @@ async def export_workbook(
         action="access.export.govorg_workbook",
         category="access",
         actor=user,
-        context={"cards": export.cards, "relationships": export.links, "size_bytes": len(data)},
+        context={
+            "cards": export.cards,
+            "relationships": export.links,
+            "size_bytes": len(data),
+            **({"building_blocks": export.chosen} if export.chosen else {}),
+        },
     )
     await db.commit()
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H%M")
-    name = f"govorg_template_{lang}.xlsx" if blank else f"govorg_workbook_{stamp}.xlsx"
+    kind = "collector" if export.chosen else "template" if blank else "workbook"
+    name = f"govorg_{kind}_{lang if blank else stamp}.xlsx"
     return StreamingResponse(
         io.BytesIO(data),
         media_type=_XLSX,

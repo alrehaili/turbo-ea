@@ -2875,6 +2875,7 @@
   "securityLog.fields.groups": "Groups",
   "securityLog.fields.column": "Column",
   "securityLog.fields.columns": "Columns",
+  "securityLog.fields.building_blocks": "Building blocks",
   "securityLog.fields.relationships": "Relationships",
   "securityLog.fields.help": "Help text",
   "securityLog.fields.badge": "Badge",

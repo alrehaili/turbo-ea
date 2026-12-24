@@ -10,7 +10,7 @@ import { mockApi } from "@/test/apiMock";
 import { named, press, tables } from "@/test/govorgReports";
 import { renderWithProviders } from "@/test/render";
 import type { WorkbookIssue, WorkbookResult } from "@/types";
-import { changeText, issueText, workbookLanguage } from "./govorgWorkbook";
+import { changeText, collectorFileName, issueText, toggleDomain, workbookLanguage } from "./govorgWorkbook";
 import GovorgWorkbookDialog from "./GovorgWorkbookDialog";
 
 const say = (key: string, o?: Record<string, unknown>) => String(i18n.t(`inventory:workbook.${key}`, o));
@@ -38,9 +38,23 @@ const onClose = vi.fn();
 const open = (canExport = true) => renderWithProviders(<GovorgWorkbookDialog open onClose={onClose} onImported={onImported} canExport={canExport} />);
 const choose = () => fireEvent.change(document.querySelector("input[type=file]") as Element, { target: { files: [FILE] } });
 
+const TYPES = [
+  { key: "Vision", label: "Vision", category: "Strategy", sort_order: 1 },
+  { key: "Mission", label: "Mission", category: "Strategy", sort_order: 2 },
+  { key: "Server", label: "Server", category: "Technology", sort_order: 3 },
+  { key: "Old", label: "Old", category: "Technology", sort_order: 4, is_hidden: true },
+];
+const CATEGORIES = [
+  { key: "Strategy", label: "Strategy", sort_order: 1 },
+  { key: "Technology", label: "Technology", sort_order: 2 },
+];
+
 beforeEach(() => {
   mockApi.reset();
   vi.clearAllMocks();
+  mockApi.on("get", "/metamodel/types", TYPES);
+  mockApi.on("get", "/metamodel/relation-types", []);
+  mockApi.on("get", "/metamodel/categories", CATEGORIES);
 });
 afterEach(() => i18n.changeLanguage("en"));
 
@@ -59,7 +73,51 @@ describe("download", () => {
   it("is not offered without the right to export", () => {
     open(false);
     expect(screen.queryByRole("button", { name: named(say("download")) })).toBeNull();
+    expect(screen.queryByRole("group", { name: say("collect.domains") })).toBeNull();
     expect(screen.getByRole("button", { name: named(say("choose")) })).toBeEnabled();
+  });
+});
+
+describe("a data collector", () => {
+  const paths = () => mockApi.callsOf("getRaw").map((c) => c.path.split("&types=").slice(1));
+  beforeEach(() => mockApi.on("getRaw", /./, () => new Response("bytes", { headers: { "Content-Disposition": 'attachment; filename="c.xlsx"' } })));
+
+  it("covers the chosen domain, and everything again when it is taken back", async () => {
+    const { user } = open();
+    const strategy = await screen.findByRole("button", { name: "Strategy" });
+    expect(strategy).toHaveAttribute("aria-pressed", "false");
+    await user.click(strategy);
+    expect(strategy).toHaveAttribute("aria-pressed", "true");
+    await press(user, say("downloadBlank"));
+    await waitFor(() => expect(saveBlob).toHaveBeenLastCalledWith(expect.anything(), "c_Strategy.xlsx"));
+    await user.click(strategy);
+    await press(user, say("downloadBlank"));
+    await waitFor(() => expect(saveBlob).toHaveBeenLastCalledWith(expect.anything(), "c.xlsx"));
+    expect(paths()).toEqual([["Vision", "Mission"], []]);
+  });
+
+  it("covers single building blocks, and never offers a hidden one", async () => {
+    const { user } = open();
+    await screen.findByRole("button", { name: "Strategy" });
+    await user.click(screen.getByRole("combobox", { name: say("collect.blocks") }));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Vision", "Mission", "Server"]);
+    await user.click(screen.getByRole("option", { name: "Mission" }));
+    expect(screen.getByRole("button", { name: "Strategy" })).toHaveAttribute("aria-pressed", "false");
+    await user.keyboard("{Escape}");
+    await press(user, say("download"));
+    await waitFor(() => expect(saveBlob).toHaveBeenLastCalledWith(expect.anything(), "c_Mission.xlsx"));
+    expect(paths()).toEqual([["Mission"]]);
+  });
+
+  it("is put together and named by domain", () => {
+    const a = { key: "a", label: "Data & AI / new", types: [{ key: "x", label: "X" }, { key: "y", label: "Y" }] };
+    const b = { key: "b", label: "B", types: [{ key: "z", label: "Z" }] };
+    expect(toggleDomain(a, ["z", "x"])).toEqual(["z", "x", "y"]);
+    expect(toggleDomain(a, ["z", "x", "y"])).toEqual(["z"]);
+    expect(collectorFileName("f.xlsx", [a, b], ["y", "x"])).toBe("f_Data_&_AI_new.xlsx");
+    expect(collectorFileName("f.xlsx", [a, b], ["z"])).toBe("f_Z.xlsx");
+    expect(collectorFileName("f.xlsx", [a, b], ["x", "z"])).toBe("f.xlsx");
+    expect(collectorFileName("f.xlsx", [a, b], [])).toBe("f.xlsx");
   });
 });
 

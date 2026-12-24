@@ -2947,6 +2947,7 @@
   "securityLog.fields.groups": "المجموعات",
   "securityLog.fields.column": "العمود",
   "securityLog.fields.columns": "الأعمدة",
+  "securityLog.fields.building_blocks": "العناصر البنائية",
   "securityLog.fields.relationships": "العلاقات",
   "securityLog.fields.help": "نص المساعدة",
   "securityLog.fields.badge": "الشارة",

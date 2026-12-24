@@ -51555,7 +51555,7 @@
     },
     "/api/v1/govorg-workbook/export": {
       "get": {
-        "description": "The cards and relationships the user can see, one sheet per building\nblock; ``blank`` gives the same workbook without rows, to fill in.",
+        "description": "The cards and relationships the user can see, one sheet per building\nblock; ``blank`` gives the same workbook without rows, to fill in.\n\n``types`` (repeatable) makes a data collector: a workbook with only these\nbuilding blocks and the relationships that touch them. It is imported like\nthe full one.",
         "operationId": "export_workbook_api_v1_govorg_workbook_export_get",
         "parameters": [
           {
@@ -51580,6 +51580,26 @@
               "default": false,
               "title": "Blank",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "types",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 500,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Types"
             }
           }
         ],
