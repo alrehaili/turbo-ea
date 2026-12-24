@@ -51,6 +51,8 @@ TypeRole = Literal[
     "business_context",
     "integration",
     "data_exchange",
+    "activity",
+    "business_role",
 ]
 
 #: role → (standard metamodel, GovOrg metamodel).
@@ -109,6 +111,9 @@ _TYPES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "business_context": (("BusinessContext",), ()),
     "integration": (("Interface", "DataExchange"), ("Interface",)),
     "data_exchange": (("DataExchange",), ()),
+    # A piece of work inside one process, and the role that performs it.
+    "activity": ((), ("Activity",)),
+    "business_role": ((), ("Role",)),
 }
 
 
@@ -143,6 +148,7 @@ LinkRole = Literal[
     "process_data",
     "process_product",
     "process_call",
+    "process_activity",
     "context_capability",
     "objective_capability",
     "objective_kpi",
@@ -194,6 +200,8 @@ _LINKS: dict[str, tuple[tuple[Link, ...], tuple[Link, ...]]] = {
     ),
     "process_product": ((Link("relProcessToITC"),), ()),
     "process_call": ((Link("relProcessCalls"),), (Link("relProcessCalls"),)),
+    # An activity belongs to one process (REL-078).
+    "process_activity": ((), (Link("govorgRel078"),)),
     "context_capability": ((Link("relBizCtxToBC"),), ()),
     "objective_capability": ((Link("relObjectiveToBC"),), (Link("govorgRel021", True),)),
     "objective_kpi": ((Link("relObjectiveToKPI"),), (Link("govorgRel030"),)),

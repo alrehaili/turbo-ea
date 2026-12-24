@@ -24,10 +24,14 @@ from app.services.element_relation_sync import element_link_ids, sync_element_re
 from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
 from app.services.process_element_sync import (
+    REFERENCE_KEYS,
+    check_activity_process,
     check_application_role,
+    check_reference,
     message_flow_to_dict,
     sync_process_elements,
     sync_process_message_flows,
+    validate_link_cards,
     validate_process_link,
 )
 from app.services.process_lane_orgs import inherited_organizations
@@ -376,6 +380,8 @@ async def list_elements(
             selectinload(ProcessElement.data_object),
             selectinload(ProcessElement.it_component),
             selectinload(ProcessElement.business_process),
+            selectinload(ProcessElement.activity),
+            selectinload(ProcessElement.role),
             selectinload(ProcessElement.organizations),
         )
         .where(ProcessElement.process_id == pid)
@@ -422,6 +428,8 @@ async def list_elements(
         do_id, do_name = _ref(e.data_object)
         itc_id, itc_name = _ref(e.it_component)
         bp_id, bp_name = _ref(e.business_process)
+        activity_id, activity_name = _ref(e.activity)
+        role_id, role_name = _ref(e.role)
         return {
             "id": str(e.id),
             "process_id": str(e.process_id),
@@ -445,6 +453,10 @@ async def list_elements(
             "called_element": e.called_element if bp_id or not e.business_process else None,
             "business_process_id": bp_id,
             "business_process_name": bp_name,
+            "activity_id": activity_id,
+            "activity_name": activity_name,
+            "role_id": role_id,
+            "role_name": role_name,
             "organizations": [
                 {"id": str(o.id), "name": o.name}
                 for o in e.organizations
@@ -478,8 +490,12 @@ async def update_element(
     if not elem:
         raise HTTPException(404, "Element not found")
 
+    for key in REFERENCE_KEYS:
+        if getattr(body, key):
+            check_reference(key, elem.element_type)
+
     if is_lane_type(elem.element_type):
-        # A pool or lane takes the Organization link alone.
+        # None of the four single links: a pool or lane is not a step.
         if any(
             getattr(body, key)
             for key in (
@@ -553,6 +569,20 @@ async def update_element(
             )
         else:
             elem.business_process_id = None
+    for key in REFERENCE_KEYS:
+        raw = getattr(body, key)
+        if raw is None:
+            continue
+        current = getattr(elem, key)
+        try:
+            linked = await _link(current, raw)
+        except ValueError:
+            raise HTTPException(400, f"{key} must be a card id (UUID)")
+        if linked is not None and linked != current:
+            await validate_link_cards(db, {key: {linked}})
+            if key == "activity_id":
+                await check_activity_process(db, pid, {linked})
+        setattr(elem, key, linked)
     if body.organization_ids is not None:
         # Full replacement of the step's M:N Organization links. Informative
         # only — unlike the FK links below, this never creates a card-to-card

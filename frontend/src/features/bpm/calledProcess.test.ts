@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect } from "vitest";
 
 import {
+  LINK_BODY_KEY,
   LINK_KIND_ORDER,
   PROCESS_REF_ATTR,
   calledElementOf,
@@ -13,6 +14,7 @@ import {
   isDataArtefact,
   isPoolOrLane,
   isProcessStep,
+  linkKindType,
   linkKindsFor,
   orgPickerKeysFor,
   linksFromDraftElements,
@@ -24,6 +26,7 @@ import {
   withLink,
 } from "./calledProcess";
 import en from "@/i18n/locales/en/bpm.json";
+import { setSemanticProfile } from "@/lib/semantics";
 
 const UUID = "3f2c9a1e-7b4d-4c6e-9a1f-0d2e5b7c8a90";
 
@@ -67,7 +70,9 @@ function element(
     ...extra,
     businessObject: {
       $type: type,
-      $instanceOf: (t: string) => t === type || (t === "bpmn:FlowNode" && FLOW_NODES.includes(type)),
+      $instanceOf: (t: string) => t === type ||
+        (t === "bpmn:FlowNode" && FLOW_NODES.includes(type)) ||
+        (t === "bpmn:Task" && /Task$/.test(type)),
       calledElement: props.calledElement,
       get: (name: string) => values[name],
     },
@@ -222,12 +227,55 @@ describe("isDataArtefact", () => {
 
 describe("linkKindsFor", () => {
   it("offers every kind on a step of a draft, in panel order", () => {
-    expect(linkKindsFor(element("bpmn:UserTask"), true)).toEqual([...LINK_KIND_ORDER]);
+    // The standard metamodel has no Activity and no Role, so neither is offered.
+    expect(linkKindsFor(element("bpmn:UserTask"), true)).toEqual([
+      "process",
+      "application",
+      "data_object",
+      "it_component",
+      "organization",
+    ]);
     expect(linkKindsFor(element("bpmn:StartEvent"), true)).toHaveLength(5);
   });
 
   it("offers the process alone without a draft — the card links have nowhere to go", () => {
     expect(linkKindsFor(element("bpmn:UserTask"), false)).toEqual(["process"]);
+  });
+
+  describe("on GovOrg", () => {
+    beforeEach(() => setSemanticProfile("govorg"));
+    afterEach(() => setSemanticProfile("togaf"));
+
+    it("offers a task the Activity it stands for, and no other step", () => {
+      expect(linkKindsFor(element("bpmn:UserTask"), true)).toEqual(
+        LINK_KIND_ORDER.filter((kind) => kind !== "role"),
+      );
+      for (const type of ["bpmn:CallActivity", "bpmn:SubProcess", "bpmn:StartEvent"]) {
+        expect(linkKindsFor(element(type), true), type).not.toContain("activity");
+      }
+      expect(linkKindsFor(element("bpmn:UserTask"), false)).toEqual(["process"]);
+    });
+
+    it("offers a pool or lane the Role it stands for, beside the Organizations", () => {
+      expect(linkKindsFor(element("bpmn:Participant"), true)).toEqual(["organization", "role"]);
+      expect(linkKindsFor(element("bpmn:Lane"), true)).toEqual(["organization", "role"]);
+      expect(linkKindsFor(element("bpmn:Lane"), false)).toEqual([]);
+    });
+
+    it("picks from the type of the metamodel and writes the reference's own key", () => {
+      expect([linkKindType("activity"), linkKindType("role")]).toEqual(["Activity", "Role"]);
+      expect([LINK_BODY_KEY.activity, LINK_BODY_KEY.role]).toEqual(["activity_id", "role_id"]);
+    });
+
+    it("reads both references from the draft rows", () => {
+      const links = linksFromDraftElements([
+        { bpmn_element_id: "t", activity_id: "a1", activity_name: "Check the request" },
+        { bpmn_element_id: "l", role_id: "r1", role_name: "Licensing officer" },
+      ]);
+      expect(links.t.activity).toEqual({ id: "a1", name: "Check the request" });
+      expect(links.l.role).toEqual({ id: "r1", name: "Licensing officer" });
+      expect(linkDotTitles(links.t)).toEqual({ activity: "Check the request" });
+    });
   });
 
   it("offers a data artefact the Data Object link only, like the steps table", () => {

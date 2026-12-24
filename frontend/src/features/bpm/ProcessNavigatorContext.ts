@@ -52,6 +52,9 @@ export interface NavigatorStep {
    *  chip drills down in the app and is inert in a portal. */
   business_process_id?: string;
   business_process_name?: string;
+  /** GovOrg: the Activity card a task stands for — authenticated only. */
+  activity_id?: string;
+  activity_name?: string;
   organizations?: { id: string; name: string }[];
   /** Organizations inherited from the nearest linked pool or lane. A portal
    *  publishes names and the container's name only, never ids. */

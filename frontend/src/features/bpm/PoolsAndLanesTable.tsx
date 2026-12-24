@@ -9,6 +9,7 @@
  * `PUT …/draft-elements/{bpmn_element_id}`); the host passes the matching
  * update handler and id field, and owns the one open cell across both tables.
  */
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
@@ -18,6 +19,7 @@ import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import ElementTypeChip from "./ElementTypeChip";
 import OrgLinkCell from "./OrgLinkCell";
@@ -38,6 +40,8 @@ interface Props {
   onUpdate: (id: string, updates: Record<string, unknown>) => void;
   editingCell: EditingCell | null;
   setEditingCell: (cell: EditingCell | null) => void;
+  /** GovOrg: the Role a pool or lane stands for, drawn by the host's own cell. */
+  reference?: { label: string; render: (lane: ProcessElement, key: string) => ReactNode };
 }
 
 export default function PoolsAndLanesTable({
@@ -46,6 +50,7 @@ export default function PoolsAndLanesTable({
   onUpdate,
   editingCell,
   setEditingCell,
+  reference,
 }: Props) {
   const { t } = useTranslation("bpm");
   if (lanes.length === 0) return null;
@@ -71,6 +76,13 @@ export default function PoolsAndLanesTable({
               <TableCell sx={HEAD_CELL_SX}>{t("common:labels.name")}</TableCell>
               <TableCell sx={HEAD_CELL_SX}>{t("common:labels.type")}</TableCell>
               <TableCell sx={HEAD_CELL_SX}>{t("flowTab.organization")}</TableCell>
+              {reference && (
+                <TableCell sx={HEAD_CELL_SX}>
+                  <Tooltip title={t("flowTab.referenceTooltip")}>
+                    <span>{reference.label}</span>
+                  </Tooltip>
+                </TableCell>
+              )}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -107,6 +119,7 @@ export default function PoolsAndLanesTable({
                       onChange={(ids) => onUpdate(key, { organization_ids: ids })}
                     />
                   </TableCell>
+                  {reference && <TableCell>{reference.render(lane, key)}</TableCell>}
                 </TableRow>
               );
             })}

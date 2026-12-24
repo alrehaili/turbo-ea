@@ -11,6 +11,23 @@
 
 import { BPMN_ELEMENT_COLORS } from "@/theme/tokens";
 
+/** The tasks. Mirrors `TASK_TYPES` in the backend's parser: a call activity and
+ *  a sub-process hold steps of their own and are none. */
+const TASK_TYPES: ReadonlySet<string> = new Set([
+  "task",
+  "userTask",
+  "serviceTask",
+  "scriptTask",
+  "businessRuleTask",
+  "sendTask",
+  "receiveTask",
+  "manualTask",
+]);
+
+export function isTaskType(elementType: string): boolean {
+  return TASK_TYPES.has(elementType);
+}
+
 export interface ElementTypeInfo {
   icon: string;
   color: string;

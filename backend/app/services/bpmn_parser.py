@@ -70,6 +70,22 @@ ARTEFACT_TYPES = frozenset({"dataObjectReference", "dataStoreReference"})
 LANE_TYPES = frozenset({"participant", "lane"})
 
 
+# The BPMN tasks: one piece of work, as opposed to a sub-process, an event or a
+# gateway. The only steps an Activity card can be named on (GovOrg).
+TASK_TYPES = frozenset(
+    {
+        "task",
+        "userTask",
+        "serviceTask",
+        "scriptTask",
+        "businessRuleTask",
+        "sendTask",
+        "receiveTask",
+        "manualTask",
+    }
+)
+
+
 def is_lane_type(element_type: str | None) -> bool:
     """Whether a ``process_elements`` row is a pool or a lane rather than a
     step. The one predicate every guard on the four single links asks."""

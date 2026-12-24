@@ -670,6 +670,10 @@ def test_process_rows_rewrite_their_xml_links_and_called_element():
     assert kw["bpmn_xml"] == f'<x turboea:processRef="{NEW_B}"/>'
     assert kw["draft_element_links"] == {"T": {"application_id": NEW_A}}
 
+    kw = {"draft_element_links": {"T": {"activity_id": OLD_A}, "L": {"role_id": OLD_B}}}
+    assert rm.rewrite_flow_version_row(kw, _ctx()).counts == {rm.REMAPPED: 2}
+    assert kw["draft_element_links"] == {"T": {"activity_id": NEW_A}, "L": {"role_id": NEW_B}}
+
     kw = {"bpmn_xml": "<x/>"}
     rm.rewrite_flow_version_row(kw, _ctx())
     assert "draft_element_links" not in kw

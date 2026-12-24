@@ -28,6 +28,9 @@ export const LINK_TYPE_COLORS: Record<LinkKind, string> = {
   data_object: CARD_TYPE_COLORS.DataObject,
   it_component: CARD_TYPE_COLORS.ITComponent,
   organization: CARD_TYPE_COLORS.Organization,
+  // GovOrg only, where the metamodel supplies the colours: these are never drawn elsewhere.
+  activity: CALLED_PROCESS_COLOR,
+  role: CARD_TYPE_COLORS.Organization,
 };
 
 /**
@@ -194,6 +197,8 @@ export interface LinkedElementLike {
   application_name?: string | null;
   data_object_name?: string | null;
   it_component_name?: string | null;
+  activity_name?: string | null;
+  role_name?: string | null;
   organizations?: { name: string }[] | null;
 }
 
@@ -210,6 +215,8 @@ export function elementLinkTitles(el: LinkedElementLike): Record<LinkKind, strin
     data_object: el.data_object_name ?? "",
     it_component: el.it_component_name ?? "",
     organization: (el.organizations ?? []).map((o) => o.name).join(", "),
+    activity: el.activity_name ?? "",
+    role: el.role_name ?? "",
   };
 }
 

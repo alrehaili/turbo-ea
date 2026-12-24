@@ -1129,6 +1129,27 @@ function DrawerSteps({
                             />
                           </Tooltip>
                         )}
+                        {el.activity_name && (
+                          <Tooltip title={t("flowTab.referenceTooltip")}>
+                            <Chip
+                              size="small"
+                              icon={<MaterialSymbol icon="task_alt" size={12} />}
+                              label={el.activity_name}
+                              onClick={
+                                caps.canOpenCard && el.activity_id
+                                  ? () => onNavigate(el.activity_id!)
+                                  : undefined
+                              }
+                              sx={{
+                                height: 20,
+                                fontSize: "0.65rem",
+                                cursor: "pointer",
+                                bgcolor: "action.hover",
+                                "&:hover": { bgcolor: "action.selected" },
+                              }}
+                            />
+                          </Tooltip>
+                        )}
                         {(el.organizations || []).map((org) => (
                           <Chip
                             key={org.id}

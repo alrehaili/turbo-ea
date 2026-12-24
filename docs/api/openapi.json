@@ -10602,6 +10602,17 @@
       "ElementUpdate": {
         "description": "Update EA cross-references on an extracted BPMN element.",
         "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Id"
+          },
           "application_id": {
             "anyOf": [
               {
@@ -10687,6 +10698,17 @@
               }
             ],
             "title": "Organization Ids"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
           }
         },
         "title": "ElementUpdate",

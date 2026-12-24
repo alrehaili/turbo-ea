@@ -3,7 +3,7 @@
  * failed load is shown, the print summary follows the scope, and a cost
  * stored as text neither concatenates nor poisons the roll-up.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 
@@ -30,7 +30,8 @@ vi.mock("@/components/CardDetailSidePanel", () => ({ default: () => null }));
 
 import { mockApi } from "@/test/apiMock";
 import { hookState, withMetamodel } from "@/test/hooks";
-import { makeCardType } from "@/test/fixtures/metamodel";
+import { makeCardType, makeRelationType } from "@/test/fixtures/metamodel";
+import { setSemanticProfile } from "@/lib/semantics";
 import ProcessMapReport from "./ProcessMapReport";
 
 const BP_TYPE = makeCardType({
@@ -143,5 +144,70 @@ describe("ProcessMapReport cost roll-up", () => {
     const cost = within(panel).getByText("Cost", { selector: ".MuiTypography-caption" })
       .previousElementSibling?.textContent;
     expect(cost).toBe("$400");
+  });
+});
+
+describe("ProcessMapReport related cards by metamodel", () => {
+  const options = () => screen.getAllByRole("option").map((o) => o.textContent);
+  const openRelated = async () => {
+    renderMap();
+    await screen.findByText("Order to Cash");
+    fireEvent.mouseDown(within(toolbar()).getByLabelText("Show Related"));
+  };
+  const link = (key: string, source: string, target: string) =>
+    makeRelationType({ key, source_type_key: source, target_type_key: target });
+  const TYPES = [
+    BP_TYPE,
+    makeCardType({ key: "Application", label: "Application" }),
+    makeCardType({ key: "DataObject", label: "Data Entity" }),
+    makeCardType({ key: "Activity", label: "Activity" }),
+    makeCardType({ key: "Role", label: "Business Role" }),
+  ];
+  const LINKS = [link("contains", "BusinessProcess", "Activity"), link("performs", "Role", "BusinessProcess")];
+  afterEach(() => setSemanticProfile(""));
+
+  it("keeps the wording and the choices of the standard metamodel", async () => {
+    withMetamodel(TYPES, LINKS);
+    await openRelated();
+    expect(options()).toEqual(["None", "Applications", "Data Objects"]);
+  });
+
+  it("names the choices as the GovOrg metamodel does and adds activities and roles", async () => {
+    setSemanticProfile("govorg");
+    withMetamodel(TYPES, LINKS);
+    mockApi.on("get", "/reports/bpm/process-map", {
+      items: [
+        ITEMS[0],
+        proc({
+          id: "inv",
+          name: "Invoicing",
+          parent_id: "otc",
+          activities: [{ id: "a1", name: "Send the invoice" }],
+          roles: [{ id: "r1", name: "Accountant" }],
+        }),
+      ],
+      organizations: [],
+      business_contexts: [],
+    });
+    await openRelated();
+    expect(options()).toEqual(["None", "Application", "Data Entity", "Activity", "Business Role"]);
+    fireEvent.click(screen.getByRole("option", { name: "Business Role" }));
+    expect(await screen.findByText("Accountant")).toBeInTheDocument();
+    expect(screen.queryByText("Send the invoice")).toBeNull();
+    expect(printParams()).toContain("Show Related: Business Role");
+  });
+
+  it("offers neither where no relationship of the metamodel leads to them", async () => {
+    setSemanticProfile("govorg");
+    withMetamodel(TYPES, [LINKS[0]]);
+    await openRelated();
+    expect(options()).toEqual(["None", "Application", "Data Entity", "Activity"]);
+  });
+
+  it("ignores a saved choice the metamodel does not offer", async () => {
+    saved.config = { showRelated: "roles" };
+    renderMap();
+    await screen.findByText("Order to Cash");
+    expect(within(toolbar()).getByLabelText("Show Related")).toHaveTextContent("None");
   });
 });

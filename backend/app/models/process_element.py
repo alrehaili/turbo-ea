@@ -14,7 +14,8 @@ class ProcessElement(Base, UUIDMixin, TimestampMixin):
     to EA cards (applications, data objects, etc.).
 
     Pools and lanes are rows too (``element_type`` ``participant`` / ``lane``):
-    they take the Organization link only, never one of the four single links.
+    they take the Organization link and, on GovOrg, the Role reference, never one
+    of the four single links.
 
     Auto-populated from BPMN XML on each diagram save. The bpmn_element_id is the
     id attribute from the BPMN XML, used to correlate back to the diagram.
@@ -87,6 +88,18 @@ class ProcessElement(Base, UUIDMixin, TimestampMixin):
         ForeignKey("cards.id", ondelete="SET NULL"),
     )
 
+    # GovOrg diagram references: the Activity a task draws and the Role a pool or
+    # lane stands for. They say what the shape means and never record a relation
+    # (``process_element_sync.REFERENCE_KEYS``).
+    activity_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("cards.id", ondelete="SET NULL"),
+    )
+    role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("cards.id", ondelete="SET NULL"),
+    )
+
     custom_fields: Mapped[dict | None] = mapped_column(JSONB, default=dict)
 
     process = relationship("Card", foreign_keys=[process_id], lazy="noload")
@@ -94,6 +107,8 @@ class ProcessElement(Base, UUIDMixin, TimestampMixin):
     data_object = relationship("Card", foreign_keys=[data_object_id], lazy="noload")
     it_component = relationship("Card", foreign_keys=[it_component_id], lazy="noload")
     business_process = relationship("Card", foreign_keys=[business_process_id], lazy="noload")
+    activity = relationship("Card", foreign_keys=[activity_id], lazy="noload")
+    role = relationship("Card", foreign_keys=[role_id], lazy="noload")
     organizations = relationship("Card", secondary="process_element_organizations", lazy="noload")
 
 

@@ -540,6 +540,10 @@ async def test_a_lane_row_its_organizations_and_lane_element_id_roundtrip(db):
     await create_card_type(db, key="Organization", label="Organization")
     process = await create_card(db, card_type="BusinessProcess", name="O2C", user_id=user.id)
     org = await create_card(db, card_type="Organization", name="Sales", user_id=user.id)
+    await create_card_type(db, key="Activity", label="Activity")
+    await create_card_type(db, key="Role", label="Role")
+    activity = await create_card(db, card_type="Activity", name="Quote", user_id=user.id)
+    role = await create_card(db, card_type="Role", name="Seller", user_id=user.id)
 
     lane = ProcessElement(
         process_id=process.id,
@@ -547,6 +551,7 @@ async def test_a_lane_row_its_organizations_and_lane_element_id_roundtrip(db):
         element_type="lane",
         name="Sales",
         lane_element_id="Pool_1",
+        role_id=role.id,
         sequence_order=5,
     )
     step = ProcessElement(
@@ -556,6 +561,7 @@ async def test_a_lane_row_its_organizations_and_lane_element_id_roundtrip(db):
         name="Quote",
         lane_name="Sales",
         lane_element_id="Lane_Sales",
+        activity_id=activity.id,
         sequence_order=0,
     )
     db.add_all([lane, step])
@@ -586,6 +592,8 @@ async def test_a_lane_row_its_organizations_and_lane_element_id_roundtrip(db):
     assert rows[lane_id].element_type == "lane"
     assert rows[lane_id].lane_element_id == "Pool_1"
     assert rows[step_id].lane_element_id == "Lane_Sales"
+    # What the shapes stand for (GovOrg) travels with them.
+    assert (rows[lane_id].role_id, rows[step_id].activity_id) == (role.id, activity.id)
     junction = (
         await db.execute(
             select(ProcessElementOrganization.organization_id).where(

@@ -3536,6 +3536,13 @@ export interface ProcessElement {
   /** The Business Process the step links to — every step but a data artefact. */
   business_process_id?: string | null;
   business_process_name?: string | null;
+  /** GovOrg: the Activity card a task stands for. A reference of the diagram,
+   *  never a relationship between the cards. */
+  activity_id?: string | null;
+  activity_name?: string | null;
+  /** GovOrg: the Role card a pool or lane stands for. Likewise. */
+  role_id?: string | null;
+  role_name?: string | null;
   /** M:N — a step can be linked to several Organization cards. On a pool or
    *  lane row these are the organisations its steps inherit. */
   organizations?: { id: string; name: string }[];
@@ -3653,6 +3660,8 @@ export interface ProcessFlowVersion {
     data_object_id?: string;
     it_component_id?: string;
     business_process_id?: string;
+    activity_id?: string;
+    role_id?: string;
     organization_ids?: string[];
     custom_fields?: Record<string, unknown>;
   }>;
