@@ -90,7 +90,7 @@ async def report(db: AsyncSession, scope: CardReadScope, today: date) -> dict[st
         scopes.append(
             {
                 **brief(place),
-                "assets": {key: len(cards) for key, cards in sorted(of_type.items())},
+                "assets": {key: len(cards) for key, cards in sorted(of_type.items()) if cards},
                 "hosts": capacity(of_type["PhysicalHost"], "physicalCPUCores", "physicalRam"),
                 "virtual_servers": capacity(servers["virtual"], "cpuCount", "ramGB"),
                 "physical_servers": capacity(servers["physical"], "cpuCount", "ramGB"),

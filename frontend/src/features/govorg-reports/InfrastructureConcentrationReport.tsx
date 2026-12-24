@@ -39,7 +39,7 @@ export default function InfrastructureConcentrationReport() {
             .filter(Boolean)
             .join(", ") || "—",
       },
-      { label: t("govorg.infra.applications"), text: (r) => pathNames(r.applications), cell: (r) => <PathLinks cards={r.applications} pathText={pathText} /> },
+      { label: t("govorg.infra.applications"), text: (r) => pathNames(r.applications), cell: (r) => (r.applications.length ? <PathLinks cards={r.applications} pathText={pathText} /> : "—") },
       { label: t("govorg.infra.critical"), text: (r) => names(r.critical), cell: (r) => <CardLinks cards={r.critical} /> },
       { label: t("govorg.infra.oldest"), text: (r) => (r.oldest_update ? formatDate(r.oldest_update) : "—") },
     ];

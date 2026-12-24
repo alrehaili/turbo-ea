@@ -1,0 +1,102 @@
+import type { ReactElement } from "react";
+import { screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
+vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
+vi.mock("@/features/reports/ReportShell", () => import("@/test/govorgReports").then((m) => m.reportShellModule()));
+vi.mock("@/features/reports/MetricCard", () => import("@/test/govorgReports").then((m) => m.metricCardModule()));
+
+import { setSemanticProfile } from "@/lib/semantics";
+import { mockApi } from "@/test/apiMock";
+import { exported, frame, metrics, payload, serveReport, tables, withGovorgMetamodel } from "@/test/govorgReports";
+import { renderWithProviders, userWith } from "@/test/render";
+import AiReadinessReport from "./AiReadinessReport";
+import ApplicationOverlapReport from "./ApplicationOverlapReport";
+import ArchitectureChangesReport from "./ArchitectureChangesReport";
+import CapabilityCoverageReport from "./CapabilityCoverageReport";
+import CloudReuseReport from "./CloudReuseReport";
+import DataModelTraceReport from "./DataModelTraceReport";
+import DataOwnershipGovorgReport from "./DataOwnershipGovorgReport";
+import DgaEvidenceReport from "./DgaEvidenceReport";
+import ExecutiveValueReport from "./ExecutiveValueReport";
+import InfrastructureConcentrationReport from "./InfrastructureConcentrationReport";
+import IntegrationLandscapeReport from "./IntegrationLandscapeReport";
+import InventoryReadinessReport from "./InventoryReadinessReport";
+import MandateCoverageReport from "./MandateCoverageReport";
+import OpenSourceReport from "./OpenSourceReport";
+import ReplacementsSection from "./ReplacementsSection";
+import SecurityAlignmentReport from "./SecurityAlignmentReport";
+import ServiceDigitizationReport from "./ServiceDigitizationReport";
+import StrategyContributionReport from "./StrategyContributionReport";
+import StructureViewReport from "./StructureViewReport";
+import TechnologyExposureReport from "./TechnologyExposureReport";
+import TimeRationalizationReport from "./TimeRationalizationReport";
+
+type Name = Parameters<typeof serveReport>[0];
+const REPORTS: [Name, ReactElement][] = [
+  ["ai-readiness", <AiReadinessReport />],
+  ["application-overlap", <ApplicationOverlapReport />],
+  ["changes", <ArchitectureChangesReport />],
+  ["capabilities", <CapabilityCoverageReport />],
+  ["cloud", <CloudReuseReport />],
+  ["data-model-trace", <DataModelTraceReport />],
+  ["data-ownership", <DataOwnershipGovorgReport />],
+  ["dga-evidence", <DgaEvidenceReport />],
+  ["executive-value", <ExecutiveValueReport />],
+  ["infrastructure-concentration", <InfrastructureConcentrationReport />],
+  ["integration", <IntegrationLandscapeReport />],
+  ["inventory-readiness", <InventoryReadinessReport />],
+  ["mandates", <MandateCoverageReport />],
+  ["open-source", <OpenSourceReport />],
+  ["replacements", <ReplacementsSection />],
+  ["security-alignment", <SecurityAlignmentReport />],
+  ["digitization", <ServiceDigitizationReport />],
+  ["strategy-contribution", <StrategyContributionReport />],
+  ["technology-exposure", <TechnologyExposureReport />],
+  ["time", <TimeRationalizationReport />],
+  ["views/journeys", <StructureViewReport view="journeys" />],
+  ["views/mandates", <StructureViewReport view="mandates" />],
+  ["views/hosting", <StructureViewReport view="hosting" />],
+  ["views/security", <StructureViewReport view="security" />],
+  ["views/modules", <StructureViewReport view="modules" />],
+  ["views/circuits", <StructureViewReport view="circuits" />],
+];
+
+beforeEach(() => {
+  mockApi.reset();
+  mockApi.on("get", "/metamodel/categories", []);
+  withGovorgMetamodel();
+  setSemanticProfile("govorg");
+  frame.build = undefined;
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T09:00:00Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  setSemanticProfile("nora");
+});
+
+describe("GovOrg reports", () => {
+  it.each(REPORTS)("%s shows and exports what the server answered", async (name, ui) => {
+    serveReport(name, { ...payload(name), restricted: true });
+    renderWithProviders(ui, { user: userWith("assessments.view") });
+    // A reader who does not see every card is told so.
+    expect(await screen.findByText(/your role cannot see them/)).toBeInTheDocument();
+    expect({ metrics: metrics(), tables: tables(), exported: exported() }).toMatchSnapshot();
+  });
+
+  it.each(REPORTS)("%s says why it cannot be shown", async (name, ui) => {
+    mockApi.fail("get", new RegExp(`^/reports/govorg/${name}`), 403, "Not enough permissions");
+    renderWithProviders(ui, { user: userWith("assessments.view") });
+    expect(await screen.findByRole("alert")).toHaveTextContent(`GET /reports/govorg/${name}`);
+    expect(tables()).toEqual([]);
+    expect(frame.build).toBeUndefined();
+  });
+
+  it("asks for nothing on another metamodel", () => {
+    setSemanticProfile("nora");
+    renderWithProviders(<MandateCoverageReport />);
+    expect(mockApi.calls).toHaveLength(0);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+});

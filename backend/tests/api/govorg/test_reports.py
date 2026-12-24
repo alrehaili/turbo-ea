@@ -289,6 +289,7 @@ class TestTechnology:
         platform = _row(site["applications"], "Licensing Platform")
         steps = [s["card"]["name"] for s in platform["path"]["steps"]]
         assert steps[-1] == "Licensing Platform" and len(steps) > 1
+        assert site["assets"] and all(all(s["assets"].values()) for s in found["scopes"])
         assert site["virtual_servers"]["cpu"] == 32
         assert site["physical_servers"] == {"count": 1, "cpu": None, "ram_gb": None, "missing": 1}
         stored = await ws.db.execute(
