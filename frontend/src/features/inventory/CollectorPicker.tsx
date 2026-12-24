@@ -60,6 +60,8 @@ export default function CollectorPicker({ domains, chosen, onChange, disabled }:
         isOptionEqualToValue={(a, b) => a.key === b.key}
         value={options.filter((o) => chosen.includes(o.key))}
         onChange={(_, value) => onChange(value.map((o) => o.key))}
+        // Room for the label, which sits on the top border.
+        sx={{ mt: 1 }}
         renderInput={(params) => (
           <TextField
             {...params}
