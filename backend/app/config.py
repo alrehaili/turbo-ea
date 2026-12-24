@@ -39,7 +39,7 @@ APP_VERSION = _read_version()
 # compatibility check compares with this and never with APP_VERSION. Set it on
 # each upstream merge: test_extension_core_version.py holds it to the newest
 # "Merged upstream" entry of CHANGELOG.md.
-EXTENSION_CORE_VERSION = "2.248.0"
+EXTENSION_CORE_VERSION = "2.249.0"
 
 # The vendor's extension catalogue — a hard constant, deliberately NOT an
 # environment variable. The Store tab on Admin → Extensions is part of the
@@ -339,6 +339,16 @@ class Settings:
     # default — means only vendor-signed bundles install. Operator-level on
     # purpose: a backend extension runs code inside this process.
     EXTENSION_LOCAL_PUBLIC_KEYS: str = os.getenv("EXTENSION_LOCAL_PUBLIC_KEYS", "")
+
+    # Whether an administrator holding ``admin.trust_extension_publishers`` may
+    # trust the publisher of a community catalogue entry on the Extensions
+    # page. On by default. Off: publishers are trusted only through named
+    # entries in EXTENSION_LOCAL_PUBLIC_KEYS, and keys already trusted in the
+    # app are ignored (the extensions they signed do not load at the next
+    # start) but kept, so switching it back on restores them.
+    EXTENSION_IN_APP_PUBLISHER_TRUST: bool = os.getenv(
+        "EXTENSION_IN_APP_PUBLISHER_TRUST", "true"
+    ).lower() in ("1", "true", "yes")
 
     # Extension write-bridge guardrails (SDK 1.5). Mirrors the MCP_* write
     # guardrails: a kill switch that pauses all extension writes without a

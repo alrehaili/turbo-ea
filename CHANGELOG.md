@@ -5,6 +5,18 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.82.0] - 2026-12-24
+
+### Added
+- Merged upstream Turbo EA v2.248.0 → v2.249.0: **Trust publisher…** on **Admin → Extensions** trusts a community publisher and installs the extension from the page, **Trusted publishers** lists and removes them, the permission **Trust extension publishers** decides who may do so, and the `EXTENSION_IN_APP_PUBLISHER_TRUST` setting switches it off.
+
+### Changed
+- The **Metamodel Graph** routes its relation lines so they no longer overlap or run off the top, and every label sits on its own line (from upstream).
+
+### Security
+- A PPM portfolio or process navigator portal answers only its own board's requests; before, its card-list address also returned card details the board does not publish (from upstream).
+- The search box of a card-list portal searches only what the portal shows: the card name, and the description while it is switched on. It no longer matches the alias (from upstream) or the Arabic name, description and alias, which a portal does not show.
+
 ## [2.81.0] - 2026-12-24
 
 ### Added
