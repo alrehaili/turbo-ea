@@ -97,6 +97,10 @@ vi.mock("@xyflow/react", async (importOriginal) => {
 });
 
 const auth = vi.hoisted(() => ({ permissions: { "*": true } as Record<string, boolean> }));
+// The bar's card control asks for the card types; this workspace has none.
+vi.mock("@/hooks/useMetamodel", () => ({
+  useMetamodel: () => ({ types: [], relationTypes: [], loading: false, getType: () => undefined }),
+}));
 vi.mock("@/hooks/AuthContext", () => ({
   useAuthContext: () => ({ user: { id: "u1", permissions: auth.permissions } }),
 }));
