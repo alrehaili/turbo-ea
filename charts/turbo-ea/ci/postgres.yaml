@@ -58,7 +58,8 @@ spec:
             - containerPort: 5432
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "turboea"]
+              # Over TCP: the server the image runs while it initialises has only the socket.
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "turboea"]
             periodSeconds: 2
           volumeMounts:
             - name: data
