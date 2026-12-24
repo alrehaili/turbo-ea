@@ -436,6 +436,11 @@ On a workspace with the GovOrg metamodel, **Export** and **Import** also offer t
 
 **Download workbook** fills it with the cards you may see, in the language you are using. **Download blank workbook** gives the same sheets without rows. A workbook in either language can be imported.
 
+**Data collectors.** To collect data from a department, choose one or more domains, or single building blocks, before you download. The file then holds only those building blocks and every relationship that touches them, with current data or blank. The name of the domain is in the file name, so that files for several departments can be told apart. Send the file, and import it here when it comes back filled.
+
+- A relationship in a collector can name a card of another building block, but that card must already be in the application. Import the collectors that add such cards first.
+- One blank collector can be filled by several people. Import their files one after the other. A card that two of them added is refused in the second file.
+
 **Filling it.**
 
 - To update a card or a relationship, change its row and keep the ID. To add one, fill a new row and leave the ID empty. You can do both in the same workbook, and a new relationship can name a new card.

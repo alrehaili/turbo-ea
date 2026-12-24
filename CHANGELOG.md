@@ -5,6 +5,11 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.81.0] - 2026-12-24
+
+### Added
+- **Data collectors** in the GovOrg workbook: choose domains or building blocks and download a smaller Excel file, blank or with current data, to send to the people who know them. It holds their cards and every relationship that touches them, and is imported with the same preview and checks.
+
 ## [2.80.0] - 2026-12-24
 
 ### Added

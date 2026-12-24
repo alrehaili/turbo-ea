@@ -9,6 +9,7 @@ import pytest
 from openpyxl import load_workbook
 from sqlalchemy import func, select
 
+from app.models.audit_log import AuditLogEntry
 from app.models.card import Card
 from app.models.relation import Relation
 from app.services import semantics
@@ -88,9 +89,15 @@ async def editor(ws):
     return ws
 
 
-async def _export(ws, who="practitioner", lang="en", status=200) -> Book | None:
+async def _export(
+    ws, who="practitioner", lang="en", status=200, types=(), blank=False
+) -> Book | None:
     await ws.db.commit()
-    answer = await ws.client.get(f"{BASE}/export?lang={lang}", headers=ws.headers[who])
+    answer = await ws.client.get(
+        f"{BASE}/export",
+        params={"lang": lang, "blank": blank, "types": list(types)},
+        headers=ws.headers[who],
+    )
     assert answer.status_code == status, answer.text[:300]
     return Book(ws, who, answer.content) if status == 200 else None
 
@@ -157,6 +164,89 @@ class TestRoundTrip:
         book.fill(sheet, row, {"attributes.criticality": "[clear]"})
         result = await book.send("preview")
         assert result["updated"] + result["errors"] == 1
+
+
+class TestCollector:
+    """A workbook for chosen building blocks only."""
+
+    @staticmethod
+    def _sheets(book: Book) -> set[str]:
+        keys = {c.value for s in book.book.worksheets for c in s[1] if c.value}
+        return {k.removeprefix("card:") for k in keys if k.startswith("card:")}
+
+    @staticmethod
+    def _rows(sheet) -> list[dict]:
+        keys = [c.value for c in sheet[1]]
+        return [dict(zip(keys, r)) for r in sheet.iter_rows(min_row=3, values_only=True) if any(r)]
+
+    @pytest.mark.parametrize("lang", ["en", "ar"])
+    async def test_holds_the_chosen_blocks_and_what_touches_them(self, editor, sample, lang):
+        book = await _export(editor, lang=lang, types=["Application", "Server"])
+        assert self._sheets(book) == {"Application", "Server"}
+        wanted = {c.id for c in sample.values() if c.type in ("Application", "Server")}
+        links = (await editor.db.execute(select(Relation))).scalars().all()
+        touching = {str(x.id) for x in links if {x.source_id, x.target_id} & wanted}
+        rows = self._rows(book.sheet("relationships"))
+        assert {r["relationships"] for r in rows} == touching
+        assert 0 < len(touching) < len(links)
+        # Both ends are named, the one outside the collector included.
+        assert all(r["source"] and r["target"] for r in rows)
+        result = await book.send("preview", lang=lang)
+        assert result["issues"] == []
+        assert (result["created"], result["updated"], result["errors"]) == (0, 0, 0)
+
+    async def test_offers_only_relationships_that_touch_them(self, editor, sample):
+        book = await _export(editor, types=["Vision"])
+        full = await _export(editor)
+        lists = [c.value for column in book.book["Lists"].iter_cols() for c in column if c.value]
+        offered = [v for v in lists if str(v).count(" | ") == 2]
+        assert offered and all("Vision" in v.split(" | ") for v in offered)
+        assert len(list(book.sheet("relationships")[1])) < len(list(full.sheet("relationships")[1]))
+        assert "only the building blocks" in book.book.worksheets[0]["A2"].value
+        assert "only the building blocks" not in full.book.worksheets[0]["A2"].value
+
+    async def test_a_filled_blank_one_is_imported(self, editor, sample):
+        before = await _counts(editor)
+        book = await _export(editor, types=["Application"], blank=True)
+        sheet = book.sheet("card:Application")
+        assert self._rows(sheet) == [] and self._rows(book.sheet("relationships")) == []
+        book.add(sheet, name="Collected Application", description="From a department")
+        data = book.bytes()
+        preview = await book.send("preview", data=data)
+        assert (preview["created"], preview["errors"]) == (1, 0), preview["issues"][:5]
+        done = await book.send("import", data=data, digest=preview["digest"])
+        assert done["applied"] is True
+        assert await _counts(editor) == (before[0] + 1, before[1])
+
+    async def test_refuses_a_block_the_reader_does_not_have(self, editor, sample):
+        await editor.role("reader", EDITOR)
+        await _hide(editor, "Server")
+        await editor.db.commit()
+        # A hidden one and an invented one get the same answer.
+        for key in ("Server", "NoSuchType"):
+            answer = await editor.client.get(
+                f"{BASE}/export",
+                params={"types": ["Application", key]},
+                headers=editor.headers["reader"],
+            )
+            assert answer.status_code == 422
+            assert answer.json()["detail"] == {
+                "code": "type_unavailable",
+                "message": f"These building blocks are not available: {key}",
+            }
+        await _export(editor, "outsider", status=403, types=["Application"])
+
+    async def test_is_recorded_with_its_blocks(self, editor, sample):
+        await _export(editor, types=["Server", "Application"])
+        await _export(editor)
+        rows = await editor.db.execute(
+            select(AuditLogEntry.details).where(
+                AuditLogEntry.action == "access.export.govorg_workbook"
+            )
+        )
+        recorded = [d["context"].get("building_blocks") for d in rows.scalars()]
+        assert len(recorded) == 2
+        assert None in recorded and ["Application", "Server"] in recorded
 
 
 class TestRefusals:

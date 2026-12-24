@@ -47,3 +47,36 @@ export function changeText(
     interpolation: { escapeValue: false },
   });
 }
+
+/** A domain (EA layer) with the building blocks a person can collect data for. */
+export interface CollectorDomain {
+  key: string;
+  label: string;
+  types: { key: string; label: string }[];
+}
+
+/** Adds every building block of the domain, or removes them when all are chosen. */
+export function toggleDomain(domain: CollectorDomain, chosen: string[]): string[] {
+  const own = domain.types.map((type) => type.key);
+  const others = chosen.filter((key) => !own.includes(key));
+  return own.every((key) => chosen.includes(key)) ? others : [...others, ...own];
+}
+
+/**
+ * The file name with the domain or building block in it, so that collectors
+ * sent to several people can be told apart. A mixed choice keeps the name.
+ */
+export function collectorFileName(
+  name: string,
+  domains: CollectorDomain[],
+  chosen: string[],
+): string {
+  const wanted = new Set(chosen);
+  const domain = domains.find(
+    (d) => d.types.length === wanted.size && d.types.every((type) => wanted.has(type.key)),
+  );
+  const single =
+    wanted.size === 1 ? domains.flatMap((d) => d.types).find((type) => wanted.has(type.key)) : null;
+  const label = (single ?? domain)?.label.replace(/[\\/:*?"<>|\s]+/g, "_");
+  return label ? name.replace(/(\.xlsx)?$/, `_${label}.xlsx`) : name;
+}

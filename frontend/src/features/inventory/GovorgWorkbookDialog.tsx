@@ -24,7 +24,9 @@ import { ApiError, api } from "@/api/client";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { saveBlob } from "@/lib/fileDownload";
 import type { WorkbookResult } from "@/types";
-import { changeText, issueText, workbookLanguage } from "./govorgWorkbook";
+import CollectorPicker from "./CollectorPicker";
+import { changeText, collectorFileName, issueText, workbookLanguage } from "./govorgWorkbook";
+import { useCollectorDomains } from "./useCollectorDomains";
 
 /** Rows of a list shown on screen; the counts cover all of them. */
 const SHOWN = 200;
@@ -48,6 +50,8 @@ export default function GovorgWorkbookDialog({ open, onClose, onImported, canExp
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<WorkbookResult | null>(null);
   const [outdated, setOutdated] = useState(false);
+  const domains = useCollectorDomains();
+  const [chosen, setChosen] = useState<string[]>([]);
 
   const attempt = async (what: Busy, work: () => Promise<void>) => {
     setBusy(what);
@@ -71,9 +75,13 @@ export default function GovorgWorkbookDialog({ open, onClose, onImported, canExp
 
   const download = (blank: boolean) =>
     attempt(blank ? "template" : "export", async () => {
-      const res = await api.getRaw(`/govorg-workbook/export?lang=${lang}&blank=${blank}`);
+      const types = chosen.map((key) => `&types=${encodeURIComponent(key)}`).join("");
+      const res = await api.getRaw(`/govorg-workbook/export?lang=${lang}&blank=${blank}${types}`);
       const name = /filename="?([^"]+)"?/.exec(res.headers.get("Content-Disposition") ?? "");
-      saveBlob(await res.blob(), name?.[1] ?? "govorg_workbook.xlsx");
+      saveBlob(
+        await res.blob(),
+        collectorFileName(name?.[1] ?? "govorg_workbook.xlsx", domains, chosen),
+      );
     });
 
   const preview = (chosen: File) =>
@@ -108,6 +116,14 @@ export default function GovorgWorkbookDialog({ open, onClose, onImported, canExp
         <Typography variant="body2" color="text.secondary">
           {t("workbook.intro")}
         </Typography>
+        {canExport && (
+          <CollectorPicker
+            domains={domains}
+            chosen={chosen}
+            onChange={setChosen}
+            disabled={busy !== null}
+          />
+        )}
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           {canExport && (
             <>
