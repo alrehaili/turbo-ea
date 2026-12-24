@@ -1,6 +1,6 @@
 # GovOrg 2.80.0: handover
 
-State on 24 December 2026. WP1 to WP4.1 are closed. WP5 is prepared; merging, publishing and releasing wait for the owner's approval.
+State on 24 December 2026. WP1 to WP4.1 are closed. WP5 is prepared and accepted; merging, publishing and releasing wait for the owner's approval.
 
 ## What is delivered
 
@@ -8,12 +8,21 @@ State on 24 December 2026. WP1 to WP4.1 are closed. WP5 is prepared; merging, pu
 - Reports, assessments, gaps, technology standards, evidence pack, data model link and the Excel workbook.
 - Three ways to install: [INSTALL.md](../../INSTALL.md).
 
+## Commits
+
+| Commit | Content |
+|---|---|
+| `2ecf1a8cf` | WP4 closed: tests of the GovOrg screens, two display fixes |
+| `11f41c1f3` | Fresh installation: first administrator in the published-image setup, `INSTALL.md` |
+| `ee3f0b93d` | Decision GD-40, handover |
+| The commit after it | This update. It is the release candidate: the head of pull request 33 |
+
 ## What was checked
 
 | Check | Result |
 |---|---|
 | Nine acceptance scenarios, 67 viewpoints | Pass |
-| CI on `2ecf1a8cf` | Pass, except Guard Ratchet (11 findings accepted, label not set). Both mutation jobs were still running |
+| CI on `2ecf1a8cf` | Pass, except Guard Ratchet (11 findings accepted). Both mutation jobs were still running |
 | Changed lines covered by tests | Backend 91 %, frontend 94 % (80 % needed) |
 | Empty database, production settings, no Docker | Ready in 22 s: GovOrg 1.5.0, 55 types, 472 relation types, 0 cards, 1 user. A second start changes nothing |
 | Empty database in containers | All five images build and start; sign-in, app and diagram editor answer. Built on GitHub for amd64, not published |
@@ -23,10 +32,10 @@ Not checked: the installation on the real server, HTTPS with the real certificat
 
 ## Release steps, each after the owner's approval
 
-1. Push the WP5 commits and let CI run. Set the `guard-change-approved` label on the pull request (owner only).
+1. CI has passed on the head of pull request 33. *Guard Ratchet* stays red: its workflow accepts the `guard-change-approved` label only from the login `vincentmakes`, and the label does not exist in this repository. The owner accepted the 11 findings on 24 December 2026. The check does not block merging here.
 2. Set the date of `## [2.80.0]` in `CHANGELOG.md` to the release day, take the pull request out of draft and merge it into `main`.
 3. Only for published images: enable the workflow *Publish Docker images to GHCR*. It publishes on every push to `main` and on every tag, so enable it after the merge, and disable it again afterwards if that is not wanted. Enable *Publish GitHub Release* for the release page.
-4. Create the tag `v2.80.0` on the merge commit and push it. **The tag also starts *Publish Helm Chart*, which is active.** Disable that workflow first if no chart is wanted.
+4. Create the tag `v2.80.0` on the merge commit and push it. *Publish Helm Chart* is disabled, because no chart is needed.
 5. After the first publication, set the visibility of the packages. Private ones need `docker login ghcr.io` on the server.
 6. Install with [INSTALL.md](../../INSTALL.md).
 
