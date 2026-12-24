@@ -5,7 +5,7 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [2.80.0] - 2026-12-23
+## [2.80.0] - 2026-12-24
 
 ### Added
 - **Settings > Organization** sets the name of the organization in English and Arabic. Screen texts and exported documents show it; the default is GovOrg.

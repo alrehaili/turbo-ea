@@ -15,7 +15,9 @@ State on 24 December 2026. WP1 to WP4.1 are closed. WP5 is prepared and accepted
 | `2ecf1a8cf` | WP4 closed: tests of the GovOrg screens, two display fixes |
 | `11f41c1f3` | Fresh installation: first administrator in the published-image setup, `INSTALL.md` |
 | `ee3f0b93d` | Decision GD-40, handover |
-| The commit after it | This update. It is the release candidate: the head of pull request 33 |
+| `20271a42a` | Handover update; CI passed on it, except Guard Ratchet and the unfinished mutation jobs |
+| `91f320673` | `main` merged in, with the owner's approval authority for Guard Ratchet (`0e0a78168`, pull request 34) |
+| The commit after it | Release date and this update. It is the release candidate: the head of pull request 33 |
 
 ## What was checked
 
@@ -32,8 +34,8 @@ Not checked: the installation on the real server, HTTPS with the real certificat
 
 ## Release steps, each after the owner's approval
 
-1. CI has passed on the head of pull request 33. *Guard Ratchet* stays red: its workflow accepts the `guard-change-approved` label only from the login `vincentmakes`, and the label does not exist in this repository. The owner accepted the 11 findings on 24 December 2026. The check does not block merging here.
-2. Set the date of `## [2.80.0]` in `CHANGELOG.md` to the release day, take the pull request out of draft and merge it into `main`.
+1. The owner applies the `guard-change-approved` label to pull request 33, after its last commit. It approves the 11 findings accepted on 24 December 2026.
+2. Take the pull request out of draft and merge it into `main`.
 3. Only for published images: enable the workflow *Publish Docker images to GHCR*. It publishes on every push to `main` and on every tag, so enable it after the merge, and disable it again afterwards if that is not wanted. Enable *Publish GitHub Release* for the release page.
 4. Create the tag `v2.80.0` on the merge commit and push it. *Publish Helm Chart* is disabled, because no chart is needed.
 5. After the first publication, set the visibility of the packages. Private ones need `docker login ghcr.io` on the server.
