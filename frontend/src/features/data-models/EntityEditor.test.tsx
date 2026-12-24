@@ -288,7 +288,7 @@ describe("EntityEditor", () => {
     expect(await screen.findByText("Saved")).toBeInTheDocument();
     expect(onRun).toHaveBeenCalledTimes(2);
     expect(onRun.mock.calls[1]).toEqual(onRun.mock.calls[0]);
-    expect(dirty).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false));
   });
 
   it("retains an in-progress draft when the server refreshes", async () => {
