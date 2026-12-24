@@ -48,6 +48,10 @@ services:
       # sign-in whatever the use (0 = no such end).
       MCP_SESSION_IDLE_DAYS: ${MCP_SESSION_IDLE_DAYS:-30}
       MCP_SESSION_MAX_DAYS: ${MCP_SESSION_MAX_DAYS:-180}
+      # The first administrator, created only while the database has none.
+      # Self-registration is off, so a new installation needs both.
+      TURBO_EA_BOOTSTRAP_ADMIN_EMAIL: ${TURBO_EA_BOOTSTRAP_ADMIN_EMAIL:-}
+      TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD: ${TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD:-}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8920}
       RESET_DB: ${RESET_DB:-false}

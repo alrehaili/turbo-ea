@@ -13,7 +13,7 @@ When accessing the platform, the login screen is displayed where you must enter 
 3. In the **Password** field, type your password
 4. Click the **Log In** button
 
-**Important note:** The first user to register on the platform automatically receives the **Administrator** role, which allows them to configure the entire system.
+**Important note:** The first administrator is created during [installation](setup.md). Administrators create the other accounts.
 
 ## Logging In with SSO (Single Sign-On)
 
@@ -35,7 +35,7 @@ If your organization has configured SSO, a **Sign in with [Provider]** button ap
 
 ## Registering New Users
 
-If this is your first time accessing the platform, you can register by clicking "Sign Up". Administrators can also invite users from the administration panel (see [Users & Roles](../admin/users.md)).
+Self-registration is off. An administrator creates your account in the administration panel (see [Users & Roles](../admin/users.md)).
 
 ## Changing Language
 

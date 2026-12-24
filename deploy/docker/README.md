@@ -2,9 +2,8 @@
 
 This folder runs Turbo EA on any Docker host, built from **this checkout**, so
 the fork's changes (GovOrg metamodel, administrator-only accounts and so on) are
-included. The root `docker-compose.yml` is different: it pulls the upstream
-project's published images, which do not contain this fork's changes. Do not
-combine the two.
+included. The root `docker-compose.yml` is different: it pulls the images this
+repository has published. Do not combine the two.
 
 Three containers are built from the root `Dockerfile`, plus a database:
 

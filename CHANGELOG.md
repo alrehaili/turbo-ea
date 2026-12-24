@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Exporting a workspace bundle, a LeanIX snapshot or a NORA template needs the permission to view all costs, because the file contains them.
 
 ### Fixed
+- A new installation from the published Docker images can create its first administrator: `docker-compose.yml` now passes `TURBO_EA_BOOTSTRAP_ADMIN_EMAIL` and `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` on.
 - The two ServiceNow sync directions point the right way in the Arabic interface.
 - A catalogue import, a platform migration or a rollback can no longer place a card under one of its own descendants.
 - An application whose ownership scope is empty can no longer be approved without a business and a technical owner. Only one recorded as external needs none.
