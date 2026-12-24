@@ -11,8 +11,10 @@ fails here instead of silently leaving the watch. Loaded off disk like
 from __future__ import annotations
 
 import importlib
+import os
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -360,3 +362,49 @@ class TestRealRepository:
         assert "backend/tests/services/test_route_auth_guard.py" in guards
         assert "frontend/src/theme/rawColours.sourceScan.test.ts" in guards
         assert len(guards) >= 30
+
+
+class TestApprovalAuthority:
+    """Runs the workflow's own approval step, with `gh` and `git` answering from here."""
+
+    WORKFLOW = Path(__file__).resolve().parents[3] / ".github/workflows/guard-ratchet.yml"
+    COMMITTED = 1_700_000_000  # 2023-11-14T22:13:20Z
+
+    def _approve(self, tmp_path: Path, actor: str, applied_at: str) -> str:
+        step = self.WORKFLOW.read_text(encoding="utf-8").split("id: approval")[1]
+        script = textwrap.dedent(step.split("run: |\n")[1].split("      - name:")[0])
+        stubs = f'gh() {{ echo "{actor} {applied_at}"; }}\ngit() {{ echo {self.COMMITTED}; }}\n'
+        (tmp_path / "out").touch()
+        subprocess.run(
+            ["bash", "-c", stubs + script],
+            check=True,
+            cwd=tmp_path,
+            env={
+                **os.environ,
+                "GH_REPO": "owner/repo",
+                "PR_NUMBER": "1",
+                "HEAD_SHA": "abc",
+                "MAINTAINERS": "owner",
+                "GITHUB_OUTPUT": "out",
+            },
+        )
+        return (tmp_path / "out").read_text(encoding="utf-8").strip()
+
+    def test_the_authority_is_the_repository_owner_and_no_named_login(self):
+        lines = self.WORKFLOW.read_text(encoding="utf-8").splitlines()
+        named = [line.strip() for line in lines if line.strip().startswith("MAINTAINERS:")]
+        assert named == ["MAINTAINERS: ${{ github.repository_owner }}"]
+
+    @pytest.mark.parametrize(
+        ("actor", "applied_at", "output"),
+        [
+            ("owner", "2023-11-14T22:13:21Z", "approved=true"),
+            ("owner", "2023-11-14T22:13:20Z", ""),
+            ("someone-else", "2023-11-14T22:13:21Z", ""),
+            ("claude[bot]", "2023-11-14T22:13:21Z", ""),
+        ],
+    )
+    def test_only_the_owner_approves_and_only_after_the_last_commit(
+        self, tmp_path, actor, applied_at, output
+    ):
+        assert self._approve(tmp_path, actor, applied_at) == output

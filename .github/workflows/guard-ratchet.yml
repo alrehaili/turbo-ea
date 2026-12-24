@@ -7,7 +7,7 @@ name: Guard Ratchet
 # is a human's: a maintainer reads the findings in the job summary and applies
 # the `guard-change-approved` label, which re-runs this job (hence the
 # `labeled` / `unlabeled` triggers) and turns it green with the findings kept
-# in the summary. The label only counts when a MAINTAINERS login applied it
+# in the summary. The label only counts when the repository owner applied it
 # (checked against the PR's event log): the PR-author allowlist includes the
 # Claude bots, so a label an agent applies to its own PR is ignored. It also
 # only counts for the commits the maintainer saw: a label applied before the
@@ -52,7 +52,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          MAINTAINERS: "vincentmakes"
+          # The owner of the repository this runs in: a fork answers to its own owner.
+          MAINTAINERS: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
           # The last application of the label: "<login> <created_at>".
