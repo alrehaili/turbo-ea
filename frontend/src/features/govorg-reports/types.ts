@@ -57,7 +57,11 @@ export interface MandateCoverage {
     realized_through: (CardRef & { owners: CardRef[] })[];
     fulfilled_through: CardRef[];
     covered: boolean | null;
+    /** Null when the reader may not see assessments. */
+    assessment: "assessed" | "partially_assessed" | "not_assessed" | null;
+    effectiveness: "not_assessed";
   })[];
+  sees_assessments: boolean;
   summary: Record<
     | "eligible"
     | "covered"
@@ -69,7 +73,8 @@ export interface MandateCoverage {
     | "future"
     | "suspended",
     number
-  > & { coverage_pct: number | null };
+  > &
+    Record<"coverage_pct" | "assessment_pct" | "assessed" | "partially_assessed" | "not_assessed", number | null>;
   restricted: boolean;
 }
 

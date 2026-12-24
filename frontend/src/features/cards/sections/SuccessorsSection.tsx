@@ -18,6 +18,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import QuickCreateFields, { useQuickCreate } from "@/components/QuickCreateFields";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import ClickableCardName from "@/components/ClickableCardName";
 import { useMetamodel } from "@/hooks/useMetamodel";
@@ -76,6 +77,7 @@ function SuccessorsSection({
   const { user } = useAuthContext();
   const canCreateOwnType = hasTypePermission(user, "inventory.create", card.type);
   const [createName, setCreateName] = useState("");
+  const quick = useQuickCreate(typeConfig);
   const [createLoading, setCreateLoading] = useState(false);
 
   // Through the request hook, like the other sections' loads: a reload after a
@@ -166,6 +168,7 @@ function SuccessorsSection({
       const created = await api.post<{ id: string; name: string }>("/cards", {
         type: card.type,
         name: createName.trim(),
+        ...quick.body,
       });
       if (addMode === "successor") {
         await trackOwnWrite(() => api.post("/relations", {
@@ -200,6 +203,7 @@ function SuccessorsSection({
   };
 
   const closeDialog = () => {
+    quick.reset();
     setError("");
     setAddMode(null);
     setSelected(null);
@@ -477,6 +481,7 @@ function SuccessorsSection({
                   autoFocus
                   sx={{ mb: 1 }}
                 />
+                <QuickCreateFields quick={quick} />
                 <Box sx={{ display: "flex", gap: 1 }}>
                   <Button
                     size="small"

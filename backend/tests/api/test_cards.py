@@ -1019,6 +1019,57 @@ class TestOrphanedAndStaleFilters:
         assert "Pointed At" not in names
         assert "Wired" not in names
 
+    async def test_an_organization_in_the_hierarchy_is_not_orphaned(self, client, db, cards_env):
+        """A unit's place in the organization is its parent, not a relation row."""
+        admin = cards_env["admin"]
+        await create_card_type(db, key="Organization", label="Organization")
+
+        async def unit(name, kind="Organization", **kwargs):
+            return await create_card(db, card_type=kind, name=name, user_id=admin.id, **kwargs)
+
+        top = await unit("Top")
+        await unit("Middle", parent_id=top.id)
+        await unit("Nowhere")
+        # An archived card on either side connects nothing.
+        gone = await unit("Gone", status="ARCHIVED")
+        await unit("Left behind", parent_id=gone.id)
+        emptied = await unit("Emptied")
+        await unit("Closed unit", parent_id=emptied.id, status="ARCHIVED")
+        # For every other type the parent files the card and connects nothing.
+        suite = await unit("Suite", "Application")
+        await unit("Module", "Application", parent_id=suite.id)
+        await db.flush()
+
+        data, names = await self._names(client, admin, "orphaned=true")
+        assert set(names) == {"Nowhere", "Left behind", "Emptied", "Suite", "Module"}
+        assert data["total"] == 5
+
+        report = await client.get("/api/v1/reports/data-quality", headers=auth_headers(admin))
+        assert report.json()["orphaned"] == 5
+        assert report.json()["hierarchy_only"] == 2
+
+    async def test_a_linked_organization_is_not_hierarchy_only(self, client, db, related):
+        admin = related["admin"]
+        await create_card_type(db, key="Organization", label="Organization")
+        await create_relation_type(
+            db,
+            key="orgOwns",
+            label="owns",
+            reverse_label="owned by",
+            source_type_key="Organization",
+            target_type_key="Application",
+        )
+        top = await create_card(db, card_type="Organization", name="Top", user_id=admin.id)
+        low = await create_card(
+            db, card_type="Organization", name="Low", user_id=admin.id, parent_id=top.id
+        )
+        app = await create_card(db, card_type="Application", name="Owned", user_id=admin.id)
+        await create_relation(db, type_key="orgOwns", source_id=low.id, target_id=app.id)
+        await db.flush()
+        report = await client.get("/api/v1/reports/data-quality", headers=auth_headers(admin))
+        assert report.json()["hierarchy_only"] == 1
+        assert report.json()["orphaned"] == 1
+
     async def test_orphaned_total_matches_the_returned_rows(self, client, db, related):
         # The count query must carry the same predicate, or the grid's
         # "N cards" caption contradicts the rows under it.

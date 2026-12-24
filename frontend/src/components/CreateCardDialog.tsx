@@ -1,9 +1,6 @@
 import { useState, useEffect, useId, useMemo, useRef } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { DateField } from "@/components/DateField";
-import { PercentageInput } from "@/components/PercentageInput";
-import { BooleanField } from "@/components/BooleanField";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -14,7 +11,6 @@ import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
-import Checkbox from "@mui/material/Checkbox";
 import IconButton from "@mui/material/IconButton";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -32,13 +28,13 @@ import { EolLinkDialog } from "@/components/EolLinkSection";
 import VendorField from "@/components/VendorField";
 import { hasTypePermission } from "@/components/RequirePermission";
 import { useAuthContext } from "@/hooks/AuthContext";
+import CardFieldInput from "@/components/CardFieldInput";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import TagPicker from "@/components/TagPicker";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import {
   useTypeLabel,
   useFieldLabel,
-  useOptionLabel,
   useSubtypeLabel,
   useResolveLabel,
 } from "@/hooks/useResolveLabel";
@@ -46,7 +42,6 @@ import { useAiStatus, aiSuggestEnabledFor } from "@/hooks/useAiStatus";
 import { useAbortableEffect, useLatestRequest } from "@/hooks/useLatestRequest";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { api, ApiError } from "@/api/client";
-import { readableTextColor } from "@/lib/color";
 import { typeKeyTracksEol } from "@/lib/eol";
 import { resolveProviderLink } from "@/lib/providerType";
 import { readRecentCardTypes, rememberRecentCardType } from "@/lib/recentCardTypes";
@@ -117,7 +112,6 @@ export default function CreateCardDialog({
   const { user } = useAuthContext();
   const typeLabel = useTypeLabel();
   const fieldLabel = useFieldLabel();
-  const optLabel = useOptionLabel();
   const stLabel = useSubtypeLabel();
   const rl = useResolveLabel();
 
@@ -163,7 +157,6 @@ export default function CreateCardDialog({
   // and every required select field's (keyed by the field).
   const typeLabelId = useId();
   const subtypeLabelId = `${typeLabelId}-subtype`;
-  const fieldLabelId = (key: string) => `${typeLabelId}-field-${key}`;
   /** `initialType` is supplied by the caller (the inventory's selected type,
    *  a diagram, a deep link) and may be one this role cannot create — so the
    *  submit button is gated on the *selected* type, not just on the list. */
@@ -600,202 +593,14 @@ export default function CreateCardDialog({
     }
   };
 
-  const renderField = (field: FieldDef) => {
-    switch (field.type) {
-      case "single_select":
-        return (
-          <FormControl fullWidth key={field.key} required={field.required} sx={{ mb: 2 }}>
-            <InputLabel id={fieldLabelId(field.key)}>{fieldLabel(field)}</InputLabel>
-            <Select
-              labelId={fieldLabelId(field.key)}
-              value={(attributes[field.key] as string) ?? ""}
-              label={fieldLabel(field)}
-              onChange={(e) => setAttr(field.key, e.target.value || undefined)}
-            >
-              <MenuItem value="">
-                <em>{t("common:labels.none")}</em>
-              </MenuItem>
-              {field.options?.map((opt) => (
-                <MenuItem key={opt.key} value={opt.key}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    {opt.color && (
-                      <Box
-                        sx={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: "50%",
-                          bgcolor: opt.color,
-                          flexShrink: 0,
-                        }}
-                      />
-                    )}
-                    {optLabel(opt)}
-                  </Box>
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        );
-
-      case "multiple_select": {
-        const arrVal: string[] = Array.isArray(attributes[field.key])
-          ? (attributes[field.key] as unknown[]).filter(
-              (v): v is string => typeof v === "string",
-            )
-          : [];
-        const labelText = fieldLabel(field);
-        return (
-          <FormControl fullWidth key={field.key} required={field.required} sx={{ mb: 2 }}>
-            <InputLabel id={fieldLabelId(field.key)}>{labelText}</InputLabel>
-            <Select
-              labelId={fieldLabelId(field.key)}
-              multiple
-              value={arrVal}
-              label={labelText}
-              onChange={(e) => {
-                const v = e.target.value;
-                const arr = typeof v === "string" ? v.split(",") : v;
-                setAttr(field.key, arr.length > 0 ? arr : undefined);
-              }}
-              renderValue={(selected) => (
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                  {(selected as string[]).map((key) => {
-                    const opt = field.options?.find((o) => o.key === key);
-                    return (
-                      <Chip
-                        key={key}
-                        size="small"
-                        label={opt ? optLabel(opt) : key}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onDelete={() => {
-                          const next = arrVal.filter((v) => v !== key);
-                          setAttr(field.key, next.length > 0 ? next : undefined);
-                        }}
-                        sx={{
-                          height: 22,
-                          ...(opt?.color
-                            ? {
-                                bgcolor: opt.color,
-                                color: readableTextColor(opt.color),
-                                "& .MuiChip-deleteIcon": {
-                                  color: readableTextColor(opt.color),
-                                  opacity: 0.85,
-                                },
-                              }
-                            : {}),
-                        }}
-                      />
-                    );
-                  })}
-                </Box>
-              )}
-            >
-              {field.options?.map((opt) => (
-                <MenuItem key={opt.key} value={opt.key}>
-                  <Checkbox
-                    size="small"
-                    checked={arrVal.includes(opt.key)}
-                    sx={{ p: 0.5, mr: 1 }}
-                  />
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    {opt.color && (
-                      <Box
-                        sx={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: "50%",
-                          bgcolor: opt.color,
-                          flexShrink: 0,
-                        }}
-                      />
-                    )}
-                    {optLabel(opt)}
-                  </Box>
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        );
-      }
-
-      case "percentage":
-        return (
-          <PercentageInput
-            key={field.key}
-            fullWidth
-            size="medium"
-            required={field.required}
-            label={fieldLabel(field)}
-            value={attributes[field.key]}
-            onChange={(v) => setAttr(field.key, v)}
-            sx={{ mb: 2 }}
-          />
-        );
-
-      case "cost":
-      case "number":
-        return (
-          <TextField
-            key={field.key}
-            fullWidth
-            required={field.required}
-            label={fieldLabel(field)}
-            type="number"
-            value={attributes[field.key] ?? ""}
-            onChange={(e) =>
-              setAttr(
-                field.key,
-                e.target.value ? Number(e.target.value) : undefined,
-              )
-            }
-            sx={{ mb: 2 }}
-          />
-        );
-
-      case "boolean":
-        return (
-          // A Yes / No dropdown like the single-select above (#1266): a new
-          // card's boolean starts unset, not "off"; None drops the key rather
-          // than sending null.
-          <BooleanField
-            key={field.key}
-            fullWidth
-            label={fieldLabel(field)}
-            required={field.required}
-            value={attributes[field.key]}
-            onChange={(v) => setAttr(field.key, v ?? undefined)}
-            sx={{ mb: 2 }}
-          />
-        );
-
-      case "date":
-        return (
-          <DateField
-            key={field.key}
-            fullWidth
-            required={field.required}
-            label={fieldLabel(field)}
-            value={(attributes[field.key] as string) ?? ""}
-            onChange={(v) => setAttr(field.key, v || undefined)}
-            sx={{ mb: 2 }}
-          />
-        );
-
-      case "text":
-      default:
-        return (
-          <TextField
-            key={field.key}
-            fullWidth
-            required={field.required}
-            label={fieldLabel(field)}
-            value={(attributes[field.key] as string) ?? ""}
-            onChange={(e) => setAttr(field.key, e.target.value || undefined)}
-            sx={{ mb: 2 }}
-          />
-        );
-    }
-  };
+  const renderField = (field: FieldDef) => (
+    <CardFieldInput
+      key={field.key}
+      field={field}
+      value={attributes[field.key]}
+      onChange={(v) => setAttr(field.key, v)}
+    />
+  );
 
   return (
     <Dialog

@@ -674,7 +674,8 @@ async def test_levels_are_resynced_only_when_needed(db, env, monkeypatch):
         attributes={"hierarchyLevel": 1, "capabilityLevel": "L1"},
     )
     await svc.update_card(db, env["actor"], leveled, {"description": "x"})
-    await svc.update_card(db, env["actor"], placed, {"parent_id": str(leveled.id)})
+    top = await create_card(db, name="Top", attributes={"hierarchyLevel": 1})
+    await svc.update_card(db, env["actor"], placed, {"parent_id": str(top.id)})
     assert synced == ["Unplaced", "Cap", "Placed"]
     assert cap.attributes["capabilityLevel"] == "L1"
 

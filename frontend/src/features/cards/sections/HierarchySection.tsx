@@ -25,6 +25,7 @@ import InputLabel from "@mui/material/InputLabel";
 import Popover from "@mui/material/Popover";
 import Tooltip from "@mui/material/Tooltip";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import QuickCreateFields, { useQuickCreate } from "@/components/QuickCreateFields";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import ClickableCardName from "@/components/ClickableCardName";
 import { OptionChip } from "@/components/OptionChip";
@@ -276,6 +277,7 @@ function HierarchySection({
   const { user } = useAuthContext();
   const canCreateOwnType = hasTypePermission(user, "inventory.create", card.type);
   const [createName, setCreateName] = useState("");
+  const quick = useQuickCreate(typeConfig);
   const [createLoading, setCreateLoading] = useState(false);
   const [hierarchyError, setHierarchyError] = useState("");
   // A failed load: shown instead of a progress bar that would never end.
@@ -399,6 +401,7 @@ function HierarchySection({
       const created = await api.post<{ id: string; name: string }>("/cards", {
         type: card.type,
         name: createName.trim(),
+        ...quick.body,
         ...(createMode === "child" ? { parent_id: card.id } : {}),
       });
       if (createMode === "parent") {
@@ -408,6 +411,7 @@ function HierarchySection({
       }
       setCreateMode(null);
       setCreateName("");
+      quick.reset();
       loadHierarchy();
     } catch (err: unknown) {
       setHierarchyError(err instanceof Error ? err.message : t("hierarchy.errors.create"));
@@ -655,6 +659,7 @@ function HierarchySection({
                       onKeyDown={(e) => e.key === "Enter" && handleQuickCreate()}
                       autoFocus sx={{ mb: 1 }}
                     />
+                    <QuickCreateFields quick={quick} />
                     <Box sx={{ display: "flex", gap: 1 }}>
                       <Button size="small" variant="contained" onClick={handleQuickCreate} disabled={!createName.trim() || createLoading}>
                         {t("hierarchy.createAndSetParent")}
@@ -794,6 +799,7 @@ function HierarchySection({
                       onKeyDown={(e) => e.key === "Enter" && handleQuickCreate()}
                       autoFocus sx={{ mb: 1 }}
                     />
+                    <QuickCreateFields quick={quick} />
                     <Box sx={{ display: "flex", gap: 1 }}>
                       <Button size="small" variant="contained" onClick={handleQuickCreate} disabled={!createName.trim() || createLoading}>
                         {t("hierarchy.createAndAddChild")}

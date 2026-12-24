@@ -610,6 +610,21 @@ async def _walk_ancestor_chain(
     return depth, root_is_macro
 
 
+async def _check_parent_type(
+    db: AsyncSession, card_types: set[str], new_parent_id: uuid.UUID | None
+) -> None:
+    """Refuse a parent of another card type. The hierarchy holds within one type;
+    two types are linked by a relation, which has rules of its own to meet.
+
+    Asked where a person sets a parent. What is already stored, or restored from
+    a workspace file, is left as it is."""
+    if new_parent_id is None:
+        return
+    parent_type = await db.scalar(select(Card.type).where(Card.id == new_parent_id))
+    if parent_type is not None and card_types - {parent_type}:
+        raise HTTPException(400, "The parent must be a card of the same type")
+
+
 async def _check_parent_not_descendant(
     db: AsyncSession, card_ids: set[uuid.UUID], new_parent_id: uuid.UUID | None
 ) -> None:
@@ -903,6 +918,7 @@ async def create_card(
 
     # Guard: hierarchy depth limit for BusinessCapability
     if card.parent_id:
+        await _check_parent_type(db, {card.type}, card.parent_id)
         await _check_hierarchy_depth(db, card, card.parent_id)
 
     # Auto-set hierarchy levels (hierarchyLevel for any hierarchical type;
@@ -1051,6 +1067,7 @@ async def update_card(
     if "parent_id" in updates:
         new_pid = uuid.UUID(updates["parent_id"]) if updates["parent_id"] else None
         if new_pid != card.parent_id:
+            await _check_parent_type(db, {card.type}, new_pid)
             await _check_parent_not_descendant(db, {card.id}, new_pid)
             await _check_hierarchy_depth(db, card, new_pid)
     if updates.get("successor_id"):

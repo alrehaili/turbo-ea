@@ -18,8 +18,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.models.card import Card
 from app.models.card_type import CardType
@@ -115,18 +116,50 @@ def not_updated_condition(filters: dict | None):
     return Card.updated_at < cutoff
 
 
-def connected_card_ids(*, today: date | None = None):
-    """``SELECT`` of every card id at either end of a relation in effect on
-    ``today`` (default: today, UTC) — the complement of "orphaned". A relation
-    that has not started yet, or has ended, connects nothing
-    (``lifecycle_in_effect_sql``). The inventory filter / dashboard flag
-    (``orphaned_condition``) and the Data Quality report's count both read it,
-    so the tile and the view it deep-links to always agree."""
+def _relation_ends(*, today: date | None = None):
+    """Two ``SELECT``s: the cards at either end of a relation in effect on
+    ``today`` (default: today, UTC). A relation that has not started yet, or has
+    ended, connects nothing (``lifecycle_in_effect_sql``)."""
     in_effect = lifecycle_in_effect_sql(Relation, today=today)
     return (
-        select(Relation.source_id)
-        .where(in_effect)
-        .union(select(Relation.target_id).where(in_effect))
+        select(Relation.source_id).where(in_effect),
+        select(Relation.target_id).where(in_effect),
+    )
+
+
+def _hierarchy_ends():
+    """Two ``SELECT``s: the organizations placed under another one, and the
+    organizations another one is placed under. The place of a unit in the
+    organization is its parent on the card, not a relation row, so it has to be
+    read here to count as a connection. Only organizations: for every other
+    type a parent files the card and says nothing about what it is linked to.
+    An archived card on either side connects nothing."""
+    child, parent = aliased(Card), aliased(Card)
+    pair = and_(
+        child.parent_id == parent.id,
+        child.status == "ACTIVE",
+        parent.status == "ACTIVE",
+        child.type.in_(semantics.type_keys("organizations")),
+        parent.type.in_(semantics.type_keys("organizations")),
+    )
+    return select(child.id).join(parent, pair), select(parent.id).join(child, pair)
+
+
+def connected_card_ids(*, today: date | None = None):
+    """``SELECT`` of every card id that is connected — the complement of
+    "orphaned": at either end of a relation in effect on ``today``, or, for an
+    organization, placed above or below another one. The inventory filter /
+    dashboard flag (``orphaned_condition``) and the Data Quality report's count
+    both read it, so the tile and the view it deep-links to always agree."""
+    return union(*_relation_ends(today=today), *_hierarchy_ends())
+
+
+def hierarchy_only_condition(card=Card, *, today: date | None = None):
+    """SQLAlchemy condition selecting the organizations connected by their place
+    in the hierarchy alone: not orphaned, and without a relation in effect."""
+    return and_(
+        card.id.in_(union(*_hierarchy_ends())),
+        card.id.not_in(union(*_relation_ends(today=today))),
     )
 
 
@@ -135,7 +168,8 @@ def orphaned_condition(card=Card, *, today: date | None = None):
     either direction. Not "no outgoing relation" — an Application nothing
     points at but which points at a capability is connected, and reporting it
     as orphaned would send people looking for a problem that isn't there. A
-    card whose only relations are planned or ended IS orphaned.
+    card whose only relations are planned or ended IS orphaned. An organization
+    with a parent or a child is not (:func:`connected_card_ids`).
     ``card`` is ``Card`` or an alias of it."""
     return card.id.not_in(connected_card_ids(today=today))
 

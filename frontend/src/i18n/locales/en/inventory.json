@@ -52,7 +52,7 @@
   "filter.mineStakeholder": "Only cards I'm a stakeholder on",
   "filter.mineStakeholderHint": "Restrict the list to cards where you hold at least one stakeholder role.",
   "filter.orphanedOnly": "Only orphaned cards",
-  "filter.orphanedOnlyHint": "Restrict the list to cards with no relation in either direction.",
+  "filter.orphanedOnlyHint": "Restrict the list to cards with no relation in either direction. An organizational unit with a parent or a child is connected.",
   "filter.staleOnly": "Only stale cards",
   "filter.staleOnlyHint": "Restrict the list to cards not updated in the last 90 days.",
   "filter.searchEllipsis": "Search…",

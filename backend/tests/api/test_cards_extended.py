@@ -527,6 +527,43 @@ class TestBulkUpdateParent:
         await db.refresh(mover)
         assert mover.parent_id is None
 
+    async def test_a_parent_of_another_type_is_refused_everywhere(self, client, db, env):
+        """The screens only offer the same type; the API holds the same line."""
+        admin = env["admin"]
+        await create_card_type(db, key="Elsewhere", label="Elsewhere", has_hierarchy=True)
+        other = await create_card(db, card_type="Elsewhere", name="Other", user_id=admin.id)
+        card = await create_card(db, card_type="Organization", name="Unit", user_id=admin.id)
+        h, pid = auth_headers(admin), str(other.id)
+        new = {"type": "Organization", "name": "New", "parent_id": pid}
+
+        for answer in (
+            await client.post("/api/v1/cards", json=new, headers=h),
+            await client.patch(f"/api/v1/cards/{card.id}", json={"parent_id": pid}, headers=h),
+            await client.patch(
+                "/api/v1/cards/bulk",
+                json={"ids": [str(card.id)], "updates": {"parent_id": pid}},
+                headers=h,
+            ),
+        ):
+            assert answer.status_code == 400, answer.text
+            assert "same type" in answer.json()["detail"]
+        await db.refresh(card)
+        assert card.parent_id is None
+
+    async def test_a_parent_of_another_type_already_stored_stays_editable(self, client, db, env):
+        admin = env["admin"]
+        await create_card_type(db, key="Elsewhere", label="Elsewhere", has_hierarchy=True)
+        other = await create_card(db, card_type="Elsewhere", name="Other", user_id=admin.id)
+        card = await create_card(
+            db, card_type="Organization", name="Unit", user_id=admin.id, parent_id=other.id
+        )
+        answer = await client.patch(
+            f"/api/v1/cards/{card.id}",
+            json={"name": "Renamed", "parent_id": str(other.id)},
+            headers=auth_headers(admin),
+        )
+        assert answer.status_code == 200, answer.text
+
     async def test_bulk_reparent_rejects_in_batch_sibling_name(self, client, db, env):
         """Two selected cards of the same name cannot become siblings.
 

@@ -14,6 +14,7 @@ import Alert from "@mui/material/Alert";
 import Tooltip from "@mui/material/Tooltip";
 import CircularProgress from "@mui/material/CircularProgress";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import QuickCreateFields, { useQuickCreate } from "@/components/QuickCreateFields";
 import CardPicker from "@/components/CardPicker";
 import { expandSides, onSide, otherEnd, sideKey, sortRelationsByName } from "@/lib/relationSort";
 import { api } from "@/api/client";
@@ -103,6 +104,7 @@ function RelationTypeSection({
 
   const targetTypeKey = isSource ? relationType.target_type_key : relationType.source_type_key;
   const targetTypeConfig = getType(targetTypeKey);
+  const quick = useQuickCreate(targetTypeConfig);
   // Quick-create makes a card of the relation's other end (discussion #1068).
   const { user } = useAuthContext();
   const canCreateTargetType = hasTypePermission(user, "inventory.create", targetTypeKey);
@@ -187,6 +189,7 @@ function RelationTypeSection({
       const created = await api.post<SearchResult>("/cards", {
         type: targetTypeKey,
         name: createName.trim(),
+        ...quick.body,
       });
       // Immediately create the relation
       await api.post("/relations", {
@@ -197,6 +200,7 @@ function RelationTypeSection({
       await onChanged();
       setCreateMode(false);
       setCreateName("");
+      quick.reset();
     } catch (e) {
       onError(e instanceof Error ? e.message : t("relation.createFailed"));
     } finally {
@@ -390,6 +394,7 @@ function RelationTypeSection({
             autoFocus
             sx={{ mb: 1 }}
           />
+          <QuickCreateFields quick={quick} />
           <Box sx={{ display: "flex", gap: 1 }}>
             <Button
               size="small"

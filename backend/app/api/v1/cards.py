@@ -118,6 +118,7 @@ from app.services.card_write_service import (
     _check_hierarchy_depth,
     _check_hierarchy_label,
     _check_parent_not_descendant,
+    _check_parent_type,
     _check_required_not_cleared,
     _check_select_options,
     _get_ppm_exclusions,
@@ -1158,6 +1159,7 @@ async def bulk_create_cards(
             await _bulk_assign_reference(card, r)
 
             if card.parent_id:
+                await _check_parent_type(db, {card.type}, card.parent_id)
                 await _check_hierarchy_depth(db, card, card.parent_id)
             changed_levels = await _sync_hierarchy_levels(db, card)
             ppm_excl = await _get_ppm_exclusions(db, card)
@@ -2095,6 +2097,7 @@ async def bulk_update(
     if "parent_id" in updates:
         new_pid = uuid.UUID(updates["parent_id"]) if updates["parent_id"] else None
         moved = [c for c in sheets if c.parent_id != new_pid]
+        await _check_parent_type(db, {c.type for c in moved}, new_pid)
         await _check_parent_not_descendant(db, {c.id for c in moved}, new_pid)
 
         # The payload may rename in the same call, so check the name the card

@@ -3,10 +3,15 @@ for a reader who may not see everything, and for one who may not see amounts."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
+import pytest
 from sqlalchemy import text
 
+from app.models.architecture_assessment import (
+    ArchitectureAssessment,
+    ArchitectureAssessmentItem,
+)
 from app.services import semantics
 from app.services.permission_service import PermissionService
 
@@ -36,6 +41,33 @@ def _percentages(value, path="") -> dict[str, object]:
                 found[f"{path}/{key}"] = inner
             found.update(_percentages(inner, f"{path}/{key}"))
     return found
+
+
+async def _assess(ws, subject, status: str, results: list[str], about=None) -> None:
+    """An architecture assessment of one card, as the store would leave it."""
+    row = ArchitectureAssessment(
+        kind="standards",
+        title="Assessment",
+        scope="Whole mandate",
+        as_of=date(2026, 11, 1),
+        subject_card_id=subject.id,
+        rule_version="1",
+        status=status,
+        signatures=[],
+    )
+    ws.db.add(row)
+    await ws.db.flush()
+    ws.db.add_all(
+        ArchitectureAssessmentItem(
+            assessment_id=row.id,
+            sort_order=order,
+            criterion=f"Criterion {order}",
+            card_id=(about or subject).id,
+            result=result,
+        )
+        for order, result in enumerate(results)
+    )
+    await ws.db.flush()
 
 
 async def _hide(ws, *types: str) -> None:
@@ -125,6 +157,62 @@ class TestStrategy:
         both = await ws.get("reader", f"{BASE}/mandates?as_of=2026-12-01")
         assert both["mandates"][0]["responsibility"] == "ambiguous"
         assert both["summary"]["covered"] == 0
+
+    async def test_a_covered_mandate_is_not_an_assessed_one(self, ws, sample):
+        """The report showed every mandate with a known validity as assessed."""
+        found = await ws.get("reader", f"{BASE}/mandates?as_of=2026-12-01")
+        assert found["summary"]["coverage_pct"] == 100.0
+        assert found["mandates"][0]["assessment"] == "not_assessed"
+        assert found["mandates"][0]["effectiveness"] == "not_assessed"
+        summary = found["summary"]
+        assert (summary["assessed"], summary["partially_assessed"]) == (0, 0)
+        assert (summary["not_assessed"], summary["assessment_pct"]) == (1, 0.0)
+
+    @pytest.mark.parametrize(
+        ("status", "results", "expected"),
+        [
+            ("draft", [], "partially_assessed"),
+            ("submitted", ["compliant"], "partially_assessed"),
+            ("rejected", ["compliant"], "partially_assessed"),
+            ("approved", [], "partially_assessed"),
+            ("conditional", ["compliant", "not_assessed"], "partially_assessed"),
+            ("conditional", ["compliant", "non_compliant"], "assessed"),
+            ("approved", ["compliant"], "assessed"),
+            ("superseded", ["compliant"], "not_assessed"),
+        ],
+    )
+    async def test_how_far_a_mandate_was_assessed(self, ws, sample, status, results, expected):
+        await _assess(ws, sample["man1"], status, results)
+        found = await ws.get("reader", f"{BASE}/mandates?as_of=2026-12-01")
+        assert found["mandates"][0]["assessment"] == expected
+        assert found["summary"][expected] == 1
+        assert found["summary"]["assessment_pct"] == (100.0 if expected == "assessed" else 0.0)
+        # An assessment is about conformity to its criteria, not about effectiveness.
+        assert found["mandates"][0]["effectiveness"] == "not_assessed"
+
+    async def test_an_unfinished_assessment_does_not_undo_a_decided_one(self, ws, sample):
+        await _assess(ws, sample["man1"], "approved", ["compliant"])
+        await _assess(ws, sample["man1"], "draft", [])
+        found = await ws.get("reader", f"{BASE}/mandates?as_of=2026-12-01")
+        assert found["mandates"][0]["assessment"] == "assessed"
+        # Not yet made on an earlier day.
+        early = await ws.get("reader", f"{BASE}/mandates?as_of=2026-10-01")
+        assert early["mandates"][0]["assessment"] == "not_assessed"
+
+    async def test_an_assessment_of_another_card_is_not_one_of_the_mandate(self, ws, sample):
+        await _assess(ws, sample["ou_it"], "approved", ["compliant"], about=sample["man1"])
+        found = await ws.get("reader", f"{BASE}/mandates?as_of=2026-12-01")
+        assert found["mandates"][0]["assessment"] == "not_assessed"
+
+    async def test_a_reader_without_assessments_is_told_nothing_about_them(self, ws, sample):
+        await _assess(ws, sample["man1"], "approved", ["compliant"])
+        await ws.role("reader", {"inventory.view": True, "reports.ea_dashboard": True})
+        found = await ws.get("reader", f"{BASE}/mandates?as_of=2026-12-01")
+        assert found["sees_assessments"] is False
+        assert found["mandates"][0]["assessment"] is None
+        for key in ("assessed", "partially_assessed", "not_assessed", "assessment_pct"):
+            assert found["summary"][key] is None
+        assert found["summary"]["coverage_pct"] == 100.0
 
     async def test_recorded_maturity_is_not_a_confirmed_one(self, ws, sample):
         found = await ws.get("reader", f"{BASE}/capabilities")

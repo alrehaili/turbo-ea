@@ -527,3 +527,24 @@ describe("DataQualityReport colours", () => {
     for (const chip of chips) expect(chip).toHaveStyle({ color: theme.palette.common.white });
   });
 });
+
+describe("the orphaned tile", () => {
+  const serve = (hierarchy_only?: number) =>
+    vi.mocked(api.get).mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.startsWith("/reports/data-quality/cards") ? MOCK_CARDS : { ...MOCK_DQ, hierarchy_only },
+      )) as any);
+
+  it("tells units placed only by the hierarchy from cards placed by nothing", async () => {
+    serve(7);
+    renderReport();
+    expect(await screen.findByText(/Linked by hierarchy only: 7/)).toBeInTheDocument();
+  });
+
+  it("says nothing of it when there is none", async () => {
+    serve(0);
+    renderReport();
+    await chartsReady();
+    expect(screen.queryByText(/hierarchy/i)).toBeNull();
+  });
+});

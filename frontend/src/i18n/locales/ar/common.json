@@ -461,7 +461,7 @@
   "dashboard.query.flag.eol_missing": "لا توجد بيانات نهاية العمر",
   "dashboard.query.flag.related": "لديها علاقة: {{relation}}",
   "dashboard.query.flag.unrelated": "تفتقر إلى علاقة: {{relation}}",
-  "dashboard.query.flagHelp.orphaned": "بطاقات لا ترتبط بأي بطاقة أخرى.",
+  "dashboard.query.flagHelp.orphaned": "بطاقات لا ترتبط بأي بطاقة أخرى. وتُعد الوحدة التنظيمية التي لها وحدة أعلى أو أدنى مرتبطة.",
   "dashboard.query.flagHelp.stale": "بطاقات لم يحدّثها أحد خلال آخر 90 يومًا.",
   "dashboard.query.flagHelp.without_stakeholders": "بطاقات لم يُعيَّن لها مسؤول.",
   "dashboard.query.flagHelp.eol_missing": "تطبيقات ومكوّنات تقنية معلومات بلا تاريخ نهاية عمر، لا مرتبط ولا مُدخل.",

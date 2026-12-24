@@ -85,6 +85,8 @@ interface DQData {
   total_items: number;
   with_lifecycle: number;
   orphaned: number;
+  /** Organizations linked by their parent or child alone; not in `orphaned`. */
+  hierarchy_only?: number;
   stale: number;
   /** EOL coverage per EOL-capable card type, for the chart at the foot. */
   eol_coverage: EolCoverage[];
@@ -460,7 +462,10 @@ export default function DataQualityReport() {
         <MetricCard
           label={t("dataQuality.orphaned")}
           value={data.orphaned}
-          subtitle={t("dataQuality.percentOfTotal", { pct: orphanedPct })}
+          subtitle={[
+            t("dataQuality.percentOfTotal", { pct: orphanedPct }),
+            ...(data.hierarchy_only ? [t("dataQuality.hierarchyOnly", { number: data.hierarchy_only })] : []),
+          ].join(" · ")}
           icon="link_off"
           iconColor={data.orphaned > 5 ? STATUS_CHIP_COLORS.warning.text : theme.palette.text.secondary}
           onClick={() => setScope({ kind: "flag", flag: "orphaned" })}

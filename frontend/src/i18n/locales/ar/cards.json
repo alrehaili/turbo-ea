@@ -109,6 +109,8 @@
   "create.similarCards": "بطاقات مشابهة موجودة:",
   "create.requiredHeading": "الحقول الإلزامية",
   "create.requiredMissing": "املأ الحقول الإلزامية لإنشاء البطاقة: {{fields}}",
+  "create.incompleteDraft": "بدون هذه الحقول الإلزامية تُحفظ البطاقة كمسودة غير مكتملة لا يمكن اعتمادها بعد: {{fields}}",
+  "create.incompleteCreated": "حُفظت كمسودات غير مكتملة. افتحها لتعبئة الحقول الإلزامية:",
   "create.moreDetails": "تفاصيل إضافية (اختيارية)",
   "utils.dataQuality": "جودة البيانات {{value}}%",
   "dataQuality.ariaLabel": "جودة البيانات {{value}}% — اعرض ما يرفعها",

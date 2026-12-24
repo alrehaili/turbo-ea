@@ -425,7 +425,7 @@
   "dashboard.query.flag.eol_missing": "No end-of-life data",
   "dashboard.query.flag.related": "Has a relation: {{relation}}",
   "dashboard.query.flag.unrelated": "Lacks a relation: {{relation}}",
-  "dashboard.query.flagHelp.orphaned": "Cards with no relation to any other card.",
+  "dashboard.query.flagHelp.orphaned": "Cards with no relation to any other card. An organizational unit with a parent or a child is connected.",
   "dashboard.query.flagHelp.stale": "Cards nobody has updated in the last 90 days.",
   "dashboard.query.flagHelp.without_stakeholders": "Cards nobody is named responsible for.",
   "dashboard.query.flagHelp.eol_missing": "Applications and IT components with no end-of-life date, linked or entered.",
