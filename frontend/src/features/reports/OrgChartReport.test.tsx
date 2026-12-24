@@ -1,9 +1,51 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import type { ComponentType, ReactNode } from "react";
 import type { Card, CardType } from "@/types";
 
 vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
 vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
+// jsdom has no layout, so React Flow draws nothing in it: this stands in for the
+// canvas and draws each node with the component the chart gave for it.
+const flow = vi.hoisted(() => ({
+  edges: [] as { source: string; target: string }[],
+  setViewport: vi.fn(),
+  fitView: vi.fn(),
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
+  getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+}));
+vi.mock("@xyflow/react", () => ({
+  ReactFlow: ({
+    nodes,
+    edges,
+    nodeTypes,
+    children,
+  }: {
+    nodes: { id: string; type: string; data: unknown }[];
+    edges: typeof flow.edges;
+    nodeTypes: Record<string, ComponentType<{ data: unknown }>>;
+    children: ReactNode;
+  }) => {
+    flow.edges = edges;
+    return (
+      <div>
+        {nodes.map((n) => {
+          const Unit = nodeTypes[n.type];
+          return <Unit key={n.id} data={n.data} />;
+        })}
+        {children}
+      </div>
+    );
+  },
+  ReactFlowProvider: ({ children }: { children: ReactNode }) => children,
+  Background: () => null,
+  Controls: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  ControlButton: (p: object) => <button {...p} />,
+  Handle: () => null,
+  Position: { Top: "top", Left: "left", Bottom: "bottom" },
+  useReactFlow: () => flow,
+}));
 
 import { mockApi } from "@/test/apiMock";
 import { hookState, withMetamodel } from "@/test/hooks";
@@ -100,5 +142,58 @@ describe("OrgChartReport", () => {
     renderWithProviders(<OrgChartReport />);
 
     expect(await screen.findByText("No organizational units yet.")).toBeInTheDocument();
+  });
+
+  it("opens on the chart, and shows the same units as a list", async () => {
+    withMetamodel([unitType]);
+    mockApi.on("get", "/cards?type=OrganizationalUnit&page_size=10000", {
+      items: [
+        card("root", "Demo Ministry", { attributes: { unitType: "ministry" } }),
+        card("it", "IT Department", { parent_id: "root", attributes: { unitType: "department" } }),
+      ],
+    });
+    renderWithProviders(<OrgChartReport />);
+    expect(await screen.findByTestId("org-chart-canvas")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /List/ }));
+    expect(screen.queryByTestId("org-chart-canvas")).toBeNull();
+    expect(screen.getByRole("link", { name: "IT Department" })).toHaveAttribute("href", "/cards/it");
+    expect(screen.getByText("Department")).toBeInTheDocument();
+  });
+
+  it("closes and opens a unit, and shows as many levels as asked", async () => {
+    withMetamodel([unitType]);
+    mockApi.on("get", "/cards?type=OrganizationalUnit&page_size=10000", {
+      items: [
+        card("root", "Demo Ministry"),
+        card("adm", "Administration", { parent_id: "root" }),
+        card("dep", "Department A", { parent_id: "adm" }),
+      ],
+    });
+    renderWithProviders(<OrgChartReport />);
+    expect(await screen.findByText("Department A")).toBeInTheDocument();
+    // Else the canvas swallows every click on a unit.
+    expect(getComputedStyle(screen.getByText("Department A").closest(".MuiPaper-root")!).pointerEvents).toBe("all");
+    expect(flow.edges.map((e) => `${e.source}>${e.target}`)).toEqual(["root>adm", "adm>dep"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide the units under Administration" }));
+    await waitFor(() => expect(screen.queryByText("Department A")).toBeNull());
+    expect(screen.getByLabelText("Levels shown")).toHaveTextContent("Custom");
+    const closed = screen.getByRole("button", { name: "Show the 1 units under Administration" });
+    expect(closed).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(closed);
+    expect(await screen.findByText("Department A")).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByLabelText("Levels shown"));
+    fireEvent.click(await screen.findByRole("option", { name: "1" }));
+    await waitFor(() => expect(screen.queryByText("Administration")).toBeNull());
+    expect(screen.getByText("Demo Ministry")).toBeInTheDocument();
+    await waitFor(() => expect(flow.fitView).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(flow.zoomIn).toHaveBeenCalledOnce();
+    expect(flow.zoomOut).toHaveBeenCalledOnce();
   });
 });
