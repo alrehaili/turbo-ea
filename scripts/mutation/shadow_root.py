@@ -79,6 +79,25 @@ def _link(path: Path, target: str) -> None:
     path.symlink_to(target)
 
 
+def prune_tests(suite_dir: Path, mutants: Path) -> list[str]:
+    """Remove the copied test modules the suite no longer has; return them.
+
+    mutmut copies ``tests/`` over what a restored cache left and never deletes,
+    so a test module that was removed since would still be collected.
+    """
+    copied = mutants / "tests"
+    if copied.is_symlink() or not copied.is_dir():
+        return []
+    stale = [
+        path.relative_to(mutants)
+        for path in sorted(copied.rglob("*.py"))
+        if not (suite_dir / path.relative_to(mutants)).exists()
+    ]
+    for rel in stale:
+        (mutants / rel).unlink()
+    return [rel.as_posix() for rel in stale]
+
+
 def build(suite: str, repo: Path = REPO) -> Path:
     """Create or refresh the shadow root for ``suite``; return its mutants dir."""
     suite_dir = repo / suite
@@ -87,6 +106,7 @@ def build(suite: str, repo: Path = REPO) -> Path:
     if mutants.is_symlink():  # never let mutmut write through a link into the tree
         mutants.unlink()
     mutants.mkdir(parents=True, exist_ok=True)
+    prune_tests(suite_dir, mutants)
 
     for entry in repo.iterdir():
         # Never .git: a link to it would make the mirror look like a work tree

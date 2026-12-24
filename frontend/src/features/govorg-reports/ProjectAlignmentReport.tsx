@@ -146,7 +146,7 @@ export default function ProjectAlignmentReport() {
   return (
     <GovorgReport<ProjectAlignment>
       title={t("govorg.align.title")}
-      icon="fact_check"
+      icon="handshake"
       help={t("govorg.align.help")}
       path={projectId ? `/reports/govorg/project-alignment/${encodeURIComponent(projectId)}` : null}
       refetchKey={version}

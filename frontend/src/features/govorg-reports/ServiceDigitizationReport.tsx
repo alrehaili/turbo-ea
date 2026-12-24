@@ -59,7 +59,7 @@ export default function ServiceDigitizationReport() {
   return (
     <GovorgReport<Digitization>
       title={t("govorg.digital.title")}
-      icon="speed"
+      icon="devices"
       help={t("govorg.digital.help")}
       path="/reports/govorg/digitization"
       sheets={(d) => [

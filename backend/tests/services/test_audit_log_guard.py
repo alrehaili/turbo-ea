@@ -453,7 +453,7 @@ def test_export_records_name_the_access_category():
         source = (_V1 / module).read_text(encoding="utf-8")
         assert re.search(
             r'action="access\.(export\.(cards|workspace|migration|nora_template|evidence_pack'
-            r'|reference_model|language_pack|data_model)|audit_log\.exported)"',
+            r'|reference_model|language_pack|data_model|govorg_workbook)|audit_log\.exported)"',
             source,
         ), module
 

@@ -231,7 +231,8 @@ describe("PpmCostTab — summary and tables", () => {
     expect(await screen.findByText("No budget lines yet")).toBeInTheDocument();
     expect(screen.getByText("No budget lines yet").closest("td")).toHaveAttribute("colspan", "5");
     expect(screen.getByText("No cost items yet").closest("td")).toHaveAttribute("colspan", "6");
-    expect(kpi("Total Budget")).toBe("$0");
+    // Nothing recorded is not zero.
+    expect(kpi("Total Budget")).toBe("—");
     // No lines, no totals row.
     expect(screen.queryByText("Total, all fiscal years")).not.toBeInTheDocument();
   });
@@ -370,7 +371,8 @@ describe("PpmCostTab — budget lines", () => {
     expect(within(rowOf("Licences")).getByText("$450")).toBeInTheDocument();
     expect(within(rowOf("Partner")).getByText("$250")).toBeInTheDocument();
     expect(kpi("Total Budget")).toBe("$700");
-    expect(kpi("CapEx")).toBe("$0 / $700");
+    // No cost line is recorded, so the actual side is unknown, not zero.
+    expect(kpi("CapEx")).toBe("— / $700");
   });
 
   it("deletes a budget line and reloads the list", async () => {

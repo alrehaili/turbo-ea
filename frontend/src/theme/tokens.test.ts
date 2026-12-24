@@ -84,7 +84,7 @@ describe("colour tokens", () => {
 
   it("name the EA layers", async () => {
     const t = await freshTokens();
-    // [FORK] Strategy above the six NORA 2.0 layers.
+    // [FORK] Strategy above the six NORA 2.0 layers, and the AI layer of GovOrg.
     expect(Object.keys(t.LAYER_COLORS)).toEqual([
       "Strategy",
       "Business",
@@ -93,6 +93,7 @@ describe("colour tokens", () => {
       "Data",
       "Technology",
       "Security",
+      "AI",
     ]);
   });
 });

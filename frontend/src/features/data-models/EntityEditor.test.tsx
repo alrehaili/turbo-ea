@@ -368,9 +368,9 @@ describe("EntityEditor — cross-model links (assessment F04)", () => {
     expect(screen.getByText("This entity does not refine a concept yet.")).toBeInTheDocument();
   });
 
-  it("offers 'Implements a logical entity…' on a physical table", () => {
+  it("offers 'Implements…' on a physical table", () => {
     setup({ content: dmContent({ kind: "physical" }) });
-    expect(screen.getByRole("button", { name: /Implements a logical entity…/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Implements…/ })).toBeInTheDocument();
   });
 
   it("keeps a published revision read-only", () => {

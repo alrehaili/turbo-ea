@@ -60,7 +60,7 @@ export default function InfrastructureConcentrationReport() {
   return (
     <GovorgReport<InfrastructureConcentration>
       title={t("govorg.infra.title")}
-      icon="hub"
+      icon="dns"
       help={t("govorg.infra.help")}
       path="/reports/govorg/infrastructure-concentration"
       sheets={(d) => [

@@ -34,7 +34,7 @@ export default function ApplicationOverlapReport() {
   return (
     <GovorgReport<ApplicationOverlap>
       title={title}
-      icon="join_inner"
+      icon="filter_none"
       help={t("govorg.overlap.help")}
       path="/reports/govorg/application-overlap"
       refetchKey={assessment.version}

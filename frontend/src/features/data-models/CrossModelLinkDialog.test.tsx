@@ -8,6 +8,7 @@ const query = vi.fn();
 vi.mock("@/hooks/useApiQuery", () => ({ useApiQuery: (path: string | null) => query(path) }));
 
 import CrossModelLinkDialog from "./CrossModelLinkDialog";
+import type { LinkSpec } from "./crossModelLinks";
 
 const trace = (entity_id: string, card_id: string, name: string): DmTrace => ({
   id: `${entity_id}-${card_id}`,
@@ -47,7 +48,10 @@ beforeEach(() => {
   }));
 });
 
-function setup(source: DmContent = dmContent({ traces: [trace("cust", "card-emp", "Employee Data")] })) {
+function setup(
+  source: DmContent = dmContent({ traces: [trace("cust", "card-emp", "Employee Data")] }),
+  spec: LinkSpec = { kind: "refines", targetKinds: ["conceptual"] },
+) {
   const onApply = vi.fn();
   const onClose = vi.fn();
   render(
@@ -55,7 +59,7 @@ function setup(source: DmContent = dmContent({ traces: [trace("cust", "card-emp"
       open
       content={source}
       entityId="cust"
-      spec={{ kind: "refines", targetKind: "conceptual" }}
+      spec={spec}
       onClose={onClose}
       onApply={onApply}
     />,
@@ -74,6 +78,15 @@ describe("CrossModelLinkDialog (assessment F04)", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
     const options = within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
     expect(options).toEqual(["Employee Conceptual"]);
+  });
+
+  it("offers logical models first, then conceptual ones, to a physical table", async () => {
+    setup(undefined, { kind: "implements", targetKinds: ["logical", "conceptual"] });
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    const options = within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
+    expect(options).toHaveLength(2);
+    expect(options[0]).toContain("Another Logical");
+    expect(options[1]).toContain("Employee Conceptual");
   });
 
   it("suggests the concept that shares an inventory card, and sends one link.create", async () => {

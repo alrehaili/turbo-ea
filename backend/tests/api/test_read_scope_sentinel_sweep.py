@@ -395,6 +395,11 @@ async def world(db, client):
             "decision_id": review["id"],
             # /kpis/metrics/{metric_key}/history (D-19): landscape-wide history.
             "metric_key": "TR-03",
+            # /reports/govorg/views/{view}: one of the structure views.
+            "view": "hosting",
+            # /reports/govorg/project-alignment/{project_id}: the hidden card, so
+            # the answer must be 404.
+            "project_id": sentinel["id"],
             # /tech-standards/exceptions/{exception_id}/transitions (D-35): the
             # exception about the hidden sentinel, so it must answer 404.
             "exception_id": hidden_exception["id"],

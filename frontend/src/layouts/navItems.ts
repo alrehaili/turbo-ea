@@ -122,7 +122,7 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       { labelKey: "reports.gapSummary", icon: "difference", path: "/reports/gap-summary" },
       { labelKey: "reports.initiativeGaps", icon: "assignment_turned_in", path: "/reports/initiative-gap-traceability" },
       // The GovOrg reports; hidden on the other metamodels (GOVORG_ONLY_PATHS).
-      { labelKey: "reports.projectAlignment", icon: "fact_check", path: "/reports/project-alignment" },
+      { labelKey: "reports.projectAlignment", icon: "handshake", path: "/reports/project-alignment" },
       { labelKey: "reports.mandateCoverage", icon: "gavel", path: "/reports/mandate-coverage" },
       { labelKey: "reports.mandatePositions", icon: "badge", path: "/reports/mandate-positions", permission: "inventory.view" },
       { labelKey: "reports.capabilityCoverage", icon: "grid_on", path: "/reports/capability-coverage" },
@@ -131,10 +131,10 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       { labelKey: "reports.executiveValue", icon: "monitoring", path: "/reports/executive-value", permission: "reports.executive_dashboard" },
       { labelKey: "reports.dgaEvidence", icon: "folder_check", path: "/reports/dga-evidence", permission: "assessments.view" },
       { labelKey: "reports.inventoryReadiness", icon: "checklist", path: "/reports/inventory-readiness" },
-      { labelKey: "reports.serviceDigitization", icon: "speed", path: "/reports/digitization" },
-      { labelKey: "reports.applicationOverlap", icon: "join_inner", path: "/reports/application-overlap" },
+      { labelKey: "reports.serviceDigitization", icon: "devices", path: "/reports/digitization" },
+      { labelKey: "reports.applicationOverlap", icon: "filter_none", path: "/reports/application-overlap" },
       { labelKey: "reports.openSource", icon: "code", path: "/reports/open-source" },
-      { labelKey: "reports.infrastructureConcentration", icon: "hub", path: "/reports/infrastructure-concentration" },
+      { labelKey: "reports.infrastructureConcentration", icon: "dns", path: "/reports/infrastructure-concentration" },
       { labelKey: "reports.securityAlignment", icon: "shield", path: "/reports/security-alignment" },
       { labelKey: "reports.aiReadiness", icon: "smart_toy", path: "/reports/ai-readiness" },
       // ── Business & Services ──

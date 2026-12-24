@@ -383,7 +383,7 @@ describe("PpmOverviewTab — beneath this initiative", () => {
     await screen.findByText("40%");
     expect(beneath()).toBeNull();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(kpi("Total Budget")).toHaveTextContent("$0");
+    expect(kpi("Total Budget")).toHaveTextContent("—");
     expect(kpi("Total Budget").querySelector("[data-derived]")).toBeNull();
   });
 

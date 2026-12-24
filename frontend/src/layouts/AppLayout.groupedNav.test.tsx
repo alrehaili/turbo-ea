@@ -184,18 +184,19 @@ describe("AppLayout — grouped bar", () => {
     expect(menuLabels()).toContain("NORA Program");
   });
 
-  it("offers the profile switch in the user menu unless the workspace is GovOrg", async () => {
+  it("lists the GovOrg reports on a GovOrg workspace only", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<Layout />);
-    await user.click(screen.getByRole("button", { name: /account_circle/i }));
-    expect(await screen.findByText("NORA profile")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Reports/ }));
+    expect(menuLabels()).toContain("Data Domains");
+    expect(menuLabels()).not.toContain("Capability Gaps");
     unmount();
 
     profile.current = "govorg";
     render(<Layout />);
-    await user.click(screen.getByRole("button", { name: /account_circle/i }));
-    expect(await screen.findByText("Logout")).toBeInTheDocument();
-    expect(screen.queryByText("NORA profile")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Reports/ }));
+    expect(menuLabels()).toContain("Capability Gaps");
+    expect(menuLabels()).not.toContain("Data Domains");
   });
 
   it("drops a page whose module is off from inside its group", async () => {

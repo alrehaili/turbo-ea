@@ -107,8 +107,9 @@ async def test_backfill_fills_null_built_ins_only_and_downgrade_clears_its_own(d
 async def test_a_fresh_seed_has_the_upstream_mapping_only(db):
     await seed.seed_metamodel(db)
     types = {t.key: t for t in (await db.execute(select(CardType))).scalars()}
-    # The fork's NORA types are not seeded any more (GD-37).
-    assert not {"Vision", "Datacenter", "Server"} & set(types)
+    # The types of the removed NORA overlay are not seeded any more (GD-37).
+    removed = set(mig.TYPE_ELEMENTS) - set(_KEPT)
+    assert removed and not removed & set(types)
     # Upstream's own mapping is unchanged.
     assert types["Application"].archimate_element == "application-component"
 

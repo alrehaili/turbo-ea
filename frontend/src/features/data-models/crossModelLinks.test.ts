@@ -22,9 +22,9 @@ const link = (id: string, entity_id: string, to_model_id: string, to_entity_id: 
 });
 
 describe("linkSpecFor (assessment F04)", () => {
-  it("mirrors semantic.LINK_KINDS: logical refines conceptual, physical implements logical", () => {
-    expect(linkSpecFor("logical")).toEqual({ kind: "refines", targetKind: "conceptual" });
-    expect(linkSpecFor("physical")).toEqual({ kind: "implements", targetKind: "logical" });
+  it("mirrors semantic.LINK_KINDS: logical refines conceptual, physical implements logical, or a concept directly", () => {
+    expect(linkSpecFor("logical")).toEqual({ kind: "refines", targetKinds: ["conceptual"] });
+    expect(linkSpecFor("physical")).toEqual({ kind: "implements", targetKinds: ["logical", "conceptual"] });
   });
 
   it("offers no authoring from a conceptual model, which is a link target only", () => {
