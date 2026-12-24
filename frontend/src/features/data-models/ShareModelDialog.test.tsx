@@ -101,7 +101,7 @@ describe("ShareModelDialog", () => {
     mockGet(access({ can_change_owner: true }));
     renderDialog();
     const owner = await screen.findByRole("combobox", { name: "Owner" });
-    expect(owner).toHaveValue("Owner Person");
+    await waitFor(() => expect(owner).toHaveValue("Owner Person"));
     await userEvent.click(owner);
     await userEvent.click(await screen.findByRole("option", { name: "Ana Reader" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
