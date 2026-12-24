@@ -1711,6 +1711,13 @@
       "ApprovalMissingRelation": {
         "description": "A mandatory relation side the card does not hold (metamodel keys only).",
         "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalRelationAlternative"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -1786,6 +1793,35 @@
           "blockers"
         ],
         "title": "ApprovalReadiness",
+        "type": "object"
+      },
+      "ApprovalRelationAlternative": {
+        "description": "Another link that would satisfy the same requirement.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "other_type_key": {
+            "title": "Other Type Key",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "side",
+          "other_type_key"
+        ],
+        "title": "ApprovalRelationAlternative",
         "type": "object"
       },
       "ApprovalScoreShortfall": {
@@ -2212,6 +2248,187 @@
           "is_waived"
         ],
         "title": "ArtefactWaive",
+        "type": "object"
+      },
+      "AssessmentDecision": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approved",
+              "conditional",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "AssessmentDecision",
+        "type": "object"
+      },
+      "AssessmentItemCreate": {
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "criterion": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Criterion",
+            "type": "string"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "exception_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Id"
+          },
+          "result": {
+            "default": "not_assessed",
+            "enum": [
+              "compliant",
+              "non_compliant",
+              "approved_exception",
+              "not_assessed",
+              "not_applicable"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "criterion"
+        ],
+        "title": "AssessmentItemCreate",
+        "type": "object"
+      },
+      "AssessmentItemUpdate": {
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "criterion": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criterion"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "exception_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Id"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "compliant",
+                  "non_compliant",
+                  "approved_exception",
+                  "not_assessed",
+                  "not_applicable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          }
+        },
+        "title": "AssessmentItemUpdate",
         "type": "object"
       },
       "Attestation": {
@@ -3006,6 +3223,59 @@
           "name"
         ],
         "title": "Body_import_new_model_api_v1_reference_models_import_post",
+        "type": "object"
+      },
+      "Body_import_workbook_api_v1_govorg_workbook_import_post": {
+        "properties": {
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "digest"
+        ],
+        "title": "Body_import_workbook_api_v1_govorg_workbook_import_post",
+        "type": "object"
+      },
+      "Body_preview_workbook_api_v1_govorg_workbook_preview_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_workbook_api_v1_govorg_workbook_preview_post",
         "type": "object"
       },
       "Body_replace_file_attachment_api_v1_file_attachments__attachment_id__content_put": {
@@ -4250,6 +4520,211 @@
           }
         },
         "title": "CalendarYearUpdate",
+        "type": "object"
+      },
+      "CapabilityAssessmentCreate": {
+        "properties": {
+          "assessed_on": {
+            "format": "date",
+            "title": "Assessed On",
+            "type": "string"
+          },
+          "current_coverage": {
+            "default": "not_assessed",
+            "enum": [
+              "met",
+              "partially_met",
+              "not_met",
+              "not_assessed",
+              "not_applicable"
+            ],
+            "title": "Current Coverage",
+            "type": "string"
+          },
+          "current_level": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Level"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "scope": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "target_criteria": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Criteria"
+          },
+          "target_level": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Level"
+          },
+          "target_source": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Source"
+          }
+        },
+        "required": [
+          "assessed_on",
+          "scope"
+        ],
+        "title": "CapabilityAssessmentCreate",
+        "type": "object"
+      },
+      "CapabilityAssessmentUpdate": {
+        "properties": {
+          "assessed_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessed On"
+          },
+          "current_coverage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "met",
+                  "partially_met",
+                  "not_met",
+                  "not_assessed",
+                  "not_applicable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Coverage"
+          },
+          "current_level": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Level"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "target_criteria": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Criteria"
+          },
+          "target_level": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Level"
+          },
+          "target_source": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Source"
+          }
+        },
+        "title": "CapabilityAssessmentUpdate",
         "type": "object"
       },
       "CardApprovalActionResult": {
@@ -5853,6 +6328,18 @@
             ],
             "title": "Created Via"
           },
+          "data_model": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Model"
+          },
           "data_quality": {
             "title": "Data Quality",
             "type": "number"
@@ -6777,6 +7264,50 @@
           "reason"
         ],
         "title": "CloseBody",
+        "type": "object"
+      },
+      "ClosureDecision": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "return"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ClosureDecision",
+        "type": "object"
+      },
+      "ClosureSubmit": {
+        "properties": {
+          "evidence": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Evidence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence"
+        ],
+        "title": "ClosureSubmit",
         "type": "object"
       },
       "CommunityCatalogOut": {
@@ -8440,6 +8971,25 @@
         "title": "DataModelAccessUpdate",
         "type": "object"
       },
+      "DataModelCardLink": {
+        "description": "The Data Model card to link; ``null`` creates one named after the model.",
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          }
+        },
+        "title": "DataModelCardLink",
+        "type": "object"
+      },
       "DataModelCommandRequest": {
         "properties": {
           "expected_revision": {
@@ -8501,6 +9051,18 @@
             ],
             "title": "Architecture State",
             "type": "string"
+          },
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
           },
           "description": {
             "anyOf": [
@@ -8675,7 +9237,7 @@
         "type": "object"
       },
       "DataModelUpdate": {
-        "description": "Only the fields sent change. ``observed`` is set by reverse engineering only.",
+        "description": "Only the fields sent change. ``observed`` is set by reverse engineering only.\n\nName and description of a linked model are its card's: 409 here. Declaring\nan observed model a design, or changing the state of a published model, is\nan approval and needs ``data_models.publish``.",
         "properties": {
           "architecture_state": {
             "anyOf": [
@@ -9223,6 +9785,33 @@
           }
         },
         "title": "DecisionUpdate",
+        "type": "object"
+      },
+      "DelegationCreate": {
+        "properties": {
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "valid_until": {
+            "format": "date",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "valid_until",
+          "reason"
+        ],
+        "title": "DelegationCreate",
         "type": "object"
       },
       "DeliverableCreate": {
@@ -10003,6 +10592,22 @@
               }
             ],
             "title": "Application Id"
+          },
+          "application_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "supports",
+                  "automates",
+                  ""
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Role"
           },
           "business_process_id": {
             "anyOf": [
@@ -11185,6 +11790,18 @@
             ],
             "title": "Compensating Controls"
           },
+          "environment": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
           "expiry_date": {
             "anyOf": [
               {
@@ -11219,6 +11836,42 @@
               }
             ],
             "title": "Justification"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_version": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Version"
+          },
+          "usage_role": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Role"
           }
         },
         "title": "ExceptionCreate",
@@ -11248,6 +11901,18 @@
               }
             ],
             "title": "Compensating Controls"
+          },
+          "environment": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
           },
           "expiry_date": {
             "anyOf": [
@@ -11295,6 +11960,42 @@
               }
             ],
             "title": "Justification"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "product_version": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Version"
+          },
+          "usage_role": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Role"
           }
         },
         "title": "ExceptionUpdate",
@@ -11926,20 +12627,6 @@
         "title": "ForgotPasswordRequest",
         "type": "object"
       },
-      "FrameworkProfilePayload": {
-        "properties": {
-          "profile": {
-            "pattern": "^(togaf|nora)$",
-            "title": "Profile",
-            "type": "string"
-          }
-        },
-        "required": [
-          "profile"
-        ],
-        "title": "FrameworkProfilePayload",
-        "type": "object"
-      },
       "GamificationEnabledPayload": {
         "properties": {
           "enabled": {
@@ -11951,6 +12638,82 @@
           "enabled"
         ],
         "title": "GamificationEnabledPayload",
+        "type": "object"
+      },
+      "GapCreate": {
+        "properties": {
+          "basis": {
+            "enum": [
+              "maturity",
+              "coverage"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "finding": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding"
+          }
+        },
+        "required": [
+          "card_id",
+          "basis"
+        ],
+        "title": "GapCreate",
+        "type": "object"
+      },
+      "GapProjectLink": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "title": "GapProjectLink",
+        "type": "object"
+      },
+      "GapWithdraw": {
+        "properties": {
+          "reason": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "GapWithdraw",
         "type": "object"
       },
       "GovernanceLinkCreate": {
@@ -14697,6 +15460,24 @@
           }
         },
         "title": "OpportunityUpdate",
+        "type": "object"
+      },
+      "OrganizationPayload": {
+        "properties": {
+          "ar": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Ar",
+            "type": "string"
+          },
+          "en": {
+            "default": "",
+            "maxLength": 120,
+            "title": "En",
+            "type": "string"
+          }
+        },
+        "title": "OrganizationPayload",
         "type": "object"
       },
       "PackCreate": {
@@ -19116,6 +19897,29 @@
             ],
             "title": "Error"
           },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Params"
+          },
           "relation_id": {
             "anyOf": [
               {
@@ -19439,6 +20243,22 @@
         "title": "RelationshipCreate",
         "type": "object"
       },
+      "ReleaseApply": {
+        "description": "The release the administrator reviewed, so a newer one is never applied\nby an old page.",
+        "properties": {
+          "version": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "ReleaseApply",
+        "type": "object"
+      },
       "RemediationSubmit": {
         "properties": {
           "evidence": {
@@ -19514,6 +20334,60 @@
           "display_name"
         ],
         "title": "ReporterOut",
+        "type": "object"
+      },
+      "RequirementAnswer": {
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "criteria": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Criteria",
+            "type": "array"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "result": {
+            "enum": [
+              "compliant",
+              "non_compliant",
+              "approved_exception",
+              "not_assessed",
+              "not_applicable"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "criteria",
+          "result"
+        ],
+        "title": "RequirementAnswer",
         "type": "object"
       },
       "RequirementCreate": {
@@ -20556,6 +21430,35 @@
           "table_ids"
         ],
         "title": "ReverseEngineeringSource",
+        "type": "object"
+      },
+      "Review": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "accept",
+              "return"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "Review",
         "type": "object"
       },
       "ReviewCreate": {
@@ -22212,6 +23115,131 @@
         "title": "ScenarioUpdate",
         "type": "object"
       },
+      "ScopeRow": {
+        "description": "Where a standard applies on a GovOrg workspace (FC05-11).",
+        "properties": {
+          "environment": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "excluded": {
+            "default": false,
+            "title": "Excluded",
+            "type": "boolean"
+          },
+          "product_category": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Category"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "usage_role": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Role"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "version_from": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version From"
+          },
+          "version_to": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version To"
+          }
+        },
+        "title": "ScopeRow",
+        "type": "object"
+      },
+      "ScopeUpdate": {
+        "properties": {
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeRow"
+            },
+            "maxItems": 200,
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scopes"
+        ],
+        "title": "ScopeUpdate",
+        "type": "object"
+      },
       "ScoreUpdate": {
         "properties": {
           "level": {
@@ -23387,6 +24415,28 @@
         "title": "StakeholderRoleUpdate",
         "type": "object"
       },
+      "StandardsCheckRecord": {
+        "properties": {
+          "scope": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "scope"
+        ],
+        "title": "StandardsCheckRecord",
+        "type": "object"
+      },
       "StoreCatalogOut": {
         "properties": {
           "configured": {
@@ -24404,6 +25454,35 @@
         "title": "TagUpdate",
         "type": "object"
       },
+      "TargetDecision": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "TargetDecision",
+        "type": "object"
+      },
       "TargetFieldOption": {
         "description": "One Turbo EA field that an admin can map a source field onto.",
         "properties": {
@@ -24437,6 +25516,53 @@
           "type"
         ],
         "title": "TargetFieldOption",
+        "type": "object"
+      },
+      "TargetRevision": {
+        "properties": {
+          "acceptance_criteria": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance Criteria"
+          },
+          "reason": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "target_level": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Level"
+          }
+        },
+        "required": [
+          "source",
+          "reason"
+        ],
+        "title": "TargetRevision",
         "type": "object"
       },
       "TestRequest": {
@@ -26229,6 +27355,253 @@
         "title": "WidgetLayout",
         "type": "object"
       },
+      "WorkbookFieldChange": {
+        "properties": {
+          "column": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Column",
+            "type": "object"
+          },
+          "new": {
+            "title": "New"
+          },
+          "old": {
+            "title": "Old"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "WorkbookFieldChange",
+        "type": "object"
+      },
+      "WorkbookIssue": {
+        "description": "One thing the reader has to know about a cell, row or sheet. ``code``\nis what the web app translates; ``message`` is set when a shared rule\nrefused the row.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "level": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "params": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "code",
+          "sheet"
+        ],
+        "title": "WorkbookIssue",
+        "type": "object"
+      },
+      "WorkbookResult": {
+        "description": "What a workbook changes. ``digest`` stands for exactly these changes:\nthe import takes it back and refuses when they are no longer the same.",
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookRowChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookSheetCount"
+            },
+            "title": "Sheets",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "applied",
+          "digest",
+          "created",
+          "updated",
+          "unchanged",
+          "errors",
+          "warnings",
+          "sheets",
+          "changes",
+          "issues",
+          "truncated"
+        ],
+        "title": "WorkbookResult",
+        "type": "object"
+      },
+      "WorkbookRowChange": {
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "update"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbookFieldChange"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "card",
+              "relationship"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet",
+          "row",
+          "kind",
+          "action",
+          "name",
+          "fields"
+        ],
+        "title": "WorkbookRowChange",
+        "type": "object"
+      },
+      "WorkbookSheetCount": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "string"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sheet",
+          "created",
+          "updated",
+          "unchanged",
+          "errors"
+        ],
+        "title": "WorkbookSheetCount",
+        "type": "object"
+      },
       "WorkspaceCreate": {
         "properties": {
           "description": {
@@ -26498,6 +27871,156 @@
           }
         },
         "title": "WorkspaceUpdate",
+        "type": "object"
+      },
+      "app__api__v1__architecture_assessments__AssessmentCreate": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentItemCreate"
+            },
+            "maxItems": 200,
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "standards",
+              "project_alignment",
+              "dga_evidence",
+              "application_overlap",
+              "open_source",
+              "security_alignment",
+              "ai_readiness"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reuse",
+                  "integrate",
+                  "consolidate",
+                  "retain"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "related_card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Related Card Id"
+          },
+          "scope": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "subject_card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Card Id"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "scope",
+          "as_of"
+        ],
+        "title": "AssessmentCreate",
+        "type": "object"
+      },
+      "app__api__v1__architecture_assessments__AssessmentUpdate": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reuse",
+                  "integrate",
+                  "consolidate",
+                  "retain"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "AssessmentUpdate",
         "type": "object"
       },
       "app__api__v1__benefits__AssessmentCreate": {
@@ -27682,9 +29205,15 @@
             "title": "Standard Body"
           },
           "status": {
-            "default": "allowed",
-            "title": "Status",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
           },
           "tech_category_id": {
             "anyOf": [
@@ -34026,6 +35555,1248 @@
         ]
       }
     },
+    "/api/v1/architecture-assessments": {
+      "get": {
+        "operationId": "list_architecture_assessments_api_v1_architecture_assessments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "standards",
+                    "project_alignment",
+                    "dga_evidence",
+                    "application_overlap",
+                    "open_source",
+                    "security_alignment",
+                    "ai_readiness"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subject_card_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subject Card Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "related_card_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Related Card Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "draft",
+                    "submitted",
+                    "reviewed",
+                    "approved",
+                    "conditional",
+                    "rejected",
+                    "superseded"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Architecture Assessments",
+        "tags": [
+          "Architecture assessments"
+        ]
+      },
+      "post": {
+        "operationId": "create_architecture_assessment_api_v1_architecture_assessments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__api__v1__architecture_assessments__AssessmentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Architecture Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/from-standards-check": {
+      "post": {
+        "description": "Keep today's technology standards check as an assessment to review and\napprove. Only a caller who may see the whole landscape can record it.",
+        "operationId": "record_standards_check_api_v1_architecture_assessments_from_standards_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandardsCheckRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Standards Check",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}": {
+      "get": {
+        "operationId": "get_architecture_assessment_api_v1_architecture_assessments__assessment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Architecture Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      },
+      "patch": {
+        "operationId": "update_architecture_assessment_api_v1_architecture_assessments__assessment_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__api__v1__architecture_assessments__AssessmentUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Architecture Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}/decide": {
+      "post": {
+        "operationId": "decide_architecture_assessment_api_v1_architecture_assessments__assessment_id__decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Architecture Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}/items": {
+      "post": {
+        "operationId": "add_assessment_item_api_v1_architecture_assessments__assessment_id__items_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentItemCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Assessment Item",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}/items/{item_id}": {
+      "delete": {
+        "operationId": "delete_assessment_item_api_v1_architecture_assessments__assessment_id__items__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Assessment Item",
+        "tags": [
+          "Architecture assessments"
+        ]
+      },
+      "patch": {
+        "operationId": "update_assessment_item_api_v1_architecture_assessments__assessment_id__items__item_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentItemUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Assessment Item",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}/requirements": {
+      "put": {
+        "description": "Record whether source requirements apply and which approved card answers them.",
+        "operationId": "answer_requirements_api_v1_architecture_assessments__assessment_id__requirements_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Requirements",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}/review": {
+      "post": {
+        "operationId": "review_architecture_assessment_api_v1_architecture_assessments__assessment_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Architecture Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}/submit": {
+      "post": {
+        "operationId": "submit_architecture_assessment_api_v1_architecture_assessments__assessment_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Architecture Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps": {
+      "get": {
+        "operationId": "list_gaps_api_v1_architecture_gaps_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "card_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Card Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "closure_submitted",
+                    "closed",
+                    "withdrawn"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Gaps",
+        "tags": [
+          "Architecture assessments"
+        ]
+      },
+      "post": {
+        "operationId": "open_gap_api_v1_architecture_gaps_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GapCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Gap",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps/{gap_id}": {
+      "get": {
+        "operationId": "get_gap_api_v1_architecture_gaps__gap_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gap_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Gap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Gap",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps/{gap_id}/decide-closure": {
+      "post": {
+        "operationId": "decide_gap_closure_api_v1_architecture_gaps__gap_id__decide_closure_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gap_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Gap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosureDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Gap Closure",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps/{gap_id}/projects": {
+      "put": {
+        "operationId": "link_gap_project_api_v1_architecture_gaps__gap_id__projects_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gap_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Gap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GapProjectLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Gap Project",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps/{gap_id}/projects/{project_id}": {
+      "delete": {
+        "operationId": "unlink_gap_project_api_v1_architecture_gaps__gap_id__projects__project_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gap_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Gap Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlink Gap Project",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps/{gap_id}/submit-closure": {
+      "post": {
+        "operationId": "submit_gap_closure_api_v1_architecture_gaps__gap_id__submit_closure_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gap_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Gap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosureSubmit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Gap Closure",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps/{gap_id}/target-revisions": {
+      "post": {
+        "operationId": "propose_gap_target_api_v1_architecture_gaps__gap_id__target_revisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gap_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Gap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetRevision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Propose Gap Target",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps/{gap_id}/target-revisions/decide": {
+      "post": {
+        "operationId": "decide_gap_target_api_v1_architecture_gaps__gap_id__target_revisions_decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gap_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Gap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Gap Target",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-gaps/{gap_id}/withdraw": {
+      "post": {
+        "operationId": "withdraw_gap_api_v1_architecture_gaps__gap_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "gap_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Gap Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GapWithdraw"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Gap",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/assessment-delegations/{delegation_id}/revoke": {
+      "post": {
+        "operationId": "revoke_assessment_delegation_api_v1_assessment_delegations__delegation_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "delegation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Delegation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Assessment Delegation",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
     "/api/v1/auth/forgot-password": {
       "post": {
         "description": "Initiate a password reset \u2014 or first-time password setup \u2014 for a local account.\n\nAnti-enumeration: always returns `{\"ok\": True}` regardless of whether the\nemail matches a user. An email is only sent for an active local account when\nSMTP is configured, and its shape depends on the account's state:\n\n- The account already has a password \u2192 a one-hour **reset** link.\n- The account has no password but a setup token (created without a\n  password, e.g. via a stakeholder invite left un-emailed) \u2192 a **set-password**\n  link so the user can self-serve on first login. A missing setup token is\n  minted here so the account is never permanently locked out.\n\nSSO-only accounts (no password, marked `auth_provider=\"sso\"`) get nothing.",
@@ -37587,6 +40358,307 @@
         ]
       }
     },
+    "/api/v1/capability-assessments/{assessment_id}": {
+      "delete": {
+        "description": "Discard a draft. One that was confirmed, or whose target was approved, is kept.",
+        "operationId": "delete_capability_assessment_api_v1_capability_assessments__assessment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Capability Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      },
+      "patch": {
+        "operationId": "update_capability_assessment_api_v1_capability_assessments__assessment_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapabilityAssessmentUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Capability Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/capability-assessments/{assessment_id}/approve-target": {
+      "post": {
+        "operationId": "approve_capability_target_api_v1_capability_assessments__assessment_id__approve_target_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Capability Target",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/capability-assessments/{assessment_id}/confirm": {
+      "post": {
+        "operationId": "confirm_capability_assessment_api_v1_capability_assessments__assessment_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Capability Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/capability-assessments/{assessment_id}/history": {
+      "get": {
+        "operationId": "get_capability_assessment_history_api_v1_capability_assessments__assessment_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Capability Assessment History",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/capability-assessments/{assessment_id}/review": {
+      "post": {
+        "operationId": "review_capability_assessment_api_v1_capability_assessments__assessment_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Capability Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/capability-assessments/{assessment_id}/submit": {
+      "post": {
+        "operationId": "submit_capability_assessment_api_v1_capability_assessments__assessment_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Capability Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
     "/api/v1/capability-catalogue": {
       "get": {
         "description": "Return the full active catalogue with `existing_card_id` annotations.\n\nThe optional `locale` query param overrides the user's saved locale \u2014\nused by the frontend to follow live UI language switches without waiting\nfor the `user.locale` PATCH to land. Falls back to `user.locale`, then\nEnglish. Translations themselves come from the bundled package; missing\nper-field translations degrade silently to English.",
@@ -39249,6 +42321,148 @@
         "summary": "Get Archive Impact",
         "tags": [
           "cards"
+        ]
+      }
+    },
+    "/api/v1/cards/{card_id}/assessment-delegations": {
+      "post": {
+        "description": "The owner lets somebody confirm this capability's assessments for a time.",
+        "operationId": "delegate_assessment_api_v1_cards__card_id__assessment_delegations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DelegationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delegate Assessment",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/cards/{card_id}/capability-assessments": {
+      "get": {
+        "operationId": "get_capability_assessments_api_v1_cards__card_id__capability_assessments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Capability Assessments",
+        "tags": [
+          "Architecture assessments"
+        ]
+      },
+      "post": {
+        "operationId": "create_capability_assessment_api_v1_cards__card_id__capability_assessments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapabilityAssessmentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Capability Assessment",
+        "tags": [
+          "Architecture assessments"
         ]
       }
     },
@@ -44028,6 +47242,48 @@
         ]
       }
     },
+    "/api/v1/data-models/for-card/{card_id}": {
+      "get": {
+        "description": "What the designer holds about one card.\n\nFor a Data Model card: its model (or ``restricted`` when it has one the\ncaller may not open), where a reverse-engineered model was read from, and\nwhether the caller may link one. For every card: the relationships the\ndesigner keeps, such as the models that describe a data object.",
+        "operationId": "get_for_card_api_v1_data_models_for_card__card_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get For Card",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
     "/api/v1/data-models/import": {
       "post": {
         "operationId": "import_model_api_v1_data_models_import_post",
@@ -44380,6 +47636,98 @@
           }
         },
         "summary": "Update Access",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/card": {
+      "delete": {
+        "description": "End the link. The card and the model, with its revisions, both stay.",
+        "operationId": "unlink_card_api_v1_data_models__data_model_id__card_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlink Card",
+        "tags": [
+          "data-models"
+        ]
+      },
+      "put": {
+        "description": "Link the model to its Data Model card in the inventory, one to one.",
+        "operationId": "link_card_api_v1_data_models__data_model_id__card_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataModelCardLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Card",
         "tags": [
           "data-models"
         ]
@@ -44952,6 +48300,48 @@
           }
         },
         "summary": "Search Model",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/trace": {
+      "get": {
+        "description": "Conceptual \u2192 logical \u2192 physical, one row per recorded chain.",
+        "operationId": "get_trace_api_v1_data_models__data_model_id__trace_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Trace",
         "tags": [
           "data-models"
         ]
@@ -48163,6 +51553,146 @@
         ]
       }
     },
+    "/api/v1/govorg-workbook/export": {
+      "get": {
+        "description": "The cards and relationships the user can see, one sheet per building\nblock; ``blank`` gives the same workbook without rows, to fill in.",
+        "operationId": "export_workbook_api_v1_govorg_workbook_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "blank",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Blank",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Workbook",
+        "tags": [
+          "govorg-workbook"
+        ]
+      }
+    },
+    "/api/v1/govorg-workbook/import": {
+      "post": {
+        "description": "Import the workbook whose preview returned ``digest``: all of it, or\nnothing. When the inventory changed meanwhile the new preview comes back\nwith ``applied: false``.",
+        "operationId": "import_workbook_api_v1_govorg_workbook_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_workbook_api_v1_govorg_workbook_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Workbook",
+        "tags": [
+          "govorg-workbook"
+        ]
+      }
+    },
+    "/api/v1/govorg-workbook/preview": {
+      "post": {
+        "description": "What importing this workbook would change, and everything wrong with it.",
+        "operationId": "preview_workbook_api_v1_govorg_workbook_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_workbook_api_v1_govorg_workbook_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Workbook",
+        "tags": [
+          "govorg-workbook"
+        ]
+      }
+    },
     "/api/v1/improvement-opportunities": {
       "get": {
         "operationId": "list_opportunities_api_v1_improvement_opportunities_get",
@@ -50277,6 +53807,66 @@
         ]
       }
     },
+    "/api/v1/metamodel/release": {
+      "get": {
+        "description": "The installed and the shipped release, and every difference from the\ndefinition. Read-only.",
+        "operationId": "get_metamodel_release_api_v1_metamodel_release_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Metamodel Release",
+        "tags": [
+          "metamodel"
+        ]
+      }
+    },
+    "/api/v1/metamodel/release/apply": {
+      "post": {
+        "description": "Apply the shipped release: new and changed definition items are written,\nlocal additions stay, nothing is deleted.",
+        "operationId": "apply_metamodel_release_api_v1_metamodel_release_apply_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Metamodel Release",
+        "tags": [
+          "metamodel"
+        ]
+      }
+    },
     "/api/v1/metamodel/resource-types": {
       "get": {
         "description": "List resource types (link types & file categories).\n\nAuthenticated read so the card Resources tab can fetch the lists for\nany user. Write operations remain gated behind ``admin.metamodel``.",
@@ -51773,49 +55363,6 @@
           }
         },
         "summary": "Export Workspace",
-        "tags": [
-          "Migration"
-        ]
-      }
-    },
-    "/api/v1/migration/export/nora-template": {
-      "get": {
-        "description": "Export the live landscape back into a DGA \u062d\u0635\u0631 \u0627\u0644\u0628\u064a\u0627\u0646\u0627\u062a template workbook\nfor one domain (the reverse of the ``nora_xlsx`` importer). Lets an agency\nsubmit its filled files or round-trip-validate an import.\n[FORK FEATURE] \u2014 noraPlan.md WP6.6.",
-        "operationId": "export_nora_template_api_v1_migration_export_nora_template_get",
-        "parameters": [
-          {
-            "description": "One of: business, applications, data, technology, security",
-            "in": "query",
-            "name": "domain",
-            "required": true,
-            "schema": {
-              "description": "One of: business, applications, data, technology, security",
-              "title": "Domain",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Export Nora Template",
         "tags": [
           "Migration"
         ]
@@ -58286,6 +61833,26 @@
         ]
       }
     },
+    "/api/v1/reports/circular-relations": {
+      "get": {
+        "description": "Cards that lead back to themselves through relations of one meaning, such\nas applications that depend on each other. ``policy`` is ``warn`` for a circle\nthat may exist and ``prevent`` for one that is older than its rule. ``links``\nnames what leads from each card to the next: a relation type key,\n``parent_id`` or ``successor_id``.",
+        "operationId": "circular_relations_api_v1_reports_circular_relations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Circular Relations",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/reports/cost": {
       "get": {
         "description": "Cost aggregation report for the current fiscal year.\n\nOnly cards live in the current fiscal year count, by the same rule as\n``GET /reports/cost-treemap``. An Initiative's ``costBudget`` /\n``costActual`` count only its PPM lines in the current fiscal year when it\nhas lines of that kind (``app.services.ppm_fiscal_costs``). An item whose\nlines also fall outside the current fiscal year carries ``lifetime_cost``,\nthe all-years total of those lines (summed over the type's cost fields,\na field without such lines adding its year's figure); it is absent when\nthe year's figure is already the whole.",
@@ -58474,26 +62041,6 @@
           }
         },
         "summary": "Dashboard",
-        "tags": [
-          "reports"
-        ]
-      }
-    },
-    "/api/v1/reports/data-exchange-map": {
-      "get": {
-        "description": "Data Exchange Map (NORA \u2014 noraPlan.md WP6.3/WP4.1): the end-to-end data\nflow chain for every DataExchange \u2014 the source/target applications, the\nDataObjects it carries, and the IT components those objects are stored in.\nComplements the Service Traceability view for the Data domain. GSB routing\nand NDMO classification are surfaced so off-GSB sensitive flows stand out.\n[FORK FEATURE]",
-        "operationId": "data_exchange_map_report_api_v1_reports_data_exchange_map_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Data Exchange Map Report",
         "tags": [
           "reports"
         ]
@@ -59151,6 +62698,675 @@
         "summary": "Gap Analysis Report",
         "tags": [
           "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/ai-readiness": {
+      "get": {
+        "description": "Each AI use case with its need, solution, data and open points.",
+        "operationId": "ai_readiness_api_v1_reports_govorg_ai_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ai Readiness",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/application-overlap": {
+      "get": {
+        "description": "Applications that do the same work, as candidates for an assessment.",
+        "operationId": "application_overlap_api_v1_reports_govorg_application_overlap_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Application Overlap",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/capabilities": {
+      "get": {
+        "description": "Coverage, confirmed maturity, target and open gap of every capability.",
+        "operationId": "capability_coverage_api_v1_reports_govorg_capabilities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Capability Coverage",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/changes": {
+      "get": {
+        "description": "Architecture changes, the projects that make them and the delivery waves.",
+        "operationId": "architecture_changes_api_v1_reports_govorg_changes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Architecture Changes",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/cloud": {
+      "get": {
+        "description": "Cloud environments, who uses them today and what projects plan to use.",
+        "operationId": "cloud_reuse_and_demand_api_v1_reports_govorg_cloud_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cloud Reuse And Demand",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/data-model-trace": {
+      "get": {
+        "description": "Each concept and the logical and physical entities linked to it.",
+        "operationId": "data_model_trace_api_v1_reports_govorg_data_model_trace_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Data Model Trace",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/data-ownership": {
+      "get": {
+        "description": "Owner, domain, use, custody and authoritative source of every data object.",
+        "operationId": "data_ownership_api_v1_reports_govorg_data_ownership_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Data Ownership",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/dga-evidence": {
+      "get": {
+        "description": "Every DGA source requirement with the approved artifact that answers it.",
+        "operationId": "dga_evidence_api_v1_reports_govorg_dga_evidence_get",
+        "parameters": [
+          {
+            "description": "The pack being prepared, not the approved one",
+            "in": "query",
+            "name": "draft",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "The pack being prepared, not the approved one",
+              "title": "Draft",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Count the hidden card types too",
+            "in": "query",
+            "name": "include_hidden",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Count the hidden card types too",
+              "title": "Include Hidden",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dga Evidence",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/digitization": {
+      "get": {
+        "description": "Automation of services and processes, and how services are reached.",
+        "operationId": "service_digitization_api_v1_reports_govorg_digitization_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Service Digitization",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/executive-value": {
+      "get": {
+        "description": "Governance coverage, decisions carried out, KPI results and benefits.",
+        "operationId": "executive_value_api_v1_reports_govorg_executive_value_get",
+        "parameters": [
+          {
+            "description": "FY2026 or FY2026-Q4",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 10,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "FY2026 or FY2026-Q4",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Executive Value",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/infrastructure-concentration": {
+      "get": {
+        "description": "What each data center, cloud and cluster carries.",
+        "operationId": "infrastructure_concentration_api_v1_reports_govorg_infrastructure_concentration_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Infrastructure Concentration",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/integration": {
+      "get": {
+        "description": "Every interface once, with its ends, data, pattern and external reach.",
+        "operationId": "integration_landscape_api_v1_reports_govorg_integration_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Integration Landscape",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/inventory-readiness": {
+      "get": {
+        "description": "What the approved rules still ask of the cards put forward for approval.",
+        "operationId": "inventory_readiness_report_api_v1_reports_govorg_inventory_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Inventory Readiness Report",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/mandates": {
+      "get": {
+        "description": "Mandates in effect on the day, who is accountable and what realizes them.",
+        "operationId": "mandate_coverage_api_v1_reports_govorg_mandates_get",
+        "parameters": [
+          {
+            "description": "Default today, UTC",
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default today, UTC",
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mandate Coverage",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/open-source": {
+      "get": {
+        "description": "Open-source applications and components, kept apart, and the candidates.",
+        "operationId": "open_source_adoption_api_v1_reports_govorg_open_source_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Open Source Adoption",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/project-alignment/{project_id}": {
+      "get": {
+        "description": "What is recorded about the alignment of one project.",
+        "operationId": "project_alignment_api_v1_reports_govorg_project_alignment__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Project Alignment",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/replacements": {
+      "get": {
+        "description": "Every recorded replacement, what still depends on the old card and what is open.",
+        "operationId": "replacement_comparison_api_v1_reports_govorg_replacements_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Replacement Comparison",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/security-alignment": {
+      "get": {
+        "description": "Declared protections, policies, risks and assessment of each asset.",
+        "operationId": "security_alignment_api_v1_reports_govorg_security_alignment_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Security Alignment",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/strategy-contribution": {
+      "get": {
+        "description": "What contributes to each objective, direct and inherited kept apart.",
+        "operationId": "strategy_contribution_api_v1_reports_govorg_strategy_contribution_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Strategy Contribution",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/technology-exposure": {
+      "get": {
+        "description": "Products past or near the end of support, by deployment and environment.",
+        "operationId": "technology_exposure_api_v1_reports_govorg_technology_exposure_get",
+        "parameters": [
+          {
+            "description": "Days: the first window",
+            "in": "query",
+            "name": "first",
+            "required": false,
+            "schema": {
+              "default": 180,
+              "description": "Days: the first window",
+              "maximum": 3650,
+              "minimum": 1,
+              "title": "First",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Days: the second window",
+            "in": "query",
+            "name": "second",
+            "required": false,
+            "schema": {
+              "default": 365,
+              "description": "Days: the second window",
+              "maximum": 3650,
+              "minimum": 2,
+              "title": "Second",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Technology Exposure",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/time": {
+      "get": {
+        "description": "A TIME proposal for every application beside the recorded decision.",
+        "operationId": "time_rationalization_api_v1_reports_govorg_time_get",
+        "parameters": [
+          {
+            "description": "Highest score read as low",
+            "in": "query",
+            "name": "low_max",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "description": "Highest score read as low",
+              "maximum": 4,
+              "minimum": 1,
+              "title": "Low Max",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Lowest score read as high",
+            "in": "query",
+            "name": "high_min",
+            "required": false,
+            "schema": {
+              "default": 4,
+              "description": "Lowest score read as high",
+              "maximum": 5,
+              "minimum": 2,
+              "title": "High Min",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Time Rationalization",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/views/{view}": {
+      "get": {
+        "description": "A viewpoint that follows several relationships, as rows of cards.",
+        "operationId": "structure_view_api_v1_reports_govorg_views__view__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "enum": [
+                "journeys",
+                "mandates",
+                "hosting",
+                "security",
+                "modules",
+                "circuits"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Structure View",
+        "tags": [
+          "GovOrg reports"
         ]
       }
     },
@@ -65100,57 +69316,25 @@
     },
     "/api/v1/settings/framework-profile": {
       "get": {
-        "description": "Returns the active EA framework profile to any signed-in user.",
+        "description": "The metamodel this workspace uses. It is chosen when the database is\ncreated and never switched.",
         "operationId": "get_framework_profile_endpoint_api_v1_settings_framework_profile_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Get Framework Profile Endpoint Api V1 Settings Framework Profile Get",
+                  "type": "object"
+                }
               }
             },
             "description": "Successful Response"
           }
         },
         "summary": "Get Framework Profile Endpoint",
-        "tags": [
-          "settings"
-        ]
-      },
-      "patch": {
-        "description": "Admin endpoint \u2014 switch the EA framework profile.\n\nSwitching to ``nora`` idempotently injects the NORA Alignment fields into\nthe built-in card types (existing customisations are preserved). Switching\nback to ``togaf`` only flips the flag \u2014 fields and captured data remain.",
-        "operationId": "update_framework_profile_api_v1_settings_framework_profile_patch",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FrameworkProfilePayload"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update Framework Profile",
         "tags": [
           "settings"
         ]
@@ -65730,6 +69914,46 @@
           }
         },
         "summary": "Update Navbar Style",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/organization": {
+      "patch": {
+        "description": "Admin endpoint \u2014 set the name of the organization the workspace belongs to.",
+        "operationId": "update_organization_api_v1_settings_organization_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Organization",
         "tags": [
           "settings"
         ]
@@ -68849,7 +73073,7 @@
     },
     "/api/v1/tech-standards/compliance-scan": {
       "get": {
-        "description": "Flag cards using a sunset/prohibited standard without an active waiver.\n\nWalks Application \u2192 ITComponent \u2192 TechCategory \u2190 TechStandard and returns\none row per (card, violated standard), marking rows waived by an approved,\nnon-expired exception. ``assessment`` (additive) says whether anything was\nassessed at all, so an empty population is not read as compliance.",
+        "description": "Flag cards using a sunset/prohibited standard without an active waiver.\n\nOn a GovOrg workspace every actual use of a technology product is judged and\nlisted (``deployments``), what was not assessed included.\n\nWalks Application \u2192 ITComponent \u2192 TechCategory \u2190 TechStandard and returns\none row per (card, violated standard), marking rows waived by an approved,\nnon-expired exception. ``assessment`` (additive) says whether anything was\nassessed at all, so an empty population is not read as compliance.",
         "operationId": "compliance_scan_api_v1_tech_standards_compliance_scan_get",
         "responses": {
           "200": {
@@ -69267,6 +73491,48 @@
         ]
       }
     },
+    "/api/v1/tech-standards/for-product/{card_id}": {
+      "get": {
+        "description": "The GovOrg classification of a technology product, read from the standards.",
+        "operationId": "standards_of_product_api_v1_tech_standards_for_product__card_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Standards Of Product",
+        "tags": [
+          "tech-standards"
+        ]
+      }
+    },
     "/api/v1/tech-standards/radar": {
       "get": {
         "description": "Radar / heatmap matrix: standards grouped by category \u00d7 adoption status,\nplus open-exception counts per standard.",
@@ -69282,6 +73548,26 @@
           }
         },
         "summary": "Radar",
+        "tags": [
+          "tech-standards"
+        ]
+      }
+    },
+    "/api/v1/tech-standards/scope-options": {
+      "get": {
+        "description": "The categories, usage roles and environments a scope chooses from.",
+        "operationId": "scope_options_api_v1_tech_standards_scope_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scope Options",
         "tags": [
           "tech-standards"
         ]
@@ -69457,6 +73743,97 @@
           }
         },
         "summary": "Create Exception",
+        "tags": [
+          "tech-standards"
+        ]
+      }
+    },
+    "/api/v1/tech-standards/{standard_id}/scopes": {
+      "get": {
+        "operationId": "get_standard_scopes_api_v1_tech_standards__standard_id__scopes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "standard_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Standard Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Standard Scopes",
+        "tags": [
+          "tech-standards"
+        ]
+      },
+      "put": {
+        "description": "Say where the standard applies. Every use outside it stays not assessed.",
+        "operationId": "set_standard_scopes_api_v1_tech_standards__standard_id__scopes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "standard_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Standard Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScopeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Standard Scopes",
         "tags": [
           "tech-standards"
         ]

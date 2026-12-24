@@ -25,10 +25,11 @@ from app.models.reference_model import (
     ReferenceModelMapping,
     ReferenceModelVersion,
 )
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
-from app.services.type_groups import NORA_TECH_COMPONENT_TYPE_KEYS, SECURITY_TYPE_KEYS
 
 _HEADER_FONT = Font(bold=True)
+
 
 # Domain → the card types whose cards a reference model of that domain
 # classifies, and the card-attribute code field that carries the classification
@@ -47,37 +48,39 @@ _HEADER_FONT = Font(bold=True)
 # describing the same asset are two cards and count twice until one is archived
 # (the Part 02 legacy-asset reconciliation is where an admin finds such pairs);
 # nothing here guesses that two cards are the same asset.
-RM_DOMAIN_WIRING: dict[str, tuple[tuple[str, ...], str]] = {
-    "business": (("BusinessCapability",), "brmCode"),
-    "beneficiaryExperience": (("GovService",), "bxrmCode"),
-    "applications": (("Application",), "armCode"),
-    "data": (("DataObject",), "drmCode"),
-    "technology": (("ITComponent", *NORA_TECH_COMPONENT_TYPE_KEYS), "trmCode"),
-    "security": (("SecurityControl", *SECURITY_TYPE_KEYS), "srmCode"),
-}
+def domain_wiring() -> dict[str, tuple[tuple[str, ...], str]]:
+    return {
+        "business": (("BusinessCapability",), "brmCode"),
+        "beneficiaryExperience": (("GovService",), "bxrmCode"),
+        "applications": (("Application",), "armCode"),
+        "data": (("DataObject",), "drmCode"),
+        "technology": (semantics.type_keys("technology_classified"), "trmCode"),
+        "security": (semantics.type_keys("security_classified"), "srmCode"),
+    }
 
-# Domain → (primary card type, code field). Kept for callers that only name
-# the classic type (payload ``card_type``); counting goes through
-# :func:`domain_card_types`.
-RM_DOMAIN_CARD_TYPES: dict[str, tuple[str, str]] = {
-    domain: (types[0], code_field) for domain, (types, code_field) in RM_DOMAIN_WIRING.items()
-}
+
+def domain_card_type(domain: str) -> tuple[str, str]:
+    """(primary card type, code field) of a domain, for callers that only name
+    the classic type (payload ``card_type``); counting goes through
+    :func:`domain_card_types`."""
+    types, code_field = domain_wiring()[domain]
+    return types[0], code_field
 
 
 def domain_card_types(domain: str) -> tuple[str, ...]:
     """Every card type a reference model of ``domain`` classifies."""
-    wiring = RM_DOMAIN_WIRING.get(domain)
+    wiring = domain_wiring().get(domain)
     return wiring[0] if wiring else ()
 
 
 def domain_code_field(domain: str) -> str | None:
-    wiring = RM_DOMAIN_WIRING.get(domain)
+    wiring = domain_wiring().get(domain)
     return wiring[1] if wiring else None
 
 
 def domain_for_card_type(type_key: str) -> str | None:
     """The reference-model domain whose coverage a card of ``type_key`` counts in."""
-    for domain, (types, _field) in RM_DOMAIN_WIRING.items():
+    for domain, (types, _field) in domain_wiring().items():
         if type_key in types:
             return domain
     return None
@@ -227,7 +230,7 @@ async def scan_domain_card_codes(
 ) -> list[tuple[uuid.UUID, str | None]]:
     """``(card_id, code_or_None)`` for every non-archived card of the domain's
     types that ``read_scope`` admits — coverage counts never include hidden cards."""
-    wiring = RM_DOMAIN_WIRING.get(domain)
+    wiring = domain_wiring().get(domain)
     if wiring is None:
         return []
     card_types, code_field = wiring

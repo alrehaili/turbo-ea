@@ -28,6 +28,7 @@ from app.models.tag import CardTag, Tag, TagGroup
 from app.models.todo import Todo
 from app.models.user import User
 from app.models.user_favorite import UserFavorite
+from app.services import relation_circles, semantics
 from app.services.card_flags import (
     EOL_BUCKETS,
     connected_card_ids,
@@ -60,9 +61,10 @@ from app.services.cost_attribution import (
     split_share,
 )
 from app.services.cost_field_filter import cost_field_keys_from_card_schema
-from app.services.cost_redaction import card_cost_redaction_map, redact_portfolio_costs
+from app.services.cost_redaction import CostView, card_cost_redaction_map, redact_portfolio_costs
 from app.services.cost_value import cost_value
 from app.services.data_flow_service import gather_data_flow
+from app.services.data_model import card_link as data_model_card_link
 from app.services.data_quality_bands import DQ_BAND_BOUNDS, band_of, dq_band_condition
 from app.services.document_event_scope import document_event_read_filters
 from app.services.eol_custom_service import is_custom_product, load_custom_cycles
@@ -75,7 +77,7 @@ from app.services.eol_service import (
 from app.services.event_cost_scrub import scrub_event_costs
 from app.services.fiscal_year import current_fiscal_year, get_fiscal_year_start
 from app.services.freshness_service import gather_freshness
-from app.services.gap_scope import DELIVERING_TYPE, changed_card_clause
+from app.services.gap_scope import changed_card_clause
 from app.services.graph_scope import (
     hidden_card_type_keys,
     hidden_neighbour_counts,
@@ -108,11 +110,8 @@ from app.services.resilience_service import gather_resilience
 from app.services.stakeholder_filter_data import with_stakeholder_filter_data
 from app.services.strategy_map_service import gather_strategy_map
 from app.services.type_groups import (
-    INFRASTRUCTURE_TYPE_KEYS,
-    ORGANIZATION_TYPE_KEYS,
     SECURITY_TYPE_KEYS,
     TECH_CONTAINMENT_RELATION_KEYS,
-    TECH_LANDSCAPE_TYPE_KEYS,
 )
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -1339,6 +1338,11 @@ async def matrix(
             )
 
     attr_filters = _parse_matrix_attr_filters(attr, pair_schemas)
+    # Filtering by an amount tells what it is.
+    if any(
+        kind == "cost" for kind, _ in attr_filters.values()
+    ) and not await PermissionService.sees_all_costs(db, user):
+        raise HTTPException(403, "Not enough permissions")
 
     # Column-level selects: only id / name / parent_id are ever used, so there
     # is no reason to hydrate whole Card rows for both axes.
@@ -1373,7 +1377,7 @@ async def matrix(
         # the metamodel says nothing about.
         src_card, tgt_card = aliased(Card), aliased(Card)
         stmt = (
-            select(Relation.type, Relation.source_id, Relation.target_id, Relation.attributes)
+            select(Relation)
             .join(src_card, Relation.source_id == src_card.id)
             .join(tgt_card, Relation.target_id == tgt_card.id)
             .where(
@@ -1400,8 +1404,11 @@ async def matrix(
             stmt = stmt.where(or_(Relation.type != rt_key, or_(*clauses)))
 
         row_id_set = {str(row.id) for row in rows}
-        for rel_type, source_id, target_id, attributes in (await db.execute(stmt)).all():
-            sid, tid = str(source_id), str(target_id)
+        matched = list((await db.execute(stmt)).scalars())
+        costs = await CostView.load(db, user, relations=matched)
+        for rel in matched:
+            rel_type, attributes = rel.type, costs.relation(rel)
+            sid, tid = str(rel.source_id), str(rel.target_id)
             if sid in row_id_set:
                 row_id, col_id, orientation = sid, tid, "f"
             else:
@@ -1413,7 +1420,7 @@ async def matrix(
             # Attributes are read through the relation's own schema, whichever
             # type it is; a type the metamodel no longer knows contributes none.
             declared = {f.get("key") for f in all_schemas.get(rel_type, [])}
-            kept = {k: v for k, v in (attributes or {}).items() if k in declared and v is not None}
+            kept = {k: v for k, v in attributes.items() if k in declared and v is not None}
             edges.append((row_id, col_id, rel_type, orientation, kept))
 
     truncated = len(edges) > MATRIX_MAX_EDGES
@@ -2288,7 +2295,9 @@ async def capability_heatmap(
             "lifecycle": _get_lifecycle_heatmap(a),
             # Deduped: a related card reached through two relation types is one
             # card, and these lists drive filter matching and counts.
-            "org_ids": sorted({i for k in ORGANIZATION_TYPE_KEYS for i in by_type.get(k, [])}),
+            "org_ids": sorted(
+                {i for k in semantics.type_keys("organizations") for i in by_type.get(k, [])}
+            ),
             "related_by_type": {k: sorted(set(v)) for k, v in by_type.items()},
             "related_by_rel_type": {
                 k: sorted(set(v)) for k, v in app_related_by_rel.get(aid, {}).items()
@@ -2326,6 +2335,7 @@ async def capability_heatmap(
     # lists stay complete — the web client recomputes every figure itself at
     # the travelled date from them and `app_link_lifecycles`.
     today_pairs = link_keys_in_effect(cap_app_link_lcs, cap_app_undated)
+    cap_costs = await CostView.load(db, user, cards=caps)
     caps_today: dict[str, int] = {}
     for _cid, aid in today_pairs:
         caps_today[aid] = caps_today.get(aid, 0) + 1
@@ -2356,7 +2366,7 @@ async def capability_heatmap(
             "app_count": app_count,
             "total_cost": total_cost,
             "risk_count": risk_count,
-            "attributes": c.attributes,
+            "attributes": cap_costs.card(c),
             "apps": [_app_to_dict(a) for a in linked_apps],
         }
         # Only the links every relation of which is dated; the key is absent
@@ -2417,7 +2427,11 @@ async def capability_heatmap(
     return payload
 
 
-def _speaks_for_collapse(candidate: Relation, current: Relation, today: date) -> bool:
+def _speaks_for_collapse(
+    candidate: Relation | data_model_card_link.ProjectedLink,
+    current: Relation | data_model_card_link.ProjectedLink,
+    today: date,
+) -> bool:
     """Whether ``candidate`` should replace ``current`` as the one row an edge
     collapsing several rows of one relation type carries: wider dates
     (``lifecycle_breadth``) win, then the smaller id."""
@@ -2522,12 +2536,16 @@ async def dependencies(
         rels_result = await db.execute(rels_stmt)
     else:
         rels_result = await db.execute(select(Relation).where(False))
-    rels = rels_result.scalars().all()
+    rels: list[Relation | data_model_card_link.ProjectedLink] = list(rels_result.scalars().all())
+    # What the Data Model Designer holds between cards is a dependency too; it
+    # is derived on every read and never stored as a relation.
+    rels += await data_model_card_link.projected_links(db, user)
 
     rt_result = await db.execute(
         select(RelationType.key, RelationType.label, RelationType.reverse_label)
     )
     rel_type_info = {row[0]: {"label": row[1], "reverse_label": row[2]} for row in rt_result.all()}
+    rel_type_info |= data_model_card_link.LABELS
 
     # If center_id, do BFS to limited depth
     if center_id and center_id in sheet_map:
@@ -2584,6 +2602,7 @@ async def dependencies(
     # whose type has logos switched off never appear in the map, so the view
     # needs no rule of its own.
     logos = await logo_updated_map(db, visible_cards)
+    costs = await CostView.load(db, user, cards=visible_cards, relations=rels)
 
     nodes = []
     for nid in visible_ids:
@@ -2601,7 +2620,7 @@ async def dependencies(
                 # as an "Alias" row under the name, like the subtype (#1211).
                 "alias": card.alias,
                 "lifecycle": _get_lifecycle_deps(card),
-                "attributes": card.attributes,
+                "attributes": costs.card(card),
                 "parent_id": str(card.parent_id) if card.parent_id else None,
                 "path": _ancestor_path(nid),
                 "logo_updated_at": logo_at.isoformat() if logo_at else None,
@@ -2616,7 +2635,7 @@ async def dependencies(
     # them is the one whose dates cover the most (`lifecycle_breadth`): undated
     # if any row is, else one in effect today, else the one ending latest. Ties
     # go to the smaller row id, so the choice never depends on row order.
-    collapsed: dict[str, Relation] = {}
+    collapsed: dict[str, Relation | data_model_card_link.ProjectedLink] = {}
     today = datetime.now(timezone.utc).date()
     for r in rels:
         sid, tid = str(r.source_id), str(r.target_id)
@@ -2635,7 +2654,7 @@ async def dependencies(
             "label": rt_info.get("label", r.type),
             "reverse_label": rt_info.get("reverse_label"),
             "description": r.description,
-            "attributes": r.attributes,
+            "attributes": costs.relation(r),
         }
         # The relation's own dates, for the client's time travel. Only a dated
         # relation carries the key: absent means always in effect.
@@ -2711,6 +2730,7 @@ async def change_impact(
             as_of=as_of,
             include_risks=await PermissionService.check_permission(db, user, "risks.view"),
             mode=mode,
+            user=user,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -2736,7 +2756,7 @@ async def strategy_map(
             (
                 await db.execute(
                     select(Card.id).where(
-                        Card.type == "Initiative",
+                        Card.type == semantics.type_key("delivery"),
                         Card.status == "ACTIVE",
                         *read_scope.where(Card, mode="module"),
                     )
@@ -2937,6 +2957,19 @@ async def data_quality(db: AsyncSession = Depends(get_db), user: User = Depends(
     }
 
 
+@router.get("/circular-relations")
+async def circular_relations(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Cards that lead back to themselves through relations of one meaning, such
+    as applications that depend on each other. ``policy`` is ``warn`` for a circle
+    that may exist and ``prevent`` for one that is older than its rule. ``links``
+    names what leads from each card to the next: a relation type key,
+    ``parent_id`` or ``successor_id``."""
+    await PermissionService.require_permission(db, user, "reports.ea_dashboard")
+    return await relation_circles.find_circles(db, await CardReadScope.load(db, user))
+
+
 @router.get("/data-quality/cards")
 async def data_quality_cards(
     type: str | None = Query(default=None, description="Card type key"),
@@ -3097,7 +3130,9 @@ async def eol_report(
     #    Uncovered components are included: "what would this hit if it went
     #    end of life" is exactly the argument for going and finding out.
     all_eol_sheets = api_sheets + manual_sheets + missing_sheets
-    it_ids = [card.id for card in all_eol_sheets if card.type in INFRASTRUCTURE_TYPE_KEYS]
+    it_ids = [
+        card.id for card in all_eol_sheets if card.type in semantics.type_keys("infrastructure")
+    ]
     app_map = {str(card.id): card for card in all_sheets if card.type == "Application"}
     if it_ids and "Application" not in eol_types:
         # Applications are the impact, whether or not they track End of Life
@@ -3175,7 +3210,7 @@ async def eol_report(
 
         # Impact: affected apps
         affected_apps = it_to_apps.get(str(card.id), [])
-        if card.type in INFRASTRUCTURE_TYPE_KEYS:
+        if card.type in semantics.type_keys("infrastructure"):
             for app in affected_apps:
                 if status == "eol":
                     eol_impacted_app_ids.add(app["id"])
@@ -3210,7 +3245,7 @@ async def eol_report(
 
         # Impact: affected apps
         affected_apps = it_to_apps.get(str(card.id), [])
-        if card.type in INFRASTRUCTURE_TYPE_KEYS:
+        if card.type in semantics.type_keys("infrastructure"):
             for app in affected_apps:
                 if status == "eol":
                     eol_impacted_app_ids.add(app["id"])
@@ -3325,10 +3360,19 @@ async def gap_analysis_report(
             .join(
                 Card,
                 ((Relation.source_id == Card.id) | (Relation.target_id == Card.id))
-                & (Card.type == DELIVERING_TYPE),
+                & (Card.type == semantics.type_key("delivery")),
             )
             .where(
                 Relation.source_id.in_(changed_ids) | Relation.target_id.in_(changed_ids),
+                # GovOrg: only a Changes link delivers, and only while in effect.
+                *(
+                    (
+                        Relation.type.in_(semantics.link_keys("project_change")),
+                        lifecycle_in_effect_sql(Relation),
+                    )
+                    if semantics.is_govorg()
+                    else ()
+                ),
                 *readable,
             )
         )
@@ -3340,7 +3384,9 @@ async def gap_analysis_report(
                 {
                     "id": str(initiative.id),
                     "name": initiative.name,
-                    "transition_role": (rel.attributes or {}).get("transitionRole"),
+                    "transition_role": (rel.attributes or {}).get(
+                        "changeAction" if semantics.is_govorg() else "transitionRole"
+                    ),
                 }
             )
 
@@ -3538,7 +3584,7 @@ async def interoperability_report(
         (
             await db.execute(
                 select(Card).where(
-                    Card.type.in_(("Interface", "DataExchange")),
+                    Card.type.in_(semantics.type_keys("integration")),
                     Card.status != "ARCHIVED",
                     *readable,
                 )
@@ -3602,168 +3648,6 @@ async def interoperability_report(
     }
 
 
-@router.get("/data-exchange-map")
-async def data_exchange_map_report(
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
-    """Data Exchange Map (NORA — noraPlan.md WP6.3/WP4.1): the end-to-end data
-    flow chain for every DataExchange — the source/target applications, the
-    DataObjects it carries, and the IT components those objects are stored in.
-    Complements the Service Traceability view for the Data domain. GSB routing
-    and NDMO classification are surfaced so off-GSB sensitive flows stand out.
-    [FORK FEATURE]"""
-    await PermissionService.require_permission(db, user, "reports.ea_dashboard")
-    readable = (await CardReadScope.load(db, user)).where(Card, mode="module")
-
-    # All non-archived DataExchange cards.
-    exchanges = (
-        (
-            await db.execute(
-                select(Card).where(
-                    Card.type == "DataExchange",
-                    Card.status != "ARCHIVED",
-                    *readable,
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    exchange_ids = {c.id for c in exchanges}
-
-    # Gather relations touching those exchanges in one pass:
-    #   Application --relAppToDataExchange(direction)--> DataExchange
-    #   DataExchange --relDataExchangeToDO--> DataObject
-    apps_by_exchange: dict[uuid.UUID, list[dict]] = {}
-    dataobjects_by_exchange: dict[uuid.UUID, set[uuid.UUID]] = {}
-    dataobject_ids: set[uuid.UUID] = set()
-
-    if exchange_ids:
-        app_rels = await db.execute(
-            select(Relation).where(
-                Relation.type == "relAppToDataExchange",
-                Relation.target_id.in_(exchange_ids),
-            )
-        )
-        app_source_ids: set[uuid.UUID] = set()
-        pending_apps: list[tuple[uuid.UUID, uuid.UUID, str | None]] = []
-        for rel in app_rels.scalars():
-            direction = (rel.attributes or {}).get("direction")
-            pending_apps.append((rel.target_id, rel.source_id, direction))
-            app_source_ids.add(rel.source_id)
-
-        app_names = dict(
-            (
-                await db.execute(
-                    select(Card.id, Card.name).where(Card.id.in_(app_source_ids), *readable)
-                )
-            ).all()
-        )
-        for exch_id, app_id, direction in pending_apps:
-            name = app_names.get(app_id)
-            if name is None:
-                continue
-            apps_by_exchange.setdefault(exch_id, []).append(
-                {"id": str(app_id), "name": name, "direction": direction}
-            )
-
-        do_rels = await db.execute(
-            select(Relation).where(
-                Relation.type == "relDataExchangeToDO",
-                Relation.source_id.in_(exchange_ids),
-            )
-        )
-        for rel in do_rels.scalars():
-            dataobjects_by_exchange.setdefault(rel.source_id, set()).add(rel.target_id)
-            dataobject_ids.add(rel.target_id)
-
-    # DataObject --relDataObjectToITC--> ITComponent (storage).
-    storage_by_dataobject: dict[uuid.UUID, list[dict]] = {}
-    dataobject_names: dict[uuid.UUID, str] = {}
-    if dataobject_ids:
-        dataobject_names = dict(
-            (
-                await db.execute(
-                    select(Card.id, Card.name).where(Card.id.in_(dataobject_ids), *readable)
-                )
-            ).all()
-        )
-        store_rels = await db.execute(
-            select(Relation).where(
-                Relation.type == "relDataObjectToITC",
-                Relation.source_id.in_(dataobject_ids),
-            )
-        )
-        itc_ids: set[uuid.UUID] = set()
-        pending_storage: list[tuple[uuid.UUID, uuid.UUID]] = []
-        for rel in store_rels.scalars():
-            pending_storage.append((rel.source_id, rel.target_id))
-            itc_ids.add(rel.target_id)
-        itc_names = dict(
-            (
-                await db.execute(select(Card.id, Card.name).where(Card.id.in_(itc_ids), *readable))
-            ).all()
-        )
-        for do_id, itc_id in pending_storage:
-            name = itc_names.get(itc_id)
-            if name is None:
-                continue
-            storage_by_dataobject.setdefault(do_id, []).append({"id": str(itc_id), "name": name})
-
-    def flow(c: Card) -> dict:
-        attrs = c.attributes or {}
-        sources = sorted(
-            (a for a in apps_by_exchange.get(c.id, []) if a["direction"] != "receives"),
-            key=lambda a: a["name"].lower(),
-        )
-        targets = sorted(
-            (a for a in apps_by_exchange.get(c.id, []) if a["direction"] != "sends"),
-            key=lambda a: a["name"].lower(),
-        )
-        objects = []
-        for do_id in dataobjects_by_exchange.get(c.id, set()):
-            if do_id not in dataobject_names:
-                continue  # hidden from the reader (or archived): not even its id
-            objects.append(
-                {
-                    "id": str(do_id),
-                    "name": dataobject_names.get(do_id, "?"),
-                    "storage": sorted(
-                        storage_by_dataobject.get(do_id, []), key=lambda s: s["name"].lower()
-                    ),
-                }
-            )
-        objects.sort(key=lambda o: o["name"].lower())
-        classification = attrs.get("dataClassificationCarried")
-        via_gsb = bool(attrs.get("viaGsb"))
-        return {
-            "id": str(c.id),
-            "name": c.name,
-            "exchange_method": attrs.get("exchangeMethod"),
-            "frequency": attrs.get("frequency"),
-            "via_gsb": via_gsb,
-            "classification": classification,
-            "external_party": attrs.get("externalParty"),
-            "sources": sources,
-            "targets": targets,
-            "data_objects": objects,
-            "flagged": classification in ("secret", "topSecret") and not via_gsb,
-        }
-
-    flows = sorted((flow(c) for c in exchanges), key=lambda f: f["name"].lower())
-    flagged = [f for f in flows if f["flagged"]]
-    return {
-        "items": flows,
-        "summary": {
-            "total": len(flows),
-            "via_gsb": sum(1 for f in flows if f["via_gsb"]),
-            "with_storage": sum(1 for f in flows if any(o["storage"] for o in f["data_objects"])),
-            "sensitive_off_gsb": len(flagged),
-        },
-    }
-
-
 # NORA reference-model explorer ([FORK] noraPlan.md WP1.1 companion feature).
 # Reads live counts of cards per classification bucket for each of the four
 # NORA reference models (BRM / ARM / DRM / TRM). Options come from the card
@@ -3792,7 +3676,6 @@ _REFERENCE_MODELS: list[dict] = [
     },
     {
         "key": "trm",
-        "card_type": "ITComponent",
         "field_key": "hostingModel",
         "domain": "technology",
         "code_field": "trmCode",
@@ -3836,10 +3719,12 @@ async def reference_models_report(
 
     models: list[dict] = []
     for entry in _REFERENCE_MODELS:
-        ct = ct_by_key.get(entry["card_type"])
+        # Technology is classified on a type that differs per metamodel.
+        card_type = entry.get("card_type") or semantics.type_key("technology_product")
+        ct = ct_by_key.get(card_type)
         model_out: dict = {
             "key": entry["key"],
-            "card_type": entry["card_type"],
+            "card_type": card_type,
             "field_key": entry["field_key"],
             "available": False,
             "total": 0,
@@ -3867,7 +3752,7 @@ async def reference_models_report(
         uncategorised = 0
         cards_res = await db.execute(
             select(Card.attributes).where(
-                Card.type == entry["card_type"],
+                Card.type == card_type,
                 Card.status != "ARCHIVED",
                 *(await CardReadScope.load(db, user)).where(Card, mode="module"),
             )
@@ -3954,7 +3839,7 @@ async def technology_landscape_report(
         (
             await db.execute(
                 select(Card).where(
-                    Card.type.in_(TECH_LANDSCAPE_TYPE_KEYS),
+                    Card.type.in_(semantics.type_keys("technology_landscape")),
                     Card.status != "ARCHIVED",
                     *(await CardReadScope.load(db, user)).where(Card, mode="module"),
                 )
@@ -4036,10 +3921,13 @@ async def technology_landscape_report(
 
     # Network-segment distribution (segment value from the Technical
     # Specification section, falling back to the WP1.1 securityZone field).
+    # GovOrg records several segments per component: it is listed in each.
     segments: dict = {}
     for c in rows:
         e = entry(c)
-        segments.setdefault(e["network_segment"], []).append(e)
+        held = e["network_segment"]
+        for segment in held if isinstance(held, list) else [held]:
+            segments.setdefault(segment, []).append(e)
     segment_list = [
         {"segment": seg, "components": sorted(comps, key=lambda e: e["name"].lower())}
         for seg, comps in segments.items()
@@ -4106,7 +3994,11 @@ async def strategy_cascade_report(
     initiatives = (
         (
             await db.execute(
-                select(Card).where(Card.type == "Initiative", Card.status != "ARCHIVED", *readable)
+                select(Card).where(
+                    Card.type == semantics.type_key("delivery"),
+                    Card.status != "ARCHIVED",
+                    *readable,
+                )
             )
         )
         .scalars()
@@ -4132,7 +4024,7 @@ async def strategy_cascade_report(
         )
         return {key for (key,) in rows.all()}
 
-    link_keys = await _pair_link_keys("Initiative", "Objective")
+    link_keys = await _pair_link_keys(semantics.type_key("delivery"), "Objective")
     obj_links: dict[uuid.UUID, list[uuid.UUID]] = {}
     obj_ids = {o.id for o in objectives}
     if link_keys:
@@ -4160,7 +4052,8 @@ async def strategy_cascade_report(
     # install models (never hardcode the key). First owner wins for the chip.
     owner_by_obj: dict[uuid.UUID, dict] = {}
     org_obj_keys: set[str] = set()
-    for org_type in ORGANIZATION_TYPE_KEYS:
+    organization_types = semantics.type_keys("organizations")
+    for org_type in organization_types:
         org_obj_keys |= await _pair_link_keys(org_type, "Objective")
     if org_obj_keys and obj_ids:
         org_rel_rows = await db.execute(select(Relation).where(Relation.type.in_(org_obj_keys)))
@@ -4181,7 +4074,7 @@ async def strategy_cascade_report(
                 await db.execute(
                     select(Card.id, Card.name).where(
                         Card.id.in_(needed_org_ids),
-                        Card.type.in_(ORGANIZATION_TYPE_KEYS),
+                        Card.type.in_(organization_types),
                         Card.status != "ARCHIVED",
                         *readable,
                     )

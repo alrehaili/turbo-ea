@@ -10,7 +10,7 @@ Lifecycle reports share.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from sqlalchemy import select
@@ -25,6 +25,79 @@ from app.services.cost_field_filter import (
     cost_field_keys_from_relation_schema,
 )
 from app.services.permission_service import PermissionService
+
+
+class CostView:
+    """The ``attributes`` one reader gets of a set of cards and relations.
+
+    For a surface that returns stored attribute dicts of both. A card's costs
+    follow the card; a relation's follow its **source** card. Loading it costs
+    a reader who sees every cost one permission check and no query.
+    """
+
+    def __init__(
+        self,
+        allowed: set[uuid.UUID] | None = None,
+        card_keys: dict[str, frozenset[str]] | None = None,
+        relation_keys: dict[str, frozenset[str]] | None = None,
+    ) -> None:
+        #: Cards whose costs the reader sees; ``None`` when that is all of them.
+        self.allowed = allowed
+        self._card_keys = card_keys or {}
+        self._relation_keys = relation_keys or {}
+
+    @classmethod
+    async def load(
+        cls,
+        db: AsyncSession,
+        user: User,
+        *,
+        cards: Iterable[Any] = (),
+        relations: Iterable[Any] = (),
+    ) -> CostView:
+        if await PermissionService.sees_all_costs(db, user):
+            return cls()
+        cards, relations = list(cards), list(relations)
+        card_keys = {
+            key: found
+            for key, schema in await db.execute(
+                select(CardType.key, CardType.fields_schema).where(
+                    CardType.key.in_({c.type for c in cards})
+                )
+            )
+            if (found := cost_field_keys_from_card_schema(schema))
+        }
+        relation_keys = {
+            key: found
+            for key, schema in await db.execute(
+                select(RelationType.key, RelationType.attributes_schema).where(
+                    RelationType.key.in_({r.type for r in relations})
+                )
+            )
+            if (found := cost_field_keys_from_relation_schema(schema))
+        }
+        allowed = await PermissionService.card_ids_with_cost_access(
+            db,
+            user,
+            {c.id for c in cards if c.type in card_keys}
+            | {r.source_id for r in relations if r.type in relation_keys},
+        )
+        return cls(allowed, card_keys, relation_keys)
+
+    @property
+    def sees_all(self) -> bool:
+        return self.allowed is None
+
+    def sees(self, card_id: uuid.UUID) -> bool:
+        return self.allowed is None or card_id in self.allowed
+
+    def card(self, card: Any) -> dict[str, Any]:
+        keys = None if self.sees(card.id) else self._card_keys.get(card.type)
+        return dict(_without(card.attributes or {}, keys))
+
+    def relation(self, relation: Any) -> dict[str, Any]:
+        keys = None if self.sees(relation.source_id) else self._relation_keys.get(relation.type)
+        return dict(_without(relation.attributes or {}, keys))
 
 
 async def card_cost_redaction_map(

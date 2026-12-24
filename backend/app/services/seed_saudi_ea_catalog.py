@@ -201,7 +201,7 @@ async def seed_saudi_ea_catalog_once(db: AsyncSession) -> dict:
     flag must not re-assert it on every boot: a principle or standard the
     organisation deleted stays deleted. A durable seed marker records the run;
     the content-level idempotency of ``seed_saudi_ea_catalog`` still covers an
-    install that received the catalog earlier through ``SEED_NORA``.
+    install that received the catalog earlier through the former NORA demo.
     """
     if await demo_seed_completed(db, SEEDER_KEY):
         return {"skipped": True, "reason": "Saudi EA catalog already installed on this database"}

@@ -96,6 +96,7 @@ vi.mock("@/hooks/useMetamodel", () => ({
     types: [{ key: "BusinessProcess", label: "Business Process", icon: "account_tree", color: "#123456", translations: {} }],
     relationTypes: [{ key: "relUses", label: "uses", reverse_label: "is used by", translations: {} }],
     loading: false,
+    getType: () => undefined,
   }),
 }));
 

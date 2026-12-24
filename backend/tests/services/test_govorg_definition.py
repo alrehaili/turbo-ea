@@ -1,0 +1,373 @@
+"""The shipped GovOrg definition agrees with FC06 and the approved decisions, and
+its lock tells the workspace's own additions from the definition's structure."""
+
+from __future__ import annotations
+
+import copy
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from app.core.relation_purposes import RELATION_PURPOSES
+from app.services import govorg_metamodel as govorg
+
+ROOT = Path(__file__).resolve().parents[3]
+RELEASE = govorg.shipped_release()
+
+
+def _fields(definition: dict) -> dict[str, dict]:
+    return {f["key"]: f for s in definition["fields_schema"] for f in s["fields"]}
+
+
+# ── The files ──────────────────────────────────────────────────────────
+
+
+@pytest.mark.source_scan
+def test_the_files_match_a_rebuild_from_the_specification():
+    """A hand edit of a generated file, or a decision changed without a rebuild."""
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "govorg" / "build.py"), "--check"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**__import__("os").environ, "PYTHONUTF8": "1"},
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.source_scan
+def test_every_specification_id_has_a_place():
+    spec = json.loads(
+        (ROOT / "docs" / "GovOrg-EA-Metamodel-FC06-Implementation-Specification.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    blocks = {t["ref"] for t in RELEASE.types.values()}
+    assert blocks == {b["id"] for b in spec["metamodel"]["building_blocks"]}
+    deferred = json.loads((govorg.DEFINITION_DIR / "deferred.json").read_text(encoding="utf-8"))
+    created = {r["ref"] for r in RELEASE.relations.values()}
+    set_aside = {r["ref"] for r in deferred["relationships"]}
+    assert not created & set_aside
+    enabled = {
+        r["id"]
+        for r in spec["metamodel"]["relationships"]
+        if r["disposition"] == "enabled_canonical"
+    }
+    assert enabled <= created
+    # Nothing is added without an approved decision: GD-06 (801) and GD-26
+    # (802-808). FC06 leaves three "Replaces" links to native lineage.
+    known = {r["id"] for r in spec["metamodel"]["relationships"]}
+    assert created - known == {f"REL-{n}" for n in range(801, 809)}
+    assert created & known - enabled == {"REL-173", "REL-246", "REL-369"}
+    assert len(known) + 8 == RELEASE.counts["relationships"]
+
+
+def test_every_relationship_has_a_place():
+    """502 = types in the metamodel, held by a built-in feature, or deferred."""
+    deferred = json.loads((govorg.DEFINITION_DIR / "deferred.json").read_text(encoding="utf-8"))
+    created = {r["ref"] for r in RELEASE.relations.values()}
+    native = {r["ref"]: r for r in RELEASE.native}
+    set_aside = {r["ref"] for r in deferred["relationships"]}
+    # Replaces is both: a type of its own, shown as the card's lineage.
+    lineage = {ref for ref, r in native.items() if r["held_in"] == "successor"}
+    assert created & native.keys() == lineage
+    assert len(created | native.keys() | set_aside) == RELEASE.counts["relationships"]
+    for r in RELEASE.native:
+        source = RELEASE.types[r["source_type_key"]]
+        assert r["target_type_key"] in RELEASE.types
+        assert r["translations"]["label"]["ar"]
+        if r["held_in"] == "hierarchy":
+            assert source["has_hierarchy"]
+        elif r["held_in"] == "successor":
+            assert source["has_successors"]
+
+
+def test_every_relation_type_has_a_known_purpose():
+    used = {r["purpose"] for r in RELEASE.relations.values()}
+    assert used == set(RELATION_PURPOSES)
+    changes = [r for r in RELEASE.relations.values() if r["source_type_key"] == "Project"]
+    # One table on the project card: every Changes link carries the same facts.
+    facts = {
+        tuple(f["key"] for f in r["attributes_schema"]) for r in changes if r["purpose"] == "change"
+    }
+    assert len(facts) == 1
+
+
+def test_counts():
+    assert len(RELEASE.types) == 55
+    assert len(RELEASE.relations) == 472
+    assert RELEASE.counts["attributes"] == 714
+    assert RELEASE.counts["relationships"] == 502
+    assert RELEASE.counts["dga_rows"] == 734
+
+
+def test_no_retired_type_is_defined():
+    assert not RELEASE.retired_types & set(RELEASE.types)
+
+
+def test_every_relation_joins_two_blocks_and_names_its_limits():
+    for r in RELEASE.relations.values():
+        assert r["source_type_key"] in RELEASE.types
+        assert r["target_type_key"] in RELEASE.types
+        assert r["impact_propagation"] in ("none", "source_to_target", "target_to_source")
+        assert r["max_sources_per_target"] in (None, 1)
+        assert r["description"]
+
+
+def test_everything_a_person_reads_has_an_arabic_label():
+    missing = []
+
+    def need(where: str, translations: dict, *path: str) -> None:
+        value = translations
+        for part in path:
+            value = (value or {}).get(part)
+        if not value:
+            missing.append(where)
+
+    for t in RELEASE.types.values():
+        need(t["ref"], t["translations"], "label", "ar")
+        need(t["ref"], t["translations"], "description", "ar")
+        for s in t["fields_schema"]:
+            need(f"{t['ref']} {s['section']}", s["translations"], "ar")
+            for f in s["fields"]:
+                need(f["key"], f["translations"], "ar")
+                for o in f.get("options") or []:
+                    need(f"{f['key']}.{o['key']}", o["translations"], "ar")
+    for r in RELEASE.relations.values():
+        for part in ("label", "reverse_label", "description"):
+            need(r["ref"], r["translations"], part, "ar")
+        for a in r["attributes_schema"]:
+            need(f"{r['ref']} {a['key']}", a["translations"], "ar")
+    assert missing == []
+
+
+def test_the_automation_scale_is_the_approved_one():
+    field = _fields(RELEASE.types["BusinessProcess"])["automationLevel"]
+    assert [o["label"] for o in field["options"]] == [
+        "0 – Non-Digital",
+        "1 – Digitally Enabled",
+        "2 – Digitally Managed",
+        "3 – Partially Automated",
+        "4 – Fully Automated",
+        "Not Assessed",
+    ]
+
+
+def test_approval_rules_name_real_fields_and_relations():
+    for t in RELEASE.types.values():
+        fields = _fields(t)
+        for rule in t["approval_rules"]:
+            when = rule.get("when") or {}
+            named = [
+                *(rule.get("require_fields") or []),
+                *(when.get("any_filled") or []),
+                *([when["field"]] if when.get("field") else []),
+            ]
+            assert set(named) <= set(fields), (t["ref"], rule["id"])
+            assert rule.get("require_fields") or rule.get("require_any_relation")
+            for link in rule.get("require_any_relation") or []:
+                relation = RELEASE.relations[link["key"]]
+                assert relation[f"{link['side']}_type_key"] == t["key"]
+
+
+# ── Local additions ────────────────────────────────────────────────────
+
+WANTED = [
+    {
+        "section": "Core",
+        "fields": [
+            {"key": "a", "ref": "X-1", "label": "A", "type": "text", "translations": {"ar": "أ"}},
+            {
+                "key": "c",
+                "ref": "X-2",
+                "label": "C",
+                "type": "single_select",
+                "open_options": True,
+                "options": [{"key": "sa", "label": "Saudi Arabia"}],
+                "translations": {},
+            },
+        ],
+    }
+]
+
+
+def test_merge_keeps_local_fields_sections_options_and_languages():
+    current = [
+        {
+            "section": "Core",
+            "fields": [
+                {"key": "mine", "label": "Mine", "type": "text"},
+                {
+                    "key": "a",
+                    "ref": "X-1",
+                    "label": "Renamed",
+                    "translations": {"fr": "A fr", "ar": "x"},
+                },
+                {"key": "c", "options": [{"key": "sa", "label": "KSA"}, {"key": "eg"}]},
+            ],
+        },
+        {"section": "Local", "fields": [{"key": "other", "label": "Other"}]},
+        {"section": "Old", "fields": [{"key": "dropped", "ref": "X-9", "label": "Dropped"}]},
+    ]
+    merged = govorg.merge_fields(current, WANTED)
+    assert [s["section"] for s in merged] == ["Core", "Local"]
+    assert [f["key"] for f in merged[0]["fields"]] == ["a", "c", "mine"]
+    a, c, _ = merged[0]["fields"]
+    assert a["label"] == "A"
+    assert a["translations"] == {"fr": "A fr", "ar": "أ"}
+    assert c["options"] == [{"key": "sa", "label": "Saudi Arabia"}, {"key": "eg"}]
+    assert govorg.merge_fields(merged, WANTED) == merged
+    assert WANTED[0]["fields"][0]["translations"] == {"ar": "أ"}
+
+
+def test_merge_of_nothing_is_the_definition():
+    assert govorg.merge_fields(None, WANTED) == WANTED
+
+
+# ── The lock ───────────────────────────────────────────────────────────
+
+APPLICATION = RELEASE.types["Application"]
+
+
+def _body(**changes) -> dict:
+    """What the type editor sends when nothing was changed."""
+    body = {
+        k: copy.deepcopy(APPLICATION[k])
+        for k in ("label", "description", "fields_schema", "section_config", "stakeholder_roles")
+    }
+    return {**body, **changes}
+
+
+def test_an_unchanged_save_and_display_settings_pass():
+    body = _body(icon="home", color="#123456", sort_order=9)
+    out = govorg.check_type_edit("Application", body)
+    assert out["icon"] == "home"
+    assert out["fields_schema"] == APPLICATION["fields_schema"]
+
+
+def test_a_local_field_passes_and_lands_after_the_definition():
+    body = _body()
+    body["fields_schema"][0]["fields"].insert(0, {"key": "mine", "label": "Mine", "type": "text"})
+    out = govorg.check_type_edit("Application", body)
+    assert out["fields_schema"][0]["fields"][-1]["key"] == "mine"
+
+
+def _first(body: dict) -> dict:
+    return body["fields_schema"][0]["fields"][0]
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda b: b.update(label="App"),
+        lambda b: b.update(is_hidden=True),
+        lambda b: b.update(approval_rules=[]),
+        lambda b: b.update(approval_requires_fields=False),
+        lambda b: b.update(has_hierarchy=not APPLICATION["has_hierarchy"]),
+        lambda b: b.update(translations={}),
+        lambda b: b["fields_schema"][0]["fields"].pop(0),
+        lambda b: b["fields_schema"].pop(0),
+        lambda b: _first(b).update(label="Renamed"),
+        lambda b: _first(b).update(type="number"),
+        lambda b: _first(b).update(hidden=True),
+        lambda b: b["stakeholder_roles"].pop(0),
+        lambda b: b["section_config"].pop("__required"),
+        lambda b: b.update(subtypes=[{"key": "s", "label": "S", "optional_relations": ["relX"]}]),
+    ],
+)
+def test_a_structural_edit_is_refused(edit):
+    body = _body()
+    edit(body)
+    with pytest.raises(govorg.MetamodelLockedError) as exc:
+        govorg.check_type_edit("Application", body)
+    assert exc.value.items
+
+
+def test_a_closed_list_refuses_a_value_and_an_open_list_takes_one():
+    closed = opened = 0
+    for key, definition in RELEASE.types.items():
+        for section, wanted in enumerate(definition["fields_schema"]):
+            for index, f in enumerate(wanted["fields"]):
+                if not f.get("options"):
+                    continue
+                schema = copy.deepcopy(definition["fields_schema"])
+                options = schema[section]["fields"][index]["options"]
+                options.append({"key": "zz", "label": "Zz"})
+                if f.get("open_options"):
+                    out = govorg.check_type_edit(key, {"fields_schema": schema})
+                    assert out["fields_schema"][section]["fields"][index]["options"][-1]["key"] == (
+                        "zz"
+                    )
+                    opened += 1
+                else:
+                    with pytest.raises(govorg.MetamodelLockedError):
+                        govorg.check_type_edit(key, {"fields_schema": schema})
+                    closed += 1
+    assert opened and closed
+
+
+def test_a_subtype_cannot_hide_a_field_an_approval_needs():
+    key, definition = next(
+        (k, d)
+        for k, d in RELEASE.types.items()
+        if any(f.get("required") for f in _fields(d).values())
+    )
+    needed = next(k for k, f in _fields(definition).items() if f.get("required"))
+    with pytest.raises(govorg.MetamodelLockedError):
+        govorg.check_type_edit(
+            key, {"subtypes": [{"key": "s", "label": "S", "hidden_fields": [needed]}]}
+        )
+
+
+RELATION = next(r for r in RELEASE.relations.values() if r["attributes_schema"])
+
+
+def test_relation_type_display_and_local_attributes_pass():
+    body = {
+        "sort_order": 4,
+        "source_visible": False,
+        "attributes_schema": [
+            *copy.deepcopy(RELATION["attributes_schema"]),
+            {"key": "mine", "label": "Mine", "type": "text"},
+        ],
+    }
+    out = govorg.check_relation_type_edit(RELATION["key"], body)
+    assert out["attributes_schema"][-1]["key"] == "mine"
+    assert out["source_visible"] is False
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"label": "Other"},
+        {"is_hidden": True},
+        {"source_mandatory": True},
+        {"target_mandatory": not RELATION["target_mandatory"]},
+        {"impact_propagation": "both"},
+        {"attributes_schema": []},
+        {"translations": {}},
+    ],
+)
+def test_relation_type_structure_is_refused(body):
+    with pytest.raises(govorg.MetamodelLockedError):
+        govorg.check_relation_type_edit(RELATION["key"], body)
+
+
+def test_rows_of_an_earlier_release_keep_only_display_settings():
+    assert govorg.check_type_edit("Gone", {"icon": "x"}) == {"icon": "x"}
+    with pytest.raises(govorg.MetamodelLockedError):
+        govorg.check_type_edit("Gone", {"label": "x"})
+    assert govorg.check_relation_type_edit("relGone", {"sort_order": 1}) == {"sort_order": 1}
+    with pytest.raises(govorg.MetamodelLockedError):
+        govorg.check_relation_type_edit("relGone", {"label": "x"})
+
+
+def test_demo_seeds_are_switched_off(monkeypatch):
+    monkeypatch.setattr(govorg.settings, "SEED_DEMO", True)
+    monkeypatch.setattr(govorg.settings, "SEED_PPM", True)
+    govorg.disable_demo_seeds()
+    assert govorg.settings.SEED_DEMO is False
+    assert govorg.settings.SEED_PPM is False

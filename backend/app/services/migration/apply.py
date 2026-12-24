@@ -57,11 +57,13 @@ from app.models.stakeholder import Stakeholder
 from app.models.tag import CardTag, Tag, TagGroup
 from app.models.user import User
 from app.services import card_type_categories, kpi_metric_link
+from app.services.card_write_service import _check_parent_not_descendant
 from app.services.data_quality import rescore_cards
 from app.services.event_bus import event_bus
 from app.services.extensions import field_gate, lifecycle_gate
 from app.services.lifecycle import normalize_relation_lifecycle
 from app.services.relation_orientation import orient_endpoints
+from app.services.relation_rules import RelationRules
 from app.services.stakeholder_service import (
     DEFAULT_STAKEHOLDER_ROLES,
     ensure_role_definitions,
@@ -415,6 +417,9 @@ async def _apply_single_card(
         ).scalar_one_or_none()
         if existing_card is None:
             raise ValueError(f"target card {staged.target_id} no longer exists")
+        if parent_id is not None and parent_id != existing_card.parent_id:
+            # Before the first change, so a refused row leaves the card as it was.
+            await _check_parent_not_descendant(db, {existing_card.id}, parent_id)
         card = existing_card
         # Snapshot before the merge so the History entry below can say what
         # actually moved. `staged.diff` is unusable for this: it is computed at
@@ -818,6 +823,7 @@ async def _apply_relation_pass(
         .scalars()
         .all()
     )
+    rules = await RelationRules.load(db)
     for staged in rows:
         if staged.action == "conflict":
             counts["conflicts"] += 1
@@ -825,6 +831,7 @@ async def _apply_relation_pass(
             continue
         try:
             payload = staged.source_data or {}
+            lifecycle = _staged_relation_lifecycle(payload)
             # Endpoint UUIDs were cached on the staged row at staging
             # time, but the card pass may have created the cards just
             # now — re-resolve unconditionally.
@@ -855,12 +862,24 @@ async def _apply_relation_pass(
                         )
                     )
                 ).scalar_one_or_none()
+                attributes = {
+                    **((present.attributes if present is not None else None) or {}),
+                    **(payload.get("attributes") or {}),
+                }
+                # A refused row is recorded with its reason, like any other error.
+                await rules.check(
+                    db,
+                    payload["tea_type"],
+                    src_uuid,
+                    tgt_uuid,
+                    attributes=attributes,
+                    lifecycle=lifecycle or None,
+                    existing=present,
+                )
                 if present is not None:
-                    present.attributes = {
-                        **(present.attributes or {}),
-                        **(payload.get("attributes") or {}),
-                    }
-                    _apply_relation_lifecycle(present, payload)
+                    present.attributes = attributes
+                    if lifecycle:
+                        present.lifecycle = lifecycle
                     staged.target_id = present.id
                     counts["updated"] += 1
                 else:
@@ -868,8 +887,8 @@ async def _apply_relation_pass(
                         type=payload["tea_type"],
                         source_id=src_uuid,
                         target_id=tgt_uuid,
-                        attributes=payload.get("attributes") or {},
-                        lifecycle=_staged_relation_lifecycle(payload) or {},
+                        attributes=attributes,
+                        lifecycle=lifecycle,
                     )
                     db.add(rel)
                     await db.flush()
@@ -885,8 +904,18 @@ async def _apply_relation_pass(
                     raise ValueError("target relation no longer exists")
                 rel = existing_rel
                 merged = {**(rel.attributes or {}), **(payload.get("attributes") or {})}
+                await rules.check(
+                    db,
+                    rel.type,
+                    rel.source_id,
+                    rel.target_id,
+                    attributes=merged,
+                    lifecycle=lifecycle or None,
+                    existing=rel,
+                )
                 rel.attributes = merged
-                _apply_relation_lifecycle(rel, payload)
+                if lifecycle:
+                    rel.lifecycle = lifecycle
                 counts["updated"] += 1
             else:  # skip
                 counts["skipped"] += 1
@@ -910,14 +939,6 @@ def _staged_relation_lifecycle(payload: dict) -> dict[str, str]:
     except ValueError:
         logger.warning("migration apply: dropping an invalid relation lifecycle")
         return {}
-
-
-def _apply_relation_lifecycle(rel: Relation, payload: dict) -> None:
-    """Replace ``rel``'s lifecycle with the staged one when the source sent
-    dates; a source carrying none leaves the stored lifecycle alone."""
-    lifecycle = _staged_relation_lifecycle(payload)
-    if lifecycle:
-        rel.lifecycle = lifecycle
 
 
 # ---------------------------------------------------------------------------

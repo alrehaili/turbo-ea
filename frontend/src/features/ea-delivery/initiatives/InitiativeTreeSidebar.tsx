@@ -15,6 +15,7 @@ import { CARD_TYPE_COLORS, FAVORITE_COLOR, STATUS_COLORS } from "@/theme/tokens"
 import { treeKeyAction, visibleTreeRows } from "./treeKeys";
 import { useInitiativeStatusColor, useInitiativeStatusLabel } from "./useInitiativeStatus";
 import { flattenTree, type InitiativeTreeNode } from "./useInitiativeData";
+import { fieldKey, typeKey } from "@/lib/semantics";
 
 export const UNLINKED_KEY = "__unlinked__";
 
@@ -61,7 +62,7 @@ export default function InitiativeTreeSidebar({
   const { types: metamodelTypes } = useMetamodel();
   const stLabel = useSubtypeLabel();
 
-  const initiativeType = metamodelTypes.find((mt) => mt.key === "Initiative");
+  const initiativeType = metamodelTypes.find((mt) => mt.key === typeKey("delivery"));
   const subtypes = initiativeType?.subtypes ?? [];
   // The type's colour as the admin set it; the default palette only until
   // the metamodel has loaded.
@@ -332,7 +333,7 @@ function TreeBranch({
   const isSelected = selectedId === initiative.id;
   const isArchived = initiative.status === "ARCHIVED";
   const attrs = (initiative.attributes ?? {}) as Record<string, unknown>;
-  const initStatus = attrs.initiativeStatus as string | undefined;
+  const initStatus = attrs[fieldKey("deliveryStatus")] as string | undefined;
   const isFavorite = favorites.has(initiative.id);
   const totalArtefacts =
     node.soaws.length + node.diagrams.length + node.adrs.length;

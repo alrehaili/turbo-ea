@@ -138,7 +138,8 @@ describe("ratchet", () => {
 describeSourceScan("no raw colour in src/", () => {
   itSourceScan("scans the whole of src/", () => {
     expect(scan().size).toBeGreaterThan(MIN_FILES_SCANNED);
-  });
+    // Parses every source file: about 14 s on a CI runner under coverage.
+  }, 60_000);
 
   itSourceScan("holds no raw colour in any scanned file", () => {
     const hits = [...scan()].flatMap(([file, found]) => found.map((hit) => `${file}:${hit}`));

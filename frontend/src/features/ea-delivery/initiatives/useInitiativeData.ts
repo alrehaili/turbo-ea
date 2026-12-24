@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { useDeliveryAccess } from "@/features/ea-delivery/deliveryAccess";
 import type { Card, SoAW, DiagramSummary, ArchitectureDecision } from "@/types";
+import { typeKey } from "@/lib/semantics";
 
 export interface InitiativeGroup {
   initiative: Card;
@@ -181,7 +182,7 @@ export function useInitiativeData(): UseInitiativeDataResult {
       // controls and trap the user — see issue #659.
       const [initRes, diagRes, soawRes, adrRes] = await Promise.all([
         api.get<{ items: Card[] }>(
-          "/cards?type=Initiative&page_size=500&status=ACTIVE,ARCHIVED",
+          `/cards?type=${typeKey("delivery")}&page_size=500&status=ACTIVE,ARCHIVED`,
         ),
         canViewDiagrams ? api.get<DiagramSummary[]>("/diagrams") : [],
         // Current and open revisions only: an earlier revision is reached
@@ -260,7 +261,7 @@ export function useInitiativeData(): UseInitiativeDataResult {
     [diagrams],
   );
   const unlinkedAdrs = useMemo(
-    () => adrs.filter((a) => !(a.linked_cards ?? []).some((c) => c.type === "Initiative")),
+    () => adrs.filter((a) => !(a.linked_cards ?? []).some((c) => c.type === typeKey("delivery"))),
     [adrs],
   );
 

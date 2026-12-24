@@ -20,6 +20,8 @@ import LinearProgress from "@mui/material/LinearProgress";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
+import CloudReuseReport from "@/features/govorg-reports/CloudReuseReport";
+import { isGovorg } from "@/lib/semantics";
 
 interface CloudModel {
   model: string;
@@ -28,7 +30,7 @@ interface CloudModel {
   color: string;
 }
 
-export default function CloudAdoptionView() {
+function StandardCloudAdoptionView() {
   const { t } = useTranslation(["reports"]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -168,4 +170,8 @@ export default function CloudAdoptionView() {
       )}
     </ReportShell>
   );
+}
+
+export default function CloudAdoptionView() {
+  return isGovorg() ? <CloudReuseReport /> : <StandardCloudAdoptionView />;
 }

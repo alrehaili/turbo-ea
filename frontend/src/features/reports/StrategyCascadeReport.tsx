@@ -8,6 +8,8 @@
  *
  * [FORK FEATURE].
  */
+import StrategyContributionReport from "@/features/govorg-reports/StrategyContributionReport";
+import { isGovorg } from "@/lib/semantics";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router";
@@ -75,7 +77,12 @@ const SUBTYPE_STYLE: Record<string, { icon: string; color: string }> = {
   idea: { icon: "lightbulb", color: FORK_PALETTE.grey500 },
 };
 
+/** The GovOrg metamodel has its own strategy report on the same address. */
 export default function StrategyCascadeReport() {
+  return isGovorg() ? <StrategyContributionReport /> : <StandardStrategyCascade />;
+}
+
+function StandardStrategyCascade() {
   const { t } = useTranslation(["reports"]);
   const { user } = useAuthContext();
   const canCreate = hasPermission(user?.permissions, "inventory.create");

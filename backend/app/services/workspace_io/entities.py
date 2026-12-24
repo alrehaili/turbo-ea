@@ -124,6 +124,10 @@ class EntitySection:
     # revision). An existing row is only ever skipped, never healed: its
     # embedded ids are translated on insert and nowhere else.
     immutable: bool = False
+    # Nullable card FKs only one row may hold (a Data Model card's designer
+    # model). A row whose card another target row already has comes in without
+    # it, reported, rather than failing the whole import on the constraint.
+    unique_card_columns: tuple[str, ...] = ()
 
     def value_columns(self) -> list[str]:
         managed = (
@@ -477,6 +481,7 @@ async def apply_entity_section(
         if section.natural_key:
             existing_by_natural[tuple(getattr(obj, c) for c in section.natural_key)] = obj
     own_matches = matched.setdefault(section.sheet, {})
+    held = {c: {getattr(o, c) for o in existing_objs} - {None} for c in section.unique_card_columns}
 
     # An empty-text column no row carries is absent from the sheet (a bundle
     # older than the column): it takes its default rather than ``""``.
@@ -576,6 +581,15 @@ async def apply_entity_section(
 
         if rewrite is not None and remap is not None:
             sr.note_references(rewrite(kwargs, remap))
+        for col, taken in held.items():
+            if kwargs.get(col) in taken:
+                sr.errors.append(
+                    f"{section.sheet}: {row.get(f'{col}__ref')!r} is already linked — "
+                    "imported without the link"
+                )
+                kwargs[col] = None
+            elif kwargs.get(col) is not None:
+                taken.add(kwargs[col])
         obj = model(**kwargs)
         db.add(obj)
         existing_by_pk[pk_vals] = obj

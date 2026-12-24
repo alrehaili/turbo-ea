@@ -2033,6 +2033,19 @@ class TestShadowRoot:
         assert not (suite_repo / ".mutation").exists()
         assert not (suite_repo / "backend" / "mutants").exists()
 
+    def test_build_drops_the_copied_tests_the_suite_no_longer_has(self, suite_repo):
+        # What a restored cache looks like: tests/ as it was when it was saved.
+        copied = suite_repo / ".mutation" / "backend" / "backend" / "tests" / "services"
+        copied.mkdir(parents=True)
+        kept = suite_repo / "backend" / "tests" / "services" / "test_kept.py"
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text("")
+        for name in ("test_kept.py", "test_removed.py", "data.json"):
+            (copied / name).write_text("")
+        shadow_root.build("backend", suite_repo)
+        assert sorted(p.name for p in copied.iterdir()) == ["data.json", "test_kept.py"]
+        assert kept.exists()
+
     def test_a_leftover_real_mutants_dir_is_refused(self, suite_repo):
         (suite_repo / "backend" / "mutants").mkdir()
         with pytest.raises(SystemExit):

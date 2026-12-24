@@ -50,6 +50,10 @@ NOT_A_ROLE_KEY: dict[tuple[str, str], str] = {
         "data_model_context_refs",
         "role",
     ): "a card's part in a conceptual model (context / scope, CHECK-constrained), not an app role",
+    (
+        "process_elements",
+        "application_role",
+    ): "what the application does for a step (supports / automates), not an app role",
 }
 
 

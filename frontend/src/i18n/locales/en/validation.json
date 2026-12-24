@@ -11,5 +11,18 @@
   "key.cannotChange": "Key cannot be changed after creation",
   "key.duplicate": "This key is already used in this list",
   "key.valid": "Valid key",
-  "key.hint": "Letters and digits only, no separators (e.g. businessFit or ApplicationToITComponent)"
+  "key.hint": "Letters and digits only, no separators (e.g. businessFit or ApplicationToITComponent)",
+
+  "relationRule.relation_type_unknown": "The relationship type \"{{relation}}\" does not exist.",
+  "relationRule.relation_type_hidden": "The relationship \"{{relation}}\" is no longer in use.",
+  "relationRule.relation_card_missing": "One of the two cards no longer exists.",
+  "relationRule.relation_ends_mismatch": "\"{{relation}}\" links {{source_type}} to {{target_type}}. The selected cards are of other types.",
+  "relationRule.relation_self_link": "\"{{card}}\" cannot be linked to itself.",
+  "relationRule.relation_attribute_required": "\"{{relation}}\": the field \"{{field}}\" is required.",
+  "relationRule.relation_attribute_invalid": "\"{{relation}}\": the value of \"{{field}}\" is not valid.",
+  "relationRule.relation_limit_reached": "\"{{card}}\" has reached its limit of {{limit}} for \"{{relation}}\". Remove the current link or give it an end date first.",
+  "relationRule.relation_exclusive": "\"{{card}}\" already has a \"{{relation}}\" link to another type of card. Remove it or give it an end date first.",
+  "relationRule.relation_cycle": "This \"{{relation}}\" link would lead back to \"{{card}}\".",
+  "relationRule.parent_cycle": "\"{{card}}\" already leads back to this card, so it cannot be its parent.",
+  "relationRule.successor_cycle": "\"{{card}}\" already leads back to this card, so it cannot be its successor."
 }

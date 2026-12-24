@@ -22,6 +22,7 @@ import {
 } from "./useInitiativeData";
 import type { DeliverableKind } from "./DeliverableSection";
 import type { DiagramSummary, SoAW } from "@/types";
+import { typeKey } from "@/lib/semantics";
 
 const SIDEBAR_WIDTH_KEY = "turboea-delivery-sidebar-width";
 const SIDEBAR_COLLAPSED_KEY = "turboea-delivery-sidebar-collapsed";
@@ -146,7 +147,7 @@ export default function InitiativesTab({
   useEffect(() => {
     let cancelled = false;
     api
-      .get<{ id: string; card_id: string }[]>("/favorites?type=Initiative")
+      .get<{ id: string; card_id: string }[]>(`/favorites?type=${typeKey("delivery")}`)
       .then((res) => {
         if (!cancelled) {
           setFavorites(new Set(res.map((f) => f.card_id)));

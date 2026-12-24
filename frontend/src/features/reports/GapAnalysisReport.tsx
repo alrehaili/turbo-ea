@@ -33,6 +33,8 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { FORK_PALETTE } from "@/theme/tokens";
+import { isGovorg, typeKey } from "@/lib/semantics";
+import ArchitectureChangesReport from "@/features/govorg-reports/ArchitectureChangesReport";
 
 interface GapInitiative {
   id: string;
@@ -65,9 +67,15 @@ const BUCKETS: Array<{ key: "create" | "replace" | "modify" | "retire"; icon: st
 
 const TRANSITION_ROLES = ["introduces", "modifies", "retires"] as const;
 
+/** The GovOrg metamodel has its own change report on the same address. */
 export default function GapAnalysisReport() {
+  return isGovorg() ? <ArchitectureChangesReport /> : <StandardGapAnalysis />;
+}
+
+function StandardGapAnalysis() {
   const { t } = useTranslation(["reports", "common", "cards"]);
   const { relationTypes } = useMetamodel();
+  const delivery = typeKey("delivery");
   const [data, setData] = useState<GapData | null>(null);
   const [loading, setLoading] = useState(true);
   const [assignFor, setAssignFor] = useState<GapRow | null>(null);
@@ -88,19 +96,19 @@ export default function GapAnalysisReport() {
     load();
   }, [load]);
 
-  /** Find the metamodel relation type linking Initiative ↔ the row's type. */
+  /** The relation type linking the delivery work ↔ the row's type. */
   const relationFor = (row: GapRow) =>
     relationTypes.find(
       (rt) =>
-        (rt.source_type_key === "Initiative" && rt.target_type_key === row.type) ||
-        (rt.target_type_key === "Initiative" && rt.source_type_key === row.type),
+        (rt.source_type_key === delivery && rt.target_type_key === row.type) ||
+          (rt.target_type_key === delivery && rt.source_type_key === row.type),
     );
 
   const assign = async () => {
     if (!assignFor || !initiative) return;
     const rt = relationFor(assignFor);
     if (!rt) return;
-    const initiativeIsSource = rt.source_type_key === "Initiative";
+    const initiativeIsSource = rt.source_type_key === delivery;
     setAssignError("");
     try {
       await api.post("/relations", {
@@ -260,7 +268,7 @@ export default function GapAnalysisReport() {
         <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
           {assignError && <Alert severity="error">{assignError}</Alert>}
           <CardPicker
-            types="Initiative"
+            types={delivery}
             value={initiative}
             onChange={setInitiative}
             label={t("gapAnalysis.initiative")}

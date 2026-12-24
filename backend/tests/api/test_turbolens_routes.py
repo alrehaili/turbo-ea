@@ -52,7 +52,7 @@ async def env(db):
         db,
         key="viewer",
         label="Viewer",
-        permissions={"turbolens.view": True, "compliance.view": True},
+        permissions={"turbolens.view": True, "compliance.view": True, "costs.view": True},
     )
     await create_role(db, key="nobody", label="Nobody", permissions={})
     everything = {k: True for k in ALL_APP_PERMISSION_KEYS if not k.startswith("admin.")}

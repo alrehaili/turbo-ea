@@ -14,9 +14,15 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { useReadableCardTypes } from "@/hooks/useReadableCardTypes";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { useDashboardSource } from "../DashboardSources";
+import { typeKey } from "@/lib/semantics";
 
 /** Shown even with no cards, as the homepage always did. */
-const ALWAYS_SHOWN = ["Application", "BusinessCapability", "ITComponent", "Initiative"];
+const alwaysShown = () => [
+  "Application",
+  "BusinessCapability",
+  typeKey("technologyProduct"),
+  typeKey("delivery"),
+];
 
 export default function BrowseByTypeWidget() {
   const { t } = useTranslation("common");
@@ -32,7 +38,7 @@ export default function BrowseByTypeWidget() {
   // A type the user may not see gets no row — not even an empty one for the
   // four always-shown types.
   const rows = readableTypes.filter(
-    (ct) => !ct.is_hidden && ((byType[ct.key] ?? 0) > 0 || ALWAYS_SHOWN.includes(ct.key)),
+    (ct) => !ct.is_hidden && ((byType[ct.key] ?? 0) > 0 || alwaysShown().includes(ct.key)),
   );
 
   return (

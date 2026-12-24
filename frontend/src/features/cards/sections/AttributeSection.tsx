@@ -42,9 +42,9 @@ import { useMetamodel } from "@/hooks/useMetamodel";
 import { resolveProviderLink } from "@/lib/providerType";
 import type { Card, FieldDef, SectionDef } from "@/types";
 import { applyAttributeDraft, type AttributeDraft } from "@/lib/attributeDraft";
+import { typeKey } from "@/lib/semantics";
 
 // ── Section: Type-specific attributes ───────────────────────────
-const VENDOR_ELIGIBLE_TYPES = ["ITComponent", "Application"];
 
 // The app's fixed AppBar is 64px tall; the section root carries
 // SECTION_SCROLL_MARGIN_TOP as scroll-margin-top so a post-save
@@ -295,7 +295,7 @@ function AttributeSection({
   // (Provider hidden and no ServiceProvider) it is a plain text field.
   const hasProviderLink = !!resolveProviderLink(types, relationTypes, card.type);
   const isVendorField = (field: FieldDef) =>
-    field.key === "vendor" && VENDOR_ELIGIBLE_TYPES.includes(card.type) && hasProviderLink;
+    field.key === "vendor" && ["Application", typeKey("technologyProduct")].includes(card.type) && hasProviderLink;
 
   // Count filled fields in this section
   const filled = visibleFields.filter((f) => {

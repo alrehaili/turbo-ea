@@ -4084,6 +4084,7 @@ TYPES = [
     },
     {
         "key": "DataDomain",
+        "archimate_element": "grouping",
         "label": "Data Domain",
         "description": "A governed grouping of related data objects with a steward and policies.",
         "icon": "hub",
@@ -4206,6 +4207,7 @@ TYPES = [
     },
     {
         "key": "DataProduct",
+        "archimate_element": "product",
         "label": "Data Product",
         "description": "A consumable, owned data product exposing data objects with an SLA.",
         "icon": "inventory_2",
@@ -4813,6 +4815,7 @@ TYPES = [
     },
     {
         "key": "Persona",
+        "archimate_element": "business-role",
         "label": "Persona",
         "description": "User personas, beneficiary archetypes, and customer profiles.",
         "icon": "person",
@@ -4999,6 +5002,7 @@ TYPES = [
     },
     {
         "key": "Journey",
+        "archimate_element": "value-stream",
         "label": "Journey",
         "description": "Customer journeys, user experience flows, and service delivery pathways.",
         "icon": "trending_flat",
@@ -5252,6 +5256,7 @@ TYPES = [
     # Phase 2: NORA Government & Beneficiary types
     {
         "key": "GovService",
+        "archimate_element": "business-service",
         "translations": {
             "label": {
                 "de": "Behördendienst",
@@ -5406,6 +5411,7 @@ TYPES = [
     },
     {
         "key": "Beneficiary",
+        "archimate_element": "business-actor",
         "translations": {
             "label": {
                 "de": "Begünstigter",
@@ -5507,6 +5513,7 @@ TYPES = [
     },
     {
         "key": "BeneficiaryPersona",
+        "archimate_element": "business-role",
         "translations": {
             "label": {
                 "de": "Begünstigten-Persona",
@@ -5577,6 +5584,7 @@ TYPES = [
     },
     {
         "key": "BeneficiaryJourney",
+        "archimate_element": "value-stream",
         "translations": {
             "label": {
                 "de": "Begünstigten-Journey",
@@ -5629,6 +5637,7 @@ TYPES = [
     },
     {
         "key": "ModelTemplate",
+        "archimate_element": "business-object",
         "translations": {
             "label": {
                 "de": "Modell/Vorlage",
@@ -5714,6 +5723,7 @@ TYPES = [
     },
     {
         "key": "Policy",
+        "archimate_element": "principle",
         "translations": {
             "label": {
                 "de": "Richtlinie",
@@ -5799,6 +5809,7 @@ TYPES = [
     },
     {
         "key": "Position",
+        "archimate_element": "business-role",
         "translations": {
             "label": {
                 "de": "Position",
@@ -5901,6 +5912,7 @@ TYPES = [
     # Phase 3: Data, Infrastructure & Security types
     {
         "key": "DataTerm",
+        "archimate_element": "meaning",
         "translations": {
             "label": {
                 "de": "Datenbegriff",
@@ -5971,6 +5983,7 @@ TYPES = [
     },
     {
         "key": "DataAttribute",
+        "archimate_element": "data-object",
         "translations": {
             "label": {
                 "de": "Datenattribut",
@@ -6023,6 +6036,7 @@ TYPES = [
     },
     {
         "key": "DataVault",
+        "archimate_element": "artifact",
         "translations": {
             "label": {
                 "de": "Datenspeicher",
@@ -6124,6 +6138,7 @@ TYPES = [
     },
     {
         "key": "Datacenter",
+        "archimate_element": "facility",
         "translations": {
             "label": {
                 "de": "Rechenzentrum",
@@ -6225,6 +6240,7 @@ TYPES = [
     },
     {
         "key": "Location",
+        "archimate_element": "location",
         "translations": {
             "label": {
                 "de": "Standort",
@@ -6277,6 +6293,7 @@ TYPES = [
     },
     {
         "key": "NetworkCircuit",
+        "archimate_element": "communication-network",
         "translations": {
             "label": {
                 "de": "Netzwerkverbindung",
@@ -6396,6 +6413,7 @@ TYPES = [
     },
     {
         "key": "SecurityService",
+        "archimate_element": "technology-service",
         "translations": {
             "label": {
                 "de": "Sicherheitsdienst",
@@ -6497,6 +6515,7 @@ TYPES = [
     },
     {
         "key": "SecurityFunction",
+        "archimate_element": "technology-function",
         "translations": {
             "label": {
                 "de": "Sicherheitsfunktion",
@@ -6599,6 +6618,7 @@ TYPES = [
     # -- Mandate (for governance/organizational mandates) --
     {
         "key": "Mandate",
+        "archimate_element": "driver",
         "label": "Mandate",
         "description": "Organizational mandates and authority delegations.",
         "icon": "description",
@@ -6652,6 +6672,7 @@ TYPES = [
     # -- Pillar (for strategic pillars) --
     {
         "key": "Pillar",
+        "archimate_element": "goal",
         "label": "Pillar",
         "description": "Strategic pillars organizing objectives and initiatives.",
         "icon": "architecture",
@@ -6705,6 +6726,7 @@ TYPES = [
     # -- JourneyImprovement (for beneficiary journey improvements) --
     {
         "key": "JourneyImprovement",
+        "archimate_element": "work-package",
         "label": "Journey Improvement",
         "description": "Improvements and enhancements to beneficiary journeys.",
         "icon": "trending_up",
@@ -6758,6 +6780,7 @@ TYPES = [
     # -- DataDictionary (for data vocabulary and terms) --
     {
         "key": "DataDictionary",
+        "archimate_element": "artifact",
         "label": "Data Dictionary",
         "description": "Data dictionary entries and business data vocabulary.",
         "icon": "book",
@@ -6809,64 +6832,6 @@ TYPES = [
         },
     },
 ]
-
-# [FORK] NORA exact-fidelity metamodel — Technology Architecture building blocks
-# (noraPlanMeta.md Phase 1F). The National EA Framework "EA Content Meta Model"
-# document (§5.3.6) defines the Technology domain as 11 independent building
-# blocks; the stock tool collapsed most into ITComponent. Appending them here
-# means the standard seed insert/merge loop and test_i18n_seed both pick them up
-# with no extra wiring. Datacenter (= Data Center) and NetworkCircuit
-# (= Network Link) already exist above, so this adds the remaining nine.
-from app.services.seed_nora_technology import NORA_TECHNOLOGY_TYPES  # noqa: E402
-
-TYPES += NORA_TECHNOLOGY_TYPES
-
-# [FORK] NORA exact-fidelity metamodel — Strategic Alignment building blocks
-# (noraPlanMeta.md Phase 1A). Adds Vision, Mission, and Project as independent
-# types (Objective/Pillar/Initiative already exist above; KPI is created by
-# nora_profile on profile activation).
-from app.services.seed_nora_strategic import NORA_STRATEGIC_TYPES  # noqa: E402
-
-TYPES += NORA_STRATEGIC_TYPES
-
-# [FORK] NORA exact-fidelity metamodel — Business Architecture split types
-# (noraPlanMeta.md Phase 1B). Adds OrganizationalUnit and ServiceProvider as
-# independent types (the document treats them as their own building blocks; the
-# stock tool overloaded them onto generic Organization / Provider).
-from app.services.seed_nora_business import NORA_BUSINESS_TYPES  # noqa: E402
-
-TYPES += NORA_BUSINESS_TYPES
-
-# [FORK] NORA exact-fidelity metamodel — Applications + Beneficiary Experience
-# decomposition blocks (noraPlanMeta.md Phase 1E/1C). ApplicationModule,
-# ApplicationFunction, Phase, Step.
-from app.services.seed_nora_applications import NORA_APPLICATION_TYPES  # noqa: E402
-from app.services.seed_nora_beneficiary import NORA_BENEFICIARY_TYPES  # noqa: E402
-
-TYPES += NORA_APPLICATION_TYPES
-TYPES += NORA_BENEFICIARY_TYPES
-
-# [FORK] NORA exact-fidelity metamodel — Security Architecture split types
-# (noraPlanMeta.md Phase 1G). SecurityHardware + SecuritySoftware split from the
-# combined SecurityFunction (kept, hidden in Phase 3); SecurityService already
-# exists above.
-from app.services.seed_nora_security import NORA_SECURITY_TYPES  # noqa: E402
-
-TYPES += NORA_SECURITY_TYPES
-
-# [FORK] NORA exact-fidelity metamodel — backfill the document's attribute set
-# onto the three pre-existing shell types (Datacenter §5.3.6.2.1, NetworkCircuit
-# §5.3.6.2.5, Interface §5.3.5.2.4). Done as an in-place patch so the giant
-# inline TYPES literals stay untouched; idempotent (skips keys already present).
-from app.services.seed_nora_technology_attrs import apply_nora_attribute_backfills  # noqa: E402
-
-apply_nora_attribute_backfills(TYPES)
-
-# [FORK] The ArchiMate element of every fork type upstream's mapping does not
-# cover (services/archimate_nora.py; migration 1189 backfills existing installs).
-from app.services.archimate_nora import stamp_types as _stamp_nora_archimate  # noqa: E402
-
-_stamp_nora_archimate(TYPES)
 
 # Canonical default color per built-in card type, derived from TYPES so it can
 # never drift from the seed. Serialized as `default_color` on metamodel types to
@@ -8740,105 +8705,6 @@ RELATIONS = [
     _successor_relation("relProcessSuccessor", "BusinessProcess", 44),
     _successor_relation("relInterfaceSuccessor", "Interface", 45),
     _successor_relation("relDataObjectSuccessor", "DataObject", 46),
-    {
-        "key": "relSecCtrlToApp",
-        "label": "protects",
-        "reverse_label": "is protected by",
-        "source_type_key": "SecurityControl",
-        "target_type_key": "Application",
-        "cardinality": "n:m",
-        "sort_order": 80,
-        "translations": {
-            "label": {
-                "de": "schützt",
-                "fr": "protège",
-                "es": "protege",
-                "it": "protegge",
-                "pt": "protege",
-                "zh": "保护",
-                "ru": "защищает",
-                "da": "beskytter",
-                "ar": "يحمي",
-            },
-            "reverse_label": {
-                "de": "wird geschützt von",
-                "fr": "est protégé par",
-                "es": "está protegido por",
-                "it": "è protetto da",
-                "pt": "é protegido por",
-                "zh": "受保护于",
-                "ru": "защищён",
-                "da": "beskyttes af",
-                "ar": "محمي بواسطة",
-            },
-        },
-    },
-    {
-        "key": "relSecCtrlToData",
-        "label": "protects",
-        "reverse_label": "is protected by",
-        "source_type_key": "SecurityControl",
-        "target_type_key": "DataObject",
-        "cardinality": "n:m",
-        "sort_order": 81,
-        "translations": {
-            "label": {
-                "de": "schützt",
-                "fr": "protège",
-                "es": "protege",
-                "it": "protegge",
-                "pt": "protege",
-                "zh": "保护",
-                "ru": "защищает",
-                "da": "beskytter",
-                "ar": "يحمي",
-            },
-            "reverse_label": {
-                "de": "wird geschützt von",
-                "fr": "est protégé par",
-                "es": "está protegido por",
-                "it": "è protetto da",
-                "pt": "é protegido por",
-                "zh": "受保护于",
-                "ru": "защищён",
-                "da": "beskyttes af",
-                "ar": "محمي بواسطة",
-            },
-        },
-    },
-    {
-        "key": "relSecCtrlToITC",
-        "label": "secures",
-        "reverse_label": "is secured by",
-        "source_type_key": "SecurityControl",
-        "target_type_key": "ITComponent",
-        "cardinality": "n:m",
-        "sort_order": 82,
-        "translations": {
-            "label": {
-                "de": "sichert",
-                "fr": "sécurise",
-                "es": "asegura",
-                "it": "protegge",
-                "pt": "protege",
-                "zh": "保障",
-                "ru": "обеспечивает безопасность",
-                "da": "sikrer",
-                "ar": "يؤمّن",
-            },
-            "reverse_label": {
-                "de": "wird gesichert von",
-                "fr": "est sécurisé par",
-                "es": "está asegurado por",
-                "it": "è protetto da",
-                "pt": "é protegido por",
-                "zh": "受保障于",
-                "ru": "защищён",
-                "da": "sikres af",
-                "ar": "مؤمَّن بواسطة",
-            },
-        },
-    },
     # --- Persona & Journey Relations ---
     {
         "key": "relPersonaToOrg",
@@ -10088,34 +9954,6 @@ RELATIONS = [
 ]
 
 
-# [FORK] NORA exact-fidelity metamodel — Technology Architecture connections
-# (noraPlanMeta.md Phase 2). §5.3.6.3 hosts / manages / uses-license /
-# linked-through / owned-by / provided-by backbone for the new tech types.
-from app.services.seed_nora_technology_relations import NORA_TECHNOLOGY_RELATIONS  # noqa: E402
-
-RELATIONS += NORA_TECHNOLOGY_RELATIONS
-
-# [FORK] NORA exact-fidelity metamodel — cross-domain connection catalogue
-# (noraPlanMeta.md Phase 2). Merged collision-safe: only pairs not already
-# defined above (base metamodel + technology backbone) are appended, preserving
-# the one-relation-type-per-ordered-pair rule.
-from app.services.nora_profile import NORA_RELATION_TYPES as _NORA_PROFILE_RELATIONS  # noqa: E402
-from app.services.seed_nora_domain_relations import NORA_DOMAIN_RELATIONS  # noqa: E402
-
-# Skip pairs already defined by the base metamodel + technology backbone AND any
-# owned by nora_profile (applied on profile activation), so no ordered pair ever
-# has two relation types across the three sources.
-_nora_existing_pairs = {(r["source_type_key"], r["target_type_key"]) for r in RELATIONS}
-_nora_existing_pairs |= {
-    (r["source_type_key"], r["target_type_key"]) for r in _NORA_PROFILE_RELATIONS
-}
-for _nora_rel in NORA_DOMAIN_RELATIONS:
-    _nora_pair = (_nora_rel["source_type_key"], _nora_rel["target_type_key"])
-    if _nora_pair not in _nora_existing_pairs:
-        RELATIONS.append(_nora_rel)
-        _nora_existing_pairs.add(_nora_pair)
-
-
 def _inject_english_translations_type(type_def: dict) -> dict:
     """Copy English labels into the translations JSONB so ``en`` is a locale like any other.
 
@@ -10794,8 +10632,11 @@ BUILTIN_RESOURCE_TYPES: list[dict[str, Any]] = [
 ]
 
 
-async def seed_metamodel(db: AsyncSession) -> None:
+async def seed_metamodel(db: AsyncSession, *, with_types: bool = True) -> None:
     """Seed the default metamodel, adding any missing types and relations.
+
+    ``with_types=False`` seeds only what does not depend on a card type (roles,
+    layers, regulations, resource types): the GovOrg metamodel brings its own.
 
     On a fresh DB every type and relation is inserted. On an existing DB,
     only types/relations whose key is not yet present are added, and
@@ -10814,8 +10655,8 @@ async def seed_metamodel(db: AsyncSession) -> None:
     # TYPES / RELATIONS are module constants that the demo seeders and tests
     # read too, so injecting into them in place made those readers depend on
     # whether a seed had already run in the same process.
-    types = copy.deepcopy(TYPES)
-    relations = copy.deepcopy(RELATIONS)
+    types = copy.deepcopy(TYPES) if with_types else []
+    relations = copy.deepcopy(RELATIONS) if with_types else []
 
     # Inject the built-in hierarchyLevel field into every hierarchical type
     # (before English-translation injection so the field's "en" label is stamped

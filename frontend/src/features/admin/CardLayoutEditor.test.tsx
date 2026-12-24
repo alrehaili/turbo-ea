@@ -1425,6 +1425,12 @@ describe("CardLayoutEditor — what an active extension contributed cannot be de
     expect(sectionDeleteBlock(LEFTOVER)).toBeNull();
     expect(sectionDeleteBlock(EXTRA_SECTION)).toBeNull();
     expect(sectionDeleteBlock({ section: "No fields" } as SectionDef)).toBeNull();
+    expect(
+      sectionDeleteBlock({
+        section: "Classification",
+        fields: [{ key: "scope", label: "Scope", type: "text", ref: "ST-01-A004" }],
+      } as SectionDef),
+    ).toBe("definition");
     expect(sectionDeleteBlock(null)).toBeNull();
     expect(sectionDeleteBlock(undefined)).toBeNull();
   });

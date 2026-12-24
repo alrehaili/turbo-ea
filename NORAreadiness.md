@@ -139,7 +139,7 @@ B1 defines **45 building blocks in 7 domains**: Strategic Alignment 7, Business 
 | 15 Nov 2026 | Owner decisions: no Hijri dates (E3 won't fix); F, G, H deferred; licence settled (H3); the live database will be reset instead of re-importing |
 | 15 Nov 2026 | B-6: attribute review (appendix), missing fields added, lost fields landed, template importer moved to the NORA types |
 | 15 Nov 2026 | B-6: Data Attribute fields; policy, model/template and data-attribute sheets imported |
-| 16 Nov 2026 | A5: filled sample of the business and data templates in `examp/dga-templates-sample/`; both parse with no errors and every link resolves (import into a live install still to verify) |
+| 16 Nov 2026 | A5: filled sample of the business and data templates in `examp/dga-templates-sample/` (not kept in the repository); both parse with no errors and every link resolves (import into a live install still to verify) |
 | 16 Nov 2026 | v2.50.0 quick wins: B-4 internal beneficiary, B-5 archive data vaults, E4 View Library block names, line breaks kept on import; B-9 narrowed to the attribute audit |
 | 16 Nov 2026 | B-7: relationship crosswalk against B1 (Appendix B-7); 48 relation types added, then KPI → KPI; 175 of 179 pairs covered |
 | 16 Nov 2026 | v2.51.0 B-6: the remaining blocks compared with B1; codes, Initiative type and Position fields added; journey-improvement sheet imported onto Step |
@@ -147,7 +147,7 @@ B1 defines **45 building blocks in 7 domains**: Strategic Alignment 7, Business 
 
 ## Appendix B-6 — building-block attributes vs B1 and the DGA templates
 
-Reviewed 15 Nov 2026 against B1 (June 2025 Content Meta Model guideline) and the six data-collection templates in `NORA/`. "Template sheet" names the sheet that collects the block. Status is after v2.49.0.
+Reviewed 15 Nov 2026 against B1 (June 2025 Content Meta Model guideline) and the six data-collection templates (not kept in the repository). "Template sheet" names the sheet that collects the block. Status is after v2.49.0.
 
 | Block (app type) | Template sheet | Status | Notes |
 |---|---|---|---|

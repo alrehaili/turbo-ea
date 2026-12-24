@@ -17,6 +17,7 @@ from app.config import settings as app_config
 from app.core.encryption import decrypt_value, encrypt_value
 from app.database import get_db
 from app.models.app_settings import AppSettings
+from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.compliance_regulation import ComplianceRegulation
 from app.models.relation_type import RelationType
@@ -31,10 +32,17 @@ from app.services import (
     custom_locale_store,
     directory_roles,
     lifecycle_phase_help,
+    semantics,
 )
 from app.services.ai_service import DEFAULT_AZURE_API_VERSION
-from app.services.app_identity import DEFAULT_APP_TITLE
+from app.services.app_identity import (
+    DEFAULT_APP_TITLE,
+    DEFAULT_ORGANIZATION,
+    ORGANIZATION_KEY,
+    organization_name,
+)
 from app.services.bedrock import is_valid_region
+from app.services.card_read_scope import CardReadScope
 from app.services.email_backends.base import (
     ALLOWED_METHODS as ALLOWED_EMAIL_METHODS,
 )
@@ -85,6 +93,11 @@ class CurrencyPayload(BaseModel):
 
 class AppTitlePayload(BaseModel):
     app_title: str = Field(default="", max_length=64)
+
+
+class OrganizationPayload(BaseModel):
+    en: str = Field(default="", max_length=120)
+    ar: str = Field(default="", max_length=120)
 
 
 class SsoRoleMapRow(BaseModel):
@@ -191,6 +204,7 @@ _SETTING_FIELDS = {
     "currency": "currency",
     "date-format": "date_format",
     "app-title": "app_title",
+    "organization": "organization_name",
     "fiscal-year-start": "fiscal_year_start",
     "initiative-report-staleness": "report_staleness_days",
     "archive-retention-days": "retention_days",
@@ -402,6 +416,7 @@ async def get_bootstrap(db: AsyncSession = Depends(get_db)):
         "currency": general.get("currency", DEFAULT_CURRENCY),
         "date_format": general.get("dateFormat", DEFAULT_DATE_FORMAT),
         "app_title": (general.get("app_title") or "").strip() or DEFAULT_APP_TITLE,
+        "organization_name": organization_name(general),
         "navbar_bg": general.get("navbarBg", DEFAULT_NAVBAR_BG),
         "navbar_fg": general.get("navbarFg", DEFAULT_NAVBAR_FG),
         "bpm_enabled": general.get("bpmEnabled", True),
@@ -566,55 +581,19 @@ async def test_email_settings(
 
 
 # ---------------------------------------------------------------------------
-# Framework profile endpoint ([FORK] NORA — noraPlan.md WP1.1)
+# Framework profile endpoint ([FORK])
 # ---------------------------------------------------------------------------
-
-
-class FrameworkProfilePayload(BaseModel):
-    profile: str = Field(pattern="^(togaf|nora)$")
 
 
 @router.get("/framework-profile")
 async def get_framework_profile_endpoint(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
-):
-    """Returns the active EA framework profile to any signed-in user."""
-    from app.services.nora_profile import get_framework_profile
-
-    return await get_framework_profile(db)
-
-
-@router.patch("/framework-profile")
-async def update_framework_profile(
-    body: FrameworkProfilePayload,
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
-    """Admin endpoint — switch the EA framework profile.
-
-    Switching to ``nora`` idempotently injects the NORA Alignment fields into
-    the built-in card types (existing customisations are preserved). Switching
-    back to ``togaf`` only flips the flag — fields and captured data remain.
-    """
-    await PermissionService.require_permission(db, user, "admin.settings")
-
-    from app.services.nora_profile import (
-        apply_nora_profile,
-        get_framework_profile,
-        set_togaf_profile,
-    )
-
-    # Recorded first: both profile switches commit inside the service.
-    old_profile = (await get_framework_profile(db)).get("profile")
-    await _audit_setting(db, user, "framework-profile", old_profile, body.profile)
-
-    if body.profile == "nora":
-        summary = await apply_nora_profile(db)
-        return {"ok": True, "profile": "nora", **summary}
-
-    await set_togaf_profile(db)
-    return {"ok": True, "profile": "togaf"}
+) -> dict[str, str]:
+    """The metamodel this workspace uses. It is chosen when the database is
+    created and never switched."""
+    general = (await _get_or_create_row(db)).general_settings or {}
+    return {"profile": general.get("frameworkProfile", "togaf")}
 
 
 # ---------------------------------------------------------------------------
@@ -637,6 +616,25 @@ async def get_strategy_house(
     (any signed-in user)."""
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})
+    if semantics.is_govorg():
+        # The vision and mission are cards there, read like any other card.
+        scope = await CardReadScope.load(db, user)
+        cards = await db.execute(
+            select(Card)
+            .where(
+                Card.type.in_(("Vision", "Mission")),
+                Card.status == "ACTIVE",
+                *scope.where(Card, mode="module"),
+            )
+            .order_by(Card.name)
+        )
+        texts: dict[str, list[str]] = {}
+        for card in cards.scalars().all():
+            texts.setdefault(card.type, []).append(card.description or card.name)
+        return {
+            "vision": "\n".join(texts.get("Vision", [])),
+            "mission": "\n".join(texts.get("Mission", [])),
+        }
     return {
         "vision": general.get("noraVision") or "",
         "mission": general.get("noraMission") or "",
@@ -650,6 +648,8 @@ async def update_strategy_house(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "admin.settings")
+    if semantics.is_govorg():
+        raise HTTPException(409, "Edit the Vision and Mission cards")
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})
     before = {"vision": general.get("noraVision"), "mission": general.get("noraMission")}
@@ -863,6 +863,34 @@ async def update_app_title(
     app_config.APP_TITLE = trimmed or DEFAULT_APP_TITLE
 
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Organization name (read through GET /settings/bootstrap)
+# ---------------------------------------------------------------------------
+
+
+@router.patch("/organization")
+async def update_organization(
+    body: OrganizationPayload,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Admin endpoint — set the name of the organization the workspace belongs to."""
+    await PermissionService.require_permission(db, user, "admin.settings")
+
+    row = await _get_or_create_row(db)
+    general = dict(row.general_settings or {})
+    old = general.get(ORGANIZATION_KEY) or {}
+    new = {"en": body.en.strip(), "ar": body.ar.strip()}
+    general[ORGANIZATION_KEY] = new
+    row.general_settings = general
+    shown = [
+        " / ".join(n for n in (v.get(k) for k in DEFAULT_ORGANIZATION) if n) for v in (old, new)
+    ]
+    await _audit_setting(db, user, "organization", shown[0], shown[1])
+    await db.commit()
+    return organization_name(general)
 
 
 # ---------------------------------------------------------------------------

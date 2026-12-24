@@ -55,21 +55,19 @@ from app.services import (
     card_reference,
     kpi_metric_link,
     notification_service,
+    semantics,
 )
 from app.services.calculation_engine import run_calculations_for_card
 from app.services.card_uniqueness import check_sibling_name_unique
 from app.services.cost_field_filter import keep_stored_cost_values
 from app.services.cost_value import is_numeric_text
+from app.services.cost_write_guard import refuse_costs
 from app.services.data_quality import calc_data_quality
 from app.services.event_bus import event_bus
 from app.services.extensions import field_gate, lifecycle_gate
 from app.services.hierarchy import HIERARCHY_LEVEL_KEY
-from app.services.ppm_fiscal_costs import ACTUAL_FIELD, BUDGET_FIELD, PPM_COST_FIELDS
 from app.services.relation_orientation import orient_endpoints
-
-# Fields that PPM budget/cost lines manage — calculations must not overwrite these.
-# One definition, shared with the fiscal-year slice the cost reports read.
-_PPM_MANAGED_FIELDS = PPM_COST_FIELDS
+from app.services.relation_rules import RelationRules
 
 _ALLOWED_URL_SCHEMES = ("http://", "https://", "mailto:")
 
@@ -105,16 +103,16 @@ def _stamp_ext(actor: WriteActor, data: dict) -> dict:
 
 async def _get_ppm_exclusions(db: AsyncSession, card: Card) -> set[str]:
     """Return field keys that PPM manages for this card (skip in calculations)."""
-    if card.type != "Initiative":
+    if card.type != semantics.type_key("delivery"):
         return set()
     has_budget = await db.scalar(select(exists().where(PpmBudgetLine.initiative_id == card.id)))
     has_costs = await db.scalar(select(exists().where(PpmCostLine.initiative_id == card.id)))
     excluded: set[str] = set()
     if has_budget:
-        excluded.add(BUDGET_FIELD)
+        excluded.add(semantics.field_key("delivery_budget"))
     if has_costs:
-        excluded.add(ACTUAL_FIELD)
-    return excluded
+        excluded.add(semantics.field_key("delivery_actual"))
+    return excluded - {""}
 
 
 async def recalculate_and_rescore(
@@ -621,15 +619,18 @@ async def _check_parent_not_descendant(
     cards being moved means that parent sits inside that card's own subtree,
     so the move would detach the whole branch into an unreachable loop.
 
-    Note that nothing else in the card API guards this — ``_walk_ancestor_chain``
-    and friends merely cycle-*guard* their own traversal with a ``seen`` set and
-    never raise. Mass re-parenting makes the mistake easy to hit, and the
+    Every writer that moves an existing card asks this: nothing else guards it —
+    ``_walk_ancestor_chain`` and friends merely cycle-*guard* their own traversal
+    with a ``seen`` set and never raise. Mass re-parenting makes the mistake easy to hit, and the
     client cannot practically exclude the descendants of N cards up front.
     """
     if new_parent_id is None:
         return  # detaching to root can never cycle
     if new_parent_id in card_ids:
         raise HTTPException(400, "Cannot set a card as its own parent")
+    # Relations of the same meaning count too (an objective that contributes to
+    # its own child). First, because it holds the lock two moves compete for.
+    await RelationRules.check_native_link(db, "parent_id", card_ids, new_parent_id)
 
     current: uuid.UUID | None = new_parent_id
     seen: set[uuid.UUID] = set()
@@ -810,6 +811,20 @@ async def _recalc_changed_descendants(
 # ---------------------------------------------------------------------------
 
 
+def refuse_model_state(type_key: str, state: object) -> None:
+    """A Data Model card has no state of its own: it is the designer model's
+    (``data_model/card_link.py``), so two values can never disagree."""
+    if type_key == "DataModel" and state not in (None, "current"):
+        raise HTTPException(
+            422,
+            {
+                "code": "data_model_state",
+                "message": "The architecture state of a Data Model card is set on its "
+                "model in the Data Model Designer",
+            },
+        )
+
+
 async def create_card(
     db: AsyncSession,
     actor: WriteActor,
@@ -842,6 +857,7 @@ async def create_card(
     # Guard: a field an inactive or unlicensed extension contributed is
     # read-only — a new card may not fill it in (403 extension_fields_locked).
     attributes = await field_gate.enforce_field_lock(db, type_key, {}, attributes)
+    refuse_model_state(type_key, architecture_state)
     await _validate_url_attributes(db, type_key, attributes or {})
     await _validate_percentage_attributes(db, type_key, attributes or {})
     await _check_metric_link(db, actor, type_key, attributes, None, None)
@@ -998,7 +1014,7 @@ async def update_card(
             await _validate_strict_attributes(db, card.type, updates["attributes"])
 
     # Preserve PPM-managed cost fields so the frontend payload doesn't wipe them
-    if card.type == "Initiative" and "attributes" in updates:
+    if card.type == semantics.type_key("delivery") and "attributes" in updates:
         ppm_excl = await _get_ppm_exclusions(db, card)
         if ppm_excl:
             old_attrs = dict(card.attributes or {})
@@ -1037,6 +1053,10 @@ async def update_card(
         if new_pid != card.parent_id:
             await _check_parent_not_descendant(db, {card.id}, new_pid)
             await _check_hierarchy_depth(db, card, new_pid)
+    if updates.get("successor_id"):
+        successor_id = uuid.UUID(updates["successor_id"])
+        if successor_id != card.successor_id:
+            await RelationRules.check_native_link(db, "successor_id", {card.id}, successor_id)
 
     # Guard: the parent-link label must be a declared option, and cannot outlive
     # the edge it describes. Resolved against the FINAL parent so setting a
@@ -1080,6 +1100,12 @@ async def update_card(
             exclude_card_id=card.id,
         )
 
+    if "architecture_state" in updates:
+        # Its own value sent back (a form that saves everything) changes nothing.
+        if card.type == "DataModel" and updates["architecture_state"] == card.architecture_state:
+            updates = {k: v for k, v in updates.items() if k != "architecture_state"}
+        else:
+            refuse_model_state(card.type, updates["architecture_state"] or "none")
     changes = {}
     for field, value in updates.items():
         if field in ("parent_id", "successor_id") and value is not None:
@@ -1438,10 +1464,13 @@ async def restore_card_set(
     """Restore an archived card to ACTIVE — the ``POST /cards/{id}/restore``
     semantics. ``passenger_ids`` are further cards to bring back in the same
     write (the route's ``also_restore_card_ids``); those no longer archived
-    are skipped. One ``card.restored`` event per card flipped.
+    are skipped. One ``card.restored`` event per card flipped. A card whose
+    relations no longer fit is refused (``RelationRules.check_restored``).
 
     The caller has checked permissions and that ``primary`` is archived, and
     owns the commit. Returns the ids of the passengers actually flipped."""
+    rules = await RelationRules.load(db)
+    await rules.check_restored(db, [primary.id, *passenger_ids])
     await _restore_one(db, actor, primary)
     restored: list[uuid.UUID] = []
     if passenger_ids:
@@ -1712,7 +1741,7 @@ async def upsert_relation(
     ``preserve_attribute_keys`` names attributes the caller may not write on
     an existing row (the cost attributes of a caller without cost access —
     the route decides, this module never judges a permission): their stored
-    values survive the replace. A new row takes ``attributes`` as given.
+    values survive the replace. A new row carrying one of them is refused (403).
 
     ``lifecycle`` (already validated by ``normalize_relation_lifecycle``)
     replaces a stored one wholesale when provided, ``{}`` clearing it, and
@@ -1722,7 +1751,21 @@ async def upsert_relation(
     reused = rel is not None
     changed: list[str] = []
     lifecycle_before: dict = {}
+    if rel is not None and attributes is not None and preserve_attribute_keys:
+        attributes = keep_stored_cost_values(rel.attributes, attributes, preserve_attribute_keys)
+    elif rel is None:
+        refuse_costs(attributes, preserve_attribute_keys)
 
+    rules = await RelationRules.load(db, [type_key])
+    await rules.check(
+        db,
+        type_key,
+        source_id,
+        target_id,
+        attributes=attributes,
+        lifecycle=lifecycle,
+        existing=rel,
+    )
     if rel is None:
         rel = add_relation(
             db,
@@ -1734,10 +1777,6 @@ async def upsert_relation(
             lifecycle=lifecycle,
         )
     else:
-        if attributes is not None and preserve_attribute_keys:
-            attributes = keep_stored_cost_values(
-                rel.attributes, attributes, preserve_attribute_keys
-            )
         lifecycle_before = dict(rel.lifecycle or {})
         changed = merge_relation_fields(
             rel, attributes=attributes, description=description, lifecycle=lifecycle

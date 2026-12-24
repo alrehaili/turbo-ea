@@ -17,6 +17,9 @@ standard's status is ``sunset`` / ``prohibited`` that usage is a violation,
 unless an **approved, non-expired** :class:`StandardException` waives it for
 that exact card.
 
+On a GovOrg workspace there is no category card: each public function here hands
+over to ``deployment_compliance``, which judges every actual use of a product.
+
 Read-only: gated by ``tech_standards.view``. The catalogue's own exception
 workflow (request → approve, with expiry) remains the only way to waive.
 """
@@ -33,13 +36,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.relation import Relation
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException, TechStandard
+from app.services import deployment_compliance, semantics
 from app.services.card_read_scope import CardReadScope, visible_type_clause
 
 VIOLATING_STATUSES = ("sunset", "prohibited")
-REL_APP_TO_ITC = "relAppToITC"
-REL_ITC_TO_TECHCAT = "relITCToTechCat"
-#: The card types that are assessed against the technology-standards catalogue.
-ASSESSED_TYPES = ("Application", "ITComponent")
+
+
+def _assessed_types() -> tuple[str, ...]:
+    """The card types that are assessed against the technology-standards catalogue."""
+    return ("Application", *semantics.type_keys("technology_product"))
 
 
 def _brief(card: Card) -> dict:
@@ -83,7 +88,7 @@ async def scan_standard_compliance(db: AsyncSession, *, read_scope: CardReadScop
     # 2. ACTIVE ITComponents linked to those TechCategory cards.
     itc_rel = await db.execute(
         select(Relation.source_id, Relation.target_id).where(
-            Relation.type == REL_ITC_TO_TECHCAT,
+            Relation.type.in_(semantics.link_keys("product_category")),
             Relation.target_id.in_(cat_ids),
         )
     )
@@ -96,7 +101,7 @@ async def scan_standard_compliance(db: AsyncSession, *, read_scope: CardReadScop
     if itc_to_cats:
         app_rel = await db.execute(
             select(Relation.source_id, Relation.target_id).where(
-                Relation.type == REL_APP_TO_ITC,
+                Relation.type.in_(semantics.link_keys("application_product")),
                 Relation.target_id.in_(set(itc_to_cats)),
             )
         )
@@ -208,6 +213,8 @@ async def assess_standard_compliance(db: AsyncSession, *, read_scope: CardReadSc
     non-compliant uses for the drill-down. Nothing here discloses a card the
     viewer may not read — a hidden card, component or category cuts the path.
     """
+    if semantics.is_govorg():
+        return await deployment_compliance.assess(db, read_scope)
     # Any-status standards govern the assessed categories; the sunset / prohibited
     # subset is what a card can violate.
     std_res = await db.execute(
@@ -219,7 +226,8 @@ async def assess_standard_compliance(db: AsyncSession, *, read_scope: CardReadSc
 
     # A type the viewer cannot read at all makes the population unreliable (I-11).
     if any(
-        not read_scope.type_readable(t, mode="module") for t in (*ASSESSED_TYPES, "TechCategory")
+        not read_scope.type_readable(t, mode="module")
+        for t in (*_assessed_types(), *semantics.type_keys("technology_category"))
     ):
         return {"status": "unavailable", "reason": {"code": "type_hidden"}}
 
@@ -232,7 +240,7 @@ async def assess_standard_compliance(db: AsyncSession, *, read_scope: CardReadSc
     # ITComponents linked to a governed category, then Applications using them.
     itc_rel = await db.execute(
         select(Relation.source_id, Relation.target_id).where(
-            Relation.type == REL_ITC_TO_TECHCAT,
+            Relation.type.in_(semantics.link_keys("product_category")),
             Relation.target_id.in_(governed_cats),
         )
     )
@@ -244,7 +252,7 @@ async def assess_standard_compliance(db: AsyncSession, *, read_scope: CardReadSc
     if itc_to_cats:
         app_rel = await db.execute(
             select(Relation.source_id, Relation.target_id).where(
-                Relation.type == REL_APP_TO_ITC,
+                Relation.type.in_(semantics.link_keys("application_product")),
                 Relation.target_id.in_(set(itc_to_cats)),
             )
         )
@@ -277,7 +285,7 @@ async def assess_standard_compliance(db: AsyncSession, *, read_scope: CardReadSc
         if card_id in hidden or cat_id in hidden:
             return  # a hidden card or category cuts the path (D-01 / D-30)
         card = card_map.get(card_id)
-        if card is None or card.type not in ASSESSED_TYPES:
+        if card is None or card.type not in _assessed_types():
             return
         assessed.add(card_id)
         for std in violating_by_cat.get(cat_id, ()):
@@ -319,7 +327,7 @@ async def assess_standard_compliance(db: AsyncSession, *, read_scope: CardReadSc
             .select_from(Card)
             .where(
                 Card.status == "ACTIVE",
-                Card.type.in_(ASSESSED_TYPES),
+                Card.type.in_(_assessed_types()),
                 visible_type_clause(Card),
                 *read_scope.where(Card, mode="module"),
             )
@@ -365,13 +373,18 @@ def assessment_summary(assessment: dict) -> dict:
 
 async def scan_with_assessment(db: AsyncSession, *, read_scope: CardReadScope) -> dict:
     """The violation scan plus the assessed population behind it (GOV-03's)."""
+    if semantics.is_govorg():
+        return await deployment_compliance.scan(db, read_scope)
     scan = await scan_standard_compliance(db, read_scope=read_scope)
     assessment = await assess_standard_compliance(db, read_scope=read_scope)
     return {**scan, "assessment": assessment_summary(assessment)}
 
 
 async def standard_usage_persists(
-    db: AsyncSession, standard_id: uuid.UUID, card_id: uuid.UUID | None
+    db: AsyncSession,
+    standard_id: uuid.UUID,
+    card_id: uuid.UUID | None,
+    exception: StandardException | None = None,
 ) -> bool | None:
     """Whether one card still uses one standard, by the scan's chain (I-32).
 
@@ -386,24 +399,28 @@ async def standard_usage_persists(
     already been allowed to read, and its answer is a single boolean that names
     no component, category or path.
     """
+    if semantics.is_govorg():
+        # Judged within the exception's own scope, which it cannot be told without.
+        return await deployment_compliance.usage_persists(db, exception) if exception else None
     if card_id is None:
         return None
     standard = await db.get(TechStandard, standard_id)
     if standard is None or standard.tech_category_id is None:
         return None
     card = await db.get(Card, card_id)
-    if card is None or card.type not in ASSESSED_TYPES:
+    if card is None or card.type not in _assessed_types():
         return None
     if card.status != "ACTIVE":
         return False
     on_category = select(Relation.source_id).where(
-        Relation.type == REL_ITC_TO_TECHCAT, Relation.target_id == standard.tech_category_id
+        Relation.type.in_(semantics.link_keys("product_category")),
+        Relation.target_id == standard.tech_category_id,
     )
-    if card.type == "ITComponent":
+    if card.type != "Application":
         query = on_category.where(Relation.source_id == card.id)
     else:
         query = select(Relation.id).where(
-            Relation.type == REL_APP_TO_ITC,
+            Relation.type.in_(semantics.link_keys("application_product")),
             Relation.source_id == card.id,
             Relation.target_id.in_(on_category),
         )

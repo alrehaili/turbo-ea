@@ -1749,7 +1749,7 @@ function MatrixView({
   const [data, setData] = useState<{
     rows: { id: string; name: string }[];
     columns: { id: string; name: string }[];
-    cells: { process_id: string; application_id: string; source: string; element_name?: string }[];
+    cells: { process_id: string; application_id: string; source: string; element_name?: string; application_role?: "supports" | "automates" | null }[];
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -1817,7 +1817,14 @@ function MatrixView({
                       <Tooltip
                         title={links
                           .map((x) =>
-                            x.source === "element" ? `${t("reports.element")}: ${x.element_name}` : t("reports.relation"),
+                            [
+                              x.source === "element"
+                                ? `${t("reports.element")}: ${x.element_name}`
+                                : t("reports.relation"),
+                              x.application_role && t(`flowTab.applicationRole.${x.application_role}`),
+                            ]
+                              .filter(Boolean)
+                              .join(" – "),
                           )
                           .join(", ")}
                       >

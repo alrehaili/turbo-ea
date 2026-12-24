@@ -363,6 +363,7 @@ The **Data Quality Report** is a **completeness dashboard** that shows how well 
 - **Overall score** — Average data quality across all cards
 - **By type** — Breakdown showing which card types have the best/worst completeness
 - **Individual cards** — List of cards with the lowest data quality, prioritized for improvement
+- **Circular links** — Cards that lead back to themselves, such as applications that depend on each other. **Review** marks a circle to check; **Not allowed** marks one saved before its rule existed. Shown only when there are any
 
 Cards with an empty **mandatory field** or required built-in attribute, or a required stakeholder role nobody holds, always score **0%** — the weighted calculation only resumes once every required one is filled — so the lowest-scoring list surfaces exactly the cards whose required data is still missing.
 
@@ -430,3 +431,55 @@ The NORA program dashboard counts the cards you may read, in card types that are
 ## Technology standards compliance
 
 The **Technology Standards** radar's compliance scan lists the cards that use a technology outside its standard. A count of zero means something only when the landscape was assessed. When nothing is in scope yet, for example because no technology category is governed by a standard, the scan shows **Not assessed** with the reason instead of zero. When it was assessed, the scan shows how many cards were assessed out of the population, as a percentage.
+
+### On a GovOrg workspace
+
+A standard applies only where its scope says. Open the standard and add a scope for each technology product or product category, limited if needed by version, usage role, environment and dates. The closest scope decides: a product before its category, then version, role and environment.
+
+The compliance scan lists every actual use of a technology product by an application or an infrastructure asset, with one of five results:
+
+| Result | Meaning |
+|---|---|
+| **Compliant** | The standard is Preferred or Approved |
+| **Not compliant** | The standard is Restricted, Deprecated or Prohibited, and there is no valid exception |
+| **Approved exception** | An approved exception covers this use and has not expired |
+| **Not assessed** | No standard covers the use, the standard is not decided, or the version, role or environment is missing |
+| **Not applicable** | The scope says the standard does not apply here |
+
+Compliance is the share of compliant uses among those that were assessed. Coverage is the share of uses that could be assessed. The end of vendor support is shown beside the result and does not change it.
+
+**Request exception** covers only the use in that row. **Record as assessment** keeps today's results as a draft that other people review and decide.
+
+## GovOrg reports
+
+These reports are available when the workspace uses the GovOrg metamodel.
+
+| Report | What it answers |
+|--------|-----------------|
+| **Project Alignment** | What a project contributes to and changes, and the assessment of its architecture. Exports to Word and Excel. It does not approve the project or its funding |
+| **Strategy Contribution** | Which projects contribute to each objective, directly or through an initiative |
+| **Mandate Coverage** | Which mandates in force have one accountable unit and a capability. A mandate without a source or start date is *Unknown* and not counted |
+| **Capability Coverage** | Owner, realization, confirmed maturity, target and gap of each capability |
+| **Capability Gaps** | The register of gaps. Select a row to link projects, revise the target or request closure. A finished project does not close a gap |
+| **TIME Rationalization** | A proposal for each application from its fit scores, beside the recorded decision. You can change what counts as low and high |
+| **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date |
+| **Technology Lifecycle Exposure** | Which products in use are past or near the end of support, by deployment and environment. Opens from **End of Life**, **Technology Portfolio** and **Technology Stack** |
+| **Cloud Reuse & Demand** | Who uses each cloud environment, what projects plan, and what is still open. It does not approve capacity or funding. Opens from **Cloud Adoption** |
+| **Data Ownership & Sources** | Owner, producers, users, custodian and authoritative source of each data object, with conflicts and gaps |
+| **Data Model Trace** | Which concepts are traced to an approved logical and physical model bound to the catalog |
+| **Integration Landscape** | Every interface with its producer, consumers, data and external reach. Opens from **Interoperability** |
+| **Inventory Readiness** | What the approved rules still ask of cards that are no longer drafts, by card, owner and type |
+| **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it and its evidence. A mapped requirement is not a met one. Exports to Word and Excel |
+| **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period |
+| **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted |
+| **Application Overlap** | Applications that share work, as candidates. Open **Assessment** on a row to record whether to reuse, integrate, consolidate or keep both |
+| **Open Source** | Open-source applications, and applications with an open-source component, counted apart. Only licensing with evidence counts |
+| **Infrastructure Concentration** | What each data center, cloud and cluster carries, and critical applications with one recorded host. It does not certify resilience |
+| **Security Alignment** | Protections, policies, risks and assessment of each asset. A recorded protection is not a tested one |
+| **AI Readiness** | Each AI use case with its need, solution, data, hosting and protections, and what is still open |
+
+Overlap, open-source, security and AI assessments are prepared, reviewed and decided by different people. With a criterion that is not met or not assessed, they can only be approved with conditions or rejected.
+
+**View Library** opens all 67 viewpoints on GovOrg building blocks. Journeys, mandates and positions, data centers, security functions, application modules and network circuits have a table of their own. The **AI** layer has a page under **Architecture**.
+
+Maturity is assessed on the **Business Capability** card, under **Maturity assessments**.

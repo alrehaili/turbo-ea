@@ -26,12 +26,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
 from app.services import catalogue_common as common
+from app.services import semantics
 
 logger = logging.getLogger(__name__)
 
 BUSINESS_PROCESS_TYPE: str = "BusinessProcess"
 BUSINESS_CAPABILITY_TYPE: str = "BusinessCapability"
-PROCESS_TO_BC_RELATION_TYPE: str = "relProcessToBC"
 SETTINGS_KEY: str = common.PROCESS_CACHE_KEY
 
 
@@ -149,13 +149,14 @@ async def _create_realizes_relations(
           re-import)
     """
     created = 0
+    link = semantics.links("process_capability")[0]
     for bc_id in realizes_capability_ids:
         target = bc_card_lookup.get(bc_id)
-        if target and await common.add_relation_once(
-            db,
-            relation_type=PROCESS_TO_BC_RELATION_TYPE,
-            source_id=process_card_id,
-            target_id=uuid.UUID(target),
+        if not target:
+            continue
+        source_id, target_id = link.stored(process_card_id, uuid.UUID(target))
+        if await common.add_relation_once(
+            db, relation_type=link.key, source_id=source_id, target_id=target_id
         ):
             created += 1
     return created

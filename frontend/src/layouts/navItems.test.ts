@@ -57,6 +57,7 @@ describe("NAV_ITEM_DEFS — the grouped bar", () => {
       ["/layers/data", "/layers/data-summary"],
       ["/layers/technology", "/layers/technology-summary"],
       ["/layers/security", "/layers/security-summary"],
+      ["/layers/ai", "/layers/ai-summary"],
     ]);
     // The security layer page needs risks.view; its summary does not.
     const security = layers.find((c) => c.path === "/layers/security")!;

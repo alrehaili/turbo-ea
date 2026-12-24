@@ -11,5 +11,18 @@
   "key.cannotChange": "لا يمكن تغيير المفتاح بعد الإنشاء",
   "key.duplicate": "هذا المفتاح مستخدم بالفعل في هذه القائمة",
   "key.valid": "مفتاح صالح",
-  "key.hint": "أحرف وأرقام فقط، بدون فواصل (مثل businessFit أو ApplicationToITComponent)"
+  "key.hint": "أحرف وأرقام فقط، بدون فواصل (مثل businessFit أو ApplicationToITComponent)",
+
+  "relationRule.relation_type_unknown": "نوع العلاقة «{{relation}}» غير موجود.",
+  "relationRule.relation_type_hidden": "العلاقة «{{relation}}» لم تعد مستخدمة.",
+  "relationRule.relation_card_missing": "إحدى البطاقتين لم تعد موجودة.",
+  "relationRule.relation_ends_mismatch": "العلاقة «{{relation}}» تربط {{source_type}} بـ {{target_type}}، ونوع البطاقتين المختارتين مختلف.",
+  "relationRule.relation_self_link": "لا يمكن ربط «{{card}}» بنفسها.",
+  "relationRule.relation_attribute_required": "العلاقة «{{relation}}»: الحقل «{{field}}» مطلوب.",
+  "relationRule.relation_attribute_invalid": "العلاقة «{{relation}}»: قيمة الحقل «{{field}}» غير صالحة.",
+  "relationRule.relation_limit_reached": "بلغت «{{card}}» الحد الأقصى ({{limit}}) للعلاقة «{{relation}}». احذف الرابط الحالي أو حدد له تاريخ انتهاء أولًا.",
+  "relationRule.relation_exclusive": "لدى «{{card}}» بالفعل علاقة «{{relation}}» مع نوع آخر من البطاقات. احذفها أو حدد لها تاريخ انتهاء أولًا.",
+  "relationRule.relation_cycle": "هذه العلاقة «{{relation}}» ستعود في حلقة إلى «{{card}}».",
+  "relationRule.parent_cycle": "«{{card}}» تعود في حلقة إلى هذه البطاقة، فلا يمكن أن تكون البطاقة الأصل لها.",
+  "relationRule.successor_cycle": "«{{card}}» تعود في حلقة إلى هذه البطاقة، فلا يمكن أن تكون بديلًا عنها."
 }

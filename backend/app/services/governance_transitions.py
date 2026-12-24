@@ -45,6 +45,7 @@ from app.models.governance_transition import (
 )
 from app.models.tech_standard import StandardException
 from app.models.user import User
+from app.services import semantics
 
 #: ARB statuses that stamp ``reviewer_id`` / ``decided_at`` (unchanged rule;
 #: deferral is stamped too but is never a final decision — I-12, D-35).
@@ -235,6 +236,13 @@ def decide_exception(
     """
     if action not in ("approve", "reject"):
         raise ValueError(f"unknown exception decision: {action!r}")
+    if action == "approve" and semantics.is_govorg():
+        if exc.expiry_date is None:
+            raise LifecycleError(
+                422, "expiry_required", "An exception needs an end date before it is approved"
+            )
+        if exc.expiry_date < _now().date():
+            raise LifecycleError(422, "expiry_past", "The end date of this exception has passed")
     now = _now()
     old = exc.status
     new = "approved" if action == "approve" else "rejected"
@@ -553,6 +561,13 @@ def change_expiry(
     if exc.status not in EXPIRY_EVENT_STATES:
         exc.expiry_date = new_expiry
         return None
+    if semantics.is_govorg() and (new_expiry is None or (old is not None and new_expiry > old)):
+        # An approver agreed to the earlier date; ending sooner needs no approval.
+        raise LifecycleError(
+            409,
+            "extension_needs_approval",
+            "An approved exception cannot be extended. Request a new one, so it is approved again",
+        )
     reason = _text(reason)
     if reason is None:
         raise LifecycleError(

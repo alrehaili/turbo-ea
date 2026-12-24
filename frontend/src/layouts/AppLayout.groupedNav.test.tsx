@@ -19,7 +19,7 @@ vi.mock("@/hooks/useTurboLensReady", () =>
 vi.mock("@/hooks/useThemeMode", () => import("@/test/hooks").then((m) => m.useThemeModeModule()));
 vi.mock("@/hooks/useEventStream", () => import("@/test/hooks").then((m) => m.useEventStreamModule()));
 
-const profile = vi.hoisted(() => ({ current: "nora" as "nora" | "togaf" }));
+const profile = vi.hoisted(() => ({ current: "nora" as "nora" | "togaf" | "govorg" }));
 vi.mock("@/hooks/useFrameworkProfile", () => ({
   useFrameworkProfile: () => ({ profile: profile.current, invalidateProfile: () => {} }),
 }));
@@ -174,6 +174,29 @@ describe("AppLayout — grouped bar", () => {
     expect(menuLabels()).not.toContain("NORA Program");
     expect(menuLabels()).not.toContain("EA Maturity");
     expect(menuLabels()).toContain("Risk & Compliance");
+  });
+
+  it("keeps the NORA pages on a GovOrg workspace", async () => {
+    profile.current = "govorg";
+    const user = userEvent.setup();
+    render(<Layout />);
+    await user.click(screen.getByRole("button", { name: /Governance/ }));
+    expect(menuLabels()).toContain("NORA Program");
+  });
+
+  it("lists the GovOrg reports on a GovOrg workspace only", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Layout />);
+    await user.click(screen.getByRole("button", { name: /Reports/ }));
+    expect(menuLabels()).toContain("Data Domains");
+    expect(menuLabels()).not.toContain("Capability Gaps");
+    unmount();
+
+    profile.current = "govorg";
+    render(<Layout />);
+    await user.click(screen.getByRole("button", { name: /Reports/ }));
+    expect(menuLabels()).toContain("Capability Gaps");
+    expect(menuLabels()).not.toContain("Data Domains");
   });
 
   it("drops a page whose module is off from inside its group", async () => {

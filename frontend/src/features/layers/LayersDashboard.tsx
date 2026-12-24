@@ -30,7 +30,7 @@ import MetricCard from "@/features/reports/MetricCard";
 import LifecycleBadge from "@/components/LifecycleBadge";
 import LayerCardDrawer from "@/features/layers/LayerCardDrawer";
 import {
-  EA_LAYERS,
+  eaLayers,
   ExplorerPage,
   HealthLine,
   LAYER_SLUG,
@@ -59,6 +59,7 @@ const LAYER_ICONS: Record<string, string> = {
   Data: "database",
   Technology: "memory",
   Security: "security",
+  AI: "smart_toy",
 };
 
 export default function LayersDashboard() {
@@ -73,7 +74,7 @@ export default function LayersDashboard() {
 
   const typesByLayer = useMemo(() => {
     const m: Record<string, CardType[]> = {};
-    for (const l of EA_LAYERS) m[l] = types.filter((ty) => ty.category === l && !ty.is_hidden);
+    for (const l of eaLayers()) m[l] = types.filter((ty) => ty.category === l && !ty.is_hidden);
     return m;
   }, [types]);
 
@@ -88,7 +89,7 @@ export default function LayersDashboard() {
     let cancelled = false;
     setError(false);
     setCards(null);
-    const allTypes = EA_LAYERS.flatMap((l) => typesByLayer[l] ?? []);
+    const allTypes = eaLayers().flatMap((l) => typesByLayer[l] ?? []);
     Promise.all(
       allTypes.map((ty) =>
         api
@@ -109,12 +110,12 @@ export default function LayersDashboard() {
 
   const byLayer = useMemo(() => {
     const m: Record<string, { cards: Card[]; avg: number; risky: number }> = {};
-    for (const l of EA_LAYERS) m[l] = { cards: [], avg: 0, risky: 0 };
+    for (const l of eaLayers()) m[l] = { cards: [], avg: 0, risky: 0 };
     for (const c of cards ?? []) {
       const l = layerOfType.get(c.type);
       if (l && m[l]) m[l].cards.push(c);
     }
-    for (const l of EA_LAYERS) {
+    for (const l of eaLayers()) {
       const list = m[l].cards;
       m[l].avg = list.length
         ? Math.round(list.reduce((s, c) => s + (c.data_quality ?? 0), 0) / list.length)
@@ -222,7 +223,7 @@ export default function LayersDashboard() {
           label={t("layersDashboard.metric.total")}
           value={totalCards}
         />
-        {EA_LAYERS.map((l) => (
+        {eaLayers().map((l) => (
           <MetricCard
             key={l}
             icon={LAYER_ICONS[l]}
@@ -245,7 +246,7 @@ export default function LayersDashboard() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 3fr) minmax(0, 2fr)" },
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 3fr) minmax(0, 2fr)" },
           gap: 2,
           mb: 2,
         }}
@@ -261,7 +262,7 @@ export default function LayersDashboard() {
               gap: 1,
             }}
           >
-            {EA_LAYERS.map((l) => {
+            {eaLayers().map((l) => {
               const lColor = (LAYER_COLORS as Record<string, string>)[l] ?? STATUS_COLORS.neutral;
               const info = byLayer[l];
               const status = scoreStatus(info.avg);
@@ -331,7 +332,7 @@ export default function LayersDashboard() {
           title={t("layersDashboard.stackTitle")}
         >
           <Stack spacing={0.75}>
-            {EA_LAYERS.map((l) => {
+            {eaLayers().map((l) => {
               const lColor = (LAYER_COLORS as Record<string, string>)[l] ?? STATUS_COLORS.neutral;
               const info = byLayer[l];
               return (
@@ -373,7 +374,7 @@ export default function LayersDashboard() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", lg: "repeat(2, minmax(0, 1fr))" },
+          gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
           gap: 2,
           mb: 2,
         }}
@@ -386,7 +387,7 @@ export default function LayersDashboard() {
             {t("layerOverview.statusHint")}
           </Typography>
           <Stack spacing={1.25}>
-            {EA_LAYERS.map((l) => {
+            {eaLayers().map((l) => {
               const info = byLayer[l];
               const lColor = (LAYER_COLORS as Record<string, string>)[l] ?? STATUS_COLORS.neutral;
               return (

@@ -35,6 +35,8 @@ import {
   type DateFormatKey,
 } from "@/hooks/useDateFormat";
 import { invalidateAppTitle, DEFAULT_APP_TITLE } from "@/hooks/useAppTitle";
+import { DEFAULT_ORGANIZATION, type OrganizationName } from "@/i18n";
+import OrganizationCard from "./OrganizationCard";
 import { invalidateGrcEnabled } from "@/hooks/useGrcEnabled";
 import { invalidateSponsorButtonEnabled } from "@/hooks/useSponsorButtonEnabled";
 import { invalidateGamificationEnabled } from "@/hooks/useGamificationEnabled";
@@ -55,7 +57,6 @@ import { useNavbarStyle } from "@/hooks/useNavbarStyle";
 import NavbarStyleCard from "./NavbarStyleCard";
 import CustomLocalesSection from "./customLocales/CustomLocalesSection";
 import { useMetamodel } from "@/hooks/useMetamodel";
-import { useFrameworkProfile, type FrameworkProfile } from "@/hooks/useFrameworkProfile";
 import { invalidateGovernanceMode } from "@/hooks/useGovernanceMode";
 import { useEnabledLocales } from "@/hooks/useEnabledLocales";
 import { SUPPORTED_LOCALES, LOCALE_LABELS, type SupportedLocale } from "@/i18n";
@@ -168,6 +169,7 @@ interface GeneralSettingsBootstrap {
   currency: string;
   date_format: string;
   app_title: string;
+  organization_name?: OrganizationName;
   bpm_enabled: boolean;
   bpm_require_separate_approver: boolean;
   ppm_enabled: boolean;
@@ -247,8 +249,6 @@ function GeneralTab() {
 
   // Metamodel cache (invalidated when BPM toggle changes type visibility)
   const { types, invalidateCache: invalidateMetamodel } = useMetamodel();
-  const { profile: frameworkProfile, invalidateProfile } = useFrameworkProfile();
-  const [savingProfile, setSavingProfile] = useState(false);
   const [governance, setGovernance] = useState<{
     enabled: boolean;
     chain: string[];
@@ -341,6 +341,7 @@ function GeneralTab() {
 
   // App title state
   const [appTitle, setAppTitle] = useState(DEFAULT_APP_TITLE);
+  const [organization, setOrganizationValue] = useState<OrganizationName>(DEFAULT_ORGANIZATION);
   const [savingAppTitle, setSavingAppTitle] = useState(false);
 
   // BPM toggle state
@@ -490,6 +491,7 @@ function GeneralTab() {
           setAuditRetentionInput(String(general.audit_log_retention_days));
         }
         setAppTitle(general.app_title || DEFAULT_APP_TITLE);
+        setOrganizationValue(general.organization_name ?? DEFAULT_ORGANIZATION);
         const fmt = (DATE_FORMAT_OPTIONS as string[]).includes(general.date_format)
           ? (general.date_format as DateFormatKey)
           : DEFAULT_DATE_FORMAT;
@@ -635,29 +637,6 @@ function GeneralTab() {
       setError(err instanceof Error ? err.message : t("common:errors.generic"));
     } finally {
       setUploadingFavicon(false);
-    }
-  };
-
-  const handleFrameworkProfileChange = async (next: FrameworkProfile) => {
-    setSavingProfile(true);
-    setError("");
-    try {
-      const res = await api.patch<{ fields_added?: number }>("/settings/framework-profile", {
-        profile: next,
-      });
-      invalidateProfile(next);
-      invalidateMetamodel();
-      setSnack(
-        next === "nora"
-          ? t("settings.frameworkProfile.noraApplied", {
-              count: res.fields_added ?? 0,
-            })
-          : t("settings.frameworkProfile.togafApplied"),
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("common:errors.generic"));
-    } finally {
-      setSavingProfile(false);
     }
   };
 
@@ -1017,6 +996,12 @@ function GeneralTab() {
 
       {/* ── Appearance ────────────────────────────────────────────── */}
       <SectionHeader>{t("settings.section.appearance")}</SectionHeader>
+
+      <OrganizationCard
+        key={`${organization.en}|${organization.ar}`}
+        value={organization}
+        onSaved={setSnack}
+      />
 
       {/* App title Settings */}
       <Paper sx={{ p: 3, mb: 3 }}>
@@ -1656,50 +1641,6 @@ function GeneralTab() {
 
       {/* ── Modules ───────────────────────────────────────────────── */}
       <SectionHeader>{t("settings.section.modules")}</SectionHeader>
-
-      {/* Framework Profile (TOGAF / NORA) — [FORK] noraPlan.md WP1.1 */}
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
-          <MaterialSymbol icon="account_balance" size={22} color={FORK_PALETTE.grey700} />
-          <Typography variant="h6" fontWeight={600}>
-            {t("settings.frameworkProfile.title")}
-          </Typography>
-          <Chip
-            label={
-              frameworkProfile === "nora"
-                ? t("settings.frameworkProfile.noraChip")
-                : t("settings.frameworkProfile.togafChip")
-            }
-            size="small"
-            color={frameworkProfile === "nora" ? "success" : "default"}
-            sx={{ ml: 1 }}
-          />
-        </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {t("settings.frameworkProfile.description")}
-        </Typography>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={frameworkProfile === "nora"}
-              onChange={(e) =>
-                handleFrameworkProfileChange(e.target.checked ? "nora" : "togaf")
-              }
-              disabled={savingProfile}
-            />
-          }
-          label={
-            frameworkProfile === "nora"
-              ? t("settings.frameworkProfile.noraActive")
-              : t("settings.frameworkProfile.togafActive")
-          }
-        />
-        {frameworkProfile === "nora" && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {t("settings.frameworkProfile.disableNote")}
-          </Typography>
-        )}
-      </Paper>
 
       {/* Governance workflow (multi-step approval) — [FORK] noraPlan.md WP2.2 */}
       <Paper sx={{ p: 3, mb: 3 }}>

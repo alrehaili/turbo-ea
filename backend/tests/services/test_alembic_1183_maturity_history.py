@@ -5,15 +5,18 @@ from pathlib import Path
 
 from app.models.governance_transition import INSTRUMENTS, GovernanceTransition
 
-_MIG_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "alembic"
-    / "versions"
-    / "1183_maturity_assessment_history.py"
-)
-_spec = importlib.util.spec_from_file_location("mig1183", _MIG_PATH)
-mig = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(mig)
+_VERSIONS = Path(__file__).resolve().parents[2] / "alembic" / "versions"
+
+
+def _migration(name: str):
+    spec = importlib.util.spec_from_file_location(f"mig{name}", _VERSIONS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+mig = _migration("1183_maturity_assessment_history")
+latest = _migration("1201_assessment_and_gap_store")
 
 
 def test_revision_chain():
@@ -21,13 +24,16 @@ def test_revision_chain():
 
 
 def test_migration_constraint_matches_the_model():
-    """The model's CHECK (what create_all builds) and the migration agree."""
+    """The model's CHECK (what create_all builds) and the last migration of it agree."""
     model_check = next(
         c.sqltext.text
         for c in GovernanceTransition.__table__.constraints
         if getattr(c, "name", None) == "ck_governance_transitions_instrument"
     )
-    assert model_check == mig._NEW_INSTRUMENTS
+    # 1201 widened the list again; it starts from what 1183 left.
+    assert latest._OLD_INSTRUMENTS == mig._NEW_INSTRUMENTS
+    assert model_check == latest._NEW_INSTRUMENTS
     for instrument in INSTRUMENTS:
-        assert f"'{instrument}'" in mig._NEW_INSTRUMENTS
+        assert f"'{instrument}'" in latest._NEW_INSTRUMENTS
+    assert "'maturity'" in mig._NEW_INSTRUMENTS
     assert "'maturity'" not in mig._OLD_INSTRUMENTS

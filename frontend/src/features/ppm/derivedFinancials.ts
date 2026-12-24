@@ -92,6 +92,14 @@ function sideTotals(own: BudgetTotals, ownCount: number, rows: DerivedYearRow[])
   return { ...sumRows(rows), derived: true };
 }
 
+/**
+ * Whether a side holds any amount at all: its own lines, or the ones beneath.
+ * With none, the figure is not recorded and reads "—", never zero.
+ */
+export function isRecorded(lines: readonly unknown[], side: { derived: boolean }): boolean {
+  return lines.length > 0 || side.derived;
+}
+
 /** The budget and actual figures an initiative's page shows, each side decided on its own. */
 export function financialTotals(
   budgetLines: readonly PpmBudgetLine[],

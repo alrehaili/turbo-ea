@@ -32,21 +32,19 @@ import { usePermissions } from "@/hooks/usePermissions";
 import ExceptionLifecycleActions from "./ExceptionLifecycleActions";
 import TechRadarPolar from "./TechRadarPolar";
 import { assessmentView, type ComplianceAssessment } from "./complianceAssessment";
+import DeploymentCompliance from "./DeploymentCompliance";
+import StandardScopeEditor from "./StandardScopeEditor";
+import { GOVORG_CLASSIFICATIONS, RADAR_STATUSES, STANDARD_STATUS_COLOR as STATUS_COLOR } from "./standardStatus";
+import { scopePayload, useScopeLabels } from "./useScopeLabels";
+import { useOptionLabel } from "@/hooks/useResolveLabel";
+import { inkOn } from "@/lib/color";
+import { categoryTypeKey, isGovorg } from "@/lib/semantics";
 import { FORK_PALETTE } from "@/theme/tokens";
+import type { StandardScope, StandardScopeOption, TechnologyDeployment } from "@/types";
 
 const CATEGORIES = ["technology", "cloud", "integration", "data", "security", "other"] as const;
-const STATUSES = ["preferred", "allowed", "tolerated", "sunset", "prohibited"] as const;
 type Category = (typeof CATEGORIES)[number];
-type Status = (typeof STATUSES)[number];
-
-// Radar ring colours: green (preferred) → red (prohibited).
-const STATUS_COLOR: Record<Status, string> = {
-  preferred: FORK_PALETTE.green800,
-  allowed: FORK_PALETTE.lightBlue700,
-  tolerated: FORK_PALETTE.warningOrange,
-  sunset: FORK_PALETTE.deepOrange800,
-  prohibited: FORK_PALETTE.red900,
-};
+type Status = string;
 
 type Mandate = "mandatory" | "recommended" | "optional";
 const MANDATES: Mandate[] = ["mandatory", "recommended", "optional"];
@@ -91,7 +89,9 @@ const EMPTY_FORM: StandardForm = {
 };
 
 interface RadarData {
-  categories: Category[];
+  categories: string[];
+  /** GovOrg: the product categories, with their translations. */
+  category_options?: StandardScopeOption[];
   statuses: Status[];
   matrix: Record<string, Record<string, StandardRow[]>>;
   summary: { total: number; by_status: Record<string, number>; open_exceptions: number };
@@ -101,6 +101,11 @@ interface ExceptionRow {
   id: string;
   standard_id: string;
   card: { id: string; name: string } | null;
+  /** What the waiver is limited to on a GovOrg workspace. */
+  product?: { id: string; name: string } | null;
+  product_version?: string | null;
+  usage_role?: string | null;
+  environment?: string | null;
   justification: string | null;
   compensating_controls: string | null;
   status: string;
@@ -145,6 +150,10 @@ interface ScanData {
   violations: ScanViolation[];
   /** The assessed population behind the scan; absent from an older server. */
   assessment?: ComplianceAssessment;
+  /** GovOrg: every actual use and its result. */
+  deployments?: TechnologyDeployment[];
+  results?: Record<string, number>;
+  can_record?: boolean;
 }
 
 const EXC_STATUS_COLOR: Record<string, "default" | "info" | "success" | "error" | "warning"> = {
@@ -161,7 +170,13 @@ export default function TechnologyStandardsRadar() {
   const { t } = useTranslation(["reports", "common"]);
   const { user } = useAuthContext();
   const { can } = usePermissions(user);
+  const govorg = isGovorg();
+  const STATUSES: readonly string[] = govorg ? GOVORG_CLASSIFICATIONS : RADAR_STATUSES;
+  const { label: scopeLabel } = useScopeLabels(govorg);
+  const optionLabel = useOptionLabel();
   const [tab, setTab] = useState(0);
+  const [scopes, setScopes] = useState<StandardScope[]>([]);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [radar, setRadar] = useState<RadarData | null>(null);
   const [exceptions, setExceptions] = useState<ExceptionRow[]>([]);
   const [scan, setScan] = useState<ScanData | null>(null);
@@ -195,13 +210,24 @@ export default function TechnologyStandardsRadar() {
   const assessment = assessmentView(scan?.assessment);
   const unassessed = assessment.kind === "unassessed";
 
+  const categories = govorg ? (radar?.categories ?? []) : CATEGORIES;
+  const catLabel = (key: string) => {
+    const option = radar?.category_options?.find((o) => o.key === key);
+    return option ? optionLabel(option) : t(`techStandards.category.${key}`);
+  };
+
   const openCreate = () => {
     setEditingId(null);
-    setForm(EMPTY_FORM);
+    setForm(govorg ? { ...EMPTY_FORM, status: "not_assessed" } : EMPTY_FORM);
+    setScopes([]);
+    setSaveError(null);
     setDialogOpen(true);
   };
 
-  const openEdit = (s: StandardRow) => {
+  const openEdit = async (s: StandardRow) => {
+    setSaveError(null);
+    // The scopes first: saving replaces them, so the form never opens without.
+    if (govorg) setScopes(await api.get<StandardScope[]>(`/tech-standards/${s.id}/scopes`));
     setEditingId(s.id);
     setForm({
       name: s.name,
@@ -232,7 +258,23 @@ export default function TechnologyStandardsRadar() {
       trm_code: form.trm_code.trim() || null,
       tech_category_id: form.tech_category?.id ?? null,
     };
-    if (editingId) {
+    if (govorg) {
+      setSaveError(null);
+      try {
+        let id = editingId;
+        if (id) {
+          await api.patch(`/tech-standards/${id}`, payload);
+        } else {
+          id = (await api.post<{ id: string }>("/tech-standards", payload)).id;
+          // Kept if the scopes are refused, so a retry does not create it twice.
+          setEditingId(id);
+        }
+        await api.put(`/tech-standards/${id}/scopes`, scopePayload(scopes));
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : String(err));
+        return;
+      }
+    } else if (editingId) {
       await api.patch(`/tech-standards/${editingId}`, payload);
     } else {
       await api.post("/tech-standards", payload);
@@ -305,7 +347,7 @@ export default function TechnologyStandardsRadar() {
                 key={s}
                 size="small"
                 label={`${t(`techStandards.status.${s}`)}: ${radar.summary.by_status[s] || 0}`}
-                sx={{ bgcolor: STATUS_COLOR[s], color: FORK_PALETTE.white }}
+                sx={{ bgcolor: STATUS_COLOR[s], color: inkOn(STATUS_COLOR[s]) }}
               />
             ))}
             <Box sx={{ flex: 1 }} />
@@ -332,10 +374,10 @@ export default function TechnologyStandardsRadar() {
             <Paper variant="outlined" sx={{ p: 2 }}>
               <TechRadarPolar
                 matrix={radar.matrix}
-                categories={CATEGORIES}
+                categories={categories}
                 statuses={STATUSES}
                 statusColor={STATUS_COLOR}
-                catLabel={(c) => t(`techStandards.category.${c}`)}
+                catLabel={catLabel}
                 statusLabel={(s) => t(`techStandards.status.${s}`)}
                 onBlipClick={(b) => {
                   const std = radar.matrix
@@ -371,10 +413,10 @@ export default function TechnologyStandardsRadar() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <TableRow key={cat}>
                     <TableCell sx={{ fontWeight: 600, verticalAlign: "top" }}>
-                      {t(`techStandards.category.${cat}`)}
+                      {catLabel(cat)}
                     </TableCell>
                     {STATUSES.map((s) => (
                       <TableCell key={s} sx={{ verticalAlign: "top" }}>
@@ -443,6 +485,17 @@ export default function TechnologyStandardsRadar() {
                       ) : (
                         "—"
                       )}
+                      {govorg && (
+                        <Typography variant="caption" color="text.secondary" component="div">
+                          {[
+                            [e.product?.name, e.product_version].filter(Boolean).join(" "),
+                            scopeLabel("usage_roles", e.usage_role ?? null),
+                            scopeLabel("environments", e.environment ?? null),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </Typography>
+                      )}
                     </TableCell>
                     <TableCell>{e.justification || "—"}</TableCell>
                     <TableCell>{e.compensating_controls || "—"}</TableCell>
@@ -479,7 +532,17 @@ export default function TechnologyStandardsRadar() {
       )}
 
       {/* --- Standards-compliance scan --- */}
-      {tab === 2 && scan && (
+      {tab === 2 && scan && govorg && (
+        <DeploymentCompliance
+          deployments={scan.deployments ?? []}
+          results={scan.results ?? {}}
+          assessment={scan.assessment}
+          canRequest={can("tech_standards.manage")}
+          canRecord={scan.can_record ?? false}
+          onChanged={load}
+        />
+      )}
+      {tab === 2 && scan && !govorg && (
         <Box>
           {assessment.kind === "unassessed" && (
             <Alert severity="info" sx={{ mb: 2 }} data-testid="compliance-unassessed">
@@ -565,7 +628,7 @@ export default function TechnologyStandardsRadar() {
                           size="small"
                           label={v.standard_name}
                           sx={{
-                            bgcolor: STATUS_COLOR[v.standard_status as keyof typeof STATUS_COLOR],
+                            bgcolor: STATUS_COLOR[v.standard_status],
                             color: FORK_PALETTE.white,
                           }}
                         />
@@ -601,11 +664,12 @@ export default function TechnologyStandardsRadar() {
       )}
 
       {/* Create / edit standard dialog */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
+      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth={govorg ? "md" : "sm"}>
         <DialogTitle>
           {editingId ? t("techStandards.editStandard") : t("techStandards.newStandard")}
         </DialogTitle>
         <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
+          {saveError && <Alert severity="error">{saveError}</Alert>}
           <TextField
             autoFocus
             label={t("techStandards.name")}
@@ -613,21 +677,24 @@ export default function TechnologyStandardsRadar() {
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             fullWidth
           />
+          {/* On a GovOrg workspace the scope says which category it is. */}
+          {!govorg && (
+            <TextField
+              select
+              label={t("techStandards.category")}
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
+            >
+              {CATEGORIES.map((c) => (
+                <MenuItem key={c} value={c}>
+                  {t(`techStandards.category.${c}`)}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField
             select
-            label={t("techStandards.category")}
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
-          >
-            {CATEGORIES.map((c) => (
-              <MenuItem key={c} value={c}>
-                {t(`techStandards.category.${c}`)}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            label={t("techStandards.status")}
+            label={t(govorg ? "techStandards.use.classification" : "techStandards.status")}
             value={form.status}
             onChange={(e) => setForm({ ...form, status: e.target.value as Status })}
           >
@@ -664,13 +731,15 @@ export default function TechnologyStandardsRadar() {
               sx={{ flex: 2 }}
             />
           </Box>
-          <CardPicker
-            types="TechCategory"
-            value={form.tech_category}
-            onChange={(v) => setForm({ ...form, tech_category: v })}
-            label={t("techStandards.trmCategory")}
-            enabled={dialogOpen}
-          />
+          {!govorg && (
+            <CardPicker
+              types={categoryTypeKey()}
+              value={form.tech_category}
+              onChange={(v) => setForm({ ...form, tech_category: v })}
+              label={t("techStandards.trmCategory")}
+              enabled={dialogOpen}
+            />
+          )}
           <Box sx={{ display: "flex", gap: 2 }}>
             <TextField
               type="date"
@@ -686,6 +755,13 @@ export default function TechnologyStandardsRadar() {
               sx={{ flex: 2 }}
             />
           </Box>
+          {govorg && (
+            <StandardScopeEditor
+              scopes={scopes}
+              onChange={setScopes}
+              readOnly={!can("tech_standards.manage")}
+            />
+          )}
         </DialogContent>
         <DialogActions sx={{ justifyContent: editingId ? "space-between" : "flex-end" }}>
           {editingId && (

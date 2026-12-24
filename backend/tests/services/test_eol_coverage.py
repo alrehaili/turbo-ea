@@ -17,8 +17,8 @@ from sqlalchemy.orm import aliased
 
 from app.models.card import Card
 from app.services.card_flags import (
-    DEFAULT_EOL_TYPES,
     EOL_BUCKETS,
+    default_eol_types,
     eol_bucket_condition,
     eol_type_keys,
     has_eol_coverage,
@@ -65,8 +65,8 @@ class TestCoveragePredicates:
 
     def test_default_eligible_types(self):
         # [FORK] the default is Application plus the NORA infrastructure types.
-        assert set(DEFAULT_EOL_TYPES) == set(EOL_TYPE_KEYS)
-        assert {"Application", "ITComponent"} <= set(DEFAULT_EOL_TYPES)
+        assert set(default_eol_types()) == set(EOL_TYPE_KEYS)
+        assert {"Application", "ITComponent"} <= set(default_eol_types())
 
 
 class TestApiStatus:
@@ -207,7 +207,7 @@ class TestSqlMatchesPython:
     @pytest.mark.parametrize("bucket", EOL_BUCKETS)
     async def test_sql_bucket_matches_the_python_predicate(self, db, eol_shapes, bucket):
         rows = await db.execute(
-            select(Card.name).where(eol_bucket_condition(bucket, eol_types=DEFAULT_EOL_TYPES))
+            select(Card.name).where(eol_bucket_condition(bucket, eol_types=default_eol_types()))
         )
         assert set(rows.scalars().all()) == {
             c.name for c in eol_shapes if _python_bucket(c) == bucket
@@ -216,7 +216,7 @@ class TestSqlMatchesPython:
     async def test_half_a_link_is_missing_not_linked(self, db, eol_shapes):
         """The rows a `NOT (product AND cycle)` would silently discard."""
         rows = await db.execute(
-            select(Card.name).where(eol_bucket_condition("missing", eol_types=DEFAULT_EOL_TYPES))
+            select(Card.name).where(eol_bucket_condition("missing", eol_types=default_eol_types()))
         )
         names = set(rows.scalars().all())
         for shape in ("ProductOnly", "CycleOnly", "EmptyStrings", "JsonNulls", "Bare", "NoAttrs"):
@@ -225,19 +225,19 @@ class TestSqlMatchesPython:
     async def test_a_link_wins_over_a_manual_date(self, db, eol_shapes):
         """Same precedence as the dashboard's if/elif, so a card is counted once."""
         rows = await db.execute(
-            select(Card.name).where(eol_bucket_condition("linked", eol_types=DEFAULT_EOL_TYPES))
+            select(Card.name).where(eol_bucket_condition("linked", eol_types=default_eol_types()))
         )
         assert "BothSources" in set(rows.scalars().all())
 
     async def test_buckets_are_exhaustive_and_disjoint(self, db, eol_shapes):
         total = await db.execute(
-            select(func.count()).select_from(Card).where(Card.type.in_(DEFAULT_EOL_TYPES))
+            select(func.count()).select_from(Card).where(Card.type.in_(default_eol_types()))
         )
         seen: set[str] = set()
         counted = 0
         for bucket in EOL_BUCKETS:
             rows = await db.execute(
-                select(Card.name).where(eol_bucket_condition(bucket, eol_types=DEFAULT_EOL_TYPES))
+                select(Card.name).where(eol_bucket_condition(bucket, eol_types=default_eol_types()))
             )
             names = set(rows.scalars().all())
             assert not (names & seen), f"{bucket} overlaps an earlier bucket"
@@ -248,24 +248,24 @@ class TestSqlMatchesPython:
     async def test_a_type_with_no_end_of_life_is_in_no_bucket(self, db, eol_shapes):
         for bucket in EOL_BUCKETS:
             rows = await db.execute(
-                select(Card.name).where(eol_bucket_condition(bucket, eol_types=DEFAULT_EOL_TYPES))
+                select(Card.name).where(eol_bucket_condition(bucket, eol_types=default_eol_types()))
             )
             assert "Payments" not in set(rows.scalars().all())
 
     def test_unknown_bucket_raises(self):
         with pytest.raises(ValueError):
-            eol_bucket_condition("bogus", eol_types=DEFAULT_EOL_TYPES)
+            eol_bucket_condition("bogus", eol_types=default_eol_types())
 
     @pytest.mark.parametrize("bucket", EOL_BUCKETS)
     async def test_an_alias_reads_the_same_bucket(self, db, eol_shapes, bucket):
         """A dashboard sankey filters both of its ends through an alias."""
         alias = aliased(Card)
         default = await db.execute(
-            select(Card.name).where(eol_bucket_condition(bucket, eol_types=DEFAULT_EOL_TYPES))
+            select(Card.name).where(eol_bucket_condition(bucket, eol_types=default_eol_types()))
         )
         over_alias = await db.execute(
             select(alias.name).where(
-                eol_bucket_condition(bucket, card=alias, eol_types=DEFAULT_EOL_TYPES)
+                eol_bucket_condition(bucket, card=alias, eol_types=default_eol_types())
             )
         )
         assert set(over_alias.scalars().all()) == set(default.scalars().all())
@@ -288,7 +288,7 @@ class TestDashboardEolDimension:
             await db.execute(
                 select(
                     Card.name,
-                    _sql_dimension("eol_coverage", Card, DEFAULT_EOL_TYPES),
+                    _sql_dimension("eol_coverage", Card, default_eol_types()),
                     _dimension_column("eol_coverage", Card),
                 )
             )
@@ -296,9 +296,9 @@ class TestDashboardEolDimension:
         by_name = {c.name: _python_bucket(c) for c in eol_shapes}
         assert len(rows) == len(EOL_SHAPES) + 1
         for name, sql_bucket, raw in rows:
-            python_bucket = dimension_key("eol_coverage", raw, [], eol_types=DEFAULT_EOL_TYPES)
+            python_bucket = dimension_key("eol_coverage", raw, [], eol_types=default_eol_types())
             assert sql_bucket == python_bucket, name
-            assert python_bucket == eol_coverage_key(raw, DEFAULT_EOL_TYPES)
+            assert python_bucket == eol_coverage_key(raw, default_eol_types())
             # The BusinessCapability is in no bucket at all.
             assert python_bucket == by_name.get(name), name
 

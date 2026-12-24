@@ -19,6 +19,7 @@ import grcAr from "./locales/ar/grc.json";
 import notificationsAr from "./locales/ar/notifications.json";
 import validationAr from "./locales/ar/validation.json";
 import admAr from "./locales/ar/adm.json";
+import govorgTermsAr from "./locales/ar/govorgTerms.json";
 
 const ar: Record<string, Record<string, unknown>> = {
   common: commonAr,
@@ -36,6 +37,7 @@ const ar: Record<string, Record<string, unknown>> = {
   notifications: notificationsAr,
   validation: validationAr,
   adm: admAr,
+  govorgTerms: govorgTermsAr,
 };
 
 export default ar;

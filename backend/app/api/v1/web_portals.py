@@ -36,6 +36,7 @@ from app.services import (
     portal_card_filters,
     portal_stakeholders,
     portal_visibility,
+    semantics,
     sso_service,
 )
 from app.services import ppm_portfolio_service as ppm_portfolio
@@ -64,16 +65,14 @@ _ACCESS_MODES = ("public", "sso")
 # board, always scoped to Initiative cards; "process_navigator" is the read-only
 # Process House, always scoped to BusinessProcess cards.
 _VIEWS = ("cards", "ppm_portfolio", "process_navigator")
-PPM_PORTAL_CARD_TYPE = "Initiative"
-BPM_PORTAL_CARD_TYPE = "BusinessProcess"
+
 
 # The card type each non-"cards" view is pinned to. Pinning happens in
 # ``_validate_view`` rather than at the call sites so ``update_portal``'s bare
 # ``setattr`` loop can never repoint a board portal at another type.
-_VIEW_CARD_TYPES = {
-    "ppm_portfolio": PPM_PORTAL_CARD_TYPE,
-    "process_navigator": BPM_PORTAL_CARD_TYPE,
-}
+def _view_card_type(view: str) -> str:
+    return semantics.type_key("delivery") if view == "ppm_portfolio" else "BusinessProcess"
+
 
 # Ephemeral portal-session cookie. Path-scoped per portal (see
 # ``_portal_cookie_path``) so a visitor's session for one portal is never sent
@@ -164,7 +163,7 @@ async def _validate_view(
             400,
             "The BPM module is not enabled. Enable it before creating a process portal.",
         )
-    return v, _VIEW_CARD_TYPES[v]
+    return v, _view_card_type(v)
 
 
 def _normalise_filters(filters: object, view: str) -> object:

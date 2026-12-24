@@ -14,6 +14,9 @@ Approving a card is gated by two kinds of requirement:
   label), then the roles (``kind: "stakeholder_role"``, the role's label and
   its stored metamodel ``translations``, ``{"label": {locale: text}, ...}``).
 
+* **Conditional rules** (``card_types.approval_rules``, ``approval_rules.py``):
+  a field or a link asked for only when another value calls for it.
+
 The gate applies only at the moment of approving: tightening a policy or a
 falling score never breaks an existing approval, and reject / reset are never
 gated. "Required field empty" is the scorer's own definition
@@ -28,6 +31,7 @@ approve endpoint, the readiness read, bulk create and the MCP tool share it.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
@@ -36,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.stakeholder_role_definition import StakeholderRoleDefinition
+from app.services import approval_rules
 from app.services.card_completeness import missing_mandatory
 from app.services.data_quality import (
     ScoreBreakdown,
@@ -186,6 +191,8 @@ def evaluate(
     breakdown: ScoreBreakdown | None,
     fields_schema: object = None,
     roles: dict[str, dict] | None = None,
+    rule_fields: Sequence[str] = (),
+    rule_relations: Sequence[dict] = (),
 ) -> ApprovalBlockers:
     """The verdict for one card. Pure.
 
@@ -204,6 +211,10 @@ def evaluate(
     ``{"key", "label", "section": None, "kind": "stakeholder_role",
     "translations"}``. The minimum compares the displayed score and is
     vacuous on a type whose scoring counts nothing.
+
+    ``rule_fields`` / ``rule_relations`` are what the type's conditional rules
+    found missing (``approval_rules.missing``). They block whatever the policy
+    says; a field or link both name is listed once.
     """
     required: list[dict] = []
     shortfall: dict | None = None
@@ -229,8 +240,15 @@ def evaluate(
             score = displayed_score(breakdown.score)
             if score < minimum:
                 shortfall = {"score": score, "minimum": minimum}
+    if rule_fields:
+        info = _field_info(fields_schema)
+        listed = {entry["key"] for entry in required if entry["kind"] == KIND_FIELD}
+        required += [info.get(k, _unknown_field(k)) for k in rule_fields if k not in listed]
+    relations = list(missing.get("relations") or [])
+    listed_relations = {(entry["key"], entry["side"]) for entry in relations}
+    relations += [r for r in rule_relations if (r["key"], r["side"]) not in listed_relations]
     return ApprovalBlockers(
-        missing_relations=list(missing.get("relations") or []),
+        missing_relations=relations,
         missing_tag_groups=list(missing.get("tag_groups") or []),
         missing_required_fields=required,
         data_quality=shortfall,
@@ -431,6 +449,11 @@ async def approval_blockers(
             facts = await load_scoring_facts(db, ctx, [card.id])
             breakdown = score_breakdown(card, ctx, facts[card.id])
             fields_schema = ctx.fields_schema
+    rule_fields, rule_relations = await approval_rules.missing(db, card)
+    if rule_fields and fields_schema is None:
+        fields_schema = (
+            await db.execute(select(CardType.fields_schema).where(CardType.key == card.type))
+        ).scalar_one_or_none()
     # The required roles nobody holds are labelled only where ``evaluate`` lists
     # them: an active policy with a score.
     return evaluate(
@@ -441,4 +464,6 @@ async def approval_blockers(
         await role_labels(db, card.type, breakdown.blocked_by_required_roles)
         if policy.active and breakdown is not None
         else None,
+        rule_fields,
+        rule_relations,
     )

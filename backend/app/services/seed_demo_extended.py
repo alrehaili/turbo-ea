@@ -69,7 +69,7 @@ async def seed_sample_users(db: AsyncSession) -> dict:
             "description": "System Administrator",
         },
         {
-            "email": "Sample User 5@nexatech.demo",
+            "email": "user5@nexatech.demo",
             "display_name": "Sample User 5",
             "role": "member",
             "description": "Member - Enterprise Architect",
@@ -126,7 +126,7 @@ async def seed_sample_users(db: AsyncSession) -> dict:
 
     # Assign key stakeholders (use user IDs)
     stakeholder_assignments = []
-    if DEMO_ADMIN_EMAIL in users_dict and "Sample User 5@nexatech.demo" in users_dict:
+    if DEMO_ADMIN_EMAIL in users_dict and "user5@nexatech.demo" in users_dict:
         # Get some demo cards to assign stakeholders to
         from app.services.seed_demo import _refs
 
@@ -154,10 +154,10 @@ async def seed_sample_users(db: AsyncSession) -> dict:
                         db.add(stakeholder)
                         stakeholder_assignments.append(stakeholder)
 
-                    if "Sample User 5@nexatech.demo" in users_dict:
+                    if "user5@nexatech.demo" in users_dict:
                         stakeholder = Stakeholder(
                             card_id=card_id,
-                            user_id=users_dict["Sample User 5@nexatech.demo"].id,
+                            user_id=users_dict["user5@nexatech.demo"].id,
                             role="observer",
                         )
                         db.add(stakeholder)
@@ -237,7 +237,7 @@ async def seed_calculations(db: AsyncSession) -> dict:
 
 async def seed_user_favorites(db: AsyncSession) -> dict:
     """Create user favorites for key cards."""
-    user_result = await db.execute(select(User).where(User.email == "Sample User 5@nexatech.demo").limit(1))
+    user_result = await db.execute(select(User).where(User.email == "user5@nexatech.demo").limit(1))
     user = user_result.scalar_one_or_none()
     if not user:
         return {"skipped": "user_favorites"}
@@ -277,7 +277,7 @@ async def seed_user_favorites(db: AsyncSession) -> dict:
 
 async def seed_user_bookmarks(db: AsyncSession) -> dict:
     """Create saved inventory views (bookmarks) for users."""
-    user_result = await db.execute(select(User).where(User.email == "Sample User 5@nexatech.demo").limit(1))
+    user_result = await db.execute(select(User).where(User.email == "user5@nexatech.demo").limit(1))
     user = user_result.scalar_one_or_none()
     if not user:
         return {"skipped": "user_bookmarks"}
@@ -347,7 +347,7 @@ async def seed_user_bookmarks(db: AsyncSession) -> dict:
 
 async def seed_notifications(db: AsyncSession) -> dict:
     """Create sample in-app notifications."""
-    user_result = await db.execute(select(User).where(User.email == "Sample User 5@nexatech.demo").limit(1))
+    user_result = await db.execute(select(User).where(User.email == "user5@nexatech.demo").limit(1))
     user = user_result.scalar_one_or_none()
     if not user:
         return {"skipped": "notifications"}
@@ -472,7 +472,7 @@ async def seed_documents_and_attachments(db: AsyncSession) -> dict:
 
 async def seed_recurring_todos(db: AsyncSession) -> dict:
     """Create recurring system todos with lead-time gating."""
-    user_result = await db.execute(select(User).where(User.email == "Sample User 5@nexatech.demo").limit(1))
+    user_result = await db.execute(select(User).where(User.email == "user5@nexatech.demo").limit(1))
     user = user_result.scalar_one_or_none()
     if not user:
         return {"skipped": "recurring_todos"}
@@ -567,7 +567,7 @@ async def seed_recurring_todos(db: AsyncSession) -> dict:
 
 async def seed_risk_mitigation_occurrences(db: AsyncSession) -> dict:
     """Create risk mitigation tasks with full occurrence lifecycle."""
-    user_result = await db.execute(select(User).where(User.email == "Sample User 5@nexatech.demo").limit(1))
+    user_result = await db.execute(select(User).where(User.email == "user5@nexatech.demo").limit(1))
     user = user_result.scalar_one_or_none()
     if not user:
         return {"skipped": "risk_mitigation_occurrences"}

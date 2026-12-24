@@ -104,6 +104,7 @@ import {
   useRelationLabel,
   useResolveLabel,
 } from "@/hooks/useResolveLabel";
+import { typeKey } from "@/lib/semantics";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -345,7 +346,7 @@ function matchesFilters(
     // `related_by_type`; it says nothing about any other card type.
     const appRelIds = relTypeKeys?.has(key)
       ? (byRelType[key] ?? [])
-      : (byType[key] ?? (key === "Organization" ? app.org_ids : undefined) ?? []);
+      : (byType[key] ?? (key === typeKey("organization") ? app.org_ids : undefined) ?? []);
     const wantEmpty = ids.includes(EMPTY_FILTER_KEY);
     const realIds = ids.filter((x) => x !== EMPTY_FILTER_KEY);
     if (wantEmpty && appRelIds.length === 0) continue;
@@ -954,7 +955,7 @@ export default function CapabilityMapReport() {
         setTagFilterIds(flat);
       }
       // Backwards compat
-      if (cfg.filterOrgs) setRelationFilters((prev) => ({ ...prev, Organization: cfg.filterOrgs as string[] }));
+      if (cfg.filterOrgs) setRelationFilters((prev) => ({ ...prev, [typeKey("organization")]: cfg.filterOrgs as string[] }));
     }
   }, [saved.loadedConfig]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1393,8 +1394,8 @@ export default function CapabilityMapReport() {
     }
     // Sort so Organization comes first if present
     out.sort((a, b) => {
-      if (a.typeKey === "Organization") return -1;
-      if (b.typeKey === "Organization") return 1;
+      if (a.typeKey === typeKey("organization")) return -1;
+      if (b.typeKey === typeKey("organization")) return 1;
       return a.typeKey.localeCompare(b.typeKey);
     });
     return out;

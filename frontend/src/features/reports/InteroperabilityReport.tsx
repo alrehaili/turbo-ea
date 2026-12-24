@@ -23,11 +23,13 @@ import { alpha } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { FORK_PALETTE } from "@/theme/tokens";
+import IntegrationLandscapeReport from "@/features/govorg-reports/IntegrationLandscapeReport";
+import { isGovorg } from "@/lib/semantics";
 
 interface InteropEntry {
   id: string;
   name: string;
-  kind: "Interface" | "DataExchange";
+  kind: string;
   integration_type: string | null;
   via_gsb: boolean;
   classification: string | null;
@@ -41,7 +43,7 @@ interface InteropData {
   summary: { total: number; via_gsb: number; external: number; sensitive_off_gsb: number };
 }
 
-export default function InteroperabilityReport() {
+function StandardInteroperabilityReport() {
   const { t } = useTranslation(["reports", "common"]);
   const [data, setData] = useState<InteropData | null>(null);
 
@@ -162,4 +164,8 @@ export default function InteroperabilityReport() {
       )}
     </Box>
   );
+}
+
+export default function InteroperabilityReport() {
+  return isGovorg() ? <IntegrationLandscapeReport /> : <StandardInteroperabilityReport />;
 }

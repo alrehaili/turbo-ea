@@ -30,6 +30,7 @@ import MenuItem from "@mui/material/MenuItem";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
 import Autocomplete from "@mui/material/Autocomplete";
+import { MODEL_CARD_TYPE } from "@/features/data-models/modelCard";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import ColumnsResetMenu from "@/components/grid/ColumnsResetMenu";
 import { FilterSectionHeader } from "@/components/FilterSidebarSection";
@@ -2882,6 +2883,9 @@ export const CORE_COLUMNS = [
   { key: "core_eol", icon: "update", tKey: "columns.eol" as const },
   { key: "core_approval_status", icon: "verified", tKey: "columns.approvalStatus" as const },
   { key: "core_architecture_state", icon: "check_circle", tKey: "columns.architectureState" as const },
+  // Offered only when Data Model is the one type on screen — see MODEL_COLUMN_KEYS.
+  { key: "core_model_kind", icon: "schema", tKey: "columns.modelType" as const },
+  { key: "core_model_revision", icon: "history", tKey: "columns.modelRevision" as const },
   { key: "core_change_type", icon: "edit", tKey: "columns.changeType" as const },
   { key: "core_data_quality", icon: "donut_small", tKey: "columns.dataQuality" as const },
   { key: "core_tags", icon: "sell", tKey: "columns.tags" as const },
@@ -2895,6 +2899,13 @@ export const CORE_COLUMN_KEYS = CORE_COLUMNS.filter((c) => !c.optIn).map((c) => 
 export const LOGO_COLUMN_KEY = "core_logo";
 
 export const EOL_COLUMN_KEY = "core_eol";
+
+/** The designer model's type and published revision, on Data Model cards only. */
+export const MODEL_COLUMN_KEYS = ["core_model_kind", "core_model_revision"];
+
+export function modelColumnsApply(selectedTypeKeys: string[]): boolean {
+  return selectedTypeKeys.length === 1 && selectedTypeKeys[0] === MODEL_CARD_TYPE;
+}
 
 export const HIERARCHY_LABEL_COLUMN_KEY = "core_parent_label";
 
@@ -3115,6 +3126,7 @@ function ColumnsTab({
     // Same rule the grid uses to build it — offering a column the grid will
     // not render is a checkbox that does nothing.
     if (c.key === EOL_COLUMN_KEY && !eolColumnApplies(types, filters.types)) return false;
+    if (MODEL_COLUMN_KEYS.includes(c.key) && !modelColumnsApply(filters.types)) return false;
     if (
       c.key === HIERARCHY_LABEL_COLUMN_KEY &&
       !hierarchyLabelColumnApplies(types, filters.types)

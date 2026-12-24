@@ -58,6 +58,62 @@ export const EVENT_META: Record<string, EventMeta> = {
     icon: "person_remove",
     color: STATUS_COLORS.error,
   },
+  "card.data_model.linked": { labelKey: "history.events.dataModelLinked", icon: "schema", color: brand.primary },
+  "card.data_model.unlinked": {
+    labelKey: "history.events.dataModelUnlinked",
+    icon: "link_off",
+    color: STATUS_COLORS.neutral,
+  },
+  "capability_assessment.confirmed": {
+    labelKey: "history.events.capabilityConfirmed",
+    icon: "verified",
+    color: STATUS_COLORS.success,
+  },
+  "capability_assessment.target_approved": {
+    labelKey: "history.events.capabilityTargetApproved",
+    icon: "flag",
+    color: STATUS_COLORS.success,
+  },
+  "architecture_gap.opened": {
+    labelKey: "history.events.gapOpened",
+    icon: "report",
+    color: STATUS_COLORS.warning,
+  },
+  "architecture_gap.closure_submitted": {
+    labelKey: "history.events.gapClosureSubmitted",
+    icon: "outgoing_mail",
+    color: brand.primary,
+  },
+  "architecture_gap.closure_returned": {
+    labelKey: "history.events.gapClosureReturned",
+    icon: "undo",
+    color: STATUS_COLORS.warning,
+  },
+  "architecture_gap.closed": {
+    labelKey: "history.events.gapClosed",
+    icon: "task_alt",
+    color: STATUS_COLORS.success,
+  },
+  "architecture_gap.withdrawn": {
+    labelKey: "history.events.gapWithdrawn",
+    icon: "cancel",
+    color: STATUS_COLORS.neutral,
+  },
+  "architecture_gap.target_revised": {
+    labelKey: "history.events.gapTargetRevised",
+    icon: "flag",
+    color: brand.primary,
+  },
+  "assessment_delegation.granted": {
+    labelKey: "history.events.delegationGranted",
+    icon: "supervisor_account",
+    color: brand.primary,
+  },
+  "assessment_delegation.revoked": {
+    labelKey: "history.events.delegationRevoked",
+    icon: "person_off",
+    color: STATUS_COLORS.neutral,
+  },
   "relation.created": { labelKey: "history.events.relationCreated", icon: "link", color: brand.primary },
   "relation.updated": {
     labelKey: "history.events.relationUpdated",

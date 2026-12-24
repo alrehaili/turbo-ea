@@ -46,16 +46,20 @@ from sqlalchemy import extract, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ppm_cost_line import PpmBudgetLine, PpmCostLine
+from app.services import semantics
 from app.services.cost_value import cost_value
 from app.services.fiscal_year import _fiscal_year
 
-INITIATIVE_TYPE = "Initiative"
-BUDGET_FIELD = "costBudget"
-ACTUAL_FIELD = "costActual"
-# The two Initiative fields the PPM lines own: the cost sync writes them and a
-# calculation must not (``card_write_service``), and a fiscal-year surface
-# slices them here.
-PPM_COST_FIELDS: frozenset[str] = frozenset({BUDGET_FIELD, ACTUAL_FIELD})
+
+def ppm_cost_fields() -> frozenset[str]:
+    """The delivery card's fields the PPM lines own: the cost sync writes them
+    and a calculation must not (``card_write_service``), and a fiscal-year
+    surface slices them here. One field where the metamodel has no actual cost."""
+    return frozenset(
+        {semantics.field_key("delivery_budget"), semantics.field_key("delivery_actual")}
+    ) - {""}
+
+
 # What :meth:`FiscalCosts.basis` answers: the figure is read from the PPM lines,
 # or it is the card's stored field value (no lines of that kind). The second
 # says nothing about how the value got there: typed by hand, imported, or
@@ -167,8 +171,8 @@ class FiscalCosts:
         if self.is_sliced(card_id, field_key):
             return BASIS_PPM_LINES
         if (
-            card_type == INITIATIVE_TYPE
-            and field_key in PPM_COST_FIELDS
+            card_type == semantics.type_key("delivery")
+            and field_key in ppm_cost_fields()
             and cost_value((attributes or {}).get(field_key))
         ):
             return BASIS_CARD_VALUE
@@ -203,7 +207,9 @@ EMPTY = FiscalCosts()
 
 def applies(card_type: str | None, field_keys: Iterable[str]) -> bool:
     """Whether reading ``field_keys`` of ``card_type`` needs the PPM lines."""
-    return card_type == INITIATIVE_TYPE and any(k in PPM_COST_FIELDS for k in field_keys)
+    return card_type == semantics.type_key("delivery") and any(
+        k in ppm_cost_fields() for k in field_keys
+    )
 
 
 async def budget_line_rows(db: AsyncSession, initiative_ids: Iterable[object]) -> list[Any]:
@@ -272,14 +278,16 @@ async def load_fiscal_costs(
     if not applies(card_type, keys) or not ids:
         return EMPTY
     by_field: dict[str, dict[str, LineSums]] = {}
-    if BUDGET_FIELD in keys:
+    budget_field = semantics.field_key("delivery_budget")
+    actual_field = semantics.field_key("delivery_actual")
+    if budget_field in keys:
         budget = await budget_line_rows(db, ids)
-        by_field[BUDGET_FIELD] = budget_in_year(
+        by_field[budget_field] = budget_in_year(
             ((i, year, amount) for i, year, _category, amount in budget), fiscal_year
         )
-    if ACTUAL_FIELD in keys:
+    if actual_field and actual_field in keys:
         costs = await cost_line_rows(db, ids)
-        by_field[ACTUAL_FIELD] = actual_in_year(
+        by_field[actual_field] = actual_in_year(
             ((i, year, month, actual) for i, year, month, _c, _planned, actual in costs),
             fiscal_year,
             start_month,

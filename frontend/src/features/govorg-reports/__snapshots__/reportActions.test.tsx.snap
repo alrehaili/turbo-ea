@@ -1,0 +1,350 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`choices > products listed by categories 1`] = `
+[
+  [
+    "DBMS",
+    "PostgreSQL 13",
+    "13",
+    "Unsupported",
+    "13 Nov 2025",
+    "PostgreSQL 18",
+    "—",
+    "In use",
+  ],
+  [
+    "DBMS",
+    "PostgreSQL 18",
+    "18",
+    "Ends later",
+    "14 Nov 2030",
+    "—",
+    "—",
+    "In use",
+  ],
+  [
+    "Other",
+    "Lab Suite 7 (fictional)",
+    "7",
+    "Support unknown",
+    "Not recorded",
+    "—",
+    "Example Digital (fictional)",
+    "In use",
+  ],
+  [
+    "Other",
+    "Sample Search Engine 4 (fictional)",
+    "4",
+    "Support unknown",
+    "Not recorded",
+    "—",
+    "—",
+    "In use",
+  ],
+]
+`;
+
+exports[`choices > products listed by products 1`] = `
+[
+  [
+    "Other",
+    "Lab Suite 7 (fictional)",
+    "7",
+    "Support unknown",
+    "Not recorded",
+    "—",
+    "Example Digital (fictional)",
+    "In use",
+  ],
+  [
+    "DBMS",
+    "PostgreSQL 13",
+    "13",
+    "Unsupported",
+    "13 Nov 2025",
+    "PostgreSQL 18",
+    "—",
+    "In use",
+  ],
+  [
+    "DBMS",
+    "PostgreSQL 18",
+    "18",
+    "Ends later",
+    "14 Nov 2030",
+    "—",
+    "—",
+    "In use",
+  ],
+  [
+    "Other",
+    "Sample Search Engine 4 (fictional)",
+    "4",
+    "Support unknown",
+    "Not recorded",
+    "—",
+    "—",
+    "In use",
+  ],
+]
+`;
+
+exports[`the alignment of a project > shows and exports everything it was given 1`] = `
+{
+  "exported": {
+    "Architecture changes": [
+      [
+        "Card",
+        "Change",
+        "State",
+        "Delivery",
+        "Evidence",
+        "Owner",
+      ],
+      [
+        "Document management",
+        "Enhances/Modifies",
+        "Current",
+        "Proposed",
+        "",
+        "",
+      ],
+      [
+        "Furniture factory licence",
+        "Enhances/Modifies",
+        "Current",
+        "Proposed",
+        "",
+        "Licensing Department",
+      ],
+      [
+        "GovOrg private cloud",
+        "Enhances/Modifies",
+        "Current",
+        "Proposed",
+        "",
+        "Information Technology Department",
+      ],
+      [
+        "Licensing Platform",
+        "Enhances/Modifies",
+        "Current",
+        "Proposed",
+        "",
+        "Information Technology Department",
+      ],
+    ],
+    "Capability gaps addressed": [
+      [
+        "Reference",
+        "Capability",
+        "Status",
+      ],
+      [
+        "GAP-1",
+        "Permits",
+        "Open",
+      ],
+    ],
+    "Criteria": [
+      [
+        "Criterion",
+        "Result",
+        "Evidence",
+      ],
+      [
+        "Strategic objective",
+        "Aligned",
+        "Reviewed with the owner",
+      ],
+      [
+        "Target architecture",
+        "Aligned",
+        "Reviewed with the owner",
+      ],
+      [
+        "Ownership",
+        "Aligned",
+        "Reviewed with the owner",
+      ],
+      [
+        "Reuse",
+        "Aligned",
+        "Reviewed with the owner",
+      ],
+      [
+        "Impact",
+        "Aligned",
+        "Reviewed with the owner",
+      ],
+      [
+        "Data",
+        "Aligned",
+        "Reviewed with the owner",
+      ],
+      [
+        "Security",
+        "Aligned",
+        "Reviewed with the owner",
+      ],
+      [
+        "Cloud and hosting",
+        "Aligned",
+        "Reviewed with the owner",
+      ],
+      [
+        "Technology standards",
+        "Not assessed",
+        "",
+      ],
+    ],
+    "Objectives": [
+      [
+        "Objective",
+        "Contributes",
+      ],
+      [
+        "Improve beneficiary satisfaction",
+        "Through Digital services transformation",
+      ],
+      [
+        "Shorten licence issuance",
+        "Directly",
+      ],
+    ],
+    "Open risks": [
+      [
+        "Risk",
+        "Status",
+        "Level",
+        "On",
+      ],
+      [
+        "R-1 Late",
+        "Identified",
+        "High",
+        "Portal",
+      ],
+    ],
+    "Technology standards": [
+      [
+        "Deployment",
+        "Technology product",
+        "Standard",
+        "Result",
+      ],
+      [
+        "Portal",
+        "Java 8",
+        "Java",
+        "Not compliant",
+      ],
+    ],
+  },
+  "metrics": [
+    "Objectives: 2",
+    "Architecture changes: 4 (Only used: 0)",
+    "Outside a standard: 1",
+    "Open risks: 1",
+  ],
+  "tables": [
+    [
+      [
+        "Objective",
+        "Contributes",
+      ],
+      [
+        "Improve beneficiary satisfaction",
+        "Through Digital services transformation",
+      ],
+      [
+        "Shorten licence issuance",
+        "Directly",
+      ],
+    ],
+    [
+      [
+        "Card",
+        "Change",
+        "State",
+        "Delivery",
+        "Evidence",
+        "Owner",
+      ],
+      [
+        "Document management",
+        "Enhances/Modifies",
+        "Current",
+        "Proposed",
+        "—",
+        "—",
+      ],
+      [
+        "Furniture factory licence",
+        "Enhances/Modifies",
+        "Current",
+        "Proposed",
+        "—",
+        "Licensing Department",
+      ],
+      [
+        "GovOrg private cloud",
+        "Enhances/Modifies",
+        "Current",
+        "Proposed",
+        "—",
+        "Information Technology Department",
+      ],
+      [
+        "Licensing Platform",
+        "Enhances/Modifies",
+        "Current",
+        "Proposed",
+        "—",
+        "Information Technology Department",
+      ],
+    ],
+    [
+      [
+        "Deployment",
+        "Technology product",
+        "Standard",
+        "Result",
+      ],
+      [
+        "Portal",
+        "Java 8",
+        "Java",
+        "Not compliant",
+      ],
+    ],
+    [
+      [
+        "Risk",
+        "Status",
+        "Level",
+        "On",
+      ],
+      [
+        "R-1 Late",
+        "Identified",
+        "High",
+        "Portal",
+      ],
+    ],
+    [
+      [
+        "Reference",
+        "Capability",
+        "Status",
+      ],
+      [
+        "GAP-1",
+        "Permits",
+        "Open",
+      ],
+    ],
+  ],
+}
+`;

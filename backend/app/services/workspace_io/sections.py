@@ -27,6 +27,15 @@ import sqlalchemy as sa
 from app.models.adm import AdmPhase, AdmPhaseArtefact, AdmWorkspace
 from app.models.approval_step import ApprovalStep
 from app.models.arb_review import ArbReview
+from app.models.architecture_assessment import (
+    ArchitectureAssessment,
+    ArchitectureAssessmentItem,
+    ArchitectureGap,
+    ArchitectureGapProject,
+    ArchitectureGapTarget,
+    AssessmentDelegation,
+    CapabilityAssessment,
+)
 from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
 from app.models.architecture_decision_diagram import ArchitectureDecisionDiagram
@@ -115,7 +124,7 @@ from app.models.soaw import SoAW
 from app.models.stakeholder import Stakeholder
 from app.models.survey import Survey, SurveyResponse
 from app.models.swot_entry import SwotEntry
-from app.models.tech_standard import StandardException, TechStandard
+from app.models.tech_standard import StandardApplicability, StandardException, TechStandard
 from app.models.todo import Todo
 from app.models.turbolens import TurboLensAnalysisRun, TurboLensComplianceFinding
 from app.models.web_portal import WebPortal
@@ -455,9 +464,14 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         user_fk_columns=("owner_id",),
     ),
     EntitySection(
+        "StandardApplicability",
+        StandardApplicability,
+        card_fk_columns=("product_id",),
+    ),
+    EntitySection(
         "StandardExceptions",
         StandardException,
-        card_fk_columns=("card_id", "initiative_id"),
+        card_fk_columns=("card_id", "initiative_id", "product_id"),
         user_fk_columns=(
             "approver_id",
             "created_by",
@@ -581,6 +595,66 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         EaReviewApplicability,
         card_fk_columns=("card_id",),
         user_fk_columns=("decided_by",),
+    ),
+    # Capability assessments, gaps and their projects (WP3.2), parents first.
+    EntitySection(
+        "CapabilityAssessments",
+        CapabilityAssessment,
+        card_fk_columns=("card_id",),
+        user_fk_columns=(
+            "target_proposed_by",
+            "target_approved_by",
+            "created_by",
+            "submitted_by",
+            "reviewed_by",
+            "confirmed_by",
+            "confirmed_for",
+        ),
+        # Each signature names a user by id beside the name.
+        rewrite=remap.rewrite_signature_row,
+        id_bearing_columns=("signatures",),
+    ),
+    EntitySection(
+        "ArchitectureGaps",
+        ArchitectureGap,
+        card_fk_columns=("card_id",),
+        user_fk_columns=("created_by", "submitted_by", "decided_by"),
+        rewrite=remap.rewrite_signature_row,
+        id_bearing_columns=("signatures",),
+    ),
+    EntitySection(
+        "ArchitectureGapTargets",
+        ArchitectureGapTarget,
+        user_fk_columns=("proposed_by", "decided_by"),
+        rewrite=remap.rewrite_signature_row,
+        id_bearing_columns=("signatures",),
+    ),
+    EntitySection(
+        "AssessmentDelegations",
+        AssessmentDelegation,
+        card_fk_columns=("card_id",),
+        user_fk_columns=("owner_id", "delegate_id"),
+    ),
+    EntitySection(
+        "ArchitectureGapProjects",
+        ArchitectureGapProject,
+        card_fk_columns=("project_id",),
+        user_fk_columns=("created_by",),
+    ),
+    # Shared assessment results; an item's exception is a module row, above.
+    EntitySection(
+        "ArchitectureAssessments",
+        ArchitectureAssessment,
+        card_fk_columns=("subject_card_id", "related_card_id"),
+        user_fk_columns=("created_by", "submitted_by", "reviewed_by", "decided_by"),
+        rewrite=remap.rewrite_signature_row,
+        id_bearing_columns=("signatures",),
+    ),
+    EntitySection(
+        "ArchitectureAssessmentItems",
+        ArchitectureAssessmentItem,
+        card_fk_columns=("card_id",),
+        user_fk_columns=("recorded_by",),
     ),
     # A card's review chain (governance mode, WP2.2): every step of the
     # current round, with its submitter and actor, so an in-flight review
@@ -711,7 +785,8 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     # Every row keeps its id, so keys, key members, a relationship's
     # referenced key and its ordered FK members resolve verbatim; ``ordinal``
     # is part of the member tables' primary key, so order travels exactly.
-    # A trace is the one card FK. Views map entity ids (module PKs) to layout.
+    # A trace and the model's own card are the card FKs. Views map entity ids
+    # (module PKs) to layout.
     # A published revision is an immutable snapshot: inserted when missing,
     # its trace card ids translated, never rewritten afterwards.
     # ``data_model_commands`` stays behind on purpose: it is the idempotency
@@ -719,7 +794,14 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
     # recorded result), its results hold this instance's card ids, and undo /
     # redo history lives in the browser, not in it. ``revision`` travels, so
     # a client's next command is checked against the imported counter.
-    EntitySection("DataModels", DataModel, user_fk_columns=("created_by", "owner_id")),
+    # The link to its Data Model card is one to one on the target as well.
+    EntitySection(
+        "DataModels",
+        DataModel,
+        card_fk_columns=("card_id",),
+        unique_card_columns=("card_id",),
+        user_fk_columns=("created_by", "owner_id"),
+    ),
     # Who a restricted model is shared with, by email; a person the target
     # does not have is refused (the column is NOT NULL), never shared blindly.
     EntitySection(

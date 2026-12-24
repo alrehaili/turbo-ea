@@ -25,9 +25,10 @@ from app.models.relation import Relation
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException
 from app.models.turbolens import TurboLensComplianceFinding
 from app.models.user import User
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope, visible_type_clause
 from app.services.event_bus import event_bus
-from app.services.gap_scope import DELIVERING_TYPE, changed_card_clause
+from app.services.gap_scope import changed_card_clause
 from app.services.nora_program import (
     NORA_METHODOLOGY_VERSIONS,
     NORA_V2_PHASE_NUMBERS,
@@ -261,7 +262,7 @@ async def get_dashboard(
                 .join(
                     Card,
                     ((Relation.source_id == Card.id) | (Relation.target_id == Card.id))
-                    & (Card.type == DELIVERING_TYPE),
+                    & (Card.type == semantics.type_key("delivery")),
                 )
                 .where(*visible)
                 .where(Relation.source_id.in_(changed_ids) | Relation.target_id.in_(changed_ids))
@@ -330,7 +331,7 @@ async def get_dashboard(
         active_initiatives = (
             await db.execute(
                 select(func.count()).where(
-                    Card.type == "Initiative", Card.status != "ARCHIVED", *visible
+                    Card.type == semantics.type_key("delivery"), Card.status != "ARCHIVED", *visible
                 )
             )
         ).scalar_one()

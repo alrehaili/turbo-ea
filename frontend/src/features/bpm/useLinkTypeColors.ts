@@ -13,7 +13,7 @@ import { useMemo } from "react";
 
 import { useMetamodel } from "@/hooks/useMetamodel";
 
-import { LINK_KIND_ORDER, LINK_KIND_TYPE } from "./calledProcess";
+import { LINK_KIND_ORDER, linkKindType } from "./calledProcess";
 import type { LinkKind } from "./calledProcess";
 import { LINK_TYPE_COLORS } from "./linkDots";
 
@@ -22,7 +22,7 @@ export function useLinkTypeColors(): Record<LinkKind, string> {
   return useMemo(() => {
     const colors = { ...LINK_TYPE_COLORS };
     for (const kind of LINK_KIND_ORDER) {
-      const color = getType(LINK_KIND_TYPE[kind])?.color;
+      const color = getType(linkKindType(kind))?.color;
       if (color) colors[kind] = color;
     }
     return colors;

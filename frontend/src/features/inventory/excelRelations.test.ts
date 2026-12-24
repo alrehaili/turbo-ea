@@ -396,6 +396,49 @@ describe("validateMultiSheet", () => {
     expect(report.relationOps).toHaveLength(0);
   });
 
+  it("keeps several relation types on one card-type pair apart", async () => {
+    const [erp, db] = ["1", "2"].map((n) => `${n.repeat(8)}-1111-1111-1111-111111111111`);
+    const existing: Card[] = [
+      makeCard({ id: erp, type: "Application", name: "ERP" }),
+      makeCard({ id: db, type: "ITComponent", name: "DB" }),
+    ];
+    const verbs = ["depends_on", "monitors", "replicates"].map((key) => ({
+      ...DEPENDS_ON_TYPE,
+      key,
+      label: key,
+    }));
+    postMock.mockImplementation(buildResolveRefsMock(existing));
+    // Already linked by two verbs: one is emptied, one kept, a third is added.
+    const wb = buildWorkbook(
+      [
+        {
+          id: erp,
+          type: "Application",
+          name: "ERP",
+          "rel:depends_on": "DB",
+          "rel:monitors": "",
+          "rel:replicates": "DB",
+        },
+      ],
+      "Application",
+    );
+    const report = await validateMultiSheet(
+      parseWorkbookSheets(wb, [APP_TYPE, ITC_TYPE]),
+      existing,
+      [APP_TYPE, ITC_TYPE],
+      verbs,
+      [
+        { id: "r1", type: "depends_on", source_id: erp, target_id: db },
+        { id: "r2", type: "monitors", source_id: erp, target_id: db },
+      ],
+    );
+    expect(report.errors).toEqual([]);
+    expect(report.relationOps.map((o) => [o.action, o.relationType]).sort()).toEqual([
+      ["delete", "monitors"],
+      ["upsert", "replicates"],
+    ]);
+  });
+
   it("emits a delete op when an inline cell drops a previously-related target", async () => {
     const existing: Card[] = [
       makeCard({ id: "11111111-1111-1111-1111-111111111111", type: "Application", name: "ERP" }),
@@ -945,6 +988,34 @@ describe("buildExportWorkbook", () => {
     const rows = rowsOf(wb, APP_TYPE.label);
     expect(rows).toHaveLength(1);
     expect(rows[0]["rel:depends_on"]).toBe(itc.name);
+  });
+
+  it("writes one column per relation type of the same pair", async () => {
+    const app = makeCard({ id: "a1", type: "Application", name: "ERP" });
+    const itc = makeCard({ id: "i1", type: "ITComponent", name: "DB" });
+    const link = (type: string) => ({
+      id: type,
+      type,
+      source_id: app.id,
+      target_id: itc.id,
+      source: { id: app.id, type: app.type, name: app.name },
+      target: { id: itc.id, type: itc.type, name: itc.name },
+    });
+    getMock.mockImplementation(async (url: string): Promise<unknown> => {
+      if (url.startsWith("/relations?")) return [link("depends_on"), link("monitors")];
+      if (url.startsWith("/cards?ids=")) return { items: [itc] };
+      return [];
+    });
+    const wb = await buildExportWorkbook([app], APP_TYPE, [APP_TYPE, ITC_TYPE], [
+      DEPENDS_ON_TYPE,
+      { ...DEPENDS_ON_TYPE, key: "monitors", label: "monitors" },
+      { ...DEPENDS_ON_TYPE, key: "replicates", label: "replicates" },
+    ]);
+    expect(rowsOf(wb, APP_TYPE.label)[0]).toMatchObject({
+      "rel:depends_on": "DB",
+      "rel:monitors": "DB",
+      "rel:replicates": "",
+    });
   });
 
   it("falls back to the embedded ref name when /cards?ids= returns nothing", async () => {

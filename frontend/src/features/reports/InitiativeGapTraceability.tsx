@@ -177,7 +177,7 @@ export default function InitiativeGapTraceability() {
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
-                  <TableCell sx={{ fontWeight: 700 }}>{t("initiativeGapTraceability.col.initiative", "Initiative")}</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>{t("initiativeGapTraceability.col.initiative")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("initiativeGapTraceability.col.status", "Status")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("initiativeGapTraceability.col.priority", "Priority")}</TableCell>
                   <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>{t("initiativeGapTraceability.col.gaps", "Gaps")}</TableCell>

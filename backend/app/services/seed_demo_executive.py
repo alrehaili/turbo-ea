@@ -1,4 +1,4 @@
-"""Executive dashboard demo data (SEED_DEMO or SEED_NORA).
+"""Executive dashboard demo data (SEED_DEMO).
 
 The landscape seeders create cards, but the executive pages measure what
 happened to them: status reports, ratified KPI targets and verified values,

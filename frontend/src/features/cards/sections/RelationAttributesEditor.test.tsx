@@ -311,3 +311,78 @@ describe("RelationAttributesEditor — boolean flags", () => {
     expect(screen.getByRole("combobox")).toBeInTheDocument();
   });
 });
+
+describe("typed attributes", () => {
+  const withFields = (...fields: object[]) =>
+    ({ ...usageType, attributes_schema: fields }) as unknown as RelationType;
+  const show = (field: object, value: Record<string, unknown> = {}) => {
+    const onChange = vi.fn();
+    render(
+      <RelationAttributesEditor
+        relationType={withFields(field)}
+        value={value}
+        onChange={onChange}
+      />,
+    );
+    return onChange;
+  };
+
+  it("writes a text once, when the field is left, and clears it again", async () => {
+    const user = userEvent.setup();
+    const onChange = show({ key: "ref", label: "Reference", type: "text" }, { ref: "A" });
+    const box = screen.getByRole("textbox", { name: "Reference" });
+    await user.type(box, "BC ");
+    expect(onChange).not.toHaveBeenCalled();
+    await user.tab();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ ref: "ABC" });
+    await user.clear(box);
+    await user.tab();
+    expect(onChange).toHaveBeenLastCalledWith({});
+  });
+
+  it("does not write a value that was only visited", async () => {
+    const user = userEvent.setup();
+    const onChange = show({ key: "ref", label: "Reference", type: "text" }, { ref: "A" });
+    await user.click(screen.getByRole("textbox", { name: "Reference" }));
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("stores a number as a number", async () => {
+    const user = userEvent.setup();
+    const onChange = show({ key: "gb", label: "Capacity", type: "number" });
+    await user.type(screen.getByRole("spinbutton", { name: "Capacity" }), "12.5");
+    await user.tab();
+    expect(onChange).toHaveBeenCalledWith({ gb: 12.5 });
+  });
+
+  it("stores several choices, and nothing once the last one goes", async () => {
+    const user = userEvent.setup();
+    const field = {
+      key: "fn",
+      label: "Function",
+      type: "multiple_select",
+      options: [
+        { key: "run", label: "Run" },
+        { key: "fix", label: "Fix" },
+      ],
+    };
+    const onChange = show(field, { fn: ["run"] });
+    await user.click(screen.getByRole("combobox", { name: "Function" }));
+    await user.click(screen.getByRole("option", { name: "Fix" }));
+    expect(onChange).toHaveBeenLastCalledWith({ fn: ["run", "fix"] });
+    await user.click(screen.getByRole("option", { name: "Run" }));
+    expect(onChange).toHaveBeenLastCalledWith({});
+  });
+
+  it("offers a date, and counts every typed value as editable", () => {
+    const date = { key: "from", label: "Expected Start", type: "date" };
+    show(date, { from: "2026-01-02" });
+    expect(screen.getByLabelText("Expected Start")).toBeInTheDocument();
+    for (const type of ["date", "text", "number", "url", "boolean"]) {
+      expect(hasEditableRelationAttributes(withFields({ key: "x", label: "X", type }))).toBe(true);
+    }
+    const none = { key: "x", label: "X", type: "multiple_select", options: [] };
+    expect(hasEditableRelationAttributes(withFields(none))).toBe(false);
+  });
+});

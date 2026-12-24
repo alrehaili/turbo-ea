@@ -86,6 +86,7 @@ import InventoryFilterSidebar, {
   filtersAfterTypeToggle,
   hierarchyLabelColumnApplies,
   logoColumnApplies,
+  modelColumnsApply,
   treeGroupingApplies,
   normalizeRelationFilterKeys,
   normalizeSelectAttributeFilters,
@@ -280,6 +281,7 @@ import { useThemeMode } from "@/hooks/useThemeMode";
 import { useIsRtl } from "@/hooks/useIsRtl";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { useCurrency } from "@/hooks/useCurrency";
+import { useFrameworkProfile } from "@/hooks/useFrameworkProfile";
 import { useCalculatedFields } from "@/hooks/useCalculatedFields";
 import { FieldEditor } from "@/features/cards/sections/cardDetailUtils";
 import RelationAttributesEditor, {
@@ -308,7 +310,8 @@ import { EOL_STATUS_COLORS, EOL_STATUS_LABEL_KEYS } from "@/lib/eol";
 import { eolProductLabel } from "@/lib/eolCustom";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { api, ApiError, isAbortError } from "@/api/client";
-import { sideKey } from "@/lib/relationSort";
+import { purposeOf } from "@/lib/relationPurpose";
+import { sideFlags, sideKey } from "@/lib/relationSort";
 import { buildRelationIndex } from "./relationIndex";
 import { APPROVAL_STATUS_COLORS, STATUS_CHIP_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import TagPicker from "@/components/TagPicker";
@@ -352,6 +355,7 @@ import { gridThemeDark, gridThemeLight } from "@/lib/agGridSetup";
 // spreadsheet library. Opening the inventory does not need any of them.
 const CardDetailSidePanel = lazy(() => import("@/components/CardDetailSidePanel"));
 const ImportDialog = lazy(() => import("./ImportDialog"));
+const GovorgWorkbookDialog = lazy(() => import("./GovorgWorkbookDialog"));
 const loadExcelExport = () => import("./excelExport");
 
 const DEFAULT_SIDEBAR_WIDTH = 300;
@@ -1583,6 +1587,11 @@ export default function InventoryPage() {
   const [queryRefusal, setQueryRefusal] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // The GovOrg workbook covers the whole workspace, so it needs no visible row.
+  const { profile } = useFrameworkProfile();
+  const hasGovorgWorkbook = profile === "govorg";
+  const [workbookOpen, setWorkbookOpen] = useState(false);
+  const [importMenuAnchor, setImportMenuAnchor] = useState<null | HTMLElement>(null);
   const [gridEditMode, setGridEditMode] = useState(false);
   // Card-detail side panel: opened from the eye icon in the Name column.
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
@@ -2472,7 +2481,11 @@ export default function InventoryPage() {
       }
     }
     for (const side of relationSides) {
-      cols.add(side.colId);
+      // A metamodel that groups its relation types has too many for a grid:
+      // the required ones show, the rest are offered in the Columns tab.
+      if (purposeOf(side.rt) === "other" || sideFlags(side.rt, side.isSource).mandatory) {
+        cols.add(side.colId);
+      }
     }
     for (const role of stakeholderRoles) {
       cols.add(`stakeholder_${role.key}`);
@@ -5065,6 +5078,8 @@ export default function InventoryPage() {
             current: t("common:architectureState.current"),
             transition: t("common:architectureState.transition"),
             target: t("common:architectureState.target"),
+            observed: t("common:architectureState.observed"),
+            none: t("common:architectureState.none"),
           };
           const color = stateColors[p.value] || FORK_PALETTE.grey500;
           const label = stateLabels[p.value] || p.value;
@@ -5077,6 +5092,27 @@ export default function InventoryPage() {
           );
         },
       },
+      ...(modelColumnsApply(filters.types)
+        ? [
+            {
+              colId: "core_model_kind",
+              headerName: t("columns.modelType"),
+              width: 130,
+              hide: !selectedColumns.has("core_model_kind"),
+              valueGetter: (p: { data?: Card }) => {
+                const kind = p.data?.data_model?.kind;
+                return kind ? t(`diagrams:dataModels.kind.${kind}`) : "";
+              },
+            },
+            {
+              colId: "core_model_revision",
+              headerName: t("columns.modelRevision"),
+              width: 130,
+              hide: !selectedColumns.has("core_model_revision"),
+              valueGetter: (p: { data?: Card }) => p.data?.data_model?.published_revision ?? null,
+            },
+          ]
+        : []),
       {
         colId: "core_change_type",
         field: "change_type",
@@ -6246,7 +6282,7 @@ export default function InventoryPage() {
                 startIcon={<MaterialSymbol icon="download" size={18} />}
                 endIcon={<MaterialSymbol icon="arrow_drop_down" size={18} />}
                 onClick={(e) => setExportMenuAnchor(e.currentTarget)}
-                disabled={filteredData.length === 0}
+                disabled={filteredData.length === 0 && !hasGovorgWorkbook}
                 sx={{ textTransform: "none" }}
               >
                 {t("common:actions.export")}
@@ -6255,7 +6291,12 @@ export default function InventoryPage() {
                 variant="outlined"
                 color="inherit"
                 startIcon={<MaterialSymbol icon="upload" size={18} />}
-                onClick={() => setImportOpen(true)}
+                endIcon={
+                  hasGovorgWorkbook ? <MaterialSymbol icon="arrow_drop_down" size={18} /> : undefined
+                }
+                onClick={(e) =>
+                  hasGovorgWorkbook ? setImportMenuAnchor(e.currentTarget) : setImportOpen(true)
+                }
                 sx={{ textTransform: "none" }}
               >
                 {t("common:actions.import")}
@@ -6280,7 +6321,19 @@ export default function InventoryPage() {
           open={Boolean(exportMenuAnchor)}
           onClose={() => setExportMenuAnchor(null)}
         >
+          {hasGovorgWorkbook && (
+            <MenuItem
+              onClick={() => {
+                setExportMenuAnchor(null);
+                setWorkbookOpen(true);
+              }}
+            >
+              <ListItemText primary={t("workbook.title")} secondary={t("workbook.menuExport")} />
+            </MenuItem>
+          )}
+          {hasGovorgWorkbook && <Divider />}
           <MenuItem
+            disabled={filteredData.length === 0}
             onClick={() => {
               // No `rel:` column for a relation whose other end the user may
               // not see — it could only ever be empty for them.
@@ -6305,6 +6358,7 @@ export default function InventoryPage() {
           </MenuItem>
           <Divider />
           <MenuItem
+            disabled={filteredData.length === 0}
             onClick={() => {
               reportIfExportFails(handleExportCurrentView());
               setExportMenuAnchor(null);
@@ -6319,6 +6373,33 @@ export default function InventoryPage() {
               }
             />
             {relationsLoading && <CircularProgress size={14} sx={{ ml: 1 }} />}
+          </MenuItem>
+        </Menu>
+
+        <Menu
+          anchorEl={importMenuAnchor}
+          open={Boolean(importMenuAnchor)}
+          onClose={() => setImportMenuAnchor(null)}
+        >
+          <MenuItem
+            onClick={() => {
+              setImportMenuAnchor(null);
+              setWorkbookOpen(true);
+            }}
+          >
+            <ListItemText primary={t("workbook.title")} secondary={t("workbook.menuImport")} />
+          </MenuItem>
+          <Divider />
+          <MenuItem
+            onClick={() => {
+              setImportMenuAnchor(null);
+              setImportOpen(true);
+            }}
+          >
+            <ListItemText
+              primary={t("workbook.menuList")}
+              secondary={t("workbook.menuListHint")}
+            />
           </MenuItem>
         </Menu>
 
@@ -6825,6 +6906,17 @@ export default function InventoryPage() {
         onCreate={handleCreate}
         initialType={selectedType}
       />
+
+      {workbookOpen && (
+        <Suspense fallback={null}>
+          <GovorgWorkbookDialog
+            open={workbookOpen}
+            onClose={() => setWorkbookOpen(false)}
+            onImported={reloadAfterWrite}
+            canExport={!!user?.permissions?.["*"] || !!user?.permissions?.["inventory.export"]}
+          />
+        </Suspense>
+      )}
 
       {importOpen && (
         <Suspense fallback={null}>

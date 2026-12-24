@@ -48,5 +48,5 @@ Use the platform to prepare decisions, discover relationships, control model pub
 
 No feature was demonstrated unnecessary. Optional modules without accountable owners can add process overhead; configure their visibility around actual operating practices. Improve the completion and evidence of existing workflows before increasing feature count.
 
-Retained synthetic fixtures and downloaded evidence are listed in the [full assessment](TurboEA-End-to-End-Assessment.md). See the [prioritized register](TurboEA-Assessment-Findings.md) and [evidence directory](TurboEA-Assessment-Evidence/). No source/metamodel changes, fixes, commits, pushes or merges. Assessment stops here for review.
+Retained synthetic fixtures and downloaded evidence are listed in the [full assessment](TurboEA-End-to-End-Assessment.md). See the [prioritized register](TurboEA-Assessment-Findings.md) and evidence directory (`folder`, not kept in the repository). No source/metamodel changes, fixes, commits, pushes or merges. Assessment stops here for review.
 

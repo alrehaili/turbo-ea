@@ -85,8 +85,12 @@ describe("PpmOverviewTab financials", () => {
       <PpmOverviewTab
         card={card}
         latestReport={null}
-        costLines={[]}
-        budgetLines={[]}
+        costLines={[
+          { id: "c1", initiative_id: "i1", description: "Licences", category: "capex", planned: 60, actual: 40, date: null, created_at: "", updated_at: "" },
+        ]}
+        budgetLines={[
+          { id: "b1", initiative_id: "i1", fiscal_year: 2026, category: "capex", description: null, amount: 100, created_at: "", updated_at: "" },
+        ]}
       />,
     );
     // The KPI caption said "Total Budget" and the first BudgetBar repeated it

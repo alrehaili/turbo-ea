@@ -8,7 +8,7 @@ Navigate to **Admin > Metamodel** to access the metamodel editor. It has nine ta
 
 ## Card Types
 
-The Card Types tab lists all types in the system. With the NORA profile, Turbo EA groups them into seven architecture layers, top to bottom:
+The Card Types tab lists all types in the system. On a workspace created with the earlier NORA profile, Turbo EA groups them into seven architecture layers, top to bottom:
 
 | Layer | Types |
 |-------|-------|
@@ -20,7 +20,7 @@ The Card Types tab lists all types in the system. With the NORA profile, Turbo E
 | **Technology Architecture** | Datacenter, Physical Host, Server, Storage, Network Device, Network Circuit, Containerization Engine, Infrastructure Service, Infrastructure Management Tool, Peripheral Device, License |
 | **Security Architecture** | Security Service, Security Control, Security Software, Security Hardware |
 
-With the NORA profile, two types carry the type lists of DGA's Content Meta Model guideline (June 2025): a **Beneficiary** is an Internal Beneficiary, a Government Entity, the Business Sector or Individuals, and a **Data Vault** is an Electronic Database, a Digital Archive or a Paper Archive (Data Lake and Data Warehouse remain as extensions). A Data Vault also records its code and the structure of what it stores. An upgrade renames the existing subtypes only while they still have their original names.
+On such a workspace, two types carry the type lists of DGA's Content Meta Model guideline (June 2025): a **Beneficiary** is an Internal Beneficiary, a Government Entity, the Business Sector or Individuals, and a **Data Vault** is an Electronic Database, a Digital Archive or a Paper Archive (Data Lake and Data Warehouse remain as extensions). A Data Vault also records its code and the structure of what it stores. An upgrade renames the existing subtypes only while they still have their original names.
 
 The NORA profile also adds a few attributes some agencies' metamodels ask for: the rack of a physical host, a position's job grade, a code on a processes group, the main internal and external consumers of a data object and whether it may be stored outside the Kingdom, the owner of a policy and of an initiative, notes on a government service, and whether a server is running. A **Datacenter** can also be Co-Located. All of these fields carry no data-quality weight.
 
@@ -305,7 +305,7 @@ Translations are stored alongside each card type and are resolved at render time
 
 ## Relation Types
 
-Relation types define the allowed connections between card types. With the NORA profile, every pair of building blocks that DGA's Content Meta Model guideline (June 2025) relates has a relation type. These include an operational KPI that contributes to a strategic KPI, the security components that protect each technology and application component, the provider, owning unit, datacenter and licence of each security component, and the infrastructure tools that support applications and interfaces. A vision, mission or objective can contribute to another of its kind, organizational units can interact with each other, a unit can execute a project as well as own it, a model or template can be the input or output of an activity, and a security appliance can be linked through a network circuit. Each relation type specifies:
+Relation types define the allowed connections between card types. On a workspace created with the earlier NORA profile, every pair of building blocks that DGA's Content Meta Model guideline (June 2025) relates has a relation type. These include an operational KPI that contributes to a strategic KPI, the security components that protect each technology and application component, the provider, owning unit, datacenter and licence of each security component, and the infrastructure tools that support applications and interfaces. A vision, mission or objective can contribute to another of its kind, organizational units can interact with each other, a unit can execute a project as well as own it, a model or template can be the input or output of an activity, and a security appliance can be linked through a network circuit. Each relation type specifies:
 
 | Field | Description |
 |-------|-------------|
@@ -593,6 +593,44 @@ For each list you can:
 - **Delete** a custom entry — built-in entries cannot be deleted, only disabled.
 
 A built-in **Contract** link type ships enabled by default. Both lists are included in **Workspace Transfer**, so your customisations clone between instances.
+
+## The GovOrg metamodel
+
+A new, empty database gets the GovOrg metamodel: 55 building blocks with their attributes and relationships, in English and Arabic. `SEED_PROFILE=togaf` installs the standard metamodel instead, for the sample data. A database that already holds another metamodel keeps it: Turbo EA no longer adds, changes or restores its types, and the NORA profile and its switch are gone.
+
+**What is locked.** The building blocks, their attributes, closed value lists, relationships and approval rules belong to the approved metamodel. The editors show the block's ID with a lock and do not offer to edit or delete it.
+
+**What you can change.** The icon, colour and card IDs of a block, the permissions per role, and the order of blocks. You can add your own card types, fields and relation types, which are marked **Local**, and add values to open lists such as countries.
+
+**Versions.** A platform update can bring a new version of the metamodel. It is not applied on its own. The panel at the top of **Administration > Metamodel** says that a version is available:
+
+1. Click **Review changes** to see each change, and what your workspace added.
+2. Click **Apply version**. The step is recorded in the **Security & admin log**.
+
+Applying a version never deletes a card or anything you added. A block that a new version retires stays, and is listed with its number of cards.
+
+**Approval.** A card saves as a draft with gaps. When you approve it, the missing fields and links are listed. Some are needed only in certain cases, for example the reason for a maturity level once a level is entered.
+
+**Relationship rules.** Every new link is checked, whether it comes from a card, a diagram, an Excel or workspace import, a survey, a scenario, an integration or the API:
+
+- The link exists in the metamodel and joins the right types of cards. A card cannot be linked to itself.
+- The values entered on the link are valid.
+- Limits hold. For example, a card has one accountable owner at a time, and an application function has one parent. A small **Max 1** label marks a link with a limit.
+- Links that must run one way cannot lead back to where they started, over any number of cards. This covers parts, replacements, origins, sequences and contributions, and includes the parent and the successor of a card. For example, an objective cannot contribute to its own child.
+
+Dependencies may form a circle, such as two applications that depend on each other. The link is saved, and the circle is listed in the [Data Quality report](../guide/reports.md#data-quality-report) for review. Circles between interactions, network connections and replication are normal and are not listed. An ended link never counts.
+
+For a link type you added yourself, choose **Allow**, **Allow and report** or **Refuse** under **Circular links** when you create or edit it.
+
+Limits count links that are in effect at the same time. To replace an owner, delete the current link, or give it an end date and start the new one on that date. An ended link stays as history. Restoring an archived card is refused while one of its old links no longer fits.
+
+An import skips a refused link, reports the reason and continues with the rest. Links saved before a rule existed stay and can still be edited.
+
+**Purposes.** Each relationship has a purpose, such as *Ownership and responsibility*, *Data and records* or *Security and compliance*. A card lists its links under these headings. On the **Relations** tab you can search the list and filter it by purpose. You can give a relation type of your own a purpose; the purpose of an approved one is locked.
+
+**Relationships kept by built-in features.** A few approved relationships have no relation type, because the platform already stores them: parts are the card's **Hierarchy**, replacements its **Lineage**, and the links between data entities belong to the data models. **Details** in the panel at the top lists them.
+
+**Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types. Cards and relationships can be edited in Excel with the [GovOrg workbook](../guide/inventory.md#govorg-workbook).
 
 ## Lifecycle phases
 

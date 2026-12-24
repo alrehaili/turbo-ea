@@ -1,18 +1,15 @@
 /**
  * Which card type the Organization Chart draws, and how a node looks.
  *
- * Under NORA the organization is modelled with Organizational Units (the DGA
- * Content Meta Model building block); the generic Organization type is hidden
- * there and is the chart's source only on an install that does not use NORA.
- * The chart draws ONE type, so an install holding both never shows a unit twice.
+ * GovOrg models the organization with Organizational Units. Another workspace may
+ * hold both that type and Organization; the visible one is drawn. The chart draws ONE type, so an install holding both never shows a unit twice.
  */
+import { organizationTypeKeys } from "@/lib/semantics";
 import type { CardType } from "@/types";
-
-export const ORG_CHART_TYPE_KEYS = ["OrganizationalUnit", "Organization"] as const;
 
 /** The first visible organization type, else the first that exists, else null. */
 export function pickOrgChartType(types: CardType[]): CardType | null {
-  const candidates = ORG_CHART_TYPE_KEYS.map((key) => types.find((t) => t.key === key)).filter(
+  const candidates = organizationTypeKeys().map((key) => types.find((t) => t.key === key)).filter(
     (t): t is CardType => t !== undefined,
   );
   return candidates.find((t) => !t.is_hidden) ?? candidates[0] ?? null;

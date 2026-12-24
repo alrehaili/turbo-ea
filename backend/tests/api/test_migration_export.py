@@ -46,7 +46,8 @@ async def export_env(db):
         db,
         key="exporter",
         label="Exporter",
-        permissions={"admin.export_workspace": True},
+        # The file holds every amount, so the export needs both (GD-29).
+        permissions={"admin.export_workspace": True, "costs.view": True},
         is_system=False,
     )
     admin = await create_user(db, email="admin@test.com", role="admin")
@@ -88,7 +89,23 @@ class TestExportRoute:
         )
         assert resp.status_code == 403
 
-    async def test_the_export_permission_alone_is_enough(self, client, db, export_env):
+    async def test_the_export_needs_access_to_costs_as_well(self, client, db, export_env):
+        await create_role(
+            db,
+            key="exporter_no_costs",
+            label="Exporter without costs",
+            permissions={"admin.export_workspace": True},
+            is_system=False,
+        )
+        user = await create_user(db, email="nocosts@test.com", role="exporter_no_costs")
+        resp = await client.get(
+            "/api/v1/migration/export",
+            params={"source_key": "leanix"},
+            headers=auth_headers(user),
+        )
+        assert resp.status_code == 403
+
+    async def test_the_export_and_cost_permissions_are_enough(self, client, db, export_env):
         resp = await client.get(
             "/api/v1/migration/export",
             params={"source_key": "leanix"},

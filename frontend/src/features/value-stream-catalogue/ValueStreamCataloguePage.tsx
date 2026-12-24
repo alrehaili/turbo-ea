@@ -5,6 +5,7 @@ import Chip from "@mui/material/Chip";
 import Typography from "@mui/material/Typography";
 import LinkifiedText from "@/components/LinkifiedText";
 import CataloguePage from "@/features/reference-catalogue/CataloguePage";
+import { VALUE_STREAM_TYPE } from "@/lib/semantics";
 import { CARD_TYPE_COLORS, brand } from "@/theme/tokens";
 import type {
   CatalogueKindConfig,
@@ -94,7 +95,7 @@ const config: CatalogueKindConfig = {
   payloadKey: "value_streams",
   idPrefix: "VS-",
   i18nNamespace: "valueStreamCatalogue",
-  inventoryCardType: "BusinessContext",
+  inventoryCardType: VALUE_STREAM_TYPE,
   // Matches the BusinessContext card-type colour in the metamodel seed.
   accentColor: CARD_TYPE_COLORS.BusinessContext,
   selectionColor: brand.primary,

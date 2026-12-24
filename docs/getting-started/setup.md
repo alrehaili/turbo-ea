@@ -7,24 +7,24 @@ This guide walks you through installing Turbo EA with Docker, configuring the en
 - [Docker](https://docs.docker.com/get-docker/) (v20.10+)
 - [Docker Compose](https://docs.docker.com/compose/install/) (v2.0+)
 
-About 2 GB of free disk space, a couple of minutes of bandwidth for the first image pull, and ports `8920` (HTTP) and optionally `9443` (HTTPS) free on the host.
+About 2 GB of free disk space, a couple of minutes of bandwidth for the first image pull, and ports `80` (HTTP) and `443` (HTTPS) free on the host.
 
 To install without Docker, directly on a Linux server, see [Linux Server (without Docker)](../admin/bare-metal.md).
 
 !!! note "Images pulled by this guide"
-    This guide pulls the published upstream images, which do not contain this fork's changes. To run this fork on Docker, build it from the repository with the source-built deployment instead: see [`deploy/docker/README.md`](https://github.com/<your-account>/turbo-ea/blob/main/deploy/docker/README.md).
+    This guide pulls the images published from this repository. When the release you want is not published, build it from the repository with the source-built deployment instead: see [`deploy/docker/README.md`](https://github.com/<your-account>/turbo-ea/blob/main/deploy/docker/README.md).
 
 ## Step 1: Get the configuration
 
 You need `docker-compose.yml` and a configured `.env` file in a working directory. The simplest way is to clone the repository:
 
 ```bash
-git clone https://github.com/vincentmakes/turbo-ea.git
+git clone https://github.com/<your-account>/turbo-ea.git
 cd turbo-ea
 cp .env.example .env
 ```
 
-Open `.env` and set the two required values:
+Open `.env` and set the required values:
 
 ```dotenv
 # PostgreSQL credentials (used by the embedded database container).
@@ -34,6 +34,11 @@ POSTGRES_PASSWORD=choose-a-strong-password
 # JWT signing key. Generate one with:
 #   python3 -c "import secrets; print(secrets.token_urlsafe(64))"
 SECRET_KEY=your-generated-secret
+
+# The first administrator. Self-registration is off, so nobody can sign in
+# without these. Password: 10+ characters, an uppercase letter and a digit.
+TURBO_EA_BOOTSTRAP_ADMIN_EMAIL=you@example.org
+TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD=choose-another-strong-Password1
 ```
 
 Everything else in `.env.example` has sensible defaults.
@@ -50,9 +55,9 @@ docker compose pull
 docker compose up -d
 ```
 
-Open **http://localhost:8920** and register the first user. The first user to register is automatically promoted to **Admin**.
+Open **http://localhost** and sign in with the administrator from your `.env`. Then empty `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` and run `docker compose up -d` again.
 
-To change the host port, set `HOST_PORT` in `.env` (default `8920`). Direct HTTPS termination is covered in [Step 5](#step-5-direct-https-optional).
+To change the host port, set `HOST_PORT` in `.env` (`80` in the example file). Direct HTTPS termination is covered in [Step 5](#step-5-direct-https-optional).
 
 ## Step 3: Load demo data (optional)
 
@@ -61,8 +66,11 @@ Turbo EA can start empty (just the built-in metamodel) or with the **NexaTech In
 Set the seed flag in `.env` **before the first startup**:
 
 ```dotenv
+SEED_PROFILE=togaf
 SEED_DEMO=true
 ```
+
+The sample data uses the standard metamodel. Without `SEED_PROFILE=togaf` a new database gets the [GovOrg metamodel](../admin/metamodel.md#the-govorg-metamodel), and the sample data switches are ignored.
 
 Then `docker compose up -d` (if you've already started, see "Reset and re-seed" below).
 
@@ -111,6 +119,7 @@ To wipe the database and start over:
 
 ```dotenv
 RESET_DB=true
+SEED_PROFILE=togaf
 SEED_DEMO=true
 ```
 
@@ -290,7 +299,7 @@ The full developer guide — branch naming, lint and test commands, pre-commit c
 | Scenario | Command |
 |----------|---------|
 | First-time start (empty data) | `docker compose pull && docker compose up -d` |
-| First-time start with demo data | Set `SEED_DEMO=true` in `.env`, then the same |
+| First-time start with demo data | Set `SEED_PROFILE=togaf` and `SEED_DEMO=true` in `.env`, then the same |
 | Add AI suggestions | Add AI vars, then `docker compose --profile ai up -d` |
 | Add MCP server | `docker compose --profile mcp up -d` |
 | Pin a version | `TURBO_EA_TAG=1.0.0 docker compose up -d` |
@@ -300,7 +309,7 @@ The full developer guide — branch naming, lint and test commands, pre-commit c
 
 ## Next steps
 
-- Open **http://localhost:8920** (or your configured `HOST_PORT`) and log in. If you loaded demo data, use `admin@turboea.demo` / `TurboEA!2025`. Otherwise, register — the first user is auto-promoted to Admin.
+- Open **http://localhost** (or your configured `HOST_PORT`) and log in with the administrator from your `.env`. If you loaded demo data, you can also use `admin@turboea.demo` / `TurboEA!2025`.
 - Explore the [Dashboard](../guide/dashboard.md) for an overview of your EA landscape.
 - Customize [card types and fields](../admin/metamodel.md) — the metamodel is fully data-driven, no code changes needed.
 - For production deployments, review [Compatibility Policy](../reference/compatibility.md) and [Supply Chain](../admin/supply-chain.md).

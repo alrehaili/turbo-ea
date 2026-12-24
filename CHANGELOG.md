@@ -5,6 +5,66 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.80.0] - 2026-12-24
+
+### Added
+- **Settings > Organization** sets the name of the organization in English and Arabic. Screen texts and exported documents show it; the default is GovOrg.
+- GovOrg reports: project architecture alignment (with Word export), strategy contribution, mandate coverage, capability coverage and maturity, capability gaps, TIME rationalization, and architecture changes with a roadmap.
+- GovOrg reports for service digitization, application overlap, open source, infrastructure concentration, security alignment and AI readiness, with reviewed assessments for overlap, open source, security and AI.
+- More GovOrg reports: technology lifecycle exposure, cloud reuse and demand, data ownership and sources, data model trace, integration landscape, inventory readiness, EA value, and a DGA evidence pack that is prepared, reviewed and approved in the app and exports to Word and Excel.
+- The View Library works on a GovOrg workspace: all 67 viewpoints open on GovOrg building blocks, with new views of journeys, mandates and positions, data centers, security functions, application modules and network circuits. An **AI** layer has its own page and summary.
+- Business capability cards on a GovOrg workspace show their maturity assessments and gaps, with the review, confirmation and approval steps.
+- **Change Impact** on a GovOrg workspace filters by reach, state, environment and approved evidence, and lists replacements with their open points.
+- On a GovOrg workspace, portfolio and delivery screens say *project*, and an actual cost nobody recorded is shown as a dash instead of 0.
+- The GovOrg metamodel: 55 building blocks, 714 attributes and 502 relationships in English and Arabic, traced to the DGA requirements. `SEED_PROFILE=govorg` installs it on a new, empty database; an existing workspace is never converted.
+- **Administration > Metamodel** on a GovOrg workspace shows the installed version, what differs from it and what the workspace added. A new version is applied only after an administrator has reviewed its changes.
+- The structure of the GovOrg metamodel is locked in the editors and the API. Administrators can still add their own fields, types and values to open lists, and change icons and colours.
+- Conditional approval requirements: a card type can ask for a field or a link only when another value calls for it. A draft saves with gaps; approval lists what is missing.
+- On a GovOrg workspace every new relationship is checked, whichever way it is added: card, diagram, import, survey, scenario, integration or API. Wrong card types, a second owner or parent at the same time, links to itself, links that lead back to their start and invalid values are refused with the reason in English or Arabic.
+- Relationship limits are shown as a **Max 1** label on the card and in the metamodel editor.
+- Each relation type can refuse circular links, report them or allow them. The Data Quality report lists the circles worth a review, such as applications that depend on each other.
+- On a GovOrg workspace a card lists its relationships by purpose. **Add Relation** asks for the card first and then offers only the relationships that are possible, each with its meaning.
+- A project shows everything it changes in one **Architecture changes** table with action, state, evidence and delivery status.
+- Text, number, date and multiple-choice details of a relationship can be entered on the card.
+- The relation types list in **Administration > Metamodel** has a search box and, on a GovOrg workspace, a purpose filter.
+- On a GovOrg workspace a **Data Model** card belongs to one model in the Data Model Designer. Each opens the other, and the card shows the model's type, architecture state and published revision without copying them.
+- A model's state says whether it is observed, declared or approved. Declaring an observed model a design, or changing the state of a published one, needs the permission to publish data models.
+- **Trace** in the designer and on the card follows each entity from concept to logical entity to physical table and its catalog reference.
+- What a data model describes, refines or implements appears on the cards, in the dependency diagrams and in the impact analysis.
+- A table in a physical data model can implement a concept directly when there is no logical model. The trace points out a table linked to the same concept both ways.
+- On a GovOrg workspace project portfolio management, the strategy map, process flows, TurboLens, compliance and the other built-in features work with the GovOrg card types: Project, Organizational Unit, Service Provider and Technology Product.
+- On a GovOrg workspace a process step says whether its linked application **supports** or **performs** the step. The relationship with the process is recorded only after that choice.
+- On a GovOrg workspace the API keeps capability assessments, architecture gaps and architecture assessments. Practitioners prepare, an authorised reviewer checks, and the capability owner or their delegate confirms. A gap keeps its original size, shows what remains after each confirmed assessment, and closes only when the approved target is met with evidence and independent approval; a finished project never closes it.
+- On a GovOrg workspace a technology standard says which products or product categories, versions, usage roles and environments it applies to. The compliance check judges every actual use as compliant, not compliant, approved exception, not assessed or not applicable, with the reason, and can be recorded as an assessment. An exception needs an end date, and extending it takes a new approval.
+- On a GovOrg workspace a technology product shows its GovOrg classification, read from the technology standards, and the standards compliance report shows each product and version with the applications and infrastructure that use it.
+- **GovOrg workbook**: one Excel file with a sheet for each building block and one for all relationships, in English or Arabic, for download and import. An import shows every change and error first, and never deletes, duplicates or overwrites newer work.
+
+### Changed
+- A new, empty database gets the GovOrg metamodel by default. The sample data now needs `SEED_PROFILE=togaf`. A database that already holds another metamodel keeps it unchanged.
+- In the views of the View Library a card that is only reached through others is dashed, and shows the recorded relationships that lead to it, on screen and in the Excel export.
+- On a GovOrg workspace **Administration > Migration** offers the workspace transfer only.
+- A project or initiative with no recorded budget or actual cost shows a dash instead of zero, on its pages, its report and the strategy map.
+- A scenario merge applies removed links before added ones, so an owner can be replaced, and its preview says why a link is refused.
+- A workspace bundle records which metamodel it was made with. A GovOrg workspace and any other workspace refuse each other's bundles.
+- Exporting a workspace bundle, a LeanIX snapshot or a NORA template needs the permission to view all costs, because the file contains them.
+
+### Fixed
+- A new installation from the published Docker images can create its first administrator: `docker-compose.yml` now passes `TURBO_EA_BOOTSTRAP_ADMIN_EMAIL` and `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` on.
+- The two ServiceNow sync directions point the right way in the Arabic interface.
+- A catalogue import, a platform migration or a rollback can no longer place a card under one of its own descendants.
+- An application whose ownership scope is empty can no longer be approved without a business and a technical owner. Only one recorded as external needs none.
+- The technology landscape report opens when a component is in several network segments, and names segments and types in the reader's language.
+- The gap summary and the exceptions report say that nothing is recorded instead of claiming that the architecture is aligned.
+- The architecture layer pages fit a phone screen.
+
+### Security
+- The cloud reuse and demand report no longer sends the annual cost of a project's demand to people without the permission to view costs.
+- Reports, process maps, the dependency graph and TurboLens no longer send cost values, or totals of them, to people without the permission to view costs. An amount on a relationship, such as *Incremental Annual Cost*, follows the same permission.
+- Entering, changing or clearing a cost also needs the permission to view costs, everywhere: new cards and relationships, bulk changes, imports, surveys, scenarios, ServiceNow synchronisation, rollback and workspace transfer. All other fields can still be edited, and the stored costs stay as they are.
+
+### Removed
+- The NORA profile with its switch, sample data (`SEED_NORA`, `RESET_NORA_DEMO`), saved report presets, Excel template import and export, and the Data Exchange Map. The Integration Landscape report covers data exchange on GovOrg.
+
 ## [2.79.1] - 2026-12-22
 
 ### Fixed

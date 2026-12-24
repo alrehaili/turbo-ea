@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timezone
+from typing import Any
 
 from sqlalchemy import not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,6 +52,8 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.risk import Risk, RiskCard
+from app.models.user import User
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.criticality import (
     CRITICAL_TIERS,
@@ -58,6 +61,7 @@ from app.services.criticality import (
     criticality_tier,
     criticality_value,
 )
+from app.services.data_model import card_link
 from app.services.graph_scope import hidden_card_type_keys
 from app.services.impact_semantics import propagates
 from app.services.lifecycle import lifecycle_in_effect_sql
@@ -99,13 +103,16 @@ REPLACE_LIMITATION = "successor_not_assessed"
 
 MODES = ("connected", "directed")
 
-# Card-type keys treated as "initiatives / delivery" for the dedicated rollup.
-INITIATIVE_TYPE_KEYS = {"Initiative"}
-
 
 def _criticality(card: Card) -> str | None:
     """The ``businessCriticality`` option key stored on a card, if present."""
     return criticality_value(card.attributes)
+
+
+def _environments(relation: Any) -> list[str]:
+    """The environments the relation names; none recorded is an empty list."""
+    value = (getattr(relation, "attributes", None) or {}).get("environment")
+    return [str(v) for v in (value if isinstance(value, list) else [value]) if v]
 
 
 async def gather_impact(
@@ -118,6 +125,7 @@ async def gather_impact(
     as_of: date | None = None,
     include_risks: bool = True,
     mode: str = "connected",
+    user: User | None = None,
 ) -> dict:
     """Compute the blast radius of a change to ``center_id``.
 
@@ -132,6 +140,10 @@ async def gather_impact(
     either direction. ``mode="directed"`` is assessed dependency impact: a
     relation is crossed only in the direction its type's ``impact_propagation``
     allows; ``none`` relations are context and unassessed ones are counted.
+
+    ``user`` is the reader, for the relationships kept in the Data Model
+    Designer (``data_model/card_link.projected_links``); without one they are
+    left out.
     """
     if mode not in MODES:
         raise ValueError("unknown impact mode")
@@ -161,7 +173,7 @@ async def gather_impact(
             RelationType.impact_propagation,
         )
     )
-    rel_labels: dict[str, dict] = {}
+    rel_labels: dict[str, dict] = dict(card_link.LABELS)
     propagation_by_type: dict[str, str | None] = {}
     for key, label, reverse_label, propagation in rt_res.all():
         rel_labels[key] = {"label": label, "reverse_label": reverse_label}
@@ -173,7 +185,16 @@ async def gather_impact(
     # path holds the chain of card names from the center to the node (exclusive
     # of the center itself), so the UI can render "App A → Interface B → ...".
     card_map: dict[uuid.UUID, Card] = {center_id: center}
-    visited: dict[uuid.UUID, dict] = {center_id: {"depth": 0, "path": [], "relation_label": None}}
+    visited: dict[uuid.UUID, dict] = {
+        center_id: {
+            "depth": 0,
+            "path": [],
+            "relation_label": None,
+            "also": {},
+            "environments": [],
+            "verified": True,
+        }
+    }
     hidden_neighbours: set[uuid.UUID] = set()
     skipped_relations: set[uuid.UUID] = set()
     frontier = [center_id]
@@ -182,7 +203,11 @@ async def gather_impact(
             break
         touching = or_(Relation.source_id.in_(frontier), Relation.target_id.in_(frontier))
         in_effect = lifecycle_in_effect_sql(Relation, today=analysis_date)
-        rels = list((await db.execute(select(Relation).where(touching, in_effect))).scalars().all())
+        rels: list[Relation | card_link.ProjectedLink] = list(
+            (await db.execute(select(Relation).where(touching, in_effect))).scalars().all()
+        )
+        if user is not None:
+            rels += await card_link.projected_links(db, user, frontier)
         # Relations not in effect on the analysis date are not walked; they are
         # counted so the result can say how much dated context it left out.
         not_in_effect = await db.execute(select(Relation.id).where(touching, not_(in_effect)))
@@ -214,7 +239,11 @@ async def gather_impact(
                     neighbor, forward = r.source_id, False
                 else:
                     continue
-                if neighbor in visited or neighbor not in card_map:
+                if neighbor not in card_map:
+                    continue
+                seen = visited.get(neighbor)
+                # Another way of the same length is kept; a longer one is not.
+                if seen is not None and seen["depth"] != hop:
                     continue
                 if directed:
                     crosses = propagates(propagation_by_type.get(r.type), from_source=forward)
@@ -224,6 +253,10 @@ async def gather_impact(
                     if not crosses:
                         non_propagating.add(r.id)
                         continue
+                if seen is not None:
+                    if nid != seen["via"]:
+                        seen["also"][nid] = card_map[nid].name
+                    continue
                 info = rel_labels.get(r.type, {})
                 fwd = info.get("label") or r.type
                 label = fwd if forward else (info.get("reverse_label") or fwd)
@@ -231,6 +264,12 @@ async def gather_impact(
                     "depth": hop,
                     "path": visited[nid]["path"] + [card_map[neighbor].name],
                     "relation_label": label,
+                    "via": nid,
+                    "also": {},
+                    "environments": _environments(r),
+                    # Every card on the way, itself included, is approved.
+                    "verified": visited[nid]["verified"]
+                    and card_map[neighbor].approval_status == "APPROVED",
                 }
                 next_frontier.append(neighbor)
         # Deterministic order: the next hop's paths do not depend on row order.
@@ -271,6 +310,10 @@ async def gather_impact(
             "depth": meta["depth"],
             "path": meta["path"],
             "relation_label": meta["relation_label"],
+            "also_through": sorted(meta["also"].values(), key=str.lower),
+            "state": card.architecture_state,
+            "environments": meta["environments"],
+            "verified": meta["verified"],
             "criticality": crit,
             "criticality_tier": tier,
             "is_critical": is_critical,
@@ -278,7 +321,7 @@ async def gather_impact(
         affected_rows.append(row)
         by_layer_map.setdefault(layer, []).append(row)
 
-        if card.type in INITIATIVE_TYPE_KEYS:
+        if card.type == semantics.type_key("delivery"):
             initiative_rows.append(
                 {
                     "id": str(cid),

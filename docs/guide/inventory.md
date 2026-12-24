@@ -74,7 +74,7 @@ The **Alias** column shows a card's other name — the internal one your organis
 
 Each category has a **Select all** checkbox to quickly toggle all columns in that group. A search field at the top lets you find specific columns by name. The badge on each section header shows how many columns from that group are currently visible.
 
-When a card type is first selected, **all attribute and relation columns are enabled by default**. You can then uncheck columns you don't need. A **Reset** button at the bottom of the Columns tab restores the default column selection.
+When a card type is first selected, **all attribute and relation columns are enabled by default**. In a metamodel that groups its relations by purpose, such as GovOrg, only the required relations are; the others are listed in the tab, off. You can then uncheck columns you don't need. A **Reset** button at the bottom of the Columns tab restores the default column selection.
 
 A **change indicator dot** appears on the Columns tab header when the column selection differs from the defaults. The same indicator appears on the **Filters** tab when any filters are active, making it easy to see at a glance which settings have been modified.
 
@@ -422,6 +422,35 @@ Click **Export** in the toolbar and choose one of two options:
 - **Export current view** — a flat, single-sheet snapshot that mirrors exactly what's on screen: only the **visible columns**, in their current **left-to-right order**, with the displayed column headers, for the **filtered rows**. Use this to share an organized view with stakeholders. This format carries no card IDs and only the columns you chose, so it is **not suitable for re-import** — use *Export all fields* when you intend to edit and re-import. If relation columns are still loading, the export waits for them, so they can never come out blank.
 
 An Excel cell holds at most 32,767 characters. When a value is longer — a very long description, or one card with around a thousand relations of one type — the export stops and names the card and the column instead of writing a broken file.
+
+### GovOrg workbook { #govorg-workbook }
+
+On a workspace with the GovOrg metamodel, **Export** and **Import** also offer the **GovOrg workbook**: one Excel file for the whole inventory.
+
+| Sheet | Holds |
+|---|---|
+| One per building block | Its cards with name, description, parent, successor, lifecycle dates, state and every attribute |
+| **Relationships** | One row for each relationship, with its dates and details. Two cards can have several rows, one for each kind of relationship |
+| **Built-in relationships** | Parents, successors and the links of data models, for reading only. The first column says where to change each one |
+| **Guide** | How to fill the workbook |
+
+**Download workbook** fills it with the cards you may see, in the language you are using. **Download blank workbook** gives the same sheets without rows. A workbook in either language can be imported.
+
+**Filling it.**
+
+- To update a card or a relationship, change its row and keep the ID. To add one, fill a new row and leave the ID empty. You can do both in the same workbook, and a new relationship can name a new card.
+- A new row that matches an existing card or relationship is refused, so nothing is created twice. The message gives the ID to put in the row if you meant to update it.
+- An empty cell changes nothing. To remove an optional value, type `[clear]`. A required value cannot be removed.
+- Write another card by its name, or by its path when it has a parent: `Parent / Child`. When several cards fit, add `#` and the card ID.
+- Deleting a row deletes nothing. Archive cards and remove relationships in the application.
+
+**Importing it.** Choose the file. You first see how many rows are new, changed and unchanged on each sheet, each changed value, and every error with its sheet, row and column. Nothing is written at this point. Import becomes available when there is no error, and then writes all changes or none.
+
+A row is refused when its card or relationship was changed in the application after the export. Download the workbook again in that case. The limits and rules for relationships are the same as on the card.
+
+**Costs.** `[no access]` stands in a cost cell you may not see. It stays as it is, and you cannot change that cost through the workbook.
+
+Tags, stakeholders, comments and files are not in the workbook. To move a whole workspace, use [Workspace transfer](../admin/workspace-transfer.md).
 
 ### Round-trip tips
 

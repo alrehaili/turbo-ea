@@ -54,7 +54,7 @@ import { bpmnCanvasSx, bpmnPropertiesPanelSx } from "./bpmnStyles";
 import {
   LINK_BODY_KEY,
   LINK_KIND_ORDER,
-  LINK_KIND_TYPE,
+  linkKindType,
   calledProcessPath,
   collectProcessRefIds,
   elementIdOf,
@@ -176,7 +176,7 @@ export default function BpmnModeler({ processId, versionId, initialXml, onSaved,
   const typeLabelOf = useTypeLabel();
   const kindLabel = useCallback(
     (kind: LinkKind) => {
-      const key = LINK_KIND_TYPE[kind];
+      const key = linkKindType(kind);
       const name = typeLabelOf(getType(key)) || key;
       return kind === "organization" ? t("modeler.organizations") : name;
     },
@@ -837,7 +837,7 @@ export default function BpmnModeler({ processId, versionId, initialXml, onSaved,
           </Typography>
           {pickerTarget != null && pickerTarget.kind !== "organization" && (
             <CardPicker
-              types={LINK_KIND_TYPE[pickerTarget.kind]}
+              types={linkKindType(pickerTarget.kind)}
               hierarchy={pickerTarget.kind === "process"}
               // A process cannot call itself; the other kinds are other types
               // entirely, so nothing to exclude.
@@ -859,10 +859,10 @@ export default function BpmnModeler({ processId, versionId, initialXml, onSaved,
         <CardMultiPicker
           open
           onClose={() => setPickerTarget(null)}
-          types="Organization"
+          types={linkKindType("organization")}
           value={pickedOrganizations.map((o) => o.id)}
           initialOptions={pickedOrganizations.map(
-            (o) => ({ id: o.id, name: o.name, type: "Organization" }) as PickedCard,
+            (o) => ({ id: o.id, name: o.name, type: linkKindType("organization") }) as PickedCard,
           )}
           // A pool or lane links the organisations its steps inherit; a step
           // links its own — the dialog says which.

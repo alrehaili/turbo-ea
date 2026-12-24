@@ -393,7 +393,7 @@ export const CARD_TYPE_COLORS = {
   TechCategory: "#a6566d",
   Provider: "#ffa31f",
   System: "#5B738B",
-  Pillar: "#7b1fa2", // NORA profile v6 strategic pillar (matches the metamodel color)
+  Pillar: "#c2185b",
 } as const;
 
 // ── EA layers (Layered Dependency View, capability map, dependency report) ─
@@ -407,6 +407,7 @@ export const LAYER_COLORS = {
   Data: "#774fcc",
   Technology: "#d29270",
   Security: "#c62828",
+  AI: "#6a1b9a",
 } as const;
 
 // ── ArchiMate® 4 layers (`lib/archimate.ts`) ─────────────────────────────

@@ -35,10 +35,17 @@ from app.models.scenario import (
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.cost_field_filter import cost_field_keys_from_card_schema
+from app.services.cost_write_guard import (
+    COST_EDIT_DENIED,
+    carries_costs,
+    closed_card_costs,
+    closed_relation_costs,
+)
 from app.services.event_bus import event_bus
 from app.services.impact_service import gather_impact
 from app.services.permission_service import PermissionService
 from app.services.relation_orientation import orient_endpoints
+from app.services.relation_rules import RelationRuleError, RelationRules
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
 
@@ -405,6 +412,9 @@ async def add_change(
             }
             baseline = {"existed": True}
 
+    if await _carries_closed_costs(db, user, body.op, card_type, target_card_id, payload):
+        raise HTTPException(status_code=403, detail=COST_EDIT_DENIED)
+
     change = ScenarioChange(
         scenario_id=scenario_id,
         op=body.op,
@@ -487,6 +497,7 @@ async def scenario_diff(
                         depth=1,
                         change_type=c.op,
                         read_scope=read_scope,
+                        user=user,
                     )
                     impact = imp["summary"]["total_affected"]
                     affected_total += impact
@@ -524,6 +535,38 @@ async def scenario_diff(
 # --------------------------------------------------------------------------- #
 # Merge                                                                       #
 # --------------------------------------------------------------------------- #
+async def _carries_closed_costs(
+    db: AsyncSession,
+    user: User,
+    op: str,
+    card_type: str | None,
+    target_card_id: uuid.UUID | None,
+    payload: dict | None,
+) -> bool:
+    """True when a change enters, changes or clears an amount this person may
+    not write. A modify names each field it touches, so naming one is enough."""
+    attributes = (payload or {}).get("attributes")
+    if not isinstance(attributes, dict) or not attributes:
+        return False
+    if op == "add":
+        return carries_costs(attributes, await closed_card_costs(db, user, card_type or ""))
+    if op == "modify":
+        closed = await closed_card_costs(db, user, card_type or "", target_card_id)
+        return bool(closed & attributes.keys())
+    if op == "add_relation":
+        assert payload is not None
+        source_id, _ = await orient_endpoints(
+            db,
+            payload["relation_type"],
+            uuid.UUID(str(payload["source_id"])),
+            uuid.UUID(str(payload["target_id"])),
+        )
+        return carries_costs(
+            attributes, await closed_relation_costs(db, user, payload["relation_type"], source_id)
+        )
+    return False
+
+
 async def _merge_authorization(
     db: AsyncSession, user: User, c: ScenarioChange, hidden: set[uuid.UUID]
 ) -> str:
@@ -566,6 +609,11 @@ async def _merge_authorization(
         )
     else:  # add_relation / remove_relation, as the relation routes require
         allowed = await PermissionService.check_permission(db, user, "relations.manage")
+    # An amount needs the cost permission as well, whoever drafted it.
+    if allowed and await _carries_closed_costs(
+        db, user, c.op, c.card_type, c.target_card_id, c.payload
+    ):
+        allowed = False
     return "ok" if allowed else "forbidden"
 
 
@@ -596,6 +644,13 @@ async def merge_scenario(
         raise HTTPException(status_code=400, detail="Scenario already merged")
 
     changes = await _changes(db, scenario_id)
+    order = {c.id: i for i, c in enumerate(changes)}
+    # Removals first, so replacing an owner makes room for the new one.
+    changes.sort(key=lambda c: c.op != "remove_relation")
+    rules = await RelationRules.load(db)
+    # A dry run does the same writes and rolls them back: whether a relation
+    # fits depends on the changes applied before it.
+    preview = await db.begin_nested() if dry_run else None
     read_scope = await CardReadScope.load(db, user)
     refs_all: set[uuid.UUID] = set()
     for c in changes:
@@ -614,6 +669,7 @@ async def merge_scenario(
         if c.merge_status == "applied":
             continue
         outcome = "applied"
+        refused: RelationRuleError | None = None
         authorization = await _merge_authorization(db, user, c, hidden)
         if authorization == "withheld":
             # Not applied, not reported, not counted (D-30): the merger cannot
@@ -649,20 +705,23 @@ async def merge_scenario(
                 uuid.UUID(payload["target_id"]),
             )
             existing = await _relation_exists(db, payload["relation_type"], src, tgt)
-            if existing is not None:
+            if existing is None:
+                refused = await rules.refusal(
+                    db, payload["relation_type"], src, tgt, attributes=payload.get("attributes")
+                )
+            if existing is not None or refused is not None:
                 outcome = "conflict"
                 conflicts += 1
             else:
-                if not dry_run:
-                    db.add(
-                        Relation(
-                            type=payload["relation_type"],
-                            source_id=src,
-                            target_id=tgt,
-                            attributes=payload.get("attributes") or {},
-                        )
+                db.add(
+                    Relation(
+                        type=payload["relation_type"],
+                        source_id=src,
+                        target_id=tgt,
+                        attributes=payload.get("attributes") or {},
                     )
-                    await db.flush()
+                )
+                await db.flush()
                 applied += 1
         elif c.op == "remove_relation":
             payload = c.payload or {}
@@ -675,8 +734,8 @@ async def merge_scenario(
                 outcome = "conflict"
                 conflicts += 1
             else:
-                if not dry_run:
-                    await db.delete(rel)
+                await db.delete(rel)
+                await db.flush()
                 applied += 1
         else:
             res = await db.execute(
@@ -687,10 +746,9 @@ async def merge_scenario(
                 outcome = "conflict"
                 conflicts += 1
             elif c.op == "retire":
-                if not dry_run:
-                    target.status = "ARCHIVED"
-                    target.archived_at = now
-                    target.updated_by = user.id
+                target.status = "ARCHIVED"
+                target.archived_at = now
+                target.updated_by = user.id
                 applied += 1
             elif c.op == "modify":
                 drift = _field_drift(c, target)
@@ -713,7 +771,20 @@ async def merge_scenario(
                     applied += 1
         if not dry_run:
             c.merge_status = outcome
-        results.append({"id": str(c.id), "op": c.op, "name": c.name, "outcome": outcome})
+        results.append(
+            {
+                "id": str(c.id),
+                "op": c.op,
+                "name": c.name,
+                "outcome": outcome,
+                # Why a relation was refused, when a relationship rule did it.
+                "reason": refused.detail if refused is not None else None,
+            }
+        )
+
+    if preview is not None:
+        await preview.rollback()
+    results.sort(key=lambda r: order[uuid.UUID(r["id"])])
 
     if not dry_run:
         if complete:

@@ -25,7 +25,6 @@ import PpmRiskTab from "./PpmRiskTab";
 import PpmTaskBoard from "./PpmTaskBoard";
 import PpmGanttTab from "./PpmGanttTab";
 import CardDetailContent from "@/features/cards/CardDetailContent";
-import { PPM_ACTUAL_FIELD, PPM_BUDGET_FIELD } from "@/lib/ppmCostFields";
 import type {
   Card,
   CardEffectivePermissions,
@@ -35,6 +34,7 @@ import type {
   PpmRisk,
   PpmRollupOut,
 } from "@/types";
+import { fieldKey } from "@/lib/semantics";
 
 const TAB_KEYS = ["overview", "reports", "cost", "risks", "tasks", "gantt", "details"];
 // The `ppm`-namespace key each tab renders its label from, in TAB_KEYS order.
@@ -196,8 +196,8 @@ export default function PpmProjectDetail() {
   // When PPM has budget/cost lines, mark card cost fields as auto-computed
   const ppmAutoFieldKeys = useMemo(() => {
     const keys: string[] = [];
-    if (budgetLines.length > 0) keys.push(PPM_BUDGET_FIELD);
-    if (costLines.length > 0) keys.push(PPM_ACTUAL_FIELD);
+    if (budgetLines.length > 0) keys.push(fieldKey("deliveryBudget"));
+    if (costLines.length > 0) keys.push(fieldKey("deliveryActual"));
     return keys;
   }, [budgetLines.length, costLines.length]);
 

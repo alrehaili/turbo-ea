@@ -26,6 +26,7 @@ import MetricCard from "@/features/reports/MetricCard";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { api } from "@/api/client";
+import { relationRuleText } from "@/lib/relationRuleText";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 interface RelationRow {
@@ -97,7 +98,7 @@ interface MergeResult {
   applied: number;
   conflicts: number;
   forbidden?: number;
-  results?: { id: string; op: string; name: string | null; outcome: string }[];
+  results?: { id: string; op: string; name: string | null; outcome: string; reason?: unknown }[];
 }
 
 export default function ScenarioPlanning() {
@@ -515,6 +516,13 @@ export default function ScenarioPlanning() {
                 applied: mergePreview.applied,
                 conflicts: mergePreview.conflicts,
               })}
+              {mergePreview.results
+                ?.filter((r) => relationRuleText(r.reason))
+                .map((r) => (
+                  <Box key={r.id} component="span" sx={{ display: "block", mt: 0.5 }}>
+                    {relationRuleText(r.reason)}
+                  </Box>
+                ))}
               {mergePreview.complete === false && (
                 <Box component="span" sx={{ display: "block", mt: 0.5 }}>
                   {t("scenarios.mergeIncomplete")}

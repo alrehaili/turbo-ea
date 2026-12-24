@@ -4,13 +4,13 @@ Assessed 19 December 2026, using Chrome at http://localhost:8920. This consolida
 
 ## Environment, method and controls
 
-Version **2.77.0**, branch **main**, commit **a1389f8609dd5b11c56365207d1d0dd804051a2d**. Running backend and frontend OCI revision labels match this commit; backend /app/VERSION reports 2.77.0. See [build provenance](TurboEA-Assessment-Evidence/build-provenance.txt).
+Version **2.77.0**, branch **main**, commit **a1389f8609dd5b11c56365207d1d0dd804051a2d**. Running backend and frontend OCI revision labels match this commit; backend /app/VERSION reports 2.77.0. See build provenance (`build-provenance.txt`, not kept in the repository).
 
 The user explicitly authorized synthetic writes in this non-production instance. Tests used the current Demo Admin session. Existing records were inspected; synthetic cards, relations, documents, models and planning records were created. A synthetic target was linked to an existing predecessor, and synthetic initiatives were linked to existing architecture records. Existing application attributes and lifecycle dates were not changed. No source code, NORA metamodel, credentials or role permissions were changed. No fixes, commits, pushes or merges were performed. The replacement scenario was not merged into the repository.
 
 PASS means the stated operation and observed result agree. FAIL means the stated user workflow did not deliver the expected outcome. PARTIAL means a useful portion worked but the whole business outcome was not established. NOT TESTED is reserved for a concrete blocker. UI controls, documentation, exported artifacts and tested behavior are distinguished below. Scores are independent judgments of demonstrated business usefulness and workflow completeness, not percentages of test cases passed. Unverified security or resilience is not presumed defective.
 
-Evidence consists of accessibility-state captures, screenshots and actual UI-downloaded artifacts in [the evidence directory](TurboEA-Assessment-Evidence/). Captures are point-in-time: synthetic additions changed subsequent totals. Counts from before and after those additions must not be treated as same-time contradictions. No screenshots are fabricated. Some text captures contain off-screen content; screenshots establish the visible rendering.
+Evidence consists of accessibility-state captures, screenshots and actual UI-downloaded artifacts in the evidence directory (`folder`, not kept in the repository). Captures are point-in-time: synthetic additions changed subsequent totals. Counts from before and after those additions must not be treated as same-time contradictions. No screenshots are fabricated. Some text captures contain off-screen content; screenshots establish the visible rendering.
 
 ## Scenario 1 — Digital project architecture assessment
 

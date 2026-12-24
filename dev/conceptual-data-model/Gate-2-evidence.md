@@ -1,5 +1,7 @@
 # Gate 2 — Conceptual designer WP-D
 
+> Some pictures named here are not kept in the repository.
+
 Date: 2026-12-16. Branch: `feature/conceptual-data-model`. Gate 2 evidence is
 collected for user review. **WP-E and WP-F have not started. No PR, merge or
 release was made. VERSION remains 2.73.2; the release target remains 2.74.0.**

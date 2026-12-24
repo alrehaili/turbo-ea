@@ -76,6 +76,7 @@ import PortalDisplayConfig from "./PortalDisplayConfig";
 import { fieldGroups, type DisplayGroup } from "./portalDisplayGroups";
 import { alpha, useTheme } from "@mui/material/styles";
 import { useReadableColor } from "@/hooks/useReadableColor";
+import { typeKey } from "@/lib/semantics";
 
 interface ToggleEntry {
   card: boolean;
@@ -192,7 +193,7 @@ export default function WebPortalsAdmin() {
   const [ppmShowNarrative, setPpmShowNarrative] = useState(true);
   // What the published board opens on. Visitors can change both; nothing is
   // persisted, so a reload returns to whatever is configured here.
-  const [ppmGroupBy, setPpmGroupBy] = useState("Organization");
+  const [ppmGroupBy, setPpmGroupBy] = useState(typeKey("organization"));
   const [ppmSubtype, setPpmSubtype] = useState("");
   const [ppmGroupOptions, setPpmGroupOptions] = useState<PpmGroupOption[]>([]);
   // Process Navigator portal: one exposure switch plus the state the house opens on.
@@ -260,7 +261,7 @@ export default function WebPortalsAdmin() {
     setPpmShowCosts(true);
     setPpmShowPeople(false);
     setPpmShowNarrative(true);
-    setPpmGroupBy("Organization");
+    setPpmGroupBy(typeKey("organization"));
     setPpmSubtype("");
     setAllowedDomains([]);
     setDomainInput("");
@@ -319,7 +320,7 @@ export default function WebPortalsAdmin() {
     setPpmShowCosts(ppmCfg.show_costs !== false);
     setPpmShowPeople(ppmCfg.show_people === true);
     setPpmShowNarrative(ppmCfg.show_report_narrative !== false);
-    setPpmGroupBy((ppmCfg.default_group_by as string) || "Organization");
+    setPpmGroupBy((ppmCfg.default_group_by as string) || typeKey("organization"));
     setPpmSubtype((ppmCfg.default_subtype as string) || "");
     setAllowedDomains(portal.allowed_email_domains || []);
     setDomainInput("");
@@ -589,7 +590,7 @@ export default function WebPortalsAdmin() {
       kind: "catalogue",
       // The backend pins a portfolio portal to Initiative; send what the form
       // shows so the two never disagree.
-      card_type: isPortfolio ? "Initiative" : isNavigator ? "BusinessProcess" : cardType,
+      card_type: isPortfolio ? typeKey("delivery") : isNavigator ? "BusinessProcess" : cardType,
       view,
       is_published: isPublished,
       access_mode: accessMode,
@@ -1128,7 +1129,7 @@ export default function WebPortalsAdmin() {
               setFilterSubtypes([]);
               setFilterTagIds([]);
               setCardFilters(EMPTY_CARD_FILTERS);
-              if (next === "ppm_portfolio") setCardType("Initiative");
+              if (next === "ppm_portfolio") setCardType(typeKey("delivery"));
               if (next === "process_navigator") setCardType("BusinessProcess");
             }}
             sx={{ mb: 2 }}

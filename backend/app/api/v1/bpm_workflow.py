@@ -42,6 +42,7 @@ from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
 from app.services.process_element_sync import (
     as_card_uuid,
+    check_application_role,
     normalise_draft_link_body,
     stored_link_ids,
     sync_process_elements,
@@ -221,6 +222,8 @@ async def _links_from_live_elements(db: AsyncSession, process_id: uuid.UUID) -> 
         link: dict = {}
         if elem.application_id:
             link["application_id"] = str(elem.application_id)
+            if elem.application_role:
+                link["application_role"] = elem.application_role
         if elem.data_object_id:
             link["data_object_id"] = str(elem.data_object_id)
         if elem.it_component_id:
@@ -284,6 +287,8 @@ def _apply_draft_link(elem: ProcessElement, link: dict, valid_card_ids: set[str]
         else:
             # Cleared in the draft, or the card is no longer valid.
             setattr(elem, attr, None)
+    if "application_id" in link:
+        elem.application_role = link.get("application_role") if elem.application_id else None
     if "custom_fields" in link:
         elem.custom_fields = {**(elem.custom_fields or {}), **link["custom_fields"]}
 
@@ -1272,6 +1277,7 @@ async def get_draft_elements(
                 "definition_name": ext.definition_name,
                 "application_id": app_id,
                 "application_name": name_map.get(app_id, "") if app_id else None,
+                "application_role": link.get("application_role") if app_id else None,
                 "data_object_id": do_id,
                 "data_object_name": name_map.get(do_id, "") if do_id else None,
                 "it_component_id": itc_id,
@@ -1339,6 +1345,9 @@ async def update_draft_element_link(
     # body now carries canonical id strings.
     named = normalise_draft_link_body(body)
 
+    if body.get("application_role"):
+        check_application_role(body["application_role"])
+
     # The element's type, from the saved XML, whenever a single link or custom
     # fields are being set: a pool or lane takes the Organization link alone,
     # and a data artefact never links a process (below). An element the saved
@@ -1385,6 +1394,11 @@ async def update_draft_element_link(
         before = {o for o in (existing.get("organization_ids") or []) if o}
         body["organization_ids"] = sorted(wanted | await _hidden(before))
 
+    if body.get("application_role"):
+        application = body.get("application_id", existing.get("application_id"))
+        if not application or await _hidden({application}):
+            raise HTTPException(400, "Link an application before saying what it does")
+
     # Every NEW link is checked at write time: an ACTIVE card of the type its
     # slot takes. A value the step already holds is not re-checked — a draft
     # whose linked card was archived since stays editable, and publishing
@@ -1411,6 +1425,13 @@ async def update_draft_element_link(
     # on an FK stores `None` (a clear), and `[]` on the M:N stores the empty
     # list (also a clear). The element's entry therefore survives with nothing
     # but clears in it, which is what makes a clear stick at publish.
+    if "application_id" in body and (body["application_id"] or None) != existing.get(
+        "application_id"
+    ):
+        # What was said about the earlier application is not true of this one.
+        existing.pop("application_role", None)
+    if "application_role" in body:
+        existing["application_role"] = body["application_role"] or None
     for key in (
         "application_id",
         "data_object_id",

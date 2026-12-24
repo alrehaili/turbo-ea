@@ -13,6 +13,7 @@ hidden card answers 404. Handlers stay thin — logic lives in
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -25,19 +26,22 @@ from app.api.deps import get_card_read_scope, require_permission
 from app.api.v1 import catalog as catalog_api
 from app.database import get_db
 from app.models.card import Card
+from app.models.card_type import CardType
 from app.models.data_model import DataModel, DataModelRevision, DataModelView
 from app.models.user import User
-from app.services import audit_changes, audit_log
-from app.services.card_read_scope import CardReadScope
+from app.services import audit_changes, audit_log, card_write_service
+from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.catalog import errors as catalog_errors
 from app.services.catalog import service as catalog
 from app.services.catalog.errors import CatalogError
 from app.services.data_model import access as dm_access
 from app.services.data_model import (
+    card_link,
     comparison,
     conceptual,
     discovery,
     inventory,
+    lineage,
     semantic,
     service,
 )
@@ -62,10 +66,23 @@ class DataModelCreate(BaseModel):
     description: str | None = Field(default=None, max_length=10_000)
     architecture_state: HandMadeState = "none"
     scope_card_id: uuid.UUID | None = None
+    # The Data Model card this model is drawn for; the model takes its name.
+    card_id: uuid.UUID | None = None
+
+
+class DataModelCardLink(BaseModel):
+    """The Data Model card to link; ``null`` creates one named after the model."""
+
+    card_id: uuid.UUID | None = None
 
 
 class DataModelUpdate(BaseModel):
-    """Only the fields sent change. ``observed`` is set by reverse engineering only."""
+    """Only the fields sent change. ``observed`` is set by reverse engineering only.
+
+    Name and description of a linked model are its card's: 409 here. Declaring
+    an observed model a design, or changing the state of a published model, is
+    an approval and needs ``data_models.publish``.
+    """
 
     name: str | None = Field(default=None, min_length=1, max_length=300)
     description: str | None = Field(default=None, max_length=10_000)
@@ -143,7 +160,7 @@ async def _record(
         action=f"admin.data_model.{verb}",
         category="admin",
         actor=user,
-        target=("data_model", str(model.id), model.name),
+        target=("data_model", str(model.id), await card_link.record_name(db, model)),
         items=audit_changes.cap_items(items or []),
         context={"kind": model.kind, "revision": model.revision, **(context or {})},
     )
@@ -183,6 +200,39 @@ def _summary(m: DataModel, level: str | None = None) -> dict:
     }
 
 
+async def _summaries(
+    db: AsyncSession,
+    user: User,
+    models: list[DataModel],
+    levels: Mapping[uuid.UUID, str | None],
+) -> list[dict]:
+    """``_summary`` plus what the links and revisions say. A linked model reads
+    its name and description from its card, for a reader who may read the card."""
+    cards = {}
+    if any(m.card_id for m in models):
+        cards = await card_link.cards_of(db, await CardReadScope.load(db, user), models)
+    published = await card_link.published_revisions(db, [m.id for m in models])
+    out = []
+    for m in models:
+        row = _summary(m, levels.get(m.id))
+        card, number = cards.get(m.id), published.get(m.id)
+        if card is not None:
+            row |= {"name": card.name, "description": card.description}
+        row["card"] = (
+            {"id": str(card.id), "name": card.name, "type": card.type, "status": card.status}
+            if card is not None
+            else None
+        )
+        row["published_revision"] = number
+        row["standing"] = card_link.standing(m.architecture_state, number)
+        out.append(row)
+    return out
+
+
+async def _detail(db: AsyncSession, user: User, model: DataModel, level: str) -> dict:
+    return (await _summaries(db, user, [model], {model.id: level}))[0]
+
+
 async def _model(
     db: AsyncSession, data_model_id: uuid.UUID, user: User, need: dm_access.Level
 ) -> tuple[DataModel, str]:
@@ -209,7 +259,7 @@ async def list_models(
         q = q.where(visible)
     rows = list((await db.execute(q)).scalars().all())
     levels = await dm_access.levels_for(db, user, rows)
-    return [_summary(m, levels[m.id]) for m in rows]
+    return await _summaries(db, user, rows, levels)
 
 
 @router.post("", status_code=201)
@@ -249,6 +299,8 @@ async def create_model(
                 ops=[{"op": "context.create", "card_id": str(body.scope_card_id), "role": "scope"}],
                 audit_items=items,
             )
+        if body.card_id is not None:
+            await card_link.link(db, user, scope, model, body.card_id)
     except ServiceError as exc:
         await db.rollback()
         raise _raise(exc) from None
@@ -258,7 +310,56 @@ async def create_model(
     await _record(db, user, model, "created", items=items)
     await db.commit()
     await db.refresh(model)
-    return _summary(model, "manage")
+    return await _detail(db, user, model, "manage")
+
+
+@router.get("/for-card/{card_id}")
+async def get_for_card(
+    card_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """What the designer holds about one card.
+
+    For a Data Model card: its model (or ``restricted`` when it has one the
+    caller may not open), where a reverse-engineered model was read from, and
+    whether the caller may link one. For every card: the relationships the
+    designer keeps, such as the models that describe a data object.
+    """
+    await require_card_readable(db, user, card_id, mode="module")
+    card = await db.get(Card, card_id)
+    if card is None:
+        raise HTTPException(404, "Card not found")
+    out: dict[str, Any] = {
+        "is_model_card": card.type == card_link.CARD_TYPE,
+        "model": None,
+        "restricted": False,
+        "provenance": None,
+        "can_link": False,
+        "relationships": await card_link.related_cards(db, user, scope, card.id),
+    }
+    if not out["is_model_card"]:
+        return out
+    model = (
+        await db.execute(select(DataModel).where(DataModel.card_id == card.id))
+    ).scalar_one_or_none()
+    if model is not None:
+        level = await dm_access.caller_level(db, user, model)
+        if level is None:
+            out["restricted"] = True
+            return out
+        out["model"] = await _detail(db, user, model, level)
+        out["provenance"] = await card_link.provenance(db, model.id)
+    out["can_link"] = (
+        card.status == "ACTIVE"
+        and (model is None or out["model"]["my_access"] != "view")
+        and await PermissionService.has_app_permission(db, user, "data_models.edit")
+        and await PermissionService.check_permission(
+            db, user, "inventory.edit", card.id, "card.edit"
+        )
+    )
+    return out
 
 
 @router.get("/roles")
@@ -309,8 +410,20 @@ async def update_model(
     user: User = Depends(require_permission("data_models.edit")),
 ):
     model, level = await _model(db, data_model_id, user, "edit")
+    wanted = body.model_dump(exclude_unset=True)
+    if model.card_id is not None and {"name", "description"} & wanted.keys():
+        raise HTTPException(
+            409,
+            {
+                "code": "DM_DETAILS_ON_CARD",
+                "message": "The name and description of a linked model are edited on its card",
+            },
+        )
+    published = (await card_link.published_revisions(db, [model.id])).get(model.id)
+    if service.state_needs_approval(model, wanted.get("architecture_state"), published):
+        await PermissionService.require_permission(db, user, "data_models.publish")
     try:
-        changes = service.update_model(model, body.model_dump(exclude_unset=True))
+        changes = service.update_model(model, wanted)
     except ServiceError as exc:
         raise _raise(exc) from None
     if changes:
@@ -319,12 +432,94 @@ async def update_model(
             action="admin.data_model.details_changed",
             category="admin",
             actor=user,
-            target=("data_model", str(model.id), model.name),
+            target=("data_model", str(model.id), await card_link.record_name(db, model)),
             changes=changes,
         )
     await db.commit()
     await db.refresh(model)
-    return _summary(model, level)
+    return await _detail(db, user, model, level)
+
+
+async def _new_card(db: AsyncSession, user: User, model: DataModel) -> uuid.UUID:
+    """A Data Model card named after ``model``; the caller commits."""
+    known = await db.execute(
+        select(CardType.id).where(
+            CardType.key == card_link.CARD_TYPE, CardType.is_hidden.is_not(True)
+        )
+    )
+    if known.first() is None:
+        raise ServiceError(422, "DM_CARD_TYPE", "This workspace has no Data Model card type")
+    await PermissionService.require_permission(
+        db, user, "inventory.create", card_type_key=card_link.CARD_TYPE
+    )
+    card = await card_write_service.create_card(
+        db,
+        card_write_service.WriteActor.from_user(user),
+        type_key=card_link.CARD_TYPE,
+        name=model.name,
+        description=model.description,
+    )
+    return card.id
+
+
+@router.put("/{data_model_id}/card")
+async def link_card(
+    data_model_id: uuid.UUID,
+    body: DataModelCardLink,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.edit")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """Link the model to its Data Model card in the inventory, one to one."""
+    model, level = await _model(db, data_model_id, user, "edit")
+    try:
+        model = await service.get_model(db, model.id, lock=True)
+        if body.card_id is None and model.card_id is not None:
+            raise ServiceError(409, "DM_CARD_TAKEN", "This model already has a card")
+        card_id = body.card_id or await _new_card(db, user, model)
+        if await card_link.link(db, user, scope, model, card_id):
+            await _record(db, user, model, "card_linked")
+    except ServiceError as exc:
+        await db.rollback()
+        raise _raise(exc) from None
+    except HTTPException:
+        await db.rollback()
+        raise
+    await db.commit()
+    await db.refresh(model)
+    return await _detail(db, user, model, level)
+
+
+@router.delete("/{data_model_id}/card")
+async def unlink_card(
+    data_model_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.edit")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """End the link. The card and the model, with its revisions, both stay."""
+    model, level = await _model(db, data_model_id, user, "edit")
+    try:
+        model = await service.get_model(db, model.id, lock=True)
+        if await card_link.unlink(db, user, scope, model):
+            await _record(db, user, model, "card_unlinked")
+    except ServiceError as exc:
+        await db.rollback()
+        raise _raise(exc) from None
+    await db.commit()
+    await db.refresh(model)
+    return await _detail(db, user, model, level)
+
+
+@router.get("/{data_model_id}/trace")
+async def get_trace(
+    data_model_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+):
+    """Conceptual → logical → physical, one row per recorded chain."""
+    model, _level = await _model(db, data_model_id, user, "view")
+    return await lineage.trace(db, user, model)
 
 
 async def _require_reverse(db: AsyncSession, user: User, *perms: str) -> None:
@@ -370,7 +565,7 @@ async def reverse_engineering_apply(
     done = await reverse.find_applied(db, user, body.idempotency_key)
     if done is not None:
         model, level = await _model(db, done, user, "view")
-        return {**_summary(model, level), "replayed": True}
+        return {**await _detail(db, user, model, level), "replayed": True}
     graph = await _read_catalog(db, body)
     try:
         model, report = await reverse.apply(
@@ -406,8 +601,8 @@ async def reverse_engineering_apply(
         if done is None:
             raise
         model, level = await _model(db, done, user, "view")
-        return {**_summary(model, level), "replayed": True}
-    return {**_summary(model, "manage"), "replayed": False, "counts": report}
+        return {**await _detail(db, user, model, level), "replayed": True}
+    return {**await _detail(db, user, model, "manage"), "replayed": False, "counts": report}
 
 
 @router.get("/{data_model_id}")
@@ -440,7 +635,7 @@ async def get_model(
         )
     ).all()
     return {
-        **_summary(model, level),
+        **await _detail(db, user, model, level),
         "views": [service.view_dict(v) for v in views],
         "revisions": [
             {
@@ -714,7 +909,7 @@ async def export_model(
         action="access.export.data_model",
         category="access",
         actor=user,
-        target=("data_model", str(model.id), model.name),
+        target=("data_model", str(model.id), await card_link.record_name(db, model)),
         context={
             "format": "json",
             "entities": len(bundle["semantic"]["entities"]),
@@ -797,7 +992,7 @@ async def update_access(
             action="admin.data_model.access_changed",
             category="admin",
             actor=user,
-            target=("data_model", str(model.id), model.name),
+            target=("data_model", str(model.id), await card_link.record_name(db, model)),
             changes=changes,
             items=audit_changes.cap_items(items),
         )

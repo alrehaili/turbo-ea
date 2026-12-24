@@ -15,6 +15,7 @@ from app.models.architecture_decision_card import ArchitectureDecisionCard
 from app.models.architecture_decision_link import ArchitectureDecisionLink
 from app.models.card import Card
 from app.models.relation import Relation
+from app.models.relation_type import RelationType
 from app.models.turbolens import TurboLensAnalysisRun, TurboLensAssessment
 from app.services.turbolens_commit import (
     _build_initiative_description,
@@ -24,6 +25,7 @@ from app.services.turbolens_commit import (
 from tests.conftest import (
     create_card,
     create_card_type,
+    create_relation,
     create_relation_type,
     create_role,
     create_user,
@@ -168,6 +170,24 @@ async def _relations(db) -> set[tuple[str, uuid.UUID, uuid.UUID]]:
 
 
 class TestExecuteCommit:
+    async def test_a_link_the_rules_refuse_is_left_out_and_reported(self, db, env):
+        """The proposed app may not become a second source of Postgres."""
+        rt = (
+            await db.execute(select(RelationType).where(RelationType.key == "relAppToITC"))
+        ).scalar_one()
+        rt.max_sources_per_target = 1
+        crm = await create_card(db, card_type="Application", name="CRM")
+        await create_relation(
+            db, type_key="relAppToITC", source_id=crm.id, target_id=env["postgres"].id
+        )
+        out = await execute_commit(db, str(env["run"].id), env["data"])
+        assert out["relations_refused"] == [
+            "'Postgres' can have only 1 'Reverse relAppToITC' link at a time. "
+            "Remove or end the current one first"
+        ]
+        held = {s for t, s, target in await _relations(db) if target == env["postgres"].id}
+        assert held == {crm.id}
+
     async def test_the_decision_opens_its_timeline(self, db, env):
         from app.models.document_history import DocumentHistoryEntry
 
@@ -202,6 +222,7 @@ class TestExecuteCommit:
             "initiative_name": "Lead scoring programme",
             "card_count": 3,
             "relation_count": 3,
+            "relations_refused": [],
             "adr_id": out["adr_id"],
             "adr_reference": out["adr_reference"],
         }

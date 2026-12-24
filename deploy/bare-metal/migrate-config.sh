@@ -13,7 +13,7 @@
 #   * SECRET_KEY, POSTGRES_* and the rest come from the old file wherever the
 #     new one is missing them or still holds a placeholder or the example's value;
 #   * a real value already in the new file is kept, and a disagreement reported;
-#   * RESET_DB, RESET_NORA_DEMO and the SEED_* demo switches are never carried;
+#   * RESET_DB and the SEED_* demo switches are never carried;
 #   * Docker Compose-only settings (HOST_PORT, NGINX_*, POSTGRES_HOST=db) are left out.
 # After --apply, it runs check-config against the merged file.
 

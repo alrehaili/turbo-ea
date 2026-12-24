@@ -397,8 +397,6 @@ describe("AppLayout — user menu structure", () => {
     "Surveys",
     "Extensions",
     "Settings",
-    // [FORK] The NORA framework-profile switch closes the admin section.
-    "NORA profile",
   ];
 
   it("gives an admin the catalogues, the admin section and 'View as role'", async () => {

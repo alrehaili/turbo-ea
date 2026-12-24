@@ -66,7 +66,7 @@ from app.database import async_session, get_db
 from app.models.card_type import CardType
 from app.models.migration import Migration, StagedRecord
 from app.models.user import User
-from app.services import audit_log
+from app.services import audit_log, govorg_metamodel
 from app.services.migration.apply import apply_migration
 from app.services.migration.export_snapshot import build_export_snapshot
 from app.services.migration.registry import SOURCES, get_source
@@ -257,49 +257,6 @@ async def list_sources(
     ]
 
 
-@router.get("/export/nora-template")
-async def export_nora_template(
-    domain: str = Query(
-        ...,
-        description="One of: business, applications, data, technology, security",
-    ),
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
-) -> StreamingResponse:
-    """Export the live landscape back into a DGA حصر البيانات template workbook
-    for one domain (the reverse of the ``nora_xlsx`` importer). Lets an agency
-    submit its filled files or round-trip-validate an import.
-    [FORK FEATURE] — noraPlan.md WP6.6."""
-    await PermissionService.require_permission(db, user, "admin.migrate")
-
-    from app.services.migration.sources.nora_xlsx.xlsx_exporter import (
-        DOMAIN_NATIVE_TYPES,
-        build_template_workbook,
-    )
-
-    if domain not in DOMAIN_NATIVE_TYPES:
-        raise HTTPException(
-            400,
-            f"Unknown domain '{domain}'. Expected one of: {', '.join(DOMAIN_NATIVE_TYPES)}",
-        )
-
-    data = await build_template_workbook(db, domain)
-    await audit_log.record(
-        db,
-        action="access.export.nora_template",
-        category="access",
-        actor=user,
-        context={"domain": domain, "size_bytes": len(data)},
-    )
-    await db.commit()
-    filename = f"nora-{domain}-template.xlsx"
-    return StreamingResponse(
-        io.BytesIO(data),
-        media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
-
-
 def _supports_export(source: object) -> bool:
     """An adapter exports when it duck-types the optional ``export`` hook.
 
@@ -327,6 +284,7 @@ async def export_workspace(
     gated like the workspace bundle export rather than per card type.
     """
     await PermissionService.require_permission(db, user, "admin.export_workspace")
+    await PermissionService.require_all_costs(db, user)
     try:
         source = get_source(source_key)
     except KeyError:
@@ -397,6 +355,9 @@ async def upload_snapshot(
     user: User = Depends(get_current_user),
 ) -> MigrationOut:
     await PermissionService.require_permission(db, user, "admin.migrate")
+    await PermissionService.require_all_costs(
+        db, user, "This import can change costs you are not allowed to see"
+    )
 
     try:
         source = get_source(source_key)
@@ -511,6 +472,9 @@ async def preview_migration(
     user: User = Depends(get_current_user),
 ) -> PreviewPage:
     await PermissionService.require_permission(db, user, "admin.migrate")
+    await PermissionService.require_all_costs(
+        db, user, "This import can change costs you are not allowed to see"
+    )
     await _load_migration(db, migration_id)
     base = select(StagedRecord).where(
         StagedRecord.migration_id == migration_id,
@@ -841,11 +805,20 @@ async def apply_migration_endpoint(
     user: User = Depends(get_current_user),
 ) -> MigrationOut:
     await PermissionService.require_permission(db, user, "admin.migrate")
+    await PermissionService.require_all_costs(
+        db, user, "This import can change costs you are not allowed to see"
+    )
     m = await _load_migration(db, migration_id)
     if m.status not in {"parsed", "previewed"}:
         raise HTTPException(
             status_code=400,
             detail=f"Cannot apply migration in status {m.status!r}",
+        )
+    if await govorg_metamodel.is_active(db):
+        raise HTTPException(
+            status_code=409,
+            detail="A platform migration brings its own card types, which the GovOrg metamodel "
+            "does not accept. Import cards from a workbook instead.",
         )
     m.status = "applying"
     await audit_log.record(

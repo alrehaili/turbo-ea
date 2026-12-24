@@ -17,6 +17,7 @@ from app.core.permissions import (
     TYPE_SCOPED_APP_PERMISSIONS,
     validate_type_role_permissions,
 )
+from app.core.relation_purposes import RELATION_PURPOSES
 from app.database import get_db
 from app.models.authoritative_source import AuthoritativeSource
 from app.models.card import Card
@@ -47,8 +48,10 @@ from app.services import (
     card_type_categories,
     card_type_delete,
     data_quality,
+    govorg_metamodel,
     principle_service,
 )
+from app.services.assessment_governance import held_card_ids
 from app.services.card_read_scope import CardReadScope
 from app.services.data_model import card_dependents as dm_card_dependents
 from app.services.extensions import contribution_guard, field_gate
@@ -62,6 +65,7 @@ from app.services.impact_semantics import PROPAGATION_VALUES
 from app.services.legacy_reconciliation import legacy_reconciliation
 from app.services.permission_service import PermissionService
 from app.services.relation_orientation import side_key
+from app.services.relation_rules import ALLOW, CYCLE_POLICIES
 from app.services.seed import (
     DEFAULT_TYPE_COLORS,
     SUCCESSOR_ARCHIMATE,
@@ -127,6 +131,8 @@ _RELATION_TYPE_AUDIT_SCALARS = (
     "target_visible",
     "target_mandatory",
     "lifecycle_enabled",
+    "cycle_policy",
+    "purpose",
     "impact_propagation",
     "archimate_relationship",
     "archimate_inverse",
@@ -695,6 +701,10 @@ def _serialize_type(
         # admin "reset to default color" affordance.
         "default_color": DEFAULT_TYPE_COLORS.get(t.key),
         "required_stakeholder_roles": list(required_stakeholder_roles or []),
+        # The shipped definition the type belongs to; its structure is locked.
+        "source_profile": t.source_profile,
+        "source_ref": t.source_ref,
+        "approval_rules": t.approval_rules or [],
     }
     if not include_role_permissions:
         out.pop("role_permissions", None)
@@ -723,6 +733,14 @@ def _serialize_relation_type(r: RelationType) -> dict:
         "impact_propagation": r.impact_propagation,
         "archimate_relationship": r.archimate_relationship,
         "archimate_inverse": bool(r.archimate_inverse),
+        "source_profile": r.source_profile,
+        "source_ref": r.source_ref,
+        "max_sources_per_target": r.max_sources_per_target,
+        "max_targets_per_source": r.max_targets_per_source,
+        "exclusive_group": r.exclusive_group,
+        "cycle_policy": r.cycle_policy,
+        "cycle_family": r.cycle_family,
+        "purpose": r.purpose,
     }
 
 
@@ -805,6 +823,16 @@ def _validate_lifecycle_enabled(body: dict) -> None:
     that on for a shipped relation type as for their own."""
     if "lifecycle_enabled" in body and not isinstance(body["lifecycle_enabled"], bool):
         raise HTTPException(400, "lifecycle_enabled must be a boolean")
+
+
+def _validate_cycle_policy(body: dict) -> None:
+    if "cycle_policy" in body and body["cycle_policy"] not in CYCLE_POLICIES:
+        raise HTTPException(400, f"cycle_policy must be one of: {', '.join(CYCLE_POLICIES)}")
+
+
+def _validate_purpose(body: dict) -> None:
+    if body.get("purpose") is not None and body["purpose"] not in RELATION_PURPOSES:
+        raise HTTPException(400, f"purpose must be one of: {', '.join(RELATION_PURPOSES)}")
 
 
 # Fields of a built-in attribute *definition* (field or option) that admins may
@@ -1448,6 +1476,29 @@ def _remove_injected_hierarchy_level_field(schema: list) -> list:
     return schema
 
 
+def _unlocked_edit(check, key: str, body: dict) -> dict:
+    """``body`` as the GovOrg lock lets it be saved, or a 409 naming what it would
+    have changed. ``error`` is the code the admin UI translates."""
+    try:
+        return check(key, body)
+    except govorg_metamodel.MetamodelLockedError as exc:
+        raise HTTPException(
+            409, detail={"error": "metamodel_locked", "message": str(exc), "items": exc.items}
+        ) from exc
+
+
+def _refuse_locked_delete(row: CardType | RelationType) -> None:
+    if row.source_profile == govorg_metamodel.PROFILE:
+        raise HTTPException(
+            409,
+            detail={
+                "error": "metamodel_locked",
+                "message": f"'{row.label}' belongs to the GovOrg metamodel and cannot be deleted",
+                "items": [row.label],
+            },
+        )
+
+
 @router.post("/types", status_code=201)
 async def create_type(
     body: dict, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
@@ -1460,6 +1511,10 @@ async def create_type(
     existing = await db.execute(select(CardType).where(CardType.key == body.get("key", "")))
     if existing.scalar_one_or_none():
         raise HTTPException(400, "Type key already exists")
+    if body.get(
+        "key"
+    ) in govorg_metamodel.shipped_release().retired_types and await govorg_metamodel.is_active(db):
+        raise HTTPException(409, "This card type was retired by the GovOrg metamodel")
 
     # Determine next sort_order
     max_order = await db.execute(select(func.max(CardType.sort_order)))
@@ -1551,6 +1606,8 @@ async def update_type(
     t = result.scalar_one_or_none()
     if not t:
         raise HTTPException(404, "Type not found")
+    if t.source_profile == govorg_metamodel.PROFILE:
+        body = _unlocked_edit(govorg_metamodel.check_type_edit, key, body)
     _validate_type_archimate(body, t)
     _validated_approval_policy(body)
     _validate_required_builtins(body, t.section_config)
@@ -1797,6 +1854,7 @@ async def delete_type(
     t = result.scalar_one_or_none()
     if not t:
         raise HTTPException(404, "Type not found")
+    _refuse_locked_delete(t)
 
     impact = await card_type_delete.type_delete_impact(db, t)
 
@@ -1831,6 +1889,13 @@ async def delete_type(
         # Deleting the cards is a permanent inventory delete, so it takes that
         # permission on top of the metamodel one (every default admin holds both).
         await PermissionService.require_permission(db, user, "inventory.delete")
+        card_ids = (await db.execute(select(Card.id).where(Card.type == key))).scalars().all()
+        if await held_card_ids(db, card_ids):
+            raise HTTPException(
+                409,
+                "An approved assessment, a gap or the scope of an exception is recorded for a "
+                "card of this type. Hide the type instead, so the record is kept.",
+            )
 
     # Before the cards go: what their deletion takes out of data-model drafts.
     await dm_card_dependents.record_deletion_impact(
@@ -2046,6 +2111,8 @@ async def create_relation_type(
             raise HTTPException(400, f"Type '{type_key}' does not exist")
 
     _validate_lifecycle_enabled(body)
+    _validate_cycle_policy(body)
+    _validate_purpose(body)
     _validate_impact_propagation(body)
     _validate_relation_archimate(body)
 
@@ -2070,6 +2137,8 @@ async def create_relation_type(
         target_visible=body.get("target_visible", True),
         target_mandatory=body.get("target_mandatory", False),
         lifecycle_enabled=body.get("lifecycle_enabled", False),
+        cycle_policy=body.get("cycle_policy", ALLOW),
+        purpose=body.get("purpose"),
         impact_propagation=body.get("impact_propagation"),
         archimate_relationship=body.get("archimate_relationship"),
         archimate_inverse=body.get("archimate_inverse", False),
@@ -2102,6 +2171,8 @@ async def update_relation_type(
     r = result.scalar_one_or_none()
     if not r:
         raise HTTPException(404, "Relation type not found")
+    if r.source_profile == govorg_metamodel.PROFILE:
+        body = _unlocked_edit(govorg_metamodel.check_relation_type_edit, key, body)
 
     # Allow changing source/target only when no instances exist
     changing_endpoints = (
@@ -2142,11 +2213,15 @@ async def update_relation_type(
         "target_visible",
         "target_mandatory",
         "lifecycle_enabled",
+        "cycle_policy",
+        "purpose",
         "impact_propagation",
         "archimate_relationship",
         "archimate_inverse",
     ]
     _validate_lifecycle_enabled(body)
+    _validate_cycle_policy(body)
+    _validate_purpose(body)
     _validate_impact_propagation(body)
     _validate_relation_archimate(body, r)
     for field in updatable:
@@ -2229,6 +2304,7 @@ async def delete_relation_type(
     r = result.scalar_one_or_none()
     if not r:
         raise HTTPException(404, "Relation type not found")
+    _refuse_locked_delete(r)
 
     # Check for existing relation instances
     count_result = await db.execute(
@@ -3358,3 +3434,63 @@ async def get_legacy_reconciliation(
     mapping candidates (fix plan Part 02). Nothing is converted."""
     await PermissionService.require_permission(db, user, "admin.metamodel")
     return await legacy_reconciliation(db, read_scope=await CardReadScope.load(db, user))
+
+
+# ── GovOrg metamodel release ─────────────────────────────────────────────
+
+
+class ReleaseApply(BaseModel):
+    """The release the administrator reviewed, so a newer one is never applied
+    by an old page."""
+
+    version: str = Field(..., min_length=1, max_length=20)
+
+
+async def _require_govorg(db: AsyncSession) -> None:
+    if not await govorg_metamodel.is_active(db):
+        raise HTTPException(404, "This workspace does not use the GovOrg metamodel")
+
+
+@router.get("/release")
+async def get_metamodel_release(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The installed and the shipped release, and every difference from the
+    definition. Read-only."""
+    await PermissionService.require_permission(db, user, "admin.metamodel")
+    await _require_govorg(db)
+    return await govorg_metamodel.status(db)
+
+
+@router.post("/release/apply")
+async def apply_metamodel_release(
+    body: ReleaseApply,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Apply the shipped release: new and changed definition items are written,
+    local additions stay, nothing is deleted."""
+    await PermissionService.require_permission(db, user, "admin.metamodel")
+    await _require_govorg(db)
+    before = await govorg_metamodel.installed_release(db)
+    try:
+        changes = await govorg_metamodel.apply_release(db, body.version, user)
+    except govorg_metamodel.ReleaseMismatchError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    await audit_log.record(
+        db,
+        action="admin.metamodel.release.applied",
+        category="admin",
+        actor=user,
+        target=("metamodel_release", body.version, f"GovOrg {body.version}"),
+        changes={"version": {"old": before.version if before else None, "new": body.version}},
+        context={
+            "created": sum(c.action == "create" for c in changes),
+            "updated": sum(c.action == "update" for c in changes),
+        },
+    )
+    await db.commit()
+    PermissionService.invalidate_srd_cache()
+    PermissionService.invalidate_type_permission_cache()
+    return await govorg_metamodel.status(db)

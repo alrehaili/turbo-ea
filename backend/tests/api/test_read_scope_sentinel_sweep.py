@@ -67,6 +67,7 @@ UNMAPPED_PARAMS = {
     "calc_id": "admin",
     "code": "viewpoint definitions are metamodel configuration",
     "conn_id": "ServiceNow admin",
+    "gap_id": "GovOrg only: hidden cards in tests/api/govorg/test_capability_assessments.py",
     "initiative_id": "PPM — no Initiative seeded",
     "install_id": "extension admin",
     "mapping_id": "ServiceNow admin",
@@ -394,6 +395,11 @@ async def world(db, client):
             "decision_id": review["id"],
             # /kpis/metrics/{metric_key}/history (D-19): landscape-wide history.
             "metric_key": "TR-03",
+            # /reports/govorg/views/{view}: one of the structure views.
+            "view": "hosting",
+            # /reports/govorg/project-alignment/{project_id}: the hidden card, so
+            # the answer must be 404.
+            "project_id": sentinel["id"],
             # /tech-standards/exceptions/{exception_id}/transitions (D-35): the
             # exception about the hidden sentinel, so it must answer 404.
             "exception_id": hidden_exception["id"],

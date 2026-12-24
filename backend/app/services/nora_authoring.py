@@ -18,7 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.improvement_opportunity import OPPORTUNITY_DOMAINS, OPPORTUNITY_PRIORITIES
 from app.models.relation import Relation
-from app.services.gap_scope import DELIVERING_TYPE, changed_card_clause
+from app.services import semantics
+from app.services.gap_scope import changed_card_clause
 from app.services.turbolens_ai import call_ai, get_ai_config, is_ai_configured, parse_json
 
 log = logging.getLogger(__name__)
@@ -85,11 +86,11 @@ async def _landscape_signals(db: AsyncSession) -> list[str]:
         init_ids = (
             select(Relation.source_id)
             .join(Card, Card.id == Relation.target_id)
-            .where(Card.type == DELIVERING_TYPE)
+            .where(Card.type == semantics.type_key("delivery"))
             .union(
                 select(Relation.target_id)
                 .join(Card, Card.id == Relation.source_id)
-                .where(Card.type == DELIVERING_TYPE)
+                .where(Card.type == semantics.type_key("delivery"))
             )
             .subquery()
         )

@@ -1,5 +1,7 @@
 # Gate A follow-up evidence — environment, fixtures, baseline screenshots, WP-B1
 
+> Some pictures named here are not kept in the repository.
+
 | | |
 |---|---|
 | Date | 2026-12-16 |

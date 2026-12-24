@@ -8,8 +8,7 @@ it travels with a workspace bundle like any other preference) and is read and
 written by key in SQL, never by rewriting the whole blob.
 
 Every read filters the stored (or default) lists against the live metamodel:
-a type that is missing or hidden — the NORA profile hides ``DataDomain``,
-``BusinessContext`` and ``Organization`` — is dropped, and a relation type is
+a type that is missing or hidden is dropped, and a relation type is
 eligible only while it is visible and connects two role-bearing types. Nothing
 here bypasses hidden-type filtering, and nothing modifies the metamodel.
 """
@@ -25,45 +24,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.app_settings import AppSettings
 from app.models.card_type import CardType
 from app.models.relation_type import RelationType
+from app.services import semantics
 
 SETTINGS_KEY = "dataModelRoles"
 ROLE_LISTS = ("concept_types", "domain_types", "context_types")
 ROLE_OF_LIST = {"concept_types": "concept", "domain_types": "domain", "context_types": "context"}
 MAX_ENTRIES = 200
 
-DEFAULT_ROLES: dict[str, list[str]] = {
-    "concept_types": ["DataObject"],
-    "domain_types": ["DataDomain"],
-    "context_types": [
-        "BusinessCapability",
-        "BusinessProcess",
-        "BusinessContext",
-        "GovService",
-        "Organization",
-        "OrganizationalUnit",
-        "Application",
-    ],
-    # Plan §3.2 "Use in L1" rows and the context-to-context list under it,
-    # plus relGovServiceToDO (Gate A amendment GA-2). The nine further types
-    # of plan §11.6 are not here until the user approves them.
-    "eligible_relation_types": [
-        "relDataObjToDataDomain",
-        "relDataObjectToCapability",
-        "relProcessToDataObj",
-        "relAppToDataObj",
-        "relNora2DataObjectApplication",
-        "relNora2DataObjectOrganizationalUnit",
-        "relGovServiceToDO",
-        "relProcessToBC",
-        "relProcessToOrg",
-        "relProcessToApp",
-        "relAppToBC",
-        "relOrgToApp",
-        "relBizCtxToBC",
-        "relProcessToBizCtx",
-        "relGovServiceToProcess",
-    ],
-}
+
+def default_roles() -> dict[str, list[str]]:
+    """The registry of a workspace that never changed it."""
+    context_types, relation_types = semantics.concept_context()
+    return {
+        "concept_types": ["DataObject"],
+        "domain_types": ["DataDomain"],
+        "context_types": list(context_types),
+        "eligible_relation_types": list(relation_types),
+    }
 
 
 class RoleRegistryError(ValueError):
@@ -111,7 +88,7 @@ def effective(
     A type listed under two roles keeps the first (concept, then domain, then
     context), so the one-role-per-type rule holds even for a hand-edited value.
     """
-    source = raw if raw is not None else DEFAULT_ROLES
+    source = raw if raw is not None else default_roles()
     taken: set[str] = set()
     out: dict[str, Any] = {}
     for name in ROLE_LISTS:

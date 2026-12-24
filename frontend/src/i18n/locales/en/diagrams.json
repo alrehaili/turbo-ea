@@ -453,23 +453,23 @@
     "crossLinks": {
       "title": {
         "refines": "Link to the concept this entity refines",
-        "implements": "Link to the logical entity this table implements"
+        "implements": "Link to the entity or concept this table implements"
       },
       "help": {
         "refines": "Choose a conceptual model you can view and the concept this logical entity refines. The link is recorded on this model only; nothing is created automatically.",
-        "implements": "Choose a logical model you can view and the entity this physical table implements. The link is recorded on this model only; nothing is created automatically."
+        "implements": "Choose a logical model and the entity this table implements. If there is no logical model, choose a conceptual model and link to the concept directly. The link is recorded on this model only; nothing is created automatically."
       },
       "add": {
         "refines": "Refines a concept…",
-        "implements": "Implements a logical entity…"
+        "implements": "Implements…"
       },
       "none": {
         "refines": "This entity does not refine a concept yet.",
-        "implements": "This table does not implement a logical entity yet."
+        "implements": "This table does not implement a logical entity or a concept yet."
       },
       "noModels": {
-        "conceptual": "No conceptual model is available to you.",
-        "logical": "No logical model is available to you."
+        "refines": "No conceptual model is available to you.",
+        "implements": "No logical or conceptual model is available to you."
       },
       "targetModel": "Model",
       "targetEntity": "Entity",
@@ -482,7 +482,8 @@
       "suggested": "Suggested",
       "remove": "Remove the cross-model link to {{name}}",
       "loading": "Loading",
-      "conceptualHint": "No logical entity refines this concept yet. Add the link from the entity's panel in a logical model."
+      "conceptualHint": "No logical entity or table is linked to this concept yet. Add the link from the entity's panel in a logical or physical model.",
+      "directHelp": "This links the table to a concept directly. Use it when there is no logical model. If a logical entity already refines the concept, link to that entity instead."
     },
     "findingMessage": {
       "DM_NATIVE_TYPE_MISSING": "Columns without a native database type: {{n}}. The model describes the data but is not an implementable database design yet. Record each native type; none is inferred."
@@ -1321,6 +1322,59 @@
       "loadingTypes": "Loading compatible relation types…",
       "compatibleTypes": "{{n}} compatible inventory relation types. Model-local relationships do not require a mapping.",
       "useModelLocal": "Use model-local relationship"
+    },
+    "cardLink": {
+      "section": "Data model",
+      "card": "Inventory card",
+      "openCard": "Open the inventory card",
+      "openDesigner": "Open in the designer",
+      "link": "Link to a card",
+      "linkSelected": "Link this card",
+      "unlink": "Remove the link to the card",
+      "linkHelp": "Choose the Data Model card this model belongs to, or create one. A card has one model and a model has one card. While they are linked, the name and description come from the card.",
+      "unlinkHelp": "The card and the model both stay, with all revisions. The model keeps the card's current name.",
+      "createCard": "Create a card",
+      "createModel": "Create a designer model",
+      "linkModel": "Link an existing model",
+      "linkModelHelp": "Models that have no card yet and that you can edit.",
+      "notLinked": "This card has no designer model yet. Its type, architecture state and version are unknown until it has one.",
+      "restricted": "This card has a designer model you do not have access to. Ask its owner to share it.",
+      "readFrom": "Read from {{connection}} on {{date}}.",
+      "relationshipsHelp": "Recorded in the Data Model Designer and kept up to date from there.",
+      "entities": "Entities: {{n}}",
+      "standing": {
+        "proposed": "Not published",
+        "approved": "Approved, revision {{n}}"
+      },
+      "standingHelp": {
+        "observed": "Read from a catalog. It shows what the database reported, not an approved design.",
+        "not_stated": "No architecture state is recorded in the designer.",
+        "proposed": "The state is declared, but no revision is published, so it is not approved.",
+        "approved": "The state is declared and a revision is published."
+      },
+      "verbs": {
+        "describes": "Describes",
+        "describesReverse": "Described by",
+        "refines": "Refines",
+        "refinesReverse": "Refined by",
+        "implements": "Implements",
+        "implementsReverse": "Implemented by"
+      },
+      "trace": {
+        "open": "Trace",
+        "title": "Conceptual, logical and physical trace",
+        "help": "Each row is one chain of links recorded in the designer. An empty cell means no link is recorded.",
+        "empty": "This model has no entities yet.",
+        "none": "No link recorded",
+        "pinned": "Linked to revision {{n}}",
+        "untyped": "Columns without a data type: {{n}}",
+        "truncated": "Showing {{n}} of {{total}} rows.",
+        "issue": {
+          "target_missing": "The linked entity no longer exists",
+          "pin_outdated": "A newer revision is published: {{n}}",
+          "direct_and_indirect": "Linked directly and through a logical entity; keep one of them"
+        }
+      }
     }
   }
 }

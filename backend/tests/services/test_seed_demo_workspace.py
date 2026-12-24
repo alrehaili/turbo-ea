@@ -21,10 +21,10 @@ from sqlalchemy import select
 from app.api.v1.web_portals import (
     _ACCESS_MODES,
     _SLUG_RE,
-    _VIEW_CARD_TYPES,
     _VIEWS,
     _bpm_enabled,
     _ppm_enabled,
+    _view_card_type,
 )
 from app.models.diagram import Diagram
 from app.models.diagram_favorite import DiagramFavorite
@@ -73,11 +73,11 @@ def test_portal_card_types_and_views_are_valid() -> None:
 def test_board_portals_pin_the_card_type_the_route_pins() -> None:
     """`_validate_view` overrides card_type for every non-"cards" view, so
     seeding a different one puts a value in the database the API can never
-    produce. Driven off the route's own `_VIEW_CARD_TYPES` rather than a
+    produce. Driven off the route's own `_view_card_type` rather than a
     per-view constant, so a fourth board view is covered without editing this.
     """
     for p in PORTAL_DEFS:
-        pinned = _VIEW_CARD_TYPES.get(p["view"])
+        pinned = None if p["view"] == "cards" else _view_card_type(p["view"])
         if pinned is not None:
             assert p["card_type"] == pinned, (
                 f"{p['slug']}: the route pins {p['view']} to {pinned}, not {p['card_type']}"

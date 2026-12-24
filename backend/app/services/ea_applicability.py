@@ -32,10 +32,10 @@ from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
 from app.models.card import Card
 from app.models.ea_review_applicability import DECISIONS, NOT_REQUIRED, EaReviewApplicability
+from app.services import semantics
 from app.services.event_bus import event_bus
 from app.services.governance_transitions import LifecycleError
 
-INITIATIVE_TYPE = "Initiative"
 ASSESS_PERMISSION = "governance.assess_applicability"
 MAX_CRITERIA = 300
 
@@ -71,7 +71,7 @@ async def record_assessment(
 
     Every field is required: the decision, the criteria applied and why. The
     earlier assessments are kept as they were."""
-    if card.type != INITIATIVE_TYPE or card.status != "ACTIVE":
+    if card.type != semantics.type_key("delivery") or card.status != "ACTIVE":
         raise LifecycleError(
             422, "not_an_initiative", "Applicability is assessed for active initiatives only"
         )

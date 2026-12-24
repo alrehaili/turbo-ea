@@ -22,6 +22,7 @@ import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { isGovorg, typeKey } from "@/lib/semantics";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { SEVERITY_COLORS, STATUS_COLORS } from "@/theme/tokens";
@@ -82,7 +83,10 @@ export default function SecurityOverviewReport() {
     Promise.allSettled([
       api.get<RiskMetrics>("/risks/metrics"),
       api.get<ComplianceOverview>("/compliance/overview"),
-      api.get<{ items: Card[] }>("/cards?type=ITComponent&page_size=1000"),
+      // On GovOrg the security types have panels of their own above.
+      isGovorg()
+        ? Promise.resolve({ items: [] as Card[] })
+        : api.get<{ items: Card[] }>(`/cards?type=${typeKey("technologyProduct")}&page_size=1000`),
     ]).then(([r, c, itc]) => {
       if (!active) return;
       if (r.status === "fulfilled") setRisk(r.value);
@@ -240,7 +244,7 @@ export default function SecurityOverviewReport() {
 
       {/* Security components — the NEA security-domain ITComponent subtypes
           (WP6.4): security hardware / software / services from the TA half. */}
-      <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 2, display: isGovorg() ? "none" : undefined }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
           <Typography variant="subtitle1" fontWeight={700}>
             {t("securityLayer.componentsTitle")}

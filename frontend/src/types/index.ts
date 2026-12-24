@@ -1022,6 +1022,10 @@ export interface FieldDef {
   // (installed, enabled) extension contributed this field, so a card-type save
   // cannot delete it and the editor offers no delete.
   ext_protected?: boolean;
+  // The GovOrg (FC06) ID of a field the shipped metamodel defines. Such a field
+  // is locked; `open_options` marks a list the workspace may add values to.
+  ref?: string;
+  open_options?: boolean;
   // Set on built-in relation attribute "dimensions" (e.g. usageType,
   // flowDirection): the field definition is locked, but its options can be
   // managed. Custom relation dimensions are fully editable.
@@ -1148,6 +1152,10 @@ export interface CardType {
    *  (`{roleKey: {permission: allowed}}`) — admin-only, edited on the type
    *  drawer's Permissions tab (discussion #1068). */
   role_permissions?: Record<string, Record<string, boolean>>;
+  /** The shipped metamodel the type belongs to (`"govorg"`) and its ID there.
+   * Its structure is locked; null is a type of this workspace. */
+  source_profile?: string | null;
+  source_ref?: string | null;
   built_in: boolean;
   is_hidden: boolean;
   sort_order: number;
@@ -1180,6 +1188,8 @@ export interface ApprovalBlockers {
     label: string;
     side: "source" | "target";
     other_type_key: string;
+    /** Other links that would satisfy the same requirement. */
+    alternatives?: { key: string; label: string; side: "source" | "target"; other_type_key: string }[];
   }[];
   missing_tag_groups: { id: string; name: string }[];
   /** Empty required fields, then (#1527) the type's mandatory built-in
@@ -1253,6 +1263,8 @@ export interface ReferenceConfig {
   padding?: number;
 }
 
+export type CyclePolicy = "allow" | "warn" | "prevent";
+
 export interface RelationType {
   key: string;
   label: string;
@@ -1262,6 +1274,18 @@ export interface RelationType {
   target_type_key: string;
   cardinality: "1:1" | "1:n" | "n:m";
   attributes_schema: FieldDef[];
+  /** See `CardType.source_profile`. */
+  source_profile?: string | null;
+  source_ref?: string | null;
+  /** How many links one card may hold at a time on each side; null = no limit. */
+  max_sources_per_target?: number | null;
+  max_targets_per_source?: number | null;
+  /** What happens to a link that closes a circle: refused, reported or normal. */
+  cycle_policy?: CyclePolicy;
+  /** Types of one family count together when a circle is looked for. */
+  cycle_family?: string | null;
+  /** The group a card lists this type under (`lib/relationPurpose.ts`). */
+  purpose?: string | null;
   built_in: boolean;
   is_hidden: boolean;
   sort_order: number;
@@ -1357,7 +1381,10 @@ export interface Card {
   /** Per-locale content; `name` / `description` / `alias` are the English baseline. */
   translations?: CardTranslations;
   /** Architecture-state slice (NORA current/target — [FORK] WP2.1). */
-  architecture_state?: "current" | "transition" | "target";
+  /** `observed` / `none` only on a Data Model card: its state is its designer model's. */
+  architecture_state?: "current" | "transition" | "target" | "observed" | "none";
+  /** Data Model cards: the designer model, read live from the designer. */
+  data_model?: DmCardModel | null;
   change_type?: "create" | "modify" | "replace" | "retire" | "consolidate" | null;
   successor_id?: string | null;
   archived_at?: string;
@@ -2924,7 +2951,7 @@ export interface Survey {
  *  sets those dates automatically (the rest of the response was applied). */
 export interface SurveyApplyResult {
   applied: number;
-  errors: { response_id: string; error: string }[];
+  errors: { response_id: string; error: string; detail?: unknown }[];
   skipped?: { response_id: string; card_id: string; phases: string[] }[];
 }
 
@@ -3495,6 +3522,8 @@ export interface ProcessElement {
   definition_name?: string | null;
   application_id?: string;
   application_name?: string;
+  /** GovOrg: what the application does for the step; null until someone says. */
+  application_role?: "supports" | "automates" | null;
   data_object_id?: string;
   data_object_name?: string;
   it_component_id?: string;
@@ -6069,6 +6098,52 @@ export interface DmModelSummary {
   access: DmAccessMode;
   /** The caller's own level on this model. */
   my_access: DmAccessLevel | null;
+  /** Its Data Model card, when it has one this reader may read. */
+  card?: { id: string; name: string; type: string; status: string } | null;
+  published_revision?: number | null;
+  standing?: DmStanding;
+}
+
+/** `observed`: read from a catalog. `approved`: declared and published. */
+export type DmStanding = "observed" | "not_stated" | "proposed" | "approved";
+
+/** A card's designer model; one the reader may not open says only that. */
+export interface DmCardModel {
+  restricted?: boolean;
+  id?: string;
+  kind?: DmModelSummary["kind"];
+  architecture_state?: DmModelSummary["architecture_state"];
+  standing?: DmStanding;
+  published_revision?: number | null;
+}
+
+/** `GET /data-models/for-card/{id}`. */
+export interface DmForCard {
+  is_model_card: boolean;
+  model: DmModelSummary | null;
+  restricted: boolean;
+  provenance: { provider: string; connection: string; fetched_at: string } | null;
+  can_link: boolean;
+  relationships: { type: string; outgoing: boolean; card: { id: string; name: string; type: string }; count: number }[];
+}
+
+export interface DmTraceCell {
+  model: { id: string; name: string; state: string };
+  entity_id: string;
+  name: string | null;
+  namespace?: string | null;
+  pinned_revision: number | null;
+  latest_revision: number | null;
+  issue: "target_missing" | "pin_outdated" | "direct_and_indirect" | null;
+  untyped_columns?: number;
+  source?: { fqn: string; provider: string | null; connection: string | null; fetched_at: string | null } | null;
+}
+
+/** `GET /data-models/{id}/trace`. */
+export interface DmTrace {
+  rows: Record<DmModelSummary["kind"], DmTraceCell | null>[];
+  total: number;
+  truncated: boolean;
 }
 
 export type DmAccessMode = "open" | "restricted";
@@ -6345,4 +6420,149 @@ export interface DmRevisionChangeGroup {
 export interface DmLayoutChange {
   kind: "viewAdded" | "viewRemoved" | "viewRenamed" | "placed" | "unplaced" | "moved" | "collapsed" | "expanded";
   entityId?: string;
+}
+
+/** `GET /metamodel/release`: the GovOrg metamodel of this workspace. */
+export interface MetamodelReleaseStatus {
+  profile: string;
+  specification: string;
+  installed: string | null;
+  shipped: string;
+  /** The shipped release is not the installed one yet. */
+  pending: boolean;
+  /** What applying the shipped release would write. */
+  changes: {
+    kind: "type" | "relation_type" | "role";
+    key: string;
+    label: string;
+    action: "create" | "update";
+    parts: string[];
+  }[];
+  outside_definition: {
+    kind: "type" | "relation_type";
+    key: string;
+    label: string;
+    reason: "retired" | "platform" | "local";
+    cards: number | null;
+  }[];
+  local_fields: { type: string; type_label: string; key: string; label: string | null }[];
+  /** Relationships a built-in feature holds, so no relation type shows them. */
+  native_relationships: {
+    ref: string;
+    source_type_key: string;
+    target_type_key: string;
+    label: string;
+    translations?: MetamodelTranslations;
+    held_in: "hierarchy" | "successor" | "data_model";
+  }[];
+  counts: { blocks: number; attributes: number; relationships: number; dga_rows: number };
+  history: {
+    version: string;
+    origin: "installation" | "administrator";
+    applied_at: string;
+    applied_by: string | null;
+    summary: { created?: number; updated?: number };
+  }[];
+}
+
+/* ---- GovOrg Excel workbook (backend/app/schemas/govorg_workbook.py) ---- */
+
+export interface WorkbookFieldChange {
+  column: Record<"en" | "ar", string>;
+  old: unknown;
+  new: unknown;
+}
+
+export interface WorkbookRowChange {
+  sheet: string;
+  row: number;
+  kind: "card" | "relationship";
+  action: "create" | "update";
+  name: string;
+  fields: WorkbookFieldChange[];
+}
+
+export interface WorkbookIssue {
+  level: "error" | "warning";
+  code: string;
+  sheet: string;
+  row: number | null;
+  column: Record<"en" | "ar", string> | null;
+  params: Record<string, unknown>;
+  message: string | null;
+}
+
+export interface WorkbookResult {
+  applied: boolean;
+  digest: string;
+  created: number;
+  updated: number;
+  unchanged: number;
+  errors: number;
+  warnings: number;
+  sheets: {
+    sheet: string;
+    created: number;
+    updated: number;
+    unchanged: number;
+    errors: number;
+  }[];
+  changes: WorkbookRowChange[];
+  issues: WorkbookIssue[];
+  truncated: boolean;
+}
+
+// ── Technology standards on a GovOrg workspace ────────────────────────────
+
+/** A list value of the metamodel with its translations. */
+export interface StandardScopeOption {
+  key: string;
+  label: string;
+  translations: Record<string, string>;
+}
+
+export interface StandardScopeOptions {
+  categories: StandardScopeOption[];
+  usage_roles: StandardScopeOption[];
+  environments: StandardScopeOption[];
+}
+
+/** Where a technology standard applies. */
+export interface StandardScope {
+  product: { id: string; name: string; type: string } | null;
+  product_category: string | null;
+  version_from: string | null;
+  version_to: string | null;
+  usage_role: string | null;
+  environment: string | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  /** The standard does not apply to this scope. */
+  excluded: boolean;
+}
+
+/** One actual use of a technology product and its result against the standards. */
+export interface TechnologyDeployment {
+  asset: { id: string; name: string; type: string };
+  product: { id: string; name: string; type: string };
+  product_category: string | null;
+  product_version: string | null;
+  usage_role: string | null;
+  environments: string[];
+  vendor_support_end: string | null;
+  vendor_extended_support_end: string | null;
+  result: "compliant" | "non_compliant" | "approved_exception" | "not_assessed" | "not_applicable";
+  reason: string | null;
+  standard: { id: string; name: string; status: string } | null;
+  exception_id: string | null;
+  exception_expiry: string | null;
+}
+
+/** What the standards say about one product; `varies` depends on the use. */
+export interface ProductClassification {
+  status: string;
+  scopes: (Omit<StandardScope, "product" | "product_category" | "valid_from" | "valid_to"> & {
+    standard: { id: string; name: string; status: string };
+    by_category: boolean;
+  })[];
 }

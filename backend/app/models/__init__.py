@@ -2,6 +2,15 @@ from app.models.adm import AdmPhase, AdmPhaseArtefact, AdmWorkspace
 from app.models.app_settings import AppSettings
 from app.models.approval_step import ApprovalStep
 from app.models.arb_review import ArbReview
+from app.models.architecture_assessment import (
+    ArchitectureAssessment,
+    ArchitectureAssessmentItem,
+    ArchitectureGap,
+    ArchitectureGapProject,
+    ArchitectureGapTarget,
+    AssessmentDelegation,
+    CapabilityAssessment,
+)
 from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
 from app.models.architecture_decision_diagram import ArchitectureDecisionDiagram
@@ -84,6 +93,7 @@ from app.models.maturity import (
     MaturityDimensionScore,
 )
 from app.models.mcp_session import McpSession
+from app.models.metamodel_release import MetamodelRelease
 from app.models.migration import IdentityMap, Migration, StagedRecord
 from app.models.mutation_batch import MutationBatch
 from app.models.nea_evidence import NeaEvidencePack
@@ -141,7 +151,7 @@ from app.models.standard import Standard, StandardPrinciple
 from app.models.survey import Survey, SurveyResponse
 from app.models.swot_entry import SwotEntry
 from app.models.tag import CardTag, Tag, TagGroup
-from app.models.tech_standard import StandardException, TechStandard
+from app.models.tech_standard import StandardApplicability, StandardException, TechStandard
 from app.models.todo import Todo
 from app.models.turbolens import (
     TurboLensAnalysisRun,
@@ -187,6 +197,7 @@ __all__ = [
     "Standard",
     "StandardPrinciple",
     "TechStandard",
+    "StandardApplicability",
     "StandardException",
     "ApprovalStep",
     "ArbReview",
@@ -261,6 +272,7 @@ __all__ = [
     "StagedRecord",
     "WorkspaceTransfer",
     "McpSession",
+    "MetamodelRelease",
     "MutationBatch",
     "Notification",
     "PpmBudgetLine",
@@ -315,6 +327,13 @@ __all__ = [
     "DecisionImplementation",
     "RiskGovernanceLink",
     "EaReviewApplicability",
+    "ArchitectureAssessment",
+    "ArchitectureAssessmentItem",
+    "ArchitectureGap",
+    "ArchitectureGapProject",
+    "ArchitectureGapTarget",
+    "AssessmentDelegation",
+    "CapabilityAssessment",
     "Benefit",
     "BenefitLink",
     "BenefitActual",

@@ -309,6 +309,26 @@ APP_PERMISSIONS: dict[str, dict] = {
             ),
         },
     },
+    "assessments": {
+        "label": "Architecture assessments",
+        "permissions": {
+            "assessments.view": (
+                "View capability assessments, architecture gaps and architecture "
+                "assessments of the cards you can see"
+            ),
+            "assessments.manage": (
+                "Prepare assessments and collect their evidence, propose targets, open "
+                "gaps, link projects and submit a closure. Current maturity is confirmed "
+                "only by the capability's owner or the owner's delegate. Administrator rights "
+                "alone do not give this permission."
+            ),
+            "assessments.review": (
+                "Review an assessment somebody else prepared. Approving a target, a "
+                "closure or an assessment requires governance.approve_step and is refused "
+                "to its preparer and its reviewer. Administrator rights alone give neither."
+            ),
+        },
+    },
     "reference_models": {
         "label": "Reference Models",
         "permissions": {
@@ -831,6 +851,9 @@ BPM_ADMIN_PERMISSIONS: dict[str, bool] = {
     "kpis.ratify_targets": False,
     "maturity.view": True,
     "maturity.manage": False,
+    "assessments.view": True,
+    "assessments.manage": True,
+    "assessments.review": True,
     "reference_models.view": True,
     "reference_models.manage": False,
     "reference_models.map": True,
@@ -957,6 +980,9 @@ MEMBER_PERMISSIONS: dict[str, bool] = {
     "kpis.ratify_targets": False,
     "maturity.view": True,
     "maturity.manage": False,
+    "assessments.view": True,
+    "assessments.manage": True,
+    "assessments.review": False,
     "reference_models.view": True,
     "reference_models.manage": False,
     "reference_models.map": True,
@@ -1083,6 +1109,9 @@ VIEWER_PERMISSIONS: dict[str, bool] = {
     "kpis.ratify_targets": False,
     "maturity.view": True,
     "maturity.manage": False,
+    "assessments.view": True,
+    "assessments.manage": False,
+    "assessments.review": False,
     "reference_models.view": True,
     "reference_models.manage": False,
     "reference_models.map": False,

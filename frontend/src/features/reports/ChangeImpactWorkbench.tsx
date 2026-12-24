@@ -26,6 +26,9 @@ import { categoryDisplayName } from "@/lib/cardTypeOrder";
 import { useOptionLabel, useTypeLabel } from "@/hooks/useResolveLabel";
 import { api } from "@/api/client";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
+import ReplacementsSection from "@/features/govorg-reports/ReplacementsSection";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
+import { isGovorg } from "@/lib/semantics";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 /* ------------------------------------------------------------------ */
@@ -40,6 +43,13 @@ interface AffectedCard {
   depth: number;
   path: string[];
   relation_label: string | null;
+  /** Other cards on the shortest way that reach it as well. */
+  also_through?: string[];
+  state?: string | null;
+  /** The environments the last link names. */
+  environments?: string[];
+  /** Every card on the way is approved. */
+  verified?: boolean;
   criticality: string | null;
   /** Shared tier (services/criticality.py); "unknown" for a custom option key. */
   criticality_tier: string | null;
@@ -149,8 +159,23 @@ const LEVEL_COLOR: Record<string, "default" | "warning" | "error" | "success"> =
   critical: "error",
 };
 
+/** What the reader narrows the affected cards to; "" is everything. */
+const NO_FILTER = { reach: "", state: "", environment: "", evidence: "" };
+type ImpactFilter = typeof NO_FILTER;
+
+function passes(c: AffectedCard, f: ImpactFilter): boolean {
+  return (
+    (!f.reach || (f.reach === "direct") === (c.depth === 1)) &&
+    (!f.state || c.state === f.state) &&
+    (!f.environment || (c.environments ?? []).includes(f.environment)) &&
+    (!f.evidence || (f.evidence === "verified") === Boolean(c.verified))
+  );
+}
+
 export default function ChangeImpactWorkbench() {
   const { t, i18n } = useTranslation(["reports", "common"]);
+  const { text: fieldText } = useFieldValue();
+  const [filter, setFilter] = useState<ImpactFilter>(NO_FILTER);
   const { types } = useMetamodel();
   const { categories } = useCardTypeCategories();
   const resolveTypeLabel = useTypeLabel();
@@ -187,7 +212,10 @@ export default function ChangeImpactWorkbench() {
   const [depth, setDepth] = useState<number>(Number(params.get("depth")) || 2);
   const [asOf, setAsOf] = useState<string>(params.get("as_of") ?? "");
   const [mode, setMode] = useState<ImpactMode>(
-    params.get("mode") === "directed" ? "directed" : "connected",
+    // In GovOrg every relationship says whether a change passes along it.
+    (params.get("mode") ?? (isGovorg() ? "directed" : "connected")) === "directed"
+      ? "directed"
+      : "connected",
   );
   const [result, setResult] = useState<ImpactResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -365,6 +393,47 @@ export default function ChangeImpactWorkbench() {
     });
   }, [result, t]);
 
+  const shownGroups = (result?.by_layer ?? [])
+    .map((g) => ({ ...g, cards: g.cards.filter((c) => passes(c, filter)) }))
+    .filter((g) => g.cards.length > 0);
+  const narrowed = Object.values(filter).some(Boolean);
+  const present = (values: (string | null | undefined)[]) =>
+    [...new Set(values.filter((v): v is string => Boolean(v)))].sort();
+  const filters: { key: keyof ImpactFilter; label: string; options: [string, string][] }[] = [
+    {
+      key: "reach",
+      label: t("govorg.impact.reach"),
+      options: [
+        ["direct", t("govorg.impact.direct")],
+        ["indirect", t("govorg.impact.indirect")],
+      ],
+    },
+    {
+      key: "state",
+      label: t("govorg.state"),
+      options: present((result?.affected ?? []).map((c) => c.state)).map((s) => [
+        s,
+        t(`common:architectureState.${s}`, s),
+      ]),
+    },
+    {
+      key: "environment",
+      label: t("govorg.impact.environment"),
+      options: present((result?.affected ?? []).flatMap((c) => c.environments ?? [])).map((e) => [
+        e,
+        fieldText("environment", e),
+      ]),
+    },
+    {
+      key: "evidence",
+      label: t("govorg.impact.evidence"),
+      options: [
+        ["verified", t("govorg.impact.verified")],
+        ["unverified", t("govorg.impact.unverified")],
+      ],
+    },
+  ];
+
   return (
     <ReportShell
       title={t("impact.title")}
@@ -435,8 +504,43 @@ export default function ChangeImpactWorkbench() {
             </Typography>
           )}
 
+          {isGovorg() && result.affected.length > 0 && (
+            <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "center", mb: 2 }}>
+              {filters.map((f) => (
+                <TextField
+                  key={f.key}
+                  select
+                  size="small"
+                  label={f.label}
+                  value={filter[f.key]}
+                  onChange={(e) => setFilter({ ...filter, [f.key]: e.target.value })}
+                  sx={{ minWidth: 170 }}
+                >
+                  <MenuItem value="">{t("govorg.all")}</MenuItem>
+                  {/* A value kept from the card before stays selectable. */}
+                  {(filter[f.key] && !f.options.some(([v]) => v === filter[f.key])
+                    ? [...f.options, [filter[f.key], filter[f.key]] as [string, string]]
+                    : f.options
+                  ).map(([value, label]) => (
+                    <MenuItem key={value} value={value}>
+                      {label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              ))}
+              {narrowed && (
+                <Typography variant="body2" color="text.secondary">
+                  {t("govorg.impact.shown", {
+                    shown: shownGroups.reduce((n, g) => n + g.cards.length, 0),
+                    total: result.affected.length,
+                  })}
+                </Typography>
+              )}
+            </Box>
+          )}
+
           {/* Affected cards grouped by layer */}
-          {result.by_layer.map((group) => (
+          {shownGroups.map((group) => (
             <Paper key={group.layer} variant="outlined" sx={{ mb: 2, p: 0, overflowX: "auto" }}>
               <Box
                 sx={{
@@ -451,7 +555,7 @@ export default function ChangeImpactWorkbench() {
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
                   {categoryDisplayName(group.layer, categories, i18n.language) ?? group.layer}
                 </Typography>
-                <Chip size="small" label={group.count} />
+                <Chip size="small" label={narrowed ? group.cards.length : group.count} />
               </Box>
               <Table size="small">
                 <TableHead>
@@ -461,6 +565,13 @@ export default function ChangeImpactWorkbench() {
                     <TableCell align="center">{t("impact.colDepth")}</TableCell>
                     <TableCell>{t("impact.colPath")}</TableCell>
                     <TableCell>{t("impact.colCriticality")}</TableCell>
+                    {isGovorg() && (
+                      <>
+                        <TableCell>{t("govorg.state")}</TableCell>
+                        <TableCell>{t("govorg.impact.environment")}</TableCell>
+                        <TableCell>{t("govorg.impact.evidence")}</TableCell>
+                      </>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -481,6 +592,11 @@ export default function ChangeImpactWorkbench() {
                         <Typography variant="caption" color="text.secondary">
                           {c.path.join(" → ")}
                         </Typography>
+                        {isGovorg() && (c.also_through?.length ?? 0) > 0 && (
+                          <Typography variant="caption" color="text.secondary" component="div">
+                            {t("govorg.impact.alsoThrough", { names: c.also_through?.join(", ") })}
+                          </Typography>
+                        )}
                       </TableCell>
                       <TableCell>
                         {c.criticality && (
@@ -492,6 +608,19 @@ export default function ChangeImpactWorkbench() {
                           />
                         )}
                       </TableCell>
+                      {isGovorg() && (
+                        <>
+                          <TableCell>
+                            {c.state ? t(`common:architectureState.${c.state}`, c.state) : "—"}
+                          </TableCell>
+                          <TableCell>
+                            {(c.environments ?? []).map((e) => fieldText("environment", e)).join(", ") || "—"}
+                          </TableCell>
+                          <TableCell>
+                            {t(c.verified ? "govorg.impact.verified" : "govorg.impact.unverified")}
+                          </TableCell>
+                        </>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -547,6 +676,11 @@ export default function ChangeImpactWorkbench() {
               </Table>
             </Paper>
           )}
+        </Box>
+      )}
+      {isGovorg() && (
+        <Box sx={{ mt: 4 }}>
+          <ReplacementsSection />
         </Box>
       )}
     </ReportShell>

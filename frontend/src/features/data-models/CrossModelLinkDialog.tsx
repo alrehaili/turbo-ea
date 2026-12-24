@@ -29,7 +29,8 @@ interface Props {
 
 /**
  * Author one cross-model link: a logical entity refines a conceptual one, a
- * physical entity implements a logical one (assessment F04). Only models the
+ * physical entity implements a logical one, or a concept directly where there
+ * is no logical model (assessment F04, GD-28). Only models the
  * reader may view are listed (`GET /data-models`); the server checks the level,
  * the visibility and the target entity again. Entities that trace to the same
  * inventory card are listed first as a hint — nothing is linked automatically.
@@ -42,8 +43,11 @@ export default function CrossModelLinkDialog({ open, content, entityId, spec, on
 
   const models = useApiQuery<DmModelSummary[]>(open ? "/data-models" : null);
   const targets = useMemo(
-    () => (models.data ?? []).filter((m) => m.kind === spec.targetKind && m.status !== "archived"),
-    [models.data, spec.targetKind],
+    () =>
+      spec.targetKinds.flatMap((kind) =>
+        (models.data ?? []).filter((m) => m.kind === kind && m.status !== "archived"),
+      ),
+    [models.data, spec.targetKinds],
   );
   const detail = useApiQuery<DmModelDetail>(open && modelId ? `/data-models/${modelId}` : null, {
     keepPreviousData: false,
@@ -104,7 +108,7 @@ export default function CrossModelLinkDialog({ open, content, entityId, spec, on
           {models.loading && <LinearProgress aria-label={t("dataModels.crossLinks.loading")} />}
           {models.error && <Alert severity="error">{models.error.message}</Alert>}
           {models.data && targets.length === 0 && (
-            <Alert severity="info">{t(`dataModels.crossLinks.noModels.${spec.targetKind}`)}</Alert>
+            <Alert severity="info">{t(`dataModels.crossLinks.noModels.${spec.kind}`)}</Alert>
           )}
           {targets.length > 0 && (
             <TextField
@@ -120,9 +124,13 @@ export default function CrossModelLinkDialog({ open, content, entityId, spec, on
               {targets.map((m) => (
                 <MenuItem key={m.id} value={m.id}>
                   <bdi>{m.name}</bdi>
+                  {spec.targetKinds.length > 1 && <>&nbsp;· {t(`dataModels.kind.${m.kind}`)}</>}
                 </MenuItem>
               ))}
             </TextField>
+          )}
+          {spec.kind === "implements" && targets.find((m) => m.id === modelId)?.kind === "conceptual" && (
+            <Alert severity="info">{t("dataModels.crossLinks.directHelp")}</Alert>
           )}
           {modelId && (
             <TextField

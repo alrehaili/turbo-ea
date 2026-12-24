@@ -59,8 +59,13 @@ ORIGINS = frozenset({"manual", "inventory"})
 # physical and legacy conceptual models keep the original form, so their hashes
 # never move.
 CONCEPTUAL_HASH_FORM = "conceptual-1"
-# A link's kind fixes which level it starts from and which it points to.
-LINK_KINDS = {"refines": ("logical", "conceptual"), "implements": ("physical", "logical")}
+# A link's kind fixes which level it starts from and which levels it may point
+# to. A table may implement a concept directly, where there is no logical model.
+# Every link points to a more conceptual level, so links cannot form a circle.
+LINK_KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "refines": ("logical", ("conceptual",)),
+    "implements": ("physical", ("logical", "conceptual")),
+}
 MAX_NAME = 200
 
 # Physical-model fields, kept out of the canonical form while they hold these

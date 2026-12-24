@@ -228,7 +228,7 @@ For most organizations, **two environments** (Staging + Production) are enough, 
 
 | Environment | Purpose | Notes |
 |---|---|---|
-| Dev / sandbox (optional) | Trial metamodel changes, demos | `SEED_DEMO=true` for the demo dataset; `RESET_DB=true` gives a clean slate. |
+| Dev / sandbox (optional) | Trial metamodel changes, demos | `SEED_PROFILE=togaf` with `SEED_DEMO=true` for the demo dataset; `RESET_DB=true` gives a clean slate. |
 | Staging | Validate new versions first | Production-like data; first to receive new tags. |
 | Production | Pinned tag, backups, maintenance-window upgrades | Never `latest`, never `RESET_DB`. |
 

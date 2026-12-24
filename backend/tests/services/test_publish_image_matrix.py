@@ -459,3 +459,18 @@ class TestCacheUploadCannotFailThePublish:
             "docker-publish.yml: `cache-to` must carry `ignore-error=true`, or an "
             "Actions-cache outage fails the publish after the push and skips signing"
         )
+
+
+class TestFreshInstall:
+    """Self-registration is off: a compose file that drops the two bootstrap settings
+    leaves a new database without anyone who can sign in."""
+
+    @pytest.mark.parametrize("path", ["docker-compose.yml", "deploy/docker/compose.yml"])
+    def test_compose_passes_the_first_administrator_and_safe_defaults(self, path: str):
+        text = (_ROOT / path).read_text(encoding="utf-8")
+        for name in ("EMAIL", "PASSWORD"):
+            key = f"TURBO_EA_BOOTSTRAP_ADMIN_{name}"
+            assert f"{key}: ${{{key}:-}}" in text
+        assert "SEED_PROFILE: ${SEED_PROFILE:-govorg}" in text
+        for flag in ("RESET_DB", "SEED_DEMO", "SEED_BPM", "SEED_PPM"):
+            assert f"{flag}: ${{{flag}:-false}}" in text

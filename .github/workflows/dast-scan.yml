@@ -70,6 +70,7 @@ jobs:
             echo "SECRET_KEY=$(openssl rand -hex 32)"
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
             echo "ENVIRONMENT=production"
+            echo "SEED_PROFILE=togaf"
             echo "SEED_DEMO=true"
             echo "HOST_PORT=8920"
             echo "TURBO_EA_TAG=${TAG}"

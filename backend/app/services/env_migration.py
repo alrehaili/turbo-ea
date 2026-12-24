@@ -32,9 +32,11 @@ _KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 NEVER_CARRIED = {
     "RESET_DB": "drops every table on start",
-    "RESET_NORA_DEMO": "deletes and re-seeds the NORA demo on every start",
+    "RESET_NORA_DEMO": "no longer exists",
 }
 DEMO_SWITCHES = ("SEED_DEMO", "SEED_BPM", "SEED_PPM", "SEED_SECURITY", "SEED_NORA")
+# No such metamodel any more; the new file's own value decides.
+RETIRED_VALUES = {"SEED_PROFILE": "nora"}
 # Read by Docker Compose or the container images, not by the backend process.
 DOCKER_ONLY_PREFIXES = ("COMPOSE_", "NGINX_", "OLLAMA_", "DOCKER_")
 DOCKER_ONLY_KEYS = frozenset(
@@ -105,6 +107,9 @@ def plan(old: dict[str, str], new: dict[str, str], example: dict[str, str]) -> l
             note = "demo-data switch: kept as in the new file"
             if in_old and old_value.lower() in ("1", "true", "yes"):
                 note += "; it was true in the old file, turn it on deliberately if wanted"
+            decisions.append(Decision(key, "keep" if in_new else "skip", note))
+        elif in_old and RETIRED_VALUES.get(key) == old_value.lower():
+            note = f"{old_value} no longer exists: the new file's value is used"
             decisions.append(Decision(key, "keep" if in_new else "skip", note))
         elif key in DOCKER_ONLY_KEYS or key.startswith(DOCKER_ONLY_PREFIXES):
             action = "keep" if in_new else "skip"

@@ -49,6 +49,7 @@ import {
 import { alpha, useTheme } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { withModelVerbs } from "@/features/data-models/modelCard";
 import { useReadableCardTypes } from "@/hooks/useReadableCardTypes";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useSavedReport } from "@/hooks/useSavedReport";
@@ -163,15 +164,7 @@ const GROUP_GAP = 18;
 const HEADER_H = 26;
 const PADDING = 28;
 
-const FALLBACK_COLORS: Record<string, string> = {
-  Application: CARD_TYPE_COLORS.Application,
-  Interface: CARD_TYPE_COLORS.Interface,
-  ITComponent: CARD_TYPE_COLORS.ITComponent,
-  DataObject: CARD_TYPE_COLORS.DataObject,
-  BusinessCapability: CARD_TYPE_COLORS.BusinessCapability,
-  Organization: CARD_TYPE_COLORS.Organization,
-  Initiative: CARD_TYPE_COLORS.Initiative,
-};
+const FALLBACK_COLORS: Record<string, string> = CARD_TYPE_COLORS;
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -734,7 +727,7 @@ export default function DependencyReport() {
         });
         if (!isCurrent()) return;
         setRawNodes(r.nodes);
-        setRawEdges(r.edges);
+        setRawEdges(withModelVerbs(r.edges, t as (k: string) => string));
       } finally {
         // Previously only cleared inside `.then`, so a failed request span
         // forever; and only the winner may clear it (#882).

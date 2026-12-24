@@ -22,6 +22,8 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
+import TechnologyExposureReport from "@/features/govorg-reports/TechnologyExposureReport";
+import { isGovorg, linkKey, typeKey } from "@/lib/semantics";
 
 interface StackLayer {
   id: string;
@@ -33,7 +35,7 @@ interface StackLayer {
   expanded: boolean;
 }
 
-export default function TechnologyStackView() {
+function StandardTechnologyStackView() {
   const { t } = useTranslation(["reports"]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,9 +48,9 @@ export default function TechnologyStackView() {
         try {
           setLoading(true);
           const [compResp, catRels, vendorRels] = await Promise.all([
-            api.get<{ items: any[] }>("/cards?type=ITComponent&page_size=1000"),
-            api.get<any[]>("/relations?type=relITCToTechCat").catch(() => []),
-            api.get<any[]>("/relations?type=relProviderToITC").catch(() => []),
+            api.get<{ items: any[] }>(`/cards?type=${typeKey("technologyProduct")}&page_size=1000`),
+            api.get<any[]>(`/relations?type=${linkKey("productCategory")}`).catch(() => []),
+            api.get<any[]>(`/relations?type=${linkKey("providerProduct")}`).catch(() => []),
           ]);
           const components = Array.isArray(compResp) ? compResp : compResp.items || [];
 
@@ -197,4 +199,8 @@ export default function TechnologyStackView() {
       )}
     </ReportShell>
   );
+}
+
+export default function TechnologyStackView() {
+  return isGovorg() ? <TechnologyExposureReport view="categories" /> : <StandardTechnologyStackView />;
 }

@@ -17,12 +17,14 @@ from app.models.process_element import ProcessElement, ProcessElementOrganizatio
 from app.models.process_message_flow import ProcessMessageFlow
 from app.models.user import User
 from app.schemas.bpm import DiagramSave, ElementUpdate, MessageFlowUpdate
+from app.services import semantics
 from app.services.bpmn_parser import ARTEFACT_TYPES, is_lane_type, parse_bpmn, parse_bpmn_xml
 from app.services.card_read_scope import CardReadScope, is_card_readable
 from app.services.element_relation_sync import element_link_ids, sync_element_relations
 from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
 from app.services.process_element_sync import (
+    check_application_role,
     message_flow_to_dict,
     sync_process_elements,
     sync_process_message_flows,
@@ -435,6 +437,7 @@ async def list_elements(
             "definition_name": e.definition_name,
             "application_id": app_id,
             "application_name": app_name,
+            "application_role": e.application_role if app_id else None,
             "data_object_id": do_id,
             "data_object_name": do_name,
             "it_component_id": itc_id,
@@ -510,7 +513,19 @@ async def update_element(
         return None
 
     if body.application_id is not None:
-        elem.application_id = await _link(elem.application_id, body.application_id)
+        linked = await _link(elem.application_id, body.application_id)
+        if linked != elem.application_id:
+            # What was said about the earlier application is not true of this one.
+            elem.application_role = None
+        elem.application_id = linked
+    if body.application_role is not None:
+        if body.application_role:
+            check_application_role(body.application_role)
+            if elem.application_id is None or await read_scope.hidden_card_ids(
+                db, {elem.application_id}, mode="module"
+            ):
+                raise HTTPException(400, "Link an application before saying what it does")
+        elem.application_role = body.application_role or None
     if body.data_object_id is not None:
         elem.data_object_id = await _link(elem.data_object_id, body.data_object_id)
     if body.it_component_id is not None:
@@ -556,7 +571,7 @@ async def update_element(
             found = await db.execute(
                 select(Card.id).where(
                     Card.id.in_(org_ids),
-                    Card.type == "Organization",
+                    Card.type == semantics.type_key("organization"),
                     Card.status == "ACTIVE",
                 )
             )

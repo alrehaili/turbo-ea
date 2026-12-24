@@ -275,14 +275,13 @@ class TestDemoDataReport:
     def test_prints_the_report_and_changes_nothing(self, monkeypatch, capsys):
         from app.services.install_report import DemoReport
 
-        report = DemoReport("nora", 19, ["benefits", "nora_governance"], 3, 40, 2, 120, 9)
+        report = DemoReport("govorg", ["benefits", "ppm"], 2, 120, 9)
         _report_session(monkeypatch, report)
         assert cli.main(["demo-data-report"]) == 0
         assert capsys.readouterr().out.splitlines() == [
-            "Framework profile: nora v19",
+            "Metamodel: govorg",
             "Cards: 120, users: 9",
-            "Demo seeders that have run: benefits, nora_governance",
-            "Core NORA demo cards present: 3 of 40",
+            "Demo seeders that have run: benefits, ppm",
             "Accounts at @turboea.demo / @nexatech.demo: 2",
             "This report changes nothing.",
         ]
@@ -290,10 +289,10 @@ class TestDemoDataReport:
     def test_a_fresh_install(self, monkeypatch, capsys):
         from app.services.install_report import DemoReport
 
-        _report_session(monkeypatch, DemoReport(None, None, [], 0, 40, 0, 0, 1))
+        _report_session(monkeypatch, DemoReport(None, [], 0, 0, 1))
         cli.main(["demo-data-report"])
         out = capsys.readouterr().out
-        assert "Framework profile: not applied yet\n" in out
+        assert "Metamodel: standard\n" in out
         assert "Demo seeders that have run: none recorded\n" in out
 
 

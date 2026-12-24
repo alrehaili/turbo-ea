@@ -15,6 +15,7 @@ import type { Theme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import { getCurrentPhase } from "@/components/LifecycleBadge";
 import { CARD_TYPE_COLORS, EXPLORER_COLORS, FORK_PALETTE } from "@/theme/tokens";
+import { isGovorg } from "@/lib/semantics";
 import type { Card, CardType } from "@/types";
 
 /** [FORK] The seven EA layers — Strategy above the NORA 2.0 six — top-to-bottom. */
@@ -28,6 +29,11 @@ export const EA_LAYERS = [
   "Security",
 ] as const;
 
+/** The layers of this workspace: GovOrg adds AI (GD-18). Ask inside a component. */
+export function eaLayers(): readonly string[] {
+  return isGovorg() ? [...EA_LAYERS, "AI"] : EA_LAYERS;
+}
+
 /** Layer `category` → url slug / i18n key. */
 export const LAYER_SLUG: Record<string, string> = {
   Strategy: "strategy",
@@ -37,6 +43,7 @@ export const LAYER_SLUG: Record<string, string> = {
   Data: "data",
   Technology: "technology",
   Security: "security",
+  AI: "ai",
 };
 
 export type CardStatus = "healthy" | "warning" | "risk";

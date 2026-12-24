@@ -32,6 +32,7 @@ import { searchRank } from "@/lib/searchRank";
 import type { DmModelSummary } from "@/types";
 import { alpha } from "@mui/material/styles";
 import { MODEL_KIND_ICON, MODEL_KIND_PALETTE, MODEL_KINDS } from "./modelKind";
+import ModelStateChip from "./ModelStateChip";
 import ShareModelDialog from "./ShareModelDialog";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import type { DmRoles } from "@/types";
@@ -325,17 +326,11 @@ export default function DataModelsPage() {
                   color={m.status === "published" ? "success" : "default"}
                   label={t(`dataModels.status.${m.status}`)}
                 />
-                {m.architecture_state === "observed" && (
-                  <Tooltip title={t("dataModels.reverse.observedHelp")}>
-                    <Chip
-                      size="small"
-                      variant="outlined"
-                      color="info"
-                      icon={<MaterialSymbol icon="travel_explore" size={14} />}
-                      label={t("dataModels.reverse.observed")}
-                      data-testid="dm-observed"
-                    />
-                  </Tooltip>
+                {(m.architecture_state === "observed" || (m.standing && m.standing !== "not_stated")) && (
+                  <ModelStateChip
+                    model={{ ...m, standing: m.standing ?? "observed" }}
+                    data-testid={m.architecture_state === "observed" ? "dm-observed" : undefined}
+                  />
                 )}
                 {m.access === "restricted" && (
                   <Chip
@@ -394,6 +389,14 @@ export default function DataModelsPage() {
             </ListItemIcon>
             <ListItemText>{t("dataModels.openInNewTab")}</ListItemText>
           </MenuItem>,
+          menu.model.card && (
+            <MenuItem key="card" component={RouterLink} to={`/cards/${menu.model.card.id}`}>
+              <ListItemIcon>
+                <MaterialSymbol icon="badge" size={18} />
+              </ListItemIcon>
+              <ListItemText>{t("dataModels.cardLink.openCard")}</ListItemText>
+            </MenuItem>
+          ),
           menu.model.my_access === "manage" && (
             <MenuItem
               key="share"

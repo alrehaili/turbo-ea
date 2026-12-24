@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,12 @@ class ProcessElement(Base, UUIDMixin, TimestampMixin):
     """
 
     __tablename__ = "process_elements"
+    __table_args__ = (
+        CheckConstraint(
+            "application_role IN ('supports', 'automates')",
+            name="ck_process_elements_application_role",
+        ),
+    )
 
     process_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -61,6 +67,9 @@ class ProcessElement(Base, UUIDMixin, TimestampMixin):
         UUID(as_uuid=True),
         ForeignKey("cards.id", ondelete="SET NULL"),
     )
+    # GovOrg: "supports" or "automates", stated by the user. NULL means nobody
+    # said, and then no relation is recorded (``element_relation_sync``).
+    application_role: Mapped[str | None] = mapped_column(String(16))
     data_object_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("cards.id", ondelete="SET NULL"),

@@ -1,5 +1,7 @@
 # Reference Models Implementation Plan
 
+> Some pictures named here are not kept in the repository.
+
 ## Actual Progress Summary
 
 Reviewed on **2026-07-20** against the current workspace. The core Reference Models product surface is implemented; the full plan is **86% complete** when the status checklist below is counted literally (**12 of 14** checklist items done).
@@ -970,15 +972,15 @@ The following images are examples of the expected Reference Model overview style
 
 ### Business Reference Model example
 
-![Business Reference Model example](a_clean_corporate_infographic_slide_like_diagram.png)
+*(Business Reference Model picture: not kept in the repository.)*
 
 ### Data Reference Model example
 
-![Data Reference Model example](data_reference_model_for_business_services.png)
+*(Data Reference Model picture: not kept in the repository.)*
 
 ### Application Reference Model example
 
-![Application Reference Model example](business_services_application_architecture_model.png)
+*(Application Reference Model picture: not kept in the repository.)*
 
 ### UI interpretation
 

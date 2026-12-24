@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import LayeredDependencyView from "@/features/reports/LayeredDependencyView";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { withModelVerbs } from "@/features/data-models/modelCard";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { api } from "@/api/client";
 import { isRelationInEffect } from "@/lib/relationLifecycle";
@@ -87,7 +88,7 @@ export default function LayeredDependencySection({ cardId }: Props) {
         // The card page shows the landscape today, like its Relations
         // section's counts: a relation planned for later, or one that has
         // ended, is not a dependency now.
-        setEdges(r.edges.filter((e) => isRelationInEffect(e.lifecycle)));
+        setEdges(withModelVerbs(r.edges.filter((e) => isRelationInEffect(e.lifecycle)), t as (k: string) => string));
       })
       .catch((e) => setError(e.message || t("dependencies.error")))
       .finally(() => setLoading(false));

@@ -28,7 +28,7 @@ from collections import defaultdict
 from datetime import date
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import KPI_CARD_TYPE, Card
@@ -37,13 +37,11 @@ from app.models.relation import Relation
 from app.services import executive_dashboard as exe
 from app.services import kpi_measurement_service as kms
 from app.services import ppm_portfolio_service as portfolio
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope, visible_type_clause
 from app.services.executive.linkage import assess, owner_names
 from app.services.executive.periods import Period
 
-REL_OBJECTIVE_KPI = "relObjectiveToKPI"
-REL_OBJECTIVE_PILLAR = "relObjectiveToPillar"
-REL_INITIATIVE_OBJECTIVE = "relInitiativeToObjective"
 STRATEGIC = "strategic"
 
 # Per-KPI states, worst evidence first.
@@ -72,14 +70,17 @@ async def _readable(
 
 
 async def _links(
-    db: AsyncSession, rel_type: str, *, source_ids=None, target_ids=None
+    db: AsyncSession, role: semantics.LinkRole, objective_ids: set[uuid.UUID]
 ) -> list[tuple[uuid.UUID, uuid.UUID]]:
-    stmt = select(Relation.source_id, Relation.target_id).where(Relation.type == rel_type)
-    if source_ids is not None:
-        stmt = stmt.where(Relation.source_id.in_(source_ids))
-    if target_ids is not None:
-        stmt = stmt.where(Relation.target_id.in_(target_ids))
-    return [(s, t) for s, t in (await db.execute(stmt)).all()]
+    """The role's ``(first, second)`` pairs that touch these objectives."""
+    if not objective_ids:
+        return []
+    stmt = select(Relation).where(
+        Relation.type.in_(semantics.link_keys(role)),
+        or_(Relation.source_id.in_(objective_ids), Relation.target_id.in_(objective_ids)),
+    )
+    found = semantics.linked(role, (await db.execute(stmt)).scalars().all())
+    return [(first, second) for first, second, _rel in found]
 
 
 def kpi_state(card: Card, target: dict[str, Any], value: float | None) -> tuple[str, dict]:
@@ -115,7 +116,7 @@ async def strategy_achievement(
         if (o.attributes or {}).get("objectiveType") == STRATEGIC
     ]
     obj_ids = {o.id for o in objectives}
-    obj_kpi = await _links(db, REL_OBJECTIVE_KPI, source_ids=obj_ids) if obj_ids else []
+    obj_kpi = await _links(db, "objective_kpi", obj_ids)
     kpis = {
         k.id: k for k in await _readable(db, read_scope, KPI_CARD_TYPE, {t for _, t in obj_kpi})
     }
@@ -146,7 +147,7 @@ async def strategy_achievement(
             "path": f"/cards/{kid}",
         }
 
-    pillar_links = await _links(db, REL_OBJECTIVE_PILLAR, source_ids=obj_ids) if obj_ids else []
+    pillar_links = await _links(db, "objective_pillar", obj_ids)
     pillars = {
         p.id: p for p in await _readable(db, read_scope, "Pillar", {t for _, t in pillar_links})
     }
@@ -191,7 +192,7 @@ async def strategy_achievement(
     }
 
     # Execution, kept apart: delivery health of initiatives supporting them.
-    init_links = await _links(db, REL_INITIATIVE_OBJECTIVE, target_ids=obj_ids) if obj_ids else []
+    init_links = await _links(db, "delivery_objective", obj_ids)
     supporting = {s for s, _ in init_links}
     initiatives = [
         c for c in await exe.load_visible_initiatives(db, read_scope) if c.id in supporting

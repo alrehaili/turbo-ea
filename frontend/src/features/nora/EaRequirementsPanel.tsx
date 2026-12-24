@@ -34,6 +34,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import { api, ApiError } from "@/api/client";
 import { FORK_PALETTE } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 interface CardBrief {
   id: string;
@@ -510,7 +511,7 @@ export default function EaRequirementsPanel({ canManage }: { canManage: boolean 
         <DialogTitle>{t("noraProgram.requirements.assignInitiative")}</DialogTitle>
         <DialogContent sx={{ pt: 1 }}>
           <CardPicker
-            types="Initiative"
+            types={typeKey("delivery")}
             value={initiativePick}
             onChange={setInitiativePick}
             enabled={!!initiativeFor}

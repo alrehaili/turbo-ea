@@ -59,7 +59,7 @@ import type {
 } from "@/types";
 import { groupBudgetLines, groupCostLines } from "./costTableGroups";
 import DerivedValue from "./DerivedValue";
-import { derivedYearGroups, financialTotals } from "./derivedFinancials";
+import { derivedYearGroups, financialTotals, isRecorded } from "./derivedFinancials";
 import { BudgetTable, CostTable } from "./PpmCostTables";
 import PpmRiskMatrix from "./PpmRiskMatrix";
 import PpmScheduleTimeline from "./PpmScheduleTimeline";
@@ -79,6 +79,7 @@ import {
 import { RiskScoreChip, RiskStatusChip } from "./ppmRiskChips";
 import { bandColor, riskSummary, sortRisksForPrint } from "./ppmRiskModel";
 import { BudgetBar, HealthDot } from "./ppmVisuals";
+import { fieldKey } from "@/lib/semantics";
 
 // Lazy, as on the Budget & Costs tab: ECharts stays out of the route chunk
 // until a section that draws a chart is on screen.
@@ -268,7 +269,7 @@ export default function PpmProjectReport() {
     { label: t("subtype"), value: card.subtype ? subtypeLabel(card.type, card.subtype) : "" },
     { label: t("initiativeStatus"), value: statusLabel(card) },
     { label: t("startDate"), value: dateOf(attrs.startDate) },
-    { label: t("endDate"), value: dateOf(attrs.endDate) },
+    { label: t("endDate"), value: dateOf(attrs[fieldKey("deliveryEnd")]) },
   ];
   const printParams: PrintParam[] = [
     ...cardParams,
@@ -394,13 +395,13 @@ function useInitiativeStatusLabel(): (card: Card) => string {
   const { getType } = useMetamodel();
   const optionLabel = useOptionLabel();
   return (card) => {
-    const value = card.attributes?.initiativeStatus;
+    const value = card.attributes?.[fieldKey("deliveryStatus")];
     if (!value || typeof value !== "string") return "";
     // Stryker disable next-line ArrayDeclaration: equivalent: a stand-in section has no fields, so the loop finds nothing, as with no section
     for (const section of getType(card.type)?.fields_schema || []) {
       // Stryker disable next-line ArrayDeclaration: equivalent: a stand-in field has no key, so it is skipped, as with no field
       for (const field of section.fields || []) {
-        if (field.key !== "initiativeStatus") continue;
+        if (field.key !== fieldKey("deliveryStatus")) continue;
         const opt = field.options?.find((o) => o.key === value);
         if (opt) return optionLabel(opt);
       }
@@ -468,8 +469,13 @@ function useMoney(data: ReportData) {
   const budgetNote = totals.budget.derived ? t("derivedBudgetTooltip", { count }) : undefined;
   const actualNote = totals.actual.derived ? t("derivedActualTooltip", { count }) : undefined;
   const varianceNote = [budgetNote, actualNote].filter(Boolean).join(" · ") || undefined;
+  const budgetRecorded = isRecorded(data.budgetLines, totals.budget);
+  const actualRecorded = isRecorded(data.costLines, totals.actual);
   return {
     totals,
+    budgetRecorded,
+    actualRecorded,
+    bothRecorded: budgetRecorded && actualRecorded,
     count,
     budgetNote,
     actualNote,
@@ -503,8 +509,9 @@ function DerivedNotes({ notes }: { notes: (string | undefined)[] }) {
 }
 
 /** The variance tile's colour: the number is a verdict. */
-function useVarianceColor(variance: number): string {
+function useVarianceColor(variance: number | null): string | undefined {
   const theme = useTheme();
+  if (variance === null) return undefined;
   return variance < 0 ? theme.palette.error.main : theme.palette.success.main;
 }
 
@@ -519,7 +526,7 @@ function OverviewSection({ data }: { data: ReportData }) {
   const ratingLabel = useHealthRatingLabel();
   const statusLabel = useInitiativeStatusLabel();
   const money = useMoney(data);
-  const varianceColor = useVarianceColor(money.variance);
+  const varianceColor = useVarianceColor(money.bothRecorded ? money.variance : null);
   const { card, rollup, completion } = data;
   const attrs = card.attributes || {};
   const latest = data.reports[0] ?? null;
@@ -557,19 +564,19 @@ function OverviewSection({ data }: { data: ReportData }) {
         <MetricCard
           label={t("totalBudget")}
           icon="savings"
-          value={<DerivedValue tip={money.budgetNote}>{money.amount(totals.budget.total)}</DerivedValue>}
+          value={<DerivedValue tip={money.budgetNote}>{money.budgetRecorded ? money.amount(totals.budget.total) : "—"}</DerivedValue>}
         />
         <MetricCard
           label={t("totalActual")}
           icon="payments"
-          value={<DerivedValue tip={money.actualNote}>{money.amount(totals.actual.total)}</DerivedValue>}
+          value={<DerivedValue tip={money.actualNote}>{money.actualRecorded ? money.amount(totals.actual.total) : "—"}</DerivedValue>}
         />
         <MetricCard
           label={t("variance")}
           icon="balance"
           color={varianceColor}
           iconColor={varianceColor}
-          value={<DerivedValue tip={money.varianceNote}>{money.amount(money.variance)}</DerivedValue>}
+          value={<DerivedValue tip={money.varianceNote}>{money.bothRecorded ? money.amount(money.variance) : "—"}</DerivedValue>}
         />
         <MetricCard
           label={t("completion")}
@@ -611,9 +618,13 @@ function OverviewSection({ data }: { data: ReportData }) {
         </SectionPaper>
 
         <SectionPaper data-export-row icon="account_balance_wallet" title={t("financials")}>
-          {bar(t("budgetBarTotal"), totals.budget.total, totals.actual.total)}
-          {bar(t("capex"), totals.budget.capex, totals.actual.capex)}
-          {bar(t("opex"), totals.budget.opex, totals.actual.opex)}
+          {money.bothRecorded && (
+            <>
+              {bar(t("budgetBarTotal"), totals.budget.total, totals.actual.total)}
+              {bar(t("capex"), totals.budget.capex, totals.actual.capex)}
+              {bar(t("opex"), totals.budget.opex, totals.actual.opex)}
+            </>
+          )}
           {showBeneath && (
             <Box data-testid="report-beneath" sx={BENEATH_SX}>
               <Typography variant="body2" fontWeight={600}>
@@ -654,7 +665,7 @@ function OverviewSection({ data }: { data: ReportData }) {
               <Typography variant="caption" color="text.secondary">
                 {t("endDate")}
               </Typography>
-              <Typography variant="body2">{dateText(attrs.endDate)}</Typography>
+              <Typography variant="body2">{dateText(attrs[fieldKey("deliveryEnd")])}</Typography>
             </Box>
             {card.subtype && (
               <Box sx={SUBTYPE_BOX_SX}>
@@ -748,12 +759,12 @@ function CostsSection({ data }: { data: ReportData }) {
   const { t } = useTranslation("ppm");
   const { month: fyStart } = useFiscalYearStart();
   const money = useMoney(data);
-  const varianceColor = useVarianceColor(money.variance);
+  const varianceColor = useVarianceColor(money.bothRecorded ? money.variance : null);
   const { totals } = money;
   const { budgetLines, costLines, rollup } = data;
   const pair = (actual: number, budget: number) => ({
-    value: money.amount(actual),
-    subtitle: t("pdfOfBudget", { amount: money.amount(budget) }),
+    value: money.actualRecorded ? money.amount(actual) : "—",
+    subtitle: t("pdfOfBudget", { amount: money.budgetRecorded ? money.amount(budget) : "—" }),
   });
   const capex = pair(totals.actual.capex, totals.budget.capex);
   const opex = pair(totals.actual.opex, totals.budget.opex);
@@ -764,19 +775,19 @@ function CostsSection({ data }: { data: ReportData }) {
         <MetricCard
           label={t("totalBudget")}
           icon="savings"
-          value={<DerivedValue tip={money.budgetNote}>{money.amount(totals.budget.total)}</DerivedValue>}
+          value={<DerivedValue tip={money.budgetNote}>{money.budgetRecorded ? money.amount(totals.budget.total) : "—"}</DerivedValue>}
         />
         <MetricCard
           label={t("totalActual")}
           icon="payments"
-          value={<DerivedValue tip={money.actualNote}>{money.amount(totals.actual.total)}</DerivedValue>}
+          value={<DerivedValue tip={money.actualNote}>{money.actualRecorded ? money.amount(totals.actual.total) : "—"}</DerivedValue>}
         />
         <MetricCard
           label={t("variance")}
           icon="balance"
           color={varianceColor}
           iconColor={varianceColor}
-          value={<DerivedValue tip={money.varianceNote}>{money.amount(money.variance)}</DerivedValue>}
+          value={<DerivedValue tip={money.varianceNote}>{money.bothRecorded ? money.amount(money.variance) : "—"}</DerivedValue>}
         />
         <MetricCard
           label={t("capex")}

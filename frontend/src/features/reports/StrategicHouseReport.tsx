@@ -26,6 +26,7 @@ import Typography from "@mui/material/Typography";
 import CreateCardDialog from "@/components/CreateCardDialog";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { isGovorg } from "@/lib/semantics";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { hasPermission } from "@/components/RequirePermission";
 import type { Card } from "@/types";
@@ -57,7 +58,7 @@ const PILLAR_COLOR = FORK_PALETTE.purple700;
 export default function StrategicHouseReport() {
   const { t } = useTranslation(["reports", "common"]);
   const { user } = useAuthContext();
-  const canEdit = hasPermission(user?.permissions, "admin.settings");
+  const canEdit = hasPermission(user?.permissions, "admin.settings") && !isGovorg();
   const canCreatePillar = hasPermission(user?.permissions, "inventory.create");
   const [createPillarOpen, setCreatePillarOpen] = useState(false);
   const [house, setHouse] = useState<StrategyHouse | null>(null);

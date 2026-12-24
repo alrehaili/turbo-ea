@@ -84,7 +84,7 @@ describe("colour tokens", () => {
 
   it("name the EA layers", async () => {
     const t = await freshTokens();
-    // [FORK] Strategy above the six NORA 2.0 layers.
+    // [FORK] Strategy above the six NORA 2.0 layers, and the AI layer of GovOrg.
     expect(Object.keys(t.LAYER_COLORS)).toEqual([
       "Strategy",
       "Business",
@@ -93,6 +93,7 @@ describe("colour tokens", () => {
       "Data",
       "Technology",
       "Security",
+      "AI",
     ]);
   });
 });
@@ -470,25 +471,16 @@ describe("deliverable colours", () => {
 // months before anyone compared the two.
 describeSourceScan("card-type fallbacks match the seeded card types", () => {
   const SEED_FILE = path.resolve(__dirname, "../../../backend/app/services/seed.py");
-  // [FORK] The NORA profile, applied at every startup, re-colours some seeded
-  // types (Pillar): its colour is the one an install carries.
-  const PROFILE_FILE = path.resolve(__dirname, "../../../backend/app/services/nora_profile.py");
-
-  /** `{ TypeKey: "#rrggbb" }` for every seeded card type, read off the seed files as text. */
+  /** `{ TypeKey: "#rrggbb" }` for every seeded card type, read off the seed file as text. */
   function seededTypeColors(): Record<string, string> {
     const colors: Record<string, string> = {};
-    for (const [file, lines] of [
-      [SEED_FILE, 6],
-      [PROFILE_FILE, 12],
-    ] as const) {
-      const text = fs.readFileSync(file, "utf-8").replace(/\r\n/g, "\n");
-      // A card type entry opens with its key and names its colour a few lines on.
-      const entry = new RegExp(
-        String.raw`"key": "([A-Z]\w+)",\n(?:[^\n]*\n){0,${lines}}?\s*"color": "(#[0-9a-fA-F]{6})"`,
-        "g",
-      );
-      for (const m of text.matchAll(entry)) colors[m[1]] = m[2].toLowerCase();
-    }
+    const text = fs.readFileSync(SEED_FILE, "utf-8").replace(/\r\n/g, "\n");
+    // A card type entry opens with its key and names its colour a few lines on.
+    const entry = new RegExp(
+      String.raw`"key": "([A-Z]\w+)",\n(?:[^\n]*\n){0,7}?\s*"color": "(#[0-9a-fA-F]{6})"`,
+      "g",
+    );
+    for (const m of text.matchAll(entry)) colors[m[1]] = m[2].toLowerCase();
     return colors;
   }
 

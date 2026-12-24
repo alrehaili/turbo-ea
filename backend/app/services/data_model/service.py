@@ -93,6 +93,14 @@ async def create_model(
 _MODEL_FIELDS = ("name", "description", "architecture_state")
 
 
+def state_needs_approval(model: DataModel, new: str | None, published: int | None) -> bool:
+    """Whether setting ``new`` is an approval rather than an edit: declaring an
+    observed model a design, or changing the state of a published one."""
+    if new is None or new == model.architecture_state:
+        return False
+    return model.architecture_state == "observed" or bool(published)
+
+
 def update_model(model: DataModel, changes: dict[str, Any]) -> dict[str, dict]:
     """Name, description and architecture state of a model (not its content).
 
@@ -646,12 +654,17 @@ async def export_model(
         .all()
     )
     creator = await db.get(User, model.created_by) if model.created_by else None
+    name = model.name
+    if user is not None and model.card_id is not None:
+        from app.services.data_model import card_link
+
+        name = (await card_link.names(db, user, [model]))[model.id]
     return {
         "format": EXPORT_FORMAT,
         "format_version": EXPORT_FORMAT_VERSION,
         "model": {
             "id": str(model.id),
-            "name": model.name,
+            "name": name,
             "kind": model.kind,
             "status": model.status,
             "description": model.description,
@@ -827,13 +840,24 @@ def _remap_traces(traces: list[dict], resolved: dict[str, str]) -> list[dict]:
 async def _importable_links(
     db: AsyncSession, model_id: uuid.UUID, links: list[dict]
 ) -> dict[str, semantic.EntityLink]:
-    """Links whose target entity exists here; any other is left behind."""
+    """Links whose target entity exists here, in a model of a level the link may
+    point to; any other is left behind."""
     pairs = {(lk["to_model_id"], lk["to_entity_id"]) for lk in links}
     found = await conceptual.entity_names(db, pairs)
+    ids = [uuid.UUID(model) for model, _ in found]
+    kinds = {
+        str(mid): kind
+        for mid, kind in await db.execute(
+            select(DataModel.id, DataModel.kind).where(DataModel.id.in_(ids))
+        )
+    }
     return {
         lk["id"]: semantic.EntityLink(**lk)
         for lk in links
-        if (lk["to_model_id"], lk["to_entity_id"]) in found and lk["to_model_id"] != str(model_id)
+        if (lk["to_model_id"], lk["to_entity_id"]) in found
+        and lk["to_model_id"] != str(model_id)
+        and lk.get("kind") in semantic.LINK_KINDS
+        and kinds.get(lk["to_model_id"]) in semantic.LINK_KINDS[lk["kind"]][1]
     }
 
 

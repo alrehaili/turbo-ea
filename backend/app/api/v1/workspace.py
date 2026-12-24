@@ -138,6 +138,7 @@ async def export_workspace(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "admin.export_workspace")
+    await PermissionService.require_all_costs(db, user)
     data = await build_bundle(db, include_archived=include_archived)
     await audit_log.record(
         db,
@@ -171,6 +172,9 @@ async def upload_workspace(
     user: User = Depends(get_current_user),
 ) -> WorkspaceTransferOut:
     await PermissionService.require_permission(db, user, "admin.import_workspace")
+    await PermissionService.require_all_costs(
+        db, user, "This import can change costs you are not allowed to see"
+    )
     # Hand the pooled connection back before the copy: get_db is a
     # yield-dependency, so it would otherwise stay checked out for however
     # long writing up to 2 GB to disk takes.
@@ -237,6 +241,9 @@ async def apply_workspace_transfer(
     user: User = Depends(get_current_user),
 ) -> WorkspaceTransferOut:
     await PermissionService.require_permission(db, user, "admin.import_workspace")
+    await PermissionService.require_all_costs(
+        db, user, "This import can change costs you are not allowed to see"
+    )
     transfer = await _load(db, transfer_id)
     if transfer.status not in {"previewed", "failed", "applied"}:
         raise HTTPException(

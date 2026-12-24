@@ -294,7 +294,7 @@ This uses the single `docker-compose.yml` stack, which includes PostgreSQL and t
 
 That's it. Open **http://localhost:8920** in your browser, or `https://your-domain` if you enabled direct TLS. When TLS is enabled, the bundled nginx serves both HTTP and HTTPS and redirects HTTP traffic to HTTPS automatically.
 
-The **first user to register** automatically gets the **admin** role.
+Sign in with the administrator from `TURBO_EA_BOOTSTRAP_ADMIN_EMAIL` and `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` in your `.env`: self-registration is off, and the account is created on the first start of an empty database. For a new GovOrg installation, follow [INSTALL.md](INSTALL.md).
 
 The production stack supports optional profiles:
 

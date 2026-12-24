@@ -1,0 +1,2948 @@
+[
+ {
+  "key": "OrganizationalUnit",
+  "ref": "BA-01",
+  "label": "Organizational Unit",
+  "description": "A unit in the official organization structure.",
+  "icon": "account_tree",
+  "color": "#2889ff",
+  "category": "Business",
+  "has_hierarchy": true,
+  "has_successors": false,
+  "archimate_element": "business-actor",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "unitType",
+      "ref": "BA-01-A003",
+      "label": "Unit Type",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع الوحدة التنظيمية"
+      },
+      "options": [
+       {
+        "key": "ministry",
+        "label": "Ministry",
+        "translations": {
+         "ar": "وزارة"
+        }
+       },
+       {
+        "key": "authority",
+        "label": "Authority",
+        "translations": {
+         "ar": "هيئة"
+        }
+       },
+       {
+        "key": "agency",
+        "label": "Agency",
+        "translations": {
+         "ar": "وكالة"
+        }
+       },
+       {
+        "key": "sector",
+        "label": "Sector",
+        "translations": {
+         "ar": "قطاع"
+        }
+       },
+       {
+        "key": "generalAdministration",
+        "label": "General Administration",
+        "translations": {
+         "ar": "إدارة عامة"
+        }
+       },
+       {
+        "key": "department",
+        "label": "Department",
+        "translations": {
+         "ar": "إدارة"
+        }
+       },
+       {
+        "key": "section",
+        "label": "Section",
+        "translations": {
+         "ar": "قسم"
+        }
+       },
+       {
+        "key": "team",
+        "label": "Team",
+        "translations": {
+         "ar": "فريق"
+        }
+       },
+       {
+        "key": "otherOfficiallyRecognizedUnit",
+        "label": "Other officially recognized unit",
+        "translations": {
+         "ar": "وحدة أخرى معترف بها رسميًا"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "effectiveDate",
+      "ref": "BA-01-A009",
+      "label": "Effective Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ السريان"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "geographicLocation",
+      "ref": "BA-01-A006",
+      "label": "Geographic Location",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الموقع الجغرافي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "officialSourceReference",
+      "ref": "BA-01-A007",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 7,
+  "translations": {
+   "label": {
+    "en": "Organizational Unit",
+    "ar": "الوحدة التنظيمية"
+   },
+   "description": {
+    "en": "A unit in the official organization structure.",
+    "ar": "وحدة في الهيكل التنظيمي الرسمي للجهة."
+   }
+  }
+ },
+ {
+  "key": "Mandate",
+  "ref": "BA-02",
+  "label": "Mandate",
+  "description": "A responsibility assigned by law, delegation or internal decision.",
+  "icon": "description",
+  "color": "#7b1fa2",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "driver",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BA-02-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "mandateKind",
+      "ref": "BA-02-A005",
+      "label": "Mandate Kind",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع الاختصاص"
+      },
+      "options": [
+       {
+        "key": "statutory",
+        "label": "Statutory",
+        "translations": {
+         "ar": "نظامي"
+        }
+       },
+       {
+        "key": "delegated",
+        "label": "Delegated",
+        "translations": {
+         "ar": "مفوَّض"
+        }
+       },
+       {
+        "key": "internalResponsibility",
+        "label": "Internal Responsibility",
+        "translations": {
+         "ar": "مسؤولية داخلية"
+        }
+       }
+      ]
+     },
+     {
+      "key": "authorityReference",
+      "ref": "BA-02-A006",
+      "label": "Authority Reference",
+      "type": "text",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "مرجع الاختصاص"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "effectiveFrom",
+      "ref": "BA-02-A008",
+      "label": "Effective From",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "ساري من"
+      }
+     },
+     {
+      "key": "effectiveTo",
+      "ref": "BA-02-A009",
+      "label": "Effective To",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "ساري إلى"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "delegationLimits",
+      "ref": "BA-02-A010",
+      "label": "Delegation Limits",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حدود التفويض"
+      },
+      "help": "Only for a delegated mandate.",
+      "helpTranslations": {
+       "ar": "للاختصاص المفوَّض فقط."
+      }
+     },
+     {
+      "key": "exceptionalStatus",
+      "ref": "BA-02-A012",
+      "label": "Exceptional Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الحالة الاستثنائية"
+      },
+      "options": [
+       {
+        "key": "suspended",
+        "label": "Suspended",
+        "translations": {
+         "ar": "معلّق"
+        }
+       },
+       {
+        "key": "cancelled",
+        "label": "Cancelled",
+        "translations": {
+         "ar": "ملغى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "authorityURL",
+      "ref": "BA-02-A007",
+      "label": "Authority URL",
+      "type": "url",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رابط السند النظامي"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "steward",
+    "label": "Steward",
+    "translations": {
+     "label": {
+      "ar": "المشرف"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 8,
+  "translations": {
+   "label": {
+    "en": "Mandate",
+    "ar": "الاختصاص"
+   },
+   "description": {
+    "en": "A responsibility assigned by law, delegation or internal decision.",
+    "ar": "مسؤولية مسندة بنظام أو تفويض أو قرار داخلي."
+   }
+  }
+ },
+ {
+  "key": "BusinessCapability",
+  "ref": "BA-03",
+  "label": "Business Capability",
+  "description": "What the organization must be able to do, whoever does it.",
+  "icon": "account_tree",
+  "color": "#003399",
+  "category": "Business",
+  "has_hierarchy": true,
+  "has_successors": false,
+  "archimate_element": "capability",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "BA-03-R01",
+    "ref": "Capability maturity needs date and reason",
+    "when": {
+     "any_filled": [
+      "maturity"
+     ]
+    },
+    "require_fields": [
+     "maturityAssessmentDate",
+     "maturityJustification"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "capabilityType",
+      "ref": "BA-03-A003",
+      "label": "Capability Type",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع القدرة"
+      },
+      "options": [
+       {
+        "key": "strategic",
+        "label": "Strategic",
+        "translations": {
+         "ar": "استراتيجي"
+        }
+       },
+       {
+        "key": "operational",
+        "label": "Operational",
+        "translations": {
+         "ar": "تشغيلي"
+        }
+       },
+       {
+        "key": "supporting",
+        "label": "Supporting",
+        "translations": {
+         "ar": "مساند"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Assessment",
+    "translations": {
+     "ar": "التقييم"
+    },
+    "fields": [
+     {
+      "key": "maturity",
+      "ref": "BA-03-A004",
+      "label": "Capability Maturity",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نضج القدرة"
+      },
+      "options": [
+       {
+        "key": "1",
+        "label": "1 – Initial",
+        "translations": {
+         "ar": "1 – أولي"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2 – Managed",
+        "translations": {
+         "ar": "2 – مُدار"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3 – Defined",
+        "translations": {
+         "ar": "3 – محدد"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4 – Measured",
+        "translations": {
+         "ar": "4 – مُقاس"
+        }
+       },
+       {
+        "key": "5",
+        "label": "5 – Optimized",
+        "translations": {
+         "ar": "5 – محسَّن"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "maturityAssessmentDate",
+      "ref": "BA-03-A005",
+      "label": "Maturity Assessment Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ تقييم النضج"
+      }
+     },
+     {
+      "key": "maturityJustification",
+      "ref": "BA-03-A006",
+      "label": "Maturity Justification",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مبررات تقييم النضج"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "strategicImportance",
+      "ref": "BA-03-A008",
+      "label": "Strategic Importance",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأهمية الاستراتيجية"
+      },
+      "options": [
+       {
+        "key": "low",
+        "label": "Low",
+        "color": "#9e9e9e",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "color": "#ff9800",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "color": "#1976d2",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "critical",
+        "label": "Critical",
+        "color": "#d32f2f",
+        "translations": {
+         "ar": "حرج"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Assessment": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 9,
+  "translations": {
+   "label": {
+    "en": "Business Capability",
+    "ar": "قدرة الأعمال"
+   },
+   "description": {
+    "en": "What the organization must be able to do, whoever does it.",
+    "ar": "ما يجب أن تكون الجهة قادرة على أدائه أيًا كان من يؤديه."
+   }
+  }
+ },
+ {
+  "key": "BusinessProcess",
+  "ref": "BA-04",
+  "label": "Business Process",
+  "description": "A repeatable flow of work that produces a result.",
+  "icon": "route",
+  "color": "#028f00",
+  "category": "Business",
+  "has_hierarchy": true,
+  "has_successors": false,
+  "archimate_element": "business-process",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "BA-04-R01",
+    "ref": "Process duration needs its calendar",
+    "when": {
+     "any_filled": [
+      "durationDays"
+     ]
+    },
+    "require_fields": [
+     "durationCalendar"
+    ]
+   },
+   {
+    "id": "BA-04-R02",
+    "ref": "Process maturity needs its date",
+    "when": {
+     "any_filled": [
+      "processMaturity"
+     ]
+    },
+    "require_fields": [
+     "maturityAssessmentDate"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BA-04-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "processType",
+      "ref": "BA-04-A006",
+      "label": "Process Type",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع الإجراء"
+      },
+      "options": [
+       {
+        "key": "core",
+        "label": "Core",
+        "color": "#1976d2",
+        "translations": {
+         "ar": "أساسي"
+        }
+       },
+       {
+        "key": "support",
+        "label": "Support",
+        "color": "#607d8b",
+        "translations": {
+         "ar": "مساندة"
+        }
+       },
+       {
+        "key": "managementAdministrative",
+        "label": "Management/Administrative",
+        "translations": {
+         "ar": "إداري"
+        }
+       }
+      ]
+     },
+     {
+      "key": "durationCalendar",
+      "ref": "BA-04-A018",
+      "label": "Duration Calendar",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع أيام المدة"
+      },
+      "options": [
+       {
+        "key": "businessDays",
+        "label": "Business Days",
+        "translations": {
+         "ar": "أيام عمل"
+        }
+       },
+       {
+        "key": "calendarDays",
+        "label": "Calendar Days",
+        "translations": {
+         "ar": "أيام تقويمية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Assessment",
+    "translations": {
+     "ar": "التقييم"
+    },
+    "fields": [
+     {
+      "key": "processMaturity",
+      "ref": "BA-04-A020",
+      "label": "Process Maturity",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نضج الإجراء"
+      },
+      "options": [
+       {
+        "key": "1",
+        "label": "1 – Initial",
+        "translations": {
+         "ar": "1 – أولي"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2 – Managed",
+        "translations": {
+         "ar": "2 – مُدار"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3 – Defined",
+        "translations": {
+         "ar": "3 – محدد"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4 – Measured",
+        "translations": {
+         "ar": "4 – مُقاس"
+        }
+       },
+       {
+        "key": "5",
+        "label": "5 – Optimized",
+        "translations": {
+         "ar": "5 – محسَّن"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "maturityAssessmentDate",
+      "ref": "BA-04-A021",
+      "label": "Maturity Assessment Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ تقييم النضج"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "beneficiaryType",
+      "ref": "BA-04-A007",
+      "label": "Beneficiary Type",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع المستفيد"
+      },
+      "options": [
+       {
+        "key": "internalBeneficiary",
+        "label": "Internal Beneficiary",
+        "translations": {
+         "ar": "مستفيد داخلي"
+        }
+       },
+       {
+        "key": "governmentEntity",
+        "label": "Government Entity",
+        "translations": {
+         "ar": "جهة حكومية"
+        }
+       },
+       {
+        "key": "businessSector",
+        "label": "Business Sector",
+        "translations": {
+         "ar": "قطاع الأعمال"
+        }
+       },
+       {
+        "key": "individuals",
+        "label": "Individuals",
+        "translations": {
+         "ar": "الأفراد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "triggerEvent",
+      "ref": "BA-04-A008",
+      "label": "Trigger Event",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حدث البدء"
+      }
+     },
+     {
+      "key": "processInputs",
+      "ref": "BA-04-A010",
+      "label": "Process Inputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدخلات الإجراء"
+      }
+     },
+     {
+      "key": "processOutputs",
+      "ref": "BA-04-A011",
+      "label": "Process Outputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مخرجات الإجراء"
+      }
+     },
+     {
+      "key": "businessRules",
+      "ref": "BA-04-A012",
+      "label": "Business Rules",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قواعد الأعمال"
+      }
+     },
+     {
+      "key": "automationLevel",
+      "ref": "BA-04-A014",
+      "label": "Automation Level",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مستوى الأتمتة"
+      },
+      "options": [
+       {
+        "key": "0",
+        "label": "0 – Non-Digital",
+        "translations": {
+         "ar": "0 – غير رقمي"
+        }
+       },
+       {
+        "key": "1",
+        "label": "1 – Digitally Enabled",
+        "translations": {
+         "ar": "1 – ممكَّن رقميًا"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2 – Digitally Managed",
+        "translations": {
+         "ar": "2 – مُدار رقميًا"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3 – Partially Automated",
+        "translations": {
+         "ar": "3 – مؤتمت جزئيًا"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4 – Fully Automated",
+        "translations": {
+         "ar": "4 – مؤتمت بالكامل"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "0 – Non-Digital: Paper, verbal or manual work only. 1 – Digitally Enabled: People do the work using general digital tools, such as email or office files. 2 – Digitally Managed: A system records and tracks the work; people perform every step. 3 – Partially Automated: A system performs at least one step. People perform others, including approvals. 4 – Fully Automated: A system performs every step. A required human approval may remain as a control, but no person does the work itself. Not Assessed: Outside the scale. Never counted as 0 and never averaged.",
+      "helpTranslations": {
+       "ar": "0 – غير رقمي: عمل ورقي أو شفهي أو يدوي فقط. 1 – ممكَّن رقميًا: يؤدي الأشخاص العمل بأدوات رقمية عامة مثل البريد وملفات المكتب. 2 – مُدار رقميًا: يسجل نظام العمل ويتتبعه، ويؤدي الأشخاص كل الخطوات. 3 – مؤتمت جزئيًا: يؤدي نظام خطوة واحدة على الأقل، ويؤدي الأشخاص خطوات أخرى ومنها الموافقات. 4 – مؤتمت بالكامل: يؤدي نظام كل الخطوات. وقد تبقى موافقة بشرية مطلوبة كضابط، دون أن يؤدي شخص العمل نفسه. لم يُقيَّم: خارج المقياس، ولا يُحسب صفرًا ولا يدخل في المتوسط."
+      }
+     },
+     {
+      "key": "durationDays",
+      "ref": "BA-04-A017",
+      "label": "Duration Days",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدة التنفيذ بالأيام"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "processExecutionSteps",
+      "ref": "BA-04-A009",
+      "label": "Process Execution Steps",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "خطوات تنفيذ الإجراء"
+      }
+     },
+     {
+      "key": "documentationURL",
+      "ref": "BA-04-A015",
+      "label": "Documentation URL",
+      "type": "url",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رابط توثيق الإجراء"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Assessment": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 10,
+  "translations": {
+   "label": {
+    "en": "Business Process",
+    "ar": "إجراء الأعمال"
+   },
+   "description": {
+    "en": "A repeatable flow of work that produces a result.",
+    "ar": "تسلسل عمل متكرر ينتج نتيجة."
+   }
+  }
+ },
+ {
+  "key": "GovService",
+  "ref": "BA-05",
+  "label": "Service",
+  "description": "Something the organization provides to a beneficiary.",
+  "icon": "handshake",
+  "color": "#00897b",
+  "category": "Business",
+  "has_hierarchy": true,
+  "has_successors": false,
+  "archimate_element": "business-service",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "BA-05-R01",
+    "ref": "Service SLA needs its calendar",
+    "when": {
+     "any_filled": [
+      "slaDays"
+     ]
+    },
+    "require_fields": [
+     "slaCalendar"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BA-05-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "serviceType",
+      "ref": "BA-05-A005",
+      "label": "Service Type",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع الخدمة"
+      },
+      "options": [
+       {
+        "key": "administrative",
+        "label": "Administrative",
+        "translations": {
+         "ar": "إداري"
+        }
+       },
+       {
+        "key": "core",
+        "label": "Core",
+        "translations": {
+         "ar": "أساسي"
+        }
+       },
+       {
+        "key": "supporting",
+        "label": "Supporting",
+        "translations": {
+         "ar": "مساند"
+        }
+       }
+      ]
+     },
+     {
+      "key": "serviceStatus",
+      "ref": "BA-05-A015",
+      "label": "Service Status",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "حالة الخدمة"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "color": "#4caf50",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "inactive",
+        "label": "Inactive",
+        "color": "#9e9e9e",
+        "translations": {
+         "ar": "غير نشط"
+        }
+       }
+      ]
+     },
+     {
+      "key": "serviceAudience",
+      "ref": "BA-05-A020",
+      "label": "Service Audience",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نطاق المستفيدين"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "external",
+        "label": "External",
+        "translations": {
+         "ar": "خارجي"
+        }
+       },
+       {
+        "key": "both",
+        "label": "Both",
+        "translations": {
+         "ar": "كلاهما"
+        }
+       }
+      ]
+     },
+     {
+      "key": "slaCalendar",
+      "ref": "BA-05-A021",
+      "label": "SLA Calendar",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع أيام الاتفاقية"
+      },
+      "options": [
+       {
+        "key": "businessDays",
+        "label": "Business Days",
+        "translations": {
+         "ar": "أيام عمل"
+        }
+       },
+       {
+        "key": "calendarDays",
+        "label": "Calendar Days",
+        "translations": {
+         "ar": "أيام تقويمية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Assessment",
+    "translations": {
+     "ar": "التقييم"
+    },
+    "fields": [
+     {
+      "key": "serviceMaturity",
+      "ref": "BA-05-A023",
+      "label": "Service Maturity",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نضج الخدمة"
+      },
+      "options": [
+       {
+        "key": "informational",
+        "label": "Informational",
+        "color": "#9e9e9e",
+        "translations": {
+         "ar": "معلوماتية"
+        }
+       },
+       {
+        "key": "interactive",
+        "label": "Interactive",
+        "color": "#ffb300",
+        "translations": {
+         "ar": "تفاعلية"
+        }
+       },
+       {
+        "key": "transactional",
+        "label": "Transactional",
+        "color": "#43a047",
+        "translations": {
+         "ar": "إجرائية"
+        }
+       },
+       {
+        "key": "proactive",
+        "label": "Proactive",
+        "color": "#1565c0",
+        "translations": {
+         "ar": "استباقية"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "Informational: information only. Interactive: forms or enquiries. Transactional: completed online. Proactive: offered without a request.",
+      "helpTranslations": {
+       "ar": "معلوماتية: معلومات فقط. تفاعلية: نماذج أو استفسارات. إجرائية: تُنجز إلكترونيًا بالكامل. استباقية: تُقدَّم دون طلب."
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "geoCoverage",
+      "ref": "BA-05-A006",
+      "label": "Geographic Coverage",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التغطية الجغرافية"
+      }
+     },
+     {
+      "key": "automationLevel",
+      "ref": "BA-05-A007",
+      "label": "Automation Level",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مستوى الأتمتة"
+      },
+      "options": [
+       {
+        "key": "0",
+        "label": "0 – Non-Digital",
+        "translations": {
+         "ar": "0 – غير رقمي"
+        }
+       },
+       {
+        "key": "1",
+        "label": "1 – Digitally Enabled",
+        "translations": {
+         "ar": "1 – ممكَّن رقميًا"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2 – Digitally Managed",
+        "translations": {
+         "ar": "2 – مُدار رقميًا"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3 – Partially Automated",
+        "translations": {
+         "ar": "3 – مؤتمت جزئيًا"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4 – Fully Automated",
+        "translations": {
+         "ar": "4 – مؤتمت بالكامل"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "0 – Non-Digital: Paper, verbal or manual work only. 1 – Digitally Enabled: People do the work using general digital tools, such as email or office files. 2 – Digitally Managed: A system records and tracks the work; people perform every step. 3 – Partially Automated: A system performs at least one step. People perform others, including approvals. 4 – Fully Automated: A system performs every step. A required human approval may remain as a control, but no person does the work itself. Not Assessed: Outside the scale. Never counted as 0 and never averaged.",
+      "helpTranslations": {
+       "ar": "0 – غير رقمي: عمل ورقي أو شفهي أو يدوي فقط. 1 – ممكَّن رقميًا: يؤدي الأشخاص العمل بأدوات رقمية عامة مثل البريد وملفات المكتب. 2 – مُدار رقميًا: يسجل نظام العمل ويتتبعه، ويؤدي الأشخاص كل الخطوات. 3 – مؤتمت جزئيًا: يؤدي نظام خطوة واحدة على الأقل، ويؤدي الأشخاص خطوات أخرى ومنها الموافقات. 4 – مؤتمت بالكامل: يؤدي نظام كل الخطوات. وقد تبقى موافقة بشرية مطلوبة كضابط، دون أن يؤدي شخص العمل نفسه. لم يُقيَّم: خارج المقياس، ولا يُحسب صفرًا ولا يدخل في المتوسط."
+      }
+     },
+     {
+      "key": "beneficiaryType",
+      "ref": "BA-05-A008",
+      "label": "Beneficiary Type",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع المستفيد"
+      },
+      "options": [
+       {
+        "key": "internalBeneficiary",
+        "label": "Internal Beneficiary",
+        "translations": {
+         "ar": "مستفيد داخلي"
+        }
+       },
+       {
+        "key": "governmentEntity",
+        "label": "Government Entity",
+        "translations": {
+         "ar": "جهة حكومية"
+        }
+       },
+       {
+        "key": "businessSector",
+        "label": "Business Sector",
+        "translations": {
+         "ar": "قطاع الأعمال"
+        }
+       },
+       {
+        "key": "individuals",
+        "label": "Individuals",
+        "translations": {
+         "ar": "الأفراد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "serviceRequirements",
+      "ref": "BA-05-A009",
+      "label": "Service Requirements",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "متطلبات الحصول على الخدمة"
+      }
+     },
+     {
+      "key": "serviceExecutionSteps",
+      "ref": "BA-05-A010",
+      "label": "Service Execution Steps",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "خطوات تنفيذ الخدمة"
+      }
+     },
+     {
+      "key": "slaDays",
+      "ref": "BA-05-A011",
+      "label": "SLA Days",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "اتفاقية مستوى الخدمة بالأيام"
+      }
+     },
+     {
+      "key": "serviceInputs",
+      "ref": "BA-05-A012",
+      "label": "Service Inputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدخلات الخدمة"
+      }
+     },
+     {
+      "key": "serviceOutputs",
+      "ref": "BA-05-A013",
+      "label": "Service Outputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مخرجات الخدمة"
+      }
+     },
+     {
+      "key": "deliveryChannel",
+      "ref": "BA-05-A022",
+      "label": "Delivery Channel",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قناة تقديم الخدمة"
+      },
+      "options": [
+       {
+        "key": "webBrowser",
+        "label": "Web Browser",
+        "translations": {
+         "ar": "متصفح الويب"
+        }
+       },
+       {
+        "key": "mobileApplication",
+        "label": "Mobile Application",
+        "translations": {
+         "ar": "تطبيق جوال"
+        }
+       },
+       {
+        "key": "desktopApplication",
+        "label": "Desktop Application",
+        "translations": {
+         "ar": "تطبيق سطح المكتب"
+        }
+       },
+       {
+        "key": "serviceCenter",
+        "label": "Service Center",
+        "translations": {
+         "ar": "مركز الخدمة"
+        }
+       },
+       {
+        "key": "callCenter",
+        "label": "Call Center",
+        "translations": {
+         "ar": "مركز الاتصال"
+        }
+       },
+       {
+        "key": "apiSystemToSystem",
+        "label": "API/System-to-System",
+        "translations": {
+         "ar": "واجهة برمجية بين الأنظمة"
+        }
+       },
+       {
+        "key": "email",
+        "label": "Email",
+        "translations": {
+         "ar": "البريد الإلكتروني"
+        }
+       },
+       {
+        "key": "internalWorkflow",
+        "label": "Internal Workflow",
+        "translations": {
+         "ar": "سير عمل داخلي"
+        }
+       },
+       {
+        "key": "conversationalInterface",
+        "label": "Conversational Interface",
+        "translations": {
+         "ar": "واجهة محادثة"
+        }
+       },
+       {
+        "key": "aiAgent",
+        "label": "AI Agent",
+        "translations": {
+         "ar": "وكيل ذكاء اصطناعي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "serviceFees",
+      "ref": "BA-05-A017",
+      "label": "Service Fees",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رسوم الخدمة"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "applicationRate",
+      "ref": "BA-05-A018",
+      "label": "Application Rate",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معدل طلبات الخدمة"
+      }
+     },
+     {
+      "key": "feedback",
+      "ref": "BA-05-A019",
+      "label": "Feedback",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "ملاحظات المستفيدين"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Assessment": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 11,
+  "translations": {
+   "label": {
+    "en": "Service",
+    "ar": "الخدمة"
+   },
+   "description": {
+    "en": "Something the organization provides to a beneficiary.",
+    "ar": "ما تقدمه الجهة إلى المستفيد."
+   }
+  }
+ },
+ {
+  "key": "Policy",
+  "ref": "BA-06",
+  "label": "Policy",
+  "description": "A rule or instrument that must be followed.",
+  "icon": "gavel",
+  "color": "#7986cb",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "principle",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BA-06-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "policyType",
+      "ref": "BA-06-A005",
+      "label": "Policy Type",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع السياسة"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "external",
+        "label": "External",
+        "translations": {
+         "ar": "خارجي"
+        }
+       }
+      ]
+     },
+     {
+      "key": "policyStatus",
+      "ref": "BA-06-A006",
+      "label": "Policy Status",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "حالة السياسة"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "suspended",
+        "label": "Suspended",
+        "color": "#f9a825",
+        "translations": {
+         "ar": "معلّق"
+        }
+       },
+       {
+        "key": "cancelled",
+        "label": "Cancelled",
+        "color": "#c62828",
+        "translations": {
+         "ar": "ملغى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "policyActivationDate",
+      "ref": "BA-06-A007",
+      "label": "Policy Activation Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ تفعيل السياسة"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "policyScope",
+      "ref": "BA-06-A009",
+      "label": "Policy Scope",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نطاق السياسة"
+      }
+     },
+     {
+      "key": "documentVersion",
+      "ref": "BA-06-A011",
+      "label": "Document Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "إصدار الوثيقة"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "policyLink",
+      "ref": "BA-06-A008",
+      "label": "Policy Link",
+      "type": "url",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "رابط السياسة"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 12,
+  "translations": {
+   "label": {
+    "en": "Policy",
+    "ar": "السياسة"
+   },
+   "description": {
+    "en": "A rule or instrument that must be followed.",
+    "ar": "قاعدة أو وثيقة ملزمة الاتباع."
+   }
+  }
+ },
+ {
+  "key": "ServiceProvider",
+  "ref": "BA-07",
+  "label": "Service Provider",
+  "description": "An external party that supplies or delivers something to the organization.",
+  "icon": "handshake",
+  "color": "#ffa31f",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-actor",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "fieldOfActivity",
+      "ref": "BA-07-A007",
+      "label": "Field of Activity",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مجال النشاط"
+      },
+      "options": [
+       {
+        "key": "businessService",
+        "label": "Business Service",
+        "translations": {
+         "ar": "خدمة أعمال"
+        }
+       },
+       {
+        "key": "technology",
+        "label": "Technology",
+        "translations": {
+         "ar": "تقنية"
+        }
+       },
+       {
+        "key": "security",
+        "label": "Security",
+        "translations": {
+         "ar": "الأمن"
+        }
+       },
+       {
+        "key": "hardware",
+        "label": "Hardware",
+        "translations": {
+         "ar": "أجهزة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "geographicLocation",
+      "ref": "BA-07-A009",
+      "label": "Geographic Location",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الموقع الجغرافي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "complianceCertifications",
+      "ref": "BA-07-A006",
+      "label": "Compliance and Certifications",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الامتثال والشهادات"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 13,
+  "translations": {
+   "label": {
+    "en": "Service Provider",
+    "ar": "مقدم الخدمة"
+   },
+   "description": {
+    "en": "An external party that supplies or delivers something to the organization.",
+    "ar": "جهة خارجية تورّد للجهة أو تقدم لها خدمة."
+   }
+  }
+ },
+ {
+  "key": "ProcessesGroup",
+  "ref": "BA-08",
+  "label": "Processes Group",
+  "description": "A catalogue group of related processes.",
+  "icon": "account_tree",
+  "color": "#028f00",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-function",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BA-08-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "groupType",
+      "ref": "BA-08-A004",
+      "label": "Group Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع مجموعة الإجراءات"
+      },
+      "options": [
+       {
+        "key": "core",
+        "label": "Core",
+        "translations": {
+         "ar": "أساسي"
+        }
+       },
+       {
+        "key": "administrative",
+        "label": "Administrative",
+        "translations": {
+         "ar": "إداري"
+        }
+       },
+       {
+        "key": "supporting",
+        "label": "Supporting",
+        "translations": {
+         "ar": "مساند"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 14,
+  "translations": {
+   "label": {
+    "en": "Processes Group",
+    "ar": "مجموعة الإجراءات"
+   },
+   "description": {
+    "en": "A catalogue group of related processes.",
+    "ar": "مجموعة إجراءات مترابطة في دليل الإجراءات."
+   }
+  }
+ },
+ {
+  "key": "Activity",
+  "ref": "BA-09",
+  "label": "Activity",
+  "description": "A piece of work inside one process.",
+  "icon": "checklist",
+  "color": "#028f00",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-process",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BA-09-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "activityInputs",
+      "ref": "BA-09-A005",
+      "label": "Activity Inputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدخلات النشاط"
+      }
+     },
+     {
+      "key": "activityDeliverables",
+      "ref": "BA-09-A006",
+      "label": "Activity Deliverables",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مخرجات النشاط"
+      }
+     },
+     {
+      "key": "automationLevel",
+      "ref": "BA-09-A007",
+      "label": "Automation Level",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مستوى الأتمتة"
+      },
+      "options": [
+       {
+        "key": "0",
+        "label": "0 – Non-Digital",
+        "translations": {
+         "ar": "0 – غير رقمي"
+        }
+       },
+       {
+        "key": "1",
+        "label": "1 – Digitally Enabled",
+        "translations": {
+         "ar": "1 – ممكَّن رقميًا"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2 – Digitally Managed",
+        "translations": {
+         "ar": "2 – مُدار رقميًا"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3 – Partially Automated",
+        "translations": {
+         "ar": "3 – مؤتمت جزئيًا"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4 – Fully Automated",
+        "translations": {
+         "ar": "4 – مؤتمت بالكامل"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "0 – Non-Digital: Paper, verbal or manual work only. 1 – Digitally Enabled: People do the work using general digital tools, such as email or office files. 2 – Digitally Managed: A system records and tracks the work; people perform every step. 3 – Partially Automated: A system performs at least one step. People perform others, including approvals. 4 – Fully Automated: A system performs every step. A required human approval may remain as a control, but no person does the work itself. Not Assessed: Outside the scale. Never counted as 0 and never averaged.",
+      "helpTranslations": {
+       "ar": "0 – غير رقمي: عمل ورقي أو شفهي أو يدوي فقط. 1 – ممكَّن رقميًا: يؤدي الأشخاص العمل بأدوات رقمية عامة مثل البريد وملفات المكتب. 2 – مُدار رقميًا: يسجل نظام العمل ويتتبعه، ويؤدي الأشخاص كل الخطوات. 3 – مؤتمت جزئيًا: يؤدي نظام خطوة واحدة على الأقل، ويؤدي الأشخاص خطوات أخرى ومنها الموافقات. 4 – مؤتمت بالكامل: يؤدي نظام كل الخطوات. وقد تبقى موافقة بشرية مطلوبة كضابط، دون أن يؤدي شخص العمل نفسه. لم يُقيَّم: خارج المقياس، ولا يُحسب صفرًا ولا يدخل في المتوسط."
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "timeline",
+      "ref": "BA-09-A004",
+      "label": "Agreed Timeline",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "المدة المتفق عليها"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 15,
+  "translations": {
+   "label": {
+    "en": "Activity",
+    "ar": "النشاط"
+   },
+   "description": {
+    "en": "A piece of work inside one process.",
+    "ar": "جزء من العمل داخل إجراء واحد."
+   }
+  }
+ },
+ {
+  "key": "Product",
+  "ref": "BA-10",
+  "label": "Product",
+  "description": "A concrete output handed to a beneficiary.",
+  "icon": "inventory_2",
+  "color": "#fe6690",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "product",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BA-10-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "productType",
+      "ref": "BA-10-A004",
+      "label": "Product Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع المنتج"
+      },
+      "options": [
+       {
+        "key": "physical",
+        "label": "Physical",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "technical",
+        "label": "Technical",
+        "translations": {
+         "ar": "تقني"
+        }
+       },
+       {
+        "key": "document",
+        "label": "Document",
+        "translations": {
+         "ar": "مستند"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 16,
+  "translations": {
+   "label": {
+    "en": "Product",
+    "ar": "المنتج"
+   },
+   "description": {
+    "en": "A concrete output handed to a beneficiary.",
+    "ar": "مخرج ملموس يُسلَّم إلى المستفيد."
+   }
+  }
+ },
+ {
+  "key": "Position",
+  "ref": "BA-11",
+  "label": "Position",
+  "description": "An approved post in an organizational unit.",
+  "icon": "badge",
+  "color": "#29b6f6",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-role",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "positionMandates",
+      "ref": "BA-11-A003",
+      "label": "Position Mandates",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "اختصاصات الوظيفة"
+      }
+     },
+     {
+      "key": "positionQualifications",
+      "ref": "BA-11-A004",
+      "label": "Position Qualifications",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مؤهلات الوظيفة"
+      }
+     },
+     {
+      "key": "grade",
+      "ref": "BA-11-A005",
+      "label": "Grade",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "المرتبة الوظيفية"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "steward",
+    "label": "Steward",
+    "translations": {
+     "label": {
+      "ar": "المشرف"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 17,
+  "translations": {
+   "label": {
+    "en": "Position",
+    "ar": "الوظيفة"
+   },
+   "description": {
+    "en": "An approved post in an organizational unit.",
+    "ar": "وظيفة معتمدة في وحدة تنظيمية."
+   }
+  }
+ },
+ {
+  "key": "Role",
+  "ref": "BA-12",
+  "label": "Role",
+  "description": "A set of duties a person can take on.",
+  "icon": "badge",
+  "color": "#2889ff",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-role",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "roleType",
+      "ref": "BA-12-A003",
+      "label": "Role Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع الدور"
+      },
+      "options": [
+       {
+        "key": "core",
+        "label": "Core",
+        "translations": {
+         "ar": "أساسي"
+        }
+       },
+       {
+        "key": "supporting",
+        "label": "Supporting",
+        "translations": {
+         "ar": "مساند"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 18,
+  "translations": {
+   "label": {
+    "en": "Role",
+    "ar": "الدور"
+   },
+   "description": {
+    "en": "A set of duties a person can take on.",
+    "ar": "مجموعة مهام يمكن أن يتولاها شخص."
+   }
+  }
+ },
+ {
+  "key": "ModelTemplate",
+  "ref": "BA-13",
+  "label": "Model/Template",
+  "description": "An official form, guide or template.",
+  "icon": "description",
+  "color": "#5c6bc0",
+  "category": "Business",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "business-object",
+  "approval_requires_fields": true,
+  "approval_rules": [],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "BA-13-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "effectiveDate",
+      "ref": "BA-13-A007",
+      "label": "Effective Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ السريان"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "templateType",
+      "ref": "BA-13-A004",
+      "label": "Template Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع النموذج"
+      },
+      "options": [
+       {
+        "key": "serviceRequestForm",
+        "label": "Service Request Form",
+        "translations": {
+         "ar": "نموذج طلب خدمة"
+        }
+       },
+       {
+        "key": "dataCollectionForm",
+        "label": "Data Collection Form",
+        "translations": {
+         "ar": "نموذج جمع بيانات"
+        }
+       },
+       {
+        "key": "guideTemplate",
+        "label": "Guide Template",
+        "translations": {
+         "ar": "قالب دليل"
+        }
+       },
+       {
+        "key": "policyTemplate",
+        "label": "Policy Template",
+        "translations": {
+         "ar": "قالب سياسة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "documentVersion",
+      "ref": "BA-13-A006",
+      "label": "Document Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "إصدار الوثيقة"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "templateLink",
+      "ref": "BA-13-A005",
+      "label": "Template Link",
+      "type": "url",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "رابط النموذج"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "accountable_owner",
+    "label": "Accountable Owner",
+    "translations": {
+     "label": {
+      "ar": "المالك المساءل"
+     }
+    }
+   },
+   {
+    "key": "steward",
+    "label": "Steward",
+    "translations": {
+     "label": {
+      "ar": "المشرف"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 19,
+  "translations": {
+   "label": {
+    "en": "Model/Template",
+    "ar": "النموذج أو القالب"
+   },
+   "description": {
+    "en": "An official form, guide or template.",
+    "ar": "نموذج أو دليل أو قالب رسمي."
+   }
+  }
+ }
+]

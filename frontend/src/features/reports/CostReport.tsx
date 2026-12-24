@@ -52,6 +52,7 @@ import {
   sharedSourceCounts,
   type Attribution,
 } from "./costAttribution";
+import { fieldKey } from "@/lib/semantics";
 
 interface CostItem {
   id: string;
@@ -312,7 +313,7 @@ export default function CostReport() {
   const { chartRef, thumbnail, captureAndSave } = useThumbnailCapture(() => saved.setSaveDialogOpen(true));
   const [cardTypeKey, setCardTypeKey] = useState("Application");
   const [sidePanelCardId, setSidePanelCardId] = useState<string | null>(null);
-  const [costField, setCostField] = useState("costTotalAnnual");
+  const [costField, setCostField] = useState(() => fieldKey("annualCost"));
   // Each entry is "<typeKey>:<fieldKey>"; an empty array means "use the direct cost field".
   // Multiple entries are summed: every (type, field) targets a different set of cost values
   // (different types contain different cards, different fields are distinct on the same card),
@@ -445,7 +446,7 @@ export default function CostReport() {
   const handleReset = useCallback(() => {
     saved.resetAll();
     setCardTypeKey("Application");
-    setCostField("costTotalAnnual");
+    setCostField(fieldKey("annualCost"));
     setCostSources([]);
     setGroupBy("");
     setAttribution("full");

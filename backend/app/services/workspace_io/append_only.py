@@ -80,11 +80,20 @@ APPEND_ONLY_CLAMPS: dict[str, dict[str, Any]] = {
     schema.SHEET_CARD_TYPE_CATEGORIES: {"built_in": False},
     # role_permissions names the instance's app roles; a stranger's pack does
     # not decide what those roles may do.
-    schema.SHEET_CARD_TYPES: {"built_in": False, "role_permissions": {}},
+    # source_profile marks a row as the shipped metamodel's and so locks it for
+    # the administrator; a pack's rows are never that.
+    schema.SHEET_CARD_TYPES: {
+        "built_in": False,
+        "role_permissions": {},
+        "source_profile": None,
+        "source_ref": None,
+    },
     schema.SHEET_RELATION_TYPES: {
         "built_in": False,
         "source_mandatory": False,
         "target_mandatory": False,
+        "source_profile": None,
+        "source_ref": None,
     },
     schema.SHEET_TAG_GROUPS: {"mandatory": False},
     # A required role nobody holds holds the score of every card of its type
@@ -130,6 +139,7 @@ COLUMN_CLASSES: dict[str, dict[str, str]] = {
         # These four only govern cards of this (created) type.
         "approval_requires_fields": DATA,
         "approval_min_data_quality": DATA,
+        "approval_rules": DATA,
         "subtypes": DATA,
         "hierarchy_labels": DATA,
         "fields_schema": DATA,
@@ -138,6 +148,8 @@ COLUMN_CLASSES: dict[str, dict[str, str]] = {
         "reference_config": DATA,
         "role_permissions": CLAMP,
         "built_in": CLAMP,
+        "source_profile": CLAMP,
+        "source_ref": CLAMP,
         "is_hidden": DATA,
         "sort_order": DATA,
         "translations": DATA,
@@ -166,6 +178,14 @@ COLUMN_CLASSES: dict[str, dict[str, str]] = {
         "archimate_inverse": DATA,
         # [FORK] Which way a change propagates along this (created) type only.
         "impact_propagation": DATA,
+        "source_profile": CLAMP,
+        "source_ref": CLAMP,
+        "max_sources_per_target": DATA,
+        "max_targets_per_source": DATA,
+        "exclusive_group": DATA,
+        "cycle_policy": DATA,
+        "cycle_family": DATA,
+        "purpose": DATA,
     },
     schema.SHEET_TAG_GROUPS: {
         "name": DATA,

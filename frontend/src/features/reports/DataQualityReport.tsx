@@ -14,6 +14,7 @@ import TableRow from "@mui/material/TableRow";
 import Chip from "@mui/material/Chip";
 import LinearProgress from "@mui/material/LinearProgress";
 import Alert from "@mui/material/Alert";
+import CircularLinksSection from "./CircularLinksSection";
 import ReportShell from "./ReportShell";
 import SaveReportDialog from "./SaveReportDialog";
 import MetricCard from "./MetricCard";
@@ -702,6 +703,10 @@ export default function DataQualityReport() {
           </Paper>
         </Box>
       )}
+
+      <Box sx={{ mt: 2 }}>
+        <CircularLinksSection onOpenCard={setSidePanelCardId} />
+      </Box>
 
       {/* Legend */}
       <Box sx={{ mt: 2, display: "flex", gap: 2, flexWrap: "wrap" }}>

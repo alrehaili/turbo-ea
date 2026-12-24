@@ -65,7 +65,7 @@ export default function ValueChainReport() {
   const typeOf = (c: Card) => (c.attributes ?? {})["capabilityType"] as string | undefined;
   // Core capabilities form the chain; anything untyped rides with them so the
   // report degrades gracefully before the profile fields are filled.
-  const chain = topLevel.filter((c) => !typeOf(c) || typeOf(c) === "core");
+  const chain = topLevel.filter((c) => !typeOf(c) || typeOf(c) === "core" || typeOf(c) === "operational");
   const strategic = topLevel.filter((c) => typeOf(c) === "strategic");
   const supporting = topLevel.filter((c) => typeOf(c) === "supporting");
 

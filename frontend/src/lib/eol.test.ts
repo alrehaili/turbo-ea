@@ -6,18 +6,18 @@ import {
   EOL_STATUSES,
   EOL_STATUS_COLORS,
   EOL_STATUS_LABEL_KEYS,
-  DEFAULT_EOL_TYPES,
+  defaultEolTypes,
   eolTypeKeys,
   typeKeyTracksEol,
   typeTracksEol,
   type EolStatusKey,
 } from "./eol";
 
-describe("DEFAULT_EOL_TYPES", () => {
+describe("defaultEolTypes", () => {
   // [FORK] Application plus every infrastructure type — the backend's
-  // type_groups.EOL_TYPE_KEYS, which card_flags.DEFAULT_EOL_TYPES reads.
-  it("is exactly the types the backend's card_flags.DEFAULT_EOL_TYPES names", () => {
-    expect([...DEFAULT_EOL_TYPES]).toEqual([
+  // type_groups.EOL_TYPE_KEYS, which card_flags.default_eol_types reads.
+  it("is exactly the types the backend's card_flags.default_eol_types names", () => {
+    expect(defaultEolTypes()).toEqual([
       "Application",
       "ITComponent",
       "Server",

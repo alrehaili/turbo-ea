@@ -11,7 +11,7 @@ Automated screenshot capture for Turbo EA documentation and marketing site using
 
 1. **Turbo EA running** with demo data:
    ```bash
-   SEED_DEMO=true docker compose up --build -d
+   SEED_PROFILE=togaf SEED_DEMO=true docker compose up --build -d
    ```
 
 2. **Install dependencies** (one-time):

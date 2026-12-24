@@ -202,6 +202,7 @@ async def get_review(
                 change_type="modify",
                 read_scope=read_scope,
                 include_risks=can_risks,
+                user=user,
             )
             context["impact"] = impact["summary"]
         except ValueError:

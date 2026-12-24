@@ -1,0 +1,12 @@
+# The group a card lists a relationship under: purpose | verb groups (semantics)
+ownership | ownership, technical-management, mandate
+strategy | strategy, contribution, measurement, realization, support, capability, scope
+service | service, beneficiary, access, interaction
+structure | structure, derivation, lineage
+execution | execution, automation, process
+use | use, ai-use, dependency, integration, connection
+data | data, ai-data
+technology | technology, hosting, cloud-demand
+provider | provider
+security | security
+change | change

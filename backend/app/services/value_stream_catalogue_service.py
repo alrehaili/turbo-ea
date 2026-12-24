@@ -32,16 +32,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
 from app.services import catalogue_common as common
+from app.services import semantics
 
 logger = logging.getLogger(__name__)
 
-VALUE_STREAM_TYPE: str = "BusinessContext"
+# GovOrg has no value streams; there the routes answer 404.
+VALUE_STREAM_TYPE: str = semantics.standard_type("business_context")
 VALUE_STREAM_SUBTYPE: str = "valueStream"
 VALUE_STREAM_SUBTYPES: tuple[str, ...] = (VALUE_STREAM_SUBTYPE,)
 BUSINESS_CAPABILITY_TYPE: str = "BusinessCapability"
 BUSINESS_PROCESS_TYPE: str = "BusinessProcess"
-STAGE_TO_BC_RELATION_TYPE: str = "relBizCtxToBC"
-PROCESS_TO_STAGE_RELATION_TYPE: str = "relProcessToBizCtx"
+STAGE_TO_BC_RELATION_TYPE: str = semantics.standard_link("context_capability")
+PROCESS_TO_STAGE_RELATION_TYPE: str = semantics.standard_link("process_context")
 SETTINGS_KEY: str = common.VALUE_STREAM_CACHE_KEY
 
 CROSS_INDUSTRY_LABEL: str = "Cross-Industry"

@@ -14,15 +14,11 @@ from datetime import date
 
 import pytest
 
-from app.services import card_write_service
 from app.services.calculation_ppm import build_ppm_map
 from app.services.ppm_fiscal_costs import (
-    ACTUAL_FIELD,
     BASIS_CARD_VALUE,
     BASIS_PPM_LINES,
-    BUDGET_FIELD,
     EMPTY,
-    PPM_COST_FIELDS,
     FiscalCosts,
     LineSums,
     actual_in_year,
@@ -31,16 +27,16 @@ from app.services.ppm_fiscal_costs import (
     budget_line_rows,
     cost_line_rows,
     load_fiscal_costs,
+    ppm_cost_fields,
 )
 from tests.conftest import create_budget_line, create_card, create_card_type, create_cost_line
 
+BUDGET_FIELD = "costBudget"
+ACTUAL_FIELD = "costActual"
+
 
 def test_the_constants():
-    assert BUDGET_FIELD == "costBudget"
-    assert ACTUAL_FIELD == "costActual"
-    assert PPM_COST_FIELDS == frozenset({"costBudget", "costActual"})
-    # One definition: calculations skip exactly the fields the report slices.
-    assert card_write_service._PPM_MANAGED_FIELDS is PPM_COST_FIELDS
+    assert ppm_cost_fields() == frozenset({BUDGET_FIELD, ACTUAL_FIELD})
 
 
 def S(in_year: float, all_lines: float) -> LineSums:  # noqa: N802 - reads like a literal

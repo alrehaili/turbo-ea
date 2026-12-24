@@ -62,6 +62,7 @@ from app.services import (
     card_reference,
     card_type_categories,
     decision_links_legacy,
+    govorg_metamodel,
     kpi_metric_link,
 )
 from app.services.card_resolver import CardResolver
@@ -70,6 +71,7 @@ from app.services.data_model import state_cache as data_model_state_cache
 from app.services.lifecycle import normalize_relation_lifecycle
 from app.services.principle_service import ensure_principle_references
 from app.services.relation_orientation import oriented
+from app.services.relation_rules import RelationRuleError, RelationRules
 from app.services.workspace_io import append_only as ao
 from app.services.workspace_io import exporter as exp
 from app.services.workspace_io import remap as rm
@@ -264,6 +266,7 @@ def _update_if_changed(current: Any, data: dict[str, Any], cols, sr: SectionResu
 
 
 async def apply_bundle(db: AsyncSession, bundle: WorkspaceBundle, user: User) -> ApplyResult:
+    await govorg_metamodel.check_bundle(db, bundle.manifest)
     missing = await missing_extensions(db, bundle)
     result = await _run(db, bundle, user, dry_run=False)
     result.missing_extensions = missing
@@ -271,6 +274,7 @@ async def apply_bundle(db: AsyncSession, bundle: WorkspaceBundle, user: User) ->
 
 
 async def diff_bundle(db: AsyncSession, bundle: WorkspaceBundle, user: User) -> ApplyResult:
+    await govorg_metamodel.check_bundle(db, bundle.manifest)
     missing = await missing_extensions(db, bundle)
     result = await _run(db, bundle, user, dry_run=True)
     result.missing_extensions = missing
@@ -428,6 +432,9 @@ async def _run_sections(
             sr = SectionResult(sheet=sheet)
             result.sections.append(sr)
             await applier(db, bundle, sr, dry_run)
+        # A GovOrg workspace keeps its definition whatever the bundle carried.
+        if _wanted(schema.SHEET_CARD_TYPES) or _wanted(schema.SHEET_RELATION_TYPES):
+            await govorg_metamodel.protect_import(db)
         # Successor links (FR-05) need every card of the bundle in place, so
         # they are a pass of their own after the cards pass.
         if _wanted(schema.SHEET_CARDS):
@@ -603,6 +610,14 @@ async def _apply_card_successors(
             continue
         if card.successor_id is not None:
             sr.skipped += 1
+            continue
+        try:
+            await RelationRules.check_native_link(
+                db, "successor_id", {card.id}, uuid.UUID(successor_id)
+            )
+        except RelationRuleError as exc:
+            sr.failed += 1
+            sr.errors.append(f"card {card.name!r}: {exc}")
             continue
         card.successor_id = uuid.UUID(successor_id)
         card.updated_by = user.id
@@ -1007,6 +1022,8 @@ async def _apply_card_types(db, bundle: WorkspaceBundle, sr: SectionResult, dry_
         for not_null_json in ("reference_config", "role_permissions", "translations"):
             if not_null_json in data and data[not_null_json] is None:
                 data[not_null_json] = {}
+        if "approval_rules" in data and data["approval_rules"] is None:
+            data["approval_rules"] = []
         key = data.get("key")
         if not key:
             sr.failed += 1
@@ -1966,6 +1983,7 @@ async def _apply_relations(
     }
 
     ledger = ao.ledger()
+    rules = await RelationRules.load(db)
     for index, row in enumerate(rows):
         data = _coerce(row, exp.RELATION_COLUMNS, exp.RELATION_JSON)
         resolved = _relation_key({**row, **data}, ids, resolver, rt_by_key)
@@ -1988,6 +2006,23 @@ async def _apply_relations(
             target_ok = ledger.require(ao.CARD, target_id, row=where, label=data.get("target_ref"))
             if not (source_ok and target_ok):
                 continue
+        lifecycle = _bundle_relation_lifecycle(data, sr)
+        reason = await rules.refusal(
+            db,
+            rtype,
+            source_id,
+            target_id,
+            attributes=data.get("attributes"),
+            lifecycle=lifecycle,
+            allow_hidden=True,
+        )
+        if reason is not None:
+            sr.conflict += 1
+            sr.errors.append(
+                f"relation {data.get('type')!r} ({data.get('source_ref')!r} -> "
+                f"{data.get('target_ref')!r}): {reason}"
+            )
+            continue
         relation = Relation(
             id=uuid.uuid4(),
             type=rtype,
@@ -1995,7 +2030,7 @@ async def _apply_relations(
             target_id=target_id,
             description=data.get("description"),
             attributes=data.get("attributes") or {},
-            lifecycle=_bundle_relation_lifecycle(data, sr),
+            lifecycle=lifecycle,
         )
         db.add(relation)
         existing[key] = relation.id

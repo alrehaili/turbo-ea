@@ -32,6 +32,7 @@ import { useSurveyFieldLabel } from "@/lib/surveyFieldLabel";
 import DeleteSurveyDialog from "@/features/admin/DeleteSurveyDialog";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { api } from "@/api/client";
+import { relationRuleText } from "@/lib/relationRuleText";
 import { usePageSubject } from "@/hooks/usePageTitle";
 import type { Survey, SurveyApplyResult, SurveyResponseDetail, SurveyField } from "@/types";
 import { getPhaseLabels } from "@/lib/lifecyclePhases";
@@ -217,7 +218,7 @@ export default function SurveyResults() {
       );
       setWarning(skippedWarning(result));
       if (result.errors.length > 0) {
-        setError(t("surveyResults.applyPartial", { applied: result.applied, errorCount: result.errors.length, errors: result.errors.map((e) => e.error).join(", ") }));
+        setError(t("surveyResults.applyPartial", { applied: result.applied, errorCount: result.errors.length, errors: result.errors.map((e) => relationRuleText(e.detail) ?? e.error).join(", ") }));
       }
       setSelected(new Set());
       await fetchData();
@@ -556,7 +557,7 @@ export default function SurveyResults() {
                       );
                       setWarning(skippedWarning(result));
                       if (result.errors.length > 0) {
-                        setError(result.errors.map((e) => e.error).join(", "));
+                        setError(result.errors.map((e) => relationRuleText(e.detail) ?? e.error).join(", "));
                         return;
                       }
                       setDetailResp(null);

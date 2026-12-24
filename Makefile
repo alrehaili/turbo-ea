@@ -49,7 +49,7 @@ test-frontend: ## Run frontend tests
 e2e-drawio: ## Install the bundled DrawIO editor into frontend/dist for the browser smoke suite
 	scripts/e2e/install-drawio.sh frontend/dist/drawio
 
-e2e: ## Run the browser smoke suite against a backend on :8000 (start it with SEED_DEMO=true make dev-backend)
+e2e: ## Run the browser smoke suite against a backend on :8000 (start it with SEED_PROFILE=togaf SEED_DEMO=true make dev-backend)
 	cd frontend && npm run build
 	$(MAKE) e2e-drawio
 	cd frontend && npx playwright test

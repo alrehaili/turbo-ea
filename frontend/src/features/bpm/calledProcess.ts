@@ -21,6 +21,7 @@
  */
 
 import { BPM_CALLED_PROCESS_COLOR } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 const CARD_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -62,13 +63,20 @@ export const LINK_KIND_ORDER: readonly LinkKind[] = [
 ];
 
 /** The card type each kind picks from. */
-export const LINK_KIND_TYPE: Record<LinkKind, string> = {
-  process: "BusinessProcess",
-  application: "Application",
-  data_object: "DataObject",
-  it_component: "ITComponent",
-  organization: "Organization",
-};
+export function linkKindType(kind: LinkKind): string {
+  switch (kind) {
+    case "process":
+      return "BusinessProcess";
+    case "application":
+      return "Application";
+    case "data_object":
+      return "DataObject";
+    case "it_component":
+      return typeKey("technologyProduct");
+    case "organization":
+      return typeKey("organization");
+  }
+}
 
 /** The `PUT …/draft-elements/{id}` body key each kind writes. */
 export const LINK_BODY_KEY: Record<LinkKind, string> = {

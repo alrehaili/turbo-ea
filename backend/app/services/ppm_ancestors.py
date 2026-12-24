@@ -18,8 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
-
-INITIATIVE_TYPE = "Initiative"
+from app.services import semantics
 
 # No hierarchy is deeper than six levels (`card_write_service` allows five, six
 # under a macro capability root), so a card has at most five ancestors. The cap
@@ -45,7 +44,7 @@ async def active_initiative_ancestors(db: AsyncSession, card: Card) -> list[Card
             await db.execute(
                 select(Card).where(
                     Card.id == parent_id,
-                    Card.type == INITIATIVE_TYPE,
+                    Card.type == semantics.type_key("delivery"),
                     Card.status == "ACTIVE",
                 )
             )

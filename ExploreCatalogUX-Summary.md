@@ -1,5 +1,7 @@
 # Explore Catalog — UX summary
 
+> Some pictures named here are not kept in the repository.
+
 ## Final refinements (UX-13 – UX-18)
 
 Branch: `feature/explore-catalog-tests` · Version: 2.73.2 · Date: 2026-12-15 · **Not committed, not merged, not released.**

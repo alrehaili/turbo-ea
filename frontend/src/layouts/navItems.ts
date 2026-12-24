@@ -58,6 +58,7 @@ const LAYER_ROWS: [key: string, icon: string, permission?: string][] = [
   ["data", "database"],
   ["technology", "memory"],
   ["security", "security", "risks.view"],
+  ["ai", "smart_toy"],
 ];
 
 export const NAV_ITEM_DEFS: NavItemDef[] = [
@@ -120,6 +121,22 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       { labelKey: "reports.gapAnalysis", icon: "join_inner", path: "/reports/gap-analysis" },
       { labelKey: "reports.gapSummary", icon: "difference", path: "/reports/gap-summary" },
       { labelKey: "reports.initiativeGaps", icon: "assignment_turned_in", path: "/reports/initiative-gap-traceability" },
+      // The GovOrg reports; hidden on the other metamodels (GOVORG_ONLY_PATHS).
+      { labelKey: "reports.projectAlignment", icon: "handshake", path: "/reports/project-alignment" },
+      { labelKey: "reports.mandateCoverage", icon: "gavel", path: "/reports/mandate-coverage" },
+      { labelKey: "reports.mandatePositions", icon: "badge", path: "/reports/mandate-positions", permission: "inventory.view" },
+      { labelKey: "reports.capabilityCoverage", icon: "grid_on", path: "/reports/capability-coverage" },
+      { labelKey: "reports.capabilityGaps", icon: "stacked_line_chart", path: "/reports/capability-gaps", permission: "assessments.view" },
+      { labelKey: "reports.timeRationalization", icon: "recycling", path: "/reports/time-rationalization" },
+      { labelKey: "reports.executiveValue", icon: "monitoring", path: "/reports/executive-value", permission: "reports.executive_dashboard" },
+      { labelKey: "reports.dgaEvidence", icon: "folder_check", path: "/reports/dga-evidence", permission: "assessments.view" },
+      { labelKey: "reports.inventoryReadiness", icon: "checklist", path: "/reports/inventory-readiness" },
+      { labelKey: "reports.serviceDigitization", icon: "devices", path: "/reports/digitization" },
+      { labelKey: "reports.applicationOverlap", icon: "filter_none", path: "/reports/application-overlap" },
+      { labelKey: "reports.openSource", icon: "code", path: "/reports/open-source" },
+      { labelKey: "reports.infrastructureConcentration", icon: "dns", path: "/reports/infrastructure-concentration" },
+      { labelKey: "reports.securityAlignment", icon: "shield", path: "/reports/security-alignment" },
+      { labelKey: "reports.aiReadiness", icon: "smart_toy", path: "/reports/ai-readiness" },
       // ── Business & Services ──
       { labelKey: "reports.orgChart", icon: "corporate_fare", path: "/reports/org-chart", dividerLabel: "reports.groupBusiness" },
       { labelKey: "reports.serviceCatalogue", icon: "assured_workload", path: "/reports/service-catalogue", permission: "inventory.view" },
@@ -133,10 +150,10 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
       { labelKey: "reports.dataClassification", icon: "label", path: "/reports/data-classification" },
       { labelKey: "reports.dataDomains", icon: "category", path: "/reports/data-domain" },
       { labelKey: "reports.dataOwnership", icon: "person_check", path: "/reports/data-ownership" },
+      { labelKey: "reports.dataModelTrace", icon: "account_tree", path: "/reports/data-model-trace" },
       { labelKey: "reports.appDataCrud", icon: "grid_3x3", path: "/reports/app-data-crud" },
       { labelKey: "reports.integration", icon: "sync", path: "/reports/integration-status" },
       { labelKey: "reports.interoperability", icon: "lan", path: "/reports/interoperability" },
-      { labelKey: "reports.dataExchangeMap", icon: "swap_horiz", path: "/reports/data-exchange-map" },
       { labelKey: "reports.matrix", icon: "table_chart", path: "/reports/matrix" },
       // ── Operations & Cost ──
       { labelKey: "reports.resilience", icon: "health_and_safety", path: "/reports/resilience", dividerLabel: "reports.groupOps" },
@@ -302,4 +319,33 @@ export const ADMIN_ITEM_DEFS: NavItemDef[] = [
   { labelKey: "admin.surveys", icon: "assignment", path: "/admin/surveys", permission: "surveys.manage" },
   { labelKey: "admin.extensions", icon: "extension", path: "/admin/extensions", permission: "admin.manage_extensions" },
   { labelKey: "admin.settings", icon: "settings", path: "/admin/settings", permission: "admin.settings" },
+];
+
+/** Reports with nothing of their own on GovOrg: data ownership shows domain and
+ * classification, and GovOrg links no data object to another. */
+export const GOVORG_HIDDEN_PATHS = [
+  "/reports/data-classification",
+  "/reports/data-domain",
+  "/reports/data-relationships",
+];
+
+/** Reports that read GovOrg relationships or assessments, which no other metamodel has. */
+export const GOVORG_ONLY_PATHS = [
+  "/layers/ai",
+  "/reports/mandate-positions",
+  "/reports/project-alignment",
+  "/reports/mandate-coverage",
+  "/reports/capability-coverage",
+  "/reports/capability-gaps",
+  "/reports/time-rationalization",
+  "/reports/data-model-trace",
+  "/reports/inventory-readiness",
+  "/reports/dga-evidence",
+  "/reports/executive-value",
+  "/reports/digitization",
+  "/reports/application-overlap",
+  "/reports/open-source",
+  "/reports/infrastructure-concentration",
+  "/reports/security-alignment",
+  "/reports/ai-readiness",
 ];

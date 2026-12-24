@@ -23,6 +23,7 @@ import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { linkKey, typeKey } from "@/lib/semantics";
 import ReportShell from "./ReportShell";
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -51,8 +52,8 @@ export default function PersonaBeneficiaryMapping() {
           const [response, journeyRels, appRels, journeyResp] = await Promise.all([
             api.get<{ items: any[] }>("/cards?type=Persona&page_size=500"),
             api.get<any[]>("/relations?type=relJourneyToPersona").catch(() => []),
-            api.get<any[]>("/relations?type=relAppToPersona").catch(() => []),
-            api.get<{ items: any[] }>("/cards?type=Journey&page_size=500"),
+            api.get<any[]>(`/relations?type=${linkKey("personaApplication")}`).catch(() => []),
+            api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=500`),
           ]);
           const personas = Array.isArray(response) ? response : response.items || [];
           const journeys = Array.isArray(journeyResp) ? journeyResp : journeyResp.items || [];

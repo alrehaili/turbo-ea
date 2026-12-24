@@ -10,20 +10,21 @@
  * agree on which types can carry EOL data and what each status looks like.
  */
 
+import { typeKey } from "@/lib/semantics";
 import { EOL_COVERAGE_COLORS, STATUS_COLORS } from "@/theme";
 
 /**
  * The card types that track End of Life when their metamodel says nothing.
  * Which types track it is each type's own End of Life section toggle in the
  * Card Layout editor ({@link typeTracksEol}); these two are the shipped
- * default. Mirrors `card_flags.DEFAULT_EOL_TYPES` on the backend.
+ * default. Mirrors `card_flags.default_eol_types` on the backend.
  *
- * [FORK] Application plus every infrastructure type: ITComponent and the NORA
+ * [FORK] Application plus every infrastructure type: the technology product and the NORA
  * technology components (`type_groups.EOL_TYPE_KEYS` on the backend).
  */
-export const DEFAULT_EOL_TYPES = [
+export const defaultEolTypes = (): string[] => [
   "Application",
-  "ITComponent",
+  typeKey("technologyProduct"),
   "Server",
   "PhysicalHost",
   "NetworkDevice",
@@ -33,7 +34,7 @@ export const DEFAULT_EOL_TYPES = [
   "InfrastructureManagementTool",
   "PeripheralDevice",
   "License",
-] as const;
+];
 
 /** The `section_config` key of the card-detail End of Life section. */
 export const EOL_SECTION_KEY = "eol";
@@ -44,7 +45,7 @@ export const EOL_SECTION_KEY = "eol";
  *
  * One switch decides it: the `hidden` flag of the type's `eol` section. An
  * explicit boolean always wins; when none is stored, the shipped default
- * applies ({@link DEFAULT_EOL_TYPES}). A legacy bare boolean under `eol` (the
+ * applies ({@link defaultEolTypes}). A legacy bare boolean under `eol` (the
  * old "expanded" flag) or a config without `hidden` reads as absent.
  * Mirrors `card_flags.type_tracks_eol` on the backend.
  */
@@ -56,7 +57,7 @@ export function typeTracksEol(
   const hidden =
     cfg && typeof cfg === "object" ? (cfg as { hidden?: unknown }).hidden : undefined;
   if (typeof hidden === "boolean") return !hidden;
-  return (DEFAULT_EOL_TYPES as readonly string[]).includes(type.key);
+  return defaultEolTypes().includes(type.key);
 }
 
 /**

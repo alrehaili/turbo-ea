@@ -179,7 +179,7 @@ function ProcessAppMatrix({ onOpenCard }: { onOpenCard: (id: string) => void }) 
                             label={cells.some((x: any) => x.source === "element") ? "E" : "R"}
                             size="small"
                             color={cells.some((x: any) => x.source === "element") ? "secondary" : "primary"}
-                            title={cells.map((x: any) => x.source === "element" ? `${t("reports.element")}: ${x.element_name}` : t("reports.relation")).join(", ")}
+                            title={cells.map((x: any) => [x.source === "element" ? `${t("reports.element")}: ${x.element_name}` : t("reports.relation"), x.application_role && t(`flowTab.applicationRole.${x.application_role}`)].filter(Boolean).join(" – ")).join(", ")}
                           />
                         ) : ""}
                       </TableCell>

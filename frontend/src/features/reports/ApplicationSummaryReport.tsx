@@ -15,6 +15,7 @@ import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import type { Card, Relation, RelationType } from "@/types";
 import { FORK_PALETTE } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 interface RelatedEntry {
   card: NonNullable<Relation["source"]>;
@@ -31,6 +32,7 @@ const LAYER_ORDER = [
   "Data",
   "Technology",
   "Security",
+  "AI",
   "Other",
 ];
 
@@ -371,14 +373,14 @@ export default function ApplicationSummaryReport() {
           ) : null}
 
           {/* Section 11: Related Initiatives & Architecture Decisions */}
-          {relations.filter((r) => r.target?.type === "Initiative" || r.target?.type === "ArchitectureDecision").length > 0 ? (
+          {relations.filter((r) => r.target?.type === typeKey("delivery") || r.target?.type === "ArchitectureDecision").length > 0 ? (
             <Paper variant="outlined" sx={{ p: 2, borderRadius: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 750, mb: 1 }}>
                 {t("applicationSummary.relatedInitiatives")}
               </Typography>
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
                 {relations
-                  .filter((r) => (r.target?.type === "Initiative" || r.target?.type === "ArchitectureDecision") && r.target)
+                  .filter((r) => (r.target?.type === typeKey("delivery") || r.target?.type === "ArchitectureDecision") && r.target)
                   .slice(0, 5)
                   .map((rel) => (
                     <RouterLink

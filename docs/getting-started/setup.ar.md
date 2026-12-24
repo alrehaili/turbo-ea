@@ -7,7 +7,7 @@
 - [Docker](https://docs.docker.com/get-docker/) (v20.10+)
 - [Docker Compose](https://docs.docker.com/compose/install/) (v2.0+)
 
-نحو 2 جيجابايت من مساحة القرص الحرّة، وبضع دقائق من النطاق الترددي لأول سحب للصور، ومنفذان `8920` (HTTP) واختياريًا `9443` (HTTPS) متاحان على المضيف.
+نحو 2 جيجابايت من مساحة القرص الحرّة، وبضع دقائق من النطاق الترددي لأول سحب للصور، ومنفذان `80` (HTTP) و`443` (HTTPS) متاحان على المضيف.
 
 للتثبيت دون Docker مباشرةً على خادم Linux، راجع [خادم Linux (بدون Docker)](../admin/bare-metal.md).
 
@@ -16,12 +16,12 @@
 تحتاج إلى ملف `docker-compose.yml` وملف `.env` مُهيّأ في دليل عمل. أبسط طريقة هي استنساخ المستودع:
 
 ```bash
-git clone https://github.com/vincentmakes/turbo-ea.git
+git clone https://github.com/<your-account>/turbo-ea.git
 cd turbo-ea
 cp .env.example .env
 ```
 
-افتح `.env` واضبط القيمتين المطلوبتين:
+افتح `.env` واضبط القيم المطلوبة:
 
 ```dotenv
 # PostgreSQL credentials (used by the embedded database container).
@@ -31,6 +31,11 @@ POSTGRES_PASSWORD=choose-a-strong-password
 # JWT signing key. Generate one with:
 #   python3 -c "import secrets; print(secrets.token_urlsafe(64))"
 SECRET_KEY=your-generated-secret
+
+# The first administrator. Self-registration is off, so nobody can sign in
+# without these. Password: 10+ characters, an uppercase letter and a digit.
+TURBO_EA_BOOTSTRAP_ADMIN_EMAIL=you@example.org
+TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD=choose-another-strong-Password1
 ```
 
 كل ما تبقّى في `.env.example` له قيم افتراضية معقولة.
@@ -47,9 +52,9 @@ docker compose pull
 docker compose up -d
 ```
 
-افتح **http://localhost:8920** وسجّل أول مستخدم. تُرقّى أول مستخدم يسجّل تلقائيًا إلى **Admin**.
+افتح **http://localhost** وسجّل الدخول بحساب المسؤول المحدّد في `.env`. ثم أفرغ قيمة `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` وشغّل `docker compose up -d` مرة أخرى.
 
-لتغيير منفذ المضيف، اضبط `HOST_PORT` في `.env` (الافتراضي `8920`). تُغطّى تهيئة HTTPS المباشرة في [الخطوة 5](#step-5-direct-https-optional).
+لتغيير منفذ المضيف، اضبط `HOST_PORT` في `.env` (القيمة `80` في ملف المثال). تُغطّى تهيئة HTTPS المباشرة في [الخطوة 5](#step-5-direct-https-optional).
 
 ## الخطوة 3: تحميل بيانات العرض التوضيحي (اختياري)
 
@@ -58,8 +63,11 @@ docker compose up -d
 اضبط راية البذر في `.env` **قبل أول تشغيل**:
 
 ```dotenv
+SEED_PROFILE=togaf
 SEED_DEMO=true
 ```
+
+تستخدم البيانات التجريبية النموذج الفوقي القياسي. وبدون `SEED_PROFILE=togaf` تحصل قاعدة البيانات الجديدة على [النموذج الفوقي للجهة الحكومية](../admin/metamodel.md#the-govorg-metamodel)، ويتم تجاهل إعدادات البيانات التجريبية.
 
 ثم نفّذ `docker compose up -d` (إذا كنت قد بدأت بالفعل، فراجع «إعادة الضبط وإعادة البذر» أدناه).
 
@@ -108,6 +116,7 @@ SEED_DEMO=true
 
 ```dotenv
 RESET_DB=true
+SEED_PROFILE=togaf
 SEED_DEMO=true
 ```
 
@@ -287,7 +296,7 @@ make up-dev
 | السيناريو | الأمر |
 |----------|---------|
 | البدء لأول مرّة (بيانات فارغة) | `docker compose pull && docker compose up -d` |
-| البدء لأول مرّة مع بيانات العرض التوضيحي | اضبط `SEED_DEMO=true` في `.env`، ثم الأمر نفسه |
+| البدء لأول مرّة مع بيانات العرض التوضيحي | اضبط `SEED_PROFILE=togaf` و`SEED_DEMO=true` في `.env`، ثم الأمر نفسه |
 | إضافة اقتراحات الذكاء الاصطناعي | أضِف متغيّرات AI، ثم `docker compose --profile ai up -d` |
 | إضافة خادم MCP | `docker compose --profile mcp up -d` |
 | تثبيت إصدار | `TURBO_EA_TAG=1.0.0 docker compose up -d` |
@@ -297,7 +306,7 @@ make up-dev
 
 ## الخطوات التالية
 
-- افتح **http://localhost:8920** (أو `HOST_PORT` المُهيّأ لديك) وسجّل الدخول. إذا حمّلت بيانات العرض التوضيحي، فاستخدم `admin@turboea.demo` / `TurboEA!2025`. وإلا فسجّل — تُرقّى أول مستخدم تلقائيًا إلى Admin.
+- افتح **http://localhost** (أو `HOST_PORT` المُهيّأ لديك) وسجّل الدخول بحساب المسؤول المحدّد في `.env`. إذا حمّلت بيانات العرض التوضيحي، فيمكنك أيضًا استخدام `admin@turboea.demo` / `TurboEA!2025`.
 - استكشف [لوحة المعلومات](../guide/dashboard.md) للحصول على نظرة عامة على مشهد هندسة المؤسسة لديك.
 - خصّص [أنواع البطاقات والحقول](../admin/metamodel.md) — النموذج الفوقي مدفوع بالبيانات بالكامل، دون الحاجة إلى تغييرات في الكود.
 - لعمليات نشر الإنتاج، راجع [سياسة التوافق](../reference/compatibility.md) و[سلسلة التوريد](../admin/supply-chain.md).

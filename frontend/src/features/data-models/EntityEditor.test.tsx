@@ -288,7 +288,7 @@ describe("EntityEditor", () => {
     expect(await screen.findByText("Saved")).toBeInTheDocument();
     expect(onRun).toHaveBeenCalledTimes(2);
     expect(onRun.mock.calls[1]).toEqual(onRun.mock.calls[0]);
-    expect(dirty).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(dirty).toHaveBeenLastCalledWith(false));
   });
 
   it("retains an in-progress draft when the server refreshes", async () => {
@@ -368,9 +368,9 @@ describe("EntityEditor — cross-model links (assessment F04)", () => {
     expect(screen.getByText("This entity does not refine a concept yet.")).toBeInTheDocument();
   });
 
-  it("offers 'Implements a logical entity…' on a physical table", () => {
+  it("offers 'Implements…' on a physical table", () => {
     setup({ content: dmContent({ kind: "physical" }) });
-    expect(screen.getByRole("button", { name: /Implements a logical entity…/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Implements…/ })).toBeInTheDocument();
   });
 
   it("keeps a published revision read-only", () => {

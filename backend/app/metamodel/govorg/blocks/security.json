@@ -1,0 +1,1613 @@
+[
+ {
+  "key": "SecurityHardware",
+  "ref": "SA-01",
+  "label": "Security Hardware",
+  "description": "A physical security device.",
+  "icon": "security",
+  "color": "#c62828",
+  "category": "Security",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "device",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "SA-01-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "SA-01-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "securityFunction",
+      "ref": "SA-01-A007",
+      "label": "Security Function",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الوظيفة الأمنية"
+      },
+      "options": [
+       {
+        "key": "internetWANDCFirewall",
+        "label": "Internet/WAN/DC Firewall",
+        "translations": {
+         "ar": "جدار حماية الإنترنت أو الشبكة الواسعة أو مركز البيانات"
+        }
+       },
+       {
+        "key": "waf",
+        "label": "WAF",
+        "translations": {
+         "ar": "جدار حماية تطبيقات الويب (WAF)"
+        }
+       },
+       {
+        "key": "ips",
+        "label": "IPS",
+        "translations": {
+         "ar": "نظام منع التسلل (IPS)"
+        }
+       },
+       {
+        "key": "ids",
+        "label": "IDS",
+        "translations": {
+         "ar": "نظام كشف التسلل (IDS)"
+        }
+       },
+       {
+        "key": "hsm",
+        "label": "HSM",
+        "translations": {
+         "ar": "وحدة أمن الأجهزة (HSM)"
+        }
+       },
+       {
+        "key": "ddos",
+        "label": "DDoS",
+        "translations": {
+         "ar": "الحماية من حجب الخدمة (DDoS)"
+        }
+       },
+       {
+        "key": "nac",
+        "label": "NAC",
+        "translations": {
+         "ar": "التحكم في الوصول للشبكة (NAC)"
+        }
+       },
+       {
+        "key": "vpnGateway",
+        "label": "VPN Gateway",
+        "translations": {
+         "ar": "بوابة VPN"
+        }
+       },
+       {
+        "key": "networkSecurityGateway",
+        "label": "Network Security Gateway",
+        "translations": {
+         "ar": "بوابة أمن الشبكة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "networkSegment",
+      "ref": "SA-01-A006",
+      "label": "Network Segment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "قطاع الشبكة"
+      },
+      "options": [
+       {
+        "key": "internet",
+        "label": "Internet",
+        "translations": {
+         "ar": "الإنترنت"
+        }
+       },
+       {
+        "key": "wan",
+        "label": "WAN",
+        "translations": {
+         "ar": "الشبكة الواسعة (WAN)"
+        }
+       },
+       {
+        "key": "lan",
+        "label": "LAN",
+        "translations": {
+         "ar": "الشبكة المحلية (LAN)"
+        }
+       },
+       {
+        "key": "dmz",
+        "label": "DMZ",
+        "translations": {
+         "ar": "المنطقة منزوعة السلاح (DMZ)"
+        }
+       },
+       {
+        "key": "extranet",
+        "label": "Extranet",
+        "translations": {
+         "ar": "الشبكة الخارجية"
+        }
+       },
+       {
+        "key": "airGapped",
+        "label": "Air-Gapped",
+        "translations": {
+         "ar": "معزولة"
+        }
+       },
+       {
+        "key": "dataCenter",
+        "label": "Data Center",
+        "translations": {
+         "ar": "مركز البيانات"
+        }
+       },
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "management",
+        "label": "Management",
+        "translations": {
+         "ar": "الإدارة"
+        }
+       },
+       {
+        "key": "storage",
+        "label": "Storage",
+        "translations": {
+         "ar": "التخزين"
+        }
+       },
+       {
+        "key": "backup",
+        "label": "Backup",
+        "translations": {
+         "ar": "احتياطي"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "firmwareVersion",
+      "ref": "SA-01-A008",
+      "label": "Firmware Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "إصدار البرنامج الثابت"
+      }
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "SA-01-A011",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "criticality",
+      "ref": "SA-01-A016",
+      "label": "Criticality",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "SA-01-A009",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "SA-01-A010",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "SA-01-A012",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "SA-01-A013",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "SA-01-A018",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "assetID",
+      "ref": "SA-01-A014",
+      "label": "Asset ID",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف الأصل"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 48,
+  "translations": {
+   "label": {
+    "en": "Security Hardware",
+    "ar": "الأجهزة الأمنية"
+   },
+   "description": {
+    "en": "A physical security device.",
+    "ar": "جهاز أمني فعلي."
+   }
+  }
+ },
+ {
+  "key": "SecuritySoftware",
+  "ref": "SA-02",
+  "label": "Security Software",
+  "description": "Software that protects or monitors security.",
+  "icon": "shield",
+  "color": "#c62828",
+  "category": "Security",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "system-software",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "SA-02-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "SA-02-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "securityFunction",
+      "ref": "SA-02-A006",
+      "label": "Security Function",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الوظيفة الأمنية"
+      },
+      "options": [
+       {
+        "key": "dlp",
+        "label": "DLP",
+        "translations": {
+         "ar": "منع تسرب البيانات (DLP)"
+        }
+       },
+       {
+        "key": "iam",
+        "label": "IAM",
+        "translations": {
+         "ar": "إدارة الهوية والوصول (IAM)"
+        }
+       },
+       {
+        "key": "pam",
+        "label": "PAM",
+        "translations": {
+         "ar": "إدارة الوصول المميز (PAM)"
+        }
+       },
+       {
+        "key": "siem",
+        "label": "SIEM",
+        "translations": {
+         "ar": "إدارة المعلومات والأحداث الأمنية (SIEM)"
+        }
+       },
+       {
+        "key": "vulnerabilityManagement",
+        "label": "Vulnerability Management",
+        "translations": {
+         "ar": "إدارة الثغرات"
+        }
+       },
+       {
+        "key": "endpointProtection",
+        "label": "Endpoint Protection",
+        "translations": {
+         "ar": "حماية الأجهزة الطرفية"
+        }
+       },
+       {
+        "key": "edr",
+        "label": "EDR",
+        "translations": {
+         "ar": "كشف تهديدات الأجهزة والاستجابة (EDR)"
+        }
+       },
+       {
+        "key": "xdr",
+        "label": "XDR",
+        "translations": {
+         "ar": "كشف واستجابة موسعة (XDR)"
+        }
+       },
+       {
+        "key": "soar",
+        "label": "SOAR",
+        "translations": {
+         "ar": "أتمتة الاستجابة الأمنية (SOAR)"
+        }
+       },
+       {
+        "key": "ndr",
+        "label": "NDR",
+        "translations": {
+         "ar": "كشف تهديدات الشبكة والاستجابة (NDR)"
+        }
+       },
+       {
+        "key": "waf",
+        "label": "WAF",
+        "translations": {
+         "ar": "جدار حماية تطبيقات الويب (WAF)"
+        }
+       },
+       {
+        "key": "virtualFirewall",
+        "label": "Virtual Firewall",
+        "translations": {
+         "ar": "جدار حماية افتراضي"
+        }
+       },
+       {
+        "key": "emailSecurity",
+        "label": "Email Security",
+        "translations": {
+         "ar": "أمن البريد الإلكتروني"
+        }
+       },
+       {
+        "key": "databaseSecurity",
+        "label": "Database Security",
+        "translations": {
+         "ar": "أمن قواعد البيانات"
+        }
+       },
+       {
+        "key": "appSecurityTesting",
+        "label": "App Security Testing",
+        "translations": {
+         "ar": "اختبار أمن التطبيقات"
+        }
+       },
+       {
+        "key": "cspm",
+        "label": "CSPM",
+        "translations": {
+         "ar": "إدارة الوضع الأمني السحابي (CSPM)"
+        }
+       },
+       {
+        "key": "encryptionAndKeyManagement",
+        "label": "Encryption and Key Management",
+        "translations": {
+         "ar": "التشفير وإدارة المفاتيح"
+        }
+       },
+       {
+        "key": "certificateManagement",
+        "label": "Certificate Management",
+        "translations": {
+         "ar": "إدارة الشهادات"
+        }
+       },
+       {
+        "key": "threatIntelligence",
+        "label": "Threat Intelligence",
+        "translations": {
+         "ar": "معلومات التهديدات"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "version",
+      "ref": "SA-02-A005",
+      "label": "Version",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الإصدار"
+      }
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "SA-02-A009",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "deploymentModel",
+      "ref": "SA-02-A012",
+      "label": "Deployment Model",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نموذج النشر"
+      },
+      "options": [
+       {
+        "key": "onPremises",
+        "label": "On-Premises",
+        "translations": {
+         "ar": "داخل المنشأة"
+        }
+       },
+       {
+        "key": "cloud",
+        "label": "Cloud",
+        "translations": {
+         "ar": "سحابي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "environment",
+      "ref": "SA-02-A013",
+      "label": "Environment",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "البيئة"
+      },
+      "options": [
+       {
+        "key": "production",
+        "label": "Production",
+        "translations": {
+         "ar": "الإنتاج"
+        }
+       },
+       {
+        "key": "development",
+        "label": "Development",
+        "translations": {
+         "ar": "التطوير"
+        }
+       },
+       {
+        "key": "testingUAT",
+        "label": "Testing/UAT",
+        "translations": {
+         "ar": "الاختبار وقبول المستخدم"
+        }
+       },
+       {
+        "key": "staging",
+        "label": "Staging",
+        "translations": {
+         "ar": "ما قبل الإنتاج"
+        }
+       },
+       {
+        "key": "dr",
+        "label": "DR",
+        "translations": {
+         "ar": "التعافي من الكوارث"
+        }
+       },
+       {
+        "key": "training",
+        "label": "Training",
+        "translations": {
+         "ar": "التدريب"
+        }
+       },
+       {
+        "key": "sandbox",
+        "label": "Sandbox",
+        "translations": {
+         "ar": "بيئة تجريبية"
+        }
+       },
+       {
+        "key": "notSpecified",
+        "label": "Not Specified",
+        "translations": {
+         "ar": "غير محدد"
+        }
+       }
+      ]
+     },
+     {
+      "key": "criticality",
+      "ref": "SA-02-A015",
+      "label": "Criticality",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Support and Licensing",
+    "translations": {
+     "ar": "الدعم والترخيص"
+    },
+    "fields": [
+     {
+      "key": "supportEndDate",
+      "ref": "SA-02-A007",
+      "label": "Support End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ نهاية الدعم"
+      },
+      "help": "Fill in only when this asset's support ends on a different date than its Technology Product.",
+      "helpTranslations": {
+       "ar": "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+      }
+     },
+     {
+      "key": "supportContractStatus",
+      "ref": "SA-02-A008",
+      "label": "Support Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الدعم"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "SA-02-A010",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "SA-02-A011",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "SA-02-A021",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Support and Licensing": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 49,
+  "translations": {
+   "label": {
+    "en": "Security Software",
+    "ar": "البرمجيات الأمنية"
+   },
+   "description": {
+    "en": "Software that protects or monitors security.",
+    "ar": "برنامج للحماية أو للمراقبة الأمنية."
+   }
+  }
+ },
+ {
+  "key": "SecurityService",
+  "ref": "SA-03",
+  "label": "Security Service",
+  "description": "A security service provided to the organization.",
+  "icon": "security",
+  "color": "#a6566d",
+  "category": "Security",
+  "has_hierarchy": false,
+  "has_successors": false,
+  "archimate_element": "technology-service",
+  "approval_requires_fields": true,
+  "approval_rules": [
+   {
+    "id": "SA-03-R01",
+    "ref": "Any cost needs its basis",
+    "when": {
+     "any_filled": [
+      "capitalCost",
+      "annualOperatingCost"
+     ]
+    },
+    "require_fields": [
+     "costBasis"
+    ]
+   }
+  ],
+  "fields_schema": [
+   {
+    "section": "Core Information",
+    "translations": {
+     "ar": "المعلومات الأساسية"
+    },
+    "fields": [
+     {
+      "key": "officialCode",
+      "ref": "SA-03-A003",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
+      "key": "securityServiceFunction",
+      "ref": "SA-03-A004",
+      "label": "Security Service Function",
+      "type": "multiple_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "وظيفة الخدمة الأمنية"
+      },
+      "options": [
+       {
+        "key": "penetrationTesting",
+        "label": "Penetration Testing",
+        "translations": {
+         "ar": "اختبار الاختراق"
+        }
+       },
+       {
+        "key": "antiDDoSAsAService",
+        "label": "Anti-DDoS as a Service",
+        "translations": {
+         "ar": "الحماية من هجمات حجب الخدمة كخدمة"
+        }
+       },
+       {
+        "key": "securityRiskAssessment",
+        "label": "Security Risk Assessment",
+        "translations": {
+         "ar": "تقييم المخاطر الأمنية"
+        }
+       },
+       {
+        "key": "socAsAService",
+        "label": "SOC as a Service",
+        "translations": {
+         "ar": "مركز عمليات أمنية كخدمة"
+        }
+       },
+       {
+        "key": "securityCodeReview",
+        "label": "Security Code Review",
+        "translations": {
+         "ar": "مراجعة أمن الشفرة"
+        }
+       },
+       {
+        "key": "mdr",
+        "label": "MDR",
+        "translations": {
+         "ar": "كشف واستجابة مُدارة (MDR)"
+        }
+       },
+       {
+        "key": "managedFirewall",
+        "label": "Managed Firewall",
+        "translations": {
+         "ar": "جدار حماية مُدار"
+        }
+       },
+       {
+        "key": "managedVulnerabilityAssessment",
+        "label": "Managed Vulnerability Assessment",
+        "translations": {
+         "ar": "تقييم ثغرات مُدار"
+        }
+       },
+       {
+        "key": "incidentResponse",
+        "label": "Incident Response",
+        "translations": {
+         "ar": "الاستجابة للحوادث"
+        }
+       },
+       {
+        "key": "digitalForensics",
+        "label": "Digital Forensics",
+        "translations": {
+         "ar": "التحليل الجنائي الرقمي"
+        }
+       },
+       {
+        "key": "threatIntelligence",
+        "label": "Threat Intelligence",
+        "translations": {
+         "ar": "معلومات التهديدات"
+        }
+       },
+       {
+        "key": "securityComplianceAssessment",
+        "label": "Security Compliance Assessment",
+        "translations": {
+         "ar": "تقييم الامتثال الأمني"
+        }
+       },
+       {
+        "key": "managedIAM",
+        "label": "Managed IAM",
+        "translations": {
+         "ar": "إدارة هوية ووصول مُدارة"
+        }
+       },
+       {
+        "key": "securityAwarenessTraining",
+        "label": "Security Awareness Training",
+        "translations": {
+         "ar": "التدريب على الوعي الأمني"
+        }
+       },
+       {
+        "key": "managedCertificateServices",
+        "label": "Managed Certificate Services",
+        "translations": {
+         "ar": "خدمات شهادات مُدارة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Key Dates",
+    "translations": {
+     "ar": "التواريخ الرئيسية"
+    },
+    "fields": [
+     {
+      "key": "startDate",
+      "ref": "SA-03-A009",
+      "label": "Start Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ البدء"
+      }
+     },
+     {
+      "key": "completionEndDate",
+      "ref": "SA-03-A010",
+      "label": "Completion / End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ الانتهاء"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Additional Details",
+    "translations": {
+     "ar": "تفاصيل إضافية"
+    },
+    "fields": [
+     {
+      "key": "contractStatus",
+      "ref": "SA-03-A005",
+      "label": "Contract Status",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حالة عقد الخدمة"
+      },
+      "options": [
+       {
+        "key": "active",
+        "label": "Active",
+        "translations": {
+         "ar": "نشط"
+        }
+       },
+       {
+        "key": "expired",
+        "label": "Expired",
+        "translations": {
+         "ar": "منتهي"
+        }
+       },
+       {
+        "key": "pending",
+        "label": "Pending",
+        "translations": {
+         "ar": "قيد الانتظار"
+        }
+       },
+       {
+        "key": "suspended",
+        "label": "Suspended",
+        "translations": {
+         "ar": "معلّق"
+        }
+       },
+       {
+        "key": "terminated",
+        "label": "Terminated",
+        "translations": {
+         "ar": "منتهٍ بالإنهاء"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "SA-03-A006",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
+     {
+      "key": "criticality",
+      "ref": "SA-03-A012",
+      "label": "Criticality",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Cost",
+    "translations": {
+     "ar": "التكلفة"
+    },
+    "fields": [
+     {
+      "key": "capitalCost",
+      "ref": "SA-03-A007",
+      "label": "Capital Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة الرأسمالية"
+      }
+     },
+     {
+      "key": "annualOperatingCost",
+      "ref": "SA-03-A008",
+      "label": "Annual Operating Cost",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "التكلفة التشغيلية السنوية"
+      }
+     },
+     {
+      "key": "costBasis",
+      "ref": "SA-03-A013",
+      "label": "Cost Basis",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "أساس التكلفة"
+      },
+      "options": [
+       {
+        "key": "actual",
+        "label": "Actual",
+        "translations": {
+         "ar": "فعلي"
+        }
+       },
+       {
+        "key": "estimated",
+        "label": "Estimated",
+        "translations": {
+         "ar": "تقديري"
+        }
+       },
+       {
+        "key": "budgeted",
+        "label": "Budgeted",
+        "translations": {
+         "ar": "مدرج في الميزانية"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Sources and References",
+    "translations": {
+     "ar": "المصادر والمراجع"
+    },
+    "fields": [
+     {
+      "key": "slaReference",
+      "ref": "SA-03-A014",
+      "label": "SLA Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع اتفاقية مستوى الخدمة"
+      }
+     },
+     {
+      "key": "contractReference",
+      "ref": "SA-03-A015",
+      "label": "Contract Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع العقد"
+      }
+     }
+    ]
+   }
+  ],
+  "section_config": {
+   "Core Information": {
+    "defaultExpanded": true
+   },
+   "Key Dates": {
+    "defaultExpanded": false
+   },
+   "Additional Details": {
+    "defaultExpanded": false
+   },
+   "Cost": {
+    "defaultExpanded": false
+   },
+   "Sources and References": {
+    "defaultExpanded": false
+   },
+   "__required": [
+    "description"
+   ]
+  },
+  "stakeholder_roles": [
+   {
+    "key": "responsible",
+    "label": "Responsible",
+    "translations": {
+     "label": {
+      "ar": "المسؤول"
+     }
+    }
+   },
+   {
+    "key": "observer",
+    "label": "Observer",
+    "translations": {
+     "label": {
+      "ar": "مراقب"
+     }
+    }
+   }
+  ],
+  "sort_order": 50,
+  "translations": {
+   "label": {
+    "en": "Security Service",
+    "ar": "الخدمة الأمنية"
+   },
+   "description": {
+    "en": "A security service provided to the organization.",
+    "ar": "خدمة أمنية مقدمة إلى الجهة."
+   }
+  }
+ }
+]

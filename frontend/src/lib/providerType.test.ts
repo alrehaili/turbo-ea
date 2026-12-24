@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeCardType, makeRelationType } from "@/test/fixtures/metamodel";
-import { PROVIDER_TYPE_CANDIDATES, resolveProviderLink } from "./providerType";
+import { providerTypeKeys } from "./semantics";
+import { resolveProviderLink } from "./providerType";
 
 const PROVIDER = makeCardType({ key: "Provider", label: "Provider" });
 const SP = makeCardType({ key: "ServiceProvider", label: "Service Provider" });
@@ -11,7 +12,7 @@ const rel = (key: string, source: string, target: string, extra: object = {}) =>
 
 describe("resolveProviderLink", () => {
   it("tries Provider before ServiceProvider", () => {
-    expect(PROVIDER_TYPE_CANDIDATES).toEqual(["Provider", "ServiceProvider"]);
+    expect(providerTypeKeys()).toEqual(["Provider", "ServiceProvider"]);
   });
 
   it("is null without a card type or a visible provider type", () => {

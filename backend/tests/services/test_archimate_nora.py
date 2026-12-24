@@ -1,9 +1,8 @@
 """[FORK] The ArchiMate elements of the fork's own built-in card types.
 
-The table in ``services/archimate_nora.py`` is stamped onto the seed (fresh
-installs) and copied inline into migration 1189 (existing installs). These
-tests pin the two copies together, check every value against the ArchiMate
-vocabulary, and prove the backfill on real rows: only NULL built-ins are
+Fresh installs take the element from ``seed.TYPES``, existing ones from the table
+inside migration 1189. These tests pin the two together, check every value
+against the ArchiMate vocabulary, and prove the backfill on real rows: only NULL built-ins are
 filled, an administrator's own choice and custom types are left alone, and the
 downgrade clears only what it wrote.
 """
@@ -13,12 +12,10 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-import pytest
 from sqlalchemy import select
 
 from app.models.card_type import CardType
-from app.services import archimate, nora_profile, seed
-from app.services.archimate_nora import NORA_TYPE_ELEMENTS, stamp_types
+from app.services import archimate, seed
 from tests.conftest import create_card_type
 
 _MIG_PATH = (
@@ -33,67 +30,30 @@ assert _spec and _spec.loader
 _spec.loader.exec_module(mig)
 SOURCE = _MIG_PATH.read_text(encoding="utf-8")
 
-_ALL_BUILT_IN_TYPES = list(seed.TYPES) + [
-    t for t in nora_profile.NORA_CARD_TYPES if t["key"] not in {x["key"] for x in seed.TYPES}
-]
+_SEEDED = {t["key"]: t.get("archimate_element") for t in seed.TYPES}
+#: Of the types the migration mapped, those the standard metamodel still has. The
+#: others belonged to the removed NORA overlay.
+_KEPT = {k: v for k, v in mig.TYPE_ELEMENTS.items() if k in _SEEDED}
 
 
 # ── The table ──────────────────────────────────────────────────────────────
 
 
 def test_every_value_is_an_archimate_element():
-    assert set(NORA_TYPE_ELEMENTS.values()) <= archimate.ARCHIMATE_ELEMENTS
-
-
-def test_every_key_is_a_built_in_card_type():
-    assert set(NORA_TYPE_ELEMENTS) <= {t["key"] for t in _ALL_BUILT_IN_TYPES}
+    assert set(mig.TYPE_ELEMENTS.values()) <= archimate.ARCHIMATE_ELEMENTS
 
 
 def test_the_table_does_not_remap_an_upstream_type():
-    assert not set(NORA_TYPE_ELEMENTS) & set(_upstream_type_elements())
+    assert not set(mig.TYPE_ELEMENTS) & set(_upstream_type_elements())
 
 
-def test_every_built_in_card_type_is_mapped():
-    unmapped = [
-        t["key"]
-        for t in _ALL_BUILT_IN_TYPES
-        if not (t.get("archimate_element") or NORA_TYPE_ELEMENTS.get(t["key"]))
-    ]
-    assert unmapped == []
+def test_every_seeded_card_type_is_mapped():
+    assert [key for key, element in _SEEDED.items() if not element] == []
 
 
-def test_the_seed_carries_the_table():
-    by_key = {t["key"]: t.get("archimate_element") for t in seed.TYPES}
-    for key, element in NORA_TYPE_ELEMENTS.items():
-        if key in by_key:
-            assert by_key[key] == element, key
-
-
-@pytest.mark.source_scan
-def test_the_nora_profile_creates_its_types_with_the_element():
-    source = Path(nora_profile.__file__).read_text(encoding="utf-8")
-    assert 'NORA_TYPE_ELEMENTS.get(type_def["key"])' in source
-
-
-# ── stamp_types ────────────────────────────────────────────────────────────
-
-
-def test_stamp_fills_a_missing_element_and_keeps_one_already_there():
-    types = [
-        {"key": "Vision"},
-        {"key": "Server", "archimate_element": "device"},
-        {"key": "Mission", "archimate_element": None},
-        {"key": "NotATable"},
-        {"label": "no key"},
-    ]
-    stamp_types(types)
-    assert types == [
-        {"key": "Vision", "archimate_element": "goal"},
-        {"key": "Server", "archimate_element": "device"},
-        {"key": "Mission", "archimate_element": "goal"},
-        {"key": "NotATable"},
-        {"label": "no key"},
-    ]
+def test_a_fresh_and_an_upgraded_install_agree():
+    assert len(_KEPT) == 23
+    assert {key: _SEEDED[key] for key in _KEPT} == _KEPT
 
 
 # ── The migration ──────────────────────────────────────────────────────────
@@ -106,10 +66,6 @@ def test_revision_chain():
 def test_the_migration_imports_no_app_code():
     assert "from app" not in SOURCE
     assert "import app" not in SOURCE
-
-
-def test_the_inline_table_is_the_service_table():
-    assert mig.TYPE_ELEMENTS == NORA_TYPE_ELEMENTS
 
 
 async def _run(db, fn):
@@ -148,12 +104,12 @@ async def test_backfill_fills_null_built_ins_only_and_downgrade_clears_its_own(d
     assert server.archimate_element == "device"
 
 
-async def test_a_fresh_seed_maps_the_fork_types(db):
+async def test_a_fresh_seed_has_the_upstream_mapping_only(db):
     await seed.seed_metamodel(db)
     types = {t.key: t for t in (await db.execute(select(CardType))).scalars()}
-    assert types["Vision"].archimate_element == "goal"
-    assert types["Datacenter"].archimate_element == "facility"
-    assert types["Server"].archimate_element == "node"
+    # The types of the removed NORA overlay are not seeded any more (GD-37).
+    removed = set(mig.TYPE_ELEMENTS) - set(_KEPT)
+    assert removed and not removed & set(types)
     # Upstream's own mapping is unchanged.
     assert types["Application"].archimate_element == "application-component"
 

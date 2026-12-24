@@ -23,15 +23,17 @@ import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
-import { useSubtypeLabel } from "@/hooks/useResolveLabel";
+import { useSubtypeLabel, useTypeLabel } from "@/hooks/useResolveLabel";
 import { FORK_PALETTE } from "@/theme/tokens";
+import { typeKey } from "@/lib/semantics";
 
 interface ComponentEntry {
   id: string;
   name: string;
   subtype: string | null;
   security: boolean;
-  network_segment: string | null;
+  /** Option keys: one, or several where the field is a multiple select. */
+  network_segment: string | string[] | null;
   architecture_state: string;
   depth: number;
 }
@@ -77,7 +79,8 @@ export default function TechnologyLandscapeReport() {
   const [securityOnly, setSecurityOnly] = useState(false);
   const { types } = useMetamodel();
   const subtypeLabel = useSubtypeLabel();
-  const itcType = types.find((ty) => ty.key === "ITComponent");
+  const typeLabel = useTypeLabel();
+  const itcType = types.find((ty) => ty.key === typeKey("technologyProduct"));
 
   useEffect(() => {
     api
@@ -104,7 +107,18 @@ export default function TechnologyLandscapeReport() {
   const labelFor = (subtype: string | null) => {
     if (!subtype) return t("technologyLandscape.noSubtype");
     const def = itcType?.subtypes?.find((s) => s.key === subtype);
-    return def ? subtypeLabel(def) : subtype;
+    if (def) return subtypeLabel(def);
+    const type = types.find((x) => x.key === subtype);
+    return type ? typeLabel(type) : subtype;
+  };
+
+  const segmentLabel = (key: string) => {
+    const option = types
+      .flatMap((x) => x.fields_schema ?? [])
+      .flatMap((s) => s.fields)
+      .find((f) => f.key === "networkSegment" && f.options?.some((o) => o.key === key))
+      ?.options?.find((o) => o.key === key);
+    return option ? subtypeLabel(option) : key;
   };
 
   const visible = (c: ComponentEntry) => !securityOnly || c.security;
@@ -140,9 +154,9 @@ export default function TechnologyLandscapeReport() {
       <Typography variant="caption" color="text.secondary">
         {labelFor(c.subtype)}
       </Typography>
-      {c.network_segment && (
-        <Chip size="small" variant="outlined" label={c.network_segment} sx={{ height: 18 }} />
-      )}
+      {[c.network_segment ?? []].flat().map((key) => (
+        <Chip key={key} size="small" variant="outlined" label={segmentLabel(key)} sx={{ height: 18 }} />
+      ))}
     </Box>
   );
 
@@ -291,7 +305,7 @@ export default function TechnologyLandscapeReport() {
                     }}
                   >
                     <MaterialSymbol icon="lan" size={18} color={FORK_PALETTE.teal600} />
-                    <Typography fontWeight={600}>{seg.segment}</Typography>
+                    <Typography fontWeight={600}>{segmentLabel(seg.segment)}</Typography>
                     <Chip size="small" variant="outlined" label={comps.length} />
                   </Box>
                   <Box sx={{ p: 1, display: "flex", gap: 0.5, flexWrap: "wrap" }}>

@@ -11,7 +11,6 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Alert from "@mui/material/Alert";
 import Divider from "@mui/material/Divider";
-import Switch from "@mui/material/Switch";
 import Snackbar from "@mui/material/Snackbar";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
@@ -19,7 +18,6 @@ import Drawer from "@mui/material/Drawer";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import Collapse from "@mui/material/Collapse";
-import CircularProgress from "@mui/material/CircularProgress";
 import Tooltip from "@mui/material/Tooltip";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
@@ -65,6 +63,8 @@ import CreateCardDialog from "@/components/CreateCardDialog";
 import {
   ADMIN_ITEM_DEFS,
   EXTENSION_GROUP_HOSTS,
+  GOVORG_HIDDEN_PATHS,
+  GOVORG_ONLY_PATHS,
   MENU_FILTER_THRESHOLD,
   NAV_ITEM_DEFS,
   menuRowsFor,
@@ -119,27 +119,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
   const { bpmEnabled } = useBpmEnabled();
   const { ppmEnabled } = usePpmEnabled();
   const { grcEnabled } = useGrcEnabled();
-  const { profile: frameworkProfile, invalidateProfile } = useFrameworkProfile();
-  const { invalidateCache: invalidateMetamodel } = useMetamodel();
-  const [togglingNora, setTogglingNora] = useState(false);
-  const [noraSnack, setNoraSnack] = useState<
-    "activated" | "deactivated" | "activationFailed" | "deactivationFailed" | null
-  >(null);
-
-  const toggleNoraProfile = useCallback(async () => {
-    const target = frameworkProfile === "nora" ? "togaf" : "nora";
-    setTogglingNora(true);
-    try {
-      await api.patch("/settings/framework-profile", { profile: target });
-      invalidateProfile(target);
-      invalidateMetamodel();
-      setNoraSnack(target === "nora" ? "activated" : "deactivated");
-    } catch {
-      setNoraSnack(target === "nora" ? "activationFailed" : "deactivationFailed");
-    } finally {
-      setTogglingNora(false);
-    }
-  }, [frameworkProfile, invalidateProfile, invalidateMetamodel]);
+  const { profile: frameworkProfile } = useFrameworkProfile();
   const { sponsorButtonEnabled } = useSponsorButtonEnabled();
   const { turboLensReady } = useTurboLensReady();
   const { summary: rmSummary } = useActiveReferenceModels();
@@ -226,12 +206,13 @@ export default function AppLayout({ children, user, onLogout }: Props) {
     if (!bpmEnabled) hidden.add("/bpm");
     if (!ppmEnabled) hidden.add("/ppm");
     if (!grcEnabled) hidden.add("/grc");
-    if (frameworkProfile !== "nora") {
-      // NORA-methodology tools.
+    if (frameworkProfile === "togaf") {
+      // NORA-methodology tools; the GovOrg metamodel keeps them.
       for (const p of ["/nora-program", "/reference-models", "/maturity", "/reference-models/manage"]) {
         hidden.add(p);
       }
     }
+    (frameworkProfile === "govorg" ? GOVORG_HIDDEN_PATHS : GOVORG_ONLY_PATHS).forEach((p) => hidden.add(p));
     items = items
       .filter((item) => !item.path || !hidden.has(item.path))
       .map((item) =>
@@ -487,7 +468,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
   const canOpenAnyCatalogue =
     canOpen("/capability-catalogue") ||
     canOpen("/process-catalogue") ||
-    canOpen("/value-stream-catalogue") ||
+    (frameworkProfile !== "govorg" && canOpen("/value-stream-catalogue")) ||
     canOpen("/principles-catalogue");
 
   const [userMenu, setUserMenu] = useState<HTMLElement | null>(null);
@@ -1308,7 +1289,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
                   <ListItemText>{t("userMenu.processCatalogue")}</ListItemText>
                 </MenuItem>
               )}
-              {canOpen("/value-stream-catalogue") && (
+              {frameworkProfile !== "govorg" && canOpen("/value-stream-catalogue") && (
                 <MenuItem
                   component={RouterLink}
                   to="/value-stream-catalogue"
@@ -1358,30 +1339,6 @@ export default function AppLayout({ children, user, onLogout }: Props) {
                 <ListItemText>{item.label}</ListItemText>
               </MenuItem>
             ))}
-            {can("admin.settings") && (
-              <MenuItem
-                disabled={togglingNora}
-                onClick={() => toggleNoraProfile()}
-                sx={{ pl: 3 }}
-              >
-                <ListItemIcon>
-                  {togglingNora ? (
-                    <CircularProgress size={18} />
-                  ) : (
-                    <MaterialSymbol icon="account_balance" size={18} />
-                  )}
-                </ListItemIcon>
-                <ListItemText>{t("userMenu.noraProfile")}</ListItemText>
-                <Switch
-                  edge="end"
-                  size="small"
-                  checked={frameworkProfile === "nora"}
-                  disabled={togglingNora}
-                  tabIndex={-1}
-                  sx={{ ml: 2 }}
-                />
-              </MenuItem>
-            )}
             {can("admin.impersonate") && !user.impersonated_role && <Divider />}
             {can("admin.impersonate") && !user.impersonated_role && (
               <MenuItem
@@ -1438,25 +1395,6 @@ export default function AppLayout({ children, user, onLogout }: Props) {
       {/* Sponsorship dialog */}
       <SponsorshipDialog open={sponsorshipOpen} onClose={() => setSponsorshipOpen(false)} />
 
-      {/* NORA-profile toggle feedback (user-menu Admin section switch) */}
-      <Snackbar
-        open={noraSnack !== null}
-        autoHideDuration={5000}
-        onClose={() => setNoraSnack(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          severity={
-            noraSnack === "activated" || noraSnack === "deactivated" ? "success" : "error"
-          }
-          onClose={() => setNoraSnack(null)}
-        >
-          {noraSnack === "activated" && t("userMenu.noraActivated")}
-          {noraSnack === "deactivated" && t("userMenu.noraDeactivated")}
-          {noraSnack === "activationFailed" && t("userMenu.noraActivationFailed")}
-          {noraSnack === "deactivationFailed" && t("userMenu.noraDeactivationFailed")}
-        </Alert>
-      </Snackbar>
 
       {/* Language submenu */}
       <Menu

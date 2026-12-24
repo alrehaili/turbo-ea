@@ -1,4 +1,4 @@
-"""Benefits register demo data (Phase 4; SEED_DEMO or SEED_NORA).
+"""Benefits register demo data (Phase 4; SEED_DEMO).
 
 Seeds a dozen benefits over the initiatives, KPI cards and governance records
 the other demo seeders created, so every part of the register has something to

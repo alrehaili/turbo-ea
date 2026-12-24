@@ -40,10 +40,10 @@ from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
 from app.services.reference_models import (
-    RM_DOMAIN_CARD_TYPES,
     build_rm_workbook,
     compute_model_coverage,
     diff_snapshots,
+    domain_card_type,
     domain_card_types,
     explicit_mappings_for_model,
     is_retiring,
@@ -291,7 +291,7 @@ async def browse_overview(
     await PermissionService.require_permission(db, user, "reference_models.view")
     out = []
     for domain in RM_DOMAINS:
-        card_type, code_field = RM_DOMAIN_CARD_TYPES[domain]
+        card_type, code_field = domain_card_type(domain)
         entry: dict = {
             "domain": domain,
             "card_type": card_type,
@@ -332,7 +332,7 @@ async def model_summary(
     """The model with its item tree annotated with mapped-inventory counts."""
     await PermissionService.require_permission(db, user, "reference_models.view")
     model = await _get_model(db, model_id)
-    card_type, code_field = RM_DOMAIN_CARD_TYPES[model.domain]
+    card_type, code_field = domain_card_type(model.domain)
     items = await items_for(db, model_id)
     card_codes = await scan_domain_card_codes(
         db, model.domain, read_scope=await CardReadScope.load(db, user)
@@ -388,7 +388,7 @@ async def item_mapped_cards(
     scope_ids = _descendant_item_ids(items, item.id) if include_descendants else {item.id}
     scope_codes = {by_id[i].code for i in scope_ids if i in by_id}
 
-    _card_type, code_field = RM_DOMAIN_CARD_TYPES[model.domain]
+    _card_type, code_field = domain_card_type(model.domain)
 
     # Explicit mappings to items in scope (keyed by card; prefer the one on the
     # selected item itself over a descendant's for the surfaced metadata).
@@ -806,7 +806,7 @@ async def unmapped_inventory(
     neither via a resolving code field nor an explicit mapping."""
     await PermissionService.require_permission(db, user, "reference_models.view")
     model = await _get_model(db, model_id)
-    card_type, code_field = RM_DOMAIN_CARD_TYPES[model.domain]
+    card_type, code_field = domain_card_type(model.domain)
     items = await items_for(db, model.id)
     item_codes = {i.code for i in items}
     mappings = await explicit_mappings_for_model(
@@ -860,7 +860,7 @@ async def coverage_gaps(
     """
     await PermissionService.require_permission(db, user, "reference_models.view")
     model = await _get_model(db, model_id)
-    card_type, code_field = RM_DOMAIN_CARD_TYPES[model.domain]
+    card_type, code_field = domain_card_type(model.domain)
     items = await items_for(db, model.id)
     card_codes = await scan_domain_card_codes(
         db, model.domain, read_scope=await CardReadScope.load(db, user)

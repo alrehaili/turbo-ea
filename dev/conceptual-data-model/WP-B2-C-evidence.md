@@ -1,5 +1,7 @@
 # WP-B2 + WP-C evidence (Gate 1, 2026-12-16)
 
+> Some pictures named here are not kept in the repository.
+
 Isolated environment only (GA-6): PostgreSQL on `localhost:5433`, database `turboea_cdm` (NORA profile), backend on the
 WP-B2/C code (commit `b24e895c3`). On start-up the app upgraded the database `1193 -> 1194` itself.
 

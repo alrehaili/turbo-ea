@@ -1001,32 +1001,29 @@ class TestRelationCostsAndStakeholders:
             "note": "x",
         }
 
-    async def test_a_new_relation_takes_the_cost_it_was_created_with(
-        self, client, db, rel_env, costed
-    ):
-        # Nothing stored, so nothing to protect: what the caller creates is
-        # theirs to set (as on a new card); they just do not get it read back.
+    async def test_a_new_relation_refuses_a_cost_without_access(self, client, db, rel_env, costed):
+        # Entering an amount takes the same access as seeing it (GD-29).
         other = await create_card(
             db, card_type="ITComponent", name="Other ITC", user_id=rel_env["admin"].id
         )
-        resp = await client.post(
-            "/api/v1/relations",
-            json={
-                "type": "costed_rel",
-                "source_id": str(rel_env["source"].id),
-                "target_id": str(other.id),
-                "attributes": {"costTotalAnnual": 7, "note": "new"},
-            },
-            headers=auth_headers(costed["user"]),
-        )
+        body = {
+            "type": "costed_rel",
+            "source_id": str(rel_env["source"].id),
+            "target_id": str(other.id),
+            "attributes": {"costTotalAnnual": 7, "note": "new"},
+        }
+        headers = auth_headers(costed["user"])
+        resp = await client.post("/api/v1/relations", json=body, headers=headers)
+        assert resp.status_code == 403, resp.text
+        body["attributes"] = {"note": "new"}
+        resp = await client.post("/api/v1/relations", json=body, headers=headers)
         assert resp.status_code == 201, resp.text
-        assert resp.json()["attributes"] == {"note": "new"}
         as_admin = await client.get(
             f"/api/v1/relations?type=costed_rel&card_id={other.id}",
             headers=auth_headers(rel_env["admin"]),
         )
         [row] = as_admin.json()
-        assert row["attributes"] == {"costTotalAnnual": 7, "note": "new"}
+        assert row["attributes"] == {"note": "new"}
 
     @pytest.mark.parametrize("swapped", [False, True])
     async def test_an_observer_cannot_overwrite_the_cost_through_bulk(

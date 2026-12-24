@@ -19,11 +19,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import require_permission
 from app.database import get_db
 from app.models.user import User
+from app.services import semantics
 from app.services import value_stream_catalogue_service as svc
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/value-stream-catalogue", tags=["value-stream-catalogue"])
+
+def _require_value_streams() -> None:
+    """GovOrg has no value stream type, so there is nothing to browse or import."""
+    if not semantics.type_keys("business_context"):
+        raise HTTPException(404, "Value streams are not part of this metamodel")
+
+
+router = APIRouter(
+    prefix="/value-stream-catalogue",
+    tags=["value-stream-catalogue"],
+    dependencies=[Depends(_require_value_streams)],
+)
 
 
 class ImportRequest(BaseModel):
@@ -37,7 +49,7 @@ async def get_catalogue(
     db: AsyncSession = Depends(get_db),
     # The catalogue marks which entries already exist as BusinessContext cards, so a
     # role denied View on that type may not open it.
-    user: User = Depends(require_permission("inventory.view", card_type_key="BusinessContext")),
+    user: User = Depends(require_permission("inventory.view", card_type_key=svc.VALUE_STREAM_TYPE)),
 ):
     """Return the full active value-stream catalogue, flattened to a
     parent-stream + child-stage tree so the existing browser UI can render
@@ -53,7 +65,9 @@ async def import_value_streams(
     db: AsyncSession = Depends(get_db),
     # Gated on the type the import creates. It named a `ValueStream` type that
     # does not exist, so a per-type Create deny on Business Context never applied.
-    user: User = Depends(require_permission("inventory.create", card_type_key="BusinessContext")),
+    user: User = Depends(
+        require_permission("inventory.create", card_type_key=svc.VALUE_STREAM_TYPE)
+    ),
 ):
     """Create BusinessContext / valueStream cards for selected streams or
     stages. Selecting a stage automatically pulls in its parent stream so

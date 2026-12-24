@@ -20,7 +20,17 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -28,6 +38,17 @@ from app.models.base import Base, TimestampMixin, UUIDMixin
 
 # Radar adoption rings + the categories a standard can belong to.
 STANDARD_STATUSES = ("preferred", "allowed", "tolerated", "sunset", "prohibited")
+# The classification list of the GovOrg metamodel (FC06, TA-12-A017), used instead
+# of the radar scale there. It is what GovOrg decided, not a compliance result.
+GOVORG_CLASSIFICATIONS = (
+    "preferred",
+    "approved",
+    "restricted",
+    "under_evaluation",
+    "not_assessed",
+    "deprecated",
+    "prohibited",
+)
 STANDARD_CATEGORIES = ("technology", "cloud", "integration", "data", "security", "other")
 # NORA TRM mandate levels (noraPlan.md WP1.3).
 STANDARD_MANDATES = ("mandatory", "recommended", "optional")
@@ -98,6 +119,41 @@ class TechStandard(UUIDMixin, TimestampMixin, Base):
     )
 
 
+class StandardApplicability(UUIDMixin, TimestampMixin, Base):
+    """Where a standard applies (GovOrg, FC05-11): a Technology Product or a whole
+    product category, narrowed by version, usage role, environment and dates.
+    An ``excluded`` row takes that scope out of the standard."""
+
+    __tablename__ = "standard_applicability"
+
+    standard_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tech_standards.id", ondelete="CASCADE"), nullable=False
+    )
+    product_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="CASCADE"), nullable=True
+    )
+    product_category: Mapped[str | None] = mapped_column(String(60))
+    #: Both ends included; "to 17" holds 17.0.9.
+    version_from: Mapped[str | None] = mapped_column(String(60))
+    version_to: Mapped[str | None] = mapped_column(String(60))
+    usage_role: Mapped[str | None] = mapped_column(String(60))
+    environment: Mapped[str | None] = mapped_column(String(60))
+    valid_from: Mapped[date | None] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    excluded: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "(product_id IS NULL) <> (product_category IS NULL)",
+            name="ck_standard_applicability_target",
+        ),
+        Index("ix_standard_applicability_standard", "standard_id"),
+        Index("ix_standard_applicability_product", "product_id"),
+    )
+
+
 class StandardException(UUIDMixin, TimestampMixin, Base):
     """A time-boxed, approver-gated waiver from a technology standard."""
 
@@ -115,6 +171,14 @@ class StandardException(UUIDMixin, TimestampMixin, Base):
     initiative_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL"), nullable=True
     )
+    # What the waiver is limited to on a GovOrg workspace; NULL: not limited. The
+    # product cannot be deleted for good meanwhile: clearing it would widen the waiver.
+    product_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="RESTRICT"), nullable=True
+    )
+    product_version: Mapped[str | None] = mapped_column(String(60))
+    usage_role: Mapped[str | None] = mapped_column(String(60))
+    environment: Mapped[str | None] = mapped_column(String(60))
     justification: Mapped[str | None] = mapped_column(Text)
     compensating_controls: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), default="requested")

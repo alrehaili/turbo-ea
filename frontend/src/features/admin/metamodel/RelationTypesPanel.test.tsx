@@ -195,6 +195,106 @@ describe("RelationTypesPanel — scoping", () => {
   });
 });
 
+describe("RelationTypesPanel — link limits", () => {
+  it("names the side a limit is counted on, and shows nothing without one", async () => {
+    renderPanel({
+      relationTypes: [
+        { ...(ORG_TO_APP as object), max_sources_per_target: 1, max_targets_per_source: 3 },
+        ORG_TO_ORG,
+      ],
+    });
+    expect(await screen.findByText("Max 1 per Application")).toBeInTheDocument();
+    expect(screen.getByText("Max 3 per Organization")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Max /)).toHaveLength(2);
+  });
+});
+
+describe("RelationTypesPanel — circular links", () => {
+  it("marks a type that refuses or reports circles, only between cards of one type", async () => {
+    renderPanel({
+      relationTypes: [
+        { ...(ORG_TO_APP as object), cycle_policy: "prevent" },
+        { ...(ORG_TO_ORG as object), cycle_policy: "prevent" },
+        { ...(ORG_TO_ORG as object), key: "org_to_org_2", cycle_policy: "warn" },
+        { ...(ORG_TO_ORG as object), key: "org_to_org_3", cycle_policy: "allow" },
+      ],
+    });
+    expect(await screen.findAllByText("No circles")).toHaveLength(1);
+    expect(screen.getAllByText("Circles reported")).toHaveLength(1);
+  });
+});
+
+describe("RelationTypesPanel — circular links setting", () => {
+  it("shows the stored policy and saves a new one", async () => {
+    const user = userEvent.setup();
+    renderPanel({ relationTypes: [{ ...(ORG_TO_APP as object), cycle_policy: "warn" }] });
+    await user.click(within(rowFor("uses")).getByRole("button", { name: /^edit$/i }));
+    const select = await screen.findByRole("combobox", { name: "Circular links" });
+    expect(select).toHaveTextContent("Allow and report");
+    await user.click(select);
+    await user.click(await screen.findByRole("option", { name: "Refuse" }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        "/metamodel/relation-types/relOrgToApp",
+        expect.objectContaining({ cycle_policy: "prevent" }),
+      ),
+    );
+  });
+});
+
+describe("RelationTypesPanel — purpose and search", () => {
+  const typed = [
+    { ...(ORG_TO_APP as object), purpose: "ownership", source_ref: "REL-900" },
+    { ...(ORG_TO_ORG as object) },
+  ];
+
+  it("finds a type by verb, card type or number, and says when nothing fits", async () => {
+    const user = userEvent.setup();
+    renderPanel({ relationTypes: typed });
+    const box = await screen.findByRole("textbox", { name: "Search" });
+    await user.type(box, "rel-900");
+    expect(screen.getByText("1 relationship")).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, "application");
+    expect(screen.getByText("1 relationship")).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, "zzz");
+    expect(screen.getByText("0 relationships")).toBeInTheDocument();
+  });
+
+  it("filters by purpose", async () => {
+    const user = userEvent.setup();
+    renderPanel({ relationTypes: typed });
+    await user.click(await screen.findByRole("combobox", { name: "Purpose" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Ownership and responsibility (1)" }),
+    );
+    expect(screen.getByText("1 relationship")).toBeInTheDocument();
+  });
+
+  it("offers no purpose filter where no type has one", async () => {
+    renderPanel({ relationTypes: [ORG_TO_APP] });
+    expect(await screen.findByRole("textbox", { name: "Search" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Purpose" })).not.toBeInTheDocument();
+  });
+
+  it("saves the purpose of a local type", async () => {
+    const user = userEvent.setup();
+    renderPanel({ relationTypes: [ORG_TO_APP] });
+    await user.click(within(rowFor("uses")).getByRole("button", { name: /^edit$/i }));
+    await user.click(await screen.findByRole("combobox", { name: "Purpose" }));
+    await user.click(await screen.findByRole("option", { name: "Data" }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        "/metamodel/relation-types/relOrgToApp",
+        expect.objectContaining({ purpose: "data" }),
+      ),
+    );
+  });
+});
+
 describe("RelationTypesPanel — hidden relation types", () => {
   it("hides them until the switch is on, then badges them", async () => {
     const user = userEvent.setup();
@@ -705,5 +805,24 @@ describe("RelationTypesPanel — ArchiMate relationship", () => {
         to: "Organization",
       }),
     );
+  });
+});
+
+describe("RelationTypesPanel — relation types of the GovOrg metamodel", () => {
+  const icons = (row: HTMLElement) =>
+    [...row.querySelectorAll("button .material-symbols-outlined")].map((i) => i.textContent);
+
+  it("shows the ID and offers neither edit nor delete", () => {
+    renderPanel({
+      relationTypes: [
+        { ...(ORG_TO_APP as object), source_profile: "govorg", source_ref: "REL-050" },
+        ORG_TO_ORG,
+      ],
+    });
+    expect(screen.getByText("REL-050")).toBeInTheDocument();
+    const locked = icons(rowFor("uses"));
+    expect(locked).not.toContain("edit");
+    expect(locked).not.toContain("delete");
+    expect(icons(rowFor("has site"))).toEqual(expect.arrayContaining(["edit", "delete"]));
   });
 });

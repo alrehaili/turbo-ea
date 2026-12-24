@@ -28,6 +28,7 @@ import type {
   PpmPortfolioGroupOption,
   PublicPortal,
 } from "@/types";
+import { typeKey } from "@/lib/semantics";
 
 interface Props {
   slug: string;
@@ -44,7 +45,7 @@ export default function PortalPpmPortfolio({ slug, portal }: Props) {
     default_group_by?: string;
     default_subtype?: string;
   };
-  const initialGroupBy = ppmCfg.default_group_by || "Organization";
+  const initialGroupBy = ppmCfg.default_group_by || typeKey("organization");
   const initialSubtype = ppmCfg.default_subtype || "";
 
   const [loading, setLoading] = useState(true);

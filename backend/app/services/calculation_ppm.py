@@ -55,8 +55,6 @@ from app.services.fiscal_year import (  # noqa: F401
 from app.services.ppm_fiscal_costs import budget_line_rows, cost_line_rows
 from app.services.ppm_portfolio_service import latest_reports
 
-INITIATIVE_TYPE = "Initiative"
-
 # capex / opex / total × budget / planned / actual
 _MEASURES = ("Budget", "Planned", "Actual")
 _BUCKETS = ("capex", "opex", "total")

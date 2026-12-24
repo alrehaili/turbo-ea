@@ -74,7 +74,7 @@ import {
 } from "@/lib/extensionHost";
 import type { User } from "@/types";
 import { NAVBAR_DEFAULTS, STATUS_COLORS } from "@/theme/tokens";
-import { NAV_ITEM_DEFS } from "./navItems";
+import { GOVORG_ONLY_PATHS, NAV_ITEM_DEFS } from "./navItems";
 
 type LayoutUser = Parameters<typeof AppLayout>[0]["user"];
 
@@ -171,7 +171,8 @@ const CORE_BAR = ["/", "/inventory", ARCH_BUTTON, REPORTS_BUTTON, GOV_BUTTON, "/
 /** Every core report an admin sees, Saved Reports pinned first (`menuRowsFor`). */
 const REPORT_DEFS = NAV_ITEM_DEFS.find((d) => d.labelKey === "reports")?.children ?? [];
 const SAVED = "/reports/saved";
-const CORE_REPORTS = REPORT_DEFS.map((c) => c.path).filter((p) => p !== SAVED);
+// [FORK] The GovOrg reports are left out: this suite runs on another metamodel.
+const CORE_REPORTS = REPORT_DEFS.map((c) => c.path).filter((p) => p !== SAVED && !GOVORG_ONLY_PATHS.includes(p));
 
 /** The hrefs of the open dropdown's entries, in order. */
 function menuHrefs(): (string | null)[] {
@@ -424,7 +425,6 @@ describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS",
       "/reports/data-flow",
       "/reports/integration-status",
       "/reports/interoperability",
-      "/reports/data-exchange-map",
       "/reports/matrix",
       "/reports/resilience",
       "/reports/eol",

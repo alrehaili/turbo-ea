@@ -49,6 +49,7 @@ import { useTypeLabel, useRelationLabel, useFieldLabel } from "@/hooks/useResolv
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { STATUS_COLORS } from "@/theme";
 import { formatRunReport, runOutcome, type RunOutcome } from "./calculationRunReport";
+import { linkKey } from "@/lib/semantics";
 import type {
   Calculation,
   CalculationRunReport,
@@ -374,7 +375,7 @@ function FormulaEditor({ value, onChange, cardType, relationTypes }: FormulaEdit
     } else if (prefix === "ppm") {
       pool = ppmFieldSuggestions;
     } else if (prefix) {
-      // Nested access like "relations.relAppToITC." — no suggestions for deeper nesting
+      // Nested access like "relations.<key>." — no suggestions for deeper nesting
       return [];
     } else {
       pool = allSuggestions;
@@ -619,20 +620,21 @@ function FormulaEditor({ value, onChange, cardType, relationTypes }: FormulaEdit
 
 // ── Highlighted Code Block (read-only, with line numbers) ─────────
 
+// APP_PRODUCT becomes the relation type this workspace links the two with.
 const EXAMPLE_FORMULAS = `# Total Budget
 COALESCE(data.budgetCapEx, 0) + COALESCE(data.budgetOpEx, 0)
 
 # Count related applications
-relation_count.relAppToITC
+relation_count.APP_PRODUCT
 
 # Sum a field from related cards (note the "attributes." prefix)
-SUM(PLUCK(relations.relAppToITC, "attributes.costTotalAnnual"))
+SUM(PLUCK(relations.APP_PRODUCT, "attributes.costTotalAnnual"))
 
-# PPM capex budget on an Initiative, and just this fiscal year's
+# PPM capex budget of a delivery card, and just this fiscal year's
 ppm.capexBudget
 SUM(PLUCK(FILTER(ppm.byYear, "year", ppm.currentFiscalYear), "capexBudget"))
 
-# PPM progress on an Initiative (into a percentage field), and a delivery flag
+# PPM progress of a delivery card (into a percentage field), and a delivery flag
 ppm.completion
 IF(ppm.tasksOverdue > 0, "At risk", COALESCE(ppm.scheduleHealth, "No report"))
 
@@ -648,8 +650,8 @@ DAYS_BETWEEN(TODAY(), data.endDate)
 # Does a date fall in the current year? (also needs the nightly switch)
 YEAR(data.endDate) == YEAR(TODAY())
 
-# First end of life among the related IT components
-EARLIEST(PLUCK(relations.relAppToITC, "lifecycle.endOfLife"))
+# First end of life among the related technology products
+EARLIEST(PLUCK(relations.APP_PRODUCT, "lifecycle.endOfLife"))
 
 # Weighted score
 scores = {"perfect": 4, "good": 3, "adequate": 2, "poor": 1}
@@ -874,7 +876,7 @@ function FormulaReference({ cardType, relationTypes }: FormulaReferenceProps) {
             <Typography variant="caption" fontWeight={600} gutterBottom>
               {t("calculations.exampleFormulas")}
             </Typography>
-            <HighlightedCodeBlock code={EXAMPLE_FORMULAS} />
+            <HighlightedCodeBlock code={EXAMPLE_FORMULAS.replace(/APP_PRODUCT/g, linkKey("applicationProduct"))} />
           </Box>
         </Box>
       </AccordionDetails>

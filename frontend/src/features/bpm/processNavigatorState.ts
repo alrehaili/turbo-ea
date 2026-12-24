@@ -460,6 +460,8 @@ export interface MatrixCell {
   application_id: string;
   source: string;
   element_name?: string;
+  /** GovOrg: what the application does for the process or step. */
+  application_role?: "supports" | "automates" | null;
 }
 
 /**

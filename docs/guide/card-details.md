@@ -170,6 +170,15 @@ Shows all connections to other cards, grouped by relation type. The section is o
 - **Group by subtype** — When a relation section has many related cards, they are automatically grouped into collapsible subtype buckets (each with a count), with a trailing **No subtype** bucket for unclassified cards. Use the group/list toggle in the section header to switch between the grouped and flat views.
 - **Cards linked to sub-items** — When a card has sub-items, each relation group shows a **+N in sub-items** chip counting the cards linked further down the hierarchy — for example, the applications attached to a capability's sub-capabilities. Click it to open a read-only list where each row names the sub-item holding the link (a card reached through several sub-items appears once, with each one listed). The count only includes cards that are not already listed in the group above it. To change a link, open the sub-item that owns it. The list is grouped into collapsible subtype sections, so the subtype is named once per section instead of on every row. Within a section, cards whose lifecycle phase needs attention come first (end of life, then phasing out), and each card's phase is shown as a coloured dot next to its name — hover it for the phase name.
 
+#### Relationships by purpose
+
+Where the administrator has given relation types a purpose, as in the GovOrg metamodel, the section works differently:
+
+- Links are listed under headings such as *Ownership and responsibility* or *Technology and hosting*. A purpose without links is not shown.
+- **Add Relation** asks for the card first, then lists only the relationships possible between the two cards, each with its meaning. One that already exists is greyed out.
+- **By Relationship Type** starts from the relationship instead, to link several cards at once.
+- A project shows everything it changes in one **Architecture changes** table: the changed element, the action, the architecture state, the evidence and the delivery status. Click the pencil to edit a row. A change recorded here does not alter the other card.
+
 #### When a relation applies
 
 A relation can carry its own **lifecycle** — the same five phases a card has (Plan, Phase In, Active, Phase Out, End of Life). It is for facts that hold only for a period: one global application used by several organisations, each from a different date, or an organisation that stops using an application next year while others carry on. A relation without dates is simply in effect, as every relation was before.

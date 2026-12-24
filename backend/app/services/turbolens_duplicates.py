@@ -22,6 +22,7 @@ from app.models.turbolens import (
     TurboLensDuplicateCluster,
     TurboLensModernization,
 )
+from app.services import semantics
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.turbolens_ai import (
     call_ai,
@@ -51,15 +52,15 @@ async def _load_cards_by_type(
     # Load Provider relations for vendor context
     rt_result = await db.execute(
         select(RelationType.key).where(
-            (RelationType.target_type_key == "Provider")
-            | (RelationType.source_type_key == "Provider")
+            (RelationType.target_type_key == semantics.type_key("provider"))
+            | (RelationType.source_type_key == semantics.type_key("provider"))
         )
     )
     provider_rel_keys = [r[0] for r in rt_result.all()]
 
     # Load Provider cards
     prov_result = await db.execute(
-        select(Card).where(Card.type == "Provider", Card.status != "ARCHIVED")
+        select(Card).where(Card.type == semantics.type_key("provider"), Card.status != "ARCHIVED")
     )
     providers = {str(p.id): p for p in prov_result.scalars().all()}
 
@@ -174,7 +175,11 @@ async def detect_duplicates(
     card_types: list[str] | None = None,
 ) -> dict[str, Any]:
     """Detect functional duplicate cards using AI. Returns {clusters}."""
-    target_types = card_types or ["Application", "ITComponent", "Interface"]
+    target_types = card_types or [
+        "Application",
+        semantics.type_key("technology_product"),
+        "Interface",
+    ]
     type_map = await _load_cards_by_type(db, target_types)
 
     principles = await load_active_principles(db)
@@ -296,7 +301,9 @@ async def assess_modernization(
     modern_context = {
         "Interface": f"Focus on: Event-driven architecture, API modernization (REST\u2192GraphQL, gRPC), AsyncAPI, Service Mesh. In {year} the trend is replacing synchronous integrations with event-driven patterns.",  # noqa: E501
         "Application": f"Focus on: Cloud-native migration, microservices, SaaS replacement, low-code/no-code platforms. In {year}: AI-native apps, composable architecture.",  # noqa: E501
-        "ITComponent": f"Focus on: Cloud PaaS, managed Kubernetes, serverless, Infrastructure as Code, FinOps. In {year}: FinOps and platform engineering.",  # noqa: E501
+        semantics.type_key(
+            "technology_product"
+        ): f"Focus on: Cloud PaaS, managed Kubernetes, serverless, Infrastructure as Code, FinOps. In {year}: FinOps and platform engineering.",  # noqa: E501
     }.get(target_type, "Focus on current technology modernization trends.")
 
     # Reads are done — release the connection before the LLM loop (see

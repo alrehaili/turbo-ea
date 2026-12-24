@@ -314,6 +314,8 @@ async def _purge_archived_cards_once(db, *, now=None) -> int | None:
     from app.models.app_settings import AppSettings
     from app.models.card import Card
     from app.models.relation import Relation
+    from app.services.assessment_governance import held_card_ids
+    from app.services.data_model import card_link as data_model_card_link
 
     settings_row = (
         await db.execute(select(AppSettings).where(AppSettings.id == "default"))
@@ -331,7 +333,10 @@ async def _purge_archived_cards_once(db, *, now=None) -> int | None:
             Card.archived_at <= cutoff,
         )
     )
-    cards_to_purge = result.scalars().all()
+    cards_to_purge = list(result.scalars().all())
+    # A card an approved assessment or a gap is about stays archived (GD-32).
+    held = await held_card_ids(db, [c.id for c in cards_to_purge])
+    cards_to_purge = [c for c in cards_to_purge if c.id not in held]
     if not cards_to_purge:
         return 0
 
@@ -347,6 +352,9 @@ async def _purge_archived_cards_once(db, *, now=None) -> int | None:
     )
     for rel in rels.scalars().all():
         await db.delete(rel)
+
+    # A purged Data Model card leaves its designer model, under the card's name.
+    await data_model_card_link.hand_back(db, purged_ids)
 
     # Self-heal stranded children: any card whose `parent_id` still
     # points at a card we're about to purge gets disconnected first.
@@ -1016,21 +1024,25 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
 
     logger.info("[startup] Email settings loaded, seeding metamodel...")
     # Seed default metamodel
+    from app.services import govorg_metamodel, semantics
+    from app.services.govorg_viewpoints import GOVORG_VIEWPOINTS
     from app.services.seed import seed_metamodel
-    from app.services.seed_nora_presets import seed_nora_presets
-    from app.services.seed_viewpoints import seed_nora_viewpoints
+    from app.services.seed_viewpoints import seed_viewpoints
 
     async with async_session() as db:
-        await seed_metamodel(db)
-        await seed_nora_viewpoints(db)
-        await seed_nora_presets(db)
-    logger.info("[startup] Metamodel, viewpoints, and NORA presets seed complete")
-
-    # Apply/upgrade the NORA framework profile when requested ([FORK] WP1.1)
-    from app.services.nora_profile import ensure_framework_profile
-
-    async with async_session() as db:
-        await ensure_framework_profile(db)
+        uses_govorg = await govorg_metamodel.should_run(db)
+        # Any other database keeps the types it has: a restart never adds or
+        # restores one, unless the operator asked for the standard metamodel.
+        uses_standard = not uses_govorg and await govorg_metamodel.seeds_standard(db)
+        await seed_metamodel(db, with_types=uses_standard)
+        if uses_govorg:
+            await govorg_metamodel.ensure_installed(db)
+            await seed_viewpoints(db, GOVORG_VIEWPOINTS)
+    # Which types play which role; fixed for the life of the process.
+    semantics.use_profile(semantics.GOVORG if uses_govorg else None)
+    if not uses_standard:
+        govorg_metamodel.disable_demo_seeds()
+    logger.info("[startup] Metamodel seed complete")
 
     # Explicit operator bootstrap for production installs with public signup disabled.
     # Runs under the startup lock; never promotes or resets an existing account.
@@ -1090,177 +1102,6 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
                 print(f"[seed_data_models] Installed {len(result['created'])} sample data models")
         except Exception as exc:  # noqa: BLE001
             logger.exception("[seed_data_models] FAILED: %s", exc)
-
-    # Seed the NORA demo landscape ([FORK]): SEED_NORA=true.
-    # RESET_NORA_DEMO=true clears the previously seeded rows first so the
-    # enriched dataset can replace an already-seeded install (the marker check
-    # in seed_nora_demo_data would otherwise skip it).
-    if settings.SEED_NORA:
-        from app.services.seed_demo_nora import reset_nora_demo_data, seed_nora_demo_data
-
-        if settings.RESET_NORA_DEMO:
-            async with async_session() as db:
-                counts = await reset_nora_demo_data(db)
-                await db.commit()
-                print(
-                    f"[seed_nora] Reset removed {counts['cards']} cards, "
-                    f"{counts['opportunities']} opportunities, "
-                    f"{counts['documents']} document(s); "
-                    f"reset {counts['program_updates']} program deliverable(s)"
-                )
-
-        async with async_session() as db:
-            result = await seed_nora_demo_data(db)
-            await db.commit()
-            if result.get("skipped"):
-                print(f"[seed_nora] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_nora] Seeded {result['cards']} cards, "
-                    f"{result['relations']} relations, {result['program_updates']} "
-                    f"program updates, {result['documents']} document(s)"
-                )
-
-        # Seed validated NORA data (60 cards with full strategic linkages across 6 layers).
-        # Each supplementary NORA seed runs in isolation so one failure never aborts
-        # the others (they each open their own session and commit internally).
-        from app.services.seed_nora_validated import seed_nora_validated
-
-        try:
-            async with async_session() as db:
-                result = await seed_nora_validated(db)
-            if result.get("skipped"):
-                print(f"[seed_nora_validated] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_nora_validated] Seeded {result['cards']} cards across "
-                    f"{result['layers_complete']} layers, {result['relations']} validated relations"
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_nora_validated] FAILED: %s", exc)
-
-        # Seed Strategic House (vision/mission settings + pillars/objectives) + EA Maturity
-        from app.services.seed_strategic_house_maturity import seed_strategic_house_and_maturity
-
-        try:
-            async with async_session() as db:
-                result = await seed_strategic_house_and_maturity(db)
-            if result.get("skipped"):
-                print(f"[seed_strategic_house] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_strategic_house] Seeded {result['pillars']} pillars, "
-                    f"{result['objectives']} objectives ({result['objective_pillar_relations']} "
-                    f"pillar links), {result['initiatives']} initiatives; "
-                    f"{result['maturity_assessments']} maturity assessments with "
-                    f"{result['maturity_scores']} scores"
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_strategic_house] FAILED: %s", exc)
-
-        # Seed Reference Models (6 domains, published, coexisting with kit previews)
-        from app.services.seed_reference_models import seed_reference_models
-
-        try:
-            async with async_session() as db:
-                result = await seed_reference_models(db)
-            if result.get("skipped"):
-                print(f"[seed_reference_models] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_reference_models] Seeded {result['reference_models']} RMs, "
-                    f"{result['reference_model_items']} items; "
-                    f"domains: {', '.join(result['domains'])}, status: {result['status']}"
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_reference_models] FAILED: %s", exc)
-
-        # Seed GRC examples (10 each: risks, compliance findings, ADRs)
-        from app.services.seed_nora_grc import seed_nora_grc
-
-        try:
-            async with async_session() as db:
-                result = await seed_nora_grc(db)
-            if result.get("skipped"):
-                print(f"[seed_nora_grc] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_nora_grc] Seeded {result['risks']} risks, "
-                    f"{result['compliance_findings']} compliance findings, "
-                    f"{result['decisions']} decisions"
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_nora_grc] FAILED: %s", exc)
-
-        # Seed the authoritative Saudi Government EA principles + standards catalog
-        from app.services.seed_saudi_ea_catalog import seed_saudi_ea_catalog
-
-        try:
-            async with async_session() as db:
-                result = await seed_saudi_ea_catalog(db)
-            if result.get("skipped"):
-                print(f"[seed_saudi_ea_catalog] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_saudi_ea_catalog] Seeded {result['principles']} principles, "
-                    f"{result['standards']} standards, "
-                    f"{result['principle_standard_links']} principle links"
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_saudi_ea_catalog] FAILED: %s", exc)
-
-        # Top-up empty/thin card types (Platform, Provider, Persona, Channel,
-        # Policy, SecurityControl, TechCategory, BusinessContext, Journeys) and
-        # 5 BusinessProcess cards with BPMN process flows, all cross-linked.
-        from app.services.seed_nora_landscape_fill import seed_nora_landscape_fill
-
-        try:
-            async with async_session() as db:
-                result = await seed_nora_landscape_fill(db)
-            if result.get("skipped"):
-                print(f"[seed_nora_landscape_fill] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_nora_landscape_fill] Seeded {result['cards']} cards, "
-                    f"{result['process_flows']} process flows, "
-                    f"{result['relations']} relations"
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_nora_landscape_fill] FAILED: %s", exc)
-
-        # Top-up the viewpoint building-block types added for the 67-viewpoint
-        # completion (Beneficiary, BeneficiaryPersona, ModelTemplate, Position,
-        # Mandate, JourneyImprovement, DataDictionary/Term/Attribute, DataVault,
-        # Location, Datacenter, NetworkCircuit, SecurityService/Function) plus
-        # one ADM governance workspace anchored to the seeded SoAW.
-        from app.services.seed_nora_viewpoint_fill import seed_nora_viewpoint_fill
-
-        try:
-            async with async_session() as db:
-                result = await seed_nora_viewpoint_fill(db)
-            if result.get("skipped"):
-                print(f"[seed_nora_viewpoint_fill] Skipped: {result.get('reason')}")
-            else:
-                print(
-                    f"[seed_nora_viewpoint_fill] Seeded {result['cards']} cards, "
-                    f"{result['relations']} relations"
-                    + (", 1 ADM workspace" if result.get("adm_workspace") else "")
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_nora_viewpoint_fill] FAILED: %s", exc)
-
-        # Seed public web portals (catalogue per card type + Strategic House hub)
-        from app.services.seed_nora_portals import seed_nora_portals
-
-        try:
-            async with async_session() as db:
-                result = await seed_nora_portals(db)
-            if result.get("skipped"):
-                print(f"[seed_nora_portals] Skipped: {result.get('reason')}")
-            else:
-                print(f"[seed_nora_portals] Seeded {result['portals']} web portals")
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_nora_portals] FAILED: %s", exc)
 
     # Optionally seed demo data (NexaTech Industries dataset)
     if settings.SEED_DEMO:
@@ -1460,7 +1301,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
     # targets and verified values, governance decisions and their history,
     # implementation, exceptions, calendar, applicability, risk links) over
     # whichever demo landscape is present. Before benefits: it adds initiatives.
-    if settings.SEED_DEMO or settings.SEED_NORA:
+    if settings.SEED_DEMO:
         from app.services.seed_demo_executive import seed_executive_demo_data
 
         try:
@@ -1476,7 +1317,7 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
 
     # Seed the benefits register (Phase 4) over whichever demo landscape is
     # present: initiatives, KPI cards and governance records must exist first.
-    if settings.SEED_DEMO or settings.SEED_NORA:
+    if settings.SEED_DEMO:
         from app.services.seed_demo_benefits import seed_benefits_demo_data
 
         try:
@@ -1493,25 +1334,6 @@ async def _migrate_and_seed(extension_load_report) -> list[asyncio.Task]:
         except Exception as exc:  # noqa: BLE001
             logger.exception("[seed_benefits] FAILED: %s", exc)
 
-    # One completed governance cycle over the NORA landscape (approved, in
-    # review and rejected cards through the approval chain, a Phase 2
-    # deliverable approved). Last: every other NORA seeder's cards must exist.
-    if settings.SEED_NORA:
-        from app.services.seed_nora_governance import seed_nora_governance
-
-        try:
-            async with async_session() as db:
-                result = await seed_nora_governance(db)
-            if result.get("skipped"):
-                print(f"[seed_nora_governance] Skipped: {result.get('reason', 'unknown')}")
-            else:
-                print(
-                    f"[seed_nora_governance] Approved {result['approved']} cards, "
-                    f"{result['in_review']} in review, {result['rejected']} rejected; "
-                    f"{result['deliverables']} program deliverable(s) updated"
-                )
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("[seed_nora_governance] FAILED: %s", exc)
     # Seed the discussion, mentions and edit history of the demo decisions and
     # SoAW. After the base seeder (its decisions) and the admin user (the
     # services run as a person); its own marker, so an existing demo install

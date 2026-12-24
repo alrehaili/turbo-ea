@@ -115,12 +115,12 @@ async def viewable_models(db: AsyncSession, user: User | None, ids: set[str]) ->
         .scalars()
         .all()
     )
+    from app.services.data_model import card_link
+
     levels = await dm_access.levels_for(db, user, models)
-    return {
-        str(m.id): {"id": str(m.id), "name": m.name, "kind": m.kind}
-        for m in models
-        if levels.get(m.id) is not None
-    }
+    seen = [m for m in models if levels.get(m.id) is not None]
+    names = await card_link.names(db, user, seen)
+    return {str(m.id): {"id": str(m.id), "name": names[m.id], "kind": m.kind} for m in seen}
 
 
 async def shape_semantic(
@@ -367,11 +367,12 @@ async def check_link_writes(
         raise CardReferenceError(404, "DM_MODEL_NOT_FOUND", "Data model not found")
     for lk in added:
         target = models[lk.to_model_id]
-        if target["kind"] != semantic.LINK_KINDS[lk.kind][1]:
+        levels = semantic.LINK_KINDS[lk.kind][1]
+        if target["kind"] not in levels:
             raise CardReferenceError(
                 422,
                 "DM_LINK_KIND",
-                f"{lk.kind} points to a {semantic.LINK_KINDS[lk.kind][1]} model",
+                f"{lk.kind} points to a {' or '.join(levels)} model",
             )
         if lk.to_revision_number is None:
             exists = bool(await entity_names(db, {(lk.to_model_id, lk.to_entity_id)}))
