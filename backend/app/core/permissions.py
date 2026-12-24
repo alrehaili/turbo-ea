@@ -434,6 +434,11 @@ APP_PERMISSIONS: dict[str, dict] = {
                 "extension bundles, apply their content, upload license files, "
                 "and enable/disable or uninstall extensions."
             ),
+            "admin.trust_extension_publishers": (
+                "Trust the publisher of an extension from the community library, or "
+                "remove that trust. A trusted publisher's extensions can run code "
+                "inside Turbo EA, so this is kept apart from managing extensions."
+            ),
             "admin.dashboards": (
                 "Manage homepage dashboards (create, edit widgets and layout, "
                 "duplicate, restrict by role)"
@@ -875,6 +880,7 @@ BPM_ADMIN_PERMISSIONS: dict[str, bool] = {
     "admin.export_workspace": False,
     "admin.import_workspace": False,
     "admin.manage_extensions": False,
+    "admin.trust_extension_publishers": False,
     "admin.dashboards": False,
 }
 
@@ -1004,6 +1010,7 @@ MEMBER_PERMISSIONS: dict[str, bool] = {
     "admin.export_workspace": False,
     "admin.import_workspace": False,
     "admin.manage_extensions": False,
+    "admin.trust_extension_publishers": False,
     "admin.dashboards": False,
 }
 
@@ -1133,6 +1140,7 @@ VIEWER_PERMISSIONS: dict[str, bool] = {
     "admin.export_workspace": False,
     "admin.import_workspace": False,
     "admin.manage_extensions": False,
+    "admin.trust_extension_publishers": False,
     "admin.dashboards": False,
 }
 

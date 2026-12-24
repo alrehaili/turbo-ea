@@ -42,6 +42,49 @@ class TestSearchedColumns:
         assert sql.count("LIKE") == 6
         assert sql.count("100\\%") == sql.count("LIKE")
 
+    def test_filter_without_the_description(self):
+        sql = _compiled(card_search_filter("crm", description=False))
+        assert "cards.name" in sql
+        assert "cards.description" not in sql
+        assert "cards.alias" in sql
+
+    def test_filter_without_the_alias(self):
+        sql = _compiled(card_search_filter("crm", alias=False))
+        assert "cards.name" in sql
+        assert "cards.description" in sql
+        assert "cards.alias" not in sql
+
+    def test_filter_on_the_name_alone(self):
+        sql = _compiled(card_search_filter("crm", description=False, alias=False))
+        assert "cards.name" in sql
+        assert "cards.description" not in sql
+        assert "cards.alias" not in sql
+
+    def test_rank_without_the_alias(self):
+        sql = _compiled(card_search_rank("crm", alias=False))
+        assert "cards.name" in sql
+        assert "cards.alias" not in sql
+
+    def test_switched_off_texts_are_off_in_arabic_too(self):
+        """[FORK] Each flag drops the translated text with the plain one."""
+
+        def arms(**flags) -> int:
+            return _compiled(card_search_filter("crm", **flags)).count("LIKE")
+
+        assert arms(description=False) == 4
+        assert arms(alias=False) == 4
+        assert arms(description=False, alias=False) == 2
+
+    def test_translations_can_be_left_out(self):
+        assert "cards.translations" in _compiled(card_search_filter("crm"))
+        assert "cards.translations" in _compiled(card_search_rank("crm"))
+        found = _compiled(card_search_filter("crm", translations=False))
+        assert "cards.translations" not in found
+        assert found.count("LIKE") == 3
+        rank = _compiled(card_search_rank("crm", translations=False))
+        assert "cards.translations" not in rank
+        assert "cards.alias" in rank
+
 
 class TestNoSeventhCopy:
     """No endpoint may rebuild the card filter out of single-column helpers.

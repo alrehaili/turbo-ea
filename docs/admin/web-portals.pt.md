@@ -134,6 +134,14 @@ O **modo SSO** reutiliza o logon único já configurado em **Admin > Configuraç
 !!! note
     **Entrar com SSO** só pode ser selecionado quando o logon único está configurado. Reutiliza a mesma URI de redirecionamento do login normal (`/auth/callback`) no seu provedor de identidade, portanto **nenhuma configuração adicional é necessária** — se o login funciona, o SSO do portal funciona. Visitantes com uma sessão ativa no provedor de identidade entram automaticamente, sem clique. Cancelar a publicação de um portal revoga o acesso imediatamente em todos os modos.
 
+### Boa prática: limitar quem pode acessar um portal
+
+Um portal publica dados do seu repositório de arquitetura, por isso decida quem pode acessá-lo da mesma forma que para o próprio Turbo EA (veja [Exposição na rede](../getting-started/setup.md#exposicao-na-rede)).
+
+- **Mantenha na sua rede interna um portal com conteúdo interno.** Permita o acesso apenas a dispositivos corporativos aprovados, pela sua VPN ou por um gateway de acesso zero trust, com regras de rede na frente do Turbo EA.
+- **Escolha “Entrar com SSO” para tudo o que não se destina a todos.** As regras de rede e o SSO se complementam; nenhum substitui o outro.
+- **Abra um portal à internet no modo “Qualquer pessoa com o link” somente para conteúdo que você publicaria no seu site.** Nesse modo, o link é a única proteção: quem o tiver pode ler o portal.
+
 ## Criando um Portal
 
 1. Navegue até **Admin > Configurações > Portais Web**
@@ -223,6 +231,8 @@ https://your-turbo-ea-domain/portal/{slug}
 ```
 
 Nenhum login é necessário. Visitantes podem navegar pela lista de cards, pesquisar e ver detalhes dos cards — mas apenas as propriedades que você habilitou são mostradas.
+
+Num portal do tipo **Lista de cartões**, a caixa de pesquisa procura no nome do card, e também na descrição enquanto a linha **Descrição** estiver ativada para o portal. O alias de um card não é incluído na pesquisa de um portal.
 
 !!! note
     Portais são somente leitura. Visitantes não podem editar, comentar ou interagir com cards. Comentários e histórico nunca são expostos nos portais. As partes interessadas só são mostradas enquanto a linha **Partes interessadas** estiver ativada, e apenas como um papel e um nome de apresentação — nunca o ID ou o endereço de e-mail de um utilizador.

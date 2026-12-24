@@ -132,6 +132,14 @@ Hver portal har en **adgangstilstand**, der styrer, hvem der kan åbne den:
 !!! note
     **Log ind med SSO** kan først vælges, når single sign-on er konfigureret. Den genbruger den samme redirect-URI hos din identitetsudbyder som normalt login (`/auth/callback`), så **der kræves ingen ekstra konfiguration** — hvis login virker, virker portal-SSO. Besøgende med en aktiv session hos identitetsudbyderen logges ind automatisk uden klik. Afpublicering af en portal tilbagekalder øjeblikkeligt adgangen i alle tilstande.
 
+### Bedste praksis: begræns, hvem der kan nå en portal
+
+En portal udgiver data fra dit arkitektur-repository, så afgør, hvem der kan nå den, på samme måde som for selve Turbo EA (se [Netværkseksponering](../getting-started/setup.md#netvrkseksponering)).
+
+- **Hold en portal med internt indhold på dit interne netværk.** Giv kun godkendte virksomhedsenheder adgang til den via din VPN eller en zero trust-adgangsgateway med netværksregler foran Turbo EA.
+- **Vælg »Log ind med SSO« til alt, der ikke er beregnet til alle.** Netværksregler og SSO supplerer hinanden; ingen af dem erstatter den anden.
+- **Åbn kun en portal mod internettet i tilstanden »Alle med linket«, hvis indholdet er noget, du ville udgive på dit websted.** I den tilstand er linket den eneste beskyttelse: Alle, der har det, kan læse portalen.
+
 ## Oprettelse af en portal
 
 1. Naviger til **Admin > Indstillinger > Webportaler**
@@ -221,6 +229,8 @@ https://your-turbo-ea-domain/portal/{slug}
 ```
 
 Intet login er påkrævet. Besøgende kan browse kortlisten, søge og se kortdetaljer — men kun de egenskaber, du har aktiveret, vises.
+
+På en portal af typen **Kortliste** søger søgefeltet i kortets navn og også i beskrivelsen, så længe rækken **Beskrivelse** er slået til for portalen. Et korts alias gennemsøges ikke på en portal.
 
 !!! note
     Portaler er skrivebeskyttede. Besøgende kan ikke redigere, kommentere eller interagere med kort. Kommentarer og historik eksponeres aldrig på portaler. Interessenter vises kun, så længe rækken **Interessenter** er slået til, og da kun som en rolle og et visningsnavn — aldrig en brugers id eller e-mailadresse.
