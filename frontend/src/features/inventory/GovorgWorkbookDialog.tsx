@@ -3,7 +3,7 @@
  * always shows its changes first, and is refused while the workbook has an
  * error (`backend/app/services/govorg_workbook`).
  */
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -25,8 +25,11 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { saveBlob } from "@/lib/fileDownload";
 import type { WorkbookResult } from "@/types";
 import CollectorPicker from "./CollectorPicker";
-import { changeText, collectorFileName, issueText, workbookLanguage } from "./govorgWorkbook";
+import { changeText, collectorFileName, groupIssues, issueText, workbookLanguage } from "./govorgWorkbook";
 import { useCollectorDomains } from "./useCollectorDomains";
+
+/** Row numbers named beside one problem. */
+const ROWS_NAMED = 10;
 
 /** Rows of a list shown on screen; the counts cover all of them. */
 const SHOWN = 200;
@@ -209,12 +212,35 @@ function Outcome({
       : nothing
         ? "workbook.summary.nothing"
         : "workbook.summary.ready";
+  const groups = useMemo(() => groupIssues(result.issues), [result.issues]);
+  const downloadIssues = async () => {
+    const column = (key: string) => t(`workbook.column.${key}`);
+    const { exportReportToXlsx } = await import("@/features/reports/reportExport");
+    await exportReportToXlsx({
+      title: t("workbook.issuesFile"),
+      filterSummary: [],
+      chartNode: null,
+      sheets: [
+        {
+          name: t("workbook.issues"),
+          columns: ["level", "sheet", "row", "column", "problem"].map((key) => ({ key, label: column(key) })),
+          rows: result.issues.map((issue) => ({
+            level: t(issue.level === "error" ? "workbook.error" : "workbook.warning"),
+            sheet: issue.sheet,
+            row: issue.row ?? "",
+            column: issue.column?.[lang] ?? "",
+            problem: issueText(issue),
+          })),
+        },
+      ],
+    });
+  };
   const severity = result.applied ? "success" : result.errors > 0 ? "error" : "info";
   return (
     <>
       <Alert severity={severity}>{t(summary, { file: fileName, count: result.errors })}</Alert>
       {result.sheets.length > 0 && (
-        <TableContainer>
+        <TableContainer sx={{ flexShrink: 0, maxHeight: 260 }}>
           <Table size="small" aria-label={t("workbook.sheets")}>
             <TableHead>
               <TableRow>
@@ -243,9 +269,23 @@ function Outcome({
       )}
       {result.issues.length > 0 && (
         <Box>
-          <Typography variant="subtitle2" gutterBottom>
-            {t("workbook.issues")}
-          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 0.5 }}>
+            <Typography variant="subtitle2" sx={{ flex: 1 }}>
+              {t("workbook.issues")}
+            </Typography>
+            <Button
+              size="small"
+              startIcon={<MaterialSymbol icon="download" size={18} />}
+              onClick={() => void downloadIssues()}
+            >
+              {t("workbook.downloadIssues")}
+            </Button>
+          </Box>
+          {groups.length < result.issues.length && (
+            <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 0.5 }}>
+              {t("workbook.issuesGrouped")}
+            </Typography>
+          )}
           <TableContainer sx={{ maxHeight: 320 }}>
             <Table size="small" stickyHeader aria-label={t("workbook.issues")}>
               <TableHead>
@@ -258,21 +298,25 @@ function Outcome({
                 </TableRow>
               </TableHead>
               <TableBody>
-                {result.issues.slice(0, SHOWN).map((issue, i) => (
+                {groups.slice(0, SHOWN).map(({ issue, rows, text }, i) => (
                   <TableRow key={i}>
                     <TableCell>
                       {t(issue.level === "error" ? "workbook.error" : "workbook.warning")}
                     </TableCell>
                     <TableCell>{issue.sheet}</TableCell>
-                    <TableCell>{issue.row}</TableCell>
+                    <TableCell>
+                      {rows.slice(0, ROWS_NAMED).join(", ")}
+                      {rows.length > ROWS_NAMED &&
+                        ` ${t("workbook.moreRows", { count: rows.length - ROWS_NAMED })}`}
+                    </TableCell>
                     <TableCell>{issue.column?.[lang]}</TableCell>
-                    <TableCell sx={{ overflowWrap: "anywhere" }}>{issueText(issue)}</TableCell>
+                    <TableCell sx={{ overflowWrap: "anywhere" }}>{text}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </TableContainer>
-          <More total={result.errors + result.warnings} />
+          <More total={groups.length} />
         </Box>
       )}
       {result.changes.length > 0 && (

@@ -101,7 +101,7 @@ function StandardTechnologyPortfolioReport() {
   }, [assets]);
 
   return (
-    <ReportShell title={t("techPortfolio.title", "Technology Portfolio")} icon="memory" loading={loading} error={error} description={t("techPortfolio.subtitle", "Inventory of technology assets and their deployment characteristics.")}>
+    <ReportShell title={t("techPortfolio.title", "Technology Portfolio")} icon="memory" loading={loading} error={error}>
       {!loading && assets.length === 0 && !error && <Alert severity="info">{t("techPortfolio.empty", "No technology assets found.")}</Alert>}
 
       {!loading && assets.length > 0 && (

@@ -10,7 +10,7 @@ import { mockApi } from "@/test/apiMock";
 import { named, press, tables } from "@/test/govorgReports";
 import { renderWithProviders } from "@/test/render";
 import type { WorkbookIssue, WorkbookResult } from "@/types";
-import { changeText, collectorFileName, issueText, toggleDomain, workbookLanguage } from "./govorgWorkbook";
+import { changeText, collectorFileName, groupIssues, issueText, toggleDomain, workbookLanguage } from "./govorgWorkbook";
 import GovorgWorkbookDialog from "./GovorgWorkbookDialog";
 
 const say = (key: string, o?: Record<string, unknown>) => String(i18n.t(`inventory:workbook.${key}`, o));
@@ -146,14 +146,14 @@ describe("import", () => {
   });
 
   it("is refused while the workbook has an error", async () => {
-    mockApi.on("upload", /preview/, { ...RESULT, errors: 1, warnings: 201, issues: [issue({ message: "Not allowed" }), ...Array.from({ length: 201 }, () => issue({ level: "warning", code: "sheet_ignored", row: null, column: null }))] });
+    mockApi.on("upload", /preview/, { ...RESULT, errors: 1, warnings: 201, issues: [issue({ message: "Not allowed" }), ...Array.from({ length: 201 }, (_, i) => issue({ level: "warning", code: "sheet_ignored", sheet: `Sheet ${i}`, row: null, column: null }))] });
     open();
     choose();
     expect(await screen.findByText(say("summary.errors", { file: "filled.xlsx", count: 1 }))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
     const issues = tables()[1];
     expect(issues[1]).toEqual([say("error"), "Vision", "4", "Name", "Not allowed"]);
-    expect(issues[2]).toEqual([say("warning"), "Vision", "", "", say("issue.sheet_ignored")]);
+    expect(issues[2]).toEqual([say("warning"), "Sheet 0", "", "", say("issue.sheet_ignored")]);
     expect(issues).toHaveLength(201);
     expect(screen.getByText(say("shown", { shown: 200, total: 202 }))).toBeInTheDocument();
   });
@@ -207,5 +207,27 @@ describe("the texts", () => {
 
   it("shorten a long value", () => {
     expect(changeText({ column, old: "a".repeat(120), new: "b".repeat(121) }, "update", "en")).toBe(`Name: ${"a".repeat(120)} → ${"b".repeat(120)}…`);
+  });
+});
+
+describe("the list of problems", () => {
+  it("names a repeated problem once with its rows, and what only follows from another row last", () => {
+    const wrong = { code: "option_unknown", params: { value: "x", allowed: { en: "A; B", ar: "أ; ب" } } };
+    const follows = { code: "card_row_failed", params: { value: "Portal", sheet: "Application", other: 9 } };
+    const groups = groupIssues([
+      issue({ level: "warning", code: "read_only_ignored", row: 1 }),
+      issue({ ...follows, row: 2 }),
+      issue({ ...wrong, row: 4 }),
+      issue({ ...wrong, row: 7 }),
+      issue({ ...wrong, row: 8, column: null }),
+    ]);
+    expect(groups.map((g) => [g.issue.code, g.rows])).toEqual([
+      ["option_unknown", [4, 7]],
+      ["option_unknown", [8]],
+      ["card_row_failed", [2]],
+      ["read_only_ignored", [1]],
+    ]);
+    expect(groups[0].text).toContain("A; B");
+    expect(groups[2].text).toContain("row 9 of the sheet Application");
   });
 });

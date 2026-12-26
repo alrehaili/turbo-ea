@@ -52,7 +52,7 @@ export default function AppModulesReport() {
 
   if (!cards) {
     return (
-      <ReportShell title={t("appModules.title")} icon="widgets" description={t("appModules.subtitle")} loading error={error} onRetry={refetch} />
+      <ReportShell title={t("appModules.title")} icon="widgets" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -101,7 +101,7 @@ export default function AppModulesReport() {
   const roots = buildTree(cards);
 
   return (
-    <ReportShell title={t("appModules.title")} icon="widgets" description={t("appModules.subtitle")}>
+    <ReportShell title={t("appModules.title")} icon="widgets">
       {roots.length === 0 ? (
         <Alert severity="info">{t("appModules.empty")}</Alert>
       ) : (

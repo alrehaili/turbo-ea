@@ -433,6 +433,8 @@ On a workspace with the GovOrg metamodel, **Export** and **Import** also offer t
 | **Relationships** | One row for each relationship, with its dates and details. Two cards can have several rows, one for each kind of relationship |
 | **Built-in relationships** | Parents, successors and the links of data models, for reading only. The first column says where to change each one |
 | **Guide** | How to fill the workbook |
+| **Columns** | Every column of every sheet: whether it is required, what to write, and the allowed values |
+| **Relationship types** | For each relationship the building block that belongs in **From** and in **To**, whether it has dates, and its own columns |
 
 **Download workbook** fills it with the cards you may see, in the language you are using. **Download blank workbook** gives the same sheets without rows. A workbook in either language can be imported.
 
@@ -450,6 +452,13 @@ On a workspace with the GovOrg metamodel, **Export** and **Import** also offer t
 - Deleting a row deletes nothing. Archive cards and remove relationships in the application.
 
 **Importing it.** Choose the file. You first see how many rows are new, changed and unchanged on each sheet, each changed value, and every error with its sheet, row and column. Nothing is written at this point. Import becomes available when there is no error, and then writes all changes or none.
+
+**Correcting errors.**
+
+- A problem found on several rows is listed once with its row numbers. **Download the error list** gives an Excel file with one line for every row.
+- Start with the errors on the building blocks. When a new card is refused, each relationship that names it says which row of which sheet to correct. Nothing has to change in the relationship itself.
+- *The two cards are in each other's column* means that From and To are swapped.
+- A value outside the list is refused with the values that are allowed. The list comes from the current metamodel, so download the workbook again after the metamodel was changed.
 
 A row is refused when its card or relationship was changed in the application after the export. Download the workbook again in that case. The limits and rules for relationships are the same as on the card.
 

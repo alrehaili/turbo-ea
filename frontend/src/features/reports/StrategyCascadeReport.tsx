@@ -93,7 +93,7 @@ function StandardStrategyCascade() {
 
   if (!data) {
     return (
-      <ReportShell title={t("strategyCascade.title")} icon="family_history" description={t("strategyCascade.subtitle")} loading error={error} onRetry={refetch} />
+      <ReportShell title={t("strategyCascade.title")} icon="family_history" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -176,7 +176,7 @@ function StandardStrategyCascade() {
   ];
 
   return (
-    <ReportShell title={t("strategyCascade.title")} icon="family_history" description={t("strategyCascade.subtitle")}>
+    <ReportShell title={t("strategyCascade.title")} icon="family_history">
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {tiles.map((tile) => (

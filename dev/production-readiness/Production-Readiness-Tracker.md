@@ -22,15 +22,16 @@ Status values: Pending, In progress, Implemented, Automated test passed, Browser
 | S04 | 1 | WP1.9 | Readiness counts a data model card as current | P2 | Same current count as Current vs Target | Accepted | Independent test 2026-12-26; Matrix WP1.9 | `8a66142dc` |
 | S05 | 1 | WP1.9 | GovOrg KPI target ratified without unit and direction, so it could never count as achieved | P1 | Unit and direction recorded at ratification | Automated test passed | `test_report_corrections.py`; not tried in the browser | `8a66142dc` |
 | T01 | 1 | WP1.10 | Regression tests of Phase 1 | P1 | A test for each correction; CI passes | Automated test passed | Test matrix; CI not run yet | `8a66142dc`, `5cfb43dde` |
-| M01 | 1 | WP1.6 | Layer names on Service Traceability are English in Arabic | P3 |  | Pending | Older than Phase 1; belongs to WP2.2 |  |
-| M02 | 1 | WP1.8 | The project field stays empty when Project Alignment is opened by a link | P3 |  | Pending | Belongs to WP2.2 |  |
-| M03 | 1 | WP1.9 | Target Architecture Landscape shows type keys, not labels | P3 |  | Pending | Belongs to WP2.2 |  |
-| L01 | 2 | WP2.4 | The Business Value Chain is slow on its first load | P2 | Measured before and after; cause named | Pending | Seen in the independent test; no figure recorded yet |  |
-| WP2.1 | 2 | WP2.1 | Report navigation | | As in the brief | Pending |  | |
-| WP2.2 | 2 | WP2.2 | Report UX consistency | | As in the brief | Pending |  | |
-| WP2.3 | 2 | WP2.3 | Overlapping reports | | As in the brief | Pending |  | |
-| WP2.4 | 2 | WP2.4 | Performance and loading | | As in the brief | Pending |  | |
-| WP2.5 | 2 | WP2.5 | Excel import and export | | As in the brief | Pending |  | |
+| M01 | 1 | WP1.6 | Layer names on Service Traceability are English in Arabic | P3 | Layer names in the reader's language | Browser verified | Matrix, Phase 2 | `feat` commit of 2.84.0 |
+| M02 | 1 | WP1.8 | The project field stays empty when Project Alignment is opened by a link | P3 | The field names the project | Browser verified | Matrix, Phase 2 | `feat` commit of 2.84.0 |
+| M03 | 1 | WP1.9 | Target Architecture Landscape shows type keys, not labels | P3 | Names, also in the four other reports with the same defect | Automated test passed | Matrix, Phase 2 | `25a8d2eef` |
+| M04 | 2 | WP2.2 | Arabic texts with a number turn English for 0, 2 and 3 to 99 | P2 | Every plural form present; a guard test | Browser verified | `arabicPlurals.test.ts` | `feat` commit of 2.84.0 |
+| L01 | 2 | WP2.4 | The Business Value Chain is slow on its first load | P2 | Measured before and after; cause named | Automated test passed | Matrix, Phase 2: the development server was the cause; production build measured | `25a8d2eef` |
+| WP2.1 | 2 | WP2.1 | Report navigation | | As in the brief | Browser verified | Matrix, Phase 2 | `feat` commit of 2.84.0 |
+| WP2.2 | 2 | WP2.2 | Report UX consistency | | As in the brief | In progress | Titles, descriptions, loading, errors and labels done; see the handover for the rest | `25a8d2eef`, `feat` commit of 2.84.0 |
+| WP2.3 | 2 | WP2.3 | Overlapping reports | | As in the brief | Implemented | `docs/guide/reports.md`, Reports that look alike | `feat` commit of 2.84.0 |
+| WP2.4 | 2 | WP2.4 | Performance and loading | | As in the brief | Automated test passed | Matrix, Phase 2 | `25a8d2eef` |
+| WP2.5 | 2 | WP2.5 | Excel import and export | | As in the brief | Browser verified | Matrix, Phase 2 | `feat` commit of 2.84.0 |
 | WP3.1 | 3 | WP3.1 | Architecture domain acceptance | | As in the brief | Pending | Waits for Gate 2 | |
 | WP3.2 | 3 | WP3.2 | Governance and approval | | As in the brief | Pending | Waits for Gate 2 | |
 | WP3.3 | 3 | WP3.3 | Roles and permissions | | As in the brief | Pending | Waits for Gate 2 | |

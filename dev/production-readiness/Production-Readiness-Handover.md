@@ -1,6 +1,14 @@
 # Production readiness: handover
 
-State on 26 December 2026. Phase 1 is complete and was tested independently, except for the later completion of F06. The owner has cleared Phase 2.
+State on 26 December 2026. Phase 1 is complete and was tested independently, except for the later completion of F06. Phase 2 is implemented and waits at Gate 2.
+
+Phase 2 is on `fix/production-readiness-phase2`, which builds on the Phase 1 branch. Version 2.84.0, not pushed.
+
+## Open in Phase 2
+
+- WP2.2: search, sorting, page size and print were not made the same on every report; each keeps what it had. The words for a missing value (not recorded, not assessed, not applicable, not verified) were checked in the Phase 1 reports only.
+- Four reports have new names. No report was removed or merged.
+- The CI has run for neither phase.
 
 - Branch `fix/production-readiness-phase1`, from `main` at `705b163f0`. Not pushed, no pull request. Version 2.83.1.
 - [Plan and counting rules](Production-Readiness-Plan.md), [tracker](Production-Readiness-Tracker.md), [test matrix](Production-Readiness-Test-Matrix.md).

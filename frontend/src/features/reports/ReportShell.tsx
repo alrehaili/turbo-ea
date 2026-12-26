@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -20,6 +20,7 @@ import { useTheme } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useSubmitOnce } from "@/hooks/useSubmitOnce";
 import { printPage } from "@/lib/printPage";
+import { aboutKeyForPath } from "@/layouts/reportCatalog";
 import { brand } from "@/theme/tokens";
 import {
   exportReportToPptx,
@@ -39,7 +40,7 @@ export interface ReportShellProps {
   title: string;
   icon: string;
   iconColor?: string;
-  /** One line on what the report answers, under the title. */
+  /** One line on what the report answers, under the title; the catalogue's line when omitted. */
   description?: ReactNode;
   /** The data is on its way: the header stands, a skeleton takes the content's place. */
   loading?: boolean;
@@ -146,8 +147,10 @@ export default function ReportShell({
   paginateRowSelector,
   children,
 }: ReportShellProps) {
-  const { t } = useTranslation(["reports", "common"]);
+  const { t } = useTranslation(["reports", "common", "nav"]);
   const navigate = useNavigate();
+  const about = aboutKeyForPath(useLocation().pathname);
+  const intro = description ?? (about && t(`nav:${about}`));
   const theme = useTheme();
   const [exportMenu, setExportMenu] = useState<HTMLElement | null>(null);
   const [exportFailed, setExportFailed] = useState(false);
@@ -240,7 +243,7 @@ export default function ReportShell({
 
       {/* Title bar */}
       <Box
-        sx={{ display: "flex", alignItems: "center", mb: description ? 0.5 : 2, gap: 1, flexWrap: "wrap" }}
+        sx={{ display: "flex", alignItems: "center", mb: intro ? 0.5 : 2, gap: 1, flexWrap: "wrap" }}
       >
         <MaterialSymbol icon={icon} size={26} color={iconColor} />
         <Typography
@@ -355,9 +358,9 @@ export default function ReportShell({
         </Box>
       </Box>
 
-      {description && (
+      {intro && (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {description}
+          {intro}
         </Typography>
       )}
 

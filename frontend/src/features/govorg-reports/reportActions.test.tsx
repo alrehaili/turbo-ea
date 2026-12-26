@@ -385,6 +385,11 @@ describe("the alignment of a project", () => {
     await waitFor(() => expect(asked(/project-alignment\//)).toEqual(["/reports/govorg/project-alignment/picked-card"]));
   });
 
+  it("names the project it was opened with by a link", async () => {
+    await open({ ...base, ...rights, project: { ...base.project, id: "p1", name: "Permit Renewal" } } as ProjectAlignment);
+    expect(screen.getByRole("button", { name: `pick ${say("project")}` })).toHaveAttribute("title", "Permit Renewal");
+  });
+
   it("counts a card that is used and changed as affected once, not as only used", async () => {
     const change = { ...base.changes[0], card: ref("Portal"), also_used: true };
     await open({

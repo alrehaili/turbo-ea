@@ -47,3 +47,31 @@ The two failures: `dateColumnFilter.test.ts` assumes a time zone near UTC and pa
 - The scan for organization names: its list of names is not on this computer. The generic rules ran and found nothing in the changed files, and the changes were searched by hand.
 - Excel and Word files of the corrected reports, opened in Office. Their content is covered by automated tests only.
 - Reports with real data volumes (WP3.7).
+
+## Phase 2
+
+Measured on 26 December 2026 with the synthetic acceptance data. Load times are for the first visit to a production build on a simulated 10 Mbit/s line with 40 ms delay.
+
+| Page | Before | After |
+|---|---|---|
+| Business Value Chain | 2.7 s, 2221 KB | 2.1 s, 1447 KB |
+| Application Portfolio | 6.9 s, 5411 KB | 3.4 s, 2158 KB |
+| Inventory Readiness | 5.4 s; 545 database queries, 1.03 s | 2.4 s; 124 queries, 0.41 s |
+| Cost | 6.2 s | 3.2 s |
+| Technology layer | "No cards" after 4.0 s, then 212 more requests | Complete after 2.4 s, 33 requests |
+
+L01: the slow first load in the independent test came from the development server, which sends 448 separate files (4.3 s, 11.9 MB). The production build on the same computer took 0.95 s.
+
+An automated visit to 81 pages with delayed data, before and after: pages without a title while loading 19 and 1; a title without a loading sign, or a false message, 12 and 0; pages with internal names 4 and 1; repeated requests 10 and 1. The page without a title and the page with internal names were corrected afterwards. The repeated request on the cost page remains.
+
+| Item | Check | Result |
+|---|---|---|
+| WP2.1 | All Reports and the Reports menu in Arabic, light and dark | Pass |
+| WP2.1 | A report the user may not open is not listed; saved addresses unchanged | `ReportCatalogPage.test.tsx`, `navItems.test.ts` |
+| WP2.5 | An untouched export, English and Arabic: 400 rows unchanged, 0 errors | Pass |
+| WP2.5 | A new application with a value from every list the workbook offers is accepted | `test_workbook.py` |
+| WP2.5 | A refused new card with four relationships: one error to correct, the four name its row | Pass, also in the browser |
+| WP2.5 | Swapped From and To is recognized | Pass, also in the browser |
+| WP2.5 | A file with errors writes nothing | `test_workbook.py` |
+
+Local tests covered the changed files only, as the owner asked. The earlier import attempts (217 errors, then 1) could not be repeated: their files were not kept. The review of the template found missing guidance as the avoidable cause: allowed values of multi-value columns, the direction of a relationship, and which column belongs to which relationship were nowhere in the file, and every relationship of a refused card counted as an error of its own. No defect was found in what an accepted file writes.

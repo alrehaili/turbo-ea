@@ -106,7 +106,7 @@ export default function StrategicHouseReport() {
 
   if (!house || !cascade) {
     return (
-      <ReportShell title={t("strategicHouse.title")} icon="home_work" description={t("strategicHouse.subtitle")} loading error={error} onRetry={refetch} />
+      <ReportShell title={t("strategicHouse.title")} icon="home_work" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -128,7 +128,7 @@ export default function StrategicHouseReport() {
   );
 
   return (
-    <ReportShell title={t("strategicHouse.title")} icon="home_work" description={t("strategicHouse.subtitle")}
+    <ReportShell title={t("strategicHouse.title")} icon="home_work"
       actions={
         canEdit && (
           <Button

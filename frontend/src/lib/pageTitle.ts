@@ -39,6 +39,7 @@ export const ROUTE_TITLES: RouteTitle[] = [
   { path: "/reports/data-quality", titleKey: "reports.dataQuality" },
   { path: "/reports/eol", titleKey: "reports.endOfLife" },
   { path: "/reports/saved", titleKey: "reports.saved" },
+  { path: "/reports/catalog", titleKey: "reports.catalog" },
   { path: "/reports/ea-delivery", titleKey: "reports.eaDelivery" },
 
   // --- EA Delivery --------------------------------------------------------

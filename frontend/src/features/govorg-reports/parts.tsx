@@ -223,7 +223,8 @@ export function GovorgReport<T extends { restricted?: boolean }>({
   /** `null` until the reader has chosen what to report on. */
   path: string | null;
   refetchKey?: number;
-  toolbar?: ReactNode;
+  /** A function where the toolbar names what the report is about. */
+  toolbar?: ReactNode | ((data: T | null) => ReactNode);
   sheets?: (data: T) => ExportSheet[];
   /** Inside another report's page, which has its own title and exports. */
   embedded?: boolean;
@@ -253,7 +254,7 @@ export function GovorgReport<T extends { restricted?: boolean }>({
     <ReportShell
       title={title}
       icon={icon}
-      toolbar={toolbar}
+      toolbar={typeof toolbar === "function" ? toolbar(data ?? null) : toolbar}
       hasTableToggle={false}
       maxWidth={1500}
       disableExport={!data || !sheets}

@@ -22,7 +22,8 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import { usePathText } from "@/features/govorg-reports/PathLinks";
 import type { CardRef } from "@/features/govorg-reports/types";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import { useTypeLabel } from "@/hooks/useResolveLabel";
+import { useCategoryLabel, useTypeLabel } from "@/hooks/useResolveLabel";
+import { useCardTypeCategories } from "@/hooks/useCardTypeCategories";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { LAYER_COLORS } from "@/theme";
 import { FORK_PALETTE } from "@/theme/tokens";
@@ -52,6 +53,9 @@ export default function ServiceTraceabilityReport() {
   );
   const { types } = useMetamodel();
   const typeLabel = useTypeLabel();
+  const { categories } = useCardTypeCategories();
+  const layerLabel = useCategoryLabel();
+  const layerName = (key: string) => layerLabel(categories.find((c) => c.key === key)) || key;
   const pathText = usePathText();
 
   const onPick = (option: CardOption | null) => {
@@ -174,7 +178,7 @@ export default function ServiceTraceabilityReport() {
                 gridTemplateColumns: { xs: "1fr", md: "repeat(4, minmax(0, 1fr))" },
               }}
             >
-              {data.layers.map((layer) => section(layer.category, layer.category, layer.cards))}
+              {data.layers.map((layer) => section(layer.category, layerName(layer.category), layer.cards))}
               {data.other.length > 0 && section("other", t("serviceTraceability.other"), data.other)}
             </Box>
           )}

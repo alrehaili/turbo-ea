@@ -12,7 +12,7 @@ import math
 import re
 import uuid
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import Any
 
@@ -71,6 +71,8 @@ WORDS: dict[str, Labels] = {
     "relationships": _l("Relationships", "العلاقات"),
     "native": _l("Built-in relationships", "العلاقات المدمجة"),
     "guide": _l("Guide", "الدليل"),
+    "columns": _l("Columns", "الأعمدة"),
+    "links": _l("Relationship types", "أنواع العلاقات"),
 }
 _STATE_LABELS = {
     "current": _l("Current", "الوضع الراهن"),
@@ -89,6 +91,10 @@ _TRUE = frozenset({"yes", "true", "1", "نعم"})
 _FALSE = frozenset({"no", "false", "0", "لا"})
 
 RELATIONSHIPS, NATIVE, GUIDE, LISTS = "relationships", "native", "guide", "lists"
+#: Two sheets that explain the others: every column, every relationship type.
+COLUMNS, LINKS = "columns", "links"
+#: Sheets written for the reader. The import passes over them.
+HELP = (GUIDE, COLUMNS, LINKS, LISTS)
 CARD_SHEET = "card:"
 
 # Field type of the metamodel → kind of cell. A type that is not listed (one an
@@ -247,7 +253,12 @@ def relationship_columns(types: Iterable[RelationshipType]) -> list[Column]:
     attributes: dict[str, Column] = {}
     for rt in types:
         for key, column in rt.columns.items():
-            attributes.setdefault(key, column)
+            known = attributes.setdefault(key, column)
+            # The drop-down offers what any of the types allows.
+            held = {o.key for o in known.options}
+            more = tuple(o for o in column.options if o.key not in held)
+            if more:
+                attributes[key] = replace(known, options=known.options + more)
     return [
         Column(RELATIONSHIPS, WORDS["relation_id"], read_only=True),
         _word("type", "relationship", required=True),
@@ -329,12 +340,27 @@ def same_cell(raw: Any, column: Column, stored: Any) -> bool:
     return False
 
 
+def allowed_text(column: Column, limit: int = 15) -> Labels:
+    """The values a cell of this column may hold, as they are written in it."""
+    names = {
+        lang: [_option_text(column, o.key, lang) for o in column.options] for lang in LANGUAGES
+    }
+    return {
+        lang: "; ".join(shown[:limit]) + ("; …" if len(shown) > limit else "")
+        for lang, shown in names.items()
+    }
+
+
 def _option_key(column: Column, text: str) -> str:
     wanted = text.strip().casefold()
     exact = [o.key for o in column.options if o.key.casefold() == wanted]
     found = exact or [o.key for o in column.options if wanted in _spellings(o)]
     if len(found) != 1:
-        raise CellError("option_unknown" if not found else "option_ambiguous", value=text.strip())
+        raise CellError(
+            "option_unknown" if not found else "option_ambiguous",
+            value=text.strip(),
+            allowed=allowed_text(column),
+        )
     return found[0]
 
 

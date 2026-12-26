@@ -93,7 +93,7 @@ export default function TechnologyLandscapeReport() {
 
   if (!data) {
     return (
-      <ReportShell title={t("technologyLandscape.title")} icon="apartment" description={t("technologyLandscape.subtitle")} loading error={error} onRetry={refetch} />
+      <ReportShell title={t("technologyLandscape.title")} icon="apartment" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -186,7 +186,7 @@ export default function TechnologyLandscapeReport() {
   ];
 
   return (
-    <ReportShell title={t("technologyLandscape.title")} icon="apartment" description={t("technologyLandscape.subtitle")}
+    <ReportShell title={t("technologyLandscape.title")} icon="apartment"
       actions={
         <FormControlLabel
           control={

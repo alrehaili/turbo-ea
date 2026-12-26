@@ -63,11 +63,11 @@ import CreateCardDialog from "@/components/CreateCardDialog";
 import {
   ADMIN_ITEM_DEFS,
   EXTENSION_GROUP_HOSTS,
-  GOVORG_HIDDEN_PATHS,
-  GOVORG_ONLY_PATHS,
   MENU_FILTER_THRESHOLD,
   NAV_ITEM_DEFS,
   menuRowsFor,
+  profileHiddenPaths,
+  withGroupHeadings,
   resolveNavPlacement,
   type NavChildDef,
   type NavItemDef,
@@ -212,7 +212,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
         hidden.add(p);
       }
     }
-    (frameworkProfile === "govorg" ? GOVORG_HIDDEN_PATHS : GOVORG_ONLY_PATHS).forEach((p) => hidden.add(p));
+    profileHiddenPaths(frameworkProfile).forEach((p) => hidden.add(p));
     items = items
       .filter((item) => !item.path || !hidden.has(item.path))
       .map((item) =>
@@ -391,11 +391,11 @@ export default function AppLayout({ children, user, onLogout }: Props) {
     }
 
     const resolve = (def: NavItemDef): NavItem => {
-      const children = def.children
-        ?.filter((c) => hasNavPerm(c))
-        .map((c) => ({
+      const allowed = def.children && withGroupHeadings(def.children.filter((c) => hasNavPerm(c)));
+      const children = allowed?.map((c) => ({
           ...c,
           label: t(c.labelKey),
+          aboutText: c.about && t(c.about),
           // A second action the role cannot open is dropped; the row stays.
           secondary:
             c.secondary && hasNavPerm(c.secondary)

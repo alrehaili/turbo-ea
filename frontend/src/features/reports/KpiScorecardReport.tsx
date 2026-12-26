@@ -55,7 +55,7 @@ export default function KpiScorecardReport() {
 
   if (!data) {
     return (
-      <ReportShell title={t("kpiScorecard.title")} icon="speed" description={t("kpiScorecard.subtitle")} loading error={error} onRetry={refetch} />
+      <ReportShell title={t("kpiScorecard.title")} icon="speed" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -71,7 +71,7 @@ export default function KpiScorecardReport() {
   );
 
   return (
-    <ReportShell title={t("kpiScorecard.title")} icon="speed" description={t("kpiScorecard.subtitle")}>
+    <ReportShell title={t("kpiScorecard.title")} icon="speed">
       {data.kpis.length === 0 ? (
         <Alert severity="info">{t("kpiScorecard.empty")}</Alert>
       ) : (

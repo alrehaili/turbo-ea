@@ -65,7 +65,7 @@ export default function OrgChartReport() {
 
   if (typesLoading || loading || error || (orgType && !cards)) {
     return (
-      <ReportShell title={t("orgChart.title")} icon="corporate_fare" description={t("orgChart.subtitle")} loading error={error} onRetry={refetch} />
+      <ReportShell title={t("orgChart.title")} icon="corporate_fare" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -109,7 +109,7 @@ export default function OrgChartReport() {
   };
 
   return (
-    <ReportShell title={t("orgChart.title")} icon="corporate_fare" description={t("orgChart.subtitle")}
+    <ReportShell title={t("orgChart.title")} icon="corporate_fare"
       actions={
         roots.length > 0 && (
           <ToggleButtonGroup

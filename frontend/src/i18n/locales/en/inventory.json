@@ -450,8 +450,8 @@
   "workbook.issue.edit_not_allowed": "You are not allowed to change this card.",
   "workbook.issue.relationship_not_allowed": "You are not allowed to change relationships.",
   "workbook.issue.cannot_be_empty": "This value cannot be cleared.",
-  "workbook.issue.option_unknown": "\"{{value}}\" is not one of the allowed values.",
-  "workbook.issue.option_ambiguous": "\"{{value}}\" fits several allowed values. Choose one from the list.",
+  "workbook.issue.option_unknown": "\"{{value}}\" is not one of the allowed values: {{allowed}}",
+  "workbook.issue.option_ambiguous": "\"{{value}}\" fits several allowed values. Choose one from the list: {{allowed}}",
   "workbook.issue.excel_error": "The cell holds the Excel error {{value}}.",
   "workbook.issue.not_a_number": "\"{{value}}\" is not a number.",
   "workbook.issue.not_a_date": "\"{{value}}\" is not a date. Write it as year-month-day.",
@@ -466,5 +466,12 @@
   "workbook.issue.relationship_ends_changed": "The type and the two cards of a recorded relationship cannot be changed. Leave the ID empty to add a new one, and remove the old one in the application.",
   "workbook.issue.relationship_exists": "This relationship is already recorded. To change it, put its ID in the row: {{id}}.",
   "workbook.issue.attribute_not_for_type": "\"{{relation}}\" does not have this field.",
-  "workbook.issue.dates_not_for_type": "\"{{relation}}\" does not have dates."
+  "workbook.issue.dates_not_for_type": "\"{{relation}}\" does not have dates.",
+  "workbook.issue.card_row_failed": "\"{{value}}\" is not added because row {{other}} of the sheet {{sheet}} has an error. Correct that row; nothing has to change here.",
+  "workbook.issue.relationship_reversed": "The two cards are in each other's column. In \"{{relation}}\", From holds the {{source}} and To the {{target}}.",
+  "workbook.downloadIssues": "Download the error list",
+  "workbook.issuesFile": "workbook_errors",
+  "workbook.issuesGrouped": "The same problem on several rows is listed once. The downloaded list names every row.",
+  "workbook.column.level": "Kind",
+  "workbook.moreRows": "and {{count}} more"
 }

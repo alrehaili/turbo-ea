@@ -5,6 +5,26 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.84.0] - 2026-12-26
+
+### Added
+- **Reports → All Reports** lists every report you may open by the part of the architecture it describes, with what it answers and whether it is executive, analytical, governance or operational. You can search and filter it.
+- The Excel workbook of the GovOrg metamodel has two new sheets. *Columns* says for every column whether it is required, what to write and which values are allowed. *Relationship types* says which building block belongs in From and in To, and which columns each relationship has. Each cell shows a short hint when you select it.
+- The errors of a workbook import can be downloaded as an Excel list.
+
+### Changed
+- The Reports menu is grouped by architecture domain, and its search also finds what a report answers. Addresses and bookmarks stay the same.
+- Four reports have clearer names: *Flexible Portfolio* is now **Portfolio by Card Type**, *Technology Portfolio* **Technology Product List**, *Technology Stack* **Technology by Category**, and *Technology Landscape* **Data Center Landscape**.
+- Reports open faster: the server compresses what it sends, the layer pages ask for far less, and Inventory Readiness needs fewer database queries.
+- Reports show their title and one loading sign at once, and say so when their data could not be loaded.
+- A workbook import lists a problem found on several rows once, names the allowed values, says which row to correct when a relationship depends on a refused card, and recognizes swapped From and To cards.
+
+### Fixed
+- Architecture layers no longer show "no cards" while their cards are still loading.
+- Target Architecture Landscape, Transition Roadmap, Gap Summary, Reference Models and Service Catalogue show names instead of internal keys, and Service Traceability names the layers in Arabic.
+- In Arabic, texts with a number no longer turn English for 0, 2 and 3 to 99.
+- Project Alignment shows the project in its field when it is opened by a link.
+
 ## [2.83.1] - 2026-12-26
 
 ### Added

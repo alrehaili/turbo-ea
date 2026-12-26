@@ -118,8 +118,8 @@ export const press = (user: UserEvent, label: string): Promise<void> => user.cli
 /** Stand-ins for the two pickers: one button that picks a fixed card or person. */
 export function cardPickerModule() {
   return {
-    default: (p: { label?: string; types?: string; onChange: (v: unknown) => void; disabled?: boolean }) => (
-      <button type="button" disabled={p.disabled} onClick={() => p.onChange({ id: "picked-card", name: "Picked card", type: p.types })}>
+    default: (p: { label?: string; types?: string; value?: { name: string } | null; onChange: (v: unknown) => void; disabled?: boolean }) => (
+      <button type="button" disabled={p.disabled} title={p.value?.name} onClick={() => p.onChange({ id: "picked-card", name: "Picked card", type: p.types })}>
         {`pick ${p.label}`}
       </button>
     ),

@@ -156,12 +156,12 @@ export default function ProjectAlignmentReport() {
       help={t("govorg.align.help")}
       path={projectId ? `/reports/govorg/project-alignment/${encodeURIComponent(projectId)}` : null}
       refetchKey={version}
-      toolbar={
+      toolbar={(d) => (
         <Box sx={{ minWidth: 320 }}>
           <CardPicker
             types={typeKey("delivery")}
             label={t("govorg.project")}
-            value={picked?.id === projectId ? picked : null}
+            value={picked?.id === projectId ? picked : d?.project.id === projectId ? d.project : null}
             onChange={(card) => {
               setPicked(card);
               setChosen(null);
@@ -169,7 +169,7 @@ export default function ProjectAlignmentReport() {
             }}
           />
         </Box>
-      }
+      )}
       sheets={sheets}
     >
       {(d) => (

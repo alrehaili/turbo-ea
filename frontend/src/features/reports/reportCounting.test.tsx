@@ -7,6 +7,8 @@ vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMe
 vi.mock("./ReportShell", () => import("@/test/govorgReports").then((m) => m.reportShellModule()));
 vi.mock("./MetricCard", () => import("@/test/govorgReports").then((m) => m.metricCardModule()));
 
+import { invalidateCardTypeCategories } from "@/hooks/useCardTypeCategories";
+import i18n from "@/i18n";
 import { setSemanticProfile } from "@/lib/semantics";
 import { mockApi } from "@/test/apiMock";
 import { exported, metrics, tables, withGovorgMetamodel } from "@/test/govorgReports";
@@ -320,6 +322,29 @@ describe("Service Traceability", () => {
     expect(screen.getByText("Cancelled projects left out: 1")).toBeInTheDocument();
     await user.hover(portal);
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Service → [r1] Portal");
+  });
+
+  it("names the layers in the reader's language", async () => {
+    invalidateCardTypeCategories([{ key: "Application", label: "Application", translations: { ar: "التطبيقات" } }] as never);
+    mockApi.on("get", "/reports/service-traceability?card_id=s1", {
+      root: ref("Service", "GovService"),
+      layers: [
+        { category: "Application", cards: [card("Portal", "dependency")] },
+        { category: "Own layer", cards: [] },
+      ],
+      other: [],
+      scope: { cancelled_projects: 0 },
+    });
+    await i18n.changeLanguage("ar");
+    try {
+      renderWithProviders(<ServiceTraceabilityReport />, { route: "/reports/service-traceability?card_id=s1" });
+      expect(await screen.findByText("التطبيقات")).toBeInTheDocument();
+      // One without a name in the registry keeps its key.
+      expect(screen.getByText("Own layer")).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage("en");
+      invalidateCardTypeCategories([]);
+    }
   });
 
   it("asks for nothing before a service is chosen", () => {

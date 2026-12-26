@@ -114,7 +114,7 @@ function StandardTechnologyStackView() {
   }, [stacks]);
 
   return (
-    <ReportShell title={t("techStack.title", "Technology Stack")} icon="architecture" loading={loading} error={error} description={t("techStack.subtitle", "View technology components organized by architectural layer.")}>
+    <ReportShell title={t("techStack.title", "Technology Stack")} icon="architecture" loading={loading} error={error}>
       {!loading && stacks.length === 0 && !error && <Alert severity="info">{t("techStack.empty", "No technology components found.")}</Alert>}
 
       {!loading && stacks.length > 0 && (

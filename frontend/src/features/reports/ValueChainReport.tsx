@@ -37,7 +37,7 @@ export default function ValueChainReport() {
 
   if (!caps) {
     return (
-      <ReportShell title={t("valueChain.title")} icon="linear_scale" description={t("valueChain.subtitle")} loading error={error} onRetry={refetch} />
+      <ReportShell title={t("valueChain.title")} icon="linear_scale" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -78,7 +78,7 @@ export default function ValueChainReport() {
     );
 
   return (
-    <ReportShell title={t("valueChain.title")} icon="linear_scale" description={t("valueChain.subtitle")}>
+    <ReportShell title={t("valueChain.title")} icon="linear_scale">
 
       {chain.length === 0 ? (
         <Alert severity="info" sx={{ mb: 2 }}>

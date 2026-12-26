@@ -29,6 +29,7 @@ const InventoryPage = lazy(() => import("@/features/inventory/InventoryPage"));
 const CardDetail = lazy(() => import("@/features/cards/CardDetail"));
 const ErrorBoundary = lazy(() => import("@/components/ErrorBoundary"));
 const PortfolioReport = lazy(() => import("@/features/reports/PortfolioReport"));
+const ReportCatalogPage = lazy(() => import("@/features/reports/ReportCatalogPage"));
 const ViewLibraryPage = lazy(() => import("@/features/view-library/ViewLibraryPage"));
 const LayerSwimlaneOverview = lazy(() => import("@/features/layers/LayerSwimlaneOverview"));
 const LayersDashboard = lazy(() => import("@/features/layers/LayersDashboard"));
@@ -328,6 +329,7 @@ function AppRoutes() {
                 <Route path="/reports/strategy-summary" element={<Navigate to="/layers/strategy-summary" replace />} />
                 <Route path="/reports/business-summary" element={<Navigate to="/layers/business-summary" replace />} />
                 <Route path="/reports/technology-summary" element={<Navigate to="/layers/technology-summary" replace />} />
+                <Route path="/reports/catalog" element={<ReportCatalogPage />} />
                 <Route path="/reports/portfolio" element={<PortfolioReport />} />
                 <Route path="/reports/flexible-portfolio" element={<FlexiblePortfolioReport />} />
                 <Route path="/reports/capability-map" element={<CapabilityMapReport />} />

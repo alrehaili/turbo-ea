@@ -249,6 +249,87 @@ class TestCollector:
         assert None in recorded and ["Application", "Server"] in recorded
 
 
+class TestGuidance:
+    """The sheets and hints that let a person fill the workbook without help."""
+
+    @staticmethod
+    def _table(sheet) -> list[list]:
+        return [[c.value for c in row] for row in sheet.iter_rows(min_row=3)]
+
+    async def test_every_column_and_relationship_type_is_explained(self, editor, sample):
+        book = await _export(editor, blank=True)
+        columns = {(r[0], r[1]): r[2:] for r in self._table(book.sheet("columns"))}
+        app = book.sheet("card:Application")
+        for heading in (c.value for c in app[2]):
+            assert (app.title, heading.removesuffix(" *")) in columns
+        assert columns[(app.title, "Name")][0] == "Always"
+        assert columns[(app.title, "Card ID")] == ["Read only", None, None]
+        required, how, allowed = columns[(app.title, "Architecture State")]
+        assert (required, how) == ("Optional", "One value from the list.")
+        assert allowed == "Current; Transition; Target"
+
+        links = self._table(book.sheet("links"))
+        offered = {r[0] for r in links}
+        assert len(offered) == len(links) > 10
+        for text, source, target, dated, _own in links:
+            assert text.startswith(f"{source} | ") and f" | {target}" in text
+            assert dated in ("Yes", "No")
+
+    async def test_a_filled_row_with_every_offered_value_is_accepted(self, editor, sample):
+        """What the workbook offers is what the import takes."""
+        book = await _export(editor, blank=True, types=["Application"])
+        app = book.sheet("card:Application")
+        listed = {
+            r[1]: r[4].split("; ")[0]
+            for r in self._table(book.sheet("columns"))
+            if r[0] == app.title and r[4]
+        }
+        row = book.add(app, name="Offered Values")
+        for cell in app[2]:
+            if (value := listed.get(cell.value.removesuffix(" *"))) is not None:
+                app.cell(row, cell.column).value = value
+        result = await book.send("preview")
+        assert (result["created"], result["errors"]) == (1, 0), result["issues"]
+
+    async def test_a_link_to_a_refused_card_names_its_row(self, editor, sample):
+        before = await _counts(editor)
+        book = await _export(editor)
+        app = book.sheet("card:Application")
+        bad = book.add(app, name="Broken Portal", architecture_state="Not a state")
+        links = book.sheet("relationships")
+        type_text = next(
+            r[0] for r in self._table(book.sheet("links")) if r[1:3] == ["Application", "Server"]
+        )
+        first = book.add(links, type=type_text, source="Broken Portal", target="Whatever")
+        other = book.add(links, type=type_text, source="Nobody Knows", target="Whatever")
+        result = await book.send("preview")
+        issues = {(i["sheet"], i["row"]): i for i in result["issues"]}
+        cell = issues[(app.title, bad)]
+        assert cell["code"] == "option_unknown"
+        assert cell["params"]["allowed"]["en"] == "Current; Transition; Target"
+        dependent = issues[(links.title, first)]
+        assert dependent["code"] == "card_row_failed"
+        assert (dependent["params"]["sheet"], dependent["params"]["other"]) == (app.title, bad)
+        assert issues[(links.title, other)]["code"] == "reference_missing"
+        assert await _counts(editor) == before
+
+    async def test_swapped_ends_are_named_as_such(self, editor, sample):
+        book = await _export(editor)
+        links = book.sheet("relationships")
+        rows = self._table(links)
+        keys = [c.value for c in links[1]]
+        at = {k: keys.index(k) for k in ("type", "source", "target")}
+        kinds = {r[0]: r[1:3] for r in self._table(book.sheet("links"))}
+        row = next(r for r in rows if kinds[r[at["type"]]][0] != kinds[r[at["type"]]][1])
+        number = book.add(
+            links, type=row[at["type"]], source=row[at["target"]], target=row[at["source"]]
+        )
+        result = await book.send("preview")
+        assert [(i["row"], i["code"]) for i in result["issues"]] == [
+            (number, "relationship_reversed")
+        ]
+
+
 class TestRefusals:
     async def test_every_rule_refuses_the_whole_file(self, editor, sample):
         before = await _counts(editor)

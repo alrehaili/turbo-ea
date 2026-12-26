@@ -213,11 +213,11 @@ describe("AppLayout — grouped bar", () => {
 });
 
 describe("AppLayout — Reports dropdown", () => {
-  it("lists Saved Reports first and filters as you type", async () => {
+  it("lists All Reports and Saved Reports first and filters as you type", async () => {
     const user = userEvent.setup();
     render(<Layout />);
     await user.click(screen.getByRole("button", { name: /Reports/ }));
-    expect(menuLabels()[0]).toBe("Saved Reports");
+    expect(menuLabels().slice(0, 2)).toEqual(["All Reports", "Saved Reports"]);
 
     const box = screen.getByRole("textbox", { name: "Filter…" });
     expect(box).toHaveFocus();
