@@ -36,6 +36,8 @@ describe("LINK_TYPE_COLORS", () => {
       data_object: CARD_TYPE_COLORS.DataObject,
       it_component: CARD_TYPE_COLORS.ITComponent,
       organization: CARD_TYPE_COLORS.Organization,
+      activity: CALLED_PROCESS_COLOR,
+      role: CARD_TYPE_COLORS.Organization,
     });
   });
 });
@@ -209,6 +211,8 @@ describe("elementLinkTitles", () => {
         data_object_name: "Sales Order",
         it_component_name: "Oracle DB",
         organizations: [{ name: "Sales" }, { name: "Finance" }],
+        activity_name: "Check the request",
+        role_name: "Licensing officer",
       }),
     ).toEqual({
       process: "Credit Check",
@@ -216,6 +220,8 @@ describe("elementLinkTitles", () => {
       data_object: "Sales Order",
       it_component: "Oracle DB",
       organization: "Sales, Finance",
+      activity: "Check the request",
+      role: "Licensing officer",
     });
   });
 
@@ -226,6 +232,8 @@ describe("elementLinkTitles", () => {
       data_object: "",
       it_component: "",
       organization: "",
+      activity: "",
+      role: "",
     };
     expect(elementLinkTitles({})).toEqual(empty);
     expect(
@@ -290,7 +298,7 @@ describe("linkDotCircles", () => {
       "it_component",
       "organization",
     ]);
-    expect(five.map((c) => c.color)).toEqual(LINK_KIND_ORDER.map((k) => LINK_TYPE_COLORS[k]));
+    expect(five.map((c) => c.color)).toEqual(five.map((c) => LINK_TYPE_COLORS[c.kind]));
   });
 
   it("hangs 2px under a label (bottom -2), measured from the label's height", () => {

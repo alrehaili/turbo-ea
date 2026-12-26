@@ -5,7 +5,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // These components read the signed-in user to apply per-card-type create
 // permissions (discussion #1068). They render deep in the tree, always inside
@@ -916,5 +916,54 @@ describe("AddRelationsDialog relation dates", () => {
     await userEvent.click(await within(dialog).findByText("Finance"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(vi.mocked(api.post).mock.calls[0][1]).not.toHaveProperty("lifecycle");
+  });
+});
+
+describe("AddRelationsDialog creating a card with mandatory fields", () => {
+  const OWNER = { key: "owner", label: "Owner name", type: "text", required: true };
+  const type = ORG_TYPE as { fields_schema?: unknown };
+
+  beforeEach(() => {
+    type.fields_schema = [{ section: "Details", fields: [OWNER] }];
+    vi.mocked(api.get).mockReset();
+    vi.mocked(api.post).mockReset();
+    vi.mocked(api.get).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 50 } as never);
+    vi.mocked(api.post).mockImplementation(
+      async (url: string, body: unknown) =>
+        (url === "/cards" ? { id: "new-1", ...(body as object) } : { id: "rel-1", ...(body as object) }) as never,
+    );
+  });
+  afterEach(() => delete type.fields_schema);
+
+  const cardBody = () => vi.mocked(api.post).mock.calls.find(([url]) => url === "/cards")?.[1];
+  const typeName = async () => {
+    mountDialog();
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByPlaceholderText(/new Organization/i), "Audit");
+    return dialog;
+  };
+
+  it("names what is missing, still creates the draft, and leads to it", async () => {
+    const dialog = await typeName();
+    expect(dialog.getByRole("status")).toHaveTextContent("Owner name");
+    await userEvent.click(dialog.getByRole("button", { name: /Create & Add/i }));
+    await waitFor(() => expect(cardBody()).toEqual({ type: "Organization", name: "Audit" }));
+    expect(await dialog.findByRole("link", { name: "Audit" })).toHaveAttribute("href", "/cards/new-1");
+  });
+
+  it("saves what was filled in, and calls the card complete", async () => {
+    const dialog = await typeName();
+    await userEvent.type(dialog.getByLabelText(/Owner name/), "Finance");
+    expect(dialog.queryByRole("status")).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: /Create & Add/i }));
+    await waitFor(() =>
+      expect(cardBody()).toEqual({
+        type: "Organization",
+        name: "Audit",
+        attributes: { owner: "Finance" },
+      }),
+    );
+    await waitFor(() => expect(dialog.getByPlaceholderText(/new Organization/i)).toHaveValue(""));
+    expect(dialog.queryByRole("link", { name: "Audit" })).toBeNull();
   });
 });

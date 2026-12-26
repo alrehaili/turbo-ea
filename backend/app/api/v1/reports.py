@@ -37,6 +37,7 @@ from app.services.card_flags import (
     has_eol_coverage,
     has_eol_link,
     has_manual_eol,
+    hierarchy_only_condition,
     orphaned_condition,
     stakeholder_condition,
     stale_condition,
@@ -2874,6 +2875,10 @@ async def data_quality(db: AsyncSession = Depends(get_db), user: User = Depends(
     connected_result = await db.execute(connected_card_ids())
     connected = {str(row[0]) for row in connected_result.all()}
     orphaned = len(all_ids - connected)
+    # Organizations placed in the hierarchy and linked to nothing else: not
+    # orphaned, but still worth telling apart.
+    placed = await db.execute(select(Card.id).where(hierarchy_only_condition()))
+    hierarchy_only = len(all_ids & {str(row[0]) for row in placed.all()})
 
     # Stale items — same cutoff the inventory's Stale filter uses, so the tile
     # and the view it deep-links to always agree.
@@ -2950,6 +2955,7 @@ async def data_quality(db: AsyncSession = Depends(get_db), user: User = Depends(
         "total_items": len(sheets),
         "with_lifecycle": with_lifecycle,
         "orphaned": orphaned,
+        "hierarchy_only": hierarchy_only,
         "stale": stale,
         "eol_coverage": eol_coverage,
         "by_type": by_type,

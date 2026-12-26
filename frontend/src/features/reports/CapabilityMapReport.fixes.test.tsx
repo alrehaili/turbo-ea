@@ -611,3 +611,104 @@ describe("CapabilityMapReport load guards", () => {
     expect(within(chart()).getByText("Risky")).toBeInTheDocument();
   });
 });
+
+describe("the maturity metric", () => {
+  const MATURITY = {
+    key: "maturity",
+    label: "Capability Maturity",
+    type: "single_select",
+    options: [
+      { key: "1", label: "1 – Initial" },
+      { key: "2", label: "2 – Managed" },
+      { key: "3", label: "3 – Defined" },
+      { key: "4", label: "4 – Measured" },
+      { key: "5", label: "5 – Optimized" },
+      { key: "notAssessed", label: "Not Assessed" },
+    ],
+  };
+  const withMaturity = () =>
+    withMetamodel([
+      ...TYPES.slice(0, 3),
+      makeCardType({
+        key: "BusinessCapability",
+        label: "Business Capability",
+        fields_schema: [{ section: "Details", fields: [MATURITY] }] as never,
+      }),
+    ]);
+  const CAPS = [
+    { ...cap("root", "Regulation", null), attributes: {} },
+    { ...cap("low", "Licensing", "root"), attributes: { maturity: "1" } },
+    { ...cap("top", "Inspection", "root"), attributes: { maturity: "5" } },
+    { ...cap("said", "Enforcement", "root"), attributes: { maturity: "notAssessed" } },
+  ];
+  const serve = () =>
+    mockApi.on("get", /^\/reports\/capability-heatmap/, {
+      items: CAPS,
+      filterable_types: {},
+      relation_types: [],
+      fields_schema: [],
+      tag_groups: [],
+    });
+  const header = (name: string) => screen.getByText(name).parentElement as HTMLElement;
+  const show = async () => {
+    render(
+      <MemoryRouter>
+        <CapabilityMapReport />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Licensing");
+  };
+
+  it("colours each capability by its own level, apart from one never assessed", async () => {
+    withMaturity();
+    serve();
+    h.config = { metric: "maturity" };
+    await show();
+
+    expect(within(header("Licensing")).getByText("1 – Initial")).toBeInTheDocument();
+    expect(within(header("Inspection")).getByText("5 – Optimized")).toBeInTheDocument();
+    // Said in words, left empty, or a parent of assessed ones: none has a level.
+    expect(within(header("Enforcement")).getByText("Not assessed")).toBeInTheDocument();
+    expect(within(header("Regulation")).getByText("Not assessed")).toBeInTheDocument();
+    const fill = (name: string) => getComputedStyle(header(name)).backgroundColor;
+    expect(fill("Licensing")).toBe(shade("better", 0.2));
+    expect(fill("Inspection")).toBe(shade("better", 1));
+    expect(fill("Enforcement")).toBe(fill("Regulation"));
+    expect(fill("Enforcement")).not.toBe(fill("Licensing"));
+
+    const legend = within(screen.getByTestId("maturity-legend"));
+    for (const label of ["1 – Initial", "5 – Optimized", "Not assessed"]) {
+      expect(legend.getByText(label)).toBeInTheDocument();
+    }
+    // The server knows three metrics; maturity is not one of them.
+    const asked = mockApi.calls.filter((c) => c.path.includes("capability-heatmap"));
+    expect(asked.every((c) => c.path.includes("metric=app_count"))).toBe(true);
+  });
+
+  it("can be picked beside the others, under the field's own name", async () => {
+    withMaturity();
+    serve();
+    h.config = null;
+    await show();
+    fireEvent.mouseDown(screen.getByLabelText("Heatmap Metric"));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Application Count",
+      "Total Cost",
+      "Risk (EOL count)",
+      "Capability Maturity",
+    ]);
+    fireEvent.click(screen.getByRole("option", { name: "Capability Maturity" }));
+    expect(await screen.findByTestId("maturity-legend")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Licensing"));
+    expect(await screen.findAllByText("Capability Maturity")).not.toHaveLength(0);
+  });
+
+  it("falls back to the application count where the type has no such field", async () => {
+    withMetamodel(TYPES);
+    serve();
+    h.config = { metric: "maturity" };
+    await show();
+    expect(screen.queryByTestId("maturity-legend")).toBeNull();
+    expect(screen.getByLabelText("Heatmap Metric")).toHaveTextContent("Application Count");
+  });
+});

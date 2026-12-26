@@ -54,12 +54,12 @@ import BpmnViewer from "./BpmnViewer";
 import BpmnTemplateChooser from "./BpmnTemplateChooser";
 import ElementTypeChip from "./ElementTypeChip";
 import MessageFlowsTable from "./MessageFlowsTable";
-import { isArtefactType, splitLaneRows } from "./elementTypes";
+import { isArtefactType, isTaskType, splitLaneRows } from "./elementTypes";
 import OrgLinkCell, { LINK_CELL_SX } from "./OrgLinkCell";
 import PoolsAndLanesTable from "./PoolsAndLanesTable";
 import ApplicationRoleSelect from "./ApplicationRoleSelect";
 import { isEditingCell } from "./editingCell";
-import { isGovorg } from "@/lib/semantics";
+import { isGovorg, typeKey } from "@/lib/semantics";
 import { api } from "@/api/client";
 import { failureMessage, wordFailure } from "@/lib/failureMessage";
 import { useDateFormat } from "@/hooks/useDateFormat";
@@ -624,7 +624,7 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
 
   const renderEditableCell = (
     element: ProcessElement,
-    field: "application" | "data_object" | "it_component" | "business_process",
+    field: "application" | "data_object" | "it_component" | "business_process" | "activity" | "role",
     cardTypeKey: string,
     onUpdate: (id: string, updates: Record<string, unknown>) => void,
     elementId: string,
@@ -640,6 +640,9 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
     // A step whose XML reference is another tool's process id: shown as a
     // hint under the link affordance until the process is picked.
     const isProcessLink = field === "business_process";
+    // What the shape stands for: opens the card, and is drawn as a reference.
+    const isReference = field === "activity" || field === "role";
+    const cardPath = isProcessLink ? calledProcessPath(currentId ?? "") : `/cards/${currentId}`;
     const foreignRef =
       isProcessLink && !currentId && element.called_element ? element.called_element : null;
 
@@ -669,14 +672,21 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
             label={currentName}
             size="small"
             color={field === "application" ? "primary" : field === "data_object" ? "secondary" : field === "business_process" ? "success" : "default"}
-            variant={isProcessLink ? "outlined" : "filled"}
-            icon={isProcessLink ? <MaterialSymbol icon="route" size={14} /> : undefined}
+            variant={isProcessLink || isReference ? "outlined" : "filled"}
+            icon={
+              isProcessLink || isReference ? (
+                <MaterialSymbol
+                  icon={field === "activity" ? "task_alt" : field === "role" ? "badge" : "route"}
+                  size={14}
+                />
+              ) : undefined
+            }
             // The Calls chip is a link into the callee's flow (middle-click
             // opens it in a new tab); the cell behind it still opens the picker.
-            {...(isProcessLink && currentId
+            {...((isProcessLink || isReference) && currentId
               ? {
                   component: RouterLink,
-                  to: calledProcessPath(currentId),
+                  to: cardPath,
                   clickable: true,
                   onClick: (ev: React.MouseEvent) => ev.stopPropagation(),
                 }
@@ -766,6 +776,9 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
     // their own table (Organizations only) and never a `#` in this one. The
     // viewer is still handed every row, so it can draw their link dots.
     const { steps, lanes } = splitLaneRows(elems);
+    // "" on a metamodel without these building blocks: no column at all.
+    const activityTypeKey = typeKey("activity");
+    const roleTypeKey = typeKey("businessRole");
     // The backend already returns elements in process-flow order, but the `#`
     // column below is a position in this array — so sort a copy defensively
     // rather than trusting the caller to have kept that order.
@@ -779,6 +792,14 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
         onUpdate={onUpdate}
         editingCell={editingCell}
         setEditingCell={setEditingCell}
+        reference={
+          roleTypeKey
+            ? {
+                label: typeLabelOf(getType(roleTypeKey)) || roleTypeKey,
+                render: (lane, key) => renderEditableCell(lane, "role", roleTypeKey, onUpdate, key),
+              }
+            : undefined
+        }
       />
     );
     // No named step: the lanes table alone, which renders nothing when there
@@ -827,6 +848,16 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
                 <TableCell sx={{ fontWeight: 600 }}>{t("flowTab.application")}</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>{t("flowTab.dataObject")}</TableCell>
                 <TableCell sx={{ fontWeight: 600 }}>{t("flowTab.itComponent")}</TableCell>
+                {activityTypeKey && (
+                  <TableCell sx={{ fontWeight: 600 }}>
+                    <Tooltip title={t("flowTab.referenceTooltip")}>
+                      <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                        {typeLabelOf(getType(activityTypeKey)) || activityTypeKey}
+                        <MaterialSymbol icon="info" size={14} color={theme.palette.text.disabled} />
+                      </Box>
+                    </Tooltip>
+                  </TableCell>
+                )}
                 <TableCell sx={{ fontWeight: 600 }}>
                   <Tooltip title={t("flowTab.businessProcessTooltip")}>
                     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
@@ -891,6 +922,13 @@ export default function ProcessFlowTab({ processId, processName, initialSubTab }
                     </TableCell>
                     <TableCell>{renderEditableCell(e, "data_object", "DataObject", onUpdate, elemKey)}</TableCell>
                     <TableCell>{artefact ? dash : renderEditableCell(e, "it_component", linkKindType("it_component"), onUpdate, elemKey)}</TableCell>
+                    {activityTypeKey && (
+                      <TableCell>
+                        {isTaskType(e.element_type)
+                          ? renderEditableCell(e, "activity", activityTypeKey, onUpdate, elemKey)
+                          : dash}
+                      </TableCell>
+                    )}
                     <TableCell>
                       {artefact ? dash : renderEditableCell(e, "business_process", "BusinessProcess", onUpdate, elemKey)}
                     </TableCell>

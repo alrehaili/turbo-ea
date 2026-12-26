@@ -180,9 +180,16 @@ class ProcessMapData:
     proc_data: dict[str, list[dict]] = field(default_factory=dict)
     proc_orgs: dict[str, set[str]] = field(default_factory=dict)
     proc_ctxs: dict[str, set[str]] = field(default_factory=dict)
+    # Empty on a metamodel without these building blocks.
+    proc_activities: dict[str, list[dict]] = field(default_factory=dict)
+    proc_roles: dict[str, list[dict]] = field(default_factory=dict)
     # Processes carrying a PUBLISHED flow version, and their step counts.
     published_ids: set[str] = field(default_factory=set)
     element_counts: dict[str, int] = field(default_factory=dict)
+
+
+def _by_name(card: Card) -> str:
+    return card.name
 
 
 async def build_process_map(
@@ -232,6 +239,11 @@ async def build_process_map(
     orgs = await _active(semantics.type_key("organization"))
     context_types = semantics.type_keys("business_context")
     contexts = await _active(*context_types) if include_landscape else []
+
+    # The other cards a process can be shown with, by the field they are returned in.
+    # Matched on the ids of the relations below, so nothing is loaded per process.
+    activities = await _active(*semantics.type_keys("activity")) if include_landscape else []
+    roles = await _active(*semantics.type_keys("business_role")) if include_landscape else []
 
     app_map = {a.id: a for a in apps}
     do_map = {d.id: d for d in data_objects}
@@ -325,6 +337,19 @@ async def build_process_map(
         elif tid in proc_id_set and sid in ctx_id_set:
             proc_ctxs[tid].add(sid)
 
+    def _linked(cards: list[Card]) -> dict[str, list[dict]]:
+        """process id → the cards among ``cards`` it is related to, each once."""
+        by_id = {c.id: c for c in cards}
+        found: dict[str, dict[uuid.UUID, Card]] = {pid: {} for pid in proc_id_set}
+        for r in rels:
+            for near, far in ((r.source_id, r.target_id), (r.target_id, r.source_id)):
+                if str(near) in proc_id_set and far in by_id:
+                    found[str(near)][far] = by_id[far]
+        return {
+            pid: [{"id": str(c.id), "name": c.name} for c in sorted(m.values(), key=_by_name)]
+            for pid, m in found.items()
+        }
+
     published_ids, element_counts = await load_flow_coverage(db)
 
     return ProcessMapData(
@@ -335,6 +360,8 @@ async def build_process_map(
         proc_data=proc_data,
         proc_orgs=proc_orgs,
         proc_ctxs=proc_ctxs,
+        proc_activities=_linked(activities),
+        proc_roles=_linked(roles),
         published_ids=published_ids,
         element_counts=element_counts,
     )

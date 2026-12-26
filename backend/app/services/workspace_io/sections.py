@@ -227,6 +227,8 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
             "data_object_id",
             "it_component_id",
             "business_process_id",
+            "activity_id",
+            "role_id",
         ),
         # A copy of the called process's card id out of the XML.
         rewrite=remap.rewrite_process_element_row,

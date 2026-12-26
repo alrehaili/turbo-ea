@@ -104,11 +104,19 @@ The message flows of the published diagram are listed under the elements table, 
 
 The *Organization* column in the step table links steps to Organization cards, right next to Application / Data Object / IT Component. Unlike those single-value links, a step can be linked to **several** organizations — pick them one at a time and remove them individually. Step links are informative only — they document which organizations are involved in a step without creating any relation between the cards; Business Process ↔ Organization relations are managed separately on the card's Relations tab. The **Process × Organization Matrix** in BPM Reports aggregates these links across all processes.
 
+#### Activities and roles (GovOrg)
+
+With the GovOrg metamodel a shape can name the card it stands for: a **task** an existing **Activity**, a **pool or lane** an existing **Role**. Set it like the other links: in the editor, or in the *Activity* and *Role* columns of the tables under the diagram. The name opens the card.
+
+- It is a **reference in the diagram only**. It creates no card and records no relationship; add the relationship on the card when it should count in reports.
+- An activity that another process contains cannot be named here, because an activity belongs to one process. Events, gateways, sub-processes and call activities take none.
+- References are saved with the draft and apply once the flow is approved. Diagrams drawn before keep working without them.
+
 #### Pools and lanes
 
 A **pool** or a **lane** usually stands for a party, a department or a team, so it can be linked to Organization cards too — and every step drawn inside it then counts as performed by them, without linking each step one by one:
 
-- **In the editor**, while a draft is open: select the pool or lane, then use the **Linked cards** group in the properties panel or the **Link cards** entry on the context pad. A pool or lane offers the Organizations link only.
+- **In the editor**, while a draft is open: select the pool or lane, then use the **Linked cards** group in the properties panel or the **Link cards** entry on the context pad. A pool or lane offers the Organizations link, and with the GovOrg metamodel the Role.
 - **In the Pools and lanes table**, shown above the steps table — in the published flow and in a draft's **Pre-link Elements** view alike. Each pool and lane is a row with its name, its type and an *Organization* cell that works like the one on steps.
 
 Every step **inherits** the organizations of the nearest linked container — its own lane first, then the lane around it, then the pool — on top of the organizations linked to the step itself. Inherited organizations show in the step's *Organization* cell, in the viewer's step details and in the process navigator as **dashed chips**; hover one to see which pool or lane it comes from. They are read-only there: change them on the pool or lane. An organization linked to the step itself is shown once, as the step's own — never a second time as inherited.

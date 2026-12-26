@@ -41,12 +41,17 @@ from app.services.element_relation_sync import (
 from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
 from app.services.process_element_sync import (
+    REFERENCE_KEYS,
     as_card_uuid,
+    check_activity_process,
     check_application_role,
+    check_reference,
+    foreign_activities,
     normalise_draft_link_body,
     stored_link_ids,
     sync_process_elements,
     sync_process_message_flows,
+    takes_reference,
     validate_link_cards,
     validate_process_link,
 )
@@ -230,6 +235,9 @@ async def _links_from_live_elements(db: AsyncSession, process_id: uuid.UUID) -> 
             link["it_component_id"] = str(elem.it_component_id)
         if elem.business_process_id:
             link["business_process_id"] = str(elem.business_process_id)
+        for key in REFERENCE_KEYS:
+            if getattr(elem, key):
+                link[key] = str(getattr(elem, key))
         if elem.organizations:
             link["organization_ids"] = [str(o.id) for o in elem.organizations]
         if elem.custom_fields:
@@ -262,9 +270,13 @@ def _apply_draft_link(elem: ProcessElement, link: dict, valid_card_ids: set[str]
     distinction a clear silently reverted at publish.
 
     The M:N ``organization_ids`` list is applied separately after flush (the
-    junction rows need the element's PK) — see the publish path. That is also
-    the only link a pool or lane takes, so for one nothing here applies.
+    junction rows need the element's PK) — see the publish path. Beside it a pool
+    or lane takes the Role reference alone.
     """
+    for key in REFERENCE_KEYS:
+        if key in link and takes_reference(key, elem.element_type):
+            val = link.get(key)
+            setattr(elem, key, uuid.UUID(val) if val and val in valid_card_ids else None)
     if is_lane_type(elem.element_type):
         return
     for attr, key in (
@@ -724,7 +736,7 @@ async def approve_version(
         # Validate draft-linked cards still exist
         linked_card_ids: set[str] = set()
         for link_data in draft_links.values():
-            for key in ELEMENT_LINK_KEYS:
+            for key in (*ELEMENT_LINK_KEYS, *REFERENCE_KEYS):
                 val = link_data.get(key)
                 if val:
                     linked_card_ids.add(val)
@@ -756,6 +768,16 @@ async def approve_version(
             for cid in linked_card_ids:
                 if cid not in card_name_map:
                     stale_link_warnings.append(f"Linked card {cid[:8]}... no longer exists")
+
+            # An activity moved to another process since the draft named it.
+            named_activities = {
+                uuid.UUID(val)
+                for link_data in draft_links.values()
+                if (val := link_data.get("activity_id")) and val in valid_card_ids
+            }
+            for aid in await foreign_activities(db, pid, named_activities):
+                valid_card_ids.discard(str(aid))
+                stale_link_warnings.append("An activity now belongs to another process")
 
         # Upsert the derived rows, keeping EA links on elements that survive
         # and applying the draft's pre-links (only to cards still valid).
@@ -1135,6 +1157,7 @@ async def list_archived(
 # ── Draft element pre-linking ─────────────────────────────────────────
 
 #: The four single card links of a step (the fifth, Organizations, is M:N).
+#: The GovOrg references to an Activity or a Role are ``REFERENCE_KEYS``.
 _SINGLE_LINK_KEYS = ("application_id", "data_object_id", "it_component_id", "business_process_id")
 
 
@@ -1175,7 +1198,7 @@ async def get_draft_elements(
     # Collect all linked card IDs to resolve names in one query
     card_ids: set[str] = set()
     for link_data in links.values():
-        for key in ELEMENT_LINK_KEYS:
+        for key in (*ELEMENT_LINK_KEYS, *REFERENCE_KEYS):
             val = link_data.get(key)
             if val:
                 card_ids.add(val)
@@ -1262,6 +1285,10 @@ async def get_draft_elements(
                 xml_target = xml_called.get(ext.bpmn_element_id)
                 if xml_target and str(xml_target) in name_map:
                     bp_id = str(xml_target)
+        activity_id, role_id = (
+            _vis(link.get(key)) if takes_reference(key, ext.element_type) else None
+            for key in REFERENCE_KEYS
+        )
         org_ids = [oid for oid in (link.get("organization_ids") or []) if oid not in hidden]
         elements.append(
             {
@@ -1287,6 +1314,10 @@ async def get_draft_elements(
                 ),
                 "business_process_id": bp_id,
                 "business_process_name": name_map.get(bp_id, "") if bp_id else None,
+                "activity_id": activity_id,
+                "activity_name": name_map.get(activity_id, "") if activity_id else None,
+                "role_id": role_id,
+                "role_name": name_map.get(role_id, "") if role_id else None,
                 "organizations": [{"id": oid, "name": name_map.get(oid, "")} for oid in org_ids],
                 "inherited_organizations": _inherited(ext.bpmn_element_id),
                 "custom_fields": link.get("custom_fields"),
@@ -1355,10 +1386,14 @@ async def update_draft_element_link(
     # moment it is placed, before its autosave lands — and so is any element
     # of a draft whose saved XML does not parse: its type is just as unknown.
     element_type: str | None = None
-    if any(body.get(key) for key in _SINGLE_LINK_KEYS) or body.get("custom_fields"):
+    sets_step_link = any(body.get(key) for key in _SINGLE_LINK_KEYS) or body.get("custom_fields")
+    if sets_step_link or any(body.get(key) for key in REFERENCE_KEYS):
         element_type = _saved_element_type(version.bpmn_xml, bpmn_element_id)
-        if is_lane_type(element_type):
+        if sets_step_link and is_lane_type(element_type):
             raise HTTPException(400, "A pool or lane can only be linked to Organizations")
+    for key in REFERENCE_KEYS:
+        if body.get(key):
+            check_reference(key, element_type)
 
     # Read scope: linking a card hidden from the caller is a 404 (it does not
     # exist for them); clearing or replacing links they were never shown
@@ -1379,7 +1414,7 @@ async def update_draft_element_link(
         found = await read_scope.hidden_card_ids(db, _uuids(ids), mode="module")
         return {str(i) for i in found}
 
-    for key in ("application_id", "data_object_id", "it_component_id", "business_process_id"):
+    for key in (*_SINGLE_LINK_KEYS, *REFERENCE_KEYS):
         if key not in body:
             continue
         new, old_val = body[key], existing.get(key)
@@ -1407,6 +1442,7 @@ async def update_draft_element_link(
     new_links = {key: ids - stored_link_ids(existing, key) for key, ids in named.items()}
     process_link = new_links.pop("business_process_id", set())
     await validate_link_cards(db, new_links)
+    await check_activity_process(db, pid, new_links.get("activity_id", set()))
 
     # The process link is validated at write time — the picker is the only
     # sanctioned source, so a bad id here is a client bug, not stale data.
@@ -1432,12 +1468,7 @@ async def update_draft_element_link(
         existing.pop("application_role", None)
     if "application_role" in body:
         existing["application_role"] = body["application_role"] or None
-    for key in (
-        "application_id",
-        "data_object_id",
-        "it_component_id",
-        "business_process_id",
-    ):
+    for key in (*_SINGLE_LINK_KEYS, *REFERENCE_KEYS):
         if key in body:
             existing[key] = body[key] or None
     if "organization_ids" in body:

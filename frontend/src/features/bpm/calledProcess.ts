@@ -48,8 +48,19 @@ export interface FlowNodeLike {
   };
 }
 
-/** The four links that live on the step row, beside the process link. */
-export type CardLinkKind = "application" | "data_object" | "it_component" | "organization";
+/**
+ * What a shape *stands for* (GovOrg): an Activity on a task, a Role on a pool or
+ * lane. A reference of the diagram and nothing more — unlike the relationships
+ * of the card, which only a person records.
+ */
+export type ReferenceKind = "activity" | "role";
+/** The links that live on the element's row, beside the process link. */
+export type CardLinkKind =
+  | "application"
+  | "data_object"
+  | "it_component"
+  | "organization"
+  | ReferenceKind;
 /** Every link a step can carry. */
 export type LinkKind = "process" | CardLinkKind;
 
@@ -60,6 +71,8 @@ export const LINK_KIND_ORDER: readonly LinkKind[] = [
   "data_object",
   "it_component",
   "organization",
+  "activity",
+  "role",
 ];
 
 /** The card type each kind picks from. */
@@ -75,6 +88,10 @@ export function linkKindType(kind: LinkKind): string {
       return typeKey("technologyProduct");
     case "organization":
       return typeKey("organization");
+    case "activity":
+      return typeKey("activity");
+    case "role":
+      return typeKey("businessRole");
   }
 }
 
@@ -85,6 +102,8 @@ export const LINK_BODY_KEY: Record<LinkKind, string> = {
   data_object: "data_object_id",
   it_component: "it_component_id",
   organization: "organization_ids",
+  activity: "activity_id",
+  role: "role_id",
 };
 
 /** A linked card, as much of it as a panel row renders. */
@@ -99,6 +118,8 @@ export interface ElementLinks {
   application?: LinkedCard;
   data_object?: LinkedCard;
   it_component?: LinkedCard;
+  activity?: LinkedCard;
+  role?: LinkedCard;
   organizations: LinkedCard[];
 }
 
@@ -109,12 +130,14 @@ export function emptyLinks(): ElementLinks {
 /** The `ElementLinks` key each single-card kind reads. */
 const SINGLE_LINK_FIELD: Record<
   Exclude<LinkKind, "organization">,
-  "business_process" | "application" | "data_object" | "it_component"
+  Exclude<keyof ElementLinks, "organizations">
 > = {
   process: "business_process",
   application: "application",
   data_object: "data_object",
   it_component: "it_component",
+  activity: "activity",
+  role: "role",
 };
 
 /** The card linked for a single-card kind (never call it for organizations). */
@@ -207,14 +230,26 @@ export function isPoolOrLane(element: FlowNodeLike | null | undefined): boolean 
   return bo.$instanceOf("bpmn:Participant") || bo.$instanceOf("bpmn:Lane");
 }
 
+/** True for a task of any kind — not a call activity or a sub-process, which
+ *  hold steps of their own. Mirrors `TASK_TYPES` in the backend's parser. */
+export function isTask(element: FlowNodeLike | null | undefined): boolean {
+  return isProcessStep(element) && element!.businessObject!.$instanceOf!("bpmn:Task");
+}
+
+/** The kinds the metamodel in use has a card type for. */
+function offered(kinds: readonly LinkKind[]): LinkKind[] {
+  return kinds.filter((kind) => linkKindType(kind) !== "");
+}
+
 /**
  * The link kinds a shape offers, in panel order.
  *
  * `canLinkCards` is "this modeler is editing a draft": the four card links are
  * stored as draft links through the API, so without a draft there is nowhere
  * to put them and only the process link — which lives in the diagram itself —
- * is offered. A **pool or lane** offers the Organization link alone (the
- * steps inside it inherit it), and only with a draft, since that link too is
+ * is offered. A **pool or lane** offers the Organization link (the steps
+ * inside it inherit it) and, on GovOrg, the Role it stands for, a **task**
+ * there the Activity it stands for; and only with a draft, since that link too is
  * stored through the API; a data artefact offers Data Object alone. The root,
  * a flow and a label offer nothing.
  */
@@ -223,9 +258,12 @@ export function linkKindsFor(
   canLinkCards: boolean,
 ): LinkKind[] {
   if (isDataArtefact(element)) return canLinkCards ? ["data_object"] : [];
-  if (isPoolOrLane(element)) return canLinkCards ? ["organization"] : [];
+  if (isPoolOrLane(element)) return canLinkCards ? offered(["organization", "role"]) : [];
   if (!isProcessStep(element)) return [];
-  return canLinkCards ? [...LINK_KIND_ORDER] : ["process"];
+  if (!canLinkCards) return ["process"];
+  return offered(
+    LINK_KIND_ORDER.filter((kind) => kind !== "role" && (kind !== "activity" || isTask(element))),
+  );
 }
 
 /** The `bpm` i18n keys titling the Organization picker dialog. */
@@ -265,6 +303,10 @@ interface DraftElementRow {
   it_component_name?: string | null;
   business_process_id?: string | null;
   business_process_name?: string | null;
+  activity_id?: string | null;
+  activity_name?: string | null;
+  role_id?: string | null;
+  role_name?: string | null;
   organizations?: { id: string; name: string }[];
 }
 
@@ -287,6 +329,8 @@ export function linksFromDraftElements(
       ["application", "application_id", "application_name"],
       ["data_object", "data_object_id", "data_object_name"],
       ["it_component", "it_component_id", "it_component_name"],
+      ["activity", "activity_id", "activity_name"],
+      ["role", "role_id", "role_name"],
     ] as const) {
       const id = row[idKey];
       if (id) {

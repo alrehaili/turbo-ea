@@ -25,6 +25,10 @@ class ElementUpdate(BaseModel):
     # The BusinessProcess the step links to. Refused on a data artefact, and
     # never the process itself.
     business_process_id: str | None = None
+    # GovOrg only, and only what the shape stands for: the Activity a task draws,
+    # the Role of a pool or lane. No relation is recorded; "" clears it.
+    activity_id: str | None = None
+    role_id: str | None = None
     # Full replacement set for the step's M:N Organization links.
     organization_ids: list[str] | None = None
     custom_fields: dict | None = None

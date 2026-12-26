@@ -50,6 +50,10 @@ Going back: install the previous tag on its own database. A database that 2.80.0
 - Set up and try the backup.
 - The accepted limitations are in the issues register, L-01 to L-59.
 
+## Corrections in 2.83.0
+
+Seven business architecture findings and one server-side gap are corrected: [BUSINESS-ARCHITECTURE-CORRECTIONS.md](BUSINESS-ARCHITECTURE-CORRECTIONS.md). Migration 1207 adds two empty columns; stored data is not changed. Not pushed and not deployed to a server.
+
 ## The earlier workspace
 
 Untouched: its database, files and settings stay as they were. Nothing of it is needed for the new installation.
@@ -59,6 +63,6 @@ Untouched: its database, files and settings stay as they were. Nothing of it is 
 | What | Where |
 |---|---|
 | Metamodel definition and its generator | `backend/app/metamodel/govorg/`, `scripts/govorg/build.py` |
-| Decisions GD-01 to GD-40 | [decision-register.md](decision-register.md), generated from `scripts/govorg/decisions.txt` |
+| Decisions GD-01 to GD-44 | [decision-register.md](decision-register.md), generated from `scripts/govorg/decisions.txt` |
 | Rules for changing the metamodel | `.claude/rules/govorg-metamodel.md` |
 | Plan, issues and test log | `ASSESSMENT-AND-PLAN.md`, `ISSUES-REGISTER.md` (kept locally, not in the repository) |

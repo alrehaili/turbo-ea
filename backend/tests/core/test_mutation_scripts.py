@@ -2046,6 +2046,25 @@ class TestShadowRoot:
         assert sorted(p.name for p in copied.iterdir()) == ["data.json", "test_kept.py"]
         assert kept.exists()
 
+    def test_build_drops_the_copied_source_the_suite_no_longer_has(self, suite_repo):
+        # PR #38: a module deleted after the cached tree was saved stayed in it,
+        # and a guard scanning app/ as text failed the clean pass on it.
+        copied = suite_repo / ".mutation" / "backend" / "backend" / "app"
+        (copied / "gone").mkdir(parents=True)
+        for name in ("x.py", "x.py.meta", "gone/parser.py", "gone/parser.py.meta", "data.json"):
+            (copied / name).write_text("")
+        removed = shadow_root.prune_tests(suite_repo / "backend", copied.parent)
+        assert removed == ["app/gone/parser.py"]
+        assert not (copied / "gone" / "parser.py.meta").exists()
+        assert sorted(p.name for p in copied.iterdir()) == [
+            "data.json",
+            "gone",
+            "x.py",
+            "x.py.meta",
+        ]
+        shadow_root.build("backend", suite_repo)  # build runs the same prune
+        assert (copied / "x.py").exists() and (suite_repo / "backend" / "app" / "x.py").exists()
+
     def test_a_leftover_real_mutants_dir_is_refused(self, suite_repo):
         (suite_repo / "backend" / "mutants").mkdir()
         with pytest.raises(SystemExit):

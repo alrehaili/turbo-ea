@@ -15,7 +15,9 @@ export type TypeRole =
   | "technologyProduct"
   | "journey"
   | "securityControl"
-  | "securityFunction";
+  | "securityFunction"
+  | "activity"
+  | "businessRole";
 export type FieldRole =
   | "deliveryBudget"
   | "deliveryActual"
@@ -32,6 +34,9 @@ const TYPES: Record<TypeRole, readonly [string, string]> = {
   // GovOrg has no such cards; "" is a type no card has.
   securityControl: ["SecurityControl", ""],
   securityFunction: ["SecurityFunction", ""],
+  // Building blocks only GovOrg has: a step of a process, and who performs one.
+  activity: ["", "Activity"],
+  businessRole: ["", "Role"],
 };
 
 const FIELDS: Record<FieldRole, readonly [string, string]> = {

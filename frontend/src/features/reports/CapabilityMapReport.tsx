@@ -88,6 +88,7 @@ import {
   STATUS_COLORS,
 } from "@/theme";
 import { HEAT_EMPTY, heatInk, heatShade } from "./heatScale";
+import { maturityScale, type MaturityScale } from "./capabilityMaturity";
 import { isAttribution, splitShare, type Attribution } from "./costAttribution";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useDateFormat } from "@/hooks/useDateFormat";
@@ -194,13 +195,15 @@ interface CapItem {
 
 // Removed OrgRef — now using filterable_types from the API
 
-type Metric = "app_count" | "total_cost" | "risk_count";
+type AmountMetric = "app_count" | "total_cost" | "risk_count";
+/** `maturity` is a recorded level, drawn on its own scale (`capabilityMaturity.ts`). */
+type Metric = AmountMetric | "maturity";
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                          */
 /* ------------------------------------------------------------------ */
 
-const METRIC_OPTIONS: { key: Metric; labelKey: string; icon: string }[] = [
+const METRIC_OPTIONS: { key: AmountMetric; labelKey: string; icon: string }[] = [
   { key: "app_count", labelKey: "capabilityMap.metricAppCount", icon: "apps" },
   { key: "total_cost", labelKey: "capabilityMap.metricTotalCost", icon: "payments" },
   { key: "risk_count", labelKey: "capabilityMap.metricRiskCount", icon: "warning" },
@@ -210,7 +213,7 @@ const UNSET_COLOR = alpha(STATUS_COLORS.neutral, 0.2);
 
 /** A persisted config is free-form JSON, so a restored metric is checked. */
 function isMetric(value: unknown): value is Metric {
-  return METRIC_OPTIONS.some((o) => o.key === value);
+  return value === "maturity" || METRIC_OPTIONS.some((o) => o.key === value);
 }
 
 /** What the "No color" sentinel used to be. Field keys can be "none" too, so it
@@ -606,6 +609,7 @@ function CapabilityCard({
   colorBy,
   selectFields,
   metric,
+  maturity,
   minVal,
   maxVal,
   onCapClick,
@@ -625,6 +629,8 @@ function CapabilityCard({
   colorBy: string;
   selectFields: FieldDef[];
   metric: Metric;
+  /** The scale to draw, when the metric is maturity; null for an amount. */
+  maturity: MaturityScale | null;
   /** The heat scale's ends: zero, or the lowest value when one is negative,
    *  up to the highest value. */
   minVal: number;
@@ -643,7 +649,10 @@ function CapabilityCard({
   const val = nodeMetric(node, metric);
   // The header's shade decides the ink of everything on it (UI_GUIDELINES §3.18).
   const theme = useTheme();
-  const headerFill = heatColor(val, minVal, maxVal, metric, theme.palette.mode);
+  const optionLabel = useOptionLabel();
+  const level = maturity?.cellOf(node.attributes);
+  const headerFill = level ? level.fill : heatColor(val, minVal, maxVal, metric, theme.palette.mode);
+  const levelLabel = level && (level.option ? optionLabel(level.option) : t("capabilityMap.notAssessed"));
   const { ink, chip: chipWash } = heatInk(headerFill, theme);
   const fmtVal = (v: number) =>
     metric === "total_cost" ? fmtCost(v) : String(v);
@@ -708,7 +717,7 @@ function CapabilityCard({
           </Typography>
           <Chip
             size="small"
-            label={fmtVal(val)}
+            label={levelLabel ?? fmtVal(val)}
             sx={{ height: 20, fontSize: "0.7rem", bgcolor: chipWash, color: ink }}
           />
           {node.deepRiskCount > 0 && metric !== "risk_count" && (
@@ -784,7 +793,7 @@ function CapabilityCard({
         </Typography>
         <Chip
           size="small"
-          label={t("capabilityMap.apps", { count: node.deepAppCount })}
+          label={levelLabel ?? t("capabilityMap.apps", { count: node.deepAppCount })}
           sx={{ height: 20, fontSize: "0.7rem", bgcolor: chipWash, color: ink }}
         />
         {node.deepRiskCount > 0 && metric !== "risk_count" && (
@@ -828,6 +837,7 @@ function CapabilityCard({
               colorBy={colorBy}
               selectFields={selectFields}
               metric={metric}
+              maturity={maturity}
               minVal={minVal}
               maxVal={maxVal}
               onCapClick={onCapClick}
@@ -853,7 +863,7 @@ export default function CapabilityMapReport() {
   const theme = useTheme();
   const { fmtShort } = useCurrency();
   const { formatDate } = useDateFormat();
-  const { types: metamodelTypes } = useMetamodel();
+  const { types: metamodelTypes, getType } = useMetamodel();
   const { segments } = useSegments();
   const typeLabel = useTypeLabel();
   const relLabel = useRelationLabel();
@@ -886,7 +896,16 @@ export default function CapabilityMapReport() {
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(null);
 
   // Controls
-  const [metric, setMetric] = useState<Metric>("app_count");
+  const [pickedMetric, setMetric] = useState<Metric>("app_count");
+  const maturity = useMemo(
+    () => maturityScale(getType("BusinessCapability"), theme.palette.mode),
+    [getType, theme.palette.mode],
+  );
+  const maturityLabel = maturity ? fieldLabel(maturity.field) : "";
+  // A saved view may ask for a field this metamodel no longer has.
+  const metric: Metric = pickedMetric === "maturity" && !maturity ? "app_count" : pickedMetric;
+  // Maturity is on the capability itself, so it needs nothing of its own from the server.
+  const requestedMetric: AmountMetric = metric === "maturity" ? "app_count" : metric;
   // How the Total Cost metric credits an app linked to several capabilities.
   const [attribution, setAttribution] = useState<Attribution>("full");
   const [displayLevel, setDisplayLevel] = useState(2);
@@ -959,12 +978,12 @@ export default function CapabilityMapReport() {
     }
   }, [saved.loadedConfig]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getConfig = () => ({ metric, attribution, displayLevel, columns, showApps, colorBy, timelineDate: tl.persistValue, attrFilters, relationFilters, tagFilterIds, filterFields, attrConditions, scopeIds, filtersCollapsed });
+  const getConfig = () => ({ metric: pickedMetric, attribution, displayLevel, columns, showApps, colorBy, timelineDate: tl.persistValue, attrFilters, relationFilters, tagFilterIds, filterFields, attrConditions, scopeIds, filtersCollapsed });
 
   // Auto-persist config to localStorage
   useEffect(() => {
     saved.persistConfig(getConfig());
-  }, [metric, attribution, displayLevel, columns, showApps, colorBy, tl.timelineDate, attrFilters, relationFilters, tagFilterIds, filterFields, attrConditions, scopeIds, filtersCollapsed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pickedMetric, attribution, displayLevel, columns, showApps, colorBy, tl.timelineDate, attrFilters, relationFilters, tagFilterIds, filterFields, attrConditions, scopeIds, filtersCollapsed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reset all parameters to defaults
   const handleReset = useCallback(() => {
@@ -1072,7 +1091,7 @@ export default function CapabilityMapReport() {
   // response land last (#882).
   useAbortableEffect(
     async ({ signal, isCurrent }) => {
-      const p = new URLSearchParams({ metric });
+      const p = new URLSearchParams({ metric: requestedMetric });
       if (selectedSegmentId) p.set("segment_id", selectedSegmentId);
       let r: {
         items: CapItem[];
@@ -1100,7 +1119,7 @@ export default function CapabilityMapReport() {
       if (r.fields_schema) setFieldsSchema(r.fields_schema);
       if (r.tag_groups) setTagGroupsData(r.tag_groups);
     },
-    [metric, selectedSegmentId],
+    [requestedMetric, selectedSegmentId],
   );
 
   // Compute date range from all app lifecycle dates
@@ -1434,7 +1453,7 @@ export default function CapabilityMapReport() {
   const printParams = useMemo(() => {
     const params: { label: string; value: string }[] = [];
     const mo = METRIC_OPTIONS.find((o) => o.key === metric);
-    const metricLabel = mo ? t(mo.labelKey) : metric;
+    const metricLabel = mo ? t(mo.labelKey) : maturityLabel;
     params.push({ label: t("common.metric"), value: metricLabel });
     if (metric === "total_cost") {
       params.push({
@@ -1464,7 +1483,7 @@ export default function CapabilityMapReport() {
       });
     if (activeFilterCount > 0) params.push({ label: t("common.filters"), value: t("common.filtersActive", { count: activeFilterCount }) });
     return params;
-  }, [metric, attribution, displayLevel, columns, showApps, colorKey, colorByOptions, levelOptions, tl.printParam, timelineDelta, activeFilterCount, effectiveScopeIds, t]);
+  }, [metric, maturityLabel, attribution, displayLevel, columns, showApps, colorKey, colorByOptions, levelOptions, tl.printParam, timelineDelta, activeFilterCount, effectiveScopeIds, t]);
 
   if (data === null)
     return loadError ? (
@@ -1514,6 +1533,7 @@ export default function CapabilityMapReport() {
                 {t(o.labelKey)}
               </MenuItem>
             ))}
+            {maturity && <MenuItem value="maturity">{maturityLabel}</MenuItem>}
           </TextField>
 
           {metric === "total_cost" && (
@@ -1794,36 +1814,68 @@ export default function CapabilityMapReport() {
       }
       legend={
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
-          {/* Heatmap gradient legend */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Typography variant="caption" color="text.secondary">
-              {t("capabilityMap.low")}
-            </Typography>
-            <Box sx={{ display: "flex", height: 12 }}>
-              {[0, 0.25, 0.5, 0.75, 1].map((r) => (
-                <Box
-                  key={r}
-                  sx={{
-                    width: 28,
-                    height: 12,
-                    bgcolor: heatColor(
-                      minVal + r * (maxVal - minVal),
-                      minVal,
-                      maxVal,
-                      metric,
-                      theme.palette.mode,
-                    ),
-                  }}
-                />
+          {/* Maturity: one swatch per level, and one for a capability with none */}
+          {metric === "maturity" && maturity ? (
+            <Box
+              sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}
+              data-testid="maturity-legend"
+            >
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                {maturityLabel}:
+              </Typography>
+              {[...maturity.levels, maturity.notAssessed].map((level) => (
+                <Box key={level.key} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                  <Box
+                    sx={{
+                      width: 20,
+                      height: 12,
+                      bgcolor: level.fill,
+                      border: 1,
+                      borderStyle: level.option ? "solid" : "dashed",
+                      borderColor: level.option ? "divider" : "text.secondary",
+                    }}
+                  />
+                  <Typography variant="caption" color="text.secondary">
+                    {level.option ? optLabel(level.option) : t("capabilityMap.notAssessed")}
+                  </Typography>
+                </Box>
               ))}
+              <Typography variant="caption" color="text.secondary">
+                {t("capabilityMap.maturityOwnValue")}
+              </Typography>
             </Box>
-            <Typography variant="caption" color="text.secondary">
-              {t("capabilityMap.high")}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-              {t("capabilityMap.max", { value: fmtVal(maxVal) })}
-            </Typography>
-          </Box>
+          ) : (
+            /* Heatmap gradient legend */
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <Typography variant="caption" color="text.secondary">
+                {t("capabilityMap.low")}
+              </Typography>
+              <Box sx={{ display: "flex", height: 12 }}>
+                {[0, 0.25, 0.5, 0.75, 1].map((r) => (
+                  <Box
+                    key={r}
+                    sx={{
+                      width: 28,
+                      height: 12,
+                      bgcolor: heatColor(
+                        minVal + r * (maxVal - minVal),
+                        minVal,
+                        maxVal,
+                        metric,
+                        theme.palette.mode,
+                      ),
+                    }}
+                  />
+                ))}
+              </Box>
+              <Typography variant="caption" color="text.secondary">
+                {t("capabilityMap.high")}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                {t("capabilityMap.max", { value: fmtVal(maxVal) })}
+              </Typography>
+            </Box>
+          )}
 
           {/* App color legend — dynamic from schema */}
           {showApps && colorLegend && colorLegend.length > 0 && (
@@ -1893,6 +1945,7 @@ export default function CapabilityMapReport() {
                 colorBy={colorKey}
                 selectFields={selectFields}
                 metric={metric}
+                maturity={metric === "maturity" ? maturity : null}
                 minVal={minVal}
                 maxVal={maxVal}
                 onCapClick={setDrawer}
@@ -1912,14 +1965,24 @@ export default function CapabilityMapReport() {
         open={!!drawer}
         title={drawer?.name ?? ""}
         items={drawerItems}
-        metrics={METRIC_OPTIONS.map((o) => ({
+        metrics={[
+          ...METRIC_OPTIONS.map((o) => ({
           value: drawer
             ? o.key === "total_cost"
               ? fmtShort(nodeMetric(drawer, o.key))
               : nodeMetric(drawer, o.key)
             : 0,
           label: t(o.labelKey),
-        }))}
+        })),
+          ...(maturity
+            ? [
+                {
+                  value: optLabel(maturity.cellOf(drawer?.attributes).option) || t("capabilityMap.notAssessed"),
+                  label: maturityLabel,
+                },
+              ]
+            : []),
+        ]}
         beforeList={
           drawer && drawer.children.length > 0 ? (
             <>

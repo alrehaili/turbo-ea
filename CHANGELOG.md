@@ -5,6 +5,23 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.83.0] - 2026-12-24
+
+### Added
+- With the GovOrg metamodel a task of a process flow can name an existing **Activity** and a pool or lane an existing **Role**. It is a reference in the diagram and records no relationship.
+- **Organization Chart** draws the units as a chart you can zoom, move, open and close; the list stays available.
+- The **Capability Map** can be coloured by the capability's maturity, with capabilities not assessed shown apart from the lowest level.
+- The **Process Map** shows related activities and roles with the GovOrg metamodel.
+
+### Changed
+- **Mandate Coverage** separates structural coverage, assessment and effectiveness, and says which mandates are assessed, partially assessed or not assessed.
+- Creating a card inside another dialog (**Create & Add**) asks for the mandatory fields. Without them the card is still saved, as an incomplete draft with a link to finish it.
+
+### Fixed
+- An organizational unit with a parent or a child unit is no longer reported as orphaned.
+- The server refuses a parent card of another type; before, only the screens prevented it.
+- The **Process Map** uses the names of the GovOrg metamodel for data, applications and organizational units.
+
 ## [2.82.0] - 2026-12-24
 
 ### Added

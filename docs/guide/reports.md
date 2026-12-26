@@ -106,6 +106,8 @@ The **Capability Map** shows a hierarchical **heatmap** of the organization's bu
 - **Heatmap coloring** — Blocks are colored based on a selected metric (e.g., number of supporting applications, average data quality, or risk level)
 - **Click to explore** — Click any capability to drill down into its details and supporting applications
 
+**Maturity** — Where the capability type has a maturity field, the metric list offers it under that name. Each level has its own shade, and a capability without a level is grey and says *Not assessed*, so it is never read as the lowest level. A capability shows the level recorded on it: a parent is not averaged from its sub-capabilities.
+
 **Scoping to specific capabilities** — By default the map draws every capability. Use the capability chip in the toolbar to open a picker and select one or more capabilities; the map then shows only those and everything beneath them. Sub-capabilities are included automatically, so picking a top-level capability gives you its whole branch. **Display Depth** counts from the capabilities you selected, so *Level 2* always means two tiers below what you are looking at. The scope is stored with the report, so a saved report reopens on the same branch.
 
 **Time travel** — The timeline slider carries the same transition instruments as the [Dependencies Report](#dependencies-report): marks on every date an application goes live (blue) or retires (red), pills naming the changing applications while the slider stands on a mark, arrow buttons that step from change to change, and chips summarising the transformation while you look forward (also included in print and export headers). Clicking a mark or a pill spotlights the change: with **Show Applications** on, the changing application chips pulse while the rest dim, and an application already gone at the selected date is revealed just for the pulse; with it off, the spotlight falls on the capability boxes containing the changing applications — blue where they only arrive, red where they only retire, purple where both happen. An application sits under a capability only while the relation linking the two is in effect at the selected date, by the relation's own [lifecycle dates](card-details.md#when-a-relation-applies): an application that starts supporting a capability in 2027 appears under it from 2027, and one whose link has ended leaves it, even though the application itself is still live. The counts and costs follow — **Split equally** shares an application's cost only between the capabilities it supports at that date — and a link starting or ending is marked on the timeline as a relation, not as an application.
@@ -374,6 +376,7 @@ Every figure on the report is a way in, not just a readout:
 - **Click a bar segment** in *Completeness by Type* — a panel opens on the right listing the cards of that type in that band (Complete, Partial or Minimal).
 - **Click a bar** in *Average Completion by Type*, or a row in the table view, to list every card of that type.
 - **Click the Orphaned or Stale tile** to list the cards behind that count.
+- **Linked by hierarchy only**, on the Orphaned tile, counts the organizational units that have a parent or a child unit but no relation yet. They are not orphaned.
 
 From the panel, click any card to open its detail side panel, or press **View in inventory** to continue in the [Inventory](inventory.md) — which arrives grouped by data quality with the band you clicked expanded and the others collapsed beside it, so you can start fixing records straight away. The Orphaned and Stale panels link into the inventory's matching filter, across every card type.
 
@@ -411,6 +414,8 @@ Active filters and grouping options applied at the moment of export are recorded
 ## Process Map
 
 The **Process Map** visualizes the organization's business process landscape as a structured map, showing process categories (Management, Core, Support) and their hierarchical relationships.
+
+**Show Related** puts related cards on each process: applications or data. With the GovOrg metamodel the list uses the names of the metamodel and also offers **Activity** and **Role**, as far as a relationship links them to processes.
 
 **Scoping to specific processes** — The chip beside *Display Depth* opens a picker: select one or more processes and the map shows only those and everything beneath them. Sub-processes are included automatically, and **Display Depth** counts from what you selected. Clicking into a process to zoom still works, and now works within the scope. Note this is a different control from the **Scope** row below, which filters by related Organization or Business Context.
 
@@ -458,7 +463,7 @@ These reports are available when the workspace uses the GovOrg metamodel.
 |--------|-----------------|
 | **Project Alignment** | What a project contributes to and changes, and the assessment of its architecture. Exports to Word and Excel. It does not approve the project or its funding |
 | **Strategy Contribution** | Which projects contribute to each objective, directly or through an initiative |
-| **Mandate Coverage** | Which mandates in force have one accountable unit and a capability. A mandate without a source or start date is *Unknown* and not counted |
+| **Mandate Coverage** | Which mandates in force have one accountable unit and a capability. A mandate without a source or start date is *Unknown* and not counted. Structural coverage, assessment and effectiveness are three separate figures: a mandate without a recorded assessment is *Not assessed*, whatever is known about its structure, and one with open points is *Partially assessed* |
 | **Capability Coverage** | Owner, realization, confirmed maturity, target and gap of each capability |
 | **Capability Gaps** | The register of gaps. Select a row to link projects, revise the target or request closure. A finished project does not close a gap |
 | **TIME Rationalization** | A proposal for each application from its fit scores, beside the recorded decision. You can change what counts as low and high |
@@ -479,6 +484,8 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **AI Readiness** | Each AI use case with its need, solution, data, hosting and protections, and what is still open |
 
 Overlap, open-source, security and AI assessments are prepared, reviewed and decided by different people. With a criterion that is not met or not assessed, they can only be approved with conditions or rejected.
+
+The **Organization Chart** (`/reports/org-chart`) draws the units by their parent. Drag to move, scroll to zoom, and use the arrow on a unit to show or hide what is under it. **Levels shown** opens the chart to a level; a large organization starts with two. A unit's name opens its card. **List** shows the same units as an indented list.
 
 **View Library** opens all 67 viewpoints on GovOrg building blocks. Journeys, mandates and positions, data centers, security functions, application modules and network circuits have a table of their own. The **AI** layer has a page under **Architecture**.
 

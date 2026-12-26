@@ -5,7 +5,7 @@
  * is still handed every row so it can draw their link dots. A step shows the
  * organisations it inherits from its lane, read-only.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -28,6 +28,7 @@ import ProcessFlowTab from "./ProcessFlowTab";
 import { mockApi } from "@/test/apiMock";
 import { hookState, withMetamodel } from "@/test/hooks";
 import { makeCardType } from "@/test/fixtures/metamodel";
+import { setSemanticProfile } from "@/lib/semantics";
 
 const BASE = "/bpm/processes/proc-1";
 const PERMS = { can_view_drafts: true, can_edit_draft: true, can_approve: true, can_withdraw: true };
@@ -275,5 +276,70 @@ describe("ProcessFlowTab — pools and lanes (draft pre-link)", () => {
       ).toEqual({ organization_ids: [] }),
     );
     expect(await screen.findAllByText("Draft element link updated")).not.toHaveLength(0);
+  });
+});
+
+describe("ProcessFlowTab — what a shape stands for (GovOrg)", () => {
+  beforeEach(() => {
+    setSemanticProfile("govorg");
+    withMetamodel([
+      makeCardType({ key: "OrganizationalUnit", label: "Organizational Unit" }),
+      makeCardType({ key: "Activity", label: "Activity" }),
+      makeCardType({ key: "Role", label: "Business Role" }),
+    ]);
+    script([
+      { ...ROWS[0], activity_id: "act-1", activity_name: "Register the order" },
+      ROWS[1],
+      row({ id: "gw", bpmn_element_id: "gw", name: "Paid?", element_type: "exclusiveGateway", sequence_order: 3 }),
+      ROWS[2],
+      { ...ROWS[3], role_id: "role-1", role_name: "Sales clerk" },
+    ]);
+    mockApi.on("get", /^\/cards\?/, {
+      items: [{ id: "card-9", name: "Picked card", type: "Activity" }],
+      total: 1,
+    });
+  });
+  afterEach(() => setSemanticProfile(""));
+
+  const rowOf = (name: string) => screen.getByText(name).closest("tr") as HTMLElement;
+
+  it("shows both references as links to their cards", async () => {
+    renderTab();
+    const activity = await screen.findByText("Register the order");
+    expect(activity.closest("a")).toHaveAttribute("href", "/cards/act-1");
+    expect(lanesTable().getByText("Sales clerk").closest("a")).toHaveAttribute("href", "/cards/role-1");
+    // The configured name of the type, not its key.
+    expect(lanesTable().getByText("Business Role")).toBeInTheDocument();
+  });
+
+  it("offers the activity on a task only", async () => {
+    renderTab();
+    await screen.findByText("Register the order");
+    expect(within(rowOf("Ship Order")).getByText("Link Activity")).toBeInTheDocument();
+    expect(within(rowOf("Paid?")).queryByText("Link Activity")).toBeNull();
+  });
+
+  it("writes the picked card under the reference's own key, and clears it", async () => {
+    const user = renderTab();
+    await screen.findByText("Register the order");
+    await user.click(within(rowOf("Ship Order")).getByText("Link Activity"));
+    await user.click(await screen.findByRole("option", { name: /Picked card/ }));
+    await waitFor(() =>
+      expect(mockApi.callsOf("put", `${BASE}/elements/el2`)[0].body).toEqual({ activity_id: "card-9" }),
+    );
+    const role = lanesTable().getByText("Sales clerk").closest(".MuiChip-root") as HTMLElement;
+    await user.click(role.querySelector(".MuiChip-deleteIcon")!);
+    await waitFor(() =>
+      expect(mockApi.callsOf("put", `${BASE}/elements/lane-row`)[0].body).toEqual({ role_id: "" }),
+    );
+  });
+});
+
+describe("ProcessFlowTab — the standard metamodel", () => {
+  it("has neither reference column", async () => {
+    renderTab();
+    await screen.findByText("Pools and lanes");
+    expect(screen.queryByText("Activity")).toBeNull();
+    expect(lanesTable().queryByText("Role")).toBeNull();
   });
 });

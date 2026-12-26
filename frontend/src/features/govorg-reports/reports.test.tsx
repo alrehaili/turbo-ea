@@ -100,3 +100,45 @@ describe("GovOrg reports", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 });
+
+describe("Mandate coverage: is a mandate assessed?", () => {
+  const answer = payload("mandates") as { mandates: object[]; summary: object };
+  const serve = (over: object, assessment: string | null, summary: object) =>
+    serveReport("mandates", {
+      ...answer,
+      ...over,
+      mandates: answer.mandates.slice(0, 1).map((row) => ({ ...row, assessment })),
+      summary: { ...answer.summary, ...summary },
+    });
+
+  it("never shows a mandate without an assessment, or with an open one, as assessed", async () => {
+    serve({ sees_assessments: true }, "partially_assessed", {
+      eligible: 4,
+      assessed: 1,
+      partially_assessed: 2,
+      not_assessed: 1,
+      assessment_pct: 25,
+    });
+    renderWithProviders(<MandateCoverageReport />, { user: userWith("assessments.view") });
+    expect(await screen.findByText(/Structural coverage/i, { selector: "li" })).toBeInTheDocument();
+    const shown = JSON.stringify({ metrics: metrics(), tables: tables() });
+    expect(shown).toContain("25%");
+    expect(shown).toContain("Partially assessed");
+    expect(JSON.stringify(tables())).not.toMatch(/"Assessed"/);
+  });
+
+  it("says that the assessments are hidden, not that there are none", async () => {
+    serve({ sees_assessments: false }, null, {
+      assessed: null,
+      partially_assessed: null,
+      not_assessed: null,
+      assessment_pct: null,
+    });
+    renderWithProviders(<MandateCoverageReport />, { user: userWith() });
+    await screen.findByText(/Structural coverage/i, { selector: "li" });
+    expect(JSON.stringify(metrics())).toContain("Not shown to you");
+    expect(JSON.stringify(tables())).toContain("Not shown to you");
+    // Once: the effectiveness, which nobody measures yet.
+    expect(JSON.stringify(tables()).match(/Not assessed/g)).toHaveLength(1);
+  });
+});

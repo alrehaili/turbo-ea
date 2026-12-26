@@ -11,7 +11,12 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.architecture_assessment import ArchitectureGap, CapabilityAssessment
+from app.models.architecture_assessment import (
+    ArchitectureAssessment,
+    ArchitectureAssessmentItem,
+    ArchitectureGap,
+    CapabilityAssessment,
+)
 from app.models.card import Card
 from app.services import capability_gaps as gaps
 from app.services import semantics
@@ -217,9 +222,51 @@ def _responsibility(units: list[tuple[Card, Any]]) -> tuple[Card | None, str]:
     return None, "ambiguous"
 
 
-async def mandates(db: AsyncSession, scope: CardReadScope, on: date) -> dict[str, Any]:
-    """Structural coverage of the mandates in effect. A link shows where a mandate
-    is handled; it never says the mandate is fulfilled."""
+async def _assessed_state(
+    db: AsyncSession, shown: Iterable[uuid.UUID], on: date
+) -> dict[uuid.UUID, str]:
+    """mandate → how far it was assessed by ``on``. Only a recorded architecture
+    assessment *about the mandate itself* counts, never a link or a known date:
+    ``assessed`` when one was approved and left nothing as not assessed,
+    ``partially_assessed`` when anything less is on record. A mandate that is
+    not returned was not assessed."""
+    rows = await db.execute(
+        select(ArchitectureAssessment).where(
+            ArchitectureAssessment.subject_card_id.in_(list(shown)),
+            ArchitectureAssessment.status != "superseded",
+            ArchitectureAssessment.as_of <= on,
+        )
+    )
+    found = list(rows.scalars().all())
+    answers: dict[uuid.UUID, list[str]] = {row.id: [] for row in found}
+    items = await db.execute(
+        select(ArchitectureAssessmentItem.assessment_id, ArchitectureAssessmentItem.result).where(
+            ArchitectureAssessmentItem.assessment_id.in_(list(answers))
+        )
+    )
+    for assessment_id, result in items.tuples().all():
+        answers[assessment_id].append(result)
+    states: dict[uuid.UUID, str] = {}
+    for row in found:
+        results = answers[row.id]
+        complete = (
+            row.status in ("approved", "conditional")
+            and bool(results)
+            and "not_assessed" not in results
+        )
+        if row.subject_card_id is not None and states.get(row.subject_card_id) != "assessed":
+            states[row.subject_card_id] = "assessed" if complete else "partially_assessed"
+    return states
+
+
+async def mandates(
+    db: AsyncSession, scope: CardReadScope, on: date, *, sees_assessments: bool
+) -> dict[str, Any]:
+    """Three separate answers about each mandate, never derived from each other:
+    its structural coverage, whether it was assessed, and its effectiveness. A
+    link shows where a mandate is handled; it never says the mandate is
+    assessed or fulfilled. The metamodel records no effectiveness of a mandate,
+    so that is always *not assessed*."""
     graph = await load_graph(
         db,
         scope,
@@ -231,6 +278,11 @@ async def mandates(db: AsyncSession, scope: CardReadScope, on: date) -> dict[str
     through = graph.targets(*_MANDATE_THROUGH)
     fulfilled = graph.targets(_MANDATE_FULFILLED)
     owners = graph.sources(*_OWNS)
+    assessed = (
+        await _assessed_state(db, [m.id for m in graph.of("Mandate")], on)
+        if sees_assessments
+        else None
+    )
     rows = []
     for mandate in graph.of("Mandate"):
         state = mandate_state(mandate, on)
@@ -252,18 +304,31 @@ async def mandates(db: AsyncSession, scope: CardReadScope, on: date) -> dict[str
                 ],
                 "fulfilled_through": briefs(linked(fulfilled, mandate.id)),
                 "covered": bool(lead and realized) if state == "effective" else None,
+                # None: the reader may not see assessments, which is not "none".
+                "assessment": (
+                    None if assessed is None else assessed.get(mandate.id, "not_assessed")
+                ),
+                "effectiveness": "not_assessed",
             }
         )
     eligible = [row for row in rows if row["state"] == "effective"]
     covered = sum(row["covered"] is True for row in eligible)
     states = Counter(row["state"] for row in rows)
+    depth = Counter(row["assessment"] for row in eligible)
     return {
         "as_of": on.isoformat(),
+        "sees_assessments": sees_assessments,
         "mandates": rows,
         "summary": {
             "eligible": len(eligible),
             "covered": covered,
             "coverage_pct": percent(covered, len(eligible)),
+            "assessed": depth["assessed"] if sees_assessments else None,
+            "partially_assessed": depth["partially_assessed"] if sees_assessments else None,
+            "not_assessed": depth["not_assessed"] if sees_assessments else None,
+            "assessment_pct": (
+                percent(depth["assessed"], len(eligible)) if sees_assessments else None
+            ),
             "unassigned": sum(row["responsibility"] == "unassigned" for row in eligible),
             "ambiguous": sum(row["responsibility"] == "ambiguous" for row in eligible),
             "without_realization": sum(not row["realized_through"] for row in eligible),

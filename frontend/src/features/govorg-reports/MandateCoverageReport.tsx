@@ -6,7 +6,7 @@ import Typography from "@mui/material/Typography";
 import { DateField } from "@/components/DateField";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { todayIsoDate } from "@/lib/dates";
-import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import { CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
 import type { MandateCoverage } from "./types";
 
 type Row = MandateCoverage["mandates"][number];
@@ -72,6 +72,16 @@ export default function MandateCoverageReport() {
         text: covered,
         cell: (r) => <StatusChip label={covered(r)} tone={r.covered === null ? "default" : r.covered ? "success" : "error"} />,
       },
+      {
+        label: t("govorg.mandate.assessment"),
+        text: (r) => t(`govorg.mandate.assessment.${r.assessment ?? "hidden"}`),
+        cell: (r) => (
+          <StatusChip
+            label={t(`govorg.mandate.assessment.${r.assessment ?? "hidden"}`)}
+            tone={r.assessment === "assessed" ? "success" : r.assessment === "partially_assessed" ? "warning" : "default"}
+          />
+        ),
+      },
       { label: t("govorg.mandate.effectiveness"), text: () => t("govorg.notAssessed") },
     ];
   }, [t, formatDate]);
@@ -94,7 +104,19 @@ export default function MandateCoverageReport() {
                 value: pct(d.summary.coverage_pct),
                 help: t("govorg.ofTotal", { part: d.summary.covered, total: d.summary.eligible }),
               },
-              assessmentCoverage(t, d.summary.eligible, d.summary.eligible + d.summary.unknown),
+              // Counted from recorded assessments of the mandates, never from what is known about them.
+              {
+                label: t("govorg.assessmentCoverage"),
+                value: d.sees_assessments ? pct(d.summary.assessment_pct) : t("govorg.mandate.assessment.hidden"),
+                help: d.sees_assessments ? t("govorg.ofTotal", { part: d.summary.assessed, total: d.summary.eligible }) : undefined,
+              },
+              ...(d.sees_assessments
+                ? [
+                    { label: t("govorg.mandate.assessment.partially_assessed"), value: d.summary.partially_assessed ?? 0 },
+                    { label: t("govorg.mandate.assessment.not_assessed"), value: d.summary.not_assessed ?? 0 },
+                  ]
+                : []),
+              { label: t("govorg.mandate.effectiveness"), value: t("govorg.notAssessed"), help: t("govorg.mandate.effectivenessHelp") },
               { label: t("govorg.mandate.responsibility.unassigned"), value: d.summary.unassigned },
               { label: t("govorg.mandate.responsibility.ambiguous"), value: d.summary.ambiguous },
               { label: t("govorg.mandate.withoutRealization"), value: d.summary.without_realization },
@@ -102,6 +124,11 @@ export default function MandateCoverageReport() {
               { label: t("govorg.mandate.notCounted"), value: d.summary.expired + d.summary.future + d.summary.suspended },
             ]}
           />
+          <Box component="ul" sx={{ mt: 0, mb: 3, pl: 2.5, color: "text.secondary", typography: "body2" }}>
+            <li>{t("govorg.mandate.define.structural")}</li>
+            <li>{t("govorg.mandate.define.assessment")}</li>
+            <li>{t("govorg.mandate.define.effectiveness")}</li>
+          </Box>
           <ReportTable columns={columns} rows={d.mandates} rowKey={(r) => r.id} empty={t("govorg.mandate.empty")} />
         </>
       )}

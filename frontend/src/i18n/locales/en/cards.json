@@ -122,6 +122,8 @@
   "create.similarCards": "Similar existing cards:",
   "create.requiredHeading": "Required fields",
   "create.requiredMissing": "Fill in the required fields to create the card: {{fields}}",
+  "create.incompleteDraft": "Without these required fields the card is saved as an incomplete draft that cannot be approved yet: {{fields}}",
+  "create.incompleteCreated": "Saved as incomplete drafts. Open them to fill in the required fields:",
   "create.moreDetails": "More details (optional)",
   "utils.dataQuality": "{{value}}% data quality",
   "dataQuality.ariaLabel": "{{value}}% data quality — show what raises it",

@@ -98,7 +98,12 @@ async def mandate_coverage(
 ):
     """Mandates in effect on the day, who is accountable and what realizes them."""
     on = as_of or datetime.now(timezone.utc).date()
-    return await strategy.mandates(db, await _scope(db, user), on)
+    return await strategy.mandates(
+        db,
+        await _scope(db, user),
+        on,
+        sees_assessments=await _may(db, user, "assessments.view"),
+    )
 
 
 @router.get("/capabilities")

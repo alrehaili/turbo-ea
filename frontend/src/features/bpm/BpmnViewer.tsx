@@ -14,6 +14,7 @@ import { useRef, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import Box from "@mui/material/Box";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import LinkifiedText from "@/components/LinkifiedText";
 import ElementTypeChip from "./ElementTypeChip";
@@ -69,6 +70,10 @@ export interface BpmnViewerElement {
    *  payload, where the chip is inert. */
   business_process_id?: string | null;
   business_process_name?: string | null;
+  /** GovOrg, in the app only: what the shape stands for. */
+  activity_id?: string | null;
+  activity_name?: string | null;
+  role_name?: string | null;
   organizations?: { id: string; name: string }[];
   /** Organizations inherited from the nearest linked pool or lane. A portal
    *  carries names (and the container's name) only, no ids. */
@@ -279,6 +284,21 @@ export default function BpmnViewer({
                       : undefined
                   }
                 />
+              )}
+              {popover.element.activity_name && (
+                <Tooltip title={t("flowTab.referenceTooltip")}>
+                  <Chip
+                    icon={<MaterialSymbol icon="task_alt" size={14} />}
+                    label={popover.element.activity_name}
+                    size="small"
+                    variant="outlined"
+                    onClick={
+                      popover.element.activity_id
+                        ? () => navigate(`/cards/${popover.element.activity_id}`)
+                        : undefined
+                    }
+                  />
+                </Tooltip>
               )}
               {(popover.element.organizations || []).map((org) => (
                 <Chip key={org.id} label={org.name} size="small" color="info" />

@@ -250,6 +250,11 @@ class TestMigrationApply:
 # Recurrence guard: no module constructs a Relation — directly, or staged
 # through card_write_service.add_relation, which takes the ends as given —
 # without orienting it.
+#
+# Both scans read app/ as text, so they are source_scan: under mutmut app/ is a
+# rewritten copy, and the PR job's restored cache once still held a module
+# deleted the day before, which failed the clean pass (PR #38). The database
+# tests above stay unmarked so they keep killing relation_orientation's mutants.
 # ---------------------------------------------------------------------------
 
 _APP = Path(__file__).resolve().parents[2] / "app"
@@ -257,14 +262,14 @@ _CONSTRUCTOR = re.compile(r"\b(?:Relation|add_relation)\(")
 
 # Modules whose relations run in a direction fixed by the code itself — the
 # relation type is chosen to match the ends, so there is nothing to turn.
-_FIXED_DIRECTION = {
+_FIXED_DIRECTION: dict[str, str] = {
     "services/element_relation_sync.py": "a process always links out to its elements' cards",
     "services/catalogue_common.py": "catalogue imports pass each type's own direction",
     "services/seed_demo.py": "demo data; test_seed_demo.py checks it against the metamodel",
     "services/seed_demo_bpm.py": "demo data; test_seed_demo.py checks it against the metamodel",
 }
 # Not the ORM model at all.
-_NOT_THE_MODEL = {
+_NOT_THE_MODEL: dict[str, str] = {
     "models/relation.py": "the model's own class statement",
     "services/migration/sources/leanix/xlsx_parser.py": "the snapshot dataclass",
     "services/migration/export_snapshot.py": "the snapshot dataclass (export side)",
@@ -288,6 +293,7 @@ def test_the_scan_sees_a_relation_staged_through_the_shared_helper():
     assert not _CONSTRUCTOR.search("find_relation(db)")
 
 
+@pytest.mark.source_scan
 def test_every_relation_writer_orients():
     unguarded = [
         rel
@@ -304,6 +310,7 @@ def test_every_relation_writer_orients():
     )
 
 
+@pytest.mark.source_scan
 def test_allowlists_are_not_stale():
     found = _constructors()
     for rel in [*_FIXED_DIRECTION, *_NOT_THE_MODEL]:

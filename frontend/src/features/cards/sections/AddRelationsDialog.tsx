@@ -10,6 +10,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
+import Link from "@mui/material/Link";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import TextField from "@mui/material/TextField";
@@ -18,6 +19,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import QuickCreateFields, { useQuickCreate } from "@/components/QuickCreateFields";
 import { api } from "@/api/client";
 import { onSide } from "@/lib/relationSort";
 import { cleanRelationLifecycle } from "@/lib/relationLifecycle";
@@ -151,6 +153,8 @@ export default function AddRelationsDialog({
    * list at all — the chip would be its only trace.
    */
   const [created, setCreated] = useState<Card[]>([]);
+  /** Created here without every mandatory field, so somebody still has to finish them. */
+  const [incomplete, setIncomplete] = useState<Card[]>([]);
   const [pagesWalked, setPagesWalked] = useState(0);
   /**
    * Latched, not derived: once the type proves too big to load whole, the
@@ -176,12 +180,16 @@ export default function AddRelationsDialog({
     setDatesOpen(false);
     setCreateName("");
     setCreated([]);
+    setIncomplete([]);
     setError("");
   }, [open]);
 
   const otherTypeKey = rt ? (isSource ? rt.target_type_key : rt.source_type_key) : "";
   const otherType = getType(otherTypeKey);
   const otherLabel = typeLabel(otherType) || otherTypeKey;
+  const quick = useQuickCreate(otherType);
+  const resetQuick = quick.reset;
+  useEffect(() => resetQuick(), [open, otherTypeKey, resetQuick]);
   // "Create and add" makes a card of the relation's OTHER end, so the create
   // permission that matters is the one for that type (discussion #1068).
   const { user } = useAuthContext();
@@ -495,7 +503,10 @@ export default function AddRelationsDialog({
       const card = await trackOwnWrite(() => api.post<Card>("/cards", {
         type: otherTypeKey,
         name,
+        ...quick.body,
       }));
+      if (quick.incomplete) setIncomplete((prev) => [...prev, card]);
+      resetQuick();
       // Tree mode's query is pinned to "", so nothing refetches — fold the new
       // card into the browsed set by hand. It is parentless, so it lands at the
       // root of the tree as an "added" row.
@@ -715,6 +726,22 @@ export default function AddRelationsDialog({
           )}
         </Box>
 
+        {incomplete.length > 0 && (
+          <Alert severity="warning">
+            {t("create.incompleteCreated")}{" "}
+            {incomplete.map((c, i) => (
+              <span key={c.id}>
+                {i > 0 && ", "}
+                <Link href={`/cards/${c.id}`} target="_blank" rel="noopener">
+                  {c.name}
+                </Link>
+              </span>
+            ))}
+          </Alert>
+        )}
+
+        {/* Only once a name is there: choosing an existing card needs none of it. */}
+        {canCreateOtherType && createName.trim() && <QuickCreateFields quick={quick} />}
         {canCreateOtherType && (
           <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
             <TextField

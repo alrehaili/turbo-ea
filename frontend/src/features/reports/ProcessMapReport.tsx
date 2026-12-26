@@ -43,6 +43,7 @@ import { api } from "@/api/client";
 import { readableTextColor } from "@/lib/color";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useCardSubtypeLabel } from "@/hooks/useCardSubtypeLabel";
+import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { useProcessTypeOptions } from "@/features/bpm/useProcessTypeOptions";
 import {
   CARD_TYPE_COLORS,
@@ -58,7 +59,7 @@ import { applyScope, useCardScope } from "@/hooks/useCardScope";
 import CardScopeFilter from "@/components/CardScopeFilter";
 import type { CardScopeOption } from "@/components/CardScopeDialog";
 import { costValue } from "@/lib/costValue";
-import { fieldKey } from "@/lib/semantics";
+import { fieldKey, isGovorg, typeKey } from "@/lib/semantics";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -89,6 +90,9 @@ interface ProcItem {
   total_cost: number;
   apps: AppData[];
   data_objects: DataObjRef[];
+  /** GovOrg only; absent or empty on a metamodel without these types. */
+  activities?: DataObjRef[];
+  roles?: DataObjRef[];
   org_ids: string[];
   ctx_ids: string[];
 }
@@ -100,7 +104,50 @@ interface RefItem {
 
 type Metric = "app_count" | "maturity" | "automation" | "risk" | "total_cost";
 
-type ShowRelated = "none" | "apps" | "data_objects";
+/** The related cards the map can show beside the applications, by payload field. */
+const OTHER_RELATED = ["data_objects", "activities", "roles"] as const;
+type OtherRelated = (typeof OTHER_RELATED)[number];
+type ShowRelated = "none" | "apps" | OtherRelated;
+
+/** The card type behind each choice; "" when the metamodel has none. */
+function relatedTypeKey(kind: Exclude<ShowRelated, "none">): string {
+  if (kind === "apps") return "Application";
+  if (kind === "data_objects") return "DataObject";
+  return typeKey(kind === "activities" ? "activity" : "businessRole");
+}
+
+/**
+ * The choices the metamodel in use permits, and what it calls each. GovOrg says
+ * its own names (its data block is not a "Data Object"); the standard metamodel
+ * keeps the wording of this report. Activities and roles are offered only where
+ * their type is shown and a relationship links it to a process.
+ */
+function useRelatedKinds() {
+  const { t } = useTranslation("reports");
+  const { getType, relationTypes } = useMetamodel();
+  const typeLabel = useTypeLabel();
+  const label = (kind: Exclude<ShowRelated, "none">): string => {
+    const shipped =
+      kind === "apps" ? t("processMap.showApplications") : kind === "data_objects" ? t("processMap.showDataObjects") : "";
+    return isGovorg() || !shipped ? typeLabel(getType(relatedTypeKey(kind))) || shipped : shipped;
+  };
+  const other = OTHER_RELATED.filter((kind) => {
+    if (kind === "data_objects") return true;
+    const key = relatedTypeKey(kind);
+    const type = key ? getType(key) : undefined;
+    return (
+      !!type &&
+      !type.is_hidden &&
+      relationTypes.some(
+        (rt) =>
+          !rt.is_hidden &&
+          [rt.source_type_key, rt.target_type_key].includes(key) &&
+          [rt.source_type_key, rt.target_type_key].includes("BusinessProcess"),
+      )
+    );
+  });
+  return { label, other };
+}
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                          */
@@ -184,7 +231,7 @@ interface ProcNode extends ProcItem {
   deepAppCount: number;
   deepCost: number;
   deepUniqueApps: Map<string, AppData>;
-  deepDataObjects: Map<string, DataObjRef>;
+  deepRelated: Record<OtherRelated, Map<string, DataObjRef>>;
 }
 
 function buildTree(
@@ -225,7 +272,7 @@ function buildTree(
       deepAppCount: 0,
       deepCost: 0,
       deepUniqueApps: new Map(),
-      deepDataObjects: new Map(),
+      deepRelated: { data_objects: new Map(), activities: new Map(), roles: new Map() },
     });
   }
 
@@ -256,26 +303,26 @@ function buildTree(
   roots.sort((a, b) => a.name.localeCompare(b.name));
   setLevel(roots, 1);
 
-  // Propagate apps and data objects upward
-  function propagate(n: ProcNode): { apps: Map<string, AppData>; dos: Map<string, DataObjRef> } {
+  // Propagate the related cards upward
+  function propagate(n: ProcNode): ProcNode {
     const appMap = new Map<string, AppData>();
-    const doMap = new Map<string, DataObjRef>();
     for (const a of n.apps) appMap.set(a.id, a);
-    for (const d of n.data_objects) doMap.set(d.id, d);
+    for (const kind of OTHER_RELATED)
+      for (const d of n[kind] ?? []) n.deepRelated[kind].set(d.id, d);
     for (const ch of n.children) {
       const child = propagate(ch);
-      for (const [id, a] of child.apps) appMap.set(id, a);
-      for (const [id, d] of child.dos) doMap.set(id, d);
+      for (const [id, a] of child.deepUniqueApps) appMap.set(id, a);
+      for (const kind of OTHER_RELATED)
+        for (const [id, d] of child.deepRelated[kind]) n.deepRelated[kind].set(id, d);
     }
     n.deepUniqueApps = appMap;
-    n.deepDataObjects = doMap;
     n.deepAppCount = appMap.size;
     n.deepCost = 0;
     for (const app of appMap.values()) {
       const attrs = app.attributes || {};
       n.deepCost += costValue(attrs[fieldKey("annualCost")]) || costValue(attrs.totalAnnualCost);
     }
-    return { apps: appMap, dos: doMap };
+    return n;
   }
   for (const r of roots) propagate(r);
 
@@ -292,14 +339,14 @@ function getVisibleApps(node: ProcNode, displayLevel: number): AppData[] {
   return node.apps.filter((a) => !childAppIds.has(a.id));
 }
 
-function getVisibleDataObjects(node: ProcNode, displayLevel: number): DataObjRef[] {
+function getVisibleRelated(node: ProcNode, kind: OtherRelated, displayLevel: number): DataObjRef[] {
   const isLeaf = node.level >= displayLevel || node.children.length === 0;
-  if (isLeaf) return Array.from(node.deepDataObjects.values());
-  const childDoIds = new Set<string>();
+  if (isLeaf) return Array.from(node.deepRelated[kind].values());
+  const childIds = new Set<string>();
   for (const ch of node.children) {
-    for (const id of ch.deepDataObjects.keys()) childDoIds.add(id);
+    for (const id of ch.deepRelated[kind].keys()) childIds.add(id);
   }
-  return node.data_objects.filter((d) => !childDoIds.has(d.id));
+  return (node[kind] ?? []).filter((d) => !childIds.has(d.id));
 }
 
 function getMaxLevel(nodes: ProcNode[]): number {
@@ -379,16 +426,14 @@ function ProcessCard({
   const relatedChipColor =
     showRelated === "apps"
       ? getType("Application")?.color || CARD_TYPE_COLORS.Application
-      : getType("DataObject")?.color || CARD_TYPE_COLORS.DataObject;
+      : getType(relatedTypeKey(showRelated === "none" ? "data_objects" : showRelated))?.color ||
+        CARD_TYPE_COLORS.DataObject;
 
-  const visibleApps = useMemo(
-    () => (showRelated === "apps" ? getVisibleApps(node, displayLevel) : []),
-    [node, displayLevel, showRelated],
-  );
-  const visibleDOs = useMemo(
-    () => (showRelated === "data_objects" ? getVisibleDataObjects(node, displayLevel) : []),
-    [node, displayLevel, showRelated],
-  );
+  const relatedChips = useMemo<Array<{ id: string; name: string }>>(() => {
+    if (showRelated === "none") return [];
+    if (showRelated === "apps") return getVisibleApps(node, displayLevel);
+    return getVisibleRelated(node, showRelated, displayLevel);
+  }, [node, displayLevel, showRelated]);
 
   const subtypeTKey = SUBTYPE_TKEYS[node.subtype || ""] || null;
   const { resolve: resolveProcessType } = useProcessTypeOptions();
@@ -397,8 +442,6 @@ function ProcessCard({
   const theme = useTheme();
   const headerFill = heatColor(val, maxVal, metric, theme.palette.mode);
   const { ink, chip: chipWash } = heatInk(headerFill, theme);
-
-  const relatedChips = showRelated === "apps" ? visibleApps : showRelated === "data_objects" ? visibleDOs : [];
 
   if (isLeaf) {
     return (
@@ -452,7 +495,7 @@ function ProcessCard({
 
         {relatedChips.length > 0 && (
           <Box sx={{ p: 1, display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-            {(relatedChips as Array<{ id: string; name: string }>)
+            {[...relatedChips]
               .sort((a, b) => a.name.localeCompare(b.name))
               .map((item) => (
                 <Tooltip key={item.id} title={item.name}>
@@ -517,7 +560,7 @@ function ProcessCard({
 
       {relatedChips.length > 0 && (
         <Box sx={{ px: 1.5, pt: 1, display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-          {(relatedChips as Array<{ id: string; name: string }>)
+          {[...relatedChips]
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((item) => (
               <Tooltip key={item.id} title={item.name}>
@@ -573,6 +616,8 @@ export default function ProcessMapReport() {
   const { fmtShort } = useCurrency();
   const { options: processTypeOptions, resolve: resolveProcessType } = useProcessTypeOptions();
   const subtypeLabel = useCardSubtypeLabel();
+  const { getType } = useMetamodel();
+  const typeLabel = useTypeLabel();
   const saved = useSavedReport("process-map");
 
   // Data
@@ -587,7 +632,13 @@ export default function ProcessMapReport() {
   const [metric, setMetric] = useState<Metric>("maturity");
   const [displayLevel, setDisplayLevel] = useState(2);
   const [columns, setColumns] = useState<ColumnCount>(DEFAULT_COLUMNS);
-  const [showRelated, setShowRelated] = useState<ShowRelated>("none");
+  const [pickedRelated, setShowRelated] = useState<ShowRelated>("none");
+  const related = useRelatedKinds();
+  // A saved report may carry a choice this metamodel does not offer.
+  const showRelated: ShowRelated =
+    pickedRelated === "apps" || related.other.some((kind) => kind === pickedRelated)
+      ? pickedRelated
+      : "none";
 
   // Drill-down: zoom into a subtree
   const [zoomNodeId, setZoomNodeId] = useState<string | null>(null);
@@ -630,12 +681,12 @@ export default function ProcessMapReport() {
     }
   }, [saved.loadedConfig]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getConfig = () => ({ metric, displayLevel, columns, showRelated, filterOrgs, filterCtxs, scopeIds });
+  const getConfig = () => ({ metric, displayLevel, columns, showRelated: pickedRelated, filterOrgs, filterCtxs, scopeIds });
 
   // Auto-persist config to localStorage
   useEffect(() => {
     saved.persistConfig(getConfig());
-  }, [metric, displayLevel, columns, showRelated, filterOrgs, filterCtxs, scopeIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [metric, displayLevel, columns, pickedRelated, filterOrgs, filterCtxs, scopeIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reset all parameters to defaults
   const handleReset = useCallback(() => {
@@ -779,15 +830,14 @@ export default function ProcessMapReport() {
     [drawer, subtypeLabel],
   );
 
-  const drawerDataObjects = useMemo<ReportCardListItem[]>(
-    () =>
-      drawer
-        ? Array.from(drawer.deepDataObjects.values())
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((d) => ({ id: d.id, name: d.name }))
-        : [],
-    [drawer],
-  );
+  const drawerRelated = OTHER_RELATED.map((kind) => ({
+    kind,
+    items: drawer
+      ? Array.from(drawer.deepRelated[kind].values())
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((d): ReportCardListItem => ({ id: d.id, name: d.name }))
+      : [],
+  })).filter(({ items }) => items.length > 0);
 
   const orgOptions = useMemo(
     () => organizations.map((o) => ({ key: o.id, label: o.name })),
@@ -817,7 +867,10 @@ export default function ProcessMapReport() {
     return null;
   }, [metric]);
 
-  const showRelatedLabel = showRelated === "none" ? "" : showRelated === "apps" ? t("processMap.showApplications") : t("processMap.showDataObjects");
+  const showRelatedLabel = showRelated === "none" ? "" : related.label(showRelated);
+  const organizationLabel = isGovorg()
+    ? typeLabel(getType(typeKey("organization"))) || t("processMap.organization")
+    : t("processMap.organization");
   const printParams = useMemo(() => {
     const params: { label: string; value: string }[] = [];
     const mOpt = METRIC_OPTIONS.find((o) => o.key === metric);
@@ -835,14 +888,14 @@ export default function ProcessMapReport() {
     if (showRelated !== "none") params.push({ label: t("processMap.showRelated"), value: showRelatedLabel });
     if (filterOrgs.length > 0) {
       const orgNames = filterOrgs.map((id) => orgOptions.find((o) => o.key === id)?.label || id).join(", ");
-      params.push({ label: t("processMap.organization"), value: orgNames });
+      params.push({ label: organizationLabel, value: orgNames });
     }
     if (filterCtxs.length > 0) {
       const ctxNames = filterCtxs.map((id) => ctxOptions.find((o) => o.key === id)?.label || id).join(", ");
       params.push({ label: t("processMap.businessContext"), value: ctxNames });
     }
     return params;
-  }, [metric, displayLevel, columns, effectiveScopeIds, showRelated, showRelatedLabel, filterOrgs, orgOptions, filterCtxs, ctxOptions, levelOptions, t]);
+  }, [metric, displayLevel, columns, effectiveScopeIds, showRelated, showRelatedLabel, organizationLabel, filterOrgs, orgOptions, filterCtxs, ctxOptions, levelOptions, t]);
 
   if (loadError)
     return (
@@ -923,8 +976,11 @@ export default function ProcessMapReport() {
             sx={{ minWidth: 160 }}
           >
             <MenuItem value="none">{t("processMap.showNone")}</MenuItem>
-            <MenuItem value="apps">{t("processMap.showApplications")}</MenuItem>
-            <MenuItem value="data_objects">{t("processMap.showDataObjects")}</MenuItem>
+            {(["apps", ...related.other] as const).map((kind) => (
+              <MenuItem key={kind} value={kind}>
+                {related.label(kind)}
+              </MenuItem>
+            ))}
           </TextField>
 
           {/* Row 2: Scope filters */}
@@ -943,7 +999,7 @@ export default function ProcessMapReport() {
               {t("processMap.scope")}
             </Typography>
             {organizations.length > 0 && (
-              <FilterSelect label={t("processMap.organization")} options={orgOptions} value={filterOrgs} onChange={setFilterOrgs} />
+              <FilterSelect label={organizationLabel} options={orgOptions} value={filterOrgs} onChange={setFilterOrgs} />
             )}
             {contexts.length > 0 && (
               <FilterSelect label={t("processMap.businessContext")} options={ctxOptions} value={filterCtxs} onChange={setFilterCtxs} />
@@ -1118,8 +1174,11 @@ export default function ProcessMapReport() {
           ) : undefined
         }
         metrics={[
-          { value: drawer?.deepAppCount ?? 0, label: t("processMap.showApplications") },
-          { value: drawer?.deepDataObjects.size ?? 0, label: t("processMap.showDataObjects") },
+          { value: drawer?.deepAppCount ?? 0, label: related.label("apps") },
+          ...related.other.map((kind) => ({
+            value: drawer?.deepRelated[kind].size ?? 0,
+            label: related.label(kind),
+          })),
           { value: fmtShort(drawer?.deepCost ?? 0), label: t("processMap.cost") },
         ]}
         beforeList={
@@ -1170,13 +1229,19 @@ export default function ProcessMapReport() {
         listHeading={t("processMap.applications", { count: drawer?.deepAppCount ?? 0 })}
         emptyLabel={t("processMap.noLinkedApps")}
         afterList={
-          drawerDataObjects.length > 0 ? (
+          drawerRelated.length > 0 ? (
             <>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, mt: 2 }}>
-                {t("processMap.dataObjects", { count: drawerDataObjects.length })}
-              </Typography>
-              {/* Second list, same rows as the first — see ReportCardListRows */}
-              <ReportCardListRows items={drawerDataObjects} onItemClick={handleItemClick} />
+              {drawerRelated.map(({ kind, items }) => (
+                <Box key={kind}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, mt: 2 }}>
+                    {kind === "data_objects" && !isGovorg()
+                      ? t("processMap.dataObjects", { count: items.length })
+                      : `${related.label(kind)} (${items.length})`}
+                  </Typography>
+                  {/* Same rows as the first list — see ReportCardListRows */}
+                  <ReportCardListRows items={items} onItemClick={handleItemClick} />
+                </Box>
+              ))}
             </>
           ) : undefined
         }

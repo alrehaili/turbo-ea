@@ -25,12 +25,17 @@ The rules the helper encodes:
 * **Pools and lanes are rows too.** ``parsed.lanes`` is upserted with the
   steps (``element_type`` ``participant`` / ``lane``) so an Organization card
   can be linked to a swimlane through the same junction. A pool or lane takes
-  the Organization link only: its four single links and ``called_element``
-  are always nulled. ``is_lane_type`` is the one predicate every guard asks.
+  the Organization link and, on GovOrg, the Role reference: its four single
+  links and ``called_element`` are always nulled. ``is_lane_type`` is the one
+  predicate every guard asks.
 * ``lane_element_id`` (the BPMN id of a row's direct container) is
   parser-derived like the other columns; steps inherit the organisations of
   the nearest linked container through it, at read time
   (``process_lane_orgs``).
+* **The Activity and Role references are what a shape stands for** (GovOrg,
+  ``REFERENCE_KEYS``): an Activity on a task, a Role on a pool or lane. They
+  live on the element alone. No relation is recorded from them, and none is
+  needed to set one, so the card's own relationships stay a person's statement.
 * Flush, never commit: the caller owns the transaction.
 """
 
@@ -46,15 +51,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.process_element import ProcessElement
 from app.models.process_message_flow import ProcessMessageFlow
+from app.models.relation import Relation
 from app.services import semantics
 from app.services.bpmn_parser import (
     ARTEFACT_TYPES,
+    TASK_TYPES,
     ExtractedElement,
     ExtractedLane,
     ParsedBpmn,
     is_lane_type,
 )
 from app.services.element_relation_sync import STEP_APPLICATION_ROLES
+from app.services.lifecycle import lifecycle_in_effect_sql
+
+#: The references of a shape to the card it stands for (GovOrg). Kept apart from
+#: ``ELEMENT_LINK_KEYS``, whose links each record a relation.
+REFERENCE_KEYS: tuple[str, ...] = ("activity_id", "role_id")
 
 DraftLinkApplier = Callable[[ProcessElement, dict], None]
 
@@ -105,13 +117,70 @@ async def resolve_process_references(
 #: Pinned against the seeded relation types by
 #: ``tests/services/test_process_element_sync.py``.
 def element_link_card_types() -> dict[str, str]:
-    return {
+    types = {
         "application_id": "Application",
         "data_object_id": "DataObject",
         "it_component_id": semantics.type_key("technology_product"),
         "business_process_id": "BusinessProcess",
         "organization_ids": semantics.type_key("organization"),
     }
+    # A metamodel without activities or business roles has no such reference.
+    references: tuple[tuple[str, semantics.TypeRole], ...] = (
+        ("activity_id", "activity"),
+        ("role_id", "business_role"),
+    )
+    for key, role in references:
+        types.update({key: card_type for card_type in semantics.type_keys(role)})
+    return types
+
+
+def takes_reference(key: str, element_type: str) -> bool:
+    """Whether a shape of this type can stand for the card ``key`` names: a task
+    for an Activity, a pool or lane for a Role."""
+    return element_type in TASK_TYPES if key == "activity_id" else is_lane_type(element_type)
+
+
+def check_reference(key: str, element_type: str | None) -> None:
+    """Refuse a reference the metamodel or the shape does not have. An unknown
+    type (a shape the saved XML does not hold yet) is let through; publishing
+    drops the reference if the shape turns out not to take it."""
+    if key not in element_link_card_types():
+        raise HTTPException(400, f"{key} is not used by this metamodel")
+    if element_type is not None and not takes_reference(key, element_type):
+        raise HTTPException(
+            400,
+            "An activity can only be named on a task"
+            if key == "activity_id"
+            else "A role can only be named on a pool or lane",
+        )
+
+
+async def foreign_activities(
+    db: AsyncSession, process_id: uuid.UUID, activity_ids: set[uuid.UUID]
+) -> set[uuid.UUID]:
+    """The activities that belong to another process. An activity is contained in
+    one process at a time, so a task of a second one cannot stand for it. One
+    that no process contains yet is free."""
+    if not activity_ids:
+        return set()
+    rows = await db.execute(
+        select(Relation).where(
+            Relation.type.in_(semantics.link_keys("process_activity")),
+            Relation.target_id.in_(activity_ids),
+            lifecycle_in_effect_sql(Relation),
+        )
+    )
+    owners: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for process, activity, _ in semantics.linked("process_activity", rows.scalars().all()):
+        owners.setdefault(activity, set()).add(process)
+    return {activity for activity, found in owners.items() if process_id not in found}
+
+
+async def check_activity_process(
+    db: AsyncSession, process_id: uuid.UUID, activity_ids: set[uuid.UUID]
+) -> None:
+    if await foreign_activities(db, process_id, activity_ids):
+        raise HTTPException(400, "This activity belongs to another process")
 
 
 def check_application_role(role: object) -> None:
@@ -143,7 +212,13 @@ def normalise_draft_link_body(body: dict) -> dict[str, set[uuid.UUID]]:
     empty single link (``None`` / ``""``) and an empty or ``None``
     ``organization_ids`` name nothing: they are clears, or "say nothing"."""
     named: dict[str, set[uuid.UUID]] = {}
-    for key in ("application_id", "data_object_id", "it_component_id", "business_process_id"):
+    for key in (
+        "application_id",
+        "data_object_id",
+        "it_component_id",
+        "business_process_id",
+        *REFERENCE_KEYS,
+    ):
         value = body.get(key)
         if value in (None, ""):
             continue
@@ -251,7 +326,7 @@ async def sync_process_elements(
         elem.lane_element_id = ext.lane_element_id
 
         if is_lane_type(ext.element_type):
-            # A pool or lane takes the Organization link alone.
+            # A pool or lane takes the Organization link and the Role reference.
             elem.called_element = None
             elem.application_id = None
             elem.application_role = None
@@ -269,6 +344,9 @@ async def sync_process_elements(
             resolved = called.get(ext.bpmn_element_id)
             if resolved is not None:
                 elem.business_process_id = resolved
+        for key in REFERENCE_KEYS:
+            if not takes_reference(key, ext.element_type):
+                setattr(elem, key, None)
 
         if draft_links and apply_draft_link is not None:
             link = draft_links.get(ext.bpmn_element_id)

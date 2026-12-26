@@ -23,6 +23,7 @@ import DialogActions from "@mui/material/DialogActions";
 import Button from "@mui/material/Button";
 import Alert from "@mui/material/Alert";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import QuickCreateFields, { useQuickCreate } from "@/components/QuickCreateFields";
 import { api } from "@/api/client";
 import { hasTypePermission } from "@/components/RequirePermission";
 import { useAuthContext } from "@/hooks/AuthContext";
@@ -95,6 +96,7 @@ export default function VendorField({
   const providerTypeKey = providerLink?.providerTypeKey ?? null;
   // Named after the provider type in use (e.g. "Service Provider" under NORA).
   const providerType = types.find((ct) => ct.key === providerTypeKey);
+  const quick = useQuickCreate(providerType);
   const resolvedLabel = label ?? (providerType ? typeLabel(providerType) : t("vendor.label"));
   const canCreateProvider =
     !!providerTypeKey && hasTypePermission(user, "inventory.create", providerTypeKey);
@@ -208,6 +210,7 @@ export default function VendorField({
       const newFs = await api.post<{ id: string; name: string }>("/cards", {
         type: providerTypeKey,
         name: pendingProvider.inputValue,
+        ...quick.body,
       });
 
       onChange(newFs.name);
@@ -237,6 +240,7 @@ export default function VendorField({
   const closeConfirm = () => {
     setConfirmOpen(false);
     setPendingProvider(null);
+    quick.reset();
     setCreateError("");
   };
 
@@ -423,6 +427,9 @@ export default function VendorField({
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
             {t("vendor.createNew.description", { name: pendingProvider?.inputValue })}
           </Typography>
+          <Box sx={{ mt: 2 }}>
+            <QuickCreateFields quick={quick} />
+          </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={closeConfirm}>{t("common:actions.cancel")}</Button>

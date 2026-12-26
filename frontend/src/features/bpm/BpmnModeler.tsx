@@ -43,7 +43,7 @@ import Alert from "@mui/material/Alert";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import CardPicker from "@/components/CardPicker";
 import type { CardOption } from "@/components/CardPicker";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 import { fetchCardsByIds } from "@/api/cardsByIds";
 import type { ProcessFlowVersion, BpmnTemplate, ProcessElement } from "@/types";
 import { useMetamodel } from "@/hooks/useMetamodel";
@@ -345,10 +345,14 @@ export default function BpmnModeler({ processId, versionId, initialXml, onSaved,
           `/bpm/processes/${processId}/flow/versions/${vid}/draft-elements/${encodeURIComponent(bpmnId)}`,
           body,
         );
-      } catch {
+      } catch (err) {
         bridgeRef.current.links[bpmnId] = before;
         refresh();
-        setSnack({ msg: t("modeler.linkFailed"), severity: "error" });
+        const refused = kind === "activity" && err instanceof ApiError && err.status === 400;
+        setSnack({
+          msg: t(refused ? "modeler.activityRefused" : "modeler.linkFailed"),
+          severity: "error",
+        });
       }
     },
     [processId, t, refreshLinkDots],
@@ -399,7 +403,14 @@ export default function BpmnModeler({ processId, versionId, initialXml, onSaved,
     pickerKind === "process"
       ? t("modeler.chooseProcessTitle")
       : pickerKind
-        ? t("modeler.chooseCardTitle", { type: kindLabel(pickerKind) })
+        ? t(
+            pickerKind === "activity"
+              ? "modeler.chooseActivityTitle"
+              : pickerKind === "role"
+                ? "modeler.chooseRoleTitle"
+                : "modeler.chooseCardTitle",
+            { type: kindLabel(pickerKind) },
+          )
         : "";
   const pickerHint =
     pickerKind === "process"
@@ -410,7 +421,9 @@ export default function BpmnModeler({ processId, versionId, initialXml, onSaved,
           ? t("modeler.chooseDataObjectHint")
           : pickerKind === "it_component"
             ? t("modeler.chooseItComponentHint")
-            : "";
+            : pickerKind === "activity" || pickerKind === "role"
+              ? t("modeler.chooseReferenceHint")
+              : "";
   const orgPickerKeys = orgPickerKeysFor(pickerTarget?.element as never);
   const pickedOrganizations =
     pickerTarget != null

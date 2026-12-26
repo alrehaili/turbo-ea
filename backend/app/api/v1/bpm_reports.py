@@ -513,6 +513,8 @@ async def process_map(
                 "total_cost": process_map_service.total_app_cost(linked_apps),
                 "apps": linked_apps,
                 "data_objects": data.proc_data.get(pid, []),
+                "activities": data.proc_activities.get(pid, []),
+                "roles": data.proc_roles.get(pid, []),
                 "org_ids": sorted(data.proc_orgs.get(pid, set())),
                 "ctx_ids": sorted(data.proc_ctxs.get(pid, set())),
                 "has_diagram": pid in data.published_ids,
