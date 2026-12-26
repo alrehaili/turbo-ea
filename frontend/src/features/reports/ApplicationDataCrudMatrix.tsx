@@ -1,10 +1,10 @@
 /**
  * Application-Data CRUD Matrix: applications in rows, data in columns.
  *
- * A letter stands only for an operation somebody recorded: a flag on the
- * relationship, or a relationship type that is defined as creating the data. A
- * general "uses" says neither read nor write, so its cell says which
- * relationship is recorded and that the operation is not.
+ * Each operation is Yes, No or Unknown. Yes and No are only what somebody
+ * recorded on the relationship; a relationship type that is defined as creating
+ * the data says Yes to Create. Everything else is Unknown, an empty value
+ * included: a general "uses" says neither read nor write.
  */
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,21 +32,32 @@ import ReportShell from "./ReportShell";
 
 export const OPERATIONS = ["create", "read", "update", "delete"] as const;
 export type Operation = (typeof OPERATIONS)[number];
-const FLAG: Record<Operation, string> = {
-  create: "crudCreate",
-  read: "crudRead",
-  update: "crudUpdate",
-  delete: "crudDelete",
+export type Answer = "yes" | "no" | "unknown";
+export type Answers = Record<Operation, Answer>;
+/** operation → [GovOrg: Yes, No or Unknown; standard metamodel: a checkbox] */
+const FIELDS: Record<Operation, readonly [string, string]> = {
+  create: ["createsData", "crudCreate"],
+  read: ["readsData", "crudRead"],
+  update: ["updatesData", "crudUpdate"],
+  delete: ["deletesData", "crudDelete"],
 };
+
+/** What one relationship records about one operation. */
+export function recordedAnswer(op: Operation, attributes: Relation["attributes"]): Answer {
+  for (const field of FIELDS[op]) {
+    const value = attributes?.[field];
+    if (value === "yes" || value === true) return "yes";
+    if (value === "no" || value === false) return "no";
+  }
+  return "unknown";
+}
 
 interface End {
   id: string;
   name: string;
 }
 export interface MatrixCell {
-  operations: Set<Operation>;
-  /** False when nothing recorded says what the application does with the data. */
-  known: boolean;
+  answers: Answers;
   /** Relationship types behind the cell; reversed when they start at the data. */
   relations: Map<string, boolean>;
 }
@@ -55,6 +66,8 @@ export interface CrudMatrix {
   data: End[];
   cells: Map<string, MatrixCell>;
 }
+/** False when nothing recorded says what the application does with the data. */
+export const isKnown = (cell: MatrixCell) => OPERATIONS.some((op) => cell.answers[op] !== "unknown");
 export const cellKey = (application: string, data: string) => `${application}|${data}`;
 
 /** One cell for each application and data entity that a relationship links today. */
@@ -71,16 +84,16 @@ export function buildCrudMatrix(relations: Relation[]): CrudMatrix {
     applications.set(application.id, application);
     data.set(entity.id, entity);
     const key = cellKey(application.id, entity.id);
-    const cell = cells.get(key) ?? { operations: new Set(), known: false, relations: new Map() };
+    const cell: MatrixCell = cells.get(key) ?? {
+      answers: { create: "unknown", read: "unknown", update: "unknown", delete: "unknown" },
+      relations: new Map(),
+    };
     cell.relations.set(r.type, reversed);
     for (const op of OPERATIONS) {
-      const flag = r.attributes?.[FLAG[op]];
-      if (typeof flag === "boolean") cell.known = true;
-      if (flag === true) cell.operations.add(op);
-    }
-    if (creates.includes(r.type)) {
-      cell.known = true;
-      cell.operations.add("create");
+      const defined = op === "create" && creates.includes(r.type);
+      const answer = defined ? "yes" : recordedAnswer(op, r.attributes);
+      // Several relationships of one pair: one that does it is enough.
+      if (answer === "yes" || cell.answers[op] === "unknown") cell.answers[op] = answer;
     }
     cells.set(key, cell);
   }
@@ -93,8 +106,27 @@ export const recordsOperations = (types: RelationType[]): boolean =>
   types.some(
     (rt) =>
       applicationDataLinks().all.includes(rt.key) &&
-      rt.attributes_schema?.some((f) => Object.values(FLAG).includes(f.key)),
+      rt.attributes_schema?.some((f) => Object.values(FIELDS).some((keys) => keys.includes(f.key))),
   );
+
+const MARK: Record<Answer, string> = { yes: "", no: " ✕", unknown: "?" };
+/** Yes is filled, No carries a cross, Unknown a question mark: never colour alone. */
+function OperationChip({ letter, answer, title }: { letter: string; answer: Answer; title?: string }) {
+  return (
+    <Chip
+      size="small"
+      label={`${letter}${MARK[answer]}`}
+      title={title}
+      aria-label={title}
+      color={answer === "yes" ? "primary" : "default"}
+      variant={answer === "yes" ? "filled" : "outlined"}
+      sx={{
+        mx: 0.25,
+        ...(answer === "unknown" && { borderStyle: "dashed", color: "text.secondary" }),
+      }}
+    />
+  );
+}
 
 export default function ApplicationDataCrudMatrix() {
   const { t } = useTranslation("reports");
@@ -106,8 +138,9 @@ export default function ApplicationDataCrudMatrix() {
   const matrix = useMemo(() => buildCrudMatrix(data ?? []), [data]);
   const cells = [...matrix.cells.values()];
 
-  const letters = (cell: MatrixCell) =>
-    OPERATIONS.filter((op) => cell.operations.has(op)).map((op) => t(`appDataCrud.letter.${op}`));
+  const answerText = (cell: MatrixCell, op: Operation) =>
+    `${t(`appDataCrud.op.${op}`)}: ${t(`appDataCrud.answer.${cell.answers[op]}`)}`;
+  const count = (op: Operation, answer: Answer) => cells.filter((c) => c.answers[op] === answer).length;
   const recorded = (cell: MatrixCell) =>
     [...cell.relations]
       .map(([key, reversed]) => {
@@ -115,11 +148,10 @@ export default function ApplicationDataCrudMatrix() {
         return type ? relationLabel(type, reversed) : key;
       })
       .join(", ");
-  /** What a cell says, on screen and in the export. */
+  /** What a cell says in the export. */
   const said = (cell: MatrixCell | undefined): string => {
     if (!cell) return "";
-    if (!cell.known) return `? ${recorded(cell)}`;
-    return letters(cell).join(" ") || t("appDataCrud.noOperation");
+    return isKnown(cell) ? OPERATIONS.map((op) => answerText(cell, op)).join("; ") : `? ${recorded(cell)}`;
   };
 
   const title = t("appDataCrud.title");
@@ -167,14 +199,23 @@ export default function ApplicationDataCrudMatrix() {
               <MetricCard
                 key={op}
                 label={t(`appDataCrud.op.${op}`)}
-                value={cells.filter((c) => c.operations.has(op)).length}
+                value={count(op, "yes")}
+                subtitle={t("appDataCrud.otherAnswers", { no: count(op, "no"), unknown: count(op, "unknown") })}
               />
             ))}
             <MetricCard
               label={t("appDataCrud.unknown")}
-              value={cells.filter((c) => !c.known).length}
+              value={cells.filter((c) => !isKnown(c)).length}
               subtitle={t("appDataCrud.unknownHelp")}
             />
+          </Box>
+          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "center", mb: 1 }}>
+            {(["yes", "no", "unknown"] as const).map((answer) => (
+              <Box key={answer} sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
+                <OperationChip letter={t("appDataCrud.letter.create")} answer={answer} />
+                <Typography variant="caption">{t(`appDataCrud.answer.${answer}`)}</Typography>
+              </Box>
+            ))}
           </Box>
           <Paper variant="outlined" sx={{ overflow: "auto", maxHeight: "70vh" }}>
             <Table size="small" stickyHeader>
@@ -202,9 +243,14 @@ export default function ApplicationDataCrudMatrix() {
                       const cell = matrix.cells.get(cellKey(a.id, d.id));
                       return (
                         <TableCell key={d.id} align="center" title={cell && recorded(cell)}>
-                          {cell?.known && cell.operations.size > 0
-                            ? letters(cell).map((letter) => (
-                                <Chip key={letter} size="small" color="primary" label={letter} sx={{ mx: 0.25 }} />
+                          {cell && isKnown(cell)
+                            ? OPERATIONS.map((op) => (
+                                <OperationChip
+                                  key={op}
+                                  letter={t(`appDataCrud.letter.${op}`)}
+                                  answer={cell.answers[op]}
+                                  title={answerText(cell, op)}
+                                />
                               ))
                             : cell && (
                                 <Typography variant="caption" color="text.secondary">

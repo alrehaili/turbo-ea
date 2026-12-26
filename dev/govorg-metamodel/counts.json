@@ -39,10 +39,10 @@
   "source_to_target": 166,
   "target_to_source": 159
  },
- "relationship_attribute_rows": 442,
+ "relationship_attribute_rows": 446,
  "relationship_attributes_replaced": 100,
  "relationship_attributes_on_deferred": 3,
- "relationship_attributes_created": 339,
+ "relationship_attributes_created": 343,
  "dga_rows": 734,
  "amended_attributes": 132,
  "amendments_by_decision": {
@@ -61,6 +61,7 @@
   "GD-25": 2,
   "GD-26": 10,
   "GD-29": 2,
+  "GD-45": 4,
   "Override": 8
  }
 }

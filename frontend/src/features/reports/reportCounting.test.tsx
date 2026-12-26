@@ -13,7 +13,7 @@ import { exported, metrics, tables, withGovorgMetamodel } from "@/test/govorgRep
 import { withMetamodel } from "@/test/hooks";
 import { renderWithProviders } from "@/test/render";
 import type { CardType, Relation, RelationType } from "@/types";
-import ApplicationDataCrudMatrix, { buildCrudMatrix, cellKey, recordsOperations } from "./ApplicationDataCrudMatrix";
+import ApplicationDataCrudMatrix, { buildCrudMatrix, cellKey, isKnown, recordsOperations } from "./ApplicationDataCrudMatrix";
 import CurrentVsTargetComparison, { compareStates } from "./CurrentVsTargetComparison";
 import DataFlowMap from "./DataFlowMap";
 import ExecutiveStrategyMap from "./ExecutiveStrategyMap";
@@ -176,6 +176,27 @@ describe("Application-Data CRUD Matrix", () => {
   const app = ref("App", "Application");
   const data = ref("Data", "DataObject");
 
+  const answers = (known: object) => ({ create: "unknown", read: "unknown", update: "unknown", delete: "unknown", ...known });
+
+  it("keeps yes, no, unknown and empty apart, and lets one yes of a pair win", () => {
+    const operations = (attributes: object) => ({ attributes }) as Partial<Relation>;
+    const { cells } = buildCrudMatrix([
+      relation("govorgRel119", app, data, operations({ createsData: "no", readsData: "yes", updatesData: "unknown" })),
+      relation("govorgRel128", app, data),
+      relation("govorgRel119", app, ref("No", "DataObject"), operations({ createsData: "no" })),
+      relation("govorgRel119", app, ref("Asked", "DataObject"), operations({ readsData: "unknown" })),
+    ]);
+    // "Produces" says yes to Create, also when "Uses" of the same pair says no.
+    expect(cells.get(cellKey("App", "Data"))!.answers).toEqual(answers({ create: "yes", read: "yes" }));
+    expect(cells.get(cellKey("App", "No"))!.answers).toEqual(answers({ create: "no" }));
+    expect(isKnown(cells.get(cellKey("App", "No"))!)).toBe(true);
+    expect(isKnown(cells.get(cellKey("App", "Asked"))!)).toBe(false);
+    const govorg = [{ key: "govorgRel119", attributes_schema: [{ key: "readsData" }] }] as unknown as RelationType[];
+    expect(recordsOperations(govorg)).toBe(true);
+    // The same attribute on another "Uses" is not an application and its data.
+    expect(recordsOperations([{ ...govorg[0], key: "govorgRel156" }])).toBe(false);
+  });
+
   it("never reads an operation into a general relationship", () => {
     const { cells } = buildCrudMatrix([
       relation("govorgRel119", app, data),
@@ -184,14 +205,14 @@ describe("Application-Data CRUD Matrix", () => {
       relation("govorgRel119", app, ref("Past", "DataObject"), { lifecycle: { endOfLife: "2020-01-01" } }),
     ]);
     const used = cells.get(cellKey("App", "Data"))!;
-    expect(used.known).toBe(false);
-    expect([...used.operations]).toEqual([]);
+    expect(isKnown(used)).toBe(false);
+    expect(used.answers).toEqual(answers({}));
     expect([...used.relations]).toEqual([
       ["govorgRel119", false],
       ["govorgRel133", true],
     ]);
     // "Produces" is defined as creating the data.
-    expect([...cells.get(cellKey("App", "Made"))!.operations]).toEqual(["create"]);
+    expect(cells.get(cellKey("App", "Made"))!.answers).toEqual(answers({ create: "yes" }));
     expect(cells.size).toBe(2);
   });
 
@@ -202,9 +223,9 @@ describe("Application-Data CRUD Matrix", () => {
       relation("relAppToDataObj", app, ref("No", "DataObject"), { attributes: { crudRead: false } }),
       relation("relAppToDataObj", app, ref("Open", "DataObject")),
     ]);
-    expect([...cells.get(cellKey("App", "Data"))!.operations]).toEqual(["read"]);
-    expect(cells.get(cellKey("App", "No"))).toMatchObject({ known: true, operations: new Set() });
-    expect(cells.get(cellKey("App", "Open"))!.known).toBe(false);
+    expect(cells.get(cellKey("App", "Data"))!.answers).toEqual(answers({ read: "yes", delete: "no" }));
+    expect(isKnown(cells.get(cellKey("App", "No"))!)).toBe(true);
+    expect(isKnown(cells.get(cellKey("App", "Open"))!)).toBe(false);
     const flagged = [{ key: "relAppToDataObj", attributes_schema: [{ key: "crudRead" }] }] as unknown as RelationType[];
     expect(recordsOperations(flagged)).toBe(true);
     expect(recordsOperations([{ key: "relAppToDataObj" } as RelationType])).toBe(false);
@@ -214,6 +235,7 @@ describe("Application-Data CRUD Matrix", () => {
     withMetamodel([], [{ key: "govorgRel119", label: "Uses", reverse_label: "Used By" } as RelationType]);
     mockApi.on("get", "/relations?types=govorgRel119,govorgRel128,govorgRel133", [
       relation("govorgRel119", app, data),
+      relation("govorgRel119", ref("Clerk", "Application"), data, { attributes: { readsData: "yes", deletesData: "no" } }),
       relation("govorgRel128", ref("Maker", "Application"), data),
     ]);
     renderWithProviders(<ApplicationDataCrudMatrix />);
@@ -221,15 +243,19 @@ describe("Application-Data CRUD Matrix", () => {
     expect(tables()[0]).toEqual([
       ["Application", "Data"],
       ["App", "? Uses"],
-      ["Maker", "C"],
+      ["Clerk", "C?RU?D ✕"],
+      ["Maker", "CR?U?D?"],
     ]);
+    const said = "Create: Unknown; Read: Yes; Update: Unknown; Delete: No";
+    for (const answer of said.split("; ")) expect(screen.getAllByLabelText(answer).length).toBeGreaterThan(0);
+    expect(JSON.stringify(exported())).toContain(said);
     expect(metrics().map((m) => m.split(" (")[0])).toEqual([
-      "Recorded pairs: 2",
+      "Recorded pairs: 3",
       "Create: 1",
-      "Read: 0",
+      "Read: 1",
       "Update: 0",
       "Delete: 0",
-      "Operation not recorded: 1",
+      "No operation recorded: 1",
     ]);
     expect(JSON.stringify(exported())).toContain("? Uses");
   });

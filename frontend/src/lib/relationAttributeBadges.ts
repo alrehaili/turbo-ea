@@ -7,7 +7,7 @@
  * and the diagram editor can read the very same values card detail does
  * without importing a component module.
  */
-import type { FieldOption, RelationType } from "@/types";
+import type { FieldDef, FieldOption, RelationType } from "@/types";
 
 export interface RelationAttributeBadge {
   fieldKey: string;
@@ -24,6 +24,12 @@ export interface RelationAttributeBadge {
    */
   isFlag?: boolean;
 }
+
+/** A choice whose only answers are yes, no and unknown. */
+const isYesNoField = (field: FieldDef): boolean => {
+  const keys = (field.options ?? []).map((o) => o.key);
+  return keys.includes("yes") && keys.every((k) => k === "yes" || k === "no" || k === "unknown");
+};
 
 /**
  * Generic counterpart to {@link flowDirectionBadge}: returns EVERY attribute
@@ -45,8 +51,11 @@ export function relationAttributeBadges(
     if (field.key === "flowDirection") continue;
     const v = attributes?.[field.key];
 
-    if (field.type === "boolean") {
-      if (v !== true) continue;
+    // "Yes" or "Unknown" without its question says nothing, so a yes reads like a
+    // flag that is on, and the other answers show in the editor only.
+    const yesNo = field.type === "single_select" && isYesNoField(field);
+    if (field.type === "boolean" || yesNo) {
+      if (v !== (yesNo ? "yes" : true)) continue;
       badges.push({
         fieldKey: field.key,
         fieldLabel: field.label,

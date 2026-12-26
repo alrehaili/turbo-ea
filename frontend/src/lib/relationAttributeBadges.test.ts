@@ -35,6 +35,29 @@ describe("relationAttributeSuffix", () => {
     );
   });
 
+  it("shows a yes, no or unknown choice by its question, and only when it is yes", () => {
+    const choice = (key: string, label: string, ...options: string[]) => ({
+      key,
+      label,
+      type: "single_select",
+      options: options.map((o) => ({ key: o, label: o })),
+    });
+    const answers = ["yes", "no", "unknown"];
+    const type = {
+      ...RT,
+      attributes_schema: [
+        choice("readsData", "Reads Data", ...answers),
+        choice("createsData", "Creates Data", ...answers),
+        choice("deletesData", "Deletes Data", ...answers),
+        choice("backup", "Backup", "yes", "no", "partially"),
+        choice("mode", "Mode", "no"),
+      ],
+    } as unknown as RelationType;
+    const attrs = { readsData: "yes", createsData: "no", deletesData: "unknown", backup: "yes", mode: "no" };
+    expect(relationAttributeSuffix(type, attrs, plain)).toBe(" [Reads Data · yes · no]");
+    expect(relationAttributeBadges(type, attrs)[0]).toMatchObject({ fieldKey: "readsData", isFlag: true });
+  });
+
   it("is undefined when nothing is set, or for no relation type", () => {
     expect(relationAttributeSuffix(RT, { crudCreate: false }, plain)).toBeUndefined();
     expect(relationAttributeSuffix(RT, undefined, plain)).toBeUndefined();

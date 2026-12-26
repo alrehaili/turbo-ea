@@ -1,9 +1,9 @@
 {
  "profile": "govorg",
- "version": "1.5.0",
+ "version": "1.6.0",
  "specification": "FC06.1",
  "baseline_sha256": "df3a49f9b3d402d2f8862a50a5956582bff50709e274e072870ef2fe31f21e80",
- "hash": "f21936056b56374dcd34b39247c445038994afbc020d493d62275fc764a141d0",
+ "hash": "efd4f5d4f39e7218469e70ac5c79e58cd3be8cd0447c42b10c28d4dbe35ec8b5",
  "counts": {
   "blocks": 55,
   "attributes": 714,
@@ -45,10 +45,10 @@
    "source_to_target": 166,
    "target_to_source": 159
   },
-  "relationship_attribute_rows": 442,
+  "relationship_attribute_rows": 446,
   "relationship_attributes_replaced": 100,
   "relationship_attributes_on_deferred": 3,
-  "relationship_attributes_created": 339,
+  "relationship_attributes_created": 343,
   "dga_rows": 734,
   "amended_attributes": 132,
   "amendments_by_decision": {
@@ -67,6 +67,7 @@
    "GD-25": 2,
    "GD-26": 10,
    "GD-29": 2,
+   "GD-45": 4,
    "Override": 8
   }
  },

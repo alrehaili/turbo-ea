@@ -6,9 +6,11 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import select
 
 from app.models.kpi_measurement import KpiMeasurement
 from app.models.relation import Relation
+from app.models.relation_type import RelationType
 from app.services import executive_dashboard, service_trace
 from app.services.kpi_measurement_service import target_state
 
@@ -360,3 +362,51 @@ class TestReadiness:
             await ws.card(kind, kind)
         summary = (await ws.get("reader", "/reports/govorg/inventory-readiness"))["summary"]
         assert (summary["cards"], summary["unconfirmed_current"]) == (2, 1)
+
+
+class TestOperationsOnData:
+    """F06: what an application does with a data entity is recorded, never assumed."""
+
+    ANSWERS = {
+        "createsData": "no",
+        "readsData": "yes",
+        "updatesData": "unknown",
+    }
+
+    async def _uses(self, ws, attributes: dict) -> tuple[str, dict]:
+        app, data = await ws.card("Application", "App"), await ws.card("DataObject", "Data")
+        ends = {"source_id": str(app.id), "target_id": str(data.id)}
+        body = {"type": ws.rel["REL-119"], **ends, "attributes": attributes}
+        return app.id, body
+
+    async def test_yes_no_and_unknown_are_stored_and_an_empty_one_stays_empty(self, ws):
+        app_id, body = await self._uses(ws, self.ANSWERS)
+        made = await ws.call("admin", "POST", "/relations", body, 201)
+        (read,) = await ws.get("reader", f"/relations?card_id={app_id}")
+        assert read["attributes"] == self.ANSWERS
+        changed = {**self.ANSWERS, "deletesData": "no"}
+        await ws.call("admin", "PATCH", f"/relations/{made['id']}", {"attributes": changed}, 200)
+        (read,) = await ws.get("reader", f"/relations?card_id={app_id}")
+        assert read["attributes"] == changed
+
+    @pytest.mark.parametrize("value", [True, "maybe", "Yes"])
+    async def test_any_other_answer_is_refused(self, ws, value):
+        _, body = await self._uses(ws, {"readsData": value})
+        await ws.refused("admin", "POST", "/relations", body, 422, "relation_attribute_invalid")
+
+    async def test_a_reader_cannot_record_one(self, ws):
+        _, body = await self._uses(ws, self.ANSWERS)
+        await ws.call("reader", "POST", "/relations", body, 403)
+
+    async def test_no_other_relationship_has_them(self, ws):
+        operations = {"createsData", "readsData", "updatesData", "deletesData"}
+        rows = (await ws.db.execute(select(RelationType))).scalars().all()
+        holders = {
+            rt.key for rt in rows if operations & {a["key"] for a in rt.attributes_schema or []}
+        }
+        assert holders == {ws.rel["REL-119"]}
+        schema = next(rt for rt in rows if rt.key in holders).attributes_schema
+        assert {a["key"] for a in schema} == operations
+        for attribute in schema:
+            assert [o["key"] for o in attribute["options"]] == ["yes", "no", "unknown"]
+            assert attribute["required"] is False

@@ -281,6 +281,11 @@ NEW_RELATIONSHIP_ATTRIBUTES = [
     (["REL-055"], "Relationship Status", "Single select", "Planned; Active; Suspended; Ended; Not Assessed", "Optional", "GD-10"),
     (["REL-055"], "Contract Reference", "Text", "", "Optional", "GD-10"),
     (["REL-024"], "Primary Initiative", "Boolean", "At most one per project", "Optional", "GD-25"),
+    # What an application does with a data entity. Only on its own "Uses", not on the others.
+    *(
+        (["REL-119"], operation, "Single select", "Yes; No; Unknown", "Optional", "GD-45")
+        for operation in ("Creates Data", "Reads Data", "Updates Data", "Deletes Data")
+    ),
 ]
 # Relationship attributes the decisions replace: attribute -> (storage, decision).
 REPLACED_RELATIONSHIP_ATTRIBUTES = {

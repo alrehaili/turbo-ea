@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.83.1] - 2026-12-26
 
+### Added
+- With the GovOrg metamodel the relationship *Application Uses Data Entity* records whether the application creates, reads, updates or deletes the data, each as Yes, No or Unknown. This is metamodel version 1.6.0: an existing workspace gets it when an administrator applies it under **Admin → Metamodel**. Recorded relationships stay as they are, with every operation unknown.
+
 ### Changed
-- The **App-Data CRUD Matrix** is a matrix of applications and data. It shows an operation only when it is recorded, and says "?" where only a relationship is. Before, a relationship without details counted as *Read*.
+- The **App-Data CRUD Matrix** is a matrix of applications and data. Each operation is Yes, No or Unknown, and a relationship without details says "?". Before, a relationship without details counted as *Read*.
 - **Service Traceability** tells dependencies from owners, projects and other context, and shows the recorded path to each card.
 - **Capability Coverage** lists modules and functions apart from applications.
 - **Repository Freshness** counts cards never confirmed apart from overdue ones. **Data Quality** says "Not edited in 90+ days" instead of "Stale".
