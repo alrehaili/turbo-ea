@@ -5,6 +5,27 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.83.1] - 2026-12-26
+
+### Changed
+- The **App-Data CRUD Matrix** is a matrix of applications and data. It shows an operation only when it is recorded, and says "?" where only a relationship is. Before, a relationship without details counted as *Read*.
+- **Service Traceability** tells dependencies from owners, projects and other context, and shows the recorded path to each card.
+- **Capability Coverage** lists modules and functions apart from applications.
+- **Repository Freshness** counts cards never confirmed apart from overdue ones. **Data Quality** says "Not edited in 90+ days" instead of "Stale".
+
+### Fixed
+- The **KPI Scorecard** shows the actual value, unit and progress of a KPI with the GovOrg metamodel, no longer shows a missing value as zero, and says whether the value was verified.
+- With the GovOrg metamodel a KPI with a verified measurement and a ratified target can count as achieved on the executive dashboard. A target ratified before has to be ratified again, because its unit and direction were not recorded.
+- The **Executive Strategy Map** and the **Strategy Cascade** no longer count cancelled projects, count a project and its budget once, and include projects linked through an initiative.
+- The delivery list of the executive dashboard leaves out cancelled projects, as its total does.
+- The **Data Domain & Flow Map** groups data by its recorded domains.
+- The **Technology Landscape** lists an asset once per data center, and no longer calls assets in a cluster or cloud, products and licences unassigned.
+- **Project Alignment** no longer counts a changed card as *Only used*.
+- **Current vs Target** no longer counts cards without an architecture state, or a card together with its successor.
+- **Inventory Readiness** no longer counts a data model card as current, because its state is in the data model.
+- The **Business Value Chain** says that no capability is classified as core, instead of that there is none.
+- The KPI panel of a project reads the GovOrg fields and shows no progress without a baseline.
+
 ## [2.83.0] - 2026-12-24
 
 ### Added

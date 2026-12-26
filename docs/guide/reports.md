@@ -375,7 +375,8 @@ Every figure on the report is a way in, not just a readout:
 
 - **Click a bar segment** in *Completeness by Type* — a panel opens on the right listing the cards of that type in that band (Complete, Partial or Minimal).
 - **Click a bar** in *Average Completion by Type*, or a row in the table view, to list every card of that type.
-- **Click the Orphaned or Stale tile** to list the cards behind that count.
+- **Click the Orphaned or Not edited tile** to list the cards behind that count.
+- **Not edited in 90+ days** is about edits. Whether a card was confirmed as still right is on **Repository Freshness**.
 - **Linked by hierarchy only**, on the Orphaned tile, counts the organizational units that have a parent or a child unit but no relation yet. They are not orphaned.
 
 From the panel, click any card to open its detail side panel, or press **View in inventory** to continue in the [Inventory](inventory.md) — which arrives grouped by data quality with the band you clicked expanded and the others collapsed beside it, so you can start fixing records straight away. The Orphaned and Stale panels link into the inventory's matching filter, across every card type.
@@ -454,6 +455,23 @@ The compliance scan lists every actual use of a technology product by an applica
 Compliance is the share of compliant uses among those that were assessed. Coverage is the share of uses that could be assessed. The end of vendor support is shown beside the result and does not change it.
 
 **Request exception** covers only the use in that row. **Record as assessment** keeps today's results as a draft that other people review and decide.
+
+## What the architecture reports count {: #report-counts }
+
+Several reports look at the same cards for different purposes. This table says what each one counts.
+
+| Report | What it counts |
+|--------|----------------|
+| **KPI Scorecard** | Every KPI with its recorded baseline, actual and target value. A missing value shows "—"; a recorded zero is a value. Progress runs from the baseline to the target and needs all three. **Verified** means a second person verified the latest period measurement and it equals the value on the card |
+| **Executive Strategy Map** | Each project linked to an objective, directly or through an initiative, once, with its budget. Cancelled projects are listed beside their objective and not counted. **Strategy Contribution** also lists the projects without an objective |
+| **Data Domain & Flow Map** | Each data object under every domain it is recorded in; the totals count it once. **No domain recorded** is only data without one |
+| **App-Data CRUD Matrix** | Applications in rows, data in columns. A letter appears only when the operation is recorded. "?" means that a relationship is recorded but not what the application does with the data |
+| **Technology Landscape** | Each asset once per data center, at its most specific place, planned assets included. Products and licences have no location of their own and are listed apart. **Infrastructure Concentration** uses the same containment and counts current assets only |
+| **Service Traceability** | What a service depends on, and apart from that its owners, projects and other context. Only dependencies lead further. Point at a card for its recorded path |
+| **Capability Coverage** | Applications that support a capability, as in the **Capability Map**. Modules and functions have their own column; an application behind one is shown with its path and not counted as a direct one |
+| **Project Alignment** | Changed cards and used cards. A card that is both is one affected card and is not *Only used*. A change is delivered only when its delivery status says so |
+| **Current vs Target** | Cards in the current state, and the cards that remain once every recorded change is made. Cards of a type without an architecture state are left out |
+| **Repository Freshness** | Whether someone confirmed a card in time. *Never confirmed* and *overdue* are counted apart. Editing a card does not confirm it: **Data Quality** counts the cards not edited in 90 days |
 
 ## GovOrg reports
 
