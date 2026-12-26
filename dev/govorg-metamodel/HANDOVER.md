@@ -2,6 +2,8 @@
 
 State on 24 December 2026. WP1 to WP4.1 are closed. WP5 is prepared and accepted; merging, publishing and releasing wait for the owner's approval.
 
+The production readiness review after this release has its own [handover](../production-readiness/Production-Readiness-Handover.md).
+
 ## What is delivered
 
 - The GovOrg metamodel 1.5.0: 55 building blocks, 714 attributes, 502 relationships, 67 viewpoints, English and Arabic. It is the default on an empty database.
