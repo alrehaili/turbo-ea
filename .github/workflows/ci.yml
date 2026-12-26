@@ -264,12 +264,14 @@ jobs:
   # (continue-on-error) until 2026-10, which meant a red API suite could not
   # stop a merge on its own.
   #
-  # The suite (~6,400 tests) took 16 min of pytest on one 4-core runner even
-  # with `-n auto`, so it runs as four shards on four runners (~4 min each)
-  # and the aggregate job below combines their coverage. `--shard K/N` is a
-  # hook in backend/tests/shard_plugin.py (imported by tests/conftest.py)
-  # that deals every test FILE to one shard, largest first into the lightest
-  # shard, so the shards partition the suite exactly and are balanced. A
+  # The suite runs as shards on parallel runners and the aggregate job below
+  # combines their coverage. `--shard K/N` is a hook in
+  # backend/tests/shard_plugin.py (imported by tests/conftest.py) that deals
+  # every test FILE to one shard, longest first into the lightest shard, by
+  # the CI-measured seconds in backend/tests/shard_durations.json (each shard
+  # records them, the aggregate merges them into the `backend-shard-durations`
+  # artifact; refresh the file from it when the shards drift apart). The
+  # durations only balance: the shards always partition the suite exactly. A
   # shard measures coverage but neither reports nor gates on it: the
   # suite-wide floor (`fail_under` in backend/pyproject.toml) and the
   # diff-coverage gate only mean something on the combined data. The matrix
