@@ -4,7 +4,7 @@
  * Part of Phase 8: Standards & Security Traceability.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -39,39 +39,36 @@ export default function PrinciplesTraceability() {
   const [error, setError] = useState<string | null>(null);
   const [traces, setTraces] = useState<PrincipleTrace[]>([]);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          // Real EA principles (Admin → Principles / GRC Governance) — alignment
-          // is not assessed per application yet, so those cells render "—"
-          // instead of an invented percentage.
-          const [appResp, principles] = await Promise.all([
-            api.get<{ items: any[]; total?: number }>("/cards?type=Application&page_size=1"),
-            api.get<any[]>("/metamodel/principles"),
-          ]);
-          const totalApps = Array.isArray(appResp) ? appResp.length : appResp.total || 0;
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        // Real EA principles (Admin → Principles / GRC Governance) — alignment
+        // is not assessed per application yet, so those cells render "—"
+        // instead of an invented percentage.
+        const [appResp, principles] = await Promise.all([
+          api.get<{ items: any[]; total?: number }>("/cards?type=Application&page_size=1"),
+          api.get<any[]>("/metamodel/principles"),
+        ]);
+        const totalApps = Array.isArray(appResp) ? appResp.length : appResp.total || 0;
 
-          const rows: PrincipleTrace[] = principles.map((p) => ({
-            id: p.id,
-            principle: p.title || p.name,
-            statement: p.statement || "",
-            applicableApps: totalApps,
-            alignedApps: -1,
-            alignmentRate: -1,
-          }));
-          setTraces(rows);
-        } catch (err) {
-          setError("Failed to load principles traceability");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        const rows: PrincipleTrace[] = principles.map((p) => ({
+          id: p.id,
+          principle: p.title || p.name,
+          statement: p.statement || "",
+          applicableApps: totalApps,
+          alignedApps: -1,
+          alignmentRate: -1,
+        }));
+        setTraces(rows);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(
     () => traces.filter((t) => t.principle.toLowerCase().includes(search.toLowerCase()) || t.statement.toLowerCase().includes(search.toLowerCase())),
@@ -89,19 +86,7 @@ export default function PrinciplesTraceability() {
   }, [traces]);
 
   return (
-    <ReportShell title={t("principlesTraceability.title", "Principles & Standards Traceability")} icon="rule_folder">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("principlesTraceability.subtitle", "Track how well applications align with enterprise architecture principles.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("principlesTraceability.title", "Principles & Standards Traceability")} icon="rule_folder" loading={loading} error={error} description={t("principlesTraceability.subtitle", "Track how well applications align with enterprise architecture principles.")}>
       {!loading && traces.length === 0 && !error && <Alert severity="info">{t("principlesTraceability.empty", "No principles found.")}</Alert>}
 
       {!loading && traces.length > 0 && (

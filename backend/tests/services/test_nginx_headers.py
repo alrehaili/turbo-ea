@@ -68,6 +68,29 @@ class TestServerTokens:
         assert "server_tokens off;" in _FRONTEND_NGINX.read_text(encoding="utf-8")
 
 
+class TestCompression:
+    """The metamodel is close to 1 MB of JSON: uncompressed, it was most of the
+    waiting time of a first page load on an office network."""
+
+    @staticmethod
+    def _types(text: str) -> set[str]:
+        (line,) = re.findall(r"^\s*gzip_types ([^;]+);", text, re.M)
+        return set(line.split())
+
+    def test_both_app_server_blocks_compress(self):
+        script = _entrypoint()
+        assert script.count("\n${nginx_gzip_lines}\n") == script.count("    location / {") == 2
+        assert "gzip on;" in script
+
+    @pytest.mark.parametrize("name", ["", "http", "https"])
+    def test_json_and_scripts_are_compressed_and_event_streams_are_not(self, name):
+        path = _ROOT / "deploy" / "bare-metal" / f"nginx-turbo-ea-{name}.conf.template"
+        text = path.read_text(encoding="utf-8") if name else _entrypoint()
+        types = self._types(text)
+        assert {"application/json", "application/javascript", "text/css"} <= types
+        assert not types & {"text/event-stream", "*"}
+
+
 class TestContentSecurityPolicy:
     def test_every_csp_names_frame_ancestors(self):
         policies = _CSP_RE.findall(_entrypoint())

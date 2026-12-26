@@ -179,10 +179,7 @@ export default function ApplicationDataCrudMatrix() {
           },
         ],
       })}
-    >
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 900 }}>
-        {t("appDataCrud.subtitle")}
-      </Typography>
+     description={t("appDataCrud.subtitle")}>
       {loading && <LinearProgress sx={{ mb: 2 }} />}
       {error && <Alert severity="error">{error.message}</Alert>}
       {data && cells.length === 0 && <Alert severity="info">{t("appDataCrud.empty")}</Alert>}

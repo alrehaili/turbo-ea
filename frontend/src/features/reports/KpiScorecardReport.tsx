@@ -6,11 +6,10 @@
  * [FORK FEATURE] — noraPlan.md WP4.2.
  */
 import { useTranslation } from "react-i18next";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
@@ -52,20 +51,11 @@ export default function KpiScorecardReport() {
   const { t } = useTranslation(["reports", "common"]);
   const { text } = useFieldValue();
   const { formatDate } = useDateFormat();
-  const { data, error } = useApiQuery<Scorecard>("/reports/kpi-scorecard");
+  const { data, error, refetch } = useApiQuery<Scorecard>("/reports/kpi-scorecard");
 
-  if (error) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Alert severity="error">{error.message}</Alert>
-      </Box>
-    );
-  }
   if (!data) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("kpiScorecard.title")} icon="speed" description={t("kpiScorecard.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
 
@@ -81,13 +71,7 @@ export default function KpiScorecardReport() {
   );
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5 }}>
-        {t("kpiScorecard.title")}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {t("kpiScorecard.subtitle")}
-      </Typography>
+    <ReportShell title={t("kpiScorecard.title")} icon="speed" description={t("kpiScorecard.subtitle")}>
       {data.kpis.length === 0 ? (
         <Alert severity="info">{t("kpiScorecard.empty")}</Alert>
       ) : (
@@ -159,6 +143,6 @@ export default function KpiScorecardReport() {
           </Paper>
         </>
       )}
-    </Box>
+    </ReportShell>
   );
 }

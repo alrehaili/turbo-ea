@@ -4,7 +4,7 @@
  * Part of Phase 8: Standards & Security Traceability.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -40,67 +40,64 @@ export default function ExceptionWaiverMatrix() {
   const [error, setError] = useState<string | null>(null);
   const [exceptions, setExceptions] = useState<Exception[]>([]);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          // The TechStandard exception register (fork WP1.3/WP4.3) is the real
-          // waiver store: time-boxed, approver-gated exceptions per standard.
-          const [standardsList, registerRows] = await Promise.all([
-            api.get<any[]>("/tech-standards").catch(() => []),
-            api.get<any[]>("/tech-standards/exceptions").catch(() => []),
-          ]);
-          const standardName = new Map<string, string>(standardsList.map((s) => [s.id, s.name]));
-          const standardMandate = new Map<string, string>(standardsList.map((s) => [s.id, s.mandate]));
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        // The TechStandard exception register (fork WP1.3/WP4.3) is the real
+        // waiver store: time-boxed, approver-gated exceptions per standard.
+        const [standardsList, registerRows] = await Promise.all([
+          api.get<any[]>("/tech-standards").catch(() => []),
+          api.get<any[]>("/tech-standards/exceptions").catch(() => []),
+        ]);
+        const standardName = new Map<string, string>(standardsList.map((s) => [s.id, s.name]));
+        const standardMandate = new Map<string, string>(standardsList.map((s) => [s.id, s.mandate]));
 
-          // Risk: expired or imminent expiry on a mandatory standard is high;
-          // expiry within 90 days or a mandatory standard is medium; else low.
-          const riskFor = (exc: any): Exception["risk"] => {
-            const mandatory = standardMandate.get(exc.standard_id) === "mandatory";
-            if (exc.status === "expired" || exc.past_expiry) return "high";
-            if (exc.expiry_date) {
-              const days = (new Date(exc.expiry_date).getTime() - Date.now()) / 86400000;
-              if (days <= 30) return "high";
-              if (days <= 90) return mandatory ? "high" : "medium";
-            }
-            return mandatory ? "medium" : "low";
-          };
+        // Risk: expired or imminent expiry on a mandatory standard is high;
+        // expiry within 90 days or a mandatory standard is medium; else low.
+        const riskFor = (exc: any): Exception["risk"] => {
+          const mandatory = standardMandate.get(exc.standard_id) === "mandatory";
+          if (exc.status === "expired" || exc.past_expiry) return "high";
+          if (exc.expiry_date) {
+            const days = (new Date(exc.expiry_date).getTime() - Date.now()) / 86400000;
+            if (days <= 30) return "high";
+            if (days <= 90) return mandatory ? "high" : "medium";
+          }
+          return mandatory ? "medium" : "low";
+        };
 
-          // A submitted remediation keeps its approved waiver until verified;
-          // remediated and withdrawn exceptions are closed and no longer waive.
-          const statusFor = (s: string): Exception["approvalStatus"] =>
-            s === "approved" || s === "remediation_submitted"
-              ? "approved"
-              : s === "rejected"
-                ? "denied"
-                : "pending";
+        // A submitted remediation keeps its approved waiver until verified;
+        // remediated and withdrawn exceptions are closed and no longer waive.
+        const statusFor = (s: string): Exception["approvalStatus"] =>
+          s === "approved" || s === "remediation_submitted"
+            ? "approved"
+            : s === "rejected"
+              ? "denied"
+              : "pending";
 
-          const open = registerRows.filter(
-            (exc) => exc.status !== "remediated" && exc.status !== "withdrawn",
-          );
-          const rows: Exception[] = open.map((exc) => ({
-            id: exc.id,
-            item: exc.card?.name || exc.initiative?.name || "—",
-            type: "Exception",
-            standard: standardName.get(exc.standard_id) || exc.standard_id,
-            approvalStatus: statusFor(exc.status),
-            expiryDate: exc.expiry_date || "—",
-            risk: riskFor(exc),
-          }));
+        const open = registerRows.filter(
+          (exc) => exc.status !== "remediated" && exc.status !== "withdrawn",
+        );
+        const rows: Exception[] = open.map((exc) => ({
+          id: exc.id,
+          item: exc.card?.name || exc.initiative?.name || "—",
+          type: "Exception",
+          standard: standardName.get(exc.standard_id) || exc.standard_id,
+          approvalStatus: statusFor(exc.status),
+          expiryDate: exc.expiry_date || "—",
+          risk: riskFor(exc),
+        }));
 
-          const riskOrder = { high: 0, medium: 1, low: 2 };
-          setExceptions(rows.sort((a, b) => riskOrder[a.risk] - riskOrder[b.risk]));
-        } catch (err) {
-          setError("Failed to load exceptions and waivers");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        const riskOrder = { high: 0, medium: 1, low: 2 };
+        setExceptions(rows.sort((a, b) => riskOrder[a.risk] - riskOrder[b.risk]));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(
     () => exceptions.filter((e) => e.item.toLowerCase().includes(search.toLowerCase()) || e.standard.toLowerCase().includes(search.toLowerCase())),
@@ -142,19 +139,7 @@ export default function ExceptionWaiverMatrix() {
   };
 
   return (
-    <ReportShell title={t("exceptionWaiver.title", "Exception & Waiver Matrix")} icon="published_with_changes">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("exceptionWaiver.subtitle", "Manage and track approved exceptions and waivers to architecture standards.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("exceptionWaiver.title", "Exception & Waiver Matrix")} icon="published_with_changes" loading={loading} error={error} description={t("exceptionWaiver.subtitle", "Manage and track approved exceptions and waivers to architecture standards.")}>
       {!loading && exceptions.length === 0 && !error && <Alert severity="info">{t("exceptionWaiver.empty", "No exceptions or waivers are recorded.")}</Alert>}
 
       {!loading && exceptions.length > 0 && (

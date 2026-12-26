@@ -112,7 +112,8 @@ beforeEach(() => {
 describe("LayersDashboard", () => {
   it("counts cards per layer and the risky ones, without querying hidden types", async () => {
     render();
-    expect(await screen.findByText(/full enterprise architecture/)).toBeInTheDocument();
+    expect(await screen.findByText("Total cards")).toBeInTheDocument();
+    expect(screen.getByText(/full enterprise architecture/)).toBeInTheDocument();
     expect(mockApi.calls.some((c) => c.path.includes("type=Hidden"))).toBe(false);
     // Total and risks/gaps tiles.
     const total = screen.getByText("Total cards").closest(".MuiCard-root, .MuiPaper-root")!;

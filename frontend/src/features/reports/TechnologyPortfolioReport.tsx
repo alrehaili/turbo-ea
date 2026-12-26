@@ -4,7 +4,7 @@
  * Part of Phase 7: Technology Deployment & Cloud Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -42,53 +42,50 @@ function StandardTechnologyPortfolioReport() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          const [cardResp, vendorRels] = await Promise.all([
-            api.get<{ items: any[] }>(`/cards?type=${typeKey("technologyProduct")}&page_size=1000`),
-            api.get<any[]>(`/relations?type=${linkKey("providerProduct")}`).catch(() => []),
-          ]);
-          const cards = Array.isArray(cardResp) ? cardResp : cardResp.items || [];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        const [cardResp, vendorRels] = await Promise.all([
+          api.get<{ items: any[] }>(`/cards?type=${typeKey("technologyProduct")}&page_size=1000`),
+          api.get<any[]>(`/relations?type=${linkKey("providerProduct")}`).catch(() => []),
+        ]);
+        const cards = Array.isArray(cardResp) ? cardResp : cardResp.items || [];
 
-          // Provider → ITComponent relations give the real vendor per component
-          const vendorByComponent = new Map<string, string>();
-          for (const rel of vendorRels) {
-            if (rel.target_id && rel.source?.name) vendorByComponent.set(rel.target_id, rel.source.name);
-          }
-
-          // Cloud subtypes are cloud-deployed by definition; the NORA profile's
-          // hostingModel attribute overrides when present.
-          const deploymentFor = (c: any): string => {
-            const hosting = c.attributes?.hostingModel;
-            if (hosting) return hosting;
-            if (["saas", "paas", "iaas"].includes(c.subtype)) return "cloud";
-            if (["hardware", "software"].includes(c.subtype)) return "on-premises";
-            return "unspecified";
-          };
-
-          const assets: TechAsset[] = cards.map((c) => ({
-            id: c.id,
-            name: c.name,
-            category: c.subtype || "other",
-            vendor: vendorByComponent.get(c.id),
-            deploymentModel: deploymentFor(c),
-            eolStatus: c.lifecycle?.endOfLife,
-            criticality: c.attributes?.resourceClassification || "unclassified",
-          }));
-          setAssets(assets);
-        } catch (err) {
-          setError("Failed to load technology assets");
-        } finally {
-          setLoading(false);
+        // Provider → ITComponent relations give the real vendor per component
+        const vendorByComponent = new Map<string, string>();
+        for (const rel of vendorRels) {
+          if (rel.target_id && rel.source?.name) vendorByComponent.set(rel.target_id, rel.source.name);
         }
-      };
-      fetch();
-    },
-    []
-  );
+
+        // Cloud subtypes are cloud-deployed by definition; the NORA profile's
+        // hostingModel attribute overrides when present.
+        const deploymentFor = (c: any): string => {
+          const hosting = c.attributes?.hostingModel;
+          if (hosting) return hosting;
+          if (["saas", "paas", "iaas"].includes(c.subtype)) return "cloud";
+          if (["hardware", "software"].includes(c.subtype)) return "on-premises";
+          return "unspecified";
+        };
+
+        const assets: TechAsset[] = cards.map((c) => ({
+          id: c.id,
+          name: c.name,
+          category: c.subtype || "other",
+          vendor: vendorByComponent.get(c.id),
+          deploymentModel: deploymentFor(c),
+          eolStatus: c.lifecycle?.endOfLife,
+          criticality: c.attributes?.resourceClassification || "unclassified",
+        }));
+        setAssets(assets);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -104,19 +101,7 @@ function StandardTechnologyPortfolioReport() {
   }, [assets]);
 
   return (
-    <ReportShell title={t("techPortfolio.title", "Technology Portfolio")} icon="memory">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("techPortfolio.subtitle", "Inventory of technology assets and their deployment characteristics.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("techPortfolio.title", "Technology Portfolio")} icon="memory" loading={loading} error={error} description={t("techPortfolio.subtitle", "Inventory of technology assets and their deployment characteristics.")}>
       {!loading && assets.length === 0 && !error && <Alert severity="info">{t("techPortfolio.empty", "No technology assets found.")}</Alert>}
 
       {!loading && assets.length > 0 && (

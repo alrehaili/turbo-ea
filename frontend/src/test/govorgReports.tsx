@@ -36,16 +36,26 @@ export function reportShellModule() {
   return {
     default: (p: {
       title: string;
+      description?: ReactNode;
+      loading?: boolean;
+      error?: Error | string | null;
       toolbar?: ReactNode;
-      children: ReactNode;
+      children?: ReactNode;
       disableExport?: boolean;
       buildExportData?: () => ReportExportData;
     }) => {
       frame.build = p.disableExport ? undefined : p.buildExportData;
       return (
         <main aria-label={p.title}>
+          {p.description && <p>{p.description}</p>}
           {p.toolbar}
-          {p.children}
+          {p.error ? (
+            <div role="alert">{typeof p.error === "string" ? p.error : p.error.message}</div>
+          ) : p.loading ? (
+            <div role="progressbar" />
+          ) : (
+            p.children
+          )}
         </main>
       );
     },

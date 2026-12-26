@@ -4,7 +4,7 @@
  * Part of Phase 7: Technology Deployment & Cloud Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -36,67 +36,52 @@ function StandardCloudAdoptionView() {
   const [error, setError] = useState<string | null>(null);
   const [models, setModels] = useState<CloudModel[]>([]);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          const resp = await api.get<{ items: any[] }>("/cards?type=Application&page_size=1000");
-          const apps = Array.isArray(resp) ? resp : resp.items || [];
-          const grouping = new Map<string, number>();
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        const resp = await api.get<{ items: any[] }>("/cards?type=Application&page_size=1000");
+        const apps = Array.isArray(resp) ? resp : resp.items || [];
+        const grouping = new Map<string, number>();
 
-          // hostingType is the built-in Application field:
-          // onPremise | cloudSaaS | cloudPaaS | cloudIaaS | hybrid
-          const labels: Record<string, string> = {
-            onPremise: "On-Premises",
-            cloudSaaS: "Cloud (SaaS)",
-            cloudPaaS: "Cloud (PaaS)",
-            cloudIaaS: "Cloud (IaaS)",
-            hybrid: "Hybrid",
-          };
-          apps.forEach((app) => {
-            const raw = app.attributes?.hostingType;
-            const model = labels[raw] || raw || "Unspecified";
-            grouping.set(model, (grouping.get(model) || 0) + 1);
-          });
+        // hostingType is the built-in Application field:
+        // onPremise | cloudSaaS | cloudPaaS | cloudIaaS | hybrid
+        const labels: Record<string, string> = {
+          onPremise: "On-Premises",
+          cloudSaaS: "Cloud (SaaS)",
+          cloudPaaS: "Cloud (PaaS)",
+          cloudIaaS: "Cloud (IaaS)",
+          hybrid: "Hybrid",
+        };
+        apps.forEach((app) => {
+          const raw = app.attributes?.hostingType;
+          const model = labels[raw] || raw || "Unspecified";
+          grouping.set(model, (grouping.get(model) || 0) + 1);
+        });
 
-          const total = apps.length;
-          const modelList = Array.from(grouping.entries()).map(([model, count]) => ({
-            model,
-            count,
-            percentage: Math.round((count / total) * 100),
-            color: model.toLowerCase().includes("cloud") ? FORK_PALETTE.blue500 : model.toLowerCase().includes("hybrid") ? FORK_PALETTE.orange500 : FORK_PALETTE.green500,
-          }));
+        const total = apps.length;
+        const modelList = Array.from(grouping.entries()).map(([model, count]) => ({
+          model,
+          count,
+          percentage: Math.round((count / total) * 100),
+          color: model.toLowerCase().includes("cloud") ? FORK_PALETTE.blue500 : model.toLowerCase().includes("hybrid") ? FORK_PALETTE.orange500 : FORK_PALETTE.green500,
+        }));
 
-          setModels(modelList.sort((a, b) => b.count - a.count));
-        } catch (err) {
-          setError("Failed to load cloud adoption data");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        setModels(modelList.sort((a, b) => b.count - a.count));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const cloudCount = useMemo(() => models.reduce((sum, m) => (m.model.toLowerCase().includes("cloud") ? sum + m.count : sum), 0), [models]);
   const total = useMemo(() => models.reduce((sum, m) => sum + m.count, 0), [models]);
 
   return (
-    <ReportShell title={t("cloudAdoption.title", "Cloud Adoption")} icon="cloud">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("cloudAdoption.subtitle", "Analyze deployment models and cloud migration progress.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("cloudAdoption.title", "Cloud Adoption")} icon="cloud" loading={loading} error={error} description={t("cloudAdoption.subtitle", "Analyze deployment models and cloud migration progress.")}>
       {!loading && models.length === 0 && !error && <Alert severity="info">{t("cloudAdoption.empty", "No applications found.")}</Alert>}
 
       {!loading && models.length > 0 && (

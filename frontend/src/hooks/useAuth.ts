@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useContext, useRef } from "react";
 import { auth, setToken, clearToken, setAuthenticated } from "@/api/client";
+import { AuthContext } from "@/hooks/AuthContext";
 import { primeBootstrap, resetBootstrap } from "@/api/bootstrap";
 import { stopEventStream } from "@/hooks/useEventStream";
 import { invalidateExtensionCapabilities } from "@/hooks/useExtensionCapabilities";
@@ -24,7 +25,16 @@ export const SSO_CACHE_KEY = "turboea_sso_config";
 
 const TOKEN_REFRESH_INTERVAL = 10 * 60 * 1000; // Refresh every 10 minutes
 
+/**
+ * The signed-in user and the ways in and out.
+ *
+ * `App` owns the session. Called below it, this hook hands on the session that
+ * is already there: loading it again fetched the account and the settings a
+ * second time on every such page and showed it signed out until they arrived.
+ */
 export function useAuth() {
+  const session = useContext(AuthContext);
+  const inSession = session !== null;
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const refreshTimer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -82,9 +92,10 @@ export function useAuth() {
   }, [loadUser]);
 
   useEffect(() => {
+    if (inSession) return undefined;
     loadUser();
     return () => stopRefreshTimer();
-  }, [loadUser, stopRefreshTimer]);
+  }, [inSession, loadUser, stopRefreshTimer]);
 
   const login = async (email: string, password: string) => {
     const { access_token } = await auth.login(email, password);
@@ -178,8 +189,8 @@ export function useAuth() {
   };
 
   return {
-    user,
-    loading,
+    user: session ? session.user : user,
+    loading: inSession ? false : loading,
     login,
     register,
     ssoCallback,
@@ -188,6 +199,6 @@ export function useAuth() {
     logout,
     // Narrowed to void: consumers only re-read `user` from context, and
     // `loadUser`'s return value exists for the SSO landing decision alone.
-    refreshUser: refreshUser,
+    refreshUser: session ? session.refreshUser : refreshUser,
   };
 }

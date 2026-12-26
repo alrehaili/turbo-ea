@@ -6,14 +6,15 @@
  *
  * [FORK FEATURE] — noraPlan.md WP2.4.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -76,25 +77,11 @@ function StandardGapAnalysis() {
   const { t } = useTranslation(["reports", "common", "cards"]);
   const { relationTypes } = useMetamodel();
   const delivery = typeKey("delivery");
-  const [data, setData] = useState<GapData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, error, refetch } = useApiQuery<GapData>("/reports/gap-analysis");
   const [assignFor, setAssignFor] = useState<GapRow | null>(null);
   const [initiative, setInitiative] = useState<CardOption | null>(null);
   const [transitionRole, setTransitionRole] = useState<string>("introduces");
   const [assignError, setAssignError] = useState("");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setData(await api.get<GapData>("/reports/gap-analysis"));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   /** The relation type linking the delivery work ↔ the row's type. */
   const relationFor = (row: GapRow) =>
@@ -119,17 +106,15 @@ function StandardGapAnalysis() {
       });
       setAssignFor(null);
       setInitiative(null);
-      await load();
+      refetch();
     } catch (err) {
       setAssignError(err instanceof Error ? err.message : t("common:errors.generic"));
     }
   };
 
-  if (loading || !data) {
+  if (!data) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("gapAnalysis.title")} icon="join_inner" description={t("gapAnalysis.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
 
@@ -211,13 +196,7 @@ function StandardGapAnalysis() {
   );
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5 }}>
-        {t("gapAnalysis.title")}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("gapAnalysis.subtitle")}
-      </Typography>
+    <ReportShell title={t("gapAnalysis.title")} icon="join_inner" description={t("gapAnalysis.subtitle")}>
       <Alert severity="info" variant="outlined" sx={{ mb: 2 }} data-testid="gap-classification-help">
         <Typography variant="body2" sx={{ mb: 0.5 }}>{t("gapAnalysis.classificationHelp")}</Typography>
         <Typography variant="body2">{t("gapAnalysis.purposeHelp")}</Typography>
@@ -295,6 +274,6 @@ function StandardGapAnalysis() {
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </ReportShell>
   );
 }

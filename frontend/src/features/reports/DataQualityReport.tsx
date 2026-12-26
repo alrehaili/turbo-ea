@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
@@ -345,7 +344,7 @@ export default function DataQualityReport() {
   );
 
   if (data === null)
-    return <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}><CircularProgress /></Box>;
+    return <ReportShell title={t("dataQuality.title")} icon="verified" iconColor={RAG_COLORS.green} loading />;
 
   const lifecyclePct = data.total_items > 0 ? ((data.with_lifecycle / data.total_items) * 100).toFixed(0) : "0";
   const orphanedPct = data.total_items > 0 ? ((data.orphaned / data.total_items) * 100).toFixed(0) : "0";

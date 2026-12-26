@@ -4,9 +4,8 @@
  * Part of Phase 9: Beneficiary Experience Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
@@ -30,30 +29,27 @@ export default function TouchpointMatrix() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          const response = await api.get<{ items: any[] }>("/cards?type=Persona&page_size=100");
-          const cards = Array.isArray(response) ? response : response.items || [];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get<{ items: any[] }>("/cards?type=Persona&page_size=100");
+        const cards = Array.isArray(response) ? response : response.items || [];
 
-          const personaData: PersonaData[] = cards.map((c) => ({
-            name: c.name,
-            touchpoints: c.attributes?.preferredChannels ? (typeof c.attributes.preferredChannels === "string" ? c.attributes.preferredChannels.split(",").map((s: string) => s.trim()) : []) : [],
-          }));
+        const personaData: PersonaData[] = cards.map((c) => ({
+          name: c.name,
+          touchpoints: c.attributes?.preferredChannels ? (typeof c.attributes.preferredChannels === "string" ? c.attributes.preferredChannels.split(",").map((s: string) => s.trim()) : []) : [],
+        }));
 
-          setData(personaData);
-        } catch (err) {
-          setError("Failed to load matrix data");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        setData(personaData);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const mockData = useMemo(() => {
     // Extract unique touchpoints from all personas
@@ -80,19 +76,7 @@ export default function TouchpointMatrix() {
   }, [data]);
 
   return (
-    <ReportShell title={t("touchpointMatrix.title", "Touchpoint Matrix")} icon="grid_view">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("touchpointMatrix.subtitle", "Personas × channels and touchpoints showing usage and satisfaction.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("touchpointMatrix.title", "Touchpoint Matrix")} icon="grid_view" loading={loading} error={error} description={t("touchpointMatrix.subtitle", "Personas × channels and touchpoints showing usage and satisfaction.")}>
       {!loading && (
         <Paper variant="outlined" sx={{ overflow: "auto" }}>
           <Table size="small">

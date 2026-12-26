@@ -32,6 +32,15 @@ server {
     # real_ip_header X-Forwarded-For;
     # real_ip_recursive on;
 
+    # Compression, as in the Docker image. Never add text/event-stream: a
+    # compressed live-update stream is held back until a buffer fills.
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types application/json application/javascript text/javascript text/css image/svg+xml;
+
     # The app caps attachments at 20 MB; the extra megabyte lets an oversized
     # upload reach it, so users get the app's readable error, not a bare 413.
     client_max_body_size 21m;

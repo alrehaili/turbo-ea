@@ -8,13 +8,14 @@
  *
  * [FORK FEATURE] — noraPlan.md WP6.3 + WP6.4.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Grid from "@mui/material/Grid";
 import Link from "@mui/material/Link";
@@ -22,7 +23,6 @@ import Paper from "@mui/material/Paper";
 import Switch from "@mui/material/Switch";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useSubtypeLabel, useTypeLabel } from "@/hooks/useResolveLabel";
 import { FORK_PALETTE } from "@/theme/tokens";
@@ -84,33 +84,16 @@ const SUBTYPE_ICON: Record<string, string> = {
 
 export default function TechnologyLandscapeReport() {
   const { t } = useTranslation(["reports", "common"]);
-  const [data, setData] = useState<LandscapeData | null>(null);
-  const [error, setError] = useState("");
+  const { data, error, refetch } = useApiQuery<LandscapeData>("/reports/technology-landscape");
   const [securityOnly, setSecurityOnly] = useState(false);
   const { types } = useMetamodel();
   const subtypeLabel = useSubtypeLabel();
   const typeLabel = useTypeLabel();
   const itcType = types.find((ty) => ty.key === typeKey("technologyProduct"));
 
-  useEffect(() => {
-    api
-      .get<LandscapeData>("/reports/technology-landscape")
-      .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "error"));
-  }, []);
-
-  if (error) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Alert severity="error">{error}</Alert>
-      </Box>
-    );
-  }
   if (!data) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("technologyLandscape.title")} icon="apartment" description={t("technologyLandscape.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
 
@@ -203,12 +186,8 @@ export default function TechnologyLandscapeReport() {
   ];
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-        <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5 }}>
-          {t("technologyLandscape.title")}
-        </Typography>
-        <Box sx={{ flex: 1 }} />
+    <ReportShell title={t("technologyLandscape.title")} icon="apartment" description={t("technologyLandscape.subtitle")}
+      actions={
         <FormControlLabel
           control={
             <Switch
@@ -219,10 +198,8 @@ export default function TechnologyLandscapeReport() {
           }
           label={t("technologyLandscape.securityOnly")}
         />
-      </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("technologyLandscape.subtitle")}
-      </Typography>
+      }
+    >
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {tiles.map((tile) => (
@@ -363,6 +340,6 @@ export default function TechnologyLandscapeReport() {
           })}
         </Grid>
       )}
-    </Box>
+    </ReportShell>
   );
 }

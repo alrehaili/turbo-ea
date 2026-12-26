@@ -347,6 +347,18 @@ else
 fi
 export NGINX_EMBED_FRAME_ANCESTORS="$embed_ancestors"
 
+# Compression. The metamodel alone is close to 1 MB of JSON on every full page
+# load, and it shrinks to a tenth. Event streams are left out on purpose: a
+# compressed text/event-stream is held back until a buffer fills. Pictures and
+# fonts are compressed already. The answers carry no secret beside text another
+# person can choose, which is what makes compression over TLS unsafe.
+nginx_gzip_lines='    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types application/json application/javascript text/javascript text/css image/svg+xml;'
+
 # Real client address behind a load balancer or ingress. With nothing set,
 # $remote_addr is whoever opened the TCP connection to this nginx: the browser
 # on a plain compose install, but the load balancer or ingress controller in
@@ -478,6 +490,7 @@ ${nginx_https_ipv6_line}
     server_name ${NGINX_SERVER_NAME};
     server_tokens off;
 ${nginx_real_ip_lines}
+${nginx_gzip_lines}
     # A list of card ids travels in the request line, just under 8 KB, and a
     # sign-in proxy in front adds large token headers and cookies to every
     # request. The default of four 8 KB buffers could not hold both, and the
@@ -739,6 +752,7 @@ ${nginx_http_ipv6_line}
     server_name ${NGINX_SERVER_NAME};
     server_tokens off;
 ${nginx_real_ip_lines}
+${nginx_gzip_lines}
     # A list of card ids travels in the request line, just under 8 KB, and a
     # sign-in proxy in front adds large token headers and cookies to every
     # request. The default of four 8 KB buffers could not hold both, and the

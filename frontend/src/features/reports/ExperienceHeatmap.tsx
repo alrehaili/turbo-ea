@@ -4,9 +4,8 @@
  * Part of Phase 9: Beneficiary Experience Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -27,31 +26,28 @@ export default function ExperienceHeatmap() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          const response = await api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=100`);
-          const cards = Array.isArray(response) ? response : response.items || [];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=100`);
+        const cards = Array.isArray(response) ? response : response.items || [];
 
-          const journeyData: JourneyData[] = cards.map((c) => ({
-            name: c.name,
-            stages: c.attributes?.stages || "Initiation",
-            satisfaction: c.attributes?.satisfaction || "medium",
-          }));
+        const journeyData: JourneyData[] = cards.map((c) => ({
+          name: c.name,
+          stages: c.attributes?.stages || "Initiation",
+          satisfaction: c.attributes?.satisfaction || "medium",
+        }));
 
-          setJourneys(journeyData);
-        } catch (err) {
-          setError("Failed to load heatmap data");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        setJourneys(journeyData);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const heatmapData = useMemo(() => {
     const stages = ["Initiation", "Planning", "Execution", "Review", "Closure"];
@@ -83,19 +79,7 @@ export default function ExperienceHeatmap() {
   };
 
   return (
-    <ReportShell title={t("experienceHeatmap.title", "Experience Heatmap")} icon="heatmap">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("experienceHeatmap.subtitle", "Journey stages heatmap showing satisfaction and pain levels.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("experienceHeatmap.title", "Experience Heatmap")} icon="heatmap" loading={loading} error={error} description={t("experienceHeatmap.subtitle", "Journey stages heatmap showing satisfaction and pain levels.")}>
       {!loading && (
         <>
           <Box sx={{ mb: 3 }}>

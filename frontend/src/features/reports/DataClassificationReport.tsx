@@ -4,7 +4,7 @@
  * Part of Phase 6: Data Architecture Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -38,25 +38,22 @@ export default function DataClassificationReport() {
   const [error, setError] = useState<string | null>(null);
 
   // Fetch DataObjects
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          setError(null);
-          const response = await api.get<{ items: any[] }>("/cards?type=DataObject&page_size=1000");
-          setData(Array.isArray(response) ? response : response.items || []);
-        } catch (err) {
-          console.error("Failed to fetch data classification:", err);
-          setError("Failed to load data objects");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await api.get<{ items: any[] }>("/cards?type=DataObject&page_size=1000");
+        setData(Array.isArray(response) ? response : response.items || []);
+      } catch (err) {
+        console.error("Failed to fetch data classification:", err);
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const classifications = useMemo(() => {
     const q = search.toLowerCase();
@@ -108,19 +105,7 @@ export default function DataClassificationReport() {
   }, [data]);
 
   return (
-    <ReportShell title={t("dataClassification.title", "Data Classification & Sensitivity")} icon="security">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("dataClassification.subtitle", "Track data object classifications and sensitivity levels across your organization.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("dataClassification.title", "Data Classification & Sensitivity")} icon="security" loading={loading} error={error} description={t("dataClassification.subtitle", "Track data object classifications and sensitivity levels across your organization.")}>
       {!loading && stats.total === 0 && !error && <Alert severity="info">{t("dataClassification.empty", "No data objects found.")}</Alert>}
 
       {!loading && stats.total > 0 && (

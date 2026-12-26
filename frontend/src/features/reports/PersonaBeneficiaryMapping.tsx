@@ -4,7 +4,7 @@
  * Part of Phase 9: Beneficiary Experience Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -44,66 +44,63 @@ export default function PersonaBeneficiaryMapping() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          const [response, journeyRels, appRels, journeyResp] = await Promise.all([
-            api.get<{ items: any[] }>("/cards?type=Persona&page_size=500"),
-            api.get<any[]>("/relations?type=relJourneyToPersona").catch(() => []),
-            api.get<any[]>(`/relations?type=${linkKey("personaApplication")}`).catch(() => []),
-            api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=500`),
-          ]);
-          const personas = Array.isArray(response) ? response : response.items || [];
-          const journeys = Array.isArray(journeyResp) ? journeyResp : journeyResp.items || [];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        const [response, journeyRels, appRels, journeyResp] = await Promise.all([
+          api.get<{ items: any[] }>("/cards?type=Persona&page_size=500"),
+          api.get<any[]>("/relations?type=relJourneyToPersona").catch(() => []),
+          api.get<any[]>(`/relations?type=${linkKey("personaApplication")}`).catch(() => []),
+          api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=500`),
+        ]);
+        const personas = Array.isArray(response) ? response : response.items || [];
+        const journeys = Array.isArray(journeyResp) ? journeyResp : journeyResp.items || [];
 
-          // Real relation counts per persona
-          const journeysByPersona = new Map<string, string[]>();
-          for (const rel of journeyRels) {
-            const list = journeysByPersona.get(rel.target_id) || [];
-            list.push(rel.source_id);
-            journeysByPersona.set(rel.target_id, list);
-          }
-          const appsByPersona = new Map<string, number>();
-          for (const rel of appRels) {
-            appsByPersona.set(rel.target_id, (appsByPersona.get(rel.target_id) || 0) + 1);
-          }
-          // Satisfaction: worst satisfaction across the persona's journeys
-          const journeySatisfaction = new Map<string, string>(
-            journeys.map((j) => [j.id, j.attributes?.satisfaction || ""]),
-          );
-          const order = ["veryLow", "low", "medium", "high", "veryHigh"];
-          const worstFor = (personaId: string): string => {
-            const linked = journeysByPersona.get(personaId) || [];
-            const levels = linked
-              .map((jid) => journeySatisfaction.get(jid))
-              .filter((s): s is string => Boolean(s));
-            if (levels.length === 0) return "—";
-            return levels.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
-          };
-
-          const mappings: PersonaJourneyMap[] = personas.map((p) => ({
-            personaId: p.id,
-            personaName: p.name,
-            personaSubtype: p.subtype || "general",
-            journeyCount: (journeysByPersona.get(p.id) || []).length,
-            applicationCount: appsByPersona.get(p.id) || 0,
-            touchpointCount: p.attributes?.preferredChannels ? (typeof p.attributes.preferredChannels === "string" ? p.attributes.preferredChannels.split(",").length : 1) : 0,
-            satisfactionLevel: worstFor(p.id),
-          }));
-
-          setData(mappings);
-        } catch (err) {
-          setError("Failed to load persona mappings");
-        } finally {
-          setLoading(false);
+        // Real relation counts per persona
+        const journeysByPersona = new Map<string, string[]>();
+        for (const rel of journeyRels) {
+          const list = journeysByPersona.get(rel.target_id) || [];
+          list.push(rel.source_id);
+          journeysByPersona.set(rel.target_id, list);
         }
-      };
-      fetch();
-    },
-    []
-  );
+        const appsByPersona = new Map<string, number>();
+        for (const rel of appRels) {
+          appsByPersona.set(rel.target_id, (appsByPersona.get(rel.target_id) || 0) + 1);
+        }
+        // Satisfaction: worst satisfaction across the persona's journeys
+        const journeySatisfaction = new Map<string, string>(
+          journeys.map((j) => [j.id, j.attributes?.satisfaction || ""]),
+        );
+        const order = ["veryLow", "low", "medium", "high", "veryHigh"];
+        const worstFor = (personaId: string): string => {
+          const linked = journeysByPersona.get(personaId) || [];
+          const levels = linked
+            .map((jid) => journeySatisfaction.get(jid))
+            .filter((s): s is string => Boolean(s));
+          if (levels.length === 0) return "—";
+          return levels.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
+        };
+
+        const mappings: PersonaJourneyMap[] = personas.map((p) => ({
+          personaId: p.id,
+          personaName: p.name,
+          personaSubtype: p.subtype || "general",
+          journeyCount: (journeysByPersona.get(p.id) || []).length,
+          applicationCount: appsByPersona.get(p.id) || 0,
+          touchpointCount: p.attributes?.preferredChannels ? (typeof p.attributes.preferredChannels === "string" ? p.attributes.preferredChannels.split(",").length : 1) : 0,
+          satisfactionLevel: worstFor(p.id),
+        }));
+
+        setData(mappings);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(
     () => data.filter((m) => m.personaName.toLowerCase().includes(search.toLowerCase())),
@@ -139,11 +136,7 @@ export default function PersonaBeneficiaryMapping() {
   };
 
   return (
-    <ReportShell title={t("personaBeneficiaryMapping.title", "Persona→Beneficiary Mapping")} icon="people">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("personaBeneficiaryMapping.subtitle", "Map beneficiary personas to their journeys, applications, and touchpoints across the organization.")}
-      </Typography>
-
+    <ReportShell title={t("personaBeneficiaryMapping.title", "Persona→Beneficiary Mapping")} icon="people" loading={loading} error={error} description={t("personaBeneficiaryMapping.subtitle", "Map beneficiary personas to their journeys, applications, and touchpoints across the organization.")}>
       {/* KPI Cards */}
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(4, 1fr)" }, gap: 2, mb: 4 }}>
         <Paper sx={{ p: 2, textAlign: "center" }}>
@@ -197,14 +190,6 @@ export default function PersonaBeneficiaryMapping() {
         }}
         sx={{ mb: 3, maxWidth: 360 }}
       />
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
 
       {!loading && data.length === 0 && !error && (
         <Alert severity="info">{t("personaBeneficiaryMapping.empty", "No personas found.")}</Alert>

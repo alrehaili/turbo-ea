@@ -3,18 +3,17 @@
  * the Application hierarchy (application ⊃ modules) as an indented tree,
  * mirroring the Org Chart renderer. [FORK FEATURE] — noraPlan.md WP6.7.
  */
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useSubtypeLabel } from "@/hooks/useResolveLabel";
 import type { Card } from "@/types";
@@ -43,23 +42,17 @@ function buildTree(cards: Card[]): TreeNode[] {
 
 export default function AppModulesReport() {
   const { t } = useTranslation(["reports"]);
-  const [cards, setCards] = useState<Card[] | null>(null);
+  const { data, error, refetch } = useApiQuery<{ items: Card[] }>(
+    "/cards?type=Application&page_size=10000",
+  );
+  const cards = data?.items;
   const { types } = useMetamodel();
   const subtypeLabel = useSubtypeLabel();
   const appType = types.find((ty) => ty.key === "Application");
 
-  useEffect(() => {
-    api
-      .get<{ items: Card[] }>("/cards?type=Application&page_size=10000")
-      .then((res) => setCards(res.items))
-      .catch(() => setCards([]));
-  }, []);
-
   if (!cards) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("appModules.title")} icon="widgets" description={t("appModules.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
 
@@ -108,18 +101,12 @@ export default function AppModulesReport() {
   const roots = buildTree(cards);
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5 }}>
-        {t("appModules.title")}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("appModules.subtitle")}
-      </Typography>
+    <ReportShell title={t("appModules.title")} icon="widgets" description={t("appModules.subtitle")}>
       {roots.length === 0 ? (
         <Alert severity="info">{t("appModules.empty")}</Alert>
       ) : (
         <Paper variant="outlined">{roots.map((r) => renderNode(r, 0))}</Paper>
       )}
-    </Box>
+    </ReportShell>
   );
 }

@@ -123,23 +123,22 @@ export default function CurrentVsTargetComparison() {
   };
 
   return (
-    <ReportShell title={t("currentVsTarget.title", "Current vs Target Comparison")} icon="compare_arrows">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+    <ReportShell
+      title={t("currentVsTarget.title", "Current vs Target Comparison")}
+      icon="compare_arrows"
+      loading={loading}
+      error={error}
+      description={
+        <>
         {t(
           "currentVsTarget.subtitle",
           "Compare architecture elements across current and target states to identify gaps and transitions."
         )}{" "}
         {t("currentVsTarget.basis")}
         {cards.length > items.length && ` ${t("currentVsTarget.withoutState", { n: cards.length - items.length })}`}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error.message}</Alert>}
+        </>
+      }
+    >
 
       {!loading && items.length === 0 && !error && <Alert severity="info">{t("currentVsTarget.empty", "No architecture elements found.")}</Alert>}
 

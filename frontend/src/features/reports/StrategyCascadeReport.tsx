@@ -10,14 +10,15 @@
  */
 import StrategyContributionReport from "@/features/govorg-reports/StrategyContributionReport";
 import { isGovorg } from "@/lib/semantics";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Grid from "@mui/material/Grid";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
@@ -87,29 +88,12 @@ function StandardStrategyCascade() {
   const { t } = useTranslation(["reports"]);
   const { user } = useAuthContext();
   const canCreate = hasPermission(user?.permissions, "inventory.create");
-  const [data, setData] = useState<CascadeData | null>(null);
-  const [error, setError] = useState("");
+  const { data, error, refetch } = useApiQuery<CascadeData>("/reports/strategy-cascade");
   const [createOpen, setCreateOpen] = useState(false);
 
-  useEffect(() => {
-    api
-      .get<CascadeData>("/reports/strategy-cascade")
-      .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "error"));
-  }, []);
-
-  if (error) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Alert severity="error">{error}</Alert>
-      </Box>
-    );
-  }
   if (!data) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("strategyCascade.title")} icon="family_history" description={t("strategyCascade.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
 
@@ -192,13 +176,7 @@ function StandardStrategyCascade() {
   ];
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1200, mx: "auto" }}>
-      <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5 }}>
-        {t("strategyCascade.title")}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("strategyCascade.subtitle")}
-      </Typography>
+    <ReportShell title={t("strategyCascade.title")} icon="family_history" description={t("strategyCascade.subtitle")}>
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
         {tiles.map((tile) => (
@@ -339,6 +317,6 @@ function StandardStrategyCascade() {
           initialType="Pillar"
         />
       )}
-    </Box>
+    </ReportShell>
   );
 }

@@ -6,10 +6,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -44,6 +44,7 @@ const GAP_TYPE_COLORS: Record<Gap["gapType"], string> = {
 
 export default function GapSummaryReport() {
   const { t } = useTranslation(["reports"]);
+  const { typeName } = useFieldValue();
   const [search, setSearch] = useState("");
   const [gaps, setGaps] = useState<Gap[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,7 +86,7 @@ export default function GapSummaryReport() {
         setGaps(rows);
       } catch (err) {
         console.error("Failed to fetch gaps:", err);
-        setError("Failed to load gap analysis");
+        setError(err instanceof Error ? err.message : String(err));
       } finally {
         setLoading(false);
       }
@@ -95,7 +96,7 @@ export default function GapSummaryReport() {
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return gaps.filter(
-      (g) => g.element.toLowerCase().includes(q) || g.type.toLowerCase().includes(q)
+      (g) => g.element.toLowerCase().includes(q) || typeName(g.type).toLowerCase().includes(q)
     );
   }, [gaps, search]);
 
@@ -121,22 +122,10 @@ export default function GapSummaryReport() {
   };
 
   return (
-    <ReportShell title={t("gapSummary.title", "Gap Summary")} icon="warning">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t(
+    <ReportShell title={t("gapSummary.title", "Gap Summary")} icon="difference" loading={loading} error={error} description={t(
           "gapSummary.subtitle",
           "Identify gaps between current and target architectures that require initiatives to close."
-        )}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
-          <CircularProgress />
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+        )}>
       {!loading && gaps.length === 0 && !error && (
         <Alert severity="info">
           {t("gapSummary.noGaps", "No gaps are recorded.")}
@@ -232,7 +221,7 @@ export default function GapSummaryReport() {
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="caption">{gap.type}</Typography>
+                      <Typography variant="caption">{typeName(gap.type)}</Typography>
                     </TableCell>
                     <TableCell>
                       <Chip

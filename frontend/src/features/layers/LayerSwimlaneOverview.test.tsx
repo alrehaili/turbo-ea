@@ -11,6 +11,7 @@ vi.mock("@/features/layers/LayerCardDrawer", () => ({
       </div>
     ) : null,
 }));
+const metamodel = vi.hoisted(() => ({ loading: false }));
 vi.mock("@/hooks/useMetamodel", async () => {
   const f = await import("@/test/fixtures/metamodel");
   const types = [
@@ -41,7 +42,7 @@ vi.mock("@/hooks/useMetamodel", async () => {
     rel("dataToProc", "feeds", "DataObject", "Process"),
     rel("appHidden", "hidden", "Application", "DataObject", true),
   ];
-  return { useMetamodel: () => ({ types, relationTypes, getType: () => undefined }) };
+  return { useMetamodel: () => ({ types, relationTypes, loading: metamodel.loading, getType: () => undefined }) };
 });
 
 import { mockApi } from "@/test/apiMock";
@@ -76,7 +77,11 @@ function render(layer = "Application") {
   });
 }
 
+/** Every relation type of the layer in one request; not the hidden one, nor the data one. */
+const RELATIONS = "/relations?types=appToProc%2CprocToApp%2CappToApp";
+
 beforeEach(() => {
+  metamodel.loading = false;
   mockApi.reset();
   mockApi.on("get", "/cards?type=Application&page_size=2000", { items: apps() });
   mockApi.on("get", "/cards?type=Interface&page_size=2000", {
@@ -89,34 +94,28 @@ beforeEach(() => {
       { type: "Process", count: 7 },
     ],
   });
-  mockApi.on("get", "/relations?type=appToProc", [
+  mockApi.on("get", RELATIONS, [
     { id: "r1", type: "appToProc", source: ref("a1", "Application", "Billing"),
       target: ref("p1", "Process", "Invoice") },
     { id: "r2", type: "appToProc", source: ref("a1", "Application", "Billing"),
       target: ref("p2", "Process", "Collect") },
     { id: "r3", type: "appToProc", source: null, target: ref("p2", "Process", "Collect") },
-  ]);
-  mockApi.on("get", "/relations?type=procToApp", [
     { id: "r4", type: "procToApp", source: ref("p3", "Process", "Onboard"),
       target: ref("a2", "Application", "CRM") },
-  ]);
-  mockApi.on("get", "/relations?type=appToApp", [
     { id: "r5", type: "appToApp", source: ref("a1", "Application", "Billing"),
       target: ref("a2", "Application", "CRM") },
     { id: "r6", type: "mystery", source: ref("a2", "Application", "CRM"),
       target: ref("a3", "Application", "ERP") },
   ]);
-  mockApi.fail("get", "/relations?type=dataToProc", 500);
 });
 
 describe("LayerSwimlaneOverview", () => {
   it("shows the layer health, KPIs and only queries visible types of the layer", async () => {
     render();
-    expect(await screen.findByText(/Application . Layer Overview/)).toBeInTheDocument();
+    expect(await screen.findByText("Layer health")).toBeInTheDocument();
+    expect(screen.getByText(/Application . Layer Overview/)).toBeInTheDocument();
     expect(mockApi.calls.some((c) => c.path.includes("type=Hidden"))).toBe(false);
-    expect(mockApi.calls.some((c) => c.path === "/relations?type=appHidden")).toBe(false);
-    // The data-to-process relation type touches no Application type.
-    expect(mockApi.calls.some((c) => c.path === "/relations?type=dataToProc")).toBe(false);
+    expect(mockApi.calls.filter((c) => c.path.startsWith("/relations")).map((c) => c.path)).toEqual([RELATIONS]);
     // (90 + 40 + 80 + 100 + 76) / 5 = 77.2 → 77%, healthy.
     expect(screen.getAllByText("77%").length).toBeGreaterThan(0);
     expect(screen.getByText("Layer health").parentElement).toHaveTextContent("No lifecycle or data issues");
@@ -213,15 +212,13 @@ describe("LayerSwimlaneOverview", () => {
       id: `e${n}`, type: "appToApp", source: ref(`m${n}`, "Application", `App ${n}`),
       target: ref("m0", "Application", "App 00"),
     }));
-    mockApi.on("get", "/relations?type=appToApp", inLayer);
     const toProc = Array.from({ length: 7 }, (_, n) =>
       Array.from({ length: n === 0 ? 10 : 1 }, (__, k) => ({
         id: `p${n}-${k}`, type: "appToProc", source: ref(`m${n}`, "Application", `Src ${n}`),
         target: ref(`p${n}-${k}`, "Process", `Proc ${n}-${k}`),
       })),
     ).flat();
-    mockApi.on("get", "/relations?type=appToProc", toProc);
-    mockApi.on("get", "/relations?type=procToApp", []);
+    mockApi.on("get", RELATIONS, [...inLayer, ...toProc]);
     const { user } = render();
     await screen.findByText("Application portfolio");
     // Portfolio 52 − 12, lane 52 − 6, integration 14 − 12, chips 10 − 8, rows 7 − 6.
@@ -253,9 +250,7 @@ describe("LayerSwimlaneOverview", () => {
 
   it("says when there are no relations and nothing needs attention", async () => {
     mockApi.on("get", "/cards?type=Application&page_size=2000", { items: [apps()[0]] });
-    mockApi.on("get", "/relations?type=appToProc", []);
-    mockApi.on("get", "/relations?type=procToApp", []);
-    mockApi.on("get", "/relations?type=appToApp", []);
+    mockApi.on("get", RELATIONS, []);
     mockApi.fail("get", "/cards/counts", 500);
     render();
     expect(await screen.findByText("Everything looks healthy.")).toBeInTheDocument();
@@ -268,6 +263,28 @@ describe("LayerSwimlaneOverview", () => {
     render();
     expect(await screen.findByText("Failed to load layer data.")).toBeInTheDocument();
     expect(screen.getAllByText("Billing").length).toBeGreaterThan(0);
+  });
+
+  it("asks for nothing more when the layer holds no cards", async () => {
+    mockApi.on("get", "/cards/counts", { by_type: [{ type: "Process", count: 7 }] });
+    render();
+    expect(await screen.findByText("No cards in this layer yet.")).toBeInTheDocument();
+    expect(mockApi.calls.map((c) => c.path)).toEqual(["/cards/counts"]);
+  });
+
+  it("does not call the layer empty before the metamodel is there", () => {
+    metamodel.loading = true;
+    render();
+    expect(screen.getByText(/Application . Layer Overview/)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.queryByText("No cards in this layer yet.")).not.toBeInTheDocument();
+    expect(mockApi.calls).toEqual([]);
+  });
+
+  it("says so when the relations fail to load", async () => {
+    mockApi.fail("get", RELATIONS, 500);
+    render();
+    expect(await screen.findByText("Failed to load layer data.")).toBeInTheDocument();
   });
 
   it("renders a layer with no card types", async () => {

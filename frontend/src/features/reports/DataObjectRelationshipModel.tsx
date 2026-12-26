@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -84,7 +83,7 @@ export default function DataObjectRelationshipModel() {
         setRelations(allRelations);
       } catch (err) {
         console.error("Failed to fetch data object relationships:", err);
-        setError("Failed to load data object relationships");
+        setError(err instanceof Error ? err.message : String(err));
       } finally {
         setLoading(false);
       }
@@ -111,22 +110,10 @@ export default function DataObjectRelationshipModel() {
   );
 
   return (
-    <ReportShell title={t("dataRelationship.title", "Data Object Relationship Model")} icon="hub">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t(
+    <ReportShell title={t("dataRelationship.title", "Data Object Relationship Model")} icon="hub" loading={loading} error={error} description={t(
           "dataRelationship.subtitle",
           "Explore relationships and dependencies between data objects in your architecture."
-        )}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
-          <CircularProgress />
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+        )}>
       {!loading && stats.total === 0 && !error && (
         <Alert severity="info">{t("dataRelationship.empty", "No data objects found.")}</Alert>
       )}

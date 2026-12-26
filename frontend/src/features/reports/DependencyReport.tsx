@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
 import LinkifiedText from "@/components/LinkifiedText";
 import Paper from "@mui/material/Paper";
@@ -1368,9 +1367,7 @@ export default function DependencyReport() {
 
   if (loading)
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("dependency.title")} icon="hub" iconColor={CATEGORICAL_COLORS[1]} loading />
     );
 
   /* ================================================================ */

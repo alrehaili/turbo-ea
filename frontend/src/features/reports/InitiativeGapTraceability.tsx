@@ -4,7 +4,7 @@
  * Part of Phase 5: Current, Target & Transition Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -40,60 +40,57 @@ export default function InitiativeGapTraceability() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          setError(null);
-          // Invert the WP2.4 gap-analysis report: per initiative, which gaps
-          // (changed cards) does it deliver?
-          const report = await api.get<{
-            buckets: Record<string, any[]>;
-            untraceable: any[];
-          }>("/reports/gap-analysis");
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        // Invert the WP2.4 gap-analysis report: per initiative, which gaps
+        // (changed cards) does it deliver?
+        const report = await api.get<{
+          buckets: Record<string, any[]>;
+          untraceable: any[];
+        }>("/reports/gap-analysis");
 
-          const byInitiative = new Map<string, InitiativeGapLink>();
-          let gapTotal = 0;
-          for (const bucket of ["create", "replace", "modify", "retire"]) {
-            for (const gap of report.buckets?.[bucket] || []) {
-              gapTotal += 1;
-              for (const ini of gap.initiatives || []) {
-                let entry = byInitiative.get(ini.id);
-                if (!entry) {
-                  entry = {
-                    initiativeId: ini.id,
-                    initiativeName: ini.name,
-                    gapCount: 0,
-                    status: ini.transition_role || "delivers",
-                    priority: "medium",
-                    linkedGaps: [],
-                  };
-                  byInitiative.set(ini.id, entry);
-                }
-                entry.gapCount += 1;
-                entry.linkedGaps.push(gap.name);
+        const byInitiative = new Map<string, InitiativeGapLink>();
+        let gapTotal = 0;
+        for (const bucket of ["create", "replace", "modify", "retire"]) {
+          for (const gap of report.buckets?.[bucket] || []) {
+            gapTotal += 1;
+            for (const ini of gap.initiatives || []) {
+              let entry = byInitiative.get(ini.id);
+              if (!entry) {
+                entry = {
+                  initiativeId: ini.id,
+                  initiativeName: ini.name,
+                  gapCount: 0,
+                  status: ini.transition_role || "delivers",
+                  priority: "medium",
+                  linkedGaps: [],
+                };
+                byInitiative.set(ini.id, entry);
               }
+              entry.gapCount += 1;
+              entry.linkedGaps.push(gap.name);
             }
           }
-          // Priority reflects load: initiatives carrying many gaps are the
-          // schedule-critical ones.
-          for (const entry of byInitiative.values()) {
-            entry.priority = entry.gapCount >= 5 ? "critical" : entry.gapCount >= 3 ? "high" : "medium";
-          }
-          setTotalGapCount(gapTotal);
-          setLinks(Array.from(byInitiative.values()).sort((a, b) => b.gapCount - a.gapCount));
-        } catch (err) {
-          console.error("Failed to fetch initiative-gap traceability:", err);
-          setError("Failed to load initiative data");
-        } finally {
-          setLoading(false);
         }
-      };
-      fetch();
-    },
-    []
-  );
+        // Priority reflects load: initiatives carrying many gaps are the
+        // schedule-critical ones.
+        for (const entry of byInitiative.values()) {
+          entry.priority = entry.gapCount >= 5 ? "critical" : entry.gapCount >= 3 ? "high" : "medium";
+        }
+        setTotalGapCount(gapTotal);
+        setLinks(Array.from(byInitiative.values()).sort((a, b) => b.gapCount - a.gapCount));
+      } catch (err) {
+        console.error("Failed to fetch initiative-gap traceability:", err);
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -107,19 +104,7 @@ export default function InitiativeGapTraceability() {
   }, [links, totalGapCount]);
 
   return (
-    <ReportShell title={t("initiativeGapTraceability.title", "Initiative-to-Gap Traceability")} icon="connect_without_contact">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("initiativeGapTraceability.subtitle", "Track which initiatives are addressing which gaps in the transition roadmap.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("initiativeGapTraceability.title", "Initiative-to-Gap Traceability")} icon="connect_without_contact" loading={loading} error={error} description={t("initiativeGapTraceability.subtitle", "Track which initiatives are addressing which gaps in the transition roadmap.")}>
       {!loading && links.length === 0 && !error && (
         <Alert severity="info">{t("initiativeGapTraceability.empty", "No initiatives linked to gaps yet.")}</Alert>
       )}

@@ -135,12 +135,17 @@ describe("OrgChartReport", () => {
     expect(await screen.findByText("No organizational units yet.")).toBeInTheDocument();
   });
 
-  it("shows the empty message when the request fails", async () => {
+  it("says the request failed instead of showing an empty chart, and tries again", async () => {
     withMetamodel([unitType]);
     mockApi.fail("get", "/cards?type=OrganizationalUnit&page_size=10000");
 
     renderWithProviders(<OrgChartReport />);
 
+    expect(await screen.findByText("This report could not be loaded.")).toBeInTheDocument();
+    expect(screen.queryByText("No organizational units yet.")).not.toBeInTheDocument();
+
+    mockApi.on("get", "/cards?type=OrganizationalUnit&page_size=10000", { items: [] });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("No organizational units yet.")).toBeInTheDocument();
   });
 

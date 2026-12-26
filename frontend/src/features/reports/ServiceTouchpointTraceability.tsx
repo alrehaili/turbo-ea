@@ -4,7 +4,7 @@
  * Part of Phase 9: Beneficiary Experience Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -38,52 +38,49 @@ export default function ServiceTouchpointTraceability() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          // GovService cards (NORA WP1.2) carry deliveryChannel (multi-select)
-          // and data_quality; usage is approximated by digital-channel share.
-          const resp = await api.get<{ items: any[] }>("/cards?type=GovService&page_size=500");
-          const cards = Array.isArray(resp) ? resp : resp.items || [];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        // GovService cards (NORA WP1.2) carry deliveryChannel (multi-select)
+        // and data_quality; usage is approximated by digital-channel share.
+        const resp = await api.get<{ items: any[] }>("/cards?type=GovService&page_size=500");
+        const cards = Array.isArray(resp) ? resp : resp.items || [];
 
-          const channelLabels: Record<string, string> = {
-            portal: "Portal",
-            mobileApp: "Mobile App",
-            serviceCenter: "Service Center",
-            callCenter: "Call Center",
-            kiosk: "Kiosk",
+        const channelLabels: Record<string, string> = {
+          portal: "Portal",
+          mobileApp: "Mobile App",
+          serviceCenter: "Service Center",
+          callCenter: "Call Center",
+          kiosk: "Kiosk",
+        };
+        const digitalChannels = new Set(["portal", "mobileApp"]);
+
+        const services: ServiceTouchpoint[] = cards.map((c) => {
+          const raw: string[] = Array.isArray(c.attributes?.deliveryChannel)
+            ? c.attributes.deliveryChannel
+            : c.attributes?.deliveryChannel
+              ? [c.attributes.deliveryChannel]
+              : [];
+          const digital = raw.filter((ch) => digitalChannels.has(ch)).length;
+          return {
+            service: c.name,
+            channels: raw.length,
+            touchpoints: raw.map((ch) => channelLabels[ch] || ch),
+            coverage: Math.round(c.data_quality || 0),
+            usage: raw.length > 0 ? Math.round((digital / raw.length) * 100) : 0,
           };
-          const digitalChannels = new Set(["portal", "mobileApp"]);
+        });
 
-          const services: ServiceTouchpoint[] = cards.map((c) => {
-            const raw: string[] = Array.isArray(c.attributes?.deliveryChannel)
-              ? c.attributes.deliveryChannel
-              : c.attributes?.deliveryChannel
-                ? [c.attributes.deliveryChannel]
-                : [];
-            const digital = raw.filter((ch) => digitalChannels.has(ch)).length;
-            return {
-              service: c.name,
-              channels: raw.length,
-              touchpoints: raw.map((ch) => channelLabels[ch] || ch),
-              coverage: Math.round(c.data_quality || 0),
-              usage: raw.length > 0 ? Math.round((digital / raw.length) * 100) : 0,
-            };
-          });
-
-          setData(services);
-        } catch (err) {
-          setError("Failed to load service touchpoint data");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        setData(services);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(
     () => data.filter((item) => item.service.toLowerCase().includes(search.toLowerCase())),
@@ -98,19 +95,7 @@ export default function ServiceTouchpointTraceability() {
   }, [data]);
 
   return (
-    <ReportShell title={t("serviceTouchpoint.title", "Service Touchpoint Traceability")} icon="connect_without_contact">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("serviceTouchpoint.subtitle", "Government services with their delivery channels and touchpoints.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("serviceTouchpoint.title", "Service Touchpoint Traceability")} icon="connect_without_contact" loading={loading} error={error} description={t("serviceTouchpoint.subtitle", "Government services with their delivery channels and touchpoints.")}>
       {!loading && data.length === 0 && !error && (
         <Alert severity="info">{t("serviceTouchpoint.empty", "No services found.")}</Alert>
       )}
