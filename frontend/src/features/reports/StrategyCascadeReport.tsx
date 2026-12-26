@@ -66,6 +66,7 @@ interface CascadeData {
     initiatives: number;
     projects: number;
     unaligned: number;
+    cancelled: number;
   };
 }
 
@@ -216,6 +217,12 @@ function StandardStrategyCascade() {
           </Grid>
         ))}
       </Grid>
+
+      {data.summary.cancelled > 0 && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {t("strategyCascade.cancelled", { n: data.summary.cancelled })}
+        </Typography>
+      )}
 
       {data.summary.unaligned > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>

@@ -102,7 +102,9 @@ export default function ValueChainReport() {
       </Typography>
 
       {chain.length === 0 ? (
-        <Alert severity="info">{t("valueChain.empty")}</Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {t(topLevel.length === 0 ? "valueChain.empty" : "valueChain.noChain")}
+        </Alert>
       ) : (
         <>
           {/* The chevron ribbon */}

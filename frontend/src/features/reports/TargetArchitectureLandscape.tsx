@@ -47,8 +47,8 @@ export default function TargetArchitectureLandscape() {
           setError(null);
           // Target state = target + transition slices (WP2.1 architecture_state)
           const [targetResp, transitionResp] = await Promise.all([
-            api.get<{ items: any[] }>("/cards?architecture_state=target&page_size=500"),
-            api.get<{ items: any[] }>("/cards?architecture_state=transition&page_size=500"),
+            api.get<{ items: any[] }>("/cards?architecture_state=target&page_size=10000"),
+            api.get<{ items: any[] }>("/cards?architecture_state=transition&page_size=10000"),
           ]);
           const cards = [
             ...(Array.isArray(targetResp) ? targetResp : targetResp.items || []),

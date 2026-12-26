@@ -8,10 +8,10 @@ import { useFieldValue } from "./useFieldValue";
 type Row = DataOwnership["data"][number];
 type AttributeRow = Row["attributes"][number] & { entity: CardRef };
 
-export default function DataOwnershipGovorgReport({ view = "ownership" }: { view?: "ownership" | "applications" }) {
+export default function DataOwnershipGovorgReport() {
   const { t } = useTranslation("reports");
   const { text } = useFieldValue();
-  const { ownership, applications, attributes } = useMemo(() => {
+  const { ownership, attributes } = useMemo(() => {
     const cards = <T,>(label: string, of: (r: T) => CardRef[]): Column<T> => ({
       label,
       text: (r) => names(of(r)),
@@ -44,13 +44,6 @@ export default function DataOwnershipGovorgReport({ view = "ownership" }: { view
       { label: t("govorg.data.glossary"), text: (r) => r.glossary },
       { label: t("govorg.data.missing"), text: (r) => r.missing.map((m) => t(`govorg.data.need.${m}`)).join(", ") || "—" },
     ];
-    const isApplication = (c: CardRef) => c.type === "Application";
-    const applications: Column<Row>[] = [
-      name,
-      cards(t("govorg.data.producers"), (r) => r.producers.filter(isApplication)),
-      cards(t("govorg.data.consumers"), (r) => r.consumers.filter(isApplication)),
-      sources<Row>(),
-    ];
     const attributes: Column<AttributeRow>[] = [
       { label: t("govorg.data.data"), text: (r) => r.entity.name, cell: (r) => <CardLinks cards={[r.entity]} /> },
       { label: t("govorg.data.attribute"), text: (r) => r.name, cell: (r) => <CardLinks cards={[r]} /> },
@@ -68,13 +61,12 @@ export default function DataOwnershipGovorgReport({ view = "ownership" }: { view
       { label: t("govorg.data.classification"), text: (r) => text("informationClassification", r.classification) },
       { label: t("govorg.data.glossary"), text: (r) => r.glossary },
     ];
-    return { ownership, applications, attributes };
+    return { ownership, attributes };
   }, [t, text]);
 
-  const main = view === "applications" ? applications : ownership;
   const attributeRows = (d: DataOwnership): AttributeRow[] =>
     d.data.flatMap((e) => e.attributes.map((a) => ({ ...a, entity: { id: e.id, name: e.name, type: e.type } })));
-  const title = t(`govorg.data.title.${view}`);
+  const title = t("govorg.data.title.ownership");
 
   return (
     <GovorgReport<DataOwnership>
@@ -82,7 +74,7 @@ export default function DataOwnershipGovorgReport({ view = "ownership" }: { view
       icon="person_check"
       help={t("govorg.data.help")}
       path="/reports/govorg/data-ownership"
-      sheets={(d) => [sheet(title, main, d.data), sheet(t("govorg.data.attributes"), attributes, attributeRows(d))]}
+      sheets={(d) => [sheet(title, ownership, d.data), sheet(t("govorg.data.attributes"), attributes, attributeRows(d))]}
     >
       {(d) => (
         <>
@@ -101,10 +93,8 @@ export default function DataOwnershipGovorgReport({ view = "ownership" }: { view
               { label: t("govorg.data.withoutClassification"), value: d.summary.without_classification },
             ]}
           />
-          <ReportTable title={t("govorg.data.data")} columns={main} rows={d.data} rowKey={(r) => r.id} empty={t("govorg.data.empty")} />
-          {view === "ownership" && (
-            <ReportTable title={t("govorg.data.attributes")} columns={attributes} rows={attributeRows(d)} rowKey={(r) => r.id} empty={t("govorg.none")} />
-          )}
+          <ReportTable title={t("govorg.data.data")} columns={ownership} rows={d.data} rowKey={(r) => r.id} empty={t("govorg.data.empty")} />
+          <ReportTable title={t("govorg.data.attributes")} columns={attributes} rows={attributeRows(d)} rowKey={(r) => r.id} empty={t("govorg.none")} />
         </>
       )}
     </GovorgReport>

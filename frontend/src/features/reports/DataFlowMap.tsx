@@ -19,14 +19,15 @@ interface CardBrief {
 interface DataObjectRow {
   id: string;
   name: string;
-  domain: string;
+  /** Every domain it is recorded in; empty when there is none. */
+  domains: string[];
   applications: CardBrief[];
   interfaces: CardBrief[];
   components: CardBrief[];
   is_orphan: boolean;
 }
 interface DataFlow {
-  summary: { data_objects: number; domains: number; apps_touching_data: number; orphans: number };
+  summary: { data_objects: number; domains: number; apps_touching_data: number; orphans: number; ungrouped: number };
   by_domain: { domain: string; count: number }[];
   data_objects: DataObjectRow[];
 }
@@ -71,11 +72,14 @@ export default function DataFlowMap() {
     load();
   }, [load]);
 
-  // Group data objects by domain for display.
-  const grouped = (data?.data_objects ?? []).reduce<Record<string, DataObjectRow[]>>((acc, d) => {
-    (acc[d.domain] ||= []).push(d);
-    return acc;
-  }, {});
+  // Data in several domains is shown under each; the totals count it once.
+  const rows = data?.data_objects ?? [];
+  const groups = (data?.by_domain ?? []).map(({ domain }) => ({
+    domain,
+    rows: rows.filter((d) => d.domains.includes(domain)),
+  }));
+  const ungrouped = rows.filter((d) => d.domains.length === 0);
+  if (ungrouped.length > 0) groups.push({ domain: "", rows: ungrouped });
 
   return (
     <ReportShell
@@ -94,6 +98,7 @@ export default function DataFlowMap() {
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mb: 3 }}>
             <MetricCard label={t("dataFlow.dataObjects")} value={data.summary.data_objects} icon="database" />
             <MetricCard label={t("dataFlow.domains")} value={data.summary.domains} icon="category" />
+            <MetricCard label={t("dataFlow.ungrouped")} value={data.summary.ungrouped} icon="help" />
             <MetricCard label={t("dataFlow.appsTouching")} value={data.summary.apps_touching_data} icon="apps" />
             <MetricCard
               label={t("dataFlow.orphans")}
@@ -110,12 +115,12 @@ export default function DataFlowMap() {
             </Box>
           )}
 
-          {Object.entries(grouped).map(([domain, rows]) => (
+          {groups.map(({ domain, rows }) => (
             <Paper key={domain} variant="outlined" sx={{ mb: 2 }}>
               <Box sx={{ px: 2, py: 1, bgcolor: "action.hover", display: "flex", gap: 1, alignItems: "center" }}>
                 <MaterialSymbol icon="category" size={18} color={FORK_PALETTE.violet} />
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
-                  {domain}
+                  {domain || t("dataFlow.ungrouped")}
                 </Typography>
                 <Chip size="small" label={rows.length} />
               </Box>
@@ -129,6 +134,9 @@ export default function DataFlowMap() {
                           {d.name}
                         </Box>
                       </Typography>
+                      {d.domains.length > 1 && (
+                        <Chip size="small" variant="outlined" label={t("dataFlow.alsoIn", { names: d.domains.filter((x) => x !== domain).join(", ") })} />
+                      )}
                       {d.is_orphan && <Chip size="small" color="warning" label={t("dataFlow.orphan")} />}
                     </Box>
                     <Box sx={{ pl: 3, display: "grid", gridTemplateColumns: "120px 1fr", gap: 1, alignItems: "center" }}>

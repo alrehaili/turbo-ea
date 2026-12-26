@@ -1,7 +1,8 @@
 /**
  * TechnologyLandscapeReport — the NEA Technology-Architecture landscape:
  * ITComponents grouped by data-center containment (DC ⊃ host ⊃ VM ⊃ container
- * engine, from the ITComponent hierarchy) and by network segment. Security
+ * engine) and by network segment. An asset is listed once per data center, at
+ * its most specific place, whatever else it is recorded under. Security
  * components (securityHardware/Software/Service subtypes) can be isolated
  * with a toggle — the WP6.4 security view folded into this report.
  *
@@ -38,17 +39,26 @@ interface ComponentEntry {
   depth: number;
 }
 
+interface PlacedEntry extends ComponentEntry {
+  /** Other containers in the same data center it is recorded in. */
+  also_in: string[];
+}
+
 interface DataCenterEntry extends ComponentEntry {
-  components: ComponentEntry[];
+  components: PlacedEntry[];
 }
 
 interface LandscapeData {
   data_centers: DataCenterEntry[];
   unassigned: ComponentEntry[];
+  /** Products and licences: they stand in no data center themselves. */
+  not_placeable: ComponentEntry[];
   segments: { segment: string; components: ComponentEntry[] }[];
   summary: {
     total: number;
     data_centers: number;
+    located: number;
+    placements: number;
     security_components: number;
     segments: number;
     unsegmented: number;
@@ -123,7 +133,7 @@ export default function TechnologyLandscapeReport() {
 
   const visible = (c: ComponentEntry) => !securityOnly || c.security;
 
-  const renderComponent = (c: ComponentEntry) => (
+  const renderComponent = (c: ComponentEntry & { also_in?: string[] }) => (
     <Box
       key={c.id}
       sx={{
@@ -154,6 +164,11 @@ export default function TechnologyLandscapeReport() {
       <Typography variant="caption" color="text.secondary">
         {labelFor(c.subtype)}
       </Typography>
+      {c.also_in && c.also_in.length > 0 && (
+        <Typography variant="caption" color="text.secondary">
+          {t("technologyLandscape.alsoIn", { names: c.also_in.join(", ") })}
+        </Typography>
+      )}
       {[c.network_segment ?? []].flat().map((key) => (
         <Chip key={key} size="small" variant="outlined" label={segmentLabel(key)} sx={{ height: 18 }} />
       ))}
@@ -231,6 +246,12 @@ export default function TechnologyLandscapeReport() {
       <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>
         {t("technologyLandscape.dcSection")}
       </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1, maxWidth: 900 }}>
+        {t("technologyLandscape.placements", {
+          located: data.summary.located,
+          placements: data.summary.placements,
+        })}
+      </Typography>
       {data.data_centers.length === 0 ? (
         <Alert severity="info" sx={{ mb: 3 }}>
           {t("technologyLandscape.dcEmpty")}
@@ -277,6 +298,14 @@ export default function TechnologyLandscapeReport() {
             <Typography fontWeight={600}>{t("technologyLandscape.unassigned")}</Typography>
           </Box>
           {data.unassigned.filter(visible).map(renderComponent)}
+        </Paper>
+      )}
+      {data.not_placeable.filter(visible).length > 0 && (
+        <Paper variant="outlined" sx={{ mb: 3 }}>
+          <Box sx={{ px: 2, py: 1, bgcolor: "action.hover" }}>
+            <Typography fontWeight={600}>{t("technologyLandscape.notPlaceable")}</Typography>
+          </Box>
+          {data.not_placeable.filter(visible).map(renderComponent)}
         </Paper>
       )}
 

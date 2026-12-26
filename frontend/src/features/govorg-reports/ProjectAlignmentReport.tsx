@@ -20,7 +20,7 @@ import { todayIsoDate } from "@/lib/dates";
 import { isGovorg, typeKey } from "@/lib/semantics";
 import AlignmentAssessment, { ALIGNMENT_TONE } from "./AlignmentAssessment";
 import { CardLinks, GovorgReport, Metrics, names, ReportTable, sheet, StatusChip, useErrorText, type Column } from "./parts";
-import type { ProjectAlignment, StoredAssessment, StoredItem } from "./types";
+import type { CardRef, ProjectAlignment, StoredAssessment, StoredItem } from "./types";
 import { useFieldValue } from "./useFieldValue";
 
 type Objective = ProjectAlignment["objectives"][number];
@@ -34,7 +34,7 @@ export default function ProjectAlignmentReport() {
   const { formatDate } = useDateFormat();
   const errorText = useErrorText();
   const { user } = useAuthContext();
-  const { text } = useFieldValue();
+  const { text, typeName } = useFieldValue();
   const [params, setParams] = useSearchParams();
   const projectId = params.get("project");
   const [picked, setPicked] = useState<CardOption | null>(null);
@@ -67,10 +67,15 @@ export default function ProjectAlignmentReport() {
     const changes: Column<Change>[] = [
       { label: t("govorg.card"), text: (r) => r.card.name, cell: (r) => <CardLinks cards={[r.card]} /> },
       { label: t("govorg.change.action"), text: (r) => text("changeAction", r.action) },
+      { label: t("govorg.align.alsoUsed"), text: (r) => t(r.also_used ? "common:labels.yes" : "common:labels.no") },
       { label: t("govorg.state"), text: (r) => t(`common:architectureState.${r.card_state}`, r.card_state) },
       { label: t("govorg.change.delivery"), text: (r) => text("deliveryStatus", r.delivery_status) },
       { label: t("govorg.evidence"), text: (r) => r.evidence ?? (r.evidence_missing ? t("govorg.change.evidenceMissing") : null) },
       { label: t("govorg.owners"), text: (r) => names(r.owners), cell: (r) => <CardLinks cards={r.owners} /> },
+    ];
+    const used: Column<CardRef>[] = [
+      { label: t("govorg.card"), text: (r) => r.name },
+      { label: t("govorg.type"), text: (r) => typeName(r.type) },
     ];
     const uses: Column<Use>[] = [
       { label: t("govorg.align.deployment"), text: (r) => r.asset.name, cell: (r) => <CardLinks cards={[r.asset]} /> },
@@ -98,14 +103,15 @@ export default function ProjectAlignmentReport() {
       { label: t("govorg.result"), text: (r) => t(`govorg.alignment.${r.result}`) },
       { label: t("govorg.evidence"), text: (r) => r.evidence },
     ];
-    return { objectives, changes, uses, risks, gaps, criteria };
-  }, [t, text]);
+    return { objectives, changes, used, uses, risks, gaps, criteria };
+  }, [t, text, typeName]);
 
   const assessment = stored.data ?? null;
   const sheets = (d: ProjectAlignment): ExportSheet[] => [
     ...(assessment ? [sheet(t("govorg.align.criteria"), cols.criteria, assessment.items ?? [])] : []),
     sheet(t("govorg.align.objectives"), cols.objectives, d.objectives),
     sheet(t("govorg.align.changes"), cols.changes, d.changes),
+    sheet(t("govorg.align.onlyUses"), cols.used, d.only_used),
     ...(d.standards ? [sheet(t("govorg.align.standards"), cols.uses, d.standards.uses)] : []),
     ...(d.risks ? [sheet(t("govorg.align.risks"), cols.risks, d.risks)] : []),
     ...(d.gaps ? [sheet(t("govorg.align.gaps"), cols.gaps, d.gaps)] : []),
@@ -183,11 +189,21 @@ export default function ProjectAlignmentReport() {
           <Metrics
             items={[
               { label: t("govorg.align.objectives"), value: d.objectives.length },
-              { label: t("govorg.align.changes"), value: d.changes.length, help: t("govorg.align.usesHelp", { n: d.uses.length }) },
+              {
+                label: t("govorg.align.affected"),
+                value: d.summary.affected,
+                help: t("govorg.align.affectedHelp", { changed: d.summary.changed, used: d.summary.only_used }),
+              },
+              {
+                label: t("govorg.align.changes"),
+                value: d.changes.length,
+                help: t("govorg.align.deliveredHelp", { n: d.summary.delivered }),
+              },
               { label: t("govorg.align.breaches"), value: d.standards ? (d.standards.results.non_compliant ?? 0) : "—" },
               { label: t("govorg.align.risks"), value: d.risks ? d.risks.length : "—" },
             ]}
           />
+          {d.project.cancelled && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.align.cancelled")}</Alert>}
           {d.objectives.length === 0 && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.error.no_trace")}</Alert>}
           {d.changes.length === 0 && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.error.no_change")}</Alert>}
           {mayRead && (
@@ -216,7 +232,7 @@ export default function ProjectAlignmentReport() {
             </>
           )}
           <Typography variant="body2" sx={{ mb: 2 }}>
-            {t("govorg.owners")}: <CardLinks cards={d.owners} /> · {t("govorg.align.uses")}: <CardLinks cards={d.uses} /> ·{" "}
+            {t("govorg.owners")}: <CardLinks cards={d.owners} /> · {t("govorg.align.onlyUses")}: <CardLinks cards={d.only_used} /> ·{" "}
             {t("govorg.align.dependsOn")}: <CardLinks cards={d.depends_on} />
           </Typography>
           <ReportTable title={t("govorg.align.objectives")} columns={cols.objectives} rows={d.objectives} rowKey={(r) => r.id} empty={t("govorg.none")} />

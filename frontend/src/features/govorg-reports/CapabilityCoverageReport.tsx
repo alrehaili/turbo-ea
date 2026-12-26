@@ -13,6 +13,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { inkOn } from "@/lib/color";
 import { HEATMAP_RAMP, STATUS_COLORS } from "@/theme/tokens";
 import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import { PathLinks, usePathNames, usePathText } from "./PathLinks";
 import type { CapabilityCoverage, CapabilityRow } from "./types";
 import { useFieldValue } from "./useFieldValue";
 
@@ -23,6 +24,9 @@ const REALIZATION_FILL = {
   not_approved: STATUS_COLORS.warning,
   none: STATUS_COLORS.error,
 };
+
+/** Applications that support it directly, then those that do through a part. */
+const supporting = (r: CapabilityRow) => [...r.applications, ...r.applications_through_parts];
 
 /** The top of the tree each row belongs to; a loop or hidden parent is its own top. */
 export function groupByRoot(rows: CapabilityRow[]): { root: CapabilityRow; below: CapabilityRow[] }[] {
@@ -52,6 +56,8 @@ export default function CapabilityCoverageReport() {
   const { palette } = useTheme();
   const { text, option } = useFieldValue();
   const [overlay, setOverlay] = useState<Overlay>("confirmed");
+  const pathText = usePathText();
+  const pathNames = usePathNames();
 
   const columns = useMemo<Column<CapabilityRow>[]>(
     () => [
@@ -79,7 +85,12 @@ export default function CapabilityCoverageReport() {
           </>
         ),
       },
-      { label: t("govorg.capability.applications"), text: (r) => names(r.applications), cell: (r) => <CardLinks cards={r.applications} /> },
+      {
+        label: t("govorg.capability.applications"),
+        text: (r) => pathNames(supporting(r)),
+        cell: (r) => (supporting(r).length ? <PathLinks cards={supporting(r)} pathText={pathText} /> : "—"),
+      },
+      { label: t("govorg.capability.parts"), text: (r) => names(r.parts), cell: (r) => <CardLinks cards={r.parts} /> },
       {
         label: t("govorg.capability.confirmed"),
         text: (r) => r.confirmed_level ?? t("govorg.notAssessed"),
@@ -101,7 +112,7 @@ export default function CapabilityCoverageReport() {
         text: (r) => (r.gap ? `${r.gap.reference}: ${r.gap.remaining ?? "—"} (${t(`govorg.gap.status.${r.gap.status}`)})` : null),
       },
     ],
-    [t, text, formatDate],
+    [t, text, formatDate, pathNames, pathText],
   );
 
   const tile = (r: CapabilityRow): { value: string; fill?: string } => {
@@ -180,6 +191,11 @@ export default function CapabilityCoverageReport() {
                 d.summary.capabilities - (d.summary.maturity.not_assessed ?? 0),
                 d.summary.capabilities,
               ),
+              {
+                label: t("govorg.capability.supportingApplications"),
+                value: d.summary.applications,
+                help: t("govorg.capability.applicationsHelp"),
+              },
               { label: t("govorg.capability.noOwner"), value: d.summary.without_owner },
               { label: t("govorg.capability.withoutRealization"), value: d.summary.without_realization },
               { label: t("govorg.notAssessed"), value: d.summary.maturity.not_assessed ?? 0, help: t("govorg.capability.notAssessedHelp") },

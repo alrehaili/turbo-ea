@@ -40,6 +40,7 @@
   "onTrack": "On track",
   "offTrack": "Off track",
   "kpiNoValues": "No target/current values yet",
+  "kpiNoBaseline": "No baseline recorded, so no progress can be shown",
   "capex": "CapEx",
   "opex": "OpEx",
   "timeline": "Timeline",

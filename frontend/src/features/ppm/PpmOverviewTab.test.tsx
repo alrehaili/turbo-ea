@@ -8,6 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import type {
   Card,
   PpmBudgetLine,
@@ -25,6 +26,7 @@ import { mockApi } from "@/test/apiMock";
 import { hookState } from "@/test/hooks";
 import { RAG_COLORS, STATUS_COLORS } from "@/theme/tokens";
 import i18n from "@/i18n";
+import { setSemanticProfile } from "@/lib/semantics";
 import PpmOverviewTab from "./PpmOverviewTab";
 
 const CARD = {
@@ -508,5 +510,40 @@ describe("PpmOverviewTab — beneath this initiative", () => {
         "No budget lines of its own: budget of the 1 initiative beneath it",
       ),
     ).toHaveLength(2);
+  });
+});
+
+describe("PpmOverviewTab — linked KPIs", () => {
+  const link = (attributes: object) => {
+    mockApi.on("get", /^\/relations\?/, [{ type: "r", source: { id: "i1", type: "Initiative" }, target: { id: "k1", type: "KPI" } }]);
+    mockApi.on("get", "/cards/k1", { id: "k1", name: "Waiting time", type: "KPI", attributes });
+  };
+
+  const renderLinked = () =>
+    render(
+      <MemoryRouter>
+        <PpmOverviewTab card={CARD} latestReport={null} costLines={[]} budgetLines={[]} rollup={ROLLUP_NONE} />
+      </MemoryRouter>,
+    );
+
+  it("reads the GovOrg fields, where a lower value may be the better one", async () => {
+    setSemanticProfile("govorg");
+    try {
+      link({ baselineValue: 20, actualValue: 10, targetValue: 12, measurementUnit: "days", polarity: "descending" });
+      renderLinked();
+      await screen.findByText("Waiting time");
+      expect(screen.getByText("On track")).toBeInTheDocument();
+      expect(screen.getByText("100% · days")).toBeInTheDocument();
+    } finally {
+      setSemanticProfile("nora");
+    }
+  });
+
+  it("does not take a missing baseline for zero", async () => {
+    link({ currentValue: 5, targetValue: 10 });
+    renderLinked();
+    await screen.findByText("Waiting time");
+    expect(screen.getByText("No baseline recorded, so no progress can be shown")).toBeInTheDocument();
+    expect(screen.queryByText(/50%/)).not.toBeInTheDocument();
   });
 });
