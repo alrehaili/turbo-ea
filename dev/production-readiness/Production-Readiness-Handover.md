@@ -1,6 +1,6 @@
 # Production readiness: handover
 
-State on 26 December 2026. Phase 1 is accepted. Phase 2, both parts, is implemented and waits at Gate 2. Version 2.84.0 on `fix/production-readiness-phase2`, which builds on the Phase 1 branch. Nothing is pushed.
+State on 26 December 2026. Phase 1 is accepted. Phase 2, both parts, is implemented and waits at Gate 2. Version 2.84.0 on `fix/production-readiness-phase2`, which builds on the Phase 1 branch. The branch is pushed; there is no pull request and the CI has not run. To set up another computer, see [handover-2026-12-26.md](handover-2026-12-26.md).
 
 [Plan and counting rules](Production-Readiness-Plan.md), [tracker](Production-Readiness-Tracker.md), [test matrix](Production-Readiness-Test-Matrix.md).
 
@@ -45,12 +45,12 @@ To load the data again: start the backend on an empty database with `SEED_PROFIL
 
 ## Waits for the owner
 
-1. **The push that starts the CI.** Its result is open for Phase 1, mutation scores included.
+1. **The pull request that starts the CI.** Its result is open for Phase 1, mutation scores included.
 2. **Metamodel 1.6.0** on each existing workspace: an administrator applies it under Admin, Metamodel. Without it the CRUD matrix says that operations cannot be recorded.
 
 ## Recommended for Phase 3
 
-1. Write the deferred regression tests, push, and let the CI run once for both phases.
+1. Write the deferred regression tests, open the pull request, and let the CI run once for both phases.
 2. Settle the business decisions above before real data is loaded.
 3. Try the product with real volumes, and through the same web server as production.
 4. Give every report the Arabic card names, and the same search, sorting and print.
