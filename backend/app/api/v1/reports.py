@@ -28,7 +28,7 @@ from app.models.tag import CardTag, Tag, TagGroup
 from app.models.todo import Todo
 from app.models.user import User
 from app.models.user_favorite import UserFavorite
-from app.services import relation_circles, semantics
+from app.services import kpi_values, relation_circles, semantics, service_trace
 from app.services.card_flags import (
     EOL_BUCKETS,
     connected_card_ids,
@@ -48,6 +48,7 @@ from app.services.card_read_scope import (
     CardReadScope,
     event_read_filters,
     require_card_readable,
+    require_inventory_browse,
     scrub_event_payloads,
     visible_type_clause,
 )
@@ -79,6 +80,16 @@ from app.services.event_cost_scrub import scrub_event_costs
 from app.services.fiscal_year import current_fiscal_year, get_fiscal_year_start
 from app.services.freshness_service import gather_freshness
 from app.services.gap_scope import changed_card_clause
+from app.services.govorg_reports.graph import Graph, load_graph
+from app.services.govorg_reports.graph import linked as linked_cards
+from app.services.govorg_reports.strategy import cancelled, objective_paths
+from app.services.govorg_reports.views import (
+    ASSETS,
+    CONTAINS,
+    RUNS_ON,
+    SITE_HOSTS,
+    containment,
+)
 from app.services.graph_scope import (
     hidden_card_type_keys,
     hidden_neighbour_counts,
@@ -100,6 +111,7 @@ from app.services.lifecycle import (
 )
 from app.services.nora_landscape import get_segment_card_ids
 from app.services.permission_service import PermissionService
+from app.services.placement import place
 from app.services.portfolio_payload import (
     build_portfolio_payload,
     dated_relations_by_card,
@@ -2737,6 +2749,16 @@ async def change_impact(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+@router.get("/kpi-scorecard")
+async def kpi_scorecard_report(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """KPI Scorecard: baseline, actual, target and progress of every KPI card the
+    reader may see, and whether the actual value was verified."""
+    return await kpi_values.scorecard(db, await require_inventory_browse(db, user))
+
+
 @router.get("/strategy-map")
 async def strategy_map(
     db: AsyncSession = Depends(get_db),
@@ -3449,129 +3471,19 @@ async def service_traceability_report(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Service delivery chain (NORA — noraPlan.md WP3.4): everything reachable
-    from a service within ``depth`` relation hops, grouped by EA layer, so the
-    committee can answer "how is this service delivered" on one screen.
-    [FORK FEATURE]"""
+    """Service delivery chain (NORA — noraPlan.md WP3.4): what the service is
+    linked to and what it depends on within ``depth`` relation hops, grouped by
+    EA layer, each with the recorded path that leads there. An owner or another
+    context card is shown but never leads further. [FORK FEATURE]"""
     await PermissionService.require_permission(db, user, "reports.ea_dashboard")
 
     root_id = uuid.UUID(card_id)
     # 404 for a hidden root as for a missing one: never confirm it exists.
     await require_card_readable(db, user, root_id, mode="module")
-    read_scope = await CardReadScope.load(db, user)
     root = (await db.execute(select(Card).where(Card.id == root_id))).scalar_one_or_none()
     if root is None:
         raise HTTPException(404, "Card not found")
-    hidden_types = await hidden_card_type_keys(db)
-    hidden_reached: set[uuid.UUID] = set()
-
-    # BFS over relations in effect today, up to `depth` hops. A current-state
-    # reader (services/graph_scope.py): planned and ended relations are not part
-    # of how the service is delivered now.
-    seen: dict[uuid.UUID, int] = {root_id: 0}
-    frontier = {root_id}
-    edges: list[dict] = []
-    walked: list[Relation] = []
-    for hop in range(1, depth + 1):
-        if not frontier:
-            break
-        rel_rows = list(
-            (
-                await db.execute(
-                    select(Relation).where(
-                        Relation.source_id.in_(frontier) | Relation.target_id.in_(frontier),
-                        lifecycle_in_effect_sql(Relation),
-                    )
-                )
-            ).scalars()
-        )
-        walked.extend(rel_rows)
-        candidates: set[uuid.UUID] = set()
-        for rel in rel_rows:
-            edges.append(
-                {
-                    "type": rel.type,
-                    "source_id": str(rel.source_id),
-                    "target_id": str(rel.target_id),
-                }
-            )
-            for nid in (rel.source_id, rel.target_id):
-                if nid not in seen:
-                    candidates.add(nid)
-        # Walk only through cards the reader may see: a hidden card neither
-        # appears nor bridges to the cards beyond it.
-        next_frontier = await read_scope.readable_card_ids(db, candidates, mode="module")
-        # Cards of hidden card types are left out and do not bridge further;
-        # they are counted below instead of vanishing silently.
-        if next_frontier:
-            hidden_rows = await db.execute(
-                select(Card.id).where(
-                    Card.id.in_(next_frontier),
-                    Card.status == "ACTIVE",
-                    Card.type.in_(hidden_types),
-                )
-            )
-            hidden_reached.update(cid for (cid,) in hidden_rows.all())
-            next_frontier = next_frontier - hidden_reached
-        for nid in next_frontier:
-            seen[nid] = hop
-        frontier = next_frontier
-
-    cards = (
-        (
-            await db.execute(
-                select(Card).where(
-                    Card.id.in_(seen),
-                    Card.status == "ACTIVE",
-                    *read_scope.where(Card, mode="module"),
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    categories = dict((await db.execute(select(CardType.key, CardType.category))).all())
-
-    layer_order = [
-        "Strategy",
-        "Business",
-        "Beneficiary Experience",
-        "Application",
-        "Data",
-        "Technology",
-        "Security",
-    ]
-    layers: dict[str, list[dict]] = {layer: [] for layer in layer_order}
-    other: list[dict] = []
-    for c in cards:
-        if c.id == root_id:
-            continue
-        entry = {
-            "id": str(c.id),
-            "name": c.name,
-            "type": c.type,
-            "architecture_state": c.architecture_state or "current",
-            "hops": seen[c.id],
-        }
-        category = categories.get(c.type)
-        (layers[category] if category in layers else other).append(entry)
-    for layer in layers.values():
-        layer.sort(key=lambda e: (e["hops"], e["type"], e["name"].lower()))
-
-    kept_ids = {str(c.id) for c in cards}
-    return {
-        "root": {"id": str(root.id), "name": root.name, "type": root.type},
-        "layers": [{"category": layer, "cards": layers[layer]} for layer in layer_order],
-        "other": other,
-        "edges": [e for e in edges if e["source_id"] in kept_ids and e["target_id"] in kept_ids],
-        "scope": {
-            "relations": "in_effect_today",
-            "hidden_types_included": False,
-            "hidden_type_neighbour_count": len(
-                hidden_neighbour_ids(walked, kept_ids, hidden_reached)
-            ),
-        },
-    }
+    return await service_trace.trace(db, await CardReadScope.load(db, user), root, depth)
 
 
 @router.get("/interoperability")
@@ -3838,7 +3750,9 @@ async def technology_landscape_report(
     Works under both profiles: the classic ITComponent hierarchy (containment via
     ``parent_id`` + the ``dataCenter`` subtype) and the exact NORA metamodel
     (dedicated Datacenter / Server / … types, containment via the ``hosts``
-    relations). [FORK FEATURE]"""
+    relations). On GovOrg the containment is the one Infrastructure Concentration
+    reads. An asset is listed once per data center, at its most specific place;
+    every state is shown, planned assets included. [FORK FEATURE]"""
     await PermissionService.require_permission(db, user, "reports.ea_dashboard")
 
     rows = (
@@ -3884,23 +3798,26 @@ async def technology_landscape_report(
     # NORA containment via the `hosts` relations (data-center ⊃ component,
     # physical-host ⊃ server).
     card_by_id = {c.id: c for c in rows}
+    govorg = semantics.is_govorg()
+    keys = (*SITE_HOSTS, *CONTAINS, *RUNS_ON) if govorg else TECH_CONTAINMENT_RELATION_KEYS
     contain_rels = (
         (
             await db.execute(
                 select(Relation).where(
-                    Relation.type.in_(TECH_CONTAINMENT_RELATION_KEYS),
+                    Relation.type.in_(keys),
                     Relation.source_id.in_(row_ids),
                     Relation.target_id.in_(row_ids),
+                    lifecycle_in_effect_sql(Relation),
                 )
             )
         )
         .scalars()
         .all()
     )
-    for r in contain_rels:
-        child = card_by_id.get(r.target_id)
-        if child is not None and child not in children.get(r.source_id, []):
-            children.setdefault(r.source_id, []).append(child)
+    graph = Graph(card_by_id, list(contain_rels))
+    held = containment(graph) if govorg else graph.targets(*keys)
+    for container_id in held:
+        children.setdefault(container_id, []).extend(linked_cards(held, container_id))
     for kids in children.values():
         kids.sort(key=lambda c: ((c.subtype or c.type or ""), c.name.lower()))
 
@@ -3909,21 +3826,33 @@ async def technology_landscape_report(
     data_centers = []
     assigned: set = set()
     dcs = sorted((c for c in rows if is_dc(c)), key=lambda c: c.name.lower())
+    child_ids = {cid: [k.id for k in kids] for cid, kids in children.items()}
+    placements = 0
     for dc in dcs:
         assigned.add(dc.id)
         components: list[dict] = []
-        stack = [(kid, 1) for kid in reversed(children.get(dc.id, []))]
-        while stack:
-            node, depth = stack.pop()
-            assigned.add(node.id)
-            components.append(entry(node, depth))
-            stack.extend((kid, depth + 1) for kid in reversed(children.get(node.id, [])))
+        for at in place(dc.id, child_ids):
+            assigned.add(at.node)
+            components.append(
+                {
+                    **entry(card_by_id[at.node], at.depth),
+                    "also_in": [card_by_id[other].name for other in at.also_in],
+                }
+            )
+        placements += len(components)
         data_centers.append({**entry(dc), "components": components})
 
-    unassigned = sorted(
-        (entry(c) for c in rows if c.id not in assigned),
-        key=lambda e: ((e["subtype"] or ""), e["name"].lower()),
-    )
+    def listed(cards: list[Card]) -> list[dict]:
+        return sorted(
+            (entry(c) for c in cards), key=lambda e: ((e["subtype"] or ""), e["name"].lower())
+        )
+
+    # A product or a licence stands nowhere: only its installed assets do.
+    def stands_nowhere(c: Card) -> bool:
+        return govorg and not is_dc(c) and c.type not in ASSETS
+
+    placeless = [c for c in rows if stands_nowhere(c)]
+    unassigned = [c for c in rows if c.id not in assigned and not stands_nowhere(c)]
 
     # Network-segment distribution (segment value from the Technical
     # Specification section, falling back to the WP1.1 securityZone field).
@@ -3949,11 +3878,17 @@ async def technology_landscape_report(
 
     return {
         "data_centers": data_centers,
-        "unassigned": unassigned,
+        "unassigned": listed(unassigned),
+        "not_placeable": listed(placeless),
         "segments": segment_list,
         "summary": {
             "total": len(rows),
             "data_centers": len(dcs),
+            # Unique assets, and how often they are listed: an asset recorded in
+            # two data centers is one asset with two placements.
+            "located": len(assigned - {dc.id for dc in dcs}),
+            "placements": placements,
+            "unassigned": len(unassigned),
             "security_components": sum(1 for c in rows if is_security(c)),
             "segments": len(segment_list),
             "unsegmented": unsegmented,
@@ -3977,7 +3912,8 @@ async def strategy_cascade_report(
 ):
     """Pillars → objectives → programs → initiatives → projects. [FORK FEATURE]"""
     await PermissionService.require_permission(db, user, "reports.ea_dashboard")
-    readable = (await CardReadScope.load(db, user)).where(Card, mode="module")
+    read_scope = await CardReadScope.load(db, user)
+    readable = read_scope.where(Card, mode="module")
 
     pillar_cards = (
         (
@@ -3997,7 +3933,7 @@ async def strategy_cascade_report(
         .scalars()
         .all()
     )
-    initiatives = (
+    delivery = (
         (
             await db.execute(
                 select(Card).where(
@@ -4010,7 +3946,11 @@ async def strategy_cascade_report(
         .scalars()
         .all()
     )
+    # Cancelled work delivers nothing: it is counted apart and never listed as
+    # delivery, as in the Strategy Contribution report.
+    initiatives = [c for c in delivery if not cancelled(c)]
     init_by_id = {c.id: c for c in initiatives}
+    in_effect = lifecycle_in_effect_sql(Relation)
 
     # Objective ↔ Initiative and Objective ↔ Pillar links via whatever
     # relation type(s) an install models for those pairs (either direction)
@@ -4034,19 +3974,30 @@ async def strategy_cascade_report(
     obj_links: dict[uuid.UUID, list[uuid.UUID]] = {}
     obj_ids = {o.id for o in objectives}
     if link_keys:
-        rel_rows = await db.execute(select(Relation).where(Relation.type.in_(link_keys)))
+        rel_rows = await db.execute(select(Relation).where(Relation.type.in_(link_keys), in_effect))
         for rel in rel_rows.scalars().all():
             if rel.source_id in obj_ids and rel.target_id in init_by_id:
                 obj_links.setdefault(rel.source_id, []).append(rel.target_id)
             elif rel.target_id in obj_ids and rel.source_id in init_by_id:
                 obj_links.setdefault(rel.target_id, []).append(rel.source_id)
+    # GovOrg: a project also serves the objective of the initiative it belongs to.
+    through = await load_graph(
+        db,
+        read_scope,
+        {"Objective", *semantics.type_keys("delivery_containers")},
+        semantics.link_keys("objective_initiative", "initiative_project"),
+    )
+    for objective_id, found in objective_paths(through).items():
+        obj_links.setdefault(objective_id, []).extend(i for i in found if i in init_by_id)
 
     # Pillar-card ↔ objective assignment (the "supports" relation, profile v6).
     pillar_card_ids = {p.id for p in pillar_cards}
     pillar_links: dict[uuid.UUID, list[uuid.UUID]] = {}  # pillar_id -> [objective_id]
     pillar_link_keys = await _pair_link_keys("Objective", "Pillar")
     if pillar_link_keys:
-        rel_rows = await db.execute(select(Relation).where(Relation.type.in_(pillar_link_keys)))
+        rel_rows = await db.execute(
+            select(Relation).where(Relation.type.in_(pillar_link_keys), in_effect)
+        )
         for rel in rel_rows.scalars().all():
             if rel.source_id in obj_ids and rel.target_id in pillar_card_ids:
                 pillar_links.setdefault(rel.target_id, []).append(rel.source_id)
@@ -4062,7 +4013,9 @@ async def strategy_cascade_report(
     for org_type in organization_types:
         org_obj_keys |= await _pair_link_keys(org_type, "Objective")
     if org_obj_keys and obj_ids:
-        org_rel_rows = await db.execute(select(Relation).where(Relation.type.in_(org_obj_keys)))
+        org_rel_rows = await db.execute(
+            select(Relation).where(Relation.type.in_(org_obj_keys), in_effect)
+        )
         org_of_obj: dict[uuid.UUID, uuid.UUID] = {}
         needed_org_ids: set[uuid.UUID] = set()
         for rel in org_rel_rows.scalars().all():
@@ -4190,10 +4143,17 @@ async def strategy_cascade_report(
     # ride inside their root's subtree — so roots above suffice.
     unaligned_out = [init_node(c) for c in sorted(unaligned_roots, key=lambda c: c.name.lower())]
 
+    # On GovOrg the delivery cards are projects; initiatives are cards of their own.
+    unnamed = "project" if semantics.is_govorg() else "initiative"
     by_subtype: dict[str, int] = {}
     for c in initiatives:
-        key = c.subtype or "initiative"
+        key = c.subtype or unnamed
         by_subtype[key] = by_subtype.get(key, 0) + 1
+    if semantics.is_govorg():
+        containers = {*semantics.type_keys("delivery_containers")} - {
+            semantics.type_key("delivery")
+        }
+        by_subtype["initiative"] = sum(not cancelled(c) for c in through.of(*containers))
 
     return {
         "pillars": pillar_out,
@@ -4206,5 +4166,6 @@ async def strategy_cascade_report(
             "initiatives": by_subtype.get("initiative", 0) + by_subtype.get("epic", 0),
             "projects": by_subtype.get("project", 0),
             "unaligned": len(initiatives) - len(aligned & set(init_by_id)),
+            "cancelled": len(delivery) - len(initiatives),
         },
     }

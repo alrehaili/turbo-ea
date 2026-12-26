@@ -153,6 +153,7 @@ LinkRole = Literal[
     "objective_capability",
     "objective_kpi",
     "objective_pillar",
+    "domain_data",
     "delivery_objective",
     "delivery_capability",
     "delivery_application",
@@ -206,6 +207,8 @@ _LINKS: dict[str, tuple[tuple[Link, ...], tuple[Link, ...]]] = {
     "objective_capability": ((Link("relObjectiveToBC"),), (Link("govorgRel021", True),)),
     "objective_kpi": ((Link("relObjectiveToKPI"),), (Link("govorgRel030"),)),
     "objective_pillar": ((Link("relObjectiveToPillar"),), (Link("relNora2PillarObjective", True),)),
+    # A data domain groups its data; at most one domain for each in GovOrg.
+    "domain_data": ((Link("relDataObjToDataDomain", True),), (Link("govorgRel138"),)),
     "delivery_objective": ((Link("relInitiativeToObjective"),), (Link("govorgRel023"),)),
     "delivery_capability": (
         (Link("relInitiativeToBC"),),
@@ -263,7 +266,14 @@ _LINKS: dict[str, tuple[tuple[Link, ...], tuple[Link, ...]]] = {
 }
 
 FieldRole = Literal[
-    "delivery_budget", "delivery_actual", "delivery_end", "delivery_status", "annual_cost"
+    "delivery_budget",
+    "delivery_actual",
+    "delivery_end",
+    "delivery_status",
+    "annual_cost",
+    "kpi_actual",
+    "kpi_unit",
+    "kpi_direction",
 ]
 
 _FIELDS: dict[str, tuple[str, str]] = {
@@ -273,6 +283,9 @@ _FIELDS: dict[str, tuple[str, str]] = {
     "delivery_end": ("endDate", "completionEndDate"),
     "delivery_status": ("initiativeStatus", "projectStatus"),
     "annual_cost": ("costTotalAnnual", "annualOperatingCost"),
+    "kpi_actual": ("currentValue", "actualValue"),
+    "kpi_unit": ("unit", "measurementUnit"),
+    "kpi_direction": ("direction", "polarity"),
 }
 
 #: Around the concepts of a conceptual data model (plan §3.2, §11.2).

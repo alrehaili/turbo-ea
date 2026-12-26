@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.architecture_assessment import ArchitectureAssessment
 from app.models.user import User
-from app.services import ea_applicability, semantics
+from app.services import ea_applicability, kpi_values, semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.executive import benefits, governance, linkage, periods
 from app.services.fiscal_year import get_fiscal_year_start
@@ -27,6 +27,8 @@ from app.services.govorg_reports.graph import (
 )
 from app.services.govorg_reports.strategy import cancelled, percent
 from app.services.permission_service import PermissionService
+
+_KPI_VALUES = ("unit", "baseline", "actual", "measured_on", "target", "target_on")
 
 
 def _number(value: Any) -> float | None:
@@ -191,23 +193,16 @@ async def executive_value(
             "objectives": briefs(of_kpi.get(k.id, [])),
             "owners": owners.get(k.id, []),
             "source": attribute(k, "officialSourceReference"),
-            "unit": attribute(k, "measurementUnit"),
+            **{key: held[key] for key in _KPI_VALUES},
             "frequency": attribute(k, "measurementFrequency"),
             "polarity": attribute(k, "polarity"),
-            "baseline": attribute(k, "baselineValue"),
             "baseline_on": attribute(k, "baselineDate"),
-            "actual": attribute(k, "actualValue"),
-            "measured_on": attribute(k, "lastMeasuredDate"),
-            "target": attribute(k, "targetValue"),
-            "target_on": attribute(k, "targetValueDate"),
             **kpi_result(
-                attribute(k, "actualValue"),
-                attribute(k, "targetValue"),
-                attribute(k, "baselineValue"),
-                attribute(k, "polarity"),
+                held["actual"], held["target"], held["baseline"], attribute(k, "polarity")
             ),
         }
         for k in kpis
+        for held in (kpi_values.read(k),)
     ]
     assessed = [k for k in measured if k["result"] != "not_assessed"]
     met = sum(k["result"] == "met" for k in assessed)

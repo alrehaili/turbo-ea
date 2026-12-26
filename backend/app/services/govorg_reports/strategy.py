@@ -19,7 +19,7 @@ from app.models.architecture_assessment import (
 )
 from app.models.card import Card
 from app.services import capability_gaps as gaps
-from app.services import semantics
+from app.services import kpi_values, semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.govorg_reports.graph import (
     Graph,
@@ -31,6 +31,7 @@ from app.services.govorg_reports.graph import (
     linked,
     load_graph,
 )
+from app.services.govorg_reports.paths import below, onward, reached_cards
 
 _SUPPORTS_OBJECTIVE = ("govorgRel021", "govorgRel022", "govorgRel348")
 _OBJECTIVE_KPI = "govorgRel030"
@@ -44,7 +45,14 @@ _OWNS = ("govorgRel044", "govorgRel045", "govorgRel046")
 
 _CAPABILITY_OWNER = "govorgRel044"
 _REALIZED = ("govorgRel060", "govorgRel061", "govorgRel062")
-_APPLICATION_SUPPORT = ("relAppToBC", "govorgRel153", "govorgRel154")
+_APPLICATION_SUPPORT = "relAppToBC"
+_PART_SUPPORT = ("govorgRel153", "govorgRel154")
+#: Application → module, application → function, module → function.
+_PARTS = (
+    "relNora2ApplicationApplicationModule",
+    "govorgRel141",
+    "relNora2ApplicationModuleApplicationFunction",
+)
 
 
 def cancelled(card: Card) -> bool:
@@ -75,19 +83,26 @@ def children_of(cards: Iterable[Card]) -> dict[uuid.UUID, list[Card]]:
     return out
 
 
-def objective_paths(graph: Graph) -> dict[uuid.UUID, dict[uuid.UUID, list[Card | None]]]:
+def objective_paths(
+    graph: Graph, *, with_cancelled: bool = False
+) -> dict[uuid.UUID, dict[uuid.UUID, list[Card | None]]]:
     """objective → project → each recorded way: ``None`` is the direct link, a
-    card is the initiative it goes through. Cancelled work is evidence of nothing."""
+    card is the initiative it goes through. Cancelled work is evidence of nothing;
+    ``with_cancelled`` is for a page about one project, which shows its history."""
+
+    def left_out(card: Card) -> bool:
+        return not with_cancelled and cancelled(card)
+
     paths: dict[uuid.UUID, dict[uuid.UUID, list[Card | None]]] = {}
     projects = graph.targets(*semantics.link_keys("initiative_project"))
     for project, objective, _ in graph.pairs(*semantics.link_keys("delivery_objective")):
-        if not cancelled(project):
+        if not left_out(project):
             paths.setdefault(objective.id, {}).setdefault(project.id, []).append(None)
     for objective, initiative, _ in graph.pairs(*semantics.link_keys("objective_initiative")):
-        if cancelled(initiative):
+        if left_out(initiative):
             continue
         for project in linked(projects, initiative.id):
-            if not cancelled(project):
+            if not left_out(project):
                 ways = paths.setdefault(objective.id, {}).setdefault(project.id, [])
                 if initiative not in ways:
                     ways.append(initiative)
@@ -95,15 +110,12 @@ def objective_paths(graph: Graph) -> dict[uuid.UUID, dict[uuid.UUID, list[Card |
 
 
 def _kpi(card: Card) -> dict[str, Any]:
-    keys = {
-        "actual": "actualValue",
-        "target": "targetValue",
-        "unit": "measurementUnit",
-        "polarity": "polarity",
-        "measured_on": "lastMeasuredDate",
-        "target_on": "targetValueDate",
+    values = kpi_values.read(card)
+    return {
+        **brief(card),
+        **{key: values[key] for key in ("actual", "target", "unit", "measured_on", "target_on")},
+        "polarity": attribute(card, "polarity"),
     }
-    return {**brief(card), **{name: attribute(card, key) for name, key in keys.items()}}
 
 
 async def contribution(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
@@ -377,12 +389,13 @@ async def capabilities(
         scope,
         {"BusinessCapability", "OrganizationalUnit", "BusinessProcess", "ProcessesGroup"}
         | {"GovService", "Application", "ApplicationModule", "ApplicationFunction"},
-        {_CAPABILITY_OWNER, *_REALIZED, *_APPLICATION_SUPPORT},
+        {_CAPABILITY_OWNER, *_REALIZED, _APPLICATION_SUPPORT, *_PART_SUPPORT, *_PARTS},
     )
     cards = graph.of("BusinessCapability")
     owners = graph.sources(_CAPABILITY_OWNER)
     realized = graph.targets(*_REALIZED)
-    support = graph.sources(*_APPLICATION_SUPPORT)
+    support = graph.sources(_APPLICATION_SUPPORT)
+    parts, part_of = graph.sources(*_PART_SUPPORT), graph.sources(*_PARTS)
     assessed: dict[uuid.UUID, list[CapabilityAssessment]] = {}
     live: dict[uuid.UUID, dict[str, Any]] = {}
     if with_assessments:
@@ -394,6 +407,11 @@ async def capabilities(
         recorded = gaps.recorded_maturity(card, confirmed)
         through = by_name({c.id: c for c in linked(realized, card.id)}.values())
         gap = live.get(card.id)
+        direct = {c.id: c for c in linked(support, card.id)}
+        # A module or function that supports it says so for its application
+        # (DR-03): shown with its path, and never counted as a direct one.
+        behind = below(part_of, onward(parts, card, []))
+        indirect = [r for r in behind if r[0].type == "Application" and r[0].id not in direct]
         target = None
         if gap is not None:
             target = gap["target_level"]
@@ -415,7 +433,9 @@ async def capabilities(
                     if through
                     else "none"
                 ),
-                "applications": briefs(linked(support, card.id)),
+                "applications": briefs(direct.values()),
+                "applications_through_parts": reached_cards(card, indirect),
+                "parts": briefs(linked(parts, card.id)),
                 "confirmed_level": confirmed.current_level if confirmed else None,
                 "confirmed_on": gaps.iso(confirmed.assessed_on) if confirmed else None,
                 "recorded_level": recorded.level,
@@ -431,6 +451,8 @@ async def capabilities(
             "capabilities": len(rows),
             "covered": covered,
             "coverage_pct": percent(covered, len(rows)),
+            # Each application once, however many capabilities it supports.
+            "applications": len({a["id"] for row in rows for a in row["applications"]}),
             "without_owner": sum(not row["owners"] for row in rows),
             "without_realization": sum(row["realization"] == "none" for row in rows),
             "maturity": {

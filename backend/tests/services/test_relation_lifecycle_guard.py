@@ -152,12 +152,6 @@ ALL_TIME: dict[str, str] = {
     "api/v1/reports.py::interoperability_report": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
-    "api/v1/reports.py::strategy_cascade_report": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
-    ),
-    "api/v1/reports.py::technology_landscape_report": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
-    ),
     "api/v1/scenarios.py::_merge_authorization": (
         "[FORK] write-side lookup: finds or diffs rows before writing, dated or not"
     ),
@@ -169,9 +163,6 @@ ALL_TIME: dict[str, str] = {
     ),
     "api/v1/scenarios.py::merge_scenario": (
         "[FORK] write-side lookup: finds or diffs rows before writing, dated or not"
-    ),
-    "services/data_flow_service.py::gather_data_flow": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
     "services/executive/strategy.py::_links": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
@@ -187,9 +178,6 @@ ALL_TIME: dict[str, str] = {
     ),
     "services/seed_demo_executive.py::_relate": (
         "[FORK] demo seed: looks a row up before writing it"
-    ),
-    "services/strategy_map_service.py::gather_strategy_map": (
-        "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"
     ),
     "services/tech_standards_scan.py::assess_standard_compliance": (
         "[FORK] predates relation lifecycles (migration 180); in-effect filter pending"

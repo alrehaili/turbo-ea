@@ -28,6 +28,7 @@ from app.services.card_completeness import (
     optional_relation_sides,
 )
 from app.services.card_read_scope import CardReadScope
+from app.services.data_model import card_link
 from app.services.data_quality import load_scoring_context, load_scoring_facts, score_breakdown
 from app.services.govorg_metamodel import DEFINITION_DIR
 from app.services.govorg_reports.graph import brief, by_name
@@ -185,7 +186,9 @@ async def inventory(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
                     ),
                     invalid=invalid["key"] if invalid else None,
                     crowded=crowded.get(card.id, []),
-                    unconfirmed=card.architecture_state == "current"
+                    # The state of a data model is in the model, not on its card.
+                    unconfirmed=card.type != card_link.CARD_TYPE
+                    and card.architecture_state == "current"
                     and card.approval_status != "APPROVED",
                     stale=card.updated_at is not None and card.updated_at < stale_before,
                 )

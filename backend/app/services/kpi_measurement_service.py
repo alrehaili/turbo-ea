@@ -52,6 +52,7 @@ from app.models.kpi_measurement import (
 from app.models.risk import Risk
 from app.models.user import User
 from app.services import executive_dashboard as exe
+from app.services import kpi_values
 from app.services import ppm_portfolio_service as portfolio
 from app.services.card_read_scope import CardReadScope, visible_type_clause
 from app.services.event_bus import event_bus
@@ -316,8 +317,8 @@ def _target_snapshot(card: Card) -> dict[str, Any]:
         "target_value": _as_float(attrs.get("targetValue")),
         "target_date": _as_text(attrs.get("targetValueDate")),
         "baseline_value": _as_float(attrs.get("baselineValue")),
-        "unit": _as_text(attrs.get("unit")),
-        "direction": _as_text(attrs.get("direction")),
+        "unit": kpi_values.unit(card),
+        "direction": kpi_values.direction(card),
     }
 
 

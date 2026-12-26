@@ -8,7 +8,12 @@ Freshness is derived from three card columns (``last_confirmed_at``,
 ``source_system``, ``confidence`` — added in migration 113) plus the existing
 ``data_quality`` score and stakeholder/owner assignments. A card is **stale**
 when it has never been confirmed or was last confirmed more than
-``stale_days`` ago.
+``stale_days`` ago; the summary counts the two apart, since nobody has let a
+deadline pass on a card that was never confirmed.
+
+This is not the *Stale* of Data Quality, which is about when a card was last
+edited. The owner here is a person with a stakeholder role on the card, not the
+organizational unit accountable for what it describes.
 """
 
 from __future__ import annotations
@@ -78,6 +83,7 @@ async def gather_freshness(
 
     total = len(cards)
     stale_count = 0
+    never_confirmed = 0
     confirmed_count = 0
     dq_issues = 0
     by_source: dict[str, int] = {}
@@ -90,6 +96,7 @@ async def gather_freshness(
         stale = _is_stale(c, cutoff)
         if stale:
             stale_count += 1
+            never_confirmed += c.last_confirmed_at is None
         else:
             confirmed_count += 1
         if (c.data_quality or 0) < DQ_ISSUE_THRESHOLD:
@@ -139,6 +146,8 @@ async def gather_freshness(
             "total": total,
             "confirmed": confirmed_count,
             "stale": stale_count,
+            "never_confirmed": never_confirmed,
+            "overdue": stale_count - never_confirmed,
             "stale_pct": round(100 * stale_count / total, 1) if total else 0.0,
             "dq_issues": dq_issues,
         },

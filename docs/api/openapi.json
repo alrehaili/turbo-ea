@@ -63815,6 +63815,26 @@
         ]
       }
     },
+    "/api/v1/reports/kpi-scorecard": {
+      "get": {
+        "description": "KPI Scorecard: baseline, actual, target and progress of every KPI card the\nreader may see, and whether the actual value was verified.",
+        "operationId": "kpi_scorecard_report_api_v1_reports_kpi_scorecard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Kpi Scorecard Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/reports/landscape": {
       "get": {
         "description": "Landscape report: cards grouped by a related type.\n\nOptionally narrowed to a segment's scope.",
@@ -64390,7 +64410,7 @@
     },
     "/api/v1/reports/service-traceability": {
       "get": {
-        "description": "Service delivery chain (NORA \u2014 noraPlan.md WP3.4): everything reachable\nfrom a service within ``depth`` relation hops, grouped by EA layer, so the\ncommittee can answer \"how is this service delivered\" on one screen.\n[FORK FEATURE]",
+        "description": "Service delivery chain (NORA \u2014 noraPlan.md WP3.4): what the service is\nlinked to and what it depends on within ``depth`` relation hops, grouped by\nEA layer, each with the recorded path that leads there. An owner or another\ncontext card is shown but never leads further. [FORK FEATURE]",
         "operationId": "service_traceability_report_api_v1_reports_service_traceability_get",
         "parameters": [
           {
@@ -64505,7 +64525,7 @@
     },
     "/api/v1/reports/technology-landscape": {
       "get": {
-        "description": "Technology cards grouped by data-center containment and network segment.\n\nWorks under both profiles: the classic ITComponent hierarchy (containment via\n``parent_id`` + the ``dataCenter`` subtype) and the exact NORA metamodel\n(dedicated Datacenter / Server / \u2026 types, containment via the ``hosts``\nrelations). [FORK FEATURE]",
+        "description": "Technology cards grouped by data-center containment and network segment.\n\nWorks under both profiles: the classic ITComponent hierarchy (containment via\n``parent_id`` + the ``dataCenter`` subtype) and the exact NORA metamodel\n(dedicated Datacenter / Server / \u2026 types, containment via the ``hosts``\nrelations). On GovOrg the containment is the one Infrastructure Concentration\nreads. An asset is listed once per data center, at its most specific place;\nevery state is shown, planned assets included. [FORK FEATURE]",
         "operationId": "technology_landscape_report_api_v1_reports_technology_landscape_get",
         "responses": {
           "200": {

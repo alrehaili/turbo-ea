@@ -13,6 +13,7 @@ from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.govorg_reports.graph import (
     Graph,
+    Linked,
     attribute,
     briefs,
     by_name,
@@ -20,7 +21,14 @@ from app.services.govorg_reports.graph import (
     linked,
     load_graph,
 )
-from app.services.govorg_reports.paths import Reached, Row, below, onward, reached_cards
+from app.services.govorg_reports.paths import (
+    Reached,
+    Row,
+    below,
+    merged,
+    onward,
+    reached_cards,
+)
 
 View = Literal["journeys", "mandates", "hosting", "security", "modules", "circuits"]
 
@@ -45,6 +53,11 @@ CONTAINS = (
     *("relNoraPhysicalHostServer", "govorgRel187", "govorgRel188"),
     *("govorgRel272", "govorgRel273", "govorgRel274", "govorgRel275", "govorgRel276"),
 )
+#: What says where it runs: the link points from the asset to its host.
+RUNS_ON = (
+    *("govorgRel210", "govorgRel211", "govorgRel214", "govorgRel215", "govorgRel216"),
+    *("govorgRel339", "govorgRel340", "govorgRel341"),
+)
 ASSETS = {
     *("PhysicalHost", "Server", "NetworkDevice", "Storage", "PeripheralDevice", "NetworkCircuit"),
     *("ContainerizationEngine", "InfrastructureService", "InfrastructureManagementTool"),
@@ -60,6 +73,12 @@ SECURITY_FUNCTION = {
     "SecuritySoftware": "securityFunction",
     "SecurityService": "securityServiceFunction",
 }
+
+
+def containment(graph: Graph) -> Linked:
+    """container → what it holds, whichever way the relationship is recorded.
+    Every report that says where an asset stands reads this."""
+    return merged(graph.targets(*SITE_HOSTS, *CONTAINS), graph.sources(*RUNS_ON))
 
 
 def _sequence(card: Card) -> tuple[bool, float, str]:

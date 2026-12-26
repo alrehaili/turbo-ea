@@ -190,7 +190,7 @@ async def alignment(
         )
     paths = {
         objective: found[project.id]
-        for objective, found in objective_paths(graph).items()
+        for objective, found in objective_paths(graph, with_cancelled=True).items()
         if project.id in found
     }
     changed = [(t, r) for s, t, r in graph.pairs(*changes) if s.id == project.id]
@@ -198,6 +198,11 @@ async def alignment(
     used = {
         t.id: t for s, t, _ in graph.pairs(*uses) if s.id == project.id and t.type != project.type
     }
+
+    # A card may be both used and changed; it is then one affected card, and
+    # never "only used".
+    only_used = [card for card_id, card in used.items() if card_id not in changed_cards]
+    said = [_change(r)["delivery_status"] for _, r in changed]
 
     owners = await load_around(
         db, scope, changed_cards, await _keys(db, source="OrganizationalUnit", purpose="ownership")
@@ -228,6 +233,7 @@ async def alignment(
         "project": {
             **brief(project),
             "status": attribute(project, "projectStatus"),
+            "cancelled": cancelled(project),
             "end_date": attribute(project, "completionEndDate"),
         },
         "owners": briefs(s for s, _, _ in graph.pairs(*_PROJECT_OWNER)),
@@ -246,11 +252,21 @@ async def alignment(
                 **_change(relation),
                 "card_state": card.architecture_state,
                 "owners": briefs(linked(owned_by, card.id)),
+                "also_used": card.id in used,
             }
             for card, relation in sorted(changed, key=lambda pair: pair[0].name.lower())
         ],
         # Dependencies only: using something delivers nothing.
         "uses": briefs(used.values()),
+        "only_used": briefs(only_used),
+        "summary": {
+            "affected": len(used.keys() | changed_cards.keys()),
+            "changed": len(changed_cards),
+            "changed_and_used": len(used) - len(only_used),
+            "only_used": len(only_used),
+            # A change counts as made only once its delivery is recorded.
+            "delivered": sum(status == "delivered" for status in said),
+        },
         "depends_on": briefs(t for s, t, _ in graph.pairs(_PROJECT_DEPENDS) if s.id == project.id),
         "risks": (
             await risks_on(db, {project.id: project, **changed_cards}) if with_risks else None
