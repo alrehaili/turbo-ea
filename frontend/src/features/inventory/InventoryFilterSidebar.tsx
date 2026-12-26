@@ -309,6 +309,7 @@ interface Props {
 
 export const APPROVAL_STATUS_OPTIONS = [
   { key: "DRAFT", tKey: "common:status.draft" as const, color: APPROVAL_STATUS_COLORS.DRAFT },
+  { key: "IN_REVIEW", tKey: "common:status.in_review" as const, color: APPROVAL_STATUS_COLORS.IN_REVIEW },
   { key: "APPROVED", tKey: "common:status.approved" as const, color: APPROVAL_STATUS_COLORS.APPROVED },
   { key: "BROKEN", tKey: "common:status.broken" as const, color: APPROVAL_STATUS_COLORS.BROKEN },
   { key: "REJECTED", tKey: "common:status.rejected" as const, color: APPROVAL_STATUS_COLORS.REJECTED },

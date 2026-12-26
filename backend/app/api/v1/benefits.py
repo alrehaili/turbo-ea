@@ -430,6 +430,8 @@ async def _detail(
     db: AsyncSession, user: User, read_scope: CardReadScope, benefit_id: uuid.UUID
 ) -> dict[str, Any]:
     bundle, readable = await _load(db, read_scope, benefit_id)
+    # An update leaves ``updated_at`` to the database, so it is read back here.
+    await db.refresh(bundle.benefit, ["updated_at"])
     return await _payload(
         db,
         user,

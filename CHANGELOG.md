@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Reports → All Reports** lists every report you may open by the part of the architecture it describes, with what it answers and whether it is executive, analytical, governance or operational. You can search and filter it.
 - The Excel workbook of the GovOrg metamodel has two new sheets. *Columns* says for every column whether it is required, what to write and which values are allowed. *Relationship types* says which building block belongs in From and in To, and which columns each relationship has. Each cell shows a short hint when you select it.
 - The errors of a workbook import can be downloaded as an Excel list.
+- **In review** can be chosen as an approval status in the inventory, the dashboards and the Excel import.
+- A card that was returned shows the reviewer's reason below the review steps.
+- **DGA Evidence Pack** names the owner of each approved card and can be filtered by result.
 
 ### Changed
 - The Reports menu is grouped by architecture domain, and its search also finds what a report answers. Addresses and bookmarks stay the same.
@@ -18,12 +21,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Reports open faster: the server compresses what it sends, the layer pages ask for far less, and Inventory Readiness needs fewer database queries.
 - Reports show their title and one loading sign at once, and say so when their data could not be loaded.
 - A workbook import lists a problem found on several rows once, names the allowed values, says which row to correct when a relationship depends on a refused card, and recognizes swapped From and To cards.
+- The review steps name the role as your administrator called it. **Approve step** and **Return for correction** are offered only to the person who may decide the waiting step.
+- The executive overview says that no planned savings are recorded instead of showing 0, and says how many projects the on-track share is based on. On GovOrg, *Services and automation* leads to the report with the recorded levels.
+- Service Traceability asks you to choose a service when none is chosen.
 
 ### Fixed
 - Architecture layers no longer show "no cards" while their cards are still loading.
 - Target Architecture Landscape, Transition Roadmap, Gap Summary, Reference Models and Service Catalogue show names instead of internal keys, and Service Traceability names the layers in Arabic.
 - In Arabic, texts with a number no longer turn English for 0, 2 and 3 to 99.
 - Project Alignment shows the project in its field when it is opened by a link.
+- Validating, changing or closing a benefit no longer ends in an error.
+- The executive and BPM dashboards show the maturity of GovOrg processes, which always read as unknown.
+- Pages no longer stall after several have been opened one after the other: a page that is left gives up its live connection.
+- In Arabic, the GovOrg reports call cards by their Arabic name.
+- Long labels of report figures are no longer cut off.
+
+### Security
+- Where cards are approved in review steps, an Excel import or a target promotion can no longer store a card as approved without its reviewers.
 
 ## [2.83.1] - 2026-12-26
 

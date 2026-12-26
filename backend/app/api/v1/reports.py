@@ -649,22 +649,25 @@ async def admin_dashboard_summary(
                 Card.status == "ACTIVE",
                 Card.type.not_in(hidden_types_sq),
                 *readable,
-                Card.approval_status.in_(("DRAFT", "BROKEN", "REJECTED")),
+                Card.approval_status.in_(("DRAFT", "IN_REVIEW", "BROKEN", "REJECTED")),
             )
             .group_by(Card.type, Card.approval_status)
         )
     ).all()
     pipeline_by_type: dict[str, dict[str, int]] = {}
     for type_key, status, count in pipeline_rows:
-        bucket = pipeline_by_type.setdefault(type_key, {"DRAFT": 0, "BROKEN": 0, "REJECTED": 0})
+        bucket = pipeline_by_type.setdefault(
+            type_key, {"DRAFT": 0, "IN_REVIEW": 0, "BROKEN": 0, "REJECTED": 0}
+        )
         bucket[status] = int(count)
     approval_pipeline = [
         {
             "type": type_key,
             "draft": buckets["DRAFT"],
+            "in_review": buckets["IN_REVIEW"],
             "broken": buckets["BROKEN"],
             "rejected": buckets["REJECTED"],
-            "total": buckets["DRAFT"] + buckets["BROKEN"] + buckets["REJECTED"],
+            "total": sum(buckets.values()),
         }
         for type_key, buckets in pipeline_by_type.items()
     ]

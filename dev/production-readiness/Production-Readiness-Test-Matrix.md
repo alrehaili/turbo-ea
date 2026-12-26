@@ -75,3 +75,24 @@ An automated visit to 81 pages with delayed data, before and after: pages withou
 | WP2.5 | A file with errors writes nothing | `test_workbook.py` |
 
 Local tests covered the changed files only, as the owner asked. The earlier import attempts (217 errors, then 1) could not be repeated: their files were not kept. The review of the template found missing guidance as the avoidable cause: allowed values of multi-value columns, the direction of a relationship, and which column belongs to which relationship were nowhere in the file, and every relationship of a refused card counted as an error of its own. No defect was found in what an accepted file writes.
+
+## Phase 2, operational readiness
+
+Checked by hand on 26 December 2026, on a production build with the operational data set. **Automated tests were deferred by the owner: none was written or run for these changes.** Only the type check, the linters, the translation check and the build ran.
+
+Figures of the executive on this data set:
+
+| Figure | Value |
+|---|---|
+| Cards | 125: 101 approved, 16 draft, 5 in review, 2 returned, 1 changed after approval |
+| Strategy achievement | 1 of 3 on target; 3 of 6 strategic KPIs have a verified value |
+| Project delivery | 33.3 % on track; 3 of 6 projects in flight have reported |
+| Architecture review coverage | 66.7 %, 4 of 6 |
+| Standards compliance | 71.4 % |
+| Benefits | Planned 900,000; reported 90,000; confirmed by Finance 365,000 |
+| Escalations | 2 of 4 open risks |
+| Evidence pack | 734 of 734 mapped; 581 apply, 528 evidenced (90.9 %), 52 missing, 1 exception; 10 do not apply; 143 not assessed |
+
+Time until the last data of the page, same computer: Business Value Chain 0.58 s, Service Traceability 0.53 s, CRUD Matrix 0.53 s.
+
+Deferred regression tests: import and promotion in review mode; who may decide a step; "In review" in filters and pipeline; the benefit error; GovOrg process maturity; owners in the evidence pack; the connection given up when a page is left; card names in the reader's language; the two corrected tiles.

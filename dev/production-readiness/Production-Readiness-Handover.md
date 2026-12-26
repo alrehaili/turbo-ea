@@ -1,22 +1,59 @@
 # Production readiness: handover
 
-State on 26 December 2026. Phase 1 is complete and was tested independently, except for the later completion of F06. Phase 2 is implemented and waits at Gate 2.
+State on 26 December 2026. Phase 1 is accepted. Phase 2, both parts, is implemented and waits at Gate 2. Version 2.84.0 on `fix/production-readiness-phase2`, which builds on the Phase 1 branch. Nothing is pushed.
 
-Phase 2 is on `fix/production-readiness-phase2`, which builds on the Phase 1 branch. Version 2.84.0, not pushed.
+[Plan and counting rules](Production-Readiness-Plan.md), [tracker](Production-Readiness-Tracker.md), [test matrix](Production-Readiness-Test-Matrix.md).
 
-## Open in Phase 2
+## Browser acceptance of the operational data
 
+The application runs at `http://127.0.0.1:5199`. The people and their sign-ins are in `govorg-uat-logins.local` in the project folder (not in git). At most 10 sign-ins a minute.
+
+1. **Architect**: Inventory, filter *Rejected*, open "Legacy Indicator Spreadsheet Tool". The reason for the return is in view. Correct a field, then submit.
+2. **Architect**: open a card in review. *Approve step* and *Return for correction* are not available.
+3. **Reviewer** (chief architect): Inventory, filter *In review*. Approve the first step of one card and return another; a comment is required.
+4. **Committee**: approve the second step. The card becomes Approved. Edit an approved card: it becomes Broken.
+5. **Executive**: Dashboard, Executive. Compare the tiles with the figures in the test matrix. Then EA Value.
+6. **Executive**: DGA Evidence Pack. Filter by result to see missing evidence and the approved exception. *Mapped in the design* is not readiness.
+7. Switch to Arabic and repeat step 6.
+
+To load the data again: start the backend on an empty database with `SEED_PROFILE=govorg`, then run `scripts/govorg/operational_data.py`. Its first lines say how. It refuses any other computer and any workspace that has cards.
+
+## What the data set cannot show
+
+- Everything is recorded on the day of the load. Turnaround is therefore 0 days, and earlier periods are empty.
+- The implementation rate of decisions counts deadlines that have passed. The verified decision is due on the day of the load, so the figure appears the day after.
+- There are no process diagrams, no rationalization decisions and no overdue confirmations.
+- Most names have no Arabic version, so they stay English in Arabic.
+
+## Business decisions still open
+
+| Question | Today |
+|---|---|
+| Which figure stands for service digitization and process automation (D-08, D-09)? | The executive tile says *Not available* and leads to the report |
+| Which KPI gives each executive tile its target and owner? A GovOrg KPI has no field for that link, so it needs a metamodel change | *No approved target yet*, *Not assigned yet* |
+| Which official roles verify KPI values, confirm benefits and read the executive pages? | The data set adds three roles of its own and lets the EA working team submit cards, which it may not do by default |
+| Should a verified KPI value update the value on the card? | Both are entered; the scorecard says verified only when they agree |
+| Which working calendar applies? | Turnaround is in calendar days only |
+
+## Open defects and limits
+
+- Reports outside the GovOrg group still call cards by their English name in Arabic. Role names have no translation.
+- Not tried: a target promotion in review mode, and the workflow steps of the committee and the architect in the browser (they ran through the API).
 - WP2.2: search, sorting, page size and print were not made the same on every report; each keeps what it had. The words for a missing value (not recorded, not assessed, not applicable, not verified) were checked in the Phase 1 reports only.
 - Four reports have new names. No report was removed or merged.
-- The CI has run for neither phase.
-
-- Branch `fix/production-readiness-phase1`, from `main` at `705b163f0`. Not pushed, no pull request. Version 2.83.1.
-- [Plan and counting rules](Production-Readiness-Plan.md), [tracker](Production-Readiness-Tracker.md), [test matrix](Production-Readiness-Test-Matrix.md).
+- The CI has run for neither phase. The automated tests of the operational changes are deferred, not passed; the list is in the test matrix.
 
 ## Waits for the owner
 
 1. **The push that starts the CI.** Its result is open for Phase 1, mutation scores included.
 2. **Metamodel 1.6.0** on each existing workspace: an administrator applies it under Admin, Metamodel. Without it the CRUD matrix says that operations cannot be recorded.
+
+## Recommended for Phase 3
+
+1. Write the deferred regression tests, push, and let the CI run once for both phases.
+2. Settle the business decisions above before real data is loaded.
+3. Try the product with real volumes, and through the same web server as production.
+4. Give every report the Arabic card names, and the same search, sorting and print.
 
 ## Decisions taken in Phase 1
 
@@ -30,5 +67,4 @@ Phase 2 is on `fix/production-readiness-phase2`, which builds on the Phase 1 bra
 ## Good to know
 
 - KPI targets ratified before 2.83.1 have to be ratified again: their unit and direction were not recorded.
-- A GovOrg KPI has no field that links it to a tile of the executive dashboard.
 - On the acceptance data, the cloud environment has no recorded data center. That is missing data, not a defect.

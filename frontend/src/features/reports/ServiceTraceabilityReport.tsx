@@ -145,6 +145,7 @@ export default function ServiceTraceabilityReport() {
         />
       </Box>
 
+      {!cardId && <Alert severity="info">{t("serviceTraceability.choose")}</Alert>}
       {error && <Alert severity="error">{error.message}</Alert>}
       {loading && (
         <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>

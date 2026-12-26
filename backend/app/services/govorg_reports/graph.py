@@ -49,11 +49,20 @@ def choices(card: Card, key: str) -> list[str]:
     return [str(v) for v in listed if v != "notAssessed"]
 
 
-def brief(card: Card) -> dict[str, str]:
-    return {"id": str(card.id), "name": card.name, "type": card.type}
+def brief(card: Card) -> dict[str, Any]:
+    """A card as the reports name it, with its name in other languages if any."""
+    out: dict[str, Any] = {"id": str(card.id), "name": card.name, "type": card.type}
+    names = {
+        locale: fields["name"]
+        for locale, fields in (card.translations or {}).items()
+        if isinstance(fields, dict) and fields.get("name")
+    }
+    if names:
+        out["names"] = names
+    return out
 
 
-def briefs(cards: Iterable[Card]) -> list[dict[str, str]]:
+def briefs(cards: Iterable[Card]) -> list[dict[str, Any]]:
     """Each card once, by name."""
     return [brief(c) for c in by_name({c.id: c for c in cards}.values())]
 

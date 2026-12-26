@@ -30,7 +30,8 @@ import { useEChartsTheme } from "@/components/charts/echartsTheme";
 import { api } from "@/api/client";
 import type { BpmDashboardData, DashboardKeyRow } from "@/types";
 import { useProcessTypeOptions } from "./useProcessTypeOptions";
-import { useBpmFieldOptions } from "./useBpmFieldOptions";
+import { useMetamodel } from "@/hooks/useMetamodel";
+import { processMaturityField, useBpmFieldOptions } from "./useBpmFieldOptions";
 import {
   automationColumnOption,
   maturityColor,
@@ -68,7 +69,9 @@ function BpmDashboardContent() {
   // Every chart follows its field's option order (hidden options keep their
   // place), a key the field does not define last, in data order.
   const { order: processTypeOrder } = useBpmFieldOptions("processType");
-  const { resolve: resolveMaturity, order: maturityOrder } = useBpmFieldOptions("maturity");
+  const { getType } = useMetamodel();
+  const maturityField = processMaturityField(getType("BusinessProcess")?.fields_schema);
+  const { resolve: resolveMaturity, order: maturityOrder } = useBpmFieldOptions(maturityField);
   const { resolve: resolveAutomation, order: automationOrder } = useBpmFieldOptions("automationLevel");
   const { resolve: resolveRisk } = useBpmFieldOptions("riskLevel");
   const [data, setData] = useState<BpmDashboardData | null>(null);
@@ -212,7 +215,7 @@ function BpmDashboardContent() {
                 <EChart
                   option={charts.maturity}
                   ariaLabel={t("dashboard.maturityDistribution")}
-                  onClick={drillDown("maturity")}
+                  onClick={drillDown(maturityField)}
                 />
               </Box>
             </CardContent>

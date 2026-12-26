@@ -1049,6 +1049,7 @@
   "serviceTraceability.title": "Service Traceability",
   "serviceTraceability.subtitle": "What a government service is linked to and depends on, within two relationships. Point at a card for its path. The report goes on only through dependencies: sharing an owner or a project makes no dependency.",
   "serviceTraceability.pickService": "Government Service",
+  "serviceTraceability.choose": "Choose a service to see what it is linked to and what it depends on.",
   "serviceTraceability.empty": "No related cards yet — link the service to processes and applications first.",
   "serviceTraceability.indirect": "indirect",
   "serviceTraceability.other": "Other",

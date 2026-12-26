@@ -55,6 +55,8 @@ CODE_MANDATORY_MISSING = "approval_blocked_mandatory_missing"
 CODE_POLICY = "approval_blocked_policy"
 # Bulk create: a non-DRAFT status was asked for without the approval permission.
 CODE_PERMISSION_MISSING = "approval_permission_missing"
+#: The workspace approves in steps, so a status is reached by review only.
+CODE_REVIEW_REQUIRED = "approval_review_required"
 
 # The English name of each mandatory built-in attribute (#1527); clients name
 # a ``builtin`` entry in the user's language from its key.
@@ -361,6 +363,8 @@ def resolve_created_status(
     requested: str | None,
     has_permission: bool,
     blockers: ApprovalBlockers | None,
+    *,
+    governed: bool = False,
 ) -> tuple[str, dict | None]:
     """The approval status a bulk-created card is stored with, and why it is
     not the one asked for (``None`` when it is).
@@ -368,7 +372,8 @@ def resolve_created_status(
     DRAFT (or nothing) needs nothing. Any other status needs the type's
     ``inventory.approval_status`` permission; APPROVED must also pass the gate,
     so the caller passes the card's ``blockers`` for it. A refused status lands
-    the card as DRAFT, with ``{"requested", "code", ...blockers}``.
+    the card as DRAFT, with ``{"requested", "code", ...blockers}``. In a ``governed``
+    workspace every card starts as DRAFT: a file never replaces the reviewers.
     """
     if requested is None or requested == "DRAFT":
         return "DRAFT", None
@@ -376,6 +381,12 @@ def resolve_created_status(
         return "DRAFT", {
             "requested": requested,
             "code": CODE_PERMISSION_MISSING,
+            **NOTHING_BLOCKS.as_dict(),
+        }
+    if governed:
+        return "DRAFT", {
+            "requested": requested,
+            "code": CODE_REVIEW_REQUIRED,
             **NOTHING_BLOCKS.as_dict(),
         }
     if requested == "APPROVED":

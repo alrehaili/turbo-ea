@@ -274,6 +274,7 @@ FieldRole = Literal[
     "kpi_actual",
     "kpi_unit",
     "kpi_direction",
+    "process_maturity",
 ]
 
 _FIELDS: dict[str, tuple[str, str]] = {
@@ -286,6 +287,7 @@ _FIELDS: dict[str, tuple[str, str]] = {
     "kpi_actual": ("currentValue", "actualValue"),
     "kpi_unit": ("unit", "measurementUnit"),
     "kpi_direction": ("direction", "polarity"),
+    "process_maturity": ("maturity", "processMaturity"),
 }
 
 #: Around the concepts of a conceptual data model (plan §3.2, §11.2).

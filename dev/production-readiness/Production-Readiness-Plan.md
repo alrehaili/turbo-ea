@@ -5,7 +5,8 @@ A corrective exercise in three phases, not feature development. Each phase start
 | Phase | Content | Gate |
 |---|---|---|
 | 1 | Report correctness and consistency (F01 to F09, WP1.1 to WP1.10) | Gate 1 |
-| 2 | Report navigation, report UX, overlapping reports, loading, Excel import and export (WP2.1 to WP2.5) | Gate 2 |
+| 2, first part | Report navigation, report UX, overlapping reports, loading, Excel import and export (WP2.1 to WP2.5) | Gate 2 |
+| 2, second part | Operational readiness: data set, approval and governance workflows, executive reporting, DGA evidence, daily use (OR1 to OR5; WP2.1 to WP2.5 of the second brief) | Gate 2 |
 | 3 | Production acceptance testing (WP3.1 to WP3.8) | Gate 3 |
 
 ## Rules for every phase
@@ -34,3 +35,5 @@ The user manual states them for readers: [What the architecture reports count](.
 ## Deviations from the brief
 
 - The corrections are committed by layer (calculations, screens, records), with the finding IDs in the message, not one commit per finding: the findings share `reports.py`, the translations and the test files.
+- The second Phase 2 brief numbers its work packages WP2.1 to WP2.5 like the first one. They are called OR1 to OR5 here, so that an ID means one thing.
+- At the owner's instruction no automated test was written or run for OR1 to OR5. They are deferred, not passed.

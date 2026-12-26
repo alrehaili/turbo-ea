@@ -12,6 +12,7 @@ import SectionPaper, { EmptyState } from "../workspace/SectionPaper";
 export interface PipelineRow {
   type: string;
   draft: number;
+  in_review?: number;
   broken: number;
   rejected: number;
   total: number;
@@ -22,10 +23,11 @@ interface Props {
   loading: boolean;
 }
 
-type PipelineStatus = "DRAFT" | "BROKEN" | "REJECTED";
+type PipelineStatus = "DRAFT" | "IN_REVIEW" | "BROKEN" | "REJECTED";
 
 const STATUS_COLOR: Record<PipelineStatus, string> = {
   DRAFT: APPROVAL_STATUS_COLORS.DRAFT,
+  IN_REVIEW: APPROVAL_STATUS_COLORS.IN_REVIEW,
   BROKEN: APPROVAL_STATUS_COLORS.BROKEN,
   REJECTED: APPROVAL_STATUS_COLORS.REJECTED,
 };
@@ -63,6 +65,7 @@ export default function ApprovalPipelineSection({ rows, loading }: Props) {
         <Box>
           <Box sx={{ display: "flex", gap: 1, mb: 1, px: 1, alignItems: "center" }}>
             <LegendDot color={STATUS_COLOR.DRAFT} label={labelFor("DRAFT")} />
+            <LegendDot color={STATUS_COLOR.IN_REVIEW} label={labelFor("IN_REVIEW")} />
             <LegendDot color={STATUS_COLOR.BROKEN} label={labelFor("BROKEN")} />
             <LegendDot color={STATUS_COLOR.REJECTED} label={labelFor("REJECTED")} />
           </Box>
@@ -70,6 +73,7 @@ export default function ApprovalPipelineSection({ rows, loading }: Props) {
             const total = Math.max(1, r.total);
             const segments: { key: PipelineStatus; count: number }[] = [
               { key: "DRAFT", count: r.draft },
+              { key: "IN_REVIEW", count: r.in_review ?? 0 },
               { key: "BROKEN", count: r.broken },
               { key: "REJECTED", count: r.rejected },
             ];

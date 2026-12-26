@@ -107,6 +107,22 @@ def current_pending_step(steps: list[ApprovalStep]) -> ApprovalStep | None:
     return None
 
 
+async def can_decide(
+    db: AsyncSession, user: User, steps: list[ApprovalStep], *, sod_enabled: bool
+) -> bool:
+    """Whether this person may approve or return the step that is waiting now."""
+    from app.services.permission_service import PermissionService, _effective_role
+
+    step = current_pending_step(steps)
+    if step is None or any(s.status == "rejected" for s in steps):
+        return False
+    if _effective_role(user) not in (step.required_role_key, "admin"):
+        return False
+    if sod_enabled and step.submitted_by == user.id:
+        return False
+    return await PermissionService.check_permission(db, user, "governance.approve_step")
+
+
 def step_dict(step: ApprovalStep, actor_name: str | None = None) -> dict:
     return {
         "id": str(step.id),

@@ -930,6 +930,7 @@
   "todos.recurrence.years_other": "Every {{count}} years",
   "utils.cardId.tooltip": "Click to copy",
   "utils.cardId.copied": "Copied!",
+  "detail.returnedWith": "Returned by {{name}}:",
   "detail.reviewChain": "Review chain",
   "architectureState.title": "Architecture state",
   "architectureState.current": "Current",

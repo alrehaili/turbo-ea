@@ -50,11 +50,12 @@ function getFieldLabels(t: (key: string) => string): Record<string, string> {
 }
 
 // Approval status is stored as the raw enum, so a history row would otherwise
-// read "APPROVED → BROKEN". These are the same four labels the approval badge
+// read "APPROVED → BROKEN". These are the same labels the approval badge
 // and the Inventory render, so the tab agrees with the rest of the card.
 function getApprovalStatusLabels(t: (key: string) => string): Record<string, string> {
   return {
     DRAFT: t("common:status.draft"),
+    IN_REVIEW: t("common:status.in_review"),
     APPROVED: t("common:status.approved"),
     REJECTED: t("common:status.rejected"),
     BROKEN: t("common:status.broken"),

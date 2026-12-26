@@ -1084,6 +1084,7 @@
   "serviceTraceability.title": "تتبع الخدمة",
   "serviceTraceability.subtitle": "ما ترتبط به الخدمة الحكومية وما تعتمد عليه، ضمن علاقتين. أشِر إلى بطاقة لعرض مسارها. لا يتابع التقرير إلا عبر الاعتماديات: فالاشتراك في مالك أو مشروع لا يُنشئ اعتمادية.",
   "serviceTraceability.pickService": "الخدمة الحكومية",
+  "serviceTraceability.choose": "اختر خدمة لعرض ما ترتبط به وما تعتمد عليه.",
   "serviceTraceability.empty": "لا توجد بطاقات مرتبطة بعد — اربط الخدمة أولاً بالعمليات والتطبيقات.",
   "serviceTraceability.indirect": "غير مباشر",
   "serviceTraceability.other": "أخرى",

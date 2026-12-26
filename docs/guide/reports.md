@@ -519,7 +519,7 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **Data Model Trace** | Which concepts are traced to an approved logical and physical model bound to the catalog |
 | **Integration Landscape** | Every interface with its producer, consumers, data and external reach. Opens from **Interoperability** |
 | **Inventory Readiness** | What the approved rules still ask of cards that are no longer drafts, by card, owner and type |
-| **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it and its evidence. A mapped requirement is not a met one. Exports to Word and Excel |
+| **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it, its owner and its evidence. A mapped requirement is not a met one. Filter by result to see what is missing or covered by an approved exception. Exports to Word and Excel |
 | **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period |
 | **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted |
 | **Application Overlap** | Applications that share work, as candidates. Open **Assessment** on a row to record whether to reuse, integrate, consolidate or keep both |

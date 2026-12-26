@@ -1100,6 +1100,7 @@
   "lifecycle.relations.inEffect_few": "{{count}} سارية",
   "lifecycle.relations.inEffect_two": "{{count}} سارية",
   "lifecycle.relations.inEffect_zero": "{{count}} سارية",
+  "detail.returnedWith": "أعادها {{name}} للتصحيح:",
   "detail.reviewChain": "سلسلة المراجعة",
   "architectureState.title": "حالة البنية",
   "architectureState.current": "الوضع الراهن",

@@ -587,6 +587,8 @@ export interface EvidencePack {
     hidden: boolean;
     result: Result;
     artifact: CardRef | null;
+    /** Who answers for the approved card: people, then owning units. */
+    owners?: { name: string }[];
     artifact_hidden: boolean;
     artifact_approved: boolean | null;
     evidence: string | null;

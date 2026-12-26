@@ -35,6 +35,12 @@ export interface BpmFieldOptionsResult {
   loading: boolean;
 }
 
+/** The field that holds a process's maturity: GovOrg names it `processMaturity`. */
+export function processMaturityField(fieldsSchema: SectionDef[] | undefined): string {
+  const own = (fieldsSchema ?? []).some((s) => (s.fields ?? []).some((f) => f.key === "processMaturity"));
+  return own ? "processMaturity" : "maturity";
+}
+
 /** The pure resolver, given a card type's `fields_schema` and a field key. */
 export function bpmFieldOptionsFrom(
   fieldsSchema: SectionDef[] | undefined,

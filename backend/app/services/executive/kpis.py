@@ -34,6 +34,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from app.services import semantics
 from app.services.executive.decisions import RiskPicture
 from app.services.executive.periods import Period
 
@@ -465,14 +466,18 @@ def initiative_delivery(
 
 def services_and_automation(period: Period) -> dict[str, Any]:
     """SVC-01 needs the digitalization source (D-08, Phase 5); SVC-02 the
-    eligible-process rule (D-09). Neither is shown until decided."""
-    return _not_available(
+    eligible-process rule (D-09). Neither is shown until decided; on GovOrg the
+    tile leads to the report that lists the recorded automation levels."""
+    out = _not_available(
         "SVC-01",
         "services",
         "SVC-01@0",
         period,
         {"code": "decision_pending", "decisions": ["D-08", "D-09"]},
     )
+    if semantics.is_govorg():
+        out["drilldown"] = {"path": "/reports/digitization"}
+    return out
 
 
 # ── Slot 5: business value (FIN-01, forecast shown apart) ───────────────
