@@ -142,7 +142,7 @@ _WRITES = {"Relation", "add_relation", "merge_relation_fields"}
 _RULES = {"check", "refusal", "allowed"}
 
 # Functions that write a relation without asking, and why that is right.
-_ASKED_ELSEWHERE = {
+_ASKED_ELSEWHERE: dict[str, str] = {
     "services/card_write_service.py::add_relation": "stages the row; its callers ask",
 }
 # Demo data for the other metamodel profiles, written by the code itself.
@@ -163,6 +163,8 @@ def _called(node: ast.AST) -> set[str]:
     return out
 
 
+# Both scans parse app/ and match function names, which mutmut renames
+# (x_<name>__mutmut_orig), so they are source_scan and are left out under mutmut.
 def _writers() -> dict[str, set[str]]:
     found = {}
     for path in _APP.rglob("*.py"):
@@ -179,6 +181,7 @@ def _writers() -> dict[str, set[str]]:
     return found
 
 
+@pytest.mark.source_scan
 def test_every_relation_writer_asks_the_rules():
     unguarded = [
         name
@@ -192,6 +195,7 @@ def test_every_relation_writer_asks_the_rules():
     )
 
 
+@pytest.mark.source_scan
 def test_the_scan_still_sees_the_known_writers():
     writers = _writers()
     assert set(_ASKED_ELSEWHERE) <= set(writers)

@@ -194,7 +194,11 @@ Each of these was found the hard way while wiring it up; keep them.
   deep, and the stats pass (run with `-x`) stops at the first. The script
   makes `<suite>/mutants` a link to `.mutation/<suite>/<suite>/`, inside a
   per-suite mirror of the repository made of symlinks, so the parents line up
-  again.
+  again. mutmut copies over a restored cache and never deletes, so `build`
+  also removes every copied module — under `tests/` and each `source_paths`
+  root, with its `.meta` — that the suite no longer has: a module deleted
+  since the nightly saved its cache would otherwise still be collected or
+  scanned (PR #38's clean pass failed on such a copy).
 - **Source scans are left out.** Some guard tests read `app/` as text with
   `ast` or a regex. Under mutmut `app/` is its rewritten copy, so those scans
   fail, and they could never kill a runtime mutant anyway. Mark such a test

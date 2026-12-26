@@ -80,22 +80,37 @@ def _link(path: Path, target: str) -> None:
 
 
 def prune_tests(suite_dir: Path, mutants: Path) -> list[str]:
-    """Remove the copied test modules the suite no longer has; return them.
+    """Remove the copied modules the suite no longer has; return them.
 
-    mutmut copies ``tests/`` over what a restored cache left and never deletes,
-    so a test module that was removed since would still be collected.
+    mutmut copies ``tests/`` and its ``source_paths`` over what a restored cache
+    left and never deletes, so a module removed since would still be collected
+    (a test) or read by a guard that scans the source as text (a source module,
+    with the ``.meta`` mutmut keeps beside it). PR #38's job failed its clean
+    pass on ``app/services/migration/sources/nora_xlsx/xlsx_parser.py``, deleted
+    the day before the cache it restored was saved from a tree that still had it.
     """
-    copied = mutants / "tests"
-    if copied.is_symlink() or not copied.is_dir():
-        return []
-    stale = [
-        path.relative_to(mutants)
-        for path in sorted(copied.rglob("*.py"))
-        if not (suite_dir / path.relative_to(mutants)).exists()
-    ]
+    roots = ["tests", *_source_paths(suite_dir)]
+    stale: list[Path] = []
+    for root in roots:
+        copied = mutants / root
+        if copied.is_symlink() or not copied.is_dir():
+            continue
+        stale += [
+            path.relative_to(mutants)
+            for path in sorted(copied.rglob("*.py"))
+            if not (suite_dir / path.relative_to(mutants)).exists()
+        ]
     for rel in stale:
         (mutants / rel).unlink()
+        meta = mutants / f"{rel.as_posix()}.meta"
+        if meta.is_file():
+            meta.unlink()
     return [rel.as_posix() for rel in stale]
+
+
+def _source_paths(suite_dir: Path) -> list[str]:
+    config = tomllib.loads((suite_dir / "pyproject.toml").read_text("utf-8"))
+    return list(config.get("tool", {}).get("mutmut", {}).get("source_paths", []))
 
 
 def build(suite: str, repo: Path = REPO) -> Path:
