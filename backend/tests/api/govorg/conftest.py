@@ -63,6 +63,12 @@ async def _install(engine, schema: str) -> None:
         await conn.execute(text(f"CREATE SCHEMA {schema}"))
     await raw.dispose()
     async with engine.begin() as conn:
+        # Create the tables in this schema alone. create_all skips a table it can
+        # already see through the search path, so with public in it, the root
+        # engine's tables there (a run without xdist, mutmut's clean pass) were
+        # reused and the roles below were committed into public.roles, where the
+        # next test outside this folder failed on a duplicate "admin" role.
+        await conn.execute(text(f"SET LOCAL search_path TO {schema}"))
         await conn.run_sync(Base.metadata.create_all)
     async with AsyncSession(engine, expire_on_commit=False) as session:
         for key, permissions in ROLES.items():

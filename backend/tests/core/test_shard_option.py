@@ -8,12 +8,14 @@ tree so the assertions are about the partition, not about this repository.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 import pytest
 
-from tests.shard_plugin import assign_shards, parse_shard
+from tests import shard_plugin
+from tests.shard_plugin import assign_shards, file_weights, load_durations, parse_shard
 
 pytest_plugins = ["pytester"]
 
@@ -94,3 +96,54 @@ def test_a_malformed_shard_fails_the_run_before_collection(tree: pytest.Pytester
     result = tree.runpytest("-p", "no:cacheprovider", "--shard=5/4")
     assert result.ret == pytest.ExitCode.USAGE_ERROR
     result.stderr.fnmatch_lines(["*--shard=5/4: K must lie in 1..N*"])
+
+
+# ── dealing by measured durations ──────────────────────────────────────────
+
+
+def test_a_measured_file_weighs_its_seconds_and_an_unmeasured_one_its_tests() -> None:
+    counts = {"slow.py": 2, "fast.py": 8, "new.py": 3}
+    weights = file_weights(counts, {"slow.py": 60.0, "fast.py": 4.0, "gone.py": 99.0})
+    # mean of the measured files: 64 s over 10 tests; the new file is 3 tests of that
+    assert weights == {"slow.py": 60_000, "fast.py": 4_000, "new.py": 19_200}
+
+
+def test_with_nothing_measured_every_test_weighs_the_same() -> None:
+    assert file_weights({"a.py": 3, "b.py": 1}, {}) == {"a.py": 3_000, "b.py": 1_000}
+    assert file_weights({"a.py": 1}, {"a.py": 0.0}) == {"a.py": 1}  # never zero
+
+
+def test_durations_that_cannot_be_read_count_as_none(tmp_path: Path) -> None:
+    assert load_durations(tmp_path / "missing.json") == {}
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json")
+    assert load_durations(bad) == {}
+    bad.write_text("[1, 2]")
+    assert load_durations(bad) == {}
+    mixed = tmp_path / "mixed.json"
+    mixed.write_text(json.dumps({"a.py": 2.5, "b.py": -1, "c.py": True, "d.py": "3", "e.py": 4}))
+    assert load_durations(mixed) == {"a.py": 2.5, "e.py": 4.0}
+
+
+def test_durations_change_the_balance_never_the_partition(
+    tree: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    everything = passed_ids(tree)
+    # One file measured as far slower than the rest, plus a file that no longer exists.
+    stored = tree.path / "durations.json"
+    measured = {f"test_mod_{i:02d}.py": 1.0 for i in range(1, FILES)}
+    stored.write_text(json.dumps({**measured, "test_mod_00.py": 500.0, "test_mod_gone.py": 9.0}))
+    monkeypatch.setattr(shard_plugin, "DURATIONS_FILE", stored)
+    shards = [passed_ids(tree, f"--shard={k}/{COUNT}") for k in range(1, COUNT + 1)]
+    assert set().union(*shards) == everything
+    assert sum(len(s) for s in shards) == len(everything)
+    alone = next(s for s in shards if ("test_mod_00.py", "test_0_0") in s)
+    assert {f for f, _ in alone} == {"test_mod_00.py"}, "the slow file should get a shard alone"
+
+
+def test_the_recorder_writes_every_file_it_ran(tree: pytest.Pytester) -> None:
+    out = tree.path / "out.json"
+    passed_ids(tree, f"--shard-durations-out={out}")
+    recorded = json.loads(out.read_text())
+    assert set(recorded) == {f"test_mod_{i:02d}.py" for i in range(FILES)}
+    assert all(isinstance(v, float) and v >= 0 for v in recorded.values())

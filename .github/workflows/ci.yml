@@ -264,12 +264,14 @@ jobs:
   # (continue-on-error) until 2026-10, which meant a red API suite could not
   # stop a merge on its own.
   #
-  # The suite (~6,400 tests) took 16 min of pytest on one 4-core runner even
-  # with `-n auto`, so it runs as four shards on four runners (~4 min each)
-  # and the aggregate job below combines their coverage. `--shard K/N` is a
-  # hook in backend/tests/shard_plugin.py (imported by tests/conftest.py)
-  # that deals every test FILE to one shard, largest first into the lightest
-  # shard, so the shards partition the suite exactly and are balanced. A
+  # The suite runs as shards on parallel runners and the aggregate job below
+  # combines their coverage. `--shard K/N` is a hook in
+  # backend/tests/shard_plugin.py (imported by tests/conftest.py) that deals
+  # every test FILE to one shard, longest first into the lightest shard, by
+  # the CI-measured seconds in backend/tests/shard_durations.json (each shard
+  # records them, the aggregate merges them into the `backend-shard-durations`
+  # artifact; refresh the file from it when the shards drift apart). The
+  # durations only balance: the shards always partition the suite exactly. A
   # shard measures coverage but neither reports nor gates on it: the
   # suite-wide floor (`fail_under` in backend/pyproject.toml) and the
   # diff-coverage gate only mean something on the combined data. The matrix
@@ -325,6 +327,7 @@ jobs:
         run: >-
           python -m pytest -n auto --shard=${{ matrix.shard }}/${{ strategy.job-total }}
           --cov=app --cov-report= --cov-fail-under=0 -q
+          --shard-durations-out=durations.shard-${{ matrix.shard }}.json
         working-directory: backend
         env:
           POSTGRES_HOST: localhost
@@ -342,6 +345,15 @@ jobs:
           path: backend/coverage.shard-${{ matrix.shard }}
           if-no-files-found: error
           overwrite: true # "Re-run failed jobs" uploads the same name again
+          retention-days: 1
+      # The seconds each test file took, merged by the aggregate into the
+      # artifact backend/tests/shard_durations.json is refreshed from.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-durations-${{ matrix.shard }}
+          path: backend/durations.shard-${{ matrix.shard }}.json
+          if-no-files-found: warn
+          overwrite: true
           retention-days: 1
 
   # The required check (CONTRIBUTING.md, branch protection table). It
@@ -391,6 +403,38 @@ jobs:
           python -m coverage report
           python -m coverage xml
         working-directory: backend
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: always() && steps.shards-ok.outcome == 'success'
+        with:
+          pattern: backend-durations-*
+          merge-multiple: true
+          path: backend
+      - name: Merge the shards' file durations
+        # What backend/tests/shard_durations.json is refreshed from (copy the
+        # artifact over it in a pull request). It only balances the shards:
+        # which tests run never depends on it. Informational, never fails.
+        if: always() && steps.shards-ok.outcome == 'success'
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY" || true
+          import glob, json
+          merged, per_shard = {}, {}
+          for path in sorted(glob.glob("durations.shard-*.json")):
+              data = json.load(open(path))
+              per_shard[path] = sum(data.values())
+              merged.update(data)
+          json.dump(dict(sorted(merged.items())), open("shard-durations.json", "w"), indent=1)
+          print("## Backend shard durations\n")
+          for path, total in per_shard.items():
+              print(f"- {path}: {total / 60:.1f} min of test time")
+          PY
+        working-directory: backend
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.shards-ok.outcome == 'success'
+        with:
+          name: backend-shard-durations
+          path: backend/shard-durations.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Coverage summary
         # Runs when the floor step failed (that is when the table matters), not
         # when the shard guard did: nothing is checked out then.

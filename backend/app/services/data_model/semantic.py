@@ -579,6 +579,480 @@ def _crel_update(rel: ConceptRelationship, op: dict, i: int) -> ConceptRelations
     return replace(rel, **changes)
 
 
+# ---------------------------------------------------------------------------
+# One function per operation. apply_ops was one 345-line if/elif chain: mutmut
+# copies a whole function for each of its mutants, so its 1,749 mutants made an
+# 808,000-line module that took 2.8 GB to import and ran the nightly out of
+# memory. Each branch moved here unchanged.
+# ---------------------------------------------------------------------------
+
+
+def _op_entity_create(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    prior = s.entities.get(oid)
+    if kind == "entity.create":
+        _require_new(s, oid, i)
+        created.append(oid)
+    s.entities[oid] = Entity(
+        oid,
+        str(op.get("name", "")).strip(),
+        op.get("definition"),
+        _ext(op, prior, "namespace", None),
+        _ext(op, prior, "source_ref", None),
+        _opt_id(_ext(op, prior, "group_id", None), i, "group_id"),
+    )
+
+
+def _op_entity_update(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    ent = _require(s.entities, oid, "DM_ENTITY_MISSING", "entity", i)
+    changes: dict[str, Any] = {f: op[f] for f in _ENTITY_FIELDS if f in op}
+    if "name" in changes:
+        changes["name"] = str(changes["name"]).strip()
+    if "group_id" in changes:
+        changes["group_id"] = _opt_id(changes["group_id"], i, "group_id")
+    s.entities[oid] = replace(ent, **changes)
+
+
+def _op_entity_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.entities, oid, "DM_ENTITY_MISSING", "entity", i)
+    rels = [
+        r.id for r in s.relationships.values() if oid in (r.parent_entity_id, r.child_entity_id)
+    ] + [r.id for r in s.concept_relationships.values() if r.touches(oid)]
+    if rels and not op.get("cascade"):
+        raise CommandError(
+            [
+                _err(
+                    "DM_ENTITY_IN_RELATIONSHIP",
+                    f"op {i}: entity takes part in relationships; "
+                    "delete them first or pass cascade",
+                    oid,
+                    *rels,
+                )
+            ]
+        )
+    for rid in rels:
+        s.relationships.pop(rid, None)
+        s.concept_relationships.pop(rid, None)
+    for kid in [k.id for k in s.keys.values() if k.entity_id == oid]:
+        del s.keys[kid]
+    for aid in [a.id for a in s.attributes.values() if a.entity_id == oid]:
+        del s.attributes[aid]
+    for tid in [t.id for t in s.traces.values() if t.entity_id == oid]:
+        del s.traces[tid]
+    for lid in [lk.id for lk in s.links.values() if lk.entity_id == oid]:
+        del s.links[lid]
+    del s.entities[oid]
+
+
+def _op_attribute_create(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    entity_id = _norm_id(op.get("entity_id"), i, "entity_id")
+    existing = s.attributes.get(oid)
+    if kind == "attribute.create":
+        _require_new(s, oid, i)
+        created.append(oid)
+    elif existing is not None and existing.entity_id != entity_id:
+        raise CommandError(
+            [_err("DM_ATTRIBUTE_ENTITY_FIXED", f"op {i}: attribute cannot move", oid)]
+        )
+    _require(s.entities, entity_id, "DM_ENTITY_MISSING", "entity", i)
+    s.attributes[oid] = Attribute(
+        oid,
+        entity_id,
+        str(op.get("name", "")).strip(),
+        str(op.get("logical_type", "")),
+        bool(op.get("nullable", True)),
+        10**9,
+        op.get("definition"),
+        _ext(op, existing, "native_type", None),
+        bool(_ext(op, existing, "nullable_known", True)),
+        _ext(op, existing, "physical", None),
+    )
+    _place(s, oid, op.get("ordinal"))
+
+
+def _op_attribute_update(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    attr = _require(s.attributes, oid, "DM_ATTRIBUTE_MISSING", "attribute", i)
+    changes = {f: op[f] for f in _ATTRIBUTE_FIELDS if f in op}
+    if "name" in changes:
+        changes["name"] = str(changes["name"]).strip()
+    if "nullable" in changes:
+        changes["nullable"] = bool(changes["nullable"])
+        # Setting it is the modeller resolving what the source left unknown.
+        changes["nullable_known"] = True
+    s.attributes[oid] = replace(attr, **changes)
+    if "ordinal" in op:
+        _place(s, oid, op["ordinal"])
+
+
+def _op_attribute_move(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.attributes, oid, "DM_ATTRIBUTE_MISSING", "attribute", i)
+    _place(s, oid, op.get("ordinal"))
+
+
+def _op_entity_reorder(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.entities, oid, "DM_ENTITY_MISSING", "entity", i)
+    order = [_norm_id(a, i, "attribute_ids") for a in op.get("attribute_ids", [])]
+    current = {a.id for a in s.attributes.values() if a.entity_id == oid}
+    if len(order) != len(current) or set(order) != current:
+        raise CommandError(
+            [
+                _err(
+                    "DM_ORDER_MISMATCH",
+                    f"op {i}: order must list every attribute once",
+                    oid,
+                )
+            ]
+        )
+    for idx, aid in enumerate(order):
+        if s.attributes[aid].ordinal != idx:
+            s.attributes[aid] = replace(s.attributes[aid], ordinal=idx)
+
+
+def _op_attribute_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    attr = _require(s.attributes, oid, "DM_ATTRIBUTE_MISSING", "attribute", i)
+    users = [k.id for k in s.keys.values() if oid in k.members] + [
+        r.id
+        for r in s.relationships.values()
+        if any(oid in (p.child_attribute_id, p.parent_attribute_id) for p in r.fk)
+    ]
+    if users and not op.get("force"):
+        raise CommandError(
+            [
+                _err(
+                    "DM_ATTRIBUTE_REFERENCED",
+                    f"op {i}: attribute is used by keys or foreign keys",
+                    oid,
+                    *users,
+                )
+            ]
+        )
+    del s.attributes[oid]
+    _renumber(s, attr.entity_id)
+
+
+def _op_key_set(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    prior_key = s.keys.get(oid)
+    if prior_key is None:
+        _require_new(s, oid, i)
+        created.append(oid)
+    s.keys[oid] = Key(
+        oid,
+        _norm_id(op.get("entity_id"), i, "entity_id"),
+        str(op.get("kind", "")),
+        str(op.get("name", "")).strip(),
+        tuple(_norm_id(m, i, "members") for m in op.get("members", [])),
+        # A key set by hand states its order; only a put carries "unverified".
+        bool(op.get("order_verified", True)),
+        _ext(op, prior_key, "source_ref", None),
+    )
+
+
+def _op_key_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.keys, oid, "DM_KEY_MISSING", "key", i)
+    refs = [r.id for r in s.relationships.values() if r.referenced_key_id == oid]
+    if refs and not op.get("force"):
+        raise CommandError([_err("DM_KEY_REFERENCED", f"op {i}: key referenced by FK", oid, *refs)])
+    del s.keys[oid]
+
+
+def _op_relationship_create(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    if kind == "relationship.create":
+        _require_new(s, oid, i)
+        created.append(oid)
+    ref_key = op.get("referenced_key_id")
+    prior_rel = s.relationships.get(oid)
+    s.relationships[oid] = Relationship(
+        oid,
+        str(op.get("name", "")).strip(),
+        _norm_id(op.get("parent_entity_id"), i, "parent_entity_id"),
+        _norm_id(op.get("child_entity_id"), i, "child_entity_id"),
+        op.get("parent_min", 1),
+        op.get("parent_max", 1),
+        op.get("child_min", 0),
+        op.get("child_max"),
+        bool(op.get("identifying", False)),
+        _norm_id(ref_key, i, "referenced_key_id") if ref_key else None,
+        op.get("fk_name"),
+        _fk_pairs(op.get("fk", []), i),
+        bool(_ext(op, prior_rel, "parent_min_known", True)),
+        _ext(op, prior_rel, "source_ref", None),
+    )
+
+
+def _op_relationship_update(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    rel = _require(s.relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
+    changes = {f: op[f] for f in _REL_FIELDS if f in op}
+    for f in ("parent_entity_id", "child_entity_id"):
+        if f in changes:
+            changes[f] = _norm_id(changes[f], i, f)
+    if changes.get("referenced_key_id"):
+        changes["referenced_key_id"] = _norm_id(
+            changes["referenced_key_id"], i, "referenced_key_id"
+        )
+    if "fk" in op:
+        changes["fk"] = _fk_pairs(op["fk"], i)
+    if "parent_min" in changes:
+        changes["parent_min_known"] = True
+    s.relationships[oid] = replace(rel, **changes)
+
+
+def _op_relationship_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
+    del s.relationships[oid]
+
+
+def _op_trace_create(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    if kind == "trace.create":
+        _require_new(s, oid, i)
+        created.append(oid)
+    card_id = _norm_id(op.get("card_id"), i, "card_id")
+    _same_card(s.traces.get(oid), card_id, i)
+    s.traces[oid] = Trace(
+        oid,
+        _norm_id(op.get("entity_id"), i, "entity_id"),
+        card_id,
+        str(op.get("mapping_kind", "")),
+        op.get("rationale"),
+    )
+
+
+def _op_trace_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.traces, oid, "DM_TRACE_MISSING", "trace", i)
+    del s.traces[oid]
+
+
+def _op_context_create(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    if kind == "context.create":
+        _require_new(s, oid, i)
+        created.append(oid)
+    card_id = _norm_id(op.get("card_id"), i, "card_id")
+    _same_card(s.context_refs.get(oid), card_id, i)
+    s.context_refs[oid] = ContextRef(
+        oid,
+        card_id,
+        str(op.get("role", "context")),
+        _int(op.get("ordinal", 0), i, "ordinal"),
+    )
+
+
+def _op_context_update(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    ref = _require(s.context_refs, oid, "DM_CONTEXT_MISSING", "context card", i)
+    changes = {f: op[f] for f in _CONTEXT_FIELDS if f in op}
+    if "ordinal" in changes:
+        changes["ordinal"] = _int(changes["ordinal"], i, "ordinal")
+    s.context_refs[oid] = replace(ref, **changes)
+
+
+def _op_context_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.context_refs, oid, "DM_CONTEXT_MISSING", "context card", i)
+    rels = [r.id for r in s.concept_relationships.values() if r.touches(oid)]
+    if rels and not op.get("cascade"):
+        raise CommandError(
+            [
+                _err(
+                    "DM_CONTEXT_IN_RELATIONSHIP",
+                    f"op {i}: context card takes part in relationships; "
+                    "delete them first or pass cascade",
+                    oid,
+                    *rels,
+                )
+            ]
+        )
+    for rid in rels:
+        del s.concept_relationships[rid]
+    del s.context_refs[oid]
+
+
+def _op_concept_relationship_create(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    if kind == "concept_relationship.create":
+        _require_new(s, oid, i)
+        created.append(oid)
+    s.concept_relationships[oid] = _crel_from_op(oid, op, i)
+
+
+def _op_concept_relationship_update(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    rel = _require(s.concept_relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
+    s.concept_relationships[oid] = _crel_update(rel, op, i)
+
+
+def _op_concept_relationship_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.concept_relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
+    del s.concept_relationships[oid]
+
+
+def _op_group_create(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    if kind == "group.create":
+        _require_new(s, oid, i)
+        created.append(oid)
+    s.groups[oid] = Group(
+        oid,
+        str(op.get("name", "")).strip(),
+        op.get("description"),
+        _int(op.get("ordinal", 0), i, "ordinal"),
+        _opt_id(op.get("domain_card_id"), i, "domain_card_id"),
+    )
+
+
+def _op_group_update(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    grp = _require(s.groups, oid, "DM_GROUP_MISSING", "group", i)
+    changes = {f: op[f] for f in _GROUP_FIELDS if f in op}
+    if "name" in changes:
+        changes["name"] = str(changes["name"]).strip()
+    if "ordinal" in changes:
+        changes["ordinal"] = _int(changes["ordinal"], i, "ordinal")
+    if "domain_card_id" in changes:
+        changes["domain_card_id"] = _opt_id(changes["domain_card_id"], i, "domain_card_id")
+    s.groups[oid] = replace(grp, **changes)
+
+
+def _op_group_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.groups, oid, "DM_GROUP_MISSING", "group", i)
+    # Members become ungrouped; nothing else goes with a group.
+    for e in [e for e in s.entities.values() if e.group_id == oid]:
+        s.entities[e.id] = replace(e, group_id=None)
+    del s.groups[oid]
+
+
+def _op_link_create(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id") or id_factory(), i, "id")
+    if kind == "link.create":
+        _require_new(s, oid, i)
+        created.append(oid)
+    pin = op.get("to_revision_number")
+    s.links[oid] = EntityLink(
+        oid,
+        _norm_id(op.get("entity_id"), i, "entity_id"),
+        _norm_id(op.get("to_model_id"), i, "to_model_id"),
+        _norm_id(op.get("to_entity_id"), i, "to_entity_id"),
+        str(op.get("kind", "")),
+        None if pin is None else _int(pin, i, "to_revision_number"),
+    )
+
+
+def _op_link_delete(
+    s: ModelState, op: dict, kind: str, i: int, id_factory: Callable[[], str], created: list[str]
+) -> None:
+    oid = _norm_id(op.get("id"), i, "id")
+    _require(s.links, oid, "DM_LINK_MISSING", "link", i)
+    del s.links[oid]
+
+
+def _op_handler(kind: str) -> Callable[..., None] | None:
+    # Built in a function, not at module level, so mutmut still mutates the
+    # operation names here as it did in the old if/elif chain.
+    handlers: dict[str, Callable[..., None]] = {
+        "entity.create": _op_entity_create,
+        "entity.put": _op_entity_create,
+        "entity.update": _op_entity_update,
+        "entity.delete": _op_entity_delete,
+        "attribute.create": _op_attribute_create,
+        "attribute.put": _op_attribute_create,
+        "attribute.update": _op_attribute_update,
+        "attribute.move": _op_attribute_move,
+        "entity.reorder": _op_entity_reorder,
+        "attribute.delete": _op_attribute_delete,
+        "key.set": _op_key_set,
+        "key.put": _op_key_set,
+        "key.delete": _op_key_delete,
+        "relationship.create": _op_relationship_create,
+        "relationship.put": _op_relationship_create,
+        "relationship.update": _op_relationship_update,
+        "relationship.delete": _op_relationship_delete,
+        "trace.create": _op_trace_create,
+        "trace.put": _op_trace_create,
+        "trace.delete": _op_trace_delete,
+        "context.create": _op_context_create,
+        "context.put": _op_context_create,
+        "context.update": _op_context_update,
+        "context.delete": _op_context_delete,
+        "concept_relationship.create": _op_concept_relationship_create,
+        "concept_relationship.put": _op_concept_relationship_create,
+        "concept_relationship.update": _op_concept_relationship_update,
+        "concept_relationship.delete": _op_concept_relationship_delete,
+        "group.create": _op_group_create,
+        "group.put": _op_group_create,
+        "group.update": _op_group_update,
+        "group.delete": _op_group_delete,
+        "link.create": _op_link_create,
+        "link.put": _op_link_create,
+        "link.delete": _op_link_delete,
+    }
+    return handlers.get(kind)
+
+
 def apply_ops(
     state: ModelState,
     ops: list[dict],
@@ -596,333 +1070,11 @@ def apply_ops(
     for i, op in enumerate(ops):
         kind = op.get("op")
         _check_kind_rules(s, op, kind, i)
-        if kind in ("entity.create", "entity.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            prior = s.entities.get(oid)
-            if kind == "entity.create":
-                _require_new(s, oid, i)
-                created.append(oid)
-            s.entities[oid] = Entity(
-                oid,
-                str(op.get("name", "")).strip(),
-                op.get("definition"),
-                _ext(op, prior, "namespace", None),
-                _ext(op, prior, "source_ref", None),
-                _opt_id(_ext(op, prior, "group_id", None), i, "group_id"),
-            )
-        elif kind == "entity.update":
-            oid = _norm_id(op.get("id"), i, "id")
-            ent = _require(s.entities, oid, "DM_ENTITY_MISSING", "entity", i)
-            changes: dict[str, Any] = {f: op[f] for f in _ENTITY_FIELDS if f in op}
-            if "name" in changes:
-                changes["name"] = str(changes["name"]).strip()
-            if "group_id" in changes:
-                changes["group_id"] = _opt_id(changes["group_id"], i, "group_id")
-            s.entities[oid] = replace(ent, **changes)
-        elif kind == "entity.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.entities, oid, "DM_ENTITY_MISSING", "entity", i)
-            rels = [
-                r.id
-                for r in s.relationships.values()
-                if oid in (r.parent_entity_id, r.child_entity_id)
-            ] + [r.id for r in s.concept_relationships.values() if r.touches(oid)]
-            if rels and not op.get("cascade"):
-                raise CommandError(
-                    [
-                        _err(
-                            "DM_ENTITY_IN_RELATIONSHIP",
-                            f"op {i}: entity takes part in relationships; "
-                            "delete them first or pass cascade",
-                            oid,
-                            *rels,
-                        )
-                    ]
-                )
-            for rid in rels:
-                s.relationships.pop(rid, None)
-                s.concept_relationships.pop(rid, None)
-            for kid in [k.id for k in s.keys.values() if k.entity_id == oid]:
-                del s.keys[kid]
-            for aid in [a.id for a in s.attributes.values() if a.entity_id == oid]:
-                del s.attributes[aid]
-            for tid in [t.id for t in s.traces.values() if t.entity_id == oid]:
-                del s.traces[tid]
-            for lid in [lk.id for lk in s.links.values() if lk.entity_id == oid]:
-                del s.links[lid]
-            del s.entities[oid]
-        elif kind in ("attribute.create", "attribute.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            entity_id = _norm_id(op.get("entity_id"), i, "entity_id")
-            existing = s.attributes.get(oid)
-            if kind == "attribute.create":
-                _require_new(s, oid, i)
-                created.append(oid)
-            elif existing is not None and existing.entity_id != entity_id:
-                raise CommandError(
-                    [_err("DM_ATTRIBUTE_ENTITY_FIXED", f"op {i}: attribute cannot move", oid)]
-                )
-            _require(s.entities, entity_id, "DM_ENTITY_MISSING", "entity", i)
-            s.attributes[oid] = Attribute(
-                oid,
-                entity_id,
-                str(op.get("name", "")).strip(),
-                str(op.get("logical_type", "")),
-                bool(op.get("nullable", True)),
-                10**9,
-                op.get("definition"),
-                _ext(op, existing, "native_type", None),
-                bool(_ext(op, existing, "nullable_known", True)),
-                _ext(op, existing, "physical", None),
-            )
-            _place(s, oid, op.get("ordinal"))
-        elif kind == "attribute.update":
-            oid = _norm_id(op.get("id"), i, "id")
-            attr = _require(s.attributes, oid, "DM_ATTRIBUTE_MISSING", "attribute", i)
-            changes = {f: op[f] for f in _ATTRIBUTE_FIELDS if f in op}
-            if "name" in changes:
-                changes["name"] = str(changes["name"]).strip()
-            if "nullable" in changes:
-                changes["nullable"] = bool(changes["nullable"])
-                # Setting it is the modeller resolving what the source left unknown.
-                changes["nullable_known"] = True
-            s.attributes[oid] = replace(attr, **changes)
-            if "ordinal" in op:
-                _place(s, oid, op["ordinal"])
-        elif kind == "attribute.move":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.attributes, oid, "DM_ATTRIBUTE_MISSING", "attribute", i)
-            _place(s, oid, op.get("ordinal"))
-        elif kind == "entity.reorder":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.entities, oid, "DM_ENTITY_MISSING", "entity", i)
-            order = [_norm_id(a, i, "attribute_ids") for a in op.get("attribute_ids", [])]
-            current = {a.id for a in s.attributes.values() if a.entity_id == oid}
-            if len(order) != len(current) or set(order) != current:
-                raise CommandError(
-                    [
-                        _err(
-                            "DM_ORDER_MISMATCH",
-                            f"op {i}: order must list every attribute once",
-                            oid,
-                        )
-                    ]
-                )
-            for idx, aid in enumerate(order):
-                if s.attributes[aid].ordinal != idx:
-                    s.attributes[aid] = replace(s.attributes[aid], ordinal=idx)
-        elif kind == "attribute.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            attr = _require(s.attributes, oid, "DM_ATTRIBUTE_MISSING", "attribute", i)
-            users = [k.id for k in s.keys.values() if oid in k.members] + [
-                r.id
-                for r in s.relationships.values()
-                if any(oid in (p.child_attribute_id, p.parent_attribute_id) for p in r.fk)
-            ]
-            if users and not op.get("force"):
-                raise CommandError(
-                    [
-                        _err(
-                            "DM_ATTRIBUTE_REFERENCED",
-                            f"op {i}: attribute is used by keys or foreign keys",
-                            oid,
-                            *users,
-                        )
-                    ]
-                )
-            del s.attributes[oid]
-            _renumber(s, attr.entity_id)
-        elif kind in ("key.set", "key.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            prior_key = s.keys.get(oid)
-            if prior_key is None:
-                _require_new(s, oid, i)
-                created.append(oid)
-            s.keys[oid] = Key(
-                oid,
-                _norm_id(op.get("entity_id"), i, "entity_id"),
-                str(op.get("kind", "")),
-                str(op.get("name", "")).strip(),
-                tuple(_norm_id(m, i, "members") for m in op.get("members", [])),
-                # A key set by hand states its order; only a put carries "unverified".
-                bool(op.get("order_verified", True)),
-                _ext(op, prior_key, "source_ref", None),
-            )
-        elif kind == "key.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.keys, oid, "DM_KEY_MISSING", "key", i)
-            refs = [r.id for r in s.relationships.values() if r.referenced_key_id == oid]
-            if refs and not op.get("force"):
-                raise CommandError(
-                    [_err("DM_KEY_REFERENCED", f"op {i}: key referenced by FK", oid, *refs)]
-                )
-            del s.keys[oid]
-        elif kind in ("relationship.create", "relationship.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            if kind == "relationship.create":
-                _require_new(s, oid, i)
-                created.append(oid)
-            ref_key = op.get("referenced_key_id")
-            prior_rel = s.relationships.get(oid)
-            s.relationships[oid] = Relationship(
-                oid,
-                str(op.get("name", "")).strip(),
-                _norm_id(op.get("parent_entity_id"), i, "parent_entity_id"),
-                _norm_id(op.get("child_entity_id"), i, "child_entity_id"),
-                op.get("parent_min", 1),
-                op.get("parent_max", 1),
-                op.get("child_min", 0),
-                op.get("child_max"),
-                bool(op.get("identifying", False)),
-                _norm_id(ref_key, i, "referenced_key_id") if ref_key else None,
-                op.get("fk_name"),
-                _fk_pairs(op.get("fk", []), i),
-                bool(_ext(op, prior_rel, "parent_min_known", True)),
-                _ext(op, prior_rel, "source_ref", None),
-            )
-        elif kind == "relationship.update":
-            oid = _norm_id(op.get("id"), i, "id")
-            rel = _require(s.relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
-            changes = {f: op[f] for f in _REL_FIELDS if f in op}
-            for f in ("parent_entity_id", "child_entity_id"):
-                if f in changes:
-                    changes[f] = _norm_id(changes[f], i, f)
-            if changes.get("referenced_key_id"):
-                changes["referenced_key_id"] = _norm_id(
-                    changes["referenced_key_id"], i, "referenced_key_id"
-                )
-            if "fk" in op:
-                changes["fk"] = _fk_pairs(op["fk"], i)
-            if "parent_min" in changes:
-                changes["parent_min_known"] = True
-            s.relationships[oid] = replace(rel, **changes)
-        elif kind == "relationship.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
-            del s.relationships[oid]
-        elif kind in ("trace.create", "trace.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            if kind == "trace.create":
-                _require_new(s, oid, i)
-                created.append(oid)
-            card_id = _norm_id(op.get("card_id"), i, "card_id")
-            _same_card(s.traces.get(oid), card_id, i)
-            s.traces[oid] = Trace(
-                oid,
-                _norm_id(op.get("entity_id"), i, "entity_id"),
-                card_id,
-                str(op.get("mapping_kind", "")),
-                op.get("rationale"),
-            )
-        elif kind == "trace.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.traces, oid, "DM_TRACE_MISSING", "trace", i)
-            del s.traces[oid]
-        elif kind in ("context.create", "context.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            if kind == "context.create":
-                _require_new(s, oid, i)
-                created.append(oid)
-            card_id = _norm_id(op.get("card_id"), i, "card_id")
-            _same_card(s.context_refs.get(oid), card_id, i)
-            s.context_refs[oid] = ContextRef(
-                oid,
-                card_id,
-                str(op.get("role", "context")),
-                _int(op.get("ordinal", 0), i, "ordinal"),
-            )
-        elif kind == "context.update":
-            oid = _norm_id(op.get("id"), i, "id")
-            ref = _require(s.context_refs, oid, "DM_CONTEXT_MISSING", "context card", i)
-            changes = {f: op[f] for f in _CONTEXT_FIELDS if f in op}
-            if "ordinal" in changes:
-                changes["ordinal"] = _int(changes["ordinal"], i, "ordinal")
-            s.context_refs[oid] = replace(ref, **changes)
-        elif kind == "context.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.context_refs, oid, "DM_CONTEXT_MISSING", "context card", i)
-            rels = [r.id for r in s.concept_relationships.values() if r.touches(oid)]
-            if rels and not op.get("cascade"):
-                raise CommandError(
-                    [
-                        _err(
-                            "DM_CONTEXT_IN_RELATIONSHIP",
-                            f"op {i}: context card takes part in relationships; "
-                            "delete them first or pass cascade",
-                            oid,
-                            *rels,
-                        )
-                    ]
-                )
-            for rid in rels:
-                del s.concept_relationships[rid]
-            del s.context_refs[oid]
-        elif kind in ("concept_relationship.create", "concept_relationship.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            if kind == "concept_relationship.create":
-                _require_new(s, oid, i)
-                created.append(oid)
-            s.concept_relationships[oid] = _crel_from_op(oid, op, i)
-        elif kind == "concept_relationship.update":
-            oid = _norm_id(op.get("id"), i, "id")
-            rel = _require(
-                s.concept_relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i
-            )
-            s.concept_relationships[oid] = _crel_update(rel, op, i)
-        elif kind == "concept_relationship.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.concept_relationships, oid, "DM_RELATIONSHIP_MISSING", "relationship", i)
-            del s.concept_relationships[oid]
-        elif kind in ("group.create", "group.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            if kind == "group.create":
-                _require_new(s, oid, i)
-                created.append(oid)
-            s.groups[oid] = Group(
-                oid,
-                str(op.get("name", "")).strip(),
-                op.get("description"),
-                _int(op.get("ordinal", 0), i, "ordinal"),
-                _opt_id(op.get("domain_card_id"), i, "domain_card_id"),
-            )
-        elif kind == "group.update":
-            oid = _norm_id(op.get("id"), i, "id")
-            grp = _require(s.groups, oid, "DM_GROUP_MISSING", "group", i)
-            changes = {f: op[f] for f in _GROUP_FIELDS if f in op}
-            if "name" in changes:
-                changes["name"] = str(changes["name"]).strip()
-            if "ordinal" in changes:
-                changes["ordinal"] = _int(changes["ordinal"], i, "ordinal")
-            if "domain_card_id" in changes:
-                changes["domain_card_id"] = _opt_id(changes["domain_card_id"], i, "domain_card_id")
-            s.groups[oid] = replace(grp, **changes)
-        elif kind == "group.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.groups, oid, "DM_GROUP_MISSING", "group", i)
-            # Members become ungrouped; nothing else goes with a group.
-            for e in [e for e in s.entities.values() if e.group_id == oid]:
-                s.entities[e.id] = replace(e, group_id=None)
-            del s.groups[oid]
-        elif kind in ("link.create", "link.put"):
-            oid = _norm_id(op.get("id") or id_factory(), i, "id")
-            if kind == "link.create":
-                _require_new(s, oid, i)
-                created.append(oid)
-            pin = op.get("to_revision_number")
-            s.links[oid] = EntityLink(
-                oid,
-                _norm_id(op.get("entity_id"), i, "entity_id"),
-                _norm_id(op.get("to_model_id"), i, "to_model_id"),
-                _norm_id(op.get("to_entity_id"), i, "to_entity_id"),
-                str(op.get("kind", "")),
-                None if pin is None else _int(pin, i, "to_revision_number"),
-            )
-        elif kind == "link.delete":
-            oid = _norm_id(op.get("id"), i, "id")
-            _require(s.links, oid, "DM_LINK_MISSING", "link", i)
-            del s.links[oid]
-        else:
+        # Only a str can name an operation; anything else is unknown, as before.
+        handler = _op_handler(kind) if isinstance(kind, str) else None
+        if handler is None:
             raise CommandError([_err("DM_OP_UNKNOWN", f"op {i}: unknown operation {kind!r}")])
+        handler(s, op, kind, i, id_factory, created)
     return s, created
 
 
