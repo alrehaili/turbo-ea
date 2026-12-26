@@ -11,7 +11,7 @@ The browser checks use a throwaway database filled with a synthetic acceptance w
 | F03 | Both data entities under their one domain, none without a domain | `test_report_corrections.py`, `test_reports.py` | Pass |
 | F04 | Both virtual machines once; 16 assets listed 16 times | `test_placement.py`, `test_report_corrections.py` | Pass |
 | F05 | 1 asset without a data center (its link is not recorded); 4 products and licences apart | `test_placement.py`, `test_report_corrections.py` | Pass |
-| F06 | 3 pairs: 2 Create, 1 with no recorded operation shown as "?" | `reportCounting.test.tsx` | Pass, light, dark and Arabic |
+| F06 | 3 pairs. Before recording: 2 Create, 1 "?". After recording No, Yes, Yes, Unknown on one relationship: the matrix, the card and the Excel workbook show the same; a 1.5.0 database gets the attributes and keeps its relationships; no other relationship has them | `reportCounting.test.tsx`, `relationAttributeBadges.test.ts`, `TestOperationsOnData`, `test_govorg_metamodel.py` | Pass, light, dark and Arabic |
 | F07 | The governance service shows no other service's cards and no cancelled project; the other service keeps all its layers | `test_report_corrections.py` | Pass, light, dark and Arabic |
 | F08 | 2 applications, 1 module apart; Capability Map also counts 2 | `test_report_corrections.py`, `reports.test.tsx` | Pass |
 | F09 | 13 changed, 6 only used, 19 affected; a cancelled project says so | `test_report_corrections.py`, `reportActions.test.tsx` | Pass, light, dark and Arabic |
@@ -19,6 +19,10 @@ The browser checks use a throwaway database filled with a synthetic acceptance w
 | WP1.9 Current and target | 83 current, 88 target, 5 new, 1 card without a state not counted | `reportCounting.test.tsx` | Pass |
 | WP1.9 Value chain | Says that no capability is classified as core, and lists the three | `reportCounting.test.tsx` | Pass |
 | WP1.9 Readiness | 89 drafts, readiness not assessed; 83 current cards not approved, as in Current vs Target | `test_report_corrections.py` | Pass |
+
+## Independent test
+
+The owner had version 2.83.1 tested independently in a local browser on 26 December 2026, on the synthetic acceptance data. F01 to F05, F07 to F09 and all five consistency checks between reports passed. Arabic, right to left and the dark theme passed on the Business Value Chain. The first load of that page was slow; this is L01 in the tracker. F06 was completed after this test.
 
 ## Test runs
 
@@ -30,6 +34,8 @@ On 26 December 2026, on a Windows computer:
 | Frontend, `features/reports` | 3046 passed, 1 failed on the old wording "Stale (90+ days)"; corrected and passed |
 | Frontend, `govorg-reports`, `ppm`, `cards/sections`, `i18n`, `lib` | 5124 passed, 2 failed, both in unchanged files and caused by the computer, see below |
 | Types, ESLint (0 errors), Ruff, API document, translation gaps, guard ratchet | Pass |
+
+F06, afterwards: 382 backend tests (GovOrg reports, metamodel, workbook, relationship rules) and 50 frontend tests passed.
 
 The two failures: `dateColumnFilter.test.ts` assumes a time zone near UTC and passes with `TZ=UTC`. `archimate.test.ts` looks for Unix line ends, which a Windows checkout does not have; this cause is read from the code, not run on Linux.
 
