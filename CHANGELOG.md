@@ -5,6 +5,21 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.86.0] - 2026-12-27
+
+### Added
+- **Architecture Review Board**: a review shows who decided, when and why, its history, and the decision before and after it. The board can decide again, correct a wrong record or void one, each with a reason.
+- **Architecture Review Board**: a decision that the committee has already taken can be entered with its date, decision makers and evidence. It counts after another person has confirmed it. No role holds the permissions for this yet.
+- **Connected project workflow** (GovOrg, off by default): the board decides the architecture assessment of a project together with its review, so a project has one outcome.
+- **Approval with conditions** (GovOrg, part of the connected workflow): each condition has an owner, a due date and expected evidence, and is closed only after independent verification or waived with a reason.
+- **EA Value** (GovOrg) shows whether an approval is in force today, how many due conditions are closed, and what to look at for each project.
+- **Settings → Governance of projects** (GovOrg): activate the connected workflow, and set the date from which EA governance applies. Projects that started earlier are shown apart and never count as a bypass.
+
+### Changed
+- A decided architecture review can no longer be edited, decided again or deleted, and every new decision needs a reason.
+- Reports use the date on which a review was decided. Where only the date of entry is known, the review says so.
+- A rejected project assessment (GovOrg) is kept as it was decided; the work continues in a new version.
+
 ## [2.85.0] - 2026-12-27
 
 ### Added

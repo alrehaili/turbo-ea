@@ -164,6 +164,28 @@ The Executive *Governance* page measures this as **decision implementation (GOV-
 
 **Implementation queue.** The Architecture Review Board page lists, above the reviews, every approved decision — signed decision records and approved reviews you may view — that has no actions yet and has not been marked *No implementation needed*. Each entry shows whether it **Needs a plan** (approved with the obligation to implement) or is **Not yet assessed** (approved before this choice existed), its deadline, and whether that deadline has passed. An entry leaves the queue once it has an action or is marked as needing no implementation. Reviews whose subject card you cannot read are not listed.
 
+### The Architecture Review Board {: #architecture-review-board }
+
+A review names a subject and ends with one decision. You are only offered the steps you may take.
+
+- **Deciding** needs a reason. The person who raised a review cannot decide it.
+- **A decided review is locked.** It cannot be edited, decided again or deleted. **Decide again** opens a new review; the earlier decision applies until the new one is taken. When the earlier decision was an approval, the new decision states whether that approval remains valid. **Correct** replaces a wrong record, which then never counted. **Void** is for a decision that should never have been entered. Every version stays readable with its history.
+- **Entering a past decision.** A decision that the committee has already taken and documented is entered with its date, the people who took it and evidence such as the minutes. The person who enters it is shown apart from the people who decided. It counts only after another person has confirmed it. Reports use the date of the decision, and mark a decision for which only the date of entry is known.
+- **Permissions.** Entering, confirming and voiding decisions each need a permission that no role holds by default, administrators included.
+
+### The connected project workflow {: #connected-project-workflow }
+
+Only with the GovOrg metamodel, and only after an administrator has [activated it](../admin/settings.md#governance-of-projects). A project then has one outcome: the board decides the review and the architecture assessment of the project together.
+
+1. Record whether the project needs an EA review.
+2. Prepare the assessment in **Reports → Project Architecture Alignment** and have it reviewed by another person.
+3. Use **Send to the board**, or **Link to the open review**. The review lists what is still missing before an approval.
+4. The board approves, approves with conditions or rejects. The assessment receives the same outcome. A rejected assessment is kept; **Start a new version** continues the work.
+
+**Conditions.** Each condition of an approval states what must be done and the expected evidence, and has an owner and a due date. Its owner gets a task. A condition is closed only after independent verification, in the same steps as [implementing a decision](#implementing-a-decision). It can be **waived** with a reason; a waived condition is not counted as closed.
+
+The status of a project is never blocked. Reports show what is missing instead.
+
 ## Resources Tab
 
 ![Card Resources Tab](../assets/img/en/17c_card_resources.png)

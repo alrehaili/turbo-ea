@@ -73,19 +73,19 @@ Requested on 27 December 2026. Baseline, root causes and acceptance criteria are
 
 ## EA governance workflow
 
-Requested on 27 December 2026 after the [assessment](../../EA-Governance-and-NORA-Program-Assessment.md). Details are in the [implementation plan for WP-1 to WP-3](EA-Governance-WP1-WP3-Implementation-Plan.md). **Planning is done and nothing is built.** Everything below waits for the owner's approval of the plan. A1 to D5 are the acceptance criteria in its section 16, Q1 to Q11 the open decisions in its section 18.
+Requested on 27 December 2026 after the [assessment](../../EA-Governance-and-NORA-Program-Assessment.md). Details are in the [implementation plan for WP-1 to WP-3](EA-Governance-WP1-WP3-Implementation-Plan.md). **The owner approved the plan in principle, and G1 to G7 are implemented locally as 2.86.0. No test has run.** The workflow is inactive. A1 to D5 are the acceptance criteria in its section 16, Q1 to Q11 the decisions in its section 2; section 20 records the result and what is not verified.
 
 | ID | Work package | Finding | Priority | Acceptance criteria | Status | Evidence or next step |
 |---|---|---|---|---|---|---|
-| G0 | Implementation plan, WP-1 to WP-3 | The assessment and the board can give a project two outcomes | P1 | The owner approves the plan | Implemented | The plan; approval pending. Q7 and Q9 are needed before G1 |
-| G1 | WP-3, protected decisions | GAP-05, 06, 18, 20: a decided review can be changed, decided again or deleted, and its reason is not shown | P1 | C1, C2 | Pending | Waits for approval |
-| G2 | WP-3, decision date, replacement, void | GAP-07, 19: only the entry date exists | P1 | C3, C4, C5 | Pending | After G1; Q3, Q4, Q5 |
-| G3 | WP-1, one project review | GAP-01, 03, 12: assessment and board are not connected | P1 | A1 to A6 | Pending | After G2; Q1 |
-| G4 | WP-2, conditions as records | GAP-02: a condition has no owner, date, evidence or verifier | P1 | B1 to B5 | Pending | After G3; Q6, Q8 |
-| G5 | WP-3, projects that predate governance | Old projects read as late or undetermined | P1 | C6 | Pending | After G1; the date (Q2) only for activation |
-| G6 | WP-1 to WP-3, reports and warnings | "Approved" is defined in several places | P1 | D1, D4 | Pending | With G3 and G4 |
-| G7 | WP-1 to WP-3, manual, translation, transfer, registers | | P2 | D5 | Pending | After G6 |
+| G0 | Implementation plan, WP-1 to WP-3 | The assessment and the board can give a project two outcomes | P1 | The owner approves the plan | Implemented | Approved in principle on 27 December 2026 |
+| G1 | WP-3, protected decisions | GAP-05, 06, 18, 20: a decided review can be changed, decided again or deleted, and its reason is not shown | P1 | C1, C2 | Implemented | `18056a77b`; tests written, not run |
+| G2 | WP-3, decision date, replacement, void | GAP-07, 19: only the entry date exists | P1 | C3, C4, C5 | Implemented | `18056a77b`; tests written, not run |
+| G3 | WP-1, one project review | GAP-01, 03, 12: assessment and board are not connected | P1 | A1 to A6 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run |
+| G4 | WP-2, conditions as records | GAP-02: a condition has no owner, date, evidence or verifier | P1 | B1 to B5 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run |
+| G5 | WP-3, projects that predate governance | Old projects read as late or undetermined | P1 | C6 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run. The date is not set (Q2) |
+| G6 | WP-1 to WP-3, reports and warnings | "Approved" is defined in several places | P1 | D1, D4 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run. Comparison with 2.85.0 (D1) open |
+| G7 | WP-1 to WP-3, manual, translation, transfer, registers |  | P2 | D5 | Implemented | Manual, Arabic, registers and changelog written. `mkdocs build` and the transfer test open |
 | G8 | Roles and capabilities | GAP-04. Section 7.1 of the assessment is **not approved** | P1 | Decided in a separate session | Blocked | Waits for the owner's session (Q11) |
-| G9 | Activation of the connected workflow | | P1 | Roles approved, effective date set, rule 2 ratified | Blocked | Waits for G1 to G8; Q2, Q10 |
+| G9 | Activation of the connected workflow | | P1 | Roles approved, effective date set, rule 2 ratified | Blocked | Waits for the testing session and G8; Q2, Q10 |
 | WP-4 to WP-6 | Notifications, project intake, escalation and wider exceptions | GAP-08 to 11, 13 to 17 | P2 | To be planned | Pending | Not part of the current direction |
 | WP-7, WP-8 | NORA documents and evidence automation | GAP-21, 22 | - | - | Pending | **Deferred by the owner.** NORA stays unchanged |

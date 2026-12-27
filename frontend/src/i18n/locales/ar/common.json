@@ -2094,5 +2094,10 @@
   "dashboard.executive.ea.reason.rule_not_ratified": "يتطلب حدًا لم تعتمده الجهة بعد.",
   "dashboard.executive.ea.reason.no_strategic_capability": "لا توجد قدرة مسجلة على أنها استراتيجية.",
   "dashboard.executive.ea.reason.no_level_recorded": "لا يوجد مستوى أتمتة مسجل.",
-  "dashboard.executive.ea.reason.no_projects": "لا يوجد مشروع مسجل."
+  "dashboard.executive.ea.reason.no_projects": "لا يوجد مشروع مسجل.",
+  "dashboard.executive.governancePage.activity.arbConditional": "معتمدة بشروط {{count}}",
+  "dashboard.executive.governancePage.reviewCoverage.predates": "بدأت قبل سريان الحوكمة ولا تُحتسب: {{count}}",
+  "dashboard.executive.governancePage.state.predates": "بدأت قبل الحوكمة",
+  "dashboard.executive.governancePage.implementation.recordedLater": "قرارات أُدخلت لاحقًا ولا يُقاس زمنها: {{count}}",
+  "dashboard.executive.governancePage.turnaround.recordedLater": "أُدخلت لاحقًا ولا يُقاس زمنها: {{count}}"
 }

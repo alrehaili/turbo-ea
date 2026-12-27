@@ -411,7 +411,7 @@ For the session to decide: who holds each capability; whether administrators are
 
 ## 14. Approved decisions that need amendment
 
-The new texts would go into the registers with the implementation. Proposed numbers: GD-46 to GD-49.
+The new texts are in the registers as GD-46 to GD-49 and in the amendments of 27 December 2026 in the executive decision log.
 
 | Decision | Now | Proposed amendment |
 |---|---|---|
@@ -506,3 +506,42 @@ G3, G4 and G6 are delivered together: a conditional approval without conditions,
 ## 19. Not in scope
 
 Notifications and reminders beyond the existing to-dos (WP-4), project intake (WP-5), exceptions beyond technology and escalation (WP-6), NORA documents and evidence automation (WP-7 and WP-8, deferred), role changes, blocking of project status changes, committee membership and quorum.
+
+## 20. What was built
+
+27 December 2026, version 2.86.0, database migrations `1208` to `1210`, on the local branch `fix/reporting-integrity-mr1`. **G1 to G7 are implemented. No test has run and nothing was tried in a browser or on a database.** The connected workflow is inactive, no effective date is set, no role was changed.
+
+| Step | Built | Commit |
+|---|---|---|
+| G1, G2 | One writer for reviews, lock, reasons, history, two dates, recorded decisions with confirmation, replacement, correction, void | `18056a77b` |
+| G3 to G6, server | One decision for review and assessment, conditions, effective date, one definition of *approved* in every report, warnings | `635b966f8` |
+| G1 to G6, screens | Board page, decision dialog, conditions, links from Project Alignment, EA Value, Executive governance, two settings | `745beb6e6` |
+| G7 | Manual, Arabic, API description, transfer, registers, changelog | The commit with this section |
+
+**Where things are.** Board page `/arb`, a single review `/arb?review=<id>`; *Settings, Governance of projects*; *Reports, Project Architecture Alignment* and *EA Value*. Rules for later changes: [`.claude/rules/arb-governance.md`](../../.claude/rules/arb-governance.md).
+
+**Visible at once, without activation:** decided reviews are locked and every decision needs a reason, on both metamodels. A rejected project assessment continues in a new version. Everything else waits for the activation, the effective date or the permissions of section 13.
+
+### Checks done
+
+Lint and types of backend and frontend, the production build, the API description (no difference), the three migrations rendered as SQL, the metamodel build (content unchanged), and the Arabic texts (no gap).
+
+### Outstanding verification
+
+| What | How |
+|---|---|
+| All automated tests, for 2.85.0 and 2.86.0. The new ones were written and have **never run**, so some may need correction themselves | Testing session of the owner |
+| Page snapshots of three reports. They were out of date before this package; *EA Value* has two more columns now | `npx vitest run src/features/govorg-reports -u`, then read the difference |
+| Migrations `1208` to `1210` on a copy of real data, up and down | Testing session |
+| Two people deciding the same review at once | Testing session |
+| Every screen, in English and Arabic, light and dark; print and export | Browser review with the criteria of section 16 |
+| D1: with the workflow off, every figure equals 2.85.0 | Compare both versions on the same data |
+| Transfer to a second workspace and back | Testing session |
+| The manual, `mkdocs build --strict` | MkDocs is not installed on this computer |
+| Mutation score of the changed lines | CI, after a push |
+
+### Limits
+
+- Evidence of a board decision is entered as a reference in text. The API also accepts a document or file of a linked card; the screen does not offer it yet.
+- The history of a review shows reasons only to those who may read them (I-37).
+- Open conditions are taken over into a new decision by a button, never on their own.

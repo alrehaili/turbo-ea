@@ -1061,5 +1061,6 @@
   "collab.history.kind.reopened": "أُعيد فتحه",
   "collab.discussion.changeRequest": "تم طلب تعديلات",
   "adr.revise.openRevisionOutcome": "افتح المراجعة قيد الإعداد ({{revision}}، {{outcome}})",
-  "adr.revise.closedRevisionHint": "إنها مغلقة: أعد فتحها هناك للمحاولة مرة أخرى"
+  "adr.revise.closedRevisionHint": "إنها مغلقة: أعد فتحها هناك للمحاولة مرة أخرى",
+  "decisionImplementation.conditionTitle": "العمل على هذا الشرط"
 }

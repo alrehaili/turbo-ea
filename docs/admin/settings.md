@@ -92,6 +92,13 @@ Only with the GovOrg metamodel. Some management figures rest on a rule that your
 
 The last two have **no default**. While one is empty, its figure reads *Not available*. Every change is recorded in the security log.
 
+### Governance of projects {: #governance-of-projects }
+
+Only with the GovOrg metamodel. Two separate settings; neither changes the other. Each change needs a reason and is kept with its date and author, here and in the security log.
+
+- **Connected workflow.** Off by default. When it is active, a project that needs an EA review is approved only with a reviewed assessment, and the [board decides both together](../guide/delivery.md#connected-project-workflow). It cannot be activated while no role holds the permission to decide. After it is switched off, decisions stay locked, and records and conditions are kept and can still be completed.
+- **Governance effective date.** From when EA governance applies in your organization, with the decision or circular that sets it. A project that started before this date is reported as *Started before governance applied*: neither as exempt nor as a bypass. It can still be called for a review.
+
 ### Initiative report staleness
 
 On the [Executive tab](../guide/dashboard.md#executive-tab), an initiative whose latest status report is older than this many days counts as **Unknown / not reported** rather than by its last health. Enter a whole number of days (1–3650), or leave the field empty for no threshold. There is **no default**: while the field is empty, every existing report counts however old it is, and the Executive tab says so.
