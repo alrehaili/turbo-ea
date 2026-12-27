@@ -3,7 +3,7 @@ name: Docker install check
 # Rehearses a new production installation with real containers built from this
 # checkout: fresh install, restart, replaced containers, backup and restore
 # (scripts/ci/docker-install-check.sh). Publishes nothing. No path filter covers
-# application code: ci.yml tests that; run this by hand before a release.
+# application code: ci.yml tests that. It also runs on every push to a release branch.
 
 on:
   pull_request:
@@ -17,6 +17,8 @@ on:
       - "scripts/ci/docker-install-check.sh"
       - "scripts/ci/install_check.py"
       - ".github/workflows/docker-install-check.yml"
+  push:
+    branches: ["release/**"]
   workflow_dispatch:
 
 permissions:
