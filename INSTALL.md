@@ -47,18 +47,7 @@ sudo /opt/turbo-ea/src/deploy/bare-metal/verify.sh
 
 ## B. Docker, built from this repository
 
-```bash
-git clone --branch v2.84.1 https://github.com/<your-account>/turbo-ea.git && cd turbo-ea
-sudo install -d -m 700 /secure/turbo-ea
-sudo install -m 600 deploy/docker/.env.example /secure/turbo-ea/.env.production
-sudo nano /secure/turbo-ea/.env.production     # DEPLOY_TAG=2.84.1, POSTGRES_HOST=db and the settings above
-
-COMPOSE="sudo docker compose --env-file /secure/turbo-ea/.env.production -p turboea -f deploy/docker/compose.yml -f deploy/docker/compose.database.yml"
-$COMPOSE config --quiet && $COMPOSE build && $COMPOSE up -d
-$COMPOSE ps                                    # wait until gateway is healthy
-```
-
-Point your HTTPS reverse proxy at `127.0.0.1:18920`. The nginx example and the upgrade steps are in [`deploy/docker/README.md`](deploy/docker/README.md).
+Follow [`deploy/docker/README.md`](deploy/docker/README.md): directories, settings, build, start, HTTPS, first sign-in. The same page explains every setting, the backup, the upgrade and the rollback.
 
 ## C. Docker, published images
 
@@ -80,4 +69,4 @@ docker compose pull && docker compose up -d
 5. Create the users. Give the assessment roles to different people: the one who prepares, the one who reviews and the one who approves. An administrator does not get these rights automatically.
 6. Set up the daily backup: database, `data` folder and `SECRET_KEY`.
 
-Forgotten administrator password: `sudo deploy/bare-metal/reset-admin-password.sh` (A), or `docker compose exec backend python -m app.cli reset-admin-password --email <address>` with your Compose arguments (B, C).
+Forgotten administrator password: `sudo deploy/bare-metal/reset-admin-password.sh` (A), `turboea exec backend python -m app.cli reset-admin-password --email <address>` (B), or the same with `docker compose` in front (C).

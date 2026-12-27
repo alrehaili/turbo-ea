@@ -1,12 +1,12 @@
 # Release 2.84.1: final checks and residual risks
 
-27 December 2026, branch `release/production-readiness`. Covers a **new** installation from source with `deploy/docker/`. Nothing was pushed, merged, tagged or deployed.
+27 December 2026, branch `release/production-readiness`. Covers a **new** installation from source with `deploy/docker/`. Not merged, tagged or deployed.
 
 ## Verdict: GO for a new Docker installation, with conditions
 
 No known defect blocks it. Before real users and data:
 
-1. The owner approves Gate 2 (browser review). It is still pending.
+1. Done: the owner approved Gate 2 (browser review) on 2026-12-27.
 2. An administrator decides who verifies KPI values, confirms benefits, reads the executive pages and submits cards, and grants those rights (decision 3 below).
 3. The server's own settings are in place and tried there: HTTPS in front of the gateway, e-mail, a scheduled backup copied off the server, and monitoring of `/api/health`.
 4. An administrator decides whether cards need the two-step review (chief architect, then the governance committee). It is **off** in a new installation: Administration, Settings.
@@ -47,6 +47,18 @@ Browser smoke test on a throwaway installation of the same images, removed after
 
 The acceptance installation itself was created new afterwards and not used: 55 building blocks, 472 relationship types, one administrator, no cards.
 
+### Installation guide, upgrade and rollback
+
+The commands of `deploy/docker/README.md` were run as written in a separate installation, with the images already built. The upgrade went to a simulated 2.85.0 with one new migration and a new metamodel release.
+
+| Step | Result |
+|---|---|
+| Install, check, remove the administrator's password, restart | 53 checks passed; the account and all content stayed |
+| Upgrade | Migrated 1207 to 1208; cards, relations, diagram, file, users, roles, settings and the customized metamodel identical |
+| New metamodel release | Waited for the administrator; applied, it kept the local fields, types, icon and colour |
+| Old version on the migrated database | Does not start, as the guide says |
+| Rollback, restore on an empty server, new database password | Content identical each time |
+
 ## Business decisions
 
 None blocks the technical deployment.
@@ -67,7 +79,7 @@ None blocks the technical deployment.
 | CI on GitHub for Phase 1, Phase 2 and this branch: coverage, mutation, Playwright, image scan | Rules that only CI enforces are unproven. Run it before a merge to `main` |
 | Regression tests deferred for Phase 2 (list in the test matrix) | Those corrections could break again unnoticed |
 | Load and real data volumes | Response time with many users or cards is unknown |
-| Upgrade of an existing workspace through Docker | This release was checked for new installations only |
+| Upgrade of an older, real workspace through Docker | Only the way from 2.84.1 to a simulated next release was tried (above) |
 | E-mail, single sign-on, HTTPS and the production server itself | Must be tried on that server |
 
 ## Known limits

@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - A new installation no longer contains the two illustrative *kit preview* reference models. Existing installations keep theirs.
-- The installation guide covers this release, and the Docker guide explains how to restore a backup.
+- The installation guide covers this release. The Docker guide has the complete commands to install, configure, back up, upgrade and roll back, and explains every setting.
 
 ## [2.84.0] - 2026-12-26
 
