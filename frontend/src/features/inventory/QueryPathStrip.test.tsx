@@ -623,6 +623,7 @@ describe("QueryPathStrip — edit mode", () => {
     fireEvent.mouseDown(within(popover).getByRole("combobox"));
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
       "Draft",
+      "In review",
       "Approved",
       "Broken",
       "Rejected",

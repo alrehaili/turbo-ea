@@ -284,7 +284,9 @@ describe("the evidence pack", () => {
     // A relationship belongs to no block.
     expect(screen.queryByText(say("evidencePack.applyTo"))).toBeNull();
     await press(user, `pick ${say("evidencePack.artifact")}`);
-    await choose(user, say("result"), say("evidencePack.resultOf.not_applicable"));
+    // The filter above the table is called Result as well.
+    await user.click(within(screen.getByRole("dialog")).getByLabelText(new RegExp(`^${say("result")}`)));
+    await user.click(await screen.findByRole("option", { name: say("evidencePack.resultOf.not_applicable") }));
     await press(user, "Save");
     await waitFor(() => expect(sent("put")[1][1]).toEqual({ result: "not_applicable", evidence: "Old", card_id: "picked-card", criteria: ["R3"] }));
   });

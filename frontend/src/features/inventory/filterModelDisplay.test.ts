@@ -356,7 +356,7 @@ describe("buildInventoryFilterVocabulary", () => {
     const vocab = build();
     const wrap = (keys: string[]) => labels(Object.fromEntries(keys.map((k) => [k, `<${k}>`])));
     expect(vocab.core_lifecycle).toStrictEqual(wrap(["plan", "phaseIn", "active", "phaseOut", "endOfLife"]));
-    expect(vocab.core_approval_status).toStrictEqual(wrap(["DRAFT", "APPROVED", "BROKEN", "REJECTED"]));
+    expect(vocab.core_approval_status).toStrictEqual(wrap(["DRAFT", "IN_REVIEW", "APPROVED", "BROKEN", "REJECTED"]));
     expect(vocab.core_status).toStrictEqual(wrap(["ACTIVE", "ARCHIVED"]));
     const origins = wrap(["web", "mcp", "api", "ext", "system"]);
     expect(vocab.meta_created_via).toStrictEqual(origins);
