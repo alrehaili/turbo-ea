@@ -1,12 +1,16 @@
 /** Service and process digitization (FC05-06). */
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ReportTable, share, sheet, type Column } from "./parts";
-import type { Digitization } from "./types";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import { useDateFormat } from "@/hooks/useDateFormat";
+import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ProposedRule, ReportTable, share, sheet, type Column } from "./parts";
+import type { CandidateDelivery, CardRef, Digitization } from "./types";
 import { useFieldValue } from "./useFieldValue";
 
 type Service = Digitization["services"][number];
 type Process = Digitization["processes"][number];
+type Candidate = Digitization["candidates"][number];
 type Shares = Digitization["distribution"];
 type Channel = [key: string, services: number];
 
@@ -14,7 +18,8 @@ const LEVELS = ["0", "1", "2", "3", "4"];
 
 export default function ServiceDigitizationReport() {
   const { t } = useTranslation("reports");
-  const { text, list } = useFieldValue();
+  const { text, list, typeName } = useFieldValue();
+  const { formatDate } = useDateFormat();
   const cols = useMemo(() => {
     const level = (value: string | null) => (value ? text("automationLevel", value) : t("govorg.notAssessed"));
     const applications: Column<Service | Process>[] = [
@@ -53,8 +58,46 @@ export default function ServiceDigitizationReport() {
       { label: t("govorg.digital.channels"), text: ([key]) => text("deliveryChannel", key) },
       { label: t("govorg.digital.services"), text: ([, count]) => count },
     ];
-    return { services, processes, levels, channels };
-  }, [t, text, list]);
+    const facts = (p: CandidateDelivery) =>
+      [
+        text("changeAction", p.action),
+        text("projectStatus", p.status),
+        p.delivery_status ? text("deliveryStatus", p.delivery_status) : t("govorg.change.scope.not_stated"),
+        p.end_date ? formatDate(p.end_date) : t("govorg.change.reason.undated"),
+        p.through && t("govorg.strategy.through", { name: p.through.name }),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    const delivery = (label: string, of: (r: Candidate) => CandidateDelivery[]): Column<Candidate> => ({
+      label,
+      text: (r) => of(r).map((p) => `${p.name} (${facts(p)})`).join("; ") || t("govorg.digital.noProject"),
+      cell: (r) =>
+        of(r).length === 0
+          ? t("govorg.digital.noProject")
+          : of(r).map((p) => (
+              <Box key={`${p.id}|${p.through?.id}|${p.action}`}>
+                <CardLinks cards={[p]} />
+                <Typography variant="caption" color="text.secondary" component="div">
+                  {facts(p)}
+                </Typography>
+              </Box>
+            )),
+    });
+    const candidates: Column<Candidate>[] = [
+      { label: t("govorg.card"), text: (r) => r.name, cell: (r) => <CardLinks cards={[r]} /> },
+      { label: t("govorg.type"), text: (r) => typeName(r.type) },
+      { label: t("govorg.digital.automation"), text: (r) => level(r.automation) },
+      { label: t("govorg.digital.eligibility"), text: (r) => t(`govorg.digital.eligible.${r.eligibility}`) },
+      { label: t("govorg.owners"), text: (r) => names(r.owners), cell: (r) => <CardLinks cards={r.owners} /> },
+      delivery(t("govorg.digital.directProjects"), (r) => r.direct),
+      delivery(t("govorg.digital.indirectProjects"), (r) => r.indirect),
+    ];
+    const unknown: Column<CardRef>[] = [
+      { label: t("govorg.card"), text: (r) => r.name, cell: (r) => <CardLinks cards={[r]} /> },
+      { label: t("govorg.type"), text: (r) => typeName(r.type) },
+    ];
+    return { services, processes, levels, channels, candidates, unknown };
+  }, [t, text, list, typeName, formatDate]);
 
   return (
     <GovorgReport<Digitization>
@@ -64,6 +107,8 @@ export default function ServiceDigitizationReport() {
       path="/reports/govorg/digitization"
       sheets={(d) => [
         sheet(t("govorg.digital.distribution"), cols.levels(d.distribution), LEVELS),
+        sheet(t("govorg.digital.candidates"), cols.candidates, d.candidates),
+        sheet(t("govorg.digital.levelUnknown"), cols.unknown, d.level_unknown),
         sheet(t("govorg.digital.services"), cols.services, d.services),
         sheet(t("govorg.digital.processes"), cols.processes, d.processes),
         sheet(t("govorg.digital.channels"), cols.channels, Object.entries(d.channels)),
@@ -87,6 +132,21 @@ export default function ServiceDigitizationReport() {
               ]}
             />
             <ReportTable title={t("govorg.digital.distribution")} columns={cols.levels(d.distribution)} rows={LEVELS} rowKey={(l) => l} empty={t("govorg.none")} />
+            <ProposedRule ratified={d.candidate_summary.rule_ratified}>
+              {t("govorg.digital.rule", { level: d.candidate_summary.max_level })}
+            </ProposedRule>
+            <Metrics
+              items={[
+                { label: t("govorg.digital.candidates"), value: d.candidate_summary.candidates },
+                { label: t("govorg.digital.withProject"), value: d.candidate_summary.with_project },
+                { label: t("govorg.digital.onlyIndirect"), value: d.candidate_summary.only_indirect },
+                { label: t("govorg.digital.withoutProject"), value: d.candidate_summary.without_project },
+                { label: t("govorg.digital.eligibilityUnknown"), value: d.candidate_summary.eligibility_unknown },
+                { label: t("govorg.digital.levelUnknown"), value: d.candidate_summary.level_unknown, help: t("govorg.digital.levelUnknownHelp") },
+              ]}
+            />
+            <ReportTable title={t("govorg.digital.candidates")} columns={cols.candidates} rows={d.candidates} rowKey={(r) => r.id} empty={t("govorg.digital.noCandidate")} />
+            <ReportTable title={t("govorg.digital.levelUnknown")} columns={cols.unknown} rows={d.level_unknown} rowKey={(r) => r.id} empty={t("govorg.none")} />
             <ReportTable title={t("govorg.digital.services")} columns={cols.services} rows={d.services} rowKey={(r) => r.id} empty={t("govorg.none")} />
             <ReportTable title={t("govorg.digital.processes")} columns={cols.processes} rows={d.processes} rowKey={(r) => r.id} empty={t("govorg.none")} />
             <ReportTable title={t("govorg.digital.channelCount")} columns={cols.channels} rows={Object.entries(d.channels)} rowKey={([key]) => key} empty={t("govorg.none")} />

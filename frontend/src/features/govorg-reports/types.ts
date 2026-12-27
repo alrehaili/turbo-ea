@@ -44,6 +44,31 @@ export interface StrategyContribution {
   restricted: boolean;
 }
 
+export type CoverageClass = "direct" | "indirect" | "inherited_only" | "none";
+export type CapabilityKind = "strategic" | "operational" | "supporting" | "not_recorded";
+type CoverageCounts = Record<CoverageClass | "capabilities", number>;
+export interface StrategicCoverage {
+  capabilities: (CardRef & {
+    parent_id: string | null;
+    capability_type: Exclude<CapabilityKind, "not_recorded"> | null;
+    importance: string | null;
+    class: CoverageClass;
+    objectives: CardRef[];
+    paths: { through: CardRef | null; project: CardRef; objective: CardRef }[];
+    /** What covers it only through a capability above; never counted. */
+    covered_parent: CardRef | null;
+    owners: CardRef[];
+  })[];
+  by_type: Record<CapabilityKind, CoverageCounts>;
+  /** `unit` is null for the capabilities that no unit owns. */
+  by_unit: (CoverageCounts & { unit: CardRef | null; objectives: number | null; projects: number | null })[];
+  summary: CoverageCounts &
+    Record<"strategic" | "strategic_covered" | "strategic_gaps" | "type_unknown", number> & {
+      strategic_pct: number | null;
+    };
+  restricted: boolean;
+}
+
 export interface MandateCoverage {
   as_of: string;
   mandates: (CardRef & {
@@ -157,8 +182,22 @@ export interface DeliveryRow extends CardRef {
   end_date: string | null;
   transitions: (ChangeFacts & { card: CardRef })[];
 }
+export interface DomainChanges {
+  domain: string | null;
+  target_recorded: boolean;
+  changes: number;
+  planned: number;
+  partly: number;
+  delivered: number;
+  not_stated: number;
+  untraced: number;
+  baseline_missing: number;
+}
 export interface ArchitectureChanges {
+  /** Every architecture domain, also one without a planned card. */
+  domains: DomainChanges[];
   changes: (CardRef & {
+    domain: string | null;
     state: string;
     actions: string[];
     baseline: CardRef | null;
@@ -209,6 +248,7 @@ export type Result =
 
 export interface ProjectAlignment {
   project: CardRef & { status: string | null; cancelled: boolean; end_date: string | null };
+  gate: GateState;
   owners: CardRef[];
   objectives: (CardRef & { paths: { initiative: CardRef | null }[] })[];
   changes: (ChangeFacts & { card: CardRef; card_state: string; owners: CardRef[]; also_used: boolean })[];
@@ -653,7 +693,29 @@ export type ReviewOutcome =
   | "overdue"
   | "pending";
 
+/** Where a project stands at the mandatory review; exactly one of these. */
+export type GateState =
+  | "approved"
+  | "approved_late"
+  | "review_overdue"
+  | "bypassed"
+  | "went_ahead_rejected"
+  | "in_review"
+  | "not_reached"
+  | "rejected"
+  | "exempt"
+  | "undetermined"
+  | "date_unknown";
 export interface ExecutiveValue {
+  gate: {
+    states: Record<GateState, number>;
+    projects: number;
+    reached: number;
+    in_time: number;
+    compliance_pct: number | null;
+    confirmed_bypass: number;
+    rule_ratified: boolean;
+  };
   period: { key: string };
   available_periods: string[];
   projects: (CardRef & {
@@ -661,6 +723,10 @@ export interface ExecutiveValue {
     reviewed_on: string | null;
     start_date: string | null;
     late: boolean | null;
+    status: string | null;
+    gate: GateState;
+    /** What the latest alignment decision asks for; whether it was met is not recorded. */
+    conditions: { text: string | null; as_of: string } | null;
     outcome: ReviewOutcome | "exempt" | "unknown";
     alignment: string;
   })[];
@@ -722,7 +788,33 @@ interface AutomationShare {
   assessed: number;
   total: number;
 }
+export interface CandidateDelivery extends CardRef {
+  through: CardRef | null;
+  action: string | null;
+  delivery_status: string | null;
+  status: string | null;
+  end_date: string | null;
+}
 export interface Digitization {
+  candidates: (CardRef & {
+    automation: string;
+    eligibility: "recorded" | "not_recorded";
+    owners: CardRef[];
+    direct: CandidateDelivery[];
+    indirect: CandidateDelivery[];
+  })[];
+  level_unknown: CardRef[];
+  candidate_summary: Record<
+    | "candidates"
+    | "with_project"
+    | "only_indirect"
+    | "without_project"
+    | "eligibility_unknown"
+    | "level_unknown"
+    | "assessed"
+    | "max_level",
+    number
+  > & { rule_ratified: boolean };
   services: (Digitized & {
     audience: string | null;
     channels: string[];

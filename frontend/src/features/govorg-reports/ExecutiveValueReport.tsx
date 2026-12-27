@@ -3,14 +3,24 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useDateFormat } from "@/hooks/useDateFormat";
-import { assessmentCoverage, CardLinks, GovorgReport, Metrics, names, pct, ReportTable, sheet, StatusChip, type Column } from "./parts";
-import type { ExecutiveValue, ReviewOutcome } from "./types";
+import { Link as RouterLink } from "react-router";
+import Link from "@mui/material/Link";
+import { assessmentCoverage, CardLinks, FilterChips, GovorgReport, Metrics, names, pct, ProposedRule, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import type { ExecutiveValue, GateState, ReviewOutcome } from "./types";
 import { useFieldValue } from "./useFieldValue";
 
 type Project = ExecutiveValue["projects"][number];
 type Kpi = ExecutiveValue["kpis"][number];
 const OUTCOMES: ReviewOutcome[] = ["approved", "conditional", "approved_unspecified", "rejected", "overdue", "pending"];
+const GATE_TONE: Partial<Record<GateState, "success" | "warning" | "error">> = {
+  approved: "success",
+  approved_late: "warning",
+  review_overdue: "warning",
+  bypassed: "error",
+  went_ahead_rejected: "error",
+};
 interface Compared {
   id: string;
   label: string;
@@ -23,6 +33,7 @@ export default function ExecutiveValueReport() {
   const { formatDate } = useDateFormat();
   const { text } = useFieldValue();
   const [period, setPeriod] = useState("");
+  const [gate, setGate] = useState<GateState | null>(null);
 
   const { projects, kpis } = useMemo(() => {
     const timing = (r: Project) =>
@@ -33,12 +44,27 @@ export default function ExecutiveValueReport() {
       value === null ? t("govorg.notRecorded") : `${value}${on ? ` (${formatDate(on)})` : ""}`;
     const projects: Column<Project>[] = [
       { label: t("govorg.project"), text: (r) => r.name, cell: (r) => <CardLinks cards={[r]} /> },
+      {
+        label: t("govorg.gate.gate"),
+        text: (r) => t(`govorg.gate.state.${r.gate}`),
+        cell: (r) => <StatusChip label={t(`govorg.gate.state.${r.gate}`)} tone={GATE_TONE[r.gate]} />,
+      },
+      { label: t("govorg.status"), text: (r) => text("projectStatus", r.status) },
       { label: t("govorg.value.review"), text: (r) => t(`govorg.value.outcome.${r.outcome}`) },
       { label: t("govorg.value.timeliness"), text: timing },
       { label: t("govorg.value.start"), text: (r) => (r.start_date ? formatDate(r.start_date) : t("govorg.notRecorded")) },
       {
         label: t("govorg.value.alignment"),
         text: (r) => (r.alignment === "not_assessed" ? t("govorg.notAssessed") : t(`govorg.assessmentStatus.${r.alignment}`)),
+        cell: (r) => (
+          <Link component={RouterLink} to={`/reports/project-alignment?project=${encodeURIComponent(r.id)}`}>
+            {r.alignment === "not_assessed" ? t("govorg.notAssessed") : t(`govorg.assessmentStatus.${r.alignment}`)}
+          </Link>
+        ),
+      },
+      {
+        label: t("govorg.gate.conditions"),
+        text: (r) => (r.conditions ? `${r.conditions.text ?? t("govorg.notRecorded")} (${formatDate(r.conditions.as_of)})` : null),
       },
     ];
     const kpis: Column<Kpi>[] = [
@@ -144,8 +170,32 @@ export default function ExecutiveValueReport() {
               { label: t("govorg.value.forecast"), value: forecast(d), help: t("govorg.value.forecastHelp") },
             ]}
           />
+          <ProposedRule ratified={d.gate.rule_ratified}>{t("govorg.gate.rule")}</ProposedRule>
+          <Metrics
+            items={[
+              {
+                label: t("govorg.gate.compliance"),
+                value: d.gate.compliance_pct === null ? t("govorg.notAssessed") : pct(d.gate.compliance_pct),
+                help: t("govorg.ofTotal", { part: d.gate.in_time, total: d.gate.reached }),
+              },
+              { label: t("govorg.gate.bypasses"), value: d.gate.confirmed_bypass, help: t("govorg.gate.bypassHelp") },
+            ]}
+          />
+          <FilterChips
+            label={t("govorg.gate.filter")}
+            options={(Object.keys(d.gate.states) as GateState[])
+              .filter((state) => d.gate.states[state] > 0)
+              .map((state) => ({ key: state, label: t(`govorg.gate.state.${state}`), count: d.gate.states[state] }))}
+            value={gate}
+            onChange={setGate}
+          />
+          <ReportTable title={t("govorg.value.projects")} columns={projects} rows={d.projects.filter((p) => gate === null || p.gate === gate)} rowKey={(r) => r.id} empty={t("govorg.value.noProjects")} />
+          {d.projects.some((p) => p.conditions) && (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              {t("govorg.gate.conditionsNote")}
+            </Typography>
+          )}
           <ReportTable title={t("govorg.value.comparison")} columns={comparison} rows={compared(d)} rowKey={(r) => r.id} empty={t("govorg.none")} />
-          <ReportTable title={t("govorg.value.projects")} columns={projects} rows={d.projects} rowKey={(r) => r.id} empty={t("govorg.value.noProjects")} />
           <ReportTable title={t("govorg.strategy.kpis")} columns={kpis} rows={d.kpis} rowKey={(r) => r.id} empty={t("govorg.value.noKpis")} />
         </>
       )}

@@ -5,7 +5,15 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [2.84.2] - 2026-12-27
+## [2.85.0] - 2026-12-27
+
+### Added
+- **EA Value** (GovOrg) shows where every project stands at the mandatory architecture review, how many complied and how many are confirmed bypasses. Select a state to list its projects. Recorded conditions are shown too.
+- **Strategy Contribution** (GovOrg) can be read by capability: which capabilities serve an objective directly, through a project or not at all, by type and by organizational unit.
+- **Service & Process Digitization** (GovOrg) lists the digitalization candidates with the projects that change them.
+- **Architecture Changes & Roadmap** (GovOrg) totals the changes by architecture domain, and says **No target recorded** where nothing is planned.
+- The **Executive** tab (GovOrg) shows five figures of these reports, each with a link to its report.
+- **Settings → Reporting rules** (GovOrg): administrators record which reporting rules the organization has approved. Until then, a figure says that its rule is proposed or reads *Not available*.
 
 ### Fixed
 - **Gap Analysis**, **Gap Summary**, **Project Gaps**, **Current vs Target** and **Architecture Changes & Roadmap** list the same changes and classify them alike. A card that a project retires is no longer shown as new in one report and retired in another.

@@ -40,6 +40,7 @@ import type {
   GovernanceWorkingDaysFigure,
 } from "@/types";
 import AssessApplicabilityDialog from "./AssessApplicabilityDialog";
+import ExecutiveEaFigures from "./ExecutiveEaFigures";
 import ExecutiveKpiTile from "./ExecutiveKpiTile";
 import { pct, periodLabel } from "./executiveFormat";
 import { useExecutivePeriod } from "./useExecutivePeriod";
@@ -406,6 +407,8 @@ export default function ExecutiveGovernance() {
           )}
         </Box>
       )}
+
+      <ExecutiveEaFigures show={["bypasses", "significant_gaps", "overdue_exceptions"]} />
 
       {/* ── Impact ───────────────────────────────────────────────── */}
       <SectionHeader

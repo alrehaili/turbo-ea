@@ -201,6 +201,47 @@ export function Metrics({ items }: { items: Metric[] }) {
   );
 }
 
+/** The figures of a breakdown, each of which narrows the table below it to its rows. */
+export function FilterChips<K extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { key: K; label: string; count: number }[];
+  value: K | null;
+  onChange: (key: K | null) => void;
+}) {
+  return (
+    <Box role="group" aria-label={label} sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
+      {options.map((o) => (
+        <Chip
+          key={o.key}
+          size="small"
+          clickable
+          aria-pressed={value === o.key}
+          label={`${o.label}: ${o.count}`}
+          color={value === o.key ? "primary" : "default"}
+          variant={value === o.key ? "filled" : "outlined"}
+          onClick={() => onChange(value === o.key ? null : o.key)}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** Says that a figure rests on a rule the organization has not approved yet. */
+export function ProposedRule({ ratified, children }: { ratified: boolean; children: ReactNode }) {
+  const { t } = useTranslation("reports");
+  if (ratified) return null;
+  return (
+    <Alert severity="info" sx={{ mb: 2 }}>
+      <strong>{t("govorg.rule.proposed")}</strong> {children}
+    </Alert>
+  );
+}
+
 export const pct = (value: number | null): string => (value === null ? "—" : `${value}%`);
 
 /** A part of a whole in percent; nothing to divide by is unknown, not zero. */

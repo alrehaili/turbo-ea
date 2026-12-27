@@ -79,6 +79,19 @@ The default is **January** (calendar year = fiscal year).
 
 Shown to holders of the *Maintain the business calendar* permission (administrators). For each fiscal year, set the **working days** (Sunday to Thursday by default) and the **official holidays**, each with a date inside that fiscal year and a name, then **Confirm calendar**. The Executive dashboard shows governance turnaround in working days only for periods whose fiscal years are all confirmed; otherwise those figures read *Not available*. Saving a change to a confirmed year withdraws its confirmation until it is confirmed again. Every change and confirmation is recorded in the security log.
 
+### Reporting rules
+
+Only with the GovOrg metamodel. Some management figures rest on a rule that your organization has to approve. Mark a rule as approved once it is. Until then, the report says that the rule is **proposed**.
+
+| Rule | Used by |
+|------|---------|
+| **Highest automation level of a digitalization candidate** | *Service & Process Digitization* and the Executive tab |
+| **The rule for the mandatory review is approved** | *EA Value* and the Executive tab. The gate is the start of the project |
+| **A gap is significant from this importance of the capability** | The Executive tab. Uses the strategic importance recorded on the capability |
+| **An overdue exception is significant from this risk level** | The Executive tab. Uses the highest open risk linked to the exception |
+
+The last two have **no default**. While one is empty, its figure reads *Not available*. Every change is recorded in the security log.
+
 ### Initiative report staleness
 
 On the [Executive tab](../guide/dashboard.md#executive-tab), an initiative whose latest status report is older than this many days counts as **Unknown / not reported** rather than by its last health. Enter a whole number of days (1–3650), or leave the field empty for no threshold. There is **no default**: while the field is empty, every existing report counts however old it is, and the Executive tab says so.

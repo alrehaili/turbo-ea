@@ -28,6 +28,7 @@ import OpenSourceReport from "./OpenSourceReport";
 import ReplacementsSection from "./ReplacementsSection";
 import SecurityAlignmentReport from "./SecurityAlignmentReport";
 import ServiceDigitizationReport from "./ServiceDigitizationReport";
+import StrategicCoverageView from "./StrategicCoverageView";
 import StrategyContributionReport from "./StrategyContributionReport";
 import StructureViewReport from "./StructureViewReport";
 import TechnologyExposureReport from "./TechnologyExposureReport";
@@ -53,6 +54,7 @@ const REPORTS: [Name, ReactElement][] = [
   ["security-alignment", <SecurityAlignmentReport />],
   ["digitization", <ServiceDigitizationReport />],
   ["strategy-contribution", <StrategyContributionReport />],
+  ["strategic-coverage", <StrategicCoverageView toolbar={null} />],
   ["technology-exposure", <TechnologyExposureReport />],
   ["time", <TimeRationalizationReport />],
   ["views/journeys", <StructureViewReport view="journeys" />],

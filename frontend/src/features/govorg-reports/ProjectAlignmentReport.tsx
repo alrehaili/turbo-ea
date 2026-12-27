@@ -203,6 +203,9 @@ export default function ProjectAlignmentReport() {
               { label: t("govorg.align.risks"), value: d.risks ? d.risks.length : "—" },
             ]}
           />
+          <Typography variant="body2" sx={{ mb: 1 }}>
+            {t("govorg.gate.gate")}: {t(`govorg.gate.state.${d.gate}`)}
+          </Typography>
           {d.project.cancelled && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.align.cancelled")}</Alert>}
           {d.objectives.length === 0 && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.error.no_trace")}</Alert>}
           {d.changes.length === 0 && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.error.no_change")}</Alert>}

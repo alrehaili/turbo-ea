@@ -512,12 +512,12 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | Report | What it answers |
 |--------|-----------------|
 | **Project Alignment** | What a project contributes to and changes, and the assessment of its architecture. Exports to Word and Excel. It does not approve the project or its funding |
-| **Strategy Contribution** | Which projects contribute to each objective, directly or through an initiative |
+| **Strategy Contribution** | Which projects contribute to each objective, directly or through an initiative. **By capability** turns the report around: which capabilities serve an objective directly, through a project or only through a capability above, by type and by organizational unit. Only a strategic capability without its own link is a gap |
 | **Mandate Coverage** | Which mandates in force have one accountable unit and a capability. A mandate without a source or start date is *Unknown* and not counted. Structural coverage, assessment and effectiveness are three separate figures: a mandate without a recorded assessment is *Not assessed*, whatever is known about its structure, and one with open points is *Partially assessed* |
 | **Capability Coverage** | Owner, realization, confirmed maturity, target and gap of each capability |
 | **Capability Gaps** | The register of gaps. Select a row to link projects, revise the target or request closure. A finished project does not close a gap |
 | **TIME Rationalization** | A proposal for each application from its fit scores, beside the recorded decision. You can change what counts as low and high |
-| **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date |
+| **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date. The totals by architecture domain add up to all changes. **No target recorded** means that nothing is planned there, not that there is no gap |
 | **Technology Lifecycle Exposure** | Which products in use are past or near the end of support, by deployment and environment. Opens from **End of Life**, **Technology Product List** and **Technology by Category** |
 | **Cloud Reuse & Demand** | Who uses each cloud environment, what projects plan, and what is still open. It does not approve capacity or funding. Opens from **Cloud Adoption** |
 | **Data Ownership & Sources** | Owner, producers, users, custodian and authoritative source of each data object, with conflicts and gaps |
@@ -525,8 +525,8 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **Integration Landscape** | Every interface with its producer, consumers, data and external reach. Opens from **Interoperability** |
 | **Inventory Readiness** | What the approved rules still ask of cards that are no longer drafts, by card, owner and type |
 | **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it, its owner and its evidence. A mapped requirement is not a met one. Filter by result to see what is missing or covered by an approved exception. Exports to Word and Excel |
-| **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period |
-| **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted |
+| **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period. The **mandatory review** puts every project in exactly one state. A project counts as a **confirmed bypass** only when its own status says that it started without a review or despite a rejection. A review that is still open, or a planned date alone, never counts as one. Conditions are shown as recorded, without a claim that they were met |
+| **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted. **Digitalization candidates** are the services and processes at the lowest automation levels, with the projects that change them directly or change what they use |
 | **Application Overlap** | Applications that share work, as candidates. Open **Assessment** on a row to record whether to reuse, integrate, consolidate or keep both |
 | **Open Source** | Open-source applications, and applications with an open-source component, counted apart. Only licensing with evidence counts |
 | **Infrastructure Concentration** | What each data center, cloud and cluster carries, and critical applications with one recorded host. It does not certify resilience |

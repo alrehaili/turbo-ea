@@ -225,6 +225,26 @@ export interface StrategyRollup {
 }
 
 /** `/reports/executive/strategy` (D-21). */
+/** One architecture figure of a GovOrg report (`/reports/executive/ea-indicators`).
+ *  The other members are the counts its explanation names. */
+export interface ExecutiveEaFigure {
+  status: "ok" | "not_available";
+  reason: "rule_not_ratified" | "no_strategic_capability" | "no_level_recorded" | "no_projects" | null;
+  value: number | null;
+  rule_ratified?: boolean;
+  [detail: string]: string | number | boolean | null | undefined;
+}
+export type ExecutiveEaFigureKey =
+  | "strategic_coverage"
+  | "digitalization"
+  | "bypasses"
+  | "significant_gaps"
+  | "overdue_exceptions";
+export type ExecutiveEaIndicators = Record<ExecutiveEaFigureKey, ExecutiveEaFigure> & {
+  generated_at: string;
+  restricted: boolean;
+};
+
 export interface ExecutiveStrategyData {
   generated_at: string;
   period: ExecutivePeriod;

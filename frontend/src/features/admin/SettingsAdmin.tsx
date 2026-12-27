@@ -61,6 +61,7 @@ import { invalidateGovernanceMode } from "@/hooks/useGovernanceMode";
 import { useEnabledLocales } from "@/hooks/useEnabledLocales";
 import { SUPPORTED_LOCALES, LOCALE_LABELS, type SupportedLocale } from "@/i18n";
 import InitiativeReportStalenessSetting from "./InitiativeReportStalenessSetting";
+import ReportingRulesSetting from "./ReportingRulesSetting";
 import BusinessCalendarSection from "./BusinessCalendarSection";
 import { useTheme } from "@mui/material/styles";
 import { FORK_PALETTE } from "@/theme/tokens";
@@ -1430,6 +1431,9 @@ function GeneralTab() {
 
       {/* Initiative report staleness (Executive dashboard, D-02) */}
       <InitiativeReportStalenessSetting onSaved={setSnack} onError={setError} />
+
+      {/* Reporting rules the organization ratifies (GovOrg only) */}
+      <ReportingRulesSetting onSaved={setSnack} onError={setError} />
 
       {/* Enabled Languages */}
       <Paper sx={{ p: 3, mb: 3 }}>
