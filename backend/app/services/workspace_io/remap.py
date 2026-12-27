@@ -1158,6 +1158,14 @@ def rewrite_signature_row(kwargs: dict[str, Any], ctx: RemapContext) -> RewriteT
     return tally
 
 
+def rewrite_board_decision(kwargs: dict[str, Any], ctx: RemapContext) -> RewriteTally:
+    """A board review: the ``user_id`` of each decision maker with an account."""
+    tally = RewriteTally()
+    if "decision_makers" in kwargs:
+        kwargs["decision_makers"] = rewrite_signatories(kwargs["decision_makers"], ctx.ids, tally)
+    return tally
+
+
 def _rewrite_strings(value: Any, ids: IdMap, tally: RewriteTally) -> Any:
     """Every string anywhere inside a JSON value through
     :func:`rewrite_mention_html` (only mention spans can change)."""

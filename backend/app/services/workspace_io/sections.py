@@ -568,7 +568,17 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         "ArbReviews",
         ArbReview,
         card_fk_columns=("subject_card_id",),
-        user_fk_columns=("reviewer_id", "created_by"),
+        user_fk_columns=(
+            "reviewer_id",
+            "created_by",
+            "recorded_by",
+            "confirmed_by",
+            "voided_by",
+        ),
+        # A review names the earlier decision it is about.
+        self_parent_column="supersedes_id",
+        rewrite=remap.rewrite_board_decision,
+        id_bearing_columns=("decision_makers",),
     ),
     # Status history of ADRs, ARB reviews and exceptions (D-35). After all
     # three: ``record_id`` names a module row, whose PK an import preserves.

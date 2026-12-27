@@ -33,6 +33,7 @@ from app.models.ea_requirement import (
 )
 from app.models.roadmap import RoadmapMilestone
 from app.models.user import User
+from app.services import arb_decisions
 from app.services.card_read_scope import CardReadScope
 from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
@@ -418,14 +419,13 @@ async def raise_review(
     briefs = await _card_briefs(db, links, read_scope)
     subject = next((c for c in links if c in briefs), None)
     parts = [p for p in (r.description, r.expected_outcome) if p]
-    review = ArbReview(
+    review = await arb_decisions.raise_review(
+        db,
+        user,
         title=r.title,
         summary="\n\n".join(parts) or None,
         subject_card_id=subject,
-        created_by=user.id,
     )
-    db.add(review)
-    await db.flush()
     db.add(EaRequirementDecision(requirement_id=r.id, decision_kind="arb", decision_id=review.id))
     if r.decision_route is None:
         r.decision_route = "arb"

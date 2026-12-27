@@ -288,7 +288,11 @@ async def test_arb_approval_carries_the_deadline_and_revision_keeps_the_original
     chair = await create_user(db, email="chair@test.com", role="admin")
     r = await client.patch(
         f"{API}/arb/{rid}",
-        json={"status": "approved", "implementation_due_date": "2027-01-31"},
+        json={
+            "status": "approved",
+            "decision_notes": "Agreed",
+            "implementation_due_date": "2027-01-31",
+        },
         headers=auth_headers(chair),
     )
     assert r.status_code == 200, r.text

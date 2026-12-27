@@ -38,6 +38,9 @@ DECISION_KINDS = (DECISION_ADR, DECISION_ARB)
 BASIS_WITH_DECISION = "with_decision"
 #: The decision was approved without one; a governance owner set it later, with a reason.
 BASIS_AFTER_DECISION = "set_after_decision"
+#: Entered with a decision recorded afterwards: it was not on record when it fell
+#: due, so it never enters an on-time rate (GOV-05).
+BASIS_RECORDED = "recorded"
 
 STATUS_OPEN = "open"
 STATUS_SUBMITTED = "submitted"

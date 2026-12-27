@@ -61,7 +61,9 @@ async def _review(db, raiser, subject=None, title="Review") -> ArbReview:
 
 async def _approve(client, user, rid, **extra):
     return await client.patch(
-        f"{API}/arb/{rid}", json={"status": "approved", **extra}, headers=auth_headers(user)
+        f"{API}/arb/{rid}",
+        json={"status": "approved", "decision_notes": "Agreed", **extra},
+        headers=auth_headers(user),
     )
 
 

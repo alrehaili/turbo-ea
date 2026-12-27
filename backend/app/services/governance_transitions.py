@@ -49,7 +49,7 @@ from app.services import semantics
 
 #: ARB statuses that stamp ``reviewer_id`` / ``decided_at`` (unchanged rule;
 #: deferral is stamped too but is never a final decision — I-12, D-35).
-ARB_STAMPING_STATUSES = ("approved", "rejected", "deferred")
+ARB_STAMPING_STATUSES = ("approved", "conditional", "rejected", "deferred")
 
 #: The terminal marker written when an exception is hard-deleted (I-27).
 DELETED = "deleted"
@@ -193,12 +193,12 @@ def set_arb_status(
     reason: str | None = None,
     delay_attribution: str | None = None,
 ) -> GovernanceTransition | None:
-    """Set an ARB review's status as ``PATCH /arb/{id}`` always has, plus history.
+    """Set an ARB review's status, plus history. Called by ``arb_decisions`` alone.
 
-    The reviewer and ``decided_at`` stamp is unchanged (any approve / reject /
-    defer write, as before — I-12). The transition row is added only when the
-    status actually changes, and carries the same instant as the stamp. A
-    delay attribution is kept only on a move into ``deferred`` (D-39).
+    The reviewer and ``decided_at`` are stamped on a decision and a deferral
+    (I-12); a decided review is never written again, so they no longer change.
+    The transition row is added only when the status actually changes, and
+    carries the same instant as the stamp. A delay attribution is kept only on a move into ``deferred`` (D-39).
     """
     now = _now()
     old = review.status

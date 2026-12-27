@@ -95,13 +95,18 @@ async def test_arb_lifecycle_is_recorded_and_deferral_is_its_own_step(client, db
     # Deferral is scheduling, open to the raiser; the decision is the approver's.
     d = auth_headers(env["approver"])
     for status, headers in (("deferred", h), ("approved", d)):
-        resp = await client.patch(f"{API}/arb/{rid}", json={"status": status}, headers=headers)
+        resp = await client.patch(
+            f"{API}/arb/{rid}", json={"status": status, "decision_notes": "ok"}, headers=headers
+        )
         assert resp.status_code == 200
         assert resp.json()["status"] == status
-    # A same-status save is not a transition.
-    await client.patch(f"{API}/arb/{rid}", json={"status": "approved"}, headers=d)
-    # A non-status edit is not one either.
-    await client.patch(f"{API}/arb/{rid}", json={"decision_notes": "ok"}, headers=h)
+    # A decided review is neither decided again nor edited.
+    for change, headers in (
+        ({"status": "approved", "decision_notes": "again"}, d),
+        ({"decision_notes": "changed"}, h),
+    ):
+        resp = await client.patch(f"{API}/arb/{rid}", json=change, headers=headers)
+        assert (resp.status_code, resp.json()["detail"]["code"]) == (409, "review_decided")
 
     assert await _rows(db, "arb", rid) == [
         (None, "scheduled"),

@@ -66,7 +66,7 @@ from app.models.governance_transition import (
     GovernanceTransition,
 )
 from app.models.todo import Todo
-from app.services import todo_service
+from app.services import arb_status, todo_service
 from app.services.governance_transitions import LifecycleError, record_transition
 from app.services.todo_service import TodoActor
 
@@ -116,10 +116,10 @@ def _instrument(kind: str) -> str:
 
 
 def is_approved(kind: str, decision: Any) -> bool:
-    """A decision that can be implemented: a signed ADR, an approved ARB review."""
+    """A decision that can be implemented: a signed ADR, an ARB approval in force."""
     if kind == DECISION_ADR:
         return bool(decision.status == "signed")
-    return bool(decision.status == "approved")
+    return arb_status.approval_in_force(decision)
 
 
 def decision_link(kind: str, decision_id: uuid.UUID) -> str:
@@ -226,6 +226,15 @@ def disposition_of(impl: DecisionImplementation | None) -> str | None:
 # ── Disposition (fix plan Part 06) ───────────────────────────────────────
 
 
+def require_disposition_reason(reason: str | None) -> None:
+    if len(_text(reason) or "") < MIN_DISPOSITION_REASON:
+        raise LifecycleError(
+            422,
+            "disposition_reason_required",
+            f"Say why no implementation is needed (at least {MIN_DISPOSITION_REASON} characters)",
+        )
+
+
 async def set_disposition(
     db: AsyncSession,
     kind: str,
@@ -247,13 +256,7 @@ async def set_disposition(
     _require_not_verified(impl)
     cleaned = _text(reason)
     if disposition == DISPOSITION_NOT_REQUIRED:
-        if cleaned is None or len(cleaned) < MIN_DISPOSITION_REASON:
-            raise LifecycleError(
-                422,
-                "disposition_reason_required",
-                f"Say why no implementation is needed (at least {MIN_DISPOSITION_REASON} "
-                "characters)",
-            )
+        require_disposition_reason(reason)
         if await list_actions(db, kind, decision.id):
             raise LifecycleError(
                 409, "actions_exist", "The decision already has implementation actions"
@@ -402,6 +405,8 @@ async def approve_with_due_date(
     decision_id: uuid.UUID,
     due: date,
     actor_id: uuid.UUID | None,
+    *,
+    basis: str = BASIS_WITH_DECISION,
 ) -> None:
     """An ARB approval that carries its deadline. A deadline already approved
     is revised through :func:`change_due_date`, with a reason."""
@@ -420,7 +425,7 @@ async def approve_with_due_date(
         )
     impl.due_date = due
     impl.original_due_date = due
-    impl.due_date_basis = BASIS_WITH_DECISION
+    impl.due_date_basis = basis
     if impl.disposition is None:
         impl.disposition = DISPOSITION_REQUIRED
         impl.disposition_by = actor_id
@@ -958,10 +963,15 @@ async def implementation_queue(
             )
         else:
             reviews = list(
-                (await db.execute(select(ArbReview).where(ArbReview.status == "approved")))
+                (
+                    await db.execute(
+                        select(ArbReview).where(ArbReview.status.in_(arb_status.APPROVED_STATUSES))
+                    )
+                )
                 .scalars()
                 .all()
             )
+            reviews = [r for r in reviews if arb_status.approval_in_force(r)]
             subjects = {r.subject_card_id for r in reviews if r.subject_card_id}
             readable = await readable_subject(subjects) if subjects else set()
             decisions = [
