@@ -74,7 +74,8 @@ def progress(values: dict[str, Any]) -> float | None:
         return None
     if values["direction"] == (LOWER if goal > start else HIGHER):
         return None
-    return round((actual - start) / (goal - start) * 100, 1)
+    share: float = (actual - start) / (goal - start) * 100
+    return round(share, 1)
 
 
 async def scorecard(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:

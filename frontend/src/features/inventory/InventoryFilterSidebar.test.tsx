@@ -14,7 +14,6 @@ import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within, act, waitFor } from "@testing-library/react";
 import InventoryFilterSidebar, {
-  APPROVAL_STATUS_OPTIONS,
   EMPTY_VALUE,
   LIFECYCLE_PHASES,
   LOCKED_COLUMN_KEYS,
@@ -57,6 +56,7 @@ import { relationColumnSides } from "./relationColumns";
 import { createTheme } from "@mui/material/styles";
 import { DATA_QUALITY_BANDS } from "@/lib/dataQualityBands";
 import { EOL_STATUS_COLORS } from "@/lib/eol";
+import { APPROVAL_STATUS_COLORS } from "@/theme/tokens";
 
 vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
 
@@ -2341,7 +2341,7 @@ describe("InventoryFilterSidebar — colours", () => {
   const filled = (bg: string) => ({ backgroundColor: bg, color: WHITE, borderColor: bg });
 
   it.each([
-    ["Approval Status", "Approved", { approvalStatuses: ["APPROVED"] }, APPROVAL_STATUS_OPTIONS[1].color],
+    ["Approval Status", "Approved", { approvalStatuses: ["APPROVED"] }, APPROVAL_STATUS_COLORS.APPROVED],
     ["Lifecycle", "Active", { lifecyclePhases: ["active"] }, LIFECYCLE_PHASES[2].color],
     ["Data Quality", "Complete (≥80%)", { dataQualityBands: ["complete"] }, DATA_QUALITY_BANDS[0].color],
   ] as const)("fills a selected %s chip with its colour and white text", async (section, label, f, bg) => {

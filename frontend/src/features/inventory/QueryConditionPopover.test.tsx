@@ -118,7 +118,7 @@ describe("QueryConditionPopover", () => {
 
   it("offers no (empty) for the approval status", () => {
     const { onChange } = renderEditor("approval_status");
-    expect(openOptions()).toEqual(["Draft", "Approved", "Broken", "Rejected"]);
+    expect(openOptions()).toEqual(["Draft", "In review", "Approved", "Broken", "Rejected"]);
     fireEvent.click(screen.getByRole("option", { name: "Approved" }));
     expect(onChange).toHaveBeenLastCalledWith(["APPROVED"]);
   });

@@ -47,10 +47,11 @@ vi.mock("./useProcessTypeOptions", () => {
     }),
   };
 });
+vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
 // Maturity and automation level are single_select options too: their columns
 // must be labelled from the metamodel, never with the stored key, and follow
 // the field's option order (the order the options are listed in here).
-vi.mock("./useBpmFieldOptions", () => {
+vi.mock("./useBpmFieldOptions", async (importOriginal) => {
   const OPTIONS: Record<string, Record<string, { label: string; color?: string }>> = {
     // The metamodel lists Management first: the pie follows this order, not
     // the dashboard's (and not the alphabet). Labels and colours come from
@@ -73,6 +74,7 @@ vi.mock("./useBpmFieldOptions", () => {
     },
   };
   return {
+    ...(await importOriginal<typeof import("./useBpmFieldOptions")>()),
     useBpmFieldOptions: (field: string) => {
       const keys = Object.keys(OPTIONS[field] ?? {});
       return {
