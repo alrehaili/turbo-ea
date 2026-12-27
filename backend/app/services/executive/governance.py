@@ -62,6 +62,7 @@ from app.services import ppm_portfolio_service as portfolio
 from app.services import risk_governance
 from app.services.business_calendar import BusinessCalendar, load_calendar
 from app.services.card_read_scope import CardReadScope
+from app.services.delivery_work import eligible
 from app.services.executive import kpis, linkage
 from app.services.executive.periods import Period
 from app.services.fiscal_year import get_fiscal_year_start
@@ -915,10 +916,12 @@ async def decision_implementation(
 
 async def review_coverage(db: AsyncSession, read_scope: CardReadScope) -> dict[str, Any]:
     """GOV-01 over the ACTIVE initiatives the viewer may read, completed and on
-    hold included (D-37, I-59). Current state."""
-    initiatives = await exe.load_visible_initiatives(db, read_scope)
+    hold included (D-37, I-59). Cancelled work needs no review any more and is
+    counted apart, as in EA Value. Current state."""
+    visible = await exe.load_visible_initiatives(db, read_scope)
+    initiatives = eligible(visible)
     states, _, reviews = await ea.classify(db, initiatives)
-    return ea.coverage_figures(states, reviews)
+    return ea.coverage_figures(states, reviews, cancelled=len(visible) - len(initiatives))
 
 
 async def governed_delivery(
@@ -931,7 +934,7 @@ async def governed_delivery(
     same in-flight population; a group's rate is shown only when at least five
     of its initiatives reported. An observed difference is an association, not
     an effect of governance."""
-    initiatives = await exe.load_visible_initiatives(db, read_scope)
+    initiatives = eligible(await exe.load_visible_initiatives(db, read_scope))
     states, _, _ = await ea.classify(db, initiatives)
     latest = (
         await portfolio.latest_reports(db, [c.id for c in initiatives], as_of=today)
@@ -1063,7 +1066,7 @@ async def review_coverage_rows(
     """The GOV-01 drill-down (I-62): every initiative in the population with
     its state and latest assessment; its subject reviews with ``arb.view``;
     its signed ADRs, as context never counted, with ``adr.view``."""
-    initiatives = await exe.load_visible_initiatives(db, read_scope)
+    initiatives = eligible(await exe.load_visible_initiatives(db, read_scope))
     states, latest, reviews = await ea.classify(db, initiatives)
     adrs = await ea.signed_adrs(db, [c.id for c in initiatives]) if include_adrs else {}
     deciders = {a.decided_by for a in latest.values() if a.decided_by}
@@ -1112,7 +1115,7 @@ async def governed_delivery_rows(
 ) -> list[dict[str, Any]]:
     """The GOV-09 drill-down (I-62): in-flight initiatives with their
     governance group and delivery state, from the TR-03 rows."""
-    initiatives = await exe.load_visible_initiatives(db, read_scope)
+    initiatives = eligible(await exe.load_visible_initiatives(db, read_scope))
     states, _, _ = await ea.classify(db, initiatives)
     ppm = bool(general.get("ppmEnabled", False))
     latest = (

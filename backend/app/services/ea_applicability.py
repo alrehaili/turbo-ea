@@ -209,10 +209,15 @@ async def classify(
 
 
 def coverage_figures(
-    states: dict[uuid.UUID, str], reviews: dict[uuid.UUID, list[ArbReview]]
+    states: dict[uuid.UUID, str],
+    reviews: dict[uuid.UUID, list[ArbReview]],
+    *,
+    cancelled: int = 0,
 ) -> dict[str, Any]:
     """GOV-01 (I-59): completed required reviews ÷ initiatives requiring review,
-    with every other group and the assessment coverage reported apart."""
+    with every other group and the assessment coverage reported apart.
+
+    ``cancelled`` is work left out of the population (``delivery_work``)."""
     counts = {s: 0 for s in STATES}
     in_progress = 0
     for cid, state in states.items():
@@ -225,6 +230,7 @@ def coverage_figures(
     common: dict[str, Any] = {
         "temporal": "current_state",
         "population": population,
+        "cancelled": cancelled,
         "requiring_review": required,
         "review_completed": counts[GOVERNED],
         "awaiting_review": counts[UNGOVERNED],

@@ -21,6 +21,7 @@ from app.models.card import Card
 from app.services import capability_gaps as gaps
 from app.services import kpi_values, semantics
 from app.services.card_read_scope import CardReadScope
+from app.services.delivery_work import cancelled
 from app.services.govorg_reports.graph import (
     Graph,
     attribute,
@@ -53,10 +54,6 @@ _PARTS = (
     "govorgRel141",
     "relNora2ApplicationModuleApplicationFunction",
 )
-
-
-def cancelled(card: Card) -> bool:
-    return "cancelled" in (attribute(card, "projectStatus"), attribute(card, "initiativeLifecycle"))
 
 
 def percent(part: int, whole: int) -> float | None:

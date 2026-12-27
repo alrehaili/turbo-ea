@@ -1230,6 +1230,7 @@
   "dashboard.executive.governancePage.reviewCoverage.awaiting": "Awaiting review: {{count}} (review in progress: {{inProgress}})",
   "dashboard.executive.governancePage.reviewCoverage.exempt": "Exempt (assessed not required): {{count}}",
   "dashboard.executive.governancePage.reviewCoverage.undetermined": "Applicability undetermined: {{count}}",
+  "dashboard.executive.governancePage.reviewCoverage.cancelled": "Cancelled initiatives, not counted: {{count}}",
   "dashboard.executive.governancePage.reviewCoverage.assessmentCoverage": "Assessment coverage: {{assessed}} of {{total}} initiatives ({{pct}})",
   "dashboard.executive.governancePage.reviewCoverage.drilldownTitle": "Initiatives and EA review applicability",
   "dashboard.executive.governancePage.reviewCoverage.col.initiative": "Initiative",

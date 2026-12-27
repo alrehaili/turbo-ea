@@ -28,6 +28,9 @@ from app.services.update_check import (
 )
 from tests.conftest import create_role, create_user
 
+#: Where the releases of this repository are read.
+OWN = f"https://github.com/{update_check.RELEASE_REPOSITORY}/releases/tag/"
+
 # ---------------------------------------------------------------------------
 # Version comparison
 # ---------------------------------------------------------------------------
@@ -275,14 +278,14 @@ async def test_a_newer_release_notifies_every_admin(db, monkeypatch):
     await create_user(db, role="member", email="c@example.com")
 
     created = await record_result(
-        db, release=ReleaseInfo(version="2.60.0", url="https://example.com/r"), error=None
+        db, release=ReleaseInfo(version="2.60.0", url=OWN + "r"), error=None
     )
 
     assert created == 2
     notifs = await _notifications(db)
     assert len(notifs) == 2
     assert "2.60.0" in notifs[0].title
-    assert notifs[0].link == "https://example.com/r"
+    assert notifs[0].link == OWN + "r"
     assert notifs[0].data["current_version"] == "2.59.1"
     assert notifs[0].data["latest_version"] == "2.60.0"
     assert (await _state(db))["notifiedVersion"] == "2.60.0"
@@ -295,9 +298,7 @@ async def test_the_notification_title_uses_the_configured_instance_name(db, monk
     await create_role(db, key="admin", permissions={"*": True})
     await create_user(db, role="admin", email="a@example.com")
 
-    await record_result(
-        db, release=ReleaseInfo(version="2.60.0", url="https://example.com/r"), error=None
-    )
+    await record_result(db, release=ReleaseInfo(version="2.60.0", url=OWN + "r"), error=None)
 
     assert (await _notifications(db))[0].title == "Acme Architecture 2.60.0 is available"
 
@@ -307,7 +308,7 @@ async def test_the_same_version_is_announced_only_once(db, monkeypatch):
     monkeypatch.setattr(update_check, "APP_VERSION", "2.59.1")
     await create_role(db, key="admin", permissions={"*": True})
     await create_user(db, role="admin", email="a@example.com")
-    release = ReleaseInfo(version="2.60.0", url="https://example.com/r")
+    release = ReleaseInfo(version="2.60.0", url=OWN + "r")
 
     first = await record_result(db, release=release, error=None)
     second = await record_result(db, release=release, error=None)
@@ -321,11 +322,9 @@ async def test_a_further_release_notifies_again(db, monkeypatch):
     await create_role(db, key="admin", permissions={"*": True})
     await create_user(db, role="admin", email="a@example.com")
 
-    await record_result(
-        db, release=ReleaseInfo(version="2.60.0", url="https://example.com/a"), error=None
-    )
+    await record_result(db, release=ReleaseInfo(version="2.60.0", url=OWN + "a"), error=None)
     created = await record_result(
-        db, release=ReleaseInfo(version="2.61.0", url="https://example.com/b"), error=None
+        db, release=ReleaseInfo(version="2.61.0", url=OWN + "b"), error=None
     )
 
     assert created == 1
@@ -338,7 +337,7 @@ async def test_running_the_latest_version_notifies_nobody(db, monkeypatch):
     await create_user(db, role="admin", email="a@example.com")
 
     created = await record_result(
-        db, release=ReleaseInfo(version="2.60.0", url="https://example.com/r"), error=None
+        db, release=ReleaseInfo(version="2.60.0", url=OWN + "r"), error=None
     )
 
     assert created == 0
@@ -352,7 +351,7 @@ async def test_read_status_reports_the_cached_notes(db, monkeypatch):
     monkeypatch.setattr(update_check, "APP_VERSION", "2.59.1")
     await record_result(
         db,
-        release=ReleaseInfo(version="2.60.0", url="https://example.com/r", notes="### Added\n- x"),
+        release=ReleaseInfo(version="2.60.0", url=OWN + "r", notes="### Added\n- x"),
         error=None,
     )
 
@@ -360,16 +359,14 @@ async def test_read_status_reports_the_cached_notes(db, monkeypatch):
 
     assert status["latest_version"] == "2.60.0"
     assert status["release_notes"] == "### Added\n- x"
-    assert status["release_url"] == "https://example.com/r"
+    assert status["release_url"] == OWN + "r"
     assert status["update_available"] is True
     assert status["enabled"] is True
 
 
 async def test_read_status_reports_no_update_when_current(db, monkeypatch):
     monkeypatch.setattr(update_check, "APP_VERSION", "2.60.0")
-    await record_result(
-        db, release=ReleaseInfo(version="2.60.0", url="https://example.com/r"), error=None
-    )
+    await record_result(db, release=ReleaseInfo(version="2.60.0", url=OWN + "r"), error=None)
 
     status = await update_check.read_status(db)
 
@@ -399,7 +396,7 @@ async def test_an_admin_who_muted_the_type_is_not_notified(db, monkeypatch):
     await db.flush()
 
     created = await record_result(
-        db, release=ReleaseInfo(version="2.60.0", url="https://example.com/r"), error=None
+        db, release=ReleaseInfo(version="2.60.0", url=OWN + "r"), error=None
     )
 
     assert created == 0
@@ -412,3 +409,46 @@ def test_checks_the_repository_the_images_come_from():
     compose = (Path(__file__).resolve().parents[3] / "docker-compose.yml").read_text("utf-8")
     assert f"ghcr.io/{update_check.RELEASE_REPOSITORY}/backend:" in compose
     assert f"/repos/{update_check.RELEASE_REPOSITORY}/" in update_check.GITHUB_LATEST_RELEASE_URL
+
+
+async def test_a_repository_without_a_release_is_not_an_unreachable_one(fake_http):
+    fake_http.response = _FakeResponse({}, status_code=404)
+    assert await fetch_latest_release() == (None, "No release has been published yet")
+
+
+async def _stored(db, **state) -> None:
+    db.add(AppSettings(id="default", email_settings={}, general_settings={"updateCheck": state}))
+    await db.flush()
+
+
+async def test_an_answer_about_another_repository_is_not_offered(db):
+    """The probe once asked the original project, whose versions are unrelated."""
+    await _stored(
+        db,
+        latestVersion="99.0.0",
+        releaseUrl="https://github.com/someone-else/turbo-ea/releases/tag/v99.0.0",
+        releaseNotes="Not ours",
+        notifiedVersion="99.0.0",
+        checkedAt="2026-12-20T00:00:00+00:00",
+    )
+    status = await update_check.read_status(db)
+    assert (status["latest_version"], status["update_available"]) == (None, False)
+    assert (status["release_url"], status["release_notes"]) == (None, "")
+    assert status["checked_at"] == "2026-12-20T00:00:00+00:00"
+
+    # The next check drops it, also when it finds nothing.
+    user = await create_user(db, email="old@example.com")
+    for link in ("https://github.com/someone-else/turbo-ea/releases/tag/v99.0.0", OWN + "v3.0.0"):
+        db.add(Notification(user_id=user.id, type=NOTIFICATION_TYPE, title="x", link=link))
+    await db.flush()
+    await record_result(db, release=None, error="Could not reach GitHub")
+    assert "latestVersion" not in await _state(db)
+    # Its notices invite an upgrade that does not exist here: no longer unread.
+    read = {n.link.startswith(OWN): n.is_read for n in await _notifications(db)}
+    assert read == {False: True, True: False}
+
+
+async def test_an_answer_about_this_repository_is_kept(db):
+    url = f"https://github.com/{update_check.RELEASE_REPOSITORY}/releases/tag/v99.0.0"
+    await _stored(db, latestVersion="99.0.0", releaseUrl=url)
+    assert (await update_check.read_status(db))["update_available"] is True

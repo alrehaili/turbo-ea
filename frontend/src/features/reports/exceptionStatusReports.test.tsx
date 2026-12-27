@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 
 const get = vi.fn();
 vi.mock("@/api/client", () => ({ api: { get: (path: string) => get(path) } }));
@@ -26,23 +27,41 @@ function exc(id: string, status: string, card: string, extra: Record<string, unk
 describe("exception register consumers (D-40 states)", () => {
   beforeEach(() => get.mockReset());
 
-  it("ExceptionWaiverMatrix lists only open waivers and keeps a submitted remediation approved", async () => {
+  it("ExceptionWaiverMatrix lists every exception with the status of its register", async () => {
     const register = [
-      exc("open", "approved", "c1"),
-      exc("pending", "remediation_submitted", "c2"),
+      exc("open", "approved", "c1", { risk_level: "high" }),
+      exc("late", "expired", "c5", { past_expiry: true }),
+      exc("pending", "remediation_submitted", "c2", { past_expiry: true }),
       exc("closed", "remediated", "c3"),
-      exc("gone", "withdrawn", "c4"),
+      exc("gone", "withdrawn", "c4", { risks_withheld: true }),
+      exc("no", "rejected", "c6"),
+      exc("asked", "requested", "c7", { expiry_date: null }),
     ];
     get.mockImplementation((path: string) =>
       Promise.resolve(path === "/tech-standards" ? standards : register),
     );
-    render(<ExceptionWaiverMatrix />);
-    expect(await screen.findByText("App open")).toBeInTheDocument();
-    expect(screen.getByText("App pending")).toBeInTheDocument();
-    expect(screen.queryByText("App closed")).toBeNull();
-    expect(screen.queryByText("App gone")).toBeNull();
-    expect(screen.queryByText("pending")).toBeNull(); // the submitted one reads approved
-    expect(screen.getAllByText("approved")).toHaveLength(2);
+    render(
+      <MemoryRouter>
+        <ExceptionWaiverMatrix />
+      </MemoryRouter>,
+    );
+    await screen.findByText("App open");
+    const row = (name: string) => {
+      const cells = within(screen.getByText(name).closest("tr")!).getAllByRole("cell");
+      return cells.map((c) => c.textContent);
+    };
+    expect(row("App open")[2]).toBe("Approved");
+    expect(row("App late")[2]).toBe("Expired");
+    // Its remediation is not verified, and its waiver has run out.
+    expect(row("App pending")[2]).toBe("Remediation submittedpast its expiry date");
+    expect(row("App closed")[2]).toBe("Remediated");
+    expect(row("App gone")[2]).toBe("Withdrawn");
+    expect(row("App no")[2]).toBe("Rejected");
+    expect(row("App asked").slice(2, 4)).toEqual(["Requested", "Not recorded"]);
+    // The risk is the recorded one, never worked out from the mandate or the date.
+    expect(row("App open")[4]).toBe("High");
+    expect(row("App late")[4]).toBe("Not recorded");
+    expect(row("App gone")[4]).toBe("Not shown to your role");
   });
 
   it("StandardsComplianceMatrix counts only live waivers against an app", async () => {

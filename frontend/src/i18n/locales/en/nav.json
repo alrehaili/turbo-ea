@@ -448,7 +448,7 @@
   "reports.about.lifecycle": "When each card is planned, active and retired, on a timeline.",
   "reports.about.currentVsTarget": "What stays, what changes and what is new between today and the target.",
   "reports.about.gapAnalysis": "Every difference to the target, and the work that closes it.",
-  "reports.about.gapSummary": "The number of gaps by type and priority.",
+  "reports.about.gapSummary": "Architecture changes by kind, and which have no project.",
   "reports.about.initiativeGaps": "Which initiative closes which gap, and which gaps nobody closes.",
   "reports.about.transformationRoadmap": "Initiatives and milestones over the coming years.",
   "reports.about.transitionRoadmap": "The planned changes by delivery quarter.",

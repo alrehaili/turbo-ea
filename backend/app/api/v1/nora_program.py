@@ -28,7 +28,7 @@ from app.models.user import User
 from app.services import semantics
 from app.services.card_read_scope import CardReadScope, visible_type_clause
 from app.services.event_bus import event_bus
-from app.services.gap_scope import changed_card_clause
+from app.services.gap_scope import NOT_RECORDED, load_changes
 from app.services.nora_program import (
     NORA_METHODOLOGY_VERSIONS,
     NORA_V2_PHASE_NUMBERS,
@@ -243,45 +243,14 @@ async def get_dashboard(
 
     landscape = await _safe("landscape", _landscape()) or {}
 
-    # --- Gap buckets (same classification as /reports/gap-analysis) --------
+    # --- Gap buckets (the calculation behind /reports/gap-analysis) --------
     async def _gaps():
-        changed_rows = (
-            await db.execute(
-                select(Card.id, Card.architecture_state, Card.change_type, Card.successor_id).where(
-                    Card.status != "ARCHIVED",
-                    *visible,
-                    changed_card_clause(Card),
-                )
-            )
-        ).all()
-        changed_ids = {row.id for row in changed_rows}
-        traced_ids: set[uuid.UUID] = set()
-        if changed_ids:
-            rel_rows = await db.execute(
-                select(Relation.source_id, Relation.target_id)
-                .join(
-                    Card,
-                    ((Relation.source_id == Card.id) | (Relation.target_id == Card.id))
-                    & (Card.type == semantics.type_key("delivery")),
-                )
-                .where(*visible)
-                .where(Relation.source_id.in_(changed_ids) | Relation.target_id.in_(changed_ids))
-            )
-            for source_id, target_id in rel_rows.all():
-                traced_ids.add(source_id)
-                traced_ids.add(target_id)
-        g = {"create": 0, "replace": 0, "modify": 0, "retire": 0}
-        for row in changed_rows:
-            if row.architecture_state == "current":
-                g["retire"] += 1
-            elif row.successor_id or row.change_type in ("replace", "consolidate"):
-                g["replace"] += 1
-            elif row.change_type == "modify":
-                g["modify"] += 1
-            else:
-                g["create"] += 1
-        g["total"] = len(changed_rows)
-        g["untraceable"] = len(changed_ids - traced_ids)
+        changes = await load_changes(db, read_scope)
+        g = {"create": 0, "replace": 0, "modify": 0, "retire": 0, NOT_RECORDED: 0}
+        for change in changes:
+            g[change.kind] += 1
+        g["total"] = len(changes)
+        g["untraceable"] = sum(not change.links for change in changes)
         return g
 
     gaps = await _safe("gaps", _gaps()) or {
@@ -289,6 +258,7 @@ async def get_dashboard(
         "replace": 0,
         "modify": 0,
         "retire": 0,
+        NOT_RECORDED: 0,
         "total": 0,
         "untraceable": 0,
     }

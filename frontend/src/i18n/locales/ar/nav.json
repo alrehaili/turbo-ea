@@ -456,7 +456,7 @@
   "reports.about.lifecycle": "متى يكون كل عنصر مخططًا أو نشطًا أو متقاعدًا، على خط زمني.",
   "reports.about.currentVsTarget": "ما يبقى وما يتغير وما يُستحدث بين اليوم والحالة المستهدفة.",
   "reports.about.gapAnalysis": "كل فرق عن الحالة المستهدفة والعمل الذي يسدّه.",
-  "reports.about.gapSummary": "عدد الفجوات حسب النوع والأولوية.",
+  "reports.about.gapSummary": "التغييرات المعمارية حسب نوعها، وما ليس له مشروع منها.",
   "reports.about.initiativeGaps": "أي مبادرة تسد أي فجوة، والفجوات التي لا يسدها أحد.",
   "reports.about.transformationRoadmap": "المبادرات والمعالم خلال السنوات القادمة.",
   "reports.about.transitionRoadmap": "التغييرات المخطط لها حسب ربع التنفيذ.",

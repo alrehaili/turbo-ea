@@ -63011,7 +63011,7 @@
     },
     "/api/v1/reports/gap-analysis": {
       "get": {
-        "description": "Current vs target gap analysis (NORA Stage 8 input \u2014 noraPlan.md WP2.4).\n\nBuckets every architecture-state delta and reports, per changed card, the\ntransition initiatives linked to it \u2014 plus the \"untraceable\" list of\ntarget/transition cards no initiative delivers. [FORK FEATURE]",
+        "description": "Architecture changes by kind, with the delivery work linked to each and\nthe ones no work delivers (NORA Stage 8 input, noraPlan.md WP2.4).\n\nSelection and classification are ``gap_scope.load_changes``, which the GovOrg\nchange report reads too. ``not_recorded`` holds the changes whose kind nobody\nrecorded, and ``priority`` is null: no metamodel records one for a change.\n[FORK FEATURE]",
         "operationId": "gap_analysis_report_api_v1_reports_gap_analysis_get",
         "responses": {
           "200": {

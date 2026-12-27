@@ -104,7 +104,8 @@
     "dashboard.executive.benefitsPage.roiSection.undated_one": "بند تكلفة فعلية واحد لهذه المشاريع بلا تاريخ ولا يدخل في أي فترة.",
     "dashboard.executive.benefitsPage.roiSection.undated_other": "{{count}} بند تكلفة فعلية لهذه المشاريع بلا تاريخ ولا تدخل في أي فترة.",
     "dashboard.executive.benefitsPage.roiSection.composition": "المشاريع، {{window}}",
-    "dashboard.executive.benefitsPage.roiSection.initiative": "المشروع"
+    "dashboard.executive.benefitsPage.roiSection.initiative": "المشروع",
+    "dashboard.executive.governancePage.reviewCoverage.cancelled": "مشاريع ملغاة غير محتسبة: {{count}}"
   },
   "reports": {
     "gapSummary.subtitle": "حدد الفجوات بين الهندسة المعمارية الحالية والمستهدفة التي تتطلب مشاريع لإغلاقها.",
@@ -112,8 +113,6 @@
     "initiativeGapTraceability.title": "تتبع المشاريع للفجوات",
     "initiativeGapTraceability.subtitle": "تتبع المشاريع التي تعالج الفجوات في خريطة الطريق للانتقال.",
     "initiativeGapTraceability.empty": "لم يتم ربط أي مشاريع بالفجوات حتى الآن.",
-    "initiativeGapTraceability.search": "البحث عن المشاريع…",
-    "initiativeGapTraceability.noResults": "لم يتم العثور على مشاريع.",
     "initiativeGapTraceability.metric.total": "المشاريع",
     "initiativeGapTraceability.col.initiative": "المشروع",
     "applicationSummary.relatedInitiatives": "المشاريع والقرارات ذات الصلة",
@@ -129,7 +128,12 @@
         "budget_tracking": "المشاريع ذات تتبع الميزانية أو التكاليف",
         "initiative_planning": "المشاريع ذات هيكل تجزئة الأعمال"
       }
-    }
+    },
+    "gapReport.withoutWork": "بلا مشروع",
+    "gapSummary.priorityHelp": "لا تُسجَّل أولوية للتغيير المعماري، ولذلك لا تُعرض أي أولوية. ويؤخذ نوع التغيير مما هو مسجَّل على المشاريع التي تغيّر البطاقة، وإلا فمما هو مسجَّل على البطاقة نفسها.",
+    "initiativeGapTraceability.col.status": "حالة المشروع",
+    "initiativeGapTraceability.col.priority": "أولوية المشروع",
+    "strategyMap.scope": "يحتسب كل مشروع مرتبط بهدف مرة واحدة، مباشرةً أو عبر مبادرة، مع ميزانيته. المشاريع الملغاة مدرجة لكنها غير محتسبة. المشاريع التي بلا هدف غير موجودة هنا: انظر «المساهمة الاستراتيجية»."
   },
   "nav": {
     "noraProgram.tileInitiatives": "صحة المشاريع",

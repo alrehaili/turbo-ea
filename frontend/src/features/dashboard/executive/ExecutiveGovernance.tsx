@@ -548,6 +548,11 @@ function ReviewCoverageBreakdown({ figures }: { figures: ReviewCoverageFigures }
       <Typography variant="body2" color="text.secondary" data-testid="gov01-undetermined">
         {t(k("undetermined"), { count: figures.undetermined })}
       </Typography>
+      {!!figures.cancelled && (
+        <Typography variant="body2" color="text.secondary" data-testid="gov01-cancelled">
+          {t(k("cancelled"), { count: figures.cancelled })}
+        </Typography>
+      )}
       <Typography variant="caption" fontWeight={700} component="div" sx={{ mt: 0.5 }}>
         {t(k("assessmentCoverage"), {
           assessed: figures.assessment_coverage.assessed,

@@ -109,10 +109,10 @@ const proc = (over: Record<string, unknown> & { id: string; name: string }) => (
 });
 
 /**
- *  Order to Cash (category)  maturity 3 · risk high · automation partially
+ *  Order to Cash (category)  maturity 3 · risk high · automation partiallyAutomated
  *    ├─ Collections (variant)
  *    └─ Invoicing (group)            maturity 5
- *         └─ Send Invoice (process)  risk critical · automation fully
+ *         └─ Send Invoice (process)  risk critical · automation fullyAutomated
  *  Hire to Retire (unknown subtype)
  *
  * Apps: Gamma on Order to Cash, Beta on Invoicing, Alpha on Send Invoice —
@@ -124,7 +124,7 @@ const ITEMS = [
     id: "otc",
     name: "Order to Cash",
     subtype: "category",
-    attributes: { maturity: "defined", riskLevel: "high", automationLevel: "partially", processType: "core" },
+    attributes: { maturity: "defined", riskLevel: "high", automationLevel: "partiallyAutomated", processType: "core" },
     apps: [APP_C],
     data_objects: [{ id: "do-ledger", name: "Ledger" }],
     org_ids: ["org-1"],
@@ -145,7 +145,7 @@ const ITEMS = [
     id: "send",
     name: "Send Invoice",
     parent_id: "inv",
-    attributes: { processType: "support", automationLevel: "fully", riskLevel: "critical" },
+    attributes: { processType: "support", automationLevel: "fullyAutomated", riskLevel: "critical" },
     apps: [APP_A],
     org_ids: ["org-2"],
   }),

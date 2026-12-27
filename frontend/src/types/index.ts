@@ -529,6 +529,8 @@ export interface ReviewCoverageFigures {
   reason?: Record<string, unknown>;
   temporal: string;
   population: number;
+  /** Cancelled work, left out of the population. */
+  cancelled?: number;
   requiring_review: number;
   review_completed: number;
   awaiting_review: number;

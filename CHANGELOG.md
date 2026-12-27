@@ -5,6 +5,19 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.84.2] - 2026-12-27
+
+### Fixed
+- **Gap Analysis**, **Gap Summary**, **Project Gaps**, **Current vs Target** and **Architecture Changes & Roadmap** list the same changes and classify them alike. A card that a project retires is no longer shown as new in one report and retired in another.
+- **Gap Summary** no longer shows a priority that nobody recorded. When the kind of a change is not recorded, it says so.
+- **Project Gaps** (**Initiative Gaps**) shows the status of the project apart from what it changes, and every changed card with its full name and a link.
+- **Current vs Target** no longer counts projects and initiatives, and keeps the successor instead of the card it replaces.
+- **Exceptions & Waivers** lists every exception with its real status: expired, withdrawn and remediated ones no longer read as approved or vanish. The risk comes from the linked risks instead of being estimated.
+- **Process Map** shows the maturity and automation levels of the GovOrg metamodel, and the automation levels of the standard one.
+- Executive governance leaves cancelled projects out of the review coverage and governed delivery, as **EA Value** does, and shows their number apart.
+- An update notice about a release of the original project, kept from before 2.84.1, is no longer offered.
+- **Executive Strategy Map** names the report that lists the projects without an objective in the standard metamodel.
+
 ## [2.84.1] - 2026-12-27
 
 ### Fixed

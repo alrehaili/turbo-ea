@@ -35,7 +35,7 @@ METRICS: dict[str, RegisteredMetric] = {
     "RSK-01": RegisteredMetric("RSK-01", "count", "RSK-01@1"),
     # EA review coverage: initiatives requiring review whose approved subject
     # review exists ÷ initiatives assessed as requiring review (D-37).
-    "GOV-01": RegisteredMetric("GOV-01", "percent", "GOV-01@1"),
+    "GOV-01": RegisteredMetric("GOV-01", "percent", "GOV-01@2"),
 }
 
 #: Metrics whose closed-period value is calculated for that period from its

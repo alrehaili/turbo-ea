@@ -145,6 +145,18 @@ async def test_gov01_counts_only_an_approved_review_of_the_initiative(db, env):
     assert (out["exempt"], out["undetermined"], out["population"]) == (1, 1, 5)
 
 
+async def test_gov01_leaves_cancelled_work_out_and_says_so(db, env):
+    await create_card(db, card_type="Initiative", name="A")
+    await create_card(
+        db, card_type="Initiative", name="B", attributes={"initiativeLifecycle": "cancelled"}
+    )
+    scope = CardReadScope.everything()
+    out = await gov.review_coverage(db, scope)
+    assert (out["population"], out["undetermined"], out["cancelled"]) == (1, 1, 1)
+    rows = await gov.review_coverage_rows(db, scope, include_reviews=True, include_adrs=True)
+    assert [r["name"] for r in rows] == ["A"]
+
+
 async def test_gov09_keeps_exempt_and_unknown_apart_and_suppresses_small_groups(db, env):
     for i in range(6):
         card = await create_card(

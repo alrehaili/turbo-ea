@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import uuid
 from collections import Counter
-from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.architecture_assessment import ArchitectureGap, ArchitectureGapProject
@@ -22,7 +21,7 @@ from app.models.relation_type import RelationType
 from app.models.risk import Risk, RiskCard
 from app.services import deployment_compliance, semantics
 from app.services.card_read_scope import CardReadScope
-from app.services.gap_scope import changed_card_clause
+from app.services.gap_scope import SUCCESSOR_KEYS, ArchitectureChange, load_changes
 from app.services.govorg_reports.graph import (
     Graph,
     attribute,
@@ -38,7 +37,6 @@ from app.services.graph_scope import hidden_card_type_keys
 from app.services.impact_semantics import propagates
 from app.services.lifecycle import lifecycle_in_effect_sql
 
-SUCCESSOR_KEYS = ("relApplicationSuccessor", "relTechnologyProductSuccessor", "relAIModelSuccessor")
 _PROJECT_DEPENDS = "govorgRel029"
 _PROJECT_OWNER = ("govorgRel006", "relOrgUnitExecutesProject")
 
@@ -57,11 +55,11 @@ ALIGNMENT_CRITERIA = (
 
 #: Work that has been approved, so its dates may be planned on.
 APPROVED_WORK = ("approved", "scheduled", "active", "completed")
+#: The kinds of change (``gap_scope.KINDS``) in the words of the metamodel.
 _ACTIONS = {
     "create": "introduces",
     "modify": "enhancesModifies",
     "replace": "replaces",
-    "consolidate": "replaces",
     "retire": "retires",
 }
 
@@ -347,57 +345,33 @@ async def replacements(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]
 # ── 10 Architecture changes and roadmap ──────────────────────────────────
 
 
-def _own_action(card: Card) -> str | None:
-    if card.change_type:
-        return _ACTIONS.get(card.change_type)
-    return "replaces" if card.successor_id else None
-
-
-def _delivery(changes: list[dict[str, Any]]) -> str:
-    """Planned scope is not delivered scope: what the project links say (GD-34)."""
-    said = [change["delivery_status"] for change in changes]
-    if not said or None in said:
-        return "not_stated"
-    delivered = said.count("delivered")
-    return "planned" if not delivered else "delivered" if delivered == len(said) else "partly"
-
-
 def _wave(end: date) -> str:
     return f"{end.year}-Q{(end.month - 1) // 3 + 1}"
 
 
-def _baseline(
-    card: Card, actions: Iterable[str | None], replaced: list[Card]
-) -> dict[str, Any] | None:
+def _baseline(change: ArchitectureChange) -> dict[str, Any] | None:
     """The current card a change starts from; ``None`` when nobody recorded it."""
-    if replaced:
-        return brief(replaced[0])
-    if card.architecture_state == "current":
-        return brief(card)
-    return None
+    if change.replaces:
+        return brief(change.replaces[0])
+    return brief(change.card) if change.card.architecture_state == "current" else None
 
 
 async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
     """Changes traced to the projects that make them, and the delivery waves."""
     keys = semantics.link_keys("project_change")
     uses = await _keys(db, source="Project", purpose="use")
-    in_effect = lifecycle_in_effect_sql(Relation)
-    targets = select(Relation.target_id).where(Relation.type.in_(keys), in_effect)
+    changes = await load_changes(db, scope)
     delivery = semantics.type_keys("delivery_containers")
     hidden = await hidden_card_type_keys(db)
     found = await db.execute(
         select(Card).where(
-            or_(
-                changed_card_clause(Card),
-                Card.id.in_(targets),
-                Card.type.in_((*delivery, "Objective")),
-            ),
+            Card.type.in_((*delivery, "Objective")),
             Card.status == "ACTIVE",
             Card.type.not_in(hidden),
             *scope.where(Card, mode="module"),
         )
     )
-    cards = {c.id: c for c in found.scalars().all()}
+    cards = {c.id: c for c in found.scalars().all()} | {c.card.id: c.card for c in changes}
     rows = await db.execute(
         select(Relation).where(
             Relation.type.in_(
@@ -408,15 +382,10 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
                     *semantics.link_keys("delivery_objective"),
                 }
             ),
-            in_effect,
+            lifecycle_in_effect_sql(Relation),
         )
     )
     graph = Graph(cards, list(rows.scalars().all()))
-    changed = [c for c in by_name(cards.values()) if c.type not in (*delivery, "Objective")]
-    # Every card named as replaced, whatever its own state is.
-    replaced = await _replaced(db, scope, changed)
-
-    by_card = graph.sources(*keys)
     using = graph.sources(*uses)
     objectives: dict[uuid.UUID, list[Card]] = {}
     for objective, traced in objective_paths(graph).items():
@@ -424,22 +393,18 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
             objectives.setdefault(project_id, []).append(cards[objective])
 
     out: list[dict[str, Any]] = []
-    for card in changed:
-        links = [(p, r) for p, r in by_card.get(card.id, []) if not cancelled(p)]
-        actions = [(r.attributes or {}).get("changeAction") for _, r in links] or [
-            _own_action(card)
-        ]
+    for change in changes:
+        card, links = change.card, change.links
         delivering = {p.id for p, _ in links}
-        baseline = _baseline(card, actions, replaced.get(card.id, []))
-        facts = [_change(r) for _, r in links]
+        baseline = _baseline(change)
         out.append(
             {
                 **brief(card),
                 "state": card.architecture_state,
-                "actions": sorted({a for a in actions if a}),
+                "actions": sorted(_ACTIONS[kind] for kind in change.actions),
                 "baseline": baseline,
                 # Something new needs none; anything else does.
-                "baseline_missing": baseline is None and set(actions) != {"introduces"},
+                "baseline_missing": baseline is None and change.actions != {"create"},
                 "projects": [
                     {
                         **brief(p),
@@ -447,11 +412,11 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
                         "end_date": attribute(p, "completionEndDate"),
                         "objectives": briefs(objectives.get(p.id, [])),
                     }
-                    for p, r in sorted(links, key=lambda pair: pair[0].name.lower())
+                    for p, r in links
                 ],
                 "used_by": briefs(p for p in linked(using, card.id) if p.id not in delivering),
                 "traced": bool(links),
-                "delivery": _delivery(facts),
+                "delivery": change.delivery,
             }
         )
 
@@ -496,32 +461,3 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
         },
         "restricted": not scope.is_unrestricted(mode="module"),
     }
-
-
-async def _replaced(
-    db: AsyncSession, scope: CardReadScope, changed: list[Card]
-) -> dict[uuid.UUID, list[Card]]:
-    """changed card → the cards it replaces."""
-    ids = {c.id for c in changed}
-    rows = await db.execute(
-        select(Relation.source_id, Relation.target_id).where(
-            Relation.type.in_(SUCCESSOR_KEYS),
-            Relation.source_id.in_(ids),
-            lifecycle_in_effect_sql(Relation),
-        )
-    )
-    pairs = [(new, old) for new, old in rows.all()]
-    pairs += [(c.id, c.successor_id) for c in changed if c.successor_id]
-    if not pairs:
-        return {}
-    found = await db.execute(
-        select(Card).where(
-            Card.id.in_({old for _, old in pairs}), *scope.where(Card, mode="module")
-        )
-    )
-    cards = {c.id: c for c in found.scalars().all()}
-    out: dict[uuid.UUID, list[Card]] = {}
-    for new, old in pairs:
-        if old in cards:
-            out.setdefault(new, []).append(cards[old])
-    return out

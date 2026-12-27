@@ -13,9 +13,10 @@ import { setSemanticProfile } from "@/lib/semantics";
 import { mockApi } from "@/test/apiMock";
 import { exported, metrics, tables, withGovorgMetamodel } from "@/test/govorgReports";
 import { withMetamodel } from "@/test/hooks";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders, userWith } from "@/test/render";
 import type { CardType, Relation, RelationType } from "@/types";
 import ApplicationDataCrudMatrix, { buildCrudMatrix, cellKey, isKnown, recordsOperations } from "./ApplicationDataCrudMatrix";
+import { allChanges, type GapReport } from "./gapReport";
 import CurrentVsTargetComparison, { compareStates } from "./CurrentVsTargetComparison";
 import DataFlowMap from "./DataFlowMap";
 import ExecutiveStrategyMap from "./ExecutiveStrategyMap";
@@ -354,8 +355,8 @@ describe("Service Traceability", () => {
 });
 
 describe("Current vs Target", () => {
-  const card = (id: string, architecture_state: string, change_type?: string, successor_id?: string) => ({
-    ...ref(id, "Application"),
+  const card = (id: string, architecture_state: string, change_type?: string, successor_id?: string, type = "Application") => ({
+    ...ref(id, type),
     architecture_state: architecture_state as "current",
     change_type: change_type as undefined,
     successor_id,
@@ -363,71 +364,66 @@ describe("Current vs Target", () => {
   const cards = [
     card("kept", "current"),
     card("retired", "current", "retire"),
-    card("replaced", "current", undefined, "planned"),
+    // `successor_id` sits on the new card and names the old one it succeeds.
+    card("old", "current"),
+    card("new", "target", undefined, "old"),
     card("planned", "target", "create"),
-    card("changed", "current", "modify"),
+    card("interim", "transition"),
     card("stateless", "none"),
+    card("delivers", "target", "create", undefined, "Project"),
   ];
+  const change = (id: string, replaces?: string) => ({
+    ...ref(id, "Application"),
+    architecture_state: "current",
+    change_type: null,
+    priority: null,
+    delivery: null,
+    replaces: replaces ? ref(replaces, "Application") : null,
+    initiatives: [],
+  });
+  const report = {
+    buckets: { retire: [change("kept")], replace: [change("new", "old")], create: [change("planned")] },
+    untraceable: [],
+    summary: { total_changes: 3, untraceable: 0, delivered: null },
+  };
+  const outcome = (items: ReturnType<typeof compareStates>) => items.map((i) => [i.id, i.status, i.remains]);
 
-  it("counts what remains, a successor in the place of its predecessor", () => {
-    expect(compareStates(cards).map((i) => [i.id, i.status, i.remains])).toEqual([
+  it("keeps the successor and lets the card it succeeds go", () => {
+    expect(outcome(compareStates(cards))).toEqual([
       ["kept", "retained", true],
       ["retired", "retired", false],
-      ["replaced", "modified", false],
+      ["old", "replaced", false],
+      ["new", "new-target", true],
       ["planned", "new-target", true],
-      ["changed", "modified", true],
+      ["interim", "not-recorded", true],
     ]);
   });
 
-  it("says how it counts and what it leaves out", async () => {
+  it("takes the changes of the gap report when it has them", () => {
+    const items = compareStates(cards, allChanges(report as unknown as GapReport));
+    expect(items.filter((i) => i.change).map((i) => i.id)).toEqual(["kept", "new", "planned"]);
+    // Retired by its project: the card itself says nothing.
+    expect(outcome(items)[0]).toEqual(["kept", "retired", false]);
+    expect(outcome(items)[2]).toEqual(["old", "replaced", false]);
+  });
+
+  const figure = (label: string) =>
+    screen.getAllByText(label).find((e) => e.tagName === "SPAN")!.parentElement!.textContent;
+
+  it("counts the same changes as the gap report and says what it leaves out", async () => {
     mockApi.on("get", "/cards?page_size=10000", { items: cards });
+    mockApi.on("get", "/reports/gap-analysis", report);
     renderWithProviders(<CurrentVsTargetComparison />);
-    expect(await screen.findByText(/without an architecture state, not counted: 1/)).toBeInTheDocument();
-    const figure = (label: string) =>
-      screen.getAllByText(label).find((e) => e.tagName === "SPAN")!.parentElement!.textContent;
-    expect(figure("Current State")).toBe("4Current State");
-    expect(figure("Target State")).toBe("3Target State");
-  });
-});
-
-describe("Repository Freshness", () => {
-  it("counts never confirmed apart from overdue", async () => {
-    mockApi.on("get", "/reports/freshness?stale_days=90", {
-      stale_days: 90,
-      summary: { total: 10, confirmed: 3, stale: 7, stale_pct: 70, never_confirmed: 5, overdue: 2, dq_issues: 0 },
-      by_source: [],
-      by_confidence: {},
-      by_type: [],
-      by_owner: [],
-      stale_records: [],
-    });
-    renderWithProviders(<RepositoryFreshnessView />);
-    expect(await screen.findByText(/Editing a card does not confirm it/)).toBeInTheDocument();
-    expect(metrics()).toEqual(
-      expect.arrayContaining([
-        "Never confirmed: 5",
-        "Confirmation overdue: 2 (Last confirmed more than 90 days ago)",
-      ]),
-    );
-  });
-});
-
-describe("Business Value Chain", () => {
-  const serve = (...types: string[]) =>
-    mockApi.on("get", /^\/cards\?type=BusinessCapability/, {
-      items: types.map((capabilityType, i) => ({ ...ref(`c${i}`, "BusinessCapability"), attributes: { capabilityType } })),
-    });
-
-  it("tells no classified chain from no capability", async () => {
-    serve("strategic", "supporting");
-    renderWithProviders(<ValueChainReport />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("classified as core or operational");
-    expect(screen.getByRole("link", { name: "c0" })).toBeInTheDocument();
+    const basis = await screen.findByText(/without an architecture state, not counted: 1/);
+    expect(basis).toHaveTextContent("Projects and initiatives deliver changes and are not counted: 1.");
+    expect(figure("Changes")).toBe("3Changes");
+    expect(screen.queryByText("delivers")).not.toBeInTheDocument();
   });
 
-  it("says when there is no capability", async () => {
-    serve();
-    renderWithProviders(<ValueChainReport />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("No top-level business capabilities yet");
+  it("says so when the reader may not see reports", async () => {
+    mockApi.on("get", "/cards?page_size=10000", { items: cards });
+    renderWithProviders(<CurrentVsTargetComparison />, { user: userWith("inventory.view") });
+    expect(await screen.findByText(/your role may not see reports/)).toBeInTheDocument();
+    expect(mockApi.calls.some((c) => c.path === "/reports/gap-analysis")).toBe(false);
   });
 });

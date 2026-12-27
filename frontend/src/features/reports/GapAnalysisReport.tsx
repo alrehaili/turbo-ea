@@ -54,16 +54,17 @@ interface GapRow {
 }
 
 interface GapData {
-  buckets: Record<"create" | "replace" | "modify" | "retire", GapRow[]>;
+  buckets: Record<"create" | "replace" | "modify" | "retire", GapRow[]> & { not_recorded?: GapRow[] };
   untraceable: GapRow[];
   summary: Record<string, number>;
 }
 
-const BUCKETS: Array<{ key: "create" | "replace" | "modify" | "retire"; icon: string; color: string }> = [
+const BUCKETS: Array<{ key: "create" | "replace" | "modify" | "retire" | "not_recorded"; icon: string; color: string }> = [
   { key: "create", icon: "add_circle", color: FORK_PALETTE.green800 },
   { key: "replace", icon: "swap_horiz", color: FORK_PALETTE.blue800 },
   { key: "modify", icon: "edit", color: FORK_PALETTE.yellow800 },
   { key: "retire", icon: "do_not_disturb_on", color: FORK_PALETTE.red800 },
+  { key: "not_recorded", icon: "help", color: FORK_PALETTE.grey500 },
 ];
 
 const TRANSITION_ROLES = ["introduces", "modifies", "retires"] as const;
@@ -117,6 +118,8 @@ function StandardGapAnalysis() {
       <ReportShell title={t("gapAnalysis.title")} icon="join_inner" description={t("gapAnalysis.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
+
+  const rowsOf = (key: (typeof BUCKETS)[number]["key"]) => data.buckets[key] ?? [];
 
   const renderRows = (rows: GapRow[]) => (
     <Table size="small">
@@ -203,7 +206,7 @@ function StandardGapAnalysis() {
       </Alert>
 
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 3 }}>
-        {BUCKETS.map((b) => (
+        {BUCKETS.filter((b) => b.key !== "not_recorded" || rowsOf(b.key).length > 0).map((b) => (
           <Chip
             key={b.key}
             icon={<MaterialSymbol icon={b.icon} size={16} color={b.color} />}
@@ -229,7 +232,7 @@ function StandardGapAnalysis() {
         </Alert>
       )}
 
-      {BUCKETS.filter((b) => data.buckets[b.key].length > 0).map((b) => (
+      {BUCKETS.filter((b) => rowsOf(b.key).length > 0).map((b) => (
         <Paper key={b.key} variant="outlined" sx={{ mb: 3 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 2, py: 1.5 }}>
             <MaterialSymbol icon={b.icon} size={20} color={b.color} />
@@ -237,7 +240,7 @@ function StandardGapAnalysis() {
               {t(`gapAnalysis.bucket.${b.key}`)}
             </Typography>
           </Box>
-          {renderRows(data.buckets[b.key])}
+          {renderRows(rowsOf(b.key))}
         </Paper>
       ))}
 

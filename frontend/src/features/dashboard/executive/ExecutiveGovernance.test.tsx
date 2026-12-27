@@ -74,7 +74,7 @@ const data: ExecutiveGovernanceData = {
     review_coverage_tile: {
       ...compliance,
       key: "GOV-01",
-      calculation_version: "GOV-01@1",
+      calculation_version: "GOV-01@2",
       temporal: "current_state",
       period: null,
       value: 60,
@@ -399,6 +399,7 @@ describe("ExecutiveGovernance (Batch 3.1)", () => {
     expect(b).toHaveTextContent("Awaiting review: 2 (review in progress: 1)");
     expect(within(b).getByTestId("gov01-exempt")).toHaveTextContent("Exempt (assessed not required): 3");
     expect(within(b).getByTestId("gov01-undetermined")).toHaveTextContent("Applicability undetermined: 4");
+    expect(within(b).queryByTestId("gov01-cancelled")).toBeNull();
     expect(b).toHaveTextContent("Assessment coverage: 8 of 12 initiatives (66.7%)");
   });
 

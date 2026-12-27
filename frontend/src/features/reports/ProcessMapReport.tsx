@@ -43,6 +43,7 @@ import { readableTextColor } from "@/lib/color";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useCardSubtypeLabel } from "@/hooks/useCardSubtypeLabel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
+import { processMaturityField, useBpmFieldOptions, type BpmFieldOption } from "@/features/bpm/useBpmFieldOptions";
 import { useProcessTypeOptions } from "@/features/bpm/useProcessTypeOptions";
 import {
   CARD_TYPE_COLORS,
@@ -170,8 +171,8 @@ const MATURITY_MAP: Record<string, { order: number; tKey: string; color: string 
 
 const AUTOMATION_MAP: Record<string, { order: number; tKey: string; color: string }> = {
   manual: { order: 1, tKey: "processMap.automationManual", color: SEVERITY_COLORS.critical },
-  partially: { order: 2, tKey: "processMap.automationPartially", color: SEVERITY_COLORS.high },
-  fully: { order: 3, tKey: "processMap.automationFully", color: RAG_COLORS.green },
+  partiallyAutomated: { order: 2, tKey: "processMap.automationPartially", color: SEVERITY_COLORS.high },
+  fullyAutomated: { order: 3, tKey: "processMap.automationFully", color: RAG_COLORS.green },
 };
 
 const RISK_MAP: Record<string, { order: number; tKey: string; color: string }> = {
@@ -188,17 +189,83 @@ const SUBTYPE_TKEYS: Record<string, string> = {
   variant: "processMap.subtypeVariant",
 };
 
+/** One step of a scale. `order` 0 is "not assessed": named, but no value. */
+interface Level {
+  key: string;
+  label: string;
+  order: number;
+  color: string;
+  ink: string;
+}
+interface Scale {
+  /** The process field that holds it. */
+  field: string;
+  levels: Level[];
+}
+type RatedMetric = "maturity" | "automation" | "risk";
+type Scales = Record<RatedMetric, Scale>;
+
+/**
+ * The scale of each rated metric, read from the options the metamodel gives its
+ * field: the two metamodels name both the fields and the values differently. The
+ * shipped scale stands in only while the type has no such field or no options.
+ */
+function useScales(): Scales {
+  const { t } = useTranslation("reports");
+  const { getType } = useMetamodel();
+  const { palette } = useTheme();
+  const maturityField = processMaturityField(getType("BusinessProcess")?.fields_schema);
+  const maturity = useBpmFieldOptions(maturityField);
+  const automation = useBpmFieldOptions("automationLevel");
+  const risk = useBpmFieldOptions("riskLevel");
+  return useMemo(() => {
+    const scale = (
+      field: string,
+      options: BpmFieldOption[],
+      shipped: Record<string, { order: number; tKey: string; color: string }>,
+    ): Scale => {
+      if (options.length === 0) {
+        const levels = Object.entries(shipped).map(([key, m]) => ({ key, label: t(m.tKey), order: m.order, color: m.color, ink: "common.white" }));
+        // GovOrg records no process risk, so there is no scale to show.
+        return { field, levels: isGovorg() ? [] : levels };
+      }
+      const rated = options.filter((o) => o.key !== NOT_ASSESSED);
+      return {
+        field,
+        levels: options.map((o) => {
+          const order = rated.indexOf(o) + 1;
+          const shade = order === 0 ? STATUS_COLORS.neutral : heatShade("better", order / rated.length, palette.mode);
+          const color = o.color ?? shade;
+          return { key: o.key, label: o.label, order, color, ink: o.color ? "common.white" : readableTextColor(color) };
+        }),
+      };
+    };
+    return {
+      maturity: scale(maturityField, maturity.options, MATURITY_MAP),
+      automation: scale("automationLevel", automation.options, AUTOMATION_MAP),
+      risk: scale("riskLevel", risk.options, RISK_MAP),
+    };
+  }, [t, palette.mode, maturityField, maturity, automation, risk]);
+}
+
+const NOT_ASSESSED = "notAssessed";
+
+const isRated = (metric: Metric): metric is RatedMetric =>
+  metric === "maturity" || metric === "automation" || metric === "risk";
+
+function levelOf(scale: Scale, attrs: Record<string, unknown>): Level | undefined {
+  const value = attrs[scale.field];
+  return scale.levels.find((level) => level.key === value);
+}
+
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-function metricValue(attrs: Record<string, unknown>, metric: Metric, appCount: number, totalCost: number): number {
+function metricValue(attrs: Record<string, unknown>, metric: Metric, appCount: number, totalCost: number, scales: Scales): number {
   if (metric === "app_count") return appCount;
   if (metric === "total_cost") return totalCost;
-  if (metric === "maturity") return MATURITY_MAP[attrs.maturity as string]?.order ?? 0;
-  if (metric === "automation") return AUTOMATION_MAP[attrs.automationLevel as string]?.order ?? 0;
-  if (metric === "risk") return RISK_MAP[attrs.riskLevel as string]?.order ?? 0;
-  return 0;
+  return isRated(metric) ? (levelOf(scales[metric], attrs)?.order ?? 0) : 0;
 }
 
 function heatColor(value: number, max: number, metric: Metric, mode: PaletteMode): string {
@@ -211,12 +278,10 @@ function heatColor(value: number, max: number, metric: Metric, mode: PaletteMode
   return heatShade("amount", ratio, mode);
 }
 
-function metricLabel(attrs: Record<string, unknown>, metric: Metric, appCount: number, fmtCost: (v: number) => string, totalCost: number, tr: (key: string) => string): string {
+function metricLabel(attrs: Record<string, unknown>, metric: Metric, appCount: number, fmtCost: (v: number) => string, totalCost: number, scales: Scales): string {
   if (metric === "app_count") return String(appCount);
   if (metric === "total_cost") return fmtCost(totalCost);
-  if (metric === "maturity") { const m = MATURITY_MAP[attrs.maturity as string]; return m ? tr(m.tKey) : "\u2014"; }
-  if (metric === "automation") { const a = AUTOMATION_MAP[attrs.automationLevel as string]; return a ? tr(a.tKey) : "\u2014"; }
-  if (metric === "risk") { const r = RISK_MAP[attrs.riskLevel as string]; return r ? tr(r.tKey) : "\u2014"; }
+  if (isRated(metric)) return levelOf(scales[metric], attrs)?.label ?? "\u2014";
   return "\u2014";
 }
 
@@ -415,9 +480,10 @@ function ProcessCard({
   fmtCost: (v: number) => string;
   tr: (key: string, options?: Record<string, unknown>) => string;
 }) {
+  const scales = useScales();
   const attrs = node.attributes || {};
-  const val = metricValue(attrs, metric, node.deepAppCount, node.deepCost);
-  const label = metricLabel(attrs, metric, node.deepAppCount, fmtCost, node.deepCost, tr);
+  const val = metricValue(attrs, metric, node.deepAppCount, node.deepCost, scales);
+  const label = metricLabel(attrs, metric, node.deepAppCount, fmtCost, node.deepCost, scales);
   const isLeaf = node.level >= displayLevel || node.children.length === 0;
   // Related-card chips carry the metamodel color of their card type
   // (admin-editable), with the static token as fallback.
@@ -628,11 +694,15 @@ export default function ProcessMapReport() {
   const [sidePanelCardId, setSidePanelCardId] = useState<string | null>(null);
 
   // Controls
-  const [metric, setMetric] = useState<Metric>("maturity");
+  const [pickedMetric, setMetric] = useState<Metric>("maturity");
   const [displayLevel, setDisplayLevel] = useState(2);
   const [columns, setColumns] = useState<ColumnCount>(DEFAULT_COLUMNS);
   const [pickedRelated, setShowRelated] = useState<ShowRelated>("none");
   const related = useRelatedKinds();
+  const scales = useScales();
+  const offered = (m: Metric) => !isRated(m) || scales[m].levels.length > 0;
+  // A saved report may ask for a measure this metamodel does not record.
+  const metric: Metric = offered(pickedMetric) ? pickedMetric : "maturity";
   // A saved report may carry a choice this metamodel does not offer.
   const showRelated: ShowRelated =
     pickedRelated === "apps" || related.other.some((kind) => kind === pickedRelated)
@@ -680,12 +750,12 @@ export default function ProcessMapReport() {
     }
   }, [saved.loadedConfig]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getConfig = () => ({ metric, displayLevel, columns, showRelated: pickedRelated, filterOrgs, filterCtxs, scopeIds });
+  const getConfig = () => ({ metric: pickedMetric, displayLevel, columns, showRelated: pickedRelated, filterOrgs, filterCtxs, scopeIds });
 
   // Auto-persist config to localStorage
   useEffect(() => {
     saved.persistConfig(getConfig());
-  }, [metric, displayLevel, columns, pickedRelated, filterOrgs, filterCtxs, scopeIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pickedMetric, displayLevel, columns, pickedRelated, filterOrgs, filterCtxs, scopeIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reset all parameters to defaults
   const handleReset = useCallback(() => {
@@ -756,19 +826,21 @@ export default function ProcessMapReport() {
     if (zoomNodeId && !findNode(fullTree, zoomNodeId)) setZoomNodeId(null);
   }, [zoomNodeId, fullTree]);
 
-  // Compute max metric value across visible tree
+  // Compute max metric value across visible tree. A level is measured against its
+  // whole scale, so that a cell has the shade the legend gives its level.
   const maxVal = useMemo(() => {
+    if (isRated(metric)) return Math.max(0, ...scales[metric].levels.map((level) => level.order));
     let mx = 0;
     function walk(nodes: ProcNode[]) {
       for (const n of nodes) {
         const attrs = n.attributes || {};
-        mx = Math.max(mx, metricValue(attrs, metric, n.deepAppCount, n.deepCost));
+        mx = Math.max(mx, metricValue(attrs, metric, n.deepAppCount, n.deepCost, scales));
         walk(n.children);
       }
     }
     walk(displayTree);
     return mx;
-  }, [displayTree, metric]);
+  }, [displayTree, metric, scales]);
 
   const fmtVal = useCallback(
     (v: number) => (metric === "total_cost" ? fmtShort(v) : String(v)),
@@ -829,6 +901,12 @@ export default function ProcessMapReport() {
     [drawer, subtypeLabel],
   );
 
+  const drawerLevels = {
+    maturity: levelOf(scales.maturity, drawer?.attributes ?? {}),
+    automation: levelOf(scales.automation, drawer?.attributes ?? {}),
+    risk: levelOf(scales.risk, drawer?.attributes ?? {}),
+  };
+
   const drawerRelated = OTHER_RELATED.map((kind) => ({
     kind,
     items: drawer
@@ -860,11 +938,8 @@ export default function ProcessMapReport() {
 
   // Legend based on metric
   const metricLegend = useMemo(() => {
-    if (metric === "maturity") return Object.values(MATURITY_MAP);
-    if (metric === "automation") return Object.values(AUTOMATION_MAP);
-    if (metric === "risk") return Object.values(RISK_MAP);
-    return null;
-  }, [metric]);
+    return isRated(metric) ? scales[metric].levels : null;
+  }, [metric, scales]);
 
   const showRelatedLabel = showRelated === "none" ? "" : related.label(showRelated);
   const organizationLabel = isGovorg()
@@ -928,7 +1003,7 @@ export default function ProcessMapReport() {
             onChange={(e) => setMetric(e.target.value as Metric)}
             sx={{ minWidth: 180 }}
           >
-            {METRIC_OPTIONS.map((o) => (
+            {METRIC_OPTIONS.filter((o) => offered(o.key)).map((o) => (
               <MenuItem key={o.key} value={o.key}>{t(o.tKey)}</MenuItem>
             ))}
           </TextField>
@@ -1022,9 +1097,9 @@ export default function ProcessMapReport() {
                 {t(METRIC_OPTIONS.find((o) => o.key === metric)?.tKey ?? "")}:
               </Typography>
               {metricLegend.map((item) => (
-                <Box key={item.tKey} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                  <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: item.color, flexShrink: 0 }} />
-                  <Typography variant="caption" color="text.secondary">{t(item.tKey)}</Typography>
+                <Box key={item.key} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                  <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: item.order ? heatColor(item.order, maxVal, metric, theme.palette.mode) : item.color, flexShrink: 0 }} />
+                  <Typography variant="caption" color="text.secondary">{item.label}</Typography>
                 </Box>
               ))}
             </Box>
@@ -1143,29 +1218,20 @@ export default function ProcessMapReport() {
                   }}
                 />
               )}
-              {MATURITY_MAP[(drawer.attributes?.maturity as string) || ""] && (
+              {drawerLevels.maturity && (
                 <Chip size="small"
-                  label={t(MATURITY_MAP[(drawer.attributes?.maturity as string) || ""].tKey)}
-                  sx={{
-                    bgcolor: MATURITY_MAP[(drawer.attributes?.maturity as string) || ""].color,
-                    color: "common.white",
-                  }}
+                  label={drawerLevels.maturity.label}
+                  sx={{ bgcolor: drawerLevels.maturity.color, color: drawerLevels.maturity.ink }}
                 />
               )}
-              {RISK_MAP[(drawer.attributes?.riskLevel as string) || ""] && (
+              {drawerLevels.risk && (
                 <Chip size="small"
-                  label={t("processMap.risk", { level: t(RISK_MAP[(drawer.attributes?.riskLevel as string) || ""].tKey) })}
-                  sx={{
-                    bgcolor: RISK_MAP[(drawer.attributes?.riskLevel as string) || ""].color,
-                    color: "common.white",
-                  }}
+                  label={t("processMap.risk", { level: drawerLevels.risk.label })}
+                  sx={{ bgcolor: drawerLevels.risk.color, color: drawerLevels.risk.ink }}
                 />
               )}
-              {AUTOMATION_MAP[(drawer.attributes?.automationLevel as string) || ""] && (
-                <Chip size="small"
-                  label={t(AUTOMATION_MAP[(drawer.attributes?.automationLevel as string) || ""].tKey)}
-                  variant="outlined"
-                />
+              {drawerLevels.automation && (
+                <Chip size="small" label={drawerLevels.automation.label} variant="outlined" />
               )}
             </Box>
           ) : undefined

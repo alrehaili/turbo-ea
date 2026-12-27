@@ -27,7 +27,7 @@ import type { CardRef } from "./types";
 
 /** A report's data with every card called by its name in the reader's language,
  *  so the tables, their search and the exported file all say the same. */
-function inReaderLanguage<T>(value: T, locale: string): T {
+export function inReaderLanguage<T>(value: T, locale: string): T {
   if (Array.isArray(value)) return value.map((v) => inReaderLanguage(v, locale)) as T;
   if (value === null || typeof value !== "object") return value;
   const out: Record<string, unknown> = {};

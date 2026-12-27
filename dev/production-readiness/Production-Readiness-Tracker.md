@@ -51,3 +51,22 @@ Status values: Pending, In progress, Implemented, Automated test passed, Browser
 | OR5a | 2 | WP2.5 (second brief) | Pages stalled for seconds: each page left behind kept its live connection until the browser had none free | P1 | A page that is left gives up its connection | Browser verified | Browser: a card page loads its data in about 1 s instead of 4 s | `feat` commit "operational readiness" |
 | OR5b | 2 | WP2.5 (second brief) | GovOrg reports called cards by their English name in Arabic | P2 | The Arabic name where one is recorded | Browser verified | Browser | `feat` commit "operational readiness" |
 | OR5c | 2 | WP2.5 (second brief) | Service Traceability opened empty without a hint; report labels were cut off | P3 | A hint; whole labels | Implemented | Browser | `feat` commit "operational readiness" |
+
+## EA management and governance reporting
+
+Requested on 27 December 2026. Baseline, root causes and acceptance criteria are in [EA reporting: baseline and plan](EA-Reporting-Baseline-and-Plan.md). MR0 is done. **MR1 is implemented in 2.84.2 on `fix/reporting-integrity-mr1`, tested, and waits for the owner's browser check.** MR2 to MR6 have a revised scope and are not started. D1 to D11 are the defects named there.
+
+| ID | Work package | Finding | Priority | Acceptance criteria | Status | Evidence |
+|---|---|---|---|---|---|---|
+| MR0 | Baseline reconciliation | The reviewed workspace holds the NORA metamodel, so the GovOrg reports are hidden there | P1 | The owner approves the plan | Implemented | Baseline, sections 1 to 3; GovOrg test environment, section 1a |
+| MR1.1 | Reporting integrity | D1: the exception matrix shows an expired exception as pending, a submitted one as approved, and omits closed ones | P1 | Same split as the register | Implemented | All seven states in tests; GovOrg 4, NORA copy 9 in the browser |
+| MR1.2 | Reporting integrity | D2: on NORA the Strategy Map refers to a report that is not there | P3 | No text names a missing report | Implemented | NORA copy in the browser |
+| MR1.3 | Reporting integrity | D3, D9: the Process Map does not know the stored automation and maturity levels | P1 | Every recorded level coloured, on both metamodels | Implemented | Every GovOrg level in tests; both metamodels in the browser |
+| MR1.4 | Reporting integrity | D4, D5, D6, D10, D11: the gap reports count by different rules, mix project status with kind of change and show an estimated priority | P1 | One total; no value nobody recorded | Implemented | 22 changes in all four reports; tests fail on the code before |
+| MR1.5 | Reporting integrity | D7: a stored update notice of the original project survives the update | P2 | No such notice | Implemented | Tests; NORA copy after start |
+| MR1.6 | Reporting integrity | D8: the executive page counts a cancelled project, EA Value does not | P2 | Same number of projects in every state | Implemented | 8 and 8; tests for four states |
+| MR2 | Strategic coverage | Capabilities without an objective, by unit and type, are not shown | P1 | Each capability once; operational ones are not failures | Pending | Revised scope; eligible capabilities to be settled |
+| MR3 | Digitalization candidates (FC05-06) | No link from a candidate to the project that changes it | P1 | Direct and indirect apart; a link proves no completion | Pending | Revised scope; rule 1 to be ratified |
+| MR4 | Governance compliance | A bypass is not told apart from a pending review | P1 | One state for each project; no invented closure of conditions | Pending | Revised scope; rule 2 to be ratified |
+| MR5 | Architecture changes | No totals by domain | P1 | Domain totals add up to the shared total | Pending | Shared calculation done in MR1.4 |
+| MR6 | Executive Dashboard (FC05-24) | Five figures in existing sections | P2 | Each figure equals its report | Pending | Rules 3 and 4 to be ratified. Planned benefits and planned savings are two measures |

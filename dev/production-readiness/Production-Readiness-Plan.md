@@ -9,6 +9,8 @@ A corrective exercise in three phases, not feature development. Each phase start
 | 2, second part | Operational readiness: data set, approval and governance workflows, executive reporting, DGA evidence, daily use (OR1 to OR5; WP2.1 to WP2.5 of the second brief) | Gate 2 |
 | 3 | Production acceptance testing (WP3.1 to WP3.8) | Gate 3 |
 
+Beside the phases: **EA management and governance reporting** (MR0 to MR6), requested on 27 December 2026. Its [baseline and plan](EA-Reporting-Baseline-and-Plan.md) has the findings, the revised scope and the acceptance steps. MR1 (reporting integrity, 2.84.2) is implemented on a branch and waits for the owner's check on the GovOrg installation; MR2 to MR6 are not started. The work enhances existing reports, adds none, and proposes no metamodel change.
+
 ## Rules for every phase
 
 - The GovOrg metamodel and the decisions in the [decision register](../govorg-metamodel/decision-register.md) stay as they are. A new building block, attribute or relationship needs the owner's approval.

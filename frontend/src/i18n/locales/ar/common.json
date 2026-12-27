@@ -1496,6 +1496,7 @@
   "dashboard.executive.governancePage.reviewCoverage.awaiting": "بانتظار المراجعة: {{count}} (مراجعة جارية: {{inProgress}})",
   "dashboard.executive.governancePage.reviewCoverage.exempt": "معفاة (قُيِّمت بأنها لا تتطلب): {{count}}",
   "dashboard.executive.governancePage.reviewCoverage.undetermined": "قابلية التطبيق غير محددة: {{count}}",
+  "dashboard.executive.governancePage.reviewCoverage.cancelled": "مبادرات ملغاة غير محتسبة: {{count}}",
   "dashboard.executive.governancePage.reviewCoverage.assessmentCoverage": "تغطية التقييم: {{assessed}} من {{total}} مبادرة ({{pct}})",
   "dashboard.executive.governancePage.reviewCoverage.drilldownTitle": "المبادرات وقابلية تطبيق مراجعة البنية المؤسسية",
   "dashboard.executive.governancePage.reviewCoverage.col.initiative": "المبادرة",
