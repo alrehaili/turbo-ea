@@ -720,9 +720,9 @@ class TestTargetPromotionGovernance:
         )
         assert resp.status_code == 200
         body = resp.json()
-        # Should be immediately promoted to current
+        # Promoted at once, but in review mode only its reviewers approve a card.
         assert body["architecture_state"] == "current"
-        assert body["approval_status"] == "APPROVED"
+        assert body["approval_status"] == "DRAFT"
 
         # Verify no approval steps were created
         steps_resp = await client.get(
