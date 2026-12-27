@@ -8,10 +8,12 @@ existing delivery-health summary.
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
 
+from app.models.arb_review import ArbReview
 from app.models.ea_review_applicability import EaReviewApplicability
 from app.services import ea_applicability as ea
 from app.services.governance_transitions import LifecycleError
@@ -23,8 +25,8 @@ def _assessment(decision: str) -> EaReviewApplicability:
     )
 
 
-def _review(status: str) -> SimpleNamespace:
-    return SimpleNamespace(status=status)
+def _review(status: str, **marks) -> ArbReview:
+    return ArbReview(title="R", status=status, **marks)
 
 
 # ── States (D-37, I-58) ─────────────────────────────────────────────────
@@ -46,7 +48,36 @@ def test_only_an_approved_subject_review_completes_a_required_review(status):
     )
 
 
+@pytest.mark.parametrize(
+    ("review", "expected"),
+    [
+        (_review("conditional"), ea.GOVERNED),
+        (_review("recorded"), ea.UNGOVERNED),
+        (
+            _review("approved", replaced_on=date(2026, 9, 1), replaced_kind="replacement"),
+            ea.UNGOVERNED,
+        ),
+    ],
+)
+def test_the_approval_must_be_in_force_today(review, expected):
+    assert ea.state_of(_assessment("required"), [review]) == expected
+
+
+def test_older_work_is_a_group_only_until_somebody_assesses_it():
+    assert ea.state_of(None, [], earlier=True) == ea.PREDATES
+    assert ea.state_of(_assessment("required"), [], earlier=True) == ea.UNGOVERNED
+    assert ea.state_of(_assessment("not_required"), [], earlier=True) == ea.EXEMPT
+
+
+def test_older_work_is_outside_both_rates():
+    ids = [uuid.uuid4() for _ in range(3)]
+    out = ea.coverage_figures(dict(zip(ids, (ea.GOVERNED, ea.PREDATES, ea.UNKNOWN))), {})
+    assert (out["value"], out["predates"], out["population"]) == (100.0, 1, 3)
+    assert out["assessment_coverage"] == {"assessed": 1, "population": 2, "percentage": 50.0}
+
+
 def test_review_in_progress_is_scheduled_or_deferred():
+    assert ea.review_in_progress([_review("recorded")])
     assert ea.review_in_progress([_review("scheduled")])
     assert ea.review_in_progress([_review("deferred")])
     assert not ea.review_in_progress([_review("rejected")])

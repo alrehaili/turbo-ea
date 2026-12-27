@@ -26,6 +26,7 @@ import sqlalchemy as sa
 
 from app.models.adm import AdmPhase, AdmPhaseArtefact, AdmWorkspace
 from app.models.approval_step import ApprovalStep
+from app.models.arb_condition import ArbCondition
 from app.models.arb_review import ArbReview
 from app.models.architecture_assessment import (
     ArchitectureAssessment,
@@ -580,6 +581,8 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         rewrite=remap.rewrite_board_decision,
         id_bearing_columns=("decision_makers",),
     ),
+    # Conditions of a board approval (WP-2); their work is in DecisionImplementations.
+    EntitySection("ArbConditions", ArbCondition, user_fk_columns=("owner_id", "waived_by")),
     # Status history of ADRs, ARB reviews and exceptions (D-35). After all
     # three: ``record_id`` names a module row, whose PK an import preserves.
     EntitySection(

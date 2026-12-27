@@ -363,3 +363,31 @@ async def test_gov05_discloses_decisions_without_a_deadline(db, env):
     assert result["excluded"]["no_deadline"] == 1
     assert result["planning_coverage"]["approved_decisions"] == 2
     assert result["planning_coverage"]["planned"] == 0
+
+
+async def test_gov05_counts_deadlines_entered_afterwards_apart(db, env):
+    for basis in ("with_decision", "recorded"):
+        adr = await _signed_adr(db, env["admin"])
+        db.add(
+            DecisionImplementation(
+                decision_kind="adr",
+                decision_id=adr.id,
+                status="open",
+                due_date=date(2026, 8, 15),
+                original_due_date=date(2026, 8, 15),
+                due_date_basis=basis,
+            )
+        )
+    await db.flush()
+    period = Period(
+        fy=2027,
+        quarter=None,
+        start=date(2026, 7, 1),
+        end=date(2026, 10, 1),
+        as_of=date(2026, 9, 30),
+        is_current=False,
+    )
+    result = await gov.decision_implementation(
+        db, await CardReadScope.load(db, env["admin"]), period
+    )
+    assert (result["eligible"], result["excluded"]["recorded_later"]) == (1, 1)

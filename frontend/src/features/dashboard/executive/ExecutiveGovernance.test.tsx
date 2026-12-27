@@ -74,7 +74,7 @@ const data: ExecutiveGovernanceData = {
     review_coverage_tile: {
       ...compliance,
       key: "GOV-01",
-      calculation_version: "GOV-01@2",
+      calculation_version: "GOV-01@3",
       temporal: "current_state",
       period: null,
       value: 60,

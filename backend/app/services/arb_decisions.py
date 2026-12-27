@@ -37,10 +37,19 @@ from app.models.arb_review import (
     SUPERSEDE_REPLACEMENT,
     ArbReview,
 )
+from app.models.architecture_assessment import ArchitectureAssessment
 from app.models.decision_implementation import BASIS_RECORDED, BASIS_WITH_DECISION, DECISION_ARB
 from app.models.governance_transition import INSTRUMENT_ARB
 from app.models.user import User
-from app.services import arb_status, decision_implementation, risk_governance
+from app.services import (
+    arb_conditions,
+    arb_status,
+    decision_implementation,
+    project_governance,
+    risk_governance,
+)
+from app.services import architecture_assessments as store
+from app.services.arb_conditions import NewCondition
 from app.services.event_bus import event_bus
 from app.services.governance_transitions import (
     DELETED,
@@ -74,6 +83,16 @@ class Decision:
     minutes_reference: str | None = None
     #: As :func:`decision_implementation.resolve_evidence` accepted it.
     evidence: list[dict] = field(default_factory=list)
+    conditions: list[NewCondition] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class _Checked:
+    """A decision that met every rule, with the records it touches."""
+
+    earlier: ArbReview | None
+    earlier_approval: str | None
+    project: project_governance.ProjectCheck
 
 
 def _now() -> datetime:
@@ -130,8 +149,12 @@ async def raise_review(
     subject_card_id: uuid.UUID | None = None,
     supersedes: ArbReview | None = None,
     supersede_kind: str | None = None,
+    assessment: ArchitectureAssessment | None = None,
 ) -> ArbReview:
-    """Open a review, optionally about an earlier decision of the same subject."""
+    """Open a review, optionally about an earlier decision of the same subject
+    or for the assessment of a project."""
+    if assessment is not None and subject_card_id is None:
+        subject_card_id = assessment.subject_card_id
     if supersedes is not None:
         if not arb_status.in_force(supersedes):
             raise LifecycleError(
@@ -168,7 +191,23 @@ async def raise_review(
     db.add(review)
     await db.flush()
     record_transition(db, INSTRUMENT_ARB, review.id, None, review.status, user.id)
+    if assessment is not None:
+        await project_governance.link(db, review, assessment)
     return review
+
+
+async def link_assessment(
+    db: AsyncSession, review: ArbReview, assessment: ArchitectureAssessment | None, user: User
+) -> None:
+    require_open(review)
+    await project_governance.link(db, review, assessment)
+    await _publish(
+        db,
+        review,
+        "assessment_linked" if assessment else "assessment_unlinked",
+        user,
+        **({"assessment_id": str(assessment.id)} if assessment else {}),
+    )
 
 
 async def edit(db: AsyncSession, review: ArbReview, values: dict[str, Any], user: User) -> None:
@@ -197,6 +236,10 @@ async def _check_subject_change(db: AsyncSession, review: ArbReview) -> None:
         raise LifecycleError(
             409, "subject_differs", "This review is about an earlier decision of the same subject"
         )
+    if await project_governance.assessment_of(db, review.id) is not None:
+        raise LifecycleError(
+            409, "assessment_linked", "Remove the assessment first; it is about this project"
+        )
 
 
 async def defer(
@@ -206,8 +249,10 @@ async def defer(
     *,
     reason: str | None,
     attribution: str | None = None,
+    return_assessment: bool = False,
 ) -> None:
-    """Put the review off. Never a decision (D-35); the reason stays in the history."""
+    """Put the review off. Never a decision (D-35); the reason stays in the history.
+    The assessment may go back to its preparer with the same reason."""
     require_open(review)
     if review.status == "deferred":
         raise LifecycleError(409, "already_deferred", "This review is deferred already")
@@ -216,6 +261,11 @@ async def defer(
     reason = _text(reason)
     if reason is None:
         raise LifecycleError(422, "reason_required", "Say why the review is deferred")
+    if return_assessment:
+        row = await project_governance.assessment_of(db, review.id, lock=True)
+        if row is None:
+            raise LifecycleError(409, "assessment_required", "No assessment is linked")
+        store.return_by_board(db, row, reason, user)
     set_arb_status(db, review, "deferred", user.id, reason=reason, delay_attribution=attribution)
     await _publish(db, review, "deferred", user)
 
@@ -285,9 +335,8 @@ async def _check(
     day: date,
     *,
     recorded: bool,
-) -> str | None:
-    """Every rule of a decision, whoever enters it. Returns what the decision
-    says about the earlier one."""
+) -> _Checked:
+    """Every rule of a decision, whoever enters it."""
     if decision.outcome not in arb_status.DECIDED_STATUSES:
         raise LifecycleError(422, "invalid_outcome", f"Unknown outcome: {decision.outcome!r}")
     if _text(decision.reason) is None:
@@ -318,7 +367,24 @@ async def _check(
                 "A decision that needs no implementation has no deadline",
             )
         decision_implementation.require_disposition_reason(decision.rationale)
-    return _check_earlier(review, await earlier_of(db, review), decision.earlier_approval, day)
+    if decision.outcome != "conditional" and decision.conditions:
+        raise LifecycleError(
+            422, "conditions_only_conditional", "Conditions belong to an approval with conditions"
+        )
+    earlier = await earlier_of(db, review)
+    if earlier is None and await project_governance.is_connected(db, review, day):
+        # The board may not have noticed that the project is approved already.
+        found = await project_governance.approval_before(db, review, day)
+        if found is not None:
+            review.supersedes_id, review.supersede_kind = found.id, SUPERSEDE_REPLACEMENT
+            earlier = await locked(db, found.id)
+    return _Checked(
+        earlier=earlier,
+        earlier_approval=_check_earlier(review, earlier, decision.earlier_approval, day),
+        project=await project_governance.check(
+            db, review, earlier, decision.outcome, deciders, day, recorded=recorded
+        ),
+    )
 
 
 def _set_board_details(review: ArbReview, decision: Decision) -> None:
@@ -332,7 +398,7 @@ async def _apply(
     db: AsyncSession,
     review: ArbReview,
     decision: Decision,
-    earlier_approval: str | None,
+    checked: _Checked,
     day: date,
     user: User,
     *,
@@ -343,17 +409,20 @@ async def _apply(
     review.origin = ORIGIN_RECORDED if recorded else ORIGIN_DECIDED
     review.decided_on = day
     review.decision_notes = _text(decision.reason)
-    review.earlier_approval = earlier_approval
+    review.earlier_approval = checked.earlier_approval
     if recorded:
         # The person who enters a decision did not take it.
         review.reviewer_id = None
-    if earlier_approval == NO_LONGER_VALID:
-        earlier = await earlier_of(db, review)
-        if earlier is not None:
-            earlier.replaced_on = day
-            earlier.replaced_kind = review.supersede_kind
+    await project_governance.apply(db, review, checked.project, user, recorded=recorded)
+    earlier = checked.earlier
+    if earlier is not None and checked.earlier_approval == NO_LONGER_VALID:
+        earlier.replaced_on = day
+        earlier.replaced_kind = review.supersede_kind
+        await project_governance.follow(db, earlier, user, in_force=False, reason="replaced")
+        await arb_conditions.stop(db, earlier, user)
     if decision.outcome in arb_status.APPROVED_STATUSES:
         await _plan_implementation(db, review, decision, user, recorded=recorded)
+        await arb_conditions.start(db, review, user)
     await _publish(
         db, review, "decided", user, outcome=decision.outcome, decided_on=day.isoformat()
     )
@@ -387,10 +456,12 @@ async def decide(db: AsyncSession, review: ArbReview, decision: Decision, user: 
     """The decision of the person who may decide, taken in the platform today."""
     require_open(review)
     today = date.today()
-    said = await _check(db, review, decision, {user.id}, today, recorded=False)
+    checked = await _check(db, review, decision, {user.id}, today, recorded=False)
     _set_board_details(review, decision)
     review.decision_makers = [{"user_id": str(user.id), "name": user.display_name}]
-    await _apply(db, review, decision, said, today, user, recorded=False)
+    if decision.outcome == "conditional":
+        await arb_conditions.add(db, review, decision.conditions, today)
+    await _apply(db, review, decision, checked, today, user, recorded=False)
 
 
 # ── A decision taken outside the platform ────────────────────────────────
@@ -454,7 +525,9 @@ async def record(
     require_open(review)
     day = _check_recorded(decision, decided_on)
     people = await _decision_makers(db, makers)
-    said = await _check(db, review, decision, maker_ids(people), day, recorded=True)
+    checked = await _check(db, review, decision, maker_ids(people), day, recorded=True)
+    if decision.outcome == "conditional":
+        await arb_conditions.add(db, review, decision.conditions, day)
     _set_board_details(review, decision)
     review.decision_makers = people
     review.decided_on = day
@@ -464,7 +537,7 @@ async def record(
     review.proposed = {
         "outcome": decision.outcome,
         "reason": _text(decision.reason),
-        "earlier_approval": said,
+        "earlier_approval": checked.earlier_approval,
         "disposition": decision.disposition,
         "rationale": _text(decision.rationale),
         "due_date": decision.due_date.isoformat() if decision.due_date else None,
@@ -503,11 +576,11 @@ async def confirm(db: AsyncSession, review: ArbReview, user: User) -> None:
     with the date on which it was taken. Every rule is checked again."""
     day = _require_recorded(review, user)
     decision = _proposed(review)
-    said = await _check(db, review, decision, maker_ids(review), day, recorded=True)
+    checked = await _check(db, review, decision, maker_ids(review), day, recorded=True)
     review.confirmed_by = user.id
     review.confirmed_at = _now()
     review.proposed = None
-    await _apply(db, review, decision, said, day, user, recorded=True)
+    await _apply(db, review, decision, checked, day, user, recorded=True)
 
 
 async def return_record(
@@ -522,6 +595,7 @@ async def return_record(
         db, INSTRUMENT_ARB, review.id, review.status, "scheduled", user.id, reason=reason
     )
     review.status = "scheduled"
+    await arb_conditions.discard(db, review)
     review.origin = review.decided_on = review.proposed = None
     review.recorded_by = review.recorded_at = None
     review.decision_makers = []
@@ -536,6 +610,26 @@ def people_of(review: ArbReview) -> set[uuid.UUID]:
     """Everybody who took, entered or confirmed the decision."""
     named = {review.reviewer_id, review.recorded_by, review.confirmed_by} - {None}
     return maker_ids(review) | named  # type: ignore[return-value]
+
+
+async def _revive_earlier(db: AsyncSession, review: ArbReview, user: User) -> None:
+    """The decision this one had replaced is in force again."""
+    if review.earlier_approval != NO_LONGER_VALID or review.replaced_on is not None:
+        return
+    earlier = await earlier_of(db, review)
+    if earlier is None:
+        return
+    if review.supersede_kind == SUPERSEDE_CORRECTION:
+        # The correction had taken over the assessment.
+        row = await project_governance.assessment_of(db, review.id, lock=True)
+        if row is not None:
+            row.arb_review_id = earlier.id
+            await db.flush()
+    earlier.replaced_on = None
+    earlier.replaced_kind = None
+    await project_governance.follow(db, earlier, user, in_force=True, reason="in_force_again")
+    if arb_status.approval_in_force(earlier):
+        await arb_conditions.start(db, earlier, user)
 
 
 async def void(db: AsyncSession, review: ArbReview, reason: str | None, user: User) -> None:
@@ -557,11 +651,9 @@ async def void(db: AsyncSession, review: ArbReview, reason: str | None, user: Us
     review.voided_at = _now()
     review.voided_by = user.id
     review.void_reason = reason
-    if review.earlier_approval == NO_LONGER_VALID and review.replaced_on is None:
-        earlier = await earlier_of(db, review)
-        if earlier is not None:
-            earlier.replaced_on = None
-            earlier.replaced_kind = None
+    await _revive_earlier(db, review, user)
+    await project_governance.follow(db, review, user, in_force=False, reason="voided")
+    await arb_conditions.stop(db, review, user)
     record_transition(
         db, INSTRUMENT_ARB, review.id, review.status, "voided", user.id, reason=reason
     )

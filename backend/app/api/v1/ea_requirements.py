@@ -33,7 +33,7 @@ from app.models.ea_requirement import (
 )
 from app.models.roadmap import RoadmapMilestone
 from app.models.user import User
-from app.services import arb_decisions
+from app.services import arb_decisions, arb_status
 from app.services.card_read_scope import CardReadScope
 from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
@@ -334,7 +334,7 @@ def _decision_brief(kind: str, d) -> dict:
         "reference": None,
         "title": d.title,
         "status": d.status,
-        "decided": d.status in ("approved", "rejected"),
+        "decided": arb_status.is_decided(d),
     }
 
 

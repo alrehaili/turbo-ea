@@ -39,9 +39,14 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.arb_review import ArbReview
+from app.models.arb_review import SUPERSEDE_CORRECTION, ArbReview
 from app.models.architecture_decision import ArchitectureDecision
-from app.models.decision_implementation import DECISION_ADR, DECISION_ARB, DecisionImplementation
+from app.models.decision_implementation import (
+    BASIS_RECORDED,
+    DECISION_ADR,
+    DECISION_ARB,
+    DecisionImplementation,
+)
 from app.models.governance_transition import (
     ATTRIBUTION_EXTERNAL,
     ATTRIBUTION_REQUESTER,
@@ -55,11 +60,11 @@ from app.models.governance_transition import (
 )
 from app.models.tech_standard import StandardException
 from app.models.todo import Todo
+from app.services import arb_status, risk_governance
 from app.services import decision_implementation as impl_service
 from app.services import ea_applicability as ea
 from app.services import executive_dashboard as exe
 from app.services import ppm_portfolio_service as portfolio
-from app.services import risk_governance
 from app.services.business_calendar import BusinessCalendar, load_calendar
 from app.services.card_read_scope import CardReadScope
 from app.services.delivery_work import eligible
@@ -69,7 +74,7 @@ from app.services.fiscal_year import get_fiscal_year_start
 from app.services.tech_standards_scan import assess_standard_compliance
 
 #: ARB outcomes that count as a decision; deferral is reported apart (I-12).
-ARB_DECISION_STATUSES = ("approved", "rejected")
+ARB_DECISION_STATUSES = arb_status.DECIDED_STATUSES
 ARB_DEFERRED = "deferred"
 #: Exception outcomes that are a decision (expiry is derived, never one — D-34).
 EXCEPTION_DECISION_STATUSES = ("approved", "rejected")
@@ -99,15 +104,21 @@ async def _activity(db: AsyncSession, read_scope: CardReadScope, period: Period)
     )
     adrs_signed = sum(1 for (signed_at,) in adr_rows.all() if _in_period(signed_at, period))
 
-    # ARB reviews by their latest decision date (I-12). A review of a hidden
-    # subject card does not exist for the reader (D-30).
+    # ARB reviews by the day the board decided, or deferred (I-12); a corrected or
+    # voided record is no decision. A review of a hidden subject card does not
+    # exist for the reader (D-30).
     arb_rows = await db.execute(select(ArbReview).where(ArbReview.decided_at.is_not(None)))
-    reviews = [r for r in arb_rows.scalars().all() if _in_period(r.decided_at, period)]
+    reviews = [
+        r
+        for r in arb_rows.scalars().all()
+        if (r.status == ARB_DEFERRED or arb_status.counts(r))
+        and _in_period(arb_status.decision_day(r) or r.decided_at, period)
+    ]
     readable = await read_scope.readable_card_ids(
         db, {r.subject_card_id for r in reviews if r.subject_card_id}, mode="module"
     )
     reviews = [r for r in reviews if not r.subject_card_id or r.subject_card_id in readable]
-    arb = {"approved": 0, "rejected": 0, "deferred": 0}
+    arb = {"approved": 0, "conditional": 0, "rejected": 0, "deferred": 0}
     for r in reviews:
         if r.status in ARB_DECISION_STATUSES:
             arb[r.status] += 1
@@ -343,6 +354,20 @@ async def turnaround(db: AsyncSession, read_scope: CardReadScope, period: Period
         db, {r.subject_card_id for r in reviews if r.subject_card_id}, mode="module"
     )
     reviews = [r for r in reviews if not r.subject_card_id or r.subject_card_id in readable]
+    # Entering minutes is not processing time, and a correction decides nothing
+    # anew: both are counted apart, and a voided record not at all.
+    reviews = [r for r in reviews if r.voided_at is None]
+    recorded_later = sum(
+        arb_status.entered_later(r)
+        and arb_status.is_decided(r)
+        and _in_period(arb_status.decision_day(r), period)
+        for r in reviews
+    )
+    reviews = [
+        r
+        for r in reviews
+        if not arb_status.entered_later(r) and r.supersede_kind != SUPERSEDE_CORRECTION
+    ]
     arb_first = await _first_decisions(db, INSTRUMENT_ARB, ARB_DECISION_STATUSES)
     arb_samples, arb_not_recorded, arb_pairs = _split(
         reviews,
@@ -398,7 +423,10 @@ async def turnaround(db: AsyncSession, read_scope: CardReadScope, period: Period
         "unit": "calendar_days",
         "instruments": {
             "adr": elapsed_figure(adr_samples, adr_unreliable, "created_to_signed"),
-            "arb": elapsed_figure(arb_samples, arb_not_recorded, "created_to_first_decision"),
+            "arb": {
+                **elapsed_figure(arb_samples, arb_not_recorded, "created_to_first_decision"),
+                "recorded_later": recorded_later,
+            },
             "exception": {
                 **elapsed_figure(exc_samples, exc_not_recorded, "requested_to_first_decision"),
                 # Decisions before the history carry no date: a current-state count.
@@ -772,10 +800,11 @@ GOV05_OUTCOMES = (
 
 async def approved_decisions(
     db: AsyncSession, read_scope: CardReadScope
-) -> list[tuple[str, uuid.UUID]]:
-    """Every decision that can be implemented, as ``(kind, id)``: signed ADRs
-    (kept whole, no card scope, as on the decisions page) and approved ARB
-    reviews whose subject card the viewer may read (D-30)."""
+) -> dict[tuple[str, uuid.UUID], date | None]:
+    """Every approved decision as ``(kind, id)``, with the day it was replaced
+    (``None``: in force): signed ADRs (kept whole, no card scope, as on the
+    decisions page) and ARB approvals whose subject card the viewer may read
+    (D-30). A corrected or voided record is left out."""
     adr_ids = (
         (
             await db.execute(
@@ -785,17 +814,18 @@ async def approved_decisions(
         .scalars()
         .all()
     )
-    reviews = (
-        await db.execute(
-            select(ArbReview.id, ArbReview.subject_card_id).where(ArbReview.status == "approved")
-        )
-    ).all()
-    readable = await read_scope.readable_card_ids(
-        db, {subject for _, subject in reviews if subject}, mode="module"
+    found = await db.execute(
+        select(ArbReview).where(ArbReview.status.in_(arb_status.APPROVED_STATUSES))
     )
-    return [(DECISION_ADR, i) for i in adr_ids] + [
-        (DECISION_ARB, rid) for rid, subject in reviews if not subject or subject in readable
-    ]
+    reviews = [r for r in found.scalars().all() if arb_status.counts(r)]
+    readable = await read_scope.readable_card_ids(
+        db, {r.subject_card_id for r in reviews if r.subject_card_id}, mode="module"
+    )
+    out: dict[tuple[str, uuid.UUID], date | None] = {(DECISION_ADR, i): None for i in adr_ids}
+    for r in reviews:
+        if r.subject_card_id is None or r.subject_card_id in readable:
+            out[(DECISION_ARB, r.id)] = r.replaced_on
+    return out
 
 
 async def decision_implementation(
@@ -849,17 +879,25 @@ async def decision_implementation(
         k: {"eligible": 0, "verified_on_time": 0} for k in (DECISION_ADR, DECISION_ARB)
     }
     revised = verified_within_revised = 0
-    with_deadline = with_actions = planned = 0
-    for key in decisions:
+    with_deadline = with_actions = planned = recorded_later = 0
+    for key, replaced_on in decisions.items():
         impl = impls.get(key)
         original = impl.original_due_date if impl else None
         has_actions = bool(actions.get(key))
-        with_deadline += original is not None
-        with_actions += has_actions
-        planned += original is not None and has_actions
+        if replaced_on is None:
+            with_deadline += original is not None
+            with_actions += has_actions
+            planned += original is not None and has_actions
         if impl is None or original is None:
             continue
+        # Replaced before it was due: nobody owed it any more. Replaced later, it
+        # stays in the period it was due in.
+        if replaced_on is not None and replaced_on <= original:
+            continue
         if not (period.start <= original < period.end and original < cutoff):
+            continue
+        if impl.due_date_basis == BASIS_RECORDED:
+            recorded_later += 1
             continue
         history = events.get(key, [])
         outcome = impl_service.outcome_at(
@@ -876,7 +914,7 @@ async def decision_implementation(
                 verified_within_revised += verified_at.date() <= in_force
 
     eligible = sum(outcomes.values())
-    total = len(decisions)
+    total = sum(replaced is None for replaced in decisions.values())
     common: dict[str, Any] = {
         "unit_of_count": "decisions",
         "basis": "verified_by_original_deadline",
@@ -891,7 +929,7 @@ async def decision_implementation(
         },
         "by_instrument": by_instrument,
         # Never hidden: decisions the rate cannot time, disclosed beside it.
-        "excluded": {"no_deadline": total - with_deadline},
+        "excluded": {"no_deadline": total - with_deadline, "recorded_later": recorded_later},
         "planning_coverage": {
             "temporal": kpis.CURRENT_STATE,
             "approved_decisions": total,

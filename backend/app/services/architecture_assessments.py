@@ -44,6 +44,7 @@ from app.services.govorg_reports import evidence as dga
 from app.services.govorg_reports.change import ALIGNMENT_CRITERIA, project_facts
 
 EDITABLE = ("draft", "rejected")
+ALIGNMENT = "project_alignment"
 DECISIONS = ("approved", "conditional", "rejected")
 
 
@@ -74,6 +75,11 @@ async def items_of(
 
 
 def _require_editable(row: ArchitectureAssessment) -> None:
+    if row.kind == ALIGNMENT and row.status == "rejected":
+        # Correcting it here would clear why it was rejected (WP-3).
+        raise LifecycleError(
+            409, "start_new_version", "A rejected project assessment is kept; start a new one"
+        )
     if row.status not in EDITABLE:
         raise LifecycleError(
             409, "not_editable", "Only a draft or rejected assessment can be changed"
@@ -369,19 +375,15 @@ async def review(
     await db.flush()
 
 
-async def decide(
-    db: AsyncSession, row: ArchitectureAssessment, decision: str, note: str | None, user: User
-) -> None:
-    if row.status != "reviewed":
-        raise LifecycleError(409, "not_reviewed", "This assessment is not waiting for a decision")
+async def people_of(db: AsyncSession, row: ArchitectureAssessment) -> set[uuid.UUID]:
+    """Everybody who prepared or reviewed it, so may not decide it."""
     items = (await items_of(db, [row.id]))[row.id]
-    require_independent(
-        user,
-        (row.reviewed_by, *_authors(row, items)),
-        "An assessment is decided by somebody who neither prepared nor reviewed it",
-    )
-    if decision != "approved" and _text(note) is None:
-        raise LifecycleError(422, "reason_required", "Give the conditions or the reason")
+    return {i for i in (row.reviewed_by, *_authors(row, items)) if i is not None}
+
+
+async def check_outcome(db: AsyncSession, row: ArchitectureAssessment, decision: str) -> None:
+    """Whether the recorded results allow this outcome."""
+    items = (await items_of(db, [row.id]))[row.id]
     if (
         decision == "approved"
         and row.kind == "project_alignment"
@@ -403,16 +405,145 @@ async def decide(
         # An exception may have been withdrawn since the submission.
         for item in items:
             await _check_item(db, row, item)
+
+
+async def decide(
+    db: AsyncSession, row: ArchitectureAssessment, decision: str, note: str | None, user: User
+) -> None:
+    if row.status != "reviewed":
+        raise LifecycleError(409, "not_reviewed", "This assessment is not waiting for a decision")
+    require_independent(
+        user,
+        await people_of(db, row),
+        "An assessment is decided by somebody who neither prepared nor reviewed it",
+    )
+    if decision != "approved" and _text(note) is None:
+        raise LifecycleError(422, "reason_required", "Give the conditions or the reason")
+    await check_outcome(db, row, decision)
+    if decision != "rejected":
         await _supersede_earlier(db, row, user)
-    row.status = decision
     row.decided_by = user.id
+    sign(row, decision, user)
+    _settle(db, row, decision, note, user)
+    await db.flush()
+
+
+def _settle(
+    db: AsyncSession, row: ArchitectureAssessment, outcome: str, note: str | None, user: User
+) -> None:
+    before, row.status = row.status, outcome
     row.decided_at = _now()
     row.decision_note = _text(note)
-    sign(row, decision, user)
     record_transition(
-        db, INSTRUMENT_ASSESSMENT, row.id, "reviewed", decision, user.id, reason=_text(note)
+        db, INSTRUMENT_ASSESSMENT, row.id, before, outcome, user.id, reason=_text(note)
     )
+
+
+# ── Project assessments decided by the board (WP-1) ──────────────────────
+
+
+def settle_by_board(
+    db: AsyncSession,
+    row: ArchitectureAssessment,
+    outcome: str,
+    note: str | None,
+    user: User,
+    *,
+    decided_here: bool,
+) -> None:
+    """The board decision is the decision on the assessment. When it was recorded
+    afterwards, ``user`` confirmed it and did not take it."""
+    row.decided_by = user.id if decided_here else None
+    sign(row, outcome if decided_here else "confirmed", user)
+    _settle(db, row, outcome, note, user)
+
+
+def return_by_board(
+    db: AsyncSession, row: ArchitectureAssessment, reason: str | None, user: User
+) -> None:
+    """The deferred review needs a better assessment first."""
+    if row.status != "reviewed":
+        raise LifecycleError(409, "not_reviewed", "Only a reviewed assessment can be returned")
+    row.status = "draft"
+    row.review_note = _text(reason)
+    record_transition(
+        db, INSTRUMENT_ASSESSMENT, row.id, "reviewed", "draft", user.id, reason=_text(reason)
+    )
+
+
+def move(
+    db: AsyncSession, row: ArchitectureAssessment, status: str, user: User, reason: str
+) -> None:
+    """Follow the board decision: superseded with it, or in force again."""
+    record_transition(db, INSTRUMENT_ASSESSMENT, row.id, row.status, status, user.id, reason=reason)
+    row.status = status
+
+
+async def supersede_undecided_by_board(
+    db: AsyncSession, row: ArchitectureAssessment, user: User
+) -> None:
+    """One assessment in force for each project, whatever its scope text: those
+    approved before the board decided them give way."""
+    earlier = await db.execute(
+        select(ArchitectureAssessment).where(
+            ArchitectureAssessment.id != row.id,
+            ArchitectureAssessment.kind == ALIGNMENT,
+            ArchitectureAssessment.subject_card_id == row.subject_card_id,
+            ArchitectureAssessment.arb_review_id.is_(None),
+            ArchitectureAssessment.status.in_(("approved", "conditional")),
+        )
+    )
+    for old in earlier.scalars().all():
+        move(db, old, "superseded", user, "replaced")
+
+
+async def new_version(
+    db: AsyncSession, row: ArchitectureAssessment, user: User
+) -> ArchitectureAssessment:
+    """A draft with the answers of a decided project assessment, which stays."""
+    if row.kind != ALIGNMENT or row.status in ("draft", "submitted", "reviewed"):
+        raise LifecycleError(
+            409, "not_decided", "A new version starts from a decided project assessment"
+        )
+    waiting = await db.execute(
+        select(ArchitectureAssessment.id).where(
+            ArchitectureAssessment.kind == ALIGNMENT,
+            ArchitectureAssessment.subject_card_id == row.subject_card_id,
+            ArchitectureAssessment.status.in_(("draft", "submitted", "reviewed")),
+        )
+    )
+    if waiting.first() is not None:
+        raise LifecycleError(409, "open_exists", "This project already has an open assessment")
+    copy = ArchitectureAssessment(
+        kind=row.kind,
+        title=row.title,
+        scope=row.scope,
+        as_of=_now().date(),
+        subject_card_id=row.subject_card_id,
+        rule_version=await rule_version(db),
+        status="draft",
+        created_by=user.id,
+        signatures=[],
+    )
+    sign(copy, "prepared", user)
+    db.add(copy)
     await db.flush()
+    record_transition(db, INSTRUMENT_ASSESSMENT, copy.id, None, "draft", user.id)
+    for item in (await items_of(db, [row.id]))[row.id]:
+        db.add(
+            ArchitectureAssessmentItem(
+                assessment_id=copy.id,
+                criterion=item.criterion,
+                card_id=item.card_id,
+                result=item.result,
+                evidence=item.evidence,
+                exception_id=item.exception_id,
+                sort_order=item.sort_order,
+                recorded_by=user.id,
+            )
+        )
+    await db.flush()
+    return copy
 
 
 async def _supersede_earlier(db: AsyncSession, row: ArchitectureAssessment, user: User) -> None:

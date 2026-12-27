@@ -100,6 +100,9 @@ ID_FREE_COLUMNS: dict[tuple[str, str], str] = {
     ("ReferenceModelRelationships", "description"): PROSE,
     ("ArbReviews", "decision_notes"): PROSE,
     ("ArbReviews", "summary"): PROSE,
+    ("ArbConditions", "text"): PROSE,
+    ("ArbConditions", "evidence_required"): PROSE,
+    ("ArbConditions", "waive_reason"): PROSE,
     ("ArbReviews", "participants"): PROSE,
     ("ArbReviews", "void_reason"): PROSE,
     # Document / file ids (kept on import) or a reference, as decision actions cite them.

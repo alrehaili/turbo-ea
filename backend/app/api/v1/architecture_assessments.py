@@ -52,7 +52,7 @@ from app.models.user import User
 from app.services import architecture_assessments as store
 from app.services import assessment_governance as governance
 from app.services import capability_gaps as gaps
-from app.services import deployment_compliance, semantics
+from app.services import deployment_compliance, project_governance, semantics
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.governance_transitions import LifecycleError, transition_history
 from app.services.permission_service import PermissionService
@@ -960,6 +960,8 @@ async def _store_rows(
             "as_of": gaps.iso(r.as_of),
             "rule_version": r.rule_version,
             "status": r.status,
+            # Decided by this board review; the page asks the board for it.
+            "review_id": str(r.arb_review_id) if r.arb_review_id else None,
             "item_count": len(visible),
             "result_counts": store.result_counts(visible),
             "created_by": names.get(r.created_by) if r.created_by else None,
@@ -1255,5 +1257,21 @@ async def decide_architecture_assessment(
     row = await _stored(db, user, assessment_id)
     await _require_whole(db, user, row)
     async with _write(db):
+        await project_governance.require_own_decision(db, row)
         await store.decide(db, row, body.decision, body.note, user)
     return await _store_payload(db, user, row)
+
+
+@router.post("/architecture-assessments/{assessment_id}/new-version", status_code=201)
+async def start_new_version(
+    assessment_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """A draft with the answers of a decided project assessment, which is kept."""
+    await _require_named(db, user, MANAGE)
+    row = await _stored(db, user, assessment_id)
+    await _require_whole(db, user, row)
+    async with _write(db):
+        copy = await store.new_version(db, row, user)
+    return await _store_payload(db, user, copy)

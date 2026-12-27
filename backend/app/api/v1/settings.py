@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
+from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -31,6 +32,7 @@ from app.services import (
     card_type_categories,
     custom_locale_store,
     directory_roles,
+    governance_settings,
     lifecycle_phase_help,
     reporting_rules,
     semantics,
@@ -53,6 +55,7 @@ from app.services.email_backends.base import (
 )
 from app.services.email_backends.runtime import apply_email_settings_to_runtime
 from app.services.executive_dashboard import STALENESS_SETTING, staleness_days
+from app.services.governance_transitions import LifecycleError
 from app.services.permission_service import PermissionService
 
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -1745,6 +1748,111 @@ async def update_govorg_reporting_rules(
     await _audit_setting(db, user, "govorg-reporting-rules", old, body.model_dump())
     await db.commit()
     return body.model_dump()
+
+
+# ---------------------------------------------------------------------------
+# Governance of projects: technical activation and formal effective date (WP-1, WP-3)
+# ---------------------------------------------------------------------------
+
+
+class ActivationPayload(BaseModel):
+    active: bool
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+class EffectiveDatePayload(BaseModel):
+    """The date from which EA governance formally applies; empty removes it."""
+
+    effective_date: date | None = None
+    #: The decision or document that sets it.
+    basis: str | None = Field(default=None, max_length=300)
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+async def _project_governance(db: AsyncSession, general: dict) -> dict:
+    flow = governance_settings.workflow_of(general)
+    formal = governance_settings.effective_of(general)
+    return {
+        "available": semantics.is_govorg(),
+        "active": flow.active,
+        "activation_history": flow.history,
+        "effective_date": formal.day.isoformat() if formal.day else None,
+        "basis": formal.basis,
+        "effective_date_history": formal.history,
+        "decision_roles": await governance_settings.decision_roles(db),
+    }
+
+
+@router.get("/project-governance")
+async def get_project_governance(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Admin endpoint — activation of the connected workflow and the formal date."""
+    await PermissionService.require_permission(db, user, "admin.settings")
+    row = await _get_or_create_row(db)
+    return await _project_governance(db, dict(row.general_settings or {}))
+
+
+@router.patch("/project-governance/activation")
+async def switch_project_workflow(
+    body: ActivationPayload,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Admin endpoint — switch the connected workflow on or off, with a reason."""
+    await PermissionService.require_permission(db, user, "admin.settings")
+    row = await _get_or_create_row(db)
+    general = dict(row.general_settings or {})
+    old = {"active": governance_settings.workflow_of(general).active}
+    try:
+        general[governance_settings.WORKFLOW] = await governance_settings.switched(
+            db, general, body.active, body.reason, user
+        )
+    except LifecycleError as err:
+        raise HTTPException(err.status, {"code": err.code, "message": str(err)}) from err
+    row.general_settings = general
+    await _audit_setting(
+        db,
+        user,
+        "project-workflow-activation",
+        old,
+        {"active": body.active},
+        context={"reason": (body.reason or "").strip()},
+    )
+    await db.commit()
+    return await _project_governance(db, general)
+
+
+@router.patch("/project-governance/effective-date")
+async def set_governance_effective_date(
+    body: EffectiveDatePayload,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Admin endpoint — record the formal effective date and its basis."""
+    await PermissionService.require_permission(db, user, "admin.settings")
+    row = await _get_or_create_row(db)
+    general = dict(row.general_settings or {})
+    before = governance_settings.effective_of(general)
+    try:
+        changed = governance_settings.dated(
+            general, body.effective_date, body.basis, body.reason, user
+        )
+    except LifecycleError as err:
+        raise HTTPException(err.status, {"code": err.code, "message": str(err)}) from err
+    general[governance_settings.EFFECTIVE_DATE] = changed
+    row.general_settings = general
+    await _audit_setting(
+        db,
+        user,
+        "governance-effective-date",
+        {"date": before.day.isoformat() if before.day else None, "basis": before.basis},
+        {"date": changed["date"], "basis": changed["basis"]},
+        context={"reason": (body.reason or "").strip()},
+    )
+    await db.commit()
+    return await _project_governance(db, general)
 
 
 # ---------------------------------------------------------------------------

@@ -76,7 +76,7 @@ from app.models.benefit_assessment import OUTCOMES, BenefitAssessment, BenefitHi
 from app.models.card import KPI_CARD_TYPE, Card
 from app.models.improvement_opportunity import ImprovementOpportunity
 from app.models.rationalization import AssessmentDecision
-from app.services import semantics
+from app.services import arb_status, semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.decision_implementation import resolve_evidence
 from app.services.event_bus import event_bus
@@ -343,7 +343,7 @@ async def check_decision(db: AsyncSession, kind: str | None, decision_id: Any) -
     row: Any = await db.get(model, did)
     approved = row is not None and (
         (kind == DECISION_ADR and row.status == "signed")
-        or (kind == DECISION_ARB and row.status == "approved")
+        or (kind == DECISION_ARB and arb_status.approval_in_force(row))
         or kind in (DECISION_RATIONALIZATION, DECISION_OPPORTUNITY)
     )
     if not approved:

@@ -43,6 +43,7 @@ from app.models.risk_governance_link import (
 )
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException, TechStandard
 from app.models.user import User
+from app.services import arb_status
 from app.services.card_read_scope import CardReadScope
 from app.services.event_bus import event_bus
 from app.services.executive import decisions as dec
@@ -112,7 +113,7 @@ async def describe(
                 r.title,
                 r.status,
                 r.subject_card_id,
-                r.status == "approved",
+                arb_status.approval_in_force(r),
                 f"/arb?review={r.id}",
             )
     if by_kind.get(LINK_EXCEPTION):

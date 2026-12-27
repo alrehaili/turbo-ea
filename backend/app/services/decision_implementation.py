@@ -39,6 +39,7 @@ from typing import Any, Literal, overload
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.arb_condition import ArbCondition
 from app.models.arb_review import ArbReview
 from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
@@ -47,6 +48,7 @@ from app.models.decision_implementation import (
     BASIS_WITH_DECISION,
     DECISION_ADR,
     DECISION_ARB,
+    DECISION_CONDITION,
     DECISION_KINDS,
     DISPOSITION_NOT_REQUIRED,
     DISPOSITION_REQUIRED,
@@ -63,6 +65,7 @@ from app.models.governance_transition import (
     EVENT_DUE_DATE_SET,
     INSTRUMENT_ADR_IMPL,
     INSTRUMENT_ARB_IMPL,
+    INSTRUMENT_CONDITION,
     GovernanceTransition,
 )
 from app.models.todo import Todo
@@ -92,9 +95,26 @@ STATE_NOT_REQUIRED = "not_required"
 #: Shortest accepted reason for "no implementation required".
 MIN_DISPOSITION_REASON = 10
 
-INSTRUMENT_BY_KIND = {DECISION_ADR: INSTRUMENT_ADR_IMPL, DECISION_ARB: INSTRUMENT_ARB_IMPL}
-MANAGE_PERMISSION = {DECISION_ADR: "adr.manage", DECISION_ARB: "arb.manage"}
-VIEW_PERMISSION = {DECISION_ADR: "adr.view", DECISION_ARB: "arb.view"}
+INSTRUMENT_BY_KIND = {
+    DECISION_ADR: INSTRUMENT_ADR_IMPL,
+    DECISION_ARB: INSTRUMENT_ARB_IMPL,
+    DECISION_CONDITION: INSTRUMENT_CONDITION,
+}
+MANAGE_PERMISSION = {
+    DECISION_ADR: "adr.manage",
+    DECISION_ARB: "arb.manage",
+    DECISION_CONDITION: "arb.manage",
+}
+VIEW_PERMISSION = {
+    DECISION_ADR: "adr.view",
+    DECISION_ARB: "arb.view",
+    DECISION_CONDITION: "arb.view",
+}
+_MODELS: dict[str, Any] = {
+    DECISION_ADR: ArchitectureDecision,
+    DECISION_ARB: ArbReview,
+    DECISION_CONDITION: ArbCondition,
+}
 VERIFY_PERMISSION = "governance.verify_implementation"
 
 
@@ -119,6 +139,8 @@ def is_approved(kind: str, decision: Any) -> bool:
     """A decision that can be implemented: a signed ADR, an ARB approval in force."""
     if kind == DECISION_ADR:
         return bool(decision.status == "signed")
+    if kind == DECISION_CONDITION:
+        return decision.waived_at is None and arb_status.approval_in_force(decision.review)
     return arb_status.approval_in_force(decision)
 
 
@@ -130,13 +152,12 @@ def decision_link(kind: str, decision_id: uuid.UUID) -> str:
 
 
 async def load_decision(db: AsyncSession, kind: str, decision_id: uuid.UUID) -> Any | None:
-    model = ArchitectureDecision if kind == DECISION_ADR else ArbReview
-    return await db.get(model, decision_id)
+    return await db.get(_MODELS[kind], decision_id)
 
 
 async def linked_card_ids(db: AsyncSession, kind: str, decision: Any) -> set[uuid.UUID]:
     """The cards a decision is about: an ADR's linked cards, an ARB subject."""
-    if kind == DECISION_ARB:
+    if kind != DECISION_ADR:
         return {decision.subject_card_id} if decision.subject_card_id else set()
     rows = await db.execute(
         select(ArchitectureDecisionCard.card_id).where(
@@ -250,6 +271,10 @@ async def set_disposition(
     and is refused once actions or an approved deadline exist — those say the
     decision is being implemented. A verified implementation is final."""
     _require_approved(kind, decision)
+    if kind == DECISION_CONDITION:
+        raise LifecycleError(
+            409, "condition_needs_work", "A condition that is no longer required is waived"
+        )
     if disposition not in DISPOSITIONS:
         raise LifecycleError(422, "invalid_disposition", "Unknown implementation disposition")
     impl = await get_implementation(db, kind, decision.id, create=True)
@@ -474,6 +499,11 @@ async def change_due_date(
     previous = impl.due_date
     impl.due_date = new_due
     _due_event(db, kind, impl, EVENT_DUE_DATE_CHANGED, previous, new_due, actor_id, reason)
+    if kind == DECISION_CONDITION:
+        # A condition has one date: the to-do of its owner follows it.
+        for todo in await list_actions(db, kind, decision.id):
+            if todo.status != "done":
+                todo.due_date = new_due
     return impl
 
 
@@ -616,7 +646,10 @@ async def create_action(
         description=description,
         assigned_to=assigned_to,
         due_date=due_date,
-        link=decision_link(ctx.kind, ctx.decision.id),
+        link=decision_link(
+            ctx.kind,
+            ctx.decision.review_id if ctx.kind == DECISION_CONDITION else ctx.decision.id,
+        ),
     )
     todo.source_kind = ctx.kind
     todo.source_id = ctx.decision.id
@@ -637,6 +670,10 @@ async def update_action(
     verification keeps the description it verified)."""
     allowed = {"description", "assigned_to", "due_date"}
     changes = {k: v for k, v in changes.items() if k in allowed}
+    if ctx.kind == DECISION_CONDITION and changes.get("due_date", todo.due_date) != todo.due_date:
+        raise LifecycleError(
+            409, "condition_due_date", "Change the due date of the condition, with a reason"
+        )
     if "description" in changes:
         changes["description"] = _text(changes["description"])
         if changes["description"] is None:
@@ -725,6 +762,8 @@ async def delete_action(
     db: AsyncSession, actor: TodoActor, ctx: DecisionContext, todo: Todo
 ) -> None:
     _require_not_verified(ctx.impl)
+    if ctx.kind == DECISION_CONDITION and len(ctx.actions) == 1:
+        raise LifecycleError(409, "condition_needs_work", "A condition keeps at least one action")
     _reopen(db, ctx.kind, ctx.impl, actor.user_id, "action_deleted")
     await todo_service.delete_todo(db, actor, todo, allow_decision_action=True)
 

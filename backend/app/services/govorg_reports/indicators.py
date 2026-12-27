@@ -16,7 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.architecture_assessment import ArchitectureGap
 from app.models.card import Card
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException
-from app.services import ea_applicability, reporting_rules, risk_governance, semantics
+from app.services import (
+    ea_applicability,
+    governance_settings,
+    reporting_rules,
+    risk_governance,
+    semantics,
+)
 from app.services.card_read_scope import CardReadScope
 from app.services.delivery_work import eligible
 from app.services.govorg_reports import coverage, digitization, gate
@@ -31,7 +37,8 @@ async def _bypasses(
     delivery = semantics.type_key("delivery") or ""
     projects = eligible((await load_graph(db, scope, {delivery}, ())).of(delivery))
     states, _, reviews = await ea_applicability.classify(db, projects)
-    found = gate.summary(gate.gates(projects, states, reviews, today), ratified=ratified)
+    since = (await governance_settings.effective(db)).day
+    found = gate.summary(gate.gates(projects, states, reviews, today, since), ratified=ratified)
     return {
         "status": "ok" if projects else "not_available",
         "reason": None if projects else "no_projects",
@@ -39,6 +46,7 @@ async def _bypasses(
         "projects": found["projects"],
         "reached": found["reached"],
         "in_time": found["in_time"],
+        "predates": found["states"]["predates"],
         "undetermined": found["states"]["undetermined"] + found["states"]["date_unknown"],
         "rule_ratified": ratified,
     }

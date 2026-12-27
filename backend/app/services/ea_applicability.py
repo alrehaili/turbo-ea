@@ -5,12 +5,14 @@
   time). The latest row is the current status; no row means **Undetermined**,
   which is never exempt and never compliant (D-37).
 * **Completed review** (I-58): an ARB review whose subject card is the
-  initiative and whose status is ``approved`` — by its own record the EA review
-  of that initiative. Rejected, deferred and scheduled reviews do not complete
+  initiative and whose approval, with or without conditions, is **in force**
+  (``arb_status``) — by its own record the EA review of that initiative.
+  Rejected, deferred, scheduled, recorded and replaced reviews do not complete
   it; signed ADRs are context only and never counted.
 * **States** of an initiative: ``governed`` (required, completed),
   ``ungoverned`` (required, not completed), ``exempt`` (assessed not
-  required), ``unknown`` (undetermined).
+  required), ``predates`` (nobody assessed it and it started before the
+  governance effective date), ``unknown`` (undetermined).
 
 Helpers flush at most and never commit.
 
@@ -21,7 +23,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from sqlalchemy import select
@@ -32,9 +34,10 @@ from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
 from app.models.card import Card
 from app.models.ea_review_applicability import DECISIONS, NOT_REQUIRED, EaReviewApplicability
-from app.services import semantics
+from app.services import arb_status, governance_settings, semantics
 from app.services.event_bus import event_bus
 from app.services.governance_transitions import LifecycleError
+from app.services.lifecycle import parse_lifecycle_date
 
 ASSESS_PERMISSION = "governance.assess_applicability"
 MAX_CRITERIA = 300
@@ -43,10 +46,11 @@ GOVERNED = "governed"
 UNGOVERNED = "ungoverned"
 EXEMPT = "exempt"
 UNKNOWN = "unknown"
-STATES = (GOVERNED, UNGOVERNED, EXEMPT, UNKNOWN)
+PREDATES = "predates"
+STATES = (GOVERNED, UNGOVERNED, EXEMPT, PREDATES, UNKNOWN)
 
-#: ARB statuses that are a review under way, not a completed one.
-IN_PROGRESS_REVIEW = ("scheduled", "deferred")
+#: Project statuses that show the work began.
+BEGUN = ("active", "suspended", "completed")
 
 #: D-20: the fewest initiatives that must have reported for a group's rate.
 MIN_GROUP = 5
@@ -183,18 +187,37 @@ async def signed_adrs(
     return out
 
 
-def state_of(assessment: EaReviewApplicability | None, reviews: Sequence[ArbReview]) -> str:
-    """One initiative's governance state (D-37)."""
+def predates(card: Card, effective: date | None) -> bool:
+    """The work began before governance applied. Calculated, never stored; with no
+    effective date recorded nothing predates it."""
+    held = card.attributes or {}
+    start = parse_lifecycle_date(held.get("startDate"))
+    return (
+        effective is not None
+        and start is not None
+        and start < effective
+        and held.get("projectStatus") in BEGUN
+    )
+
+
+def state_of(
+    assessment: EaReviewApplicability | None,
+    reviews: Sequence[ArbReview],
+    *,
+    earlier: bool = False,
+) -> str:
+    """One initiative's governance state now (D-37). ``earlier``: it predates
+    governance, which counts only while nobody assessed whether it needs review."""
     if assessment is None:
-        return UNKNOWN
+        return PREDATES if earlier else UNKNOWN
     if assessment.decision == NOT_REQUIRED:
         return EXEMPT
-    completed = any(r.status == "approved" for r in reviews)
+    completed = any(arb_status.approval_in_force(r) for r in reviews)
     return GOVERNED if completed else UNGOVERNED
 
 
 def review_in_progress(reviews: Sequence[ArbReview]) -> bool:
-    return any(r.status in IN_PROGRESS_REVIEW for r in reviews)
+    return arb_status.in_progress(reviews)
 
 
 async def classify(
@@ -204,7 +227,11 @@ async def classify(
     ids = [c.id for c in initiatives]
     latest = await latest_assessments(db, ids)
     reviews = await subject_reviews(db, ids)
-    states = {cid: state_of(latest.get(cid), reviews.get(cid, [])) for cid in ids}
+    since = (await governance_settings.effective(db)).day
+    states = {
+        c.id: state_of(latest.get(c.id), reviews.get(c.id, []), earlier=predates(c, since))
+        for c in initiatives
+    }
     return states, latest, reviews
 
 
@@ -227,6 +254,8 @@ def coverage_figures(
     population = len(states)
     required = counts[GOVERNED] + counts[UNGOVERNED]
     assessed = required + counts[EXEMPT]
+    # Work that predates governance is outside every rate; its size is shown.
+    to_assess = population - counts[PREDATES]
     common: dict[str, Any] = {
         "temporal": "current_state",
         "population": population,
@@ -236,11 +265,12 @@ def coverage_figures(
         "awaiting_review": counts[UNGOVERNED],
         "review_in_progress": in_progress,
         "exempt": counts[EXEMPT],
+        "predates": counts[PREDATES],
         "undetermined": counts[UNKNOWN],
         "assessment_coverage": {
             "assessed": assessed,
-            "population": population,
-            "percentage": round(100 * assessed / population, 1) if population else None,
+            "population": to_assess,
+            "percentage": round(100 * assessed / to_assess, 1) if to_assess else None,
         },
         "basis": "approved_subject_review",
     }

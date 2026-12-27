@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.database import get_db
 from app.models.arb_review import ArbReview
+from app.models.architecture_assessment import ArchitectureAssessment
 from app.models.architecture_decision import ArchitectureDecision
 from app.models.architecture_decision_card import ArchitectureDecisionCard
 from app.models.card import Card
@@ -32,9 +33,20 @@ from app.models.governance_transition import INSTRUMENT_ARB
 from app.models.risk import Risk, RiskCard
 from app.models.tech_standard import StandardException, TechStandard
 from app.models.user import User
-from app.services import arb_decisions, arb_status, decision_implementation, governance_transitions
+from app.services import (
+    arb_conditions,
+    arb_decisions,
+    arb_status,
+    decision_implementation,
+    ea_applicability,
+    governance_settings,
+    governance_transitions,
+    project_governance,
+)
+from app.services import architecture_assessments as store
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.governance_transitions import LifecycleError
+from app.services.govorg_reports import gate
 from app.services.impact_service import gather_impact
 from app.services.permission_service import PermissionService
 
@@ -55,12 +67,26 @@ class ReviewCreate(BaseModel):
     #: An earlier decision that this review replaces or corrects.
     supersedes_id: uuid.UUID | None = None
     supersede_kind: Literal["replacement", "correction"] | None = None
+    #: The assessment of a project that this review decides.
+    assessment_id: uuid.UUID | None = None
+
+
+class AssessmentLink(BaseModel):
+    assessment_id: uuid.UUID | None = None
 
 
 class EvidenceRef(BaseModel):
     kind: Literal["document", "attachment", "reference"]
     id: str | None = None
     text: str | None = Field(default=None, max_length=500)
+
+
+class ConditionBody(BaseModel):
+    text: str | None = Field(default=None, max_length=4000)
+    evidence_required: str | None = Field(default=None, max_length=2000)
+    owner_id: uuid.UUID | None = None
+    due_date: date | None = None
+    criterion: str | None = Field(default=None, max_length=40)
 
 
 class DecisionBody(BaseModel):
@@ -76,6 +102,7 @@ class DecisionBody(BaseModel):
     participants: str | None = Field(default=None, max_length=4000)
     minutes_reference: str | None = Field(default=None, max_length=300)
     evidence: list[EvidenceRef] = Field(default_factory=list, max_length=20)
+    conditions: list[ConditionBody] = Field(default_factory=list, max_length=30)
 
 
 class DecisionMaker(BaseModel):
@@ -99,6 +126,8 @@ class ConfirmBody(BaseModel):
 class DeferBody(BaseModel):
     reason: str | None = Field(default=None, max_length=2000)
     delay_attribution: Literal["governance", "requester", "external"] | None = None
+    #: Send the assessment back to its preparer as well.
+    return_assessment: bool = False
 
 
 class VoidBody(BaseModel):
@@ -249,6 +278,7 @@ async def create_review(
         await require_card_readable(db, user, body.subject_card_id, mode="module")
     if body.supersedes_id:
         await _get_review(db, body.supersedes_id, scope)
+    assessment = await _assessment(db, user, body.assessment_id) if body.assessment_id else None
     async with _step(db):
         earlier = await arb_decisions.locked(db, body.supersedes_id) if body.supersedes_id else None
         r = await arb_decisions.raise_review(
@@ -259,9 +289,22 @@ async def create_review(
             subject_card_id=body.subject_card_id,
             supersedes=earlier,
             supersede_kind=body.supersede_kind,
+            assessment=assessment,
         )
     await db.refresh(r)
     return _review_dict(r, await _card_brief(db, r.subject_card_id))
+
+
+async def _assessment(
+    db: AsyncSession, user: User, assessment_id: uuid.UUID
+) -> ArchitectureAssessment:
+    """An assessment this person may read, held until the step ends."""
+    await PermissionService.require_permission(db, user, "assessments.view")
+    row = await db.get(ArchitectureAssessment, assessment_id, with_for_update=True)
+    if row is None or row.subject_card_id is None:
+        raise HTTPException(404, "Assessment not found")
+    await require_card_readable(db, user, row.subject_card_id, mode="module")
+    return row
 
 
 async def _related(db: AsyncSession, r: ArbReview) -> dict[str, Any]:
@@ -311,6 +354,10 @@ async def _actions(db: AsyncSession, user: User, r: ArbReview) -> dict[str, bool
     manage = await PermissionService.check_permission(db, user, "arb.manage")
     is_open = r.status in arb_decisions.OPEN_STATUSES
     decided = arb_status.is_decided(r)
+    authority = is_open and await project_governance.may_decide(db, user, r)
+    row = await project_governance.assessment_of(db, r.id) if authority else None
+    prepared = row is not None and user.id in await store.people_of(db, row)
+    active = (await governance_settings.workflow(db)).active
 
     async def named(permission: str) -> bool:
         return await PermissionService.holds_explicitly(db, user, permission)
@@ -318,8 +365,9 @@ async def _actions(db: AsyncSession, user: User, r: ArbReview) -> dict[str, bool
     return {
         "edit": is_open and manage,
         "delete": is_open and manage,
-        "defer": r.status == "scheduled" and await _may_decide(db, user, r),
-        "decide": is_open and r.created_by != user.id and await _may_decide(db, user, r),
+        "defer": authority and r.status == "scheduled",
+        "decide": authority and r.created_by != user.id and not prepared,
+        "link_assessment": is_open and manage and active,
         "record": is_open and await named(RECORD),
         "confirm": r.status == "recorded" and r.recorded_by != user.id and await named(CONFIRM),
         "replace": manage and arb_status.in_force(r),
@@ -330,13 +378,119 @@ async def _actions(db: AsyncSession, user: User, r: ArbReview) -> dict[str, bool
     }
 
 
-async def _may_decide(db: AsyncSession, user: User, r: ArbReview) -> bool:
-    return await PermissionService.check_permission(db, user, "arb.manage")
-
-
 async def _require_decider(db: AsyncSession, user: User, r: ArbReview) -> None:
-    if not await _may_decide(db, user, r):
+    if not await project_governance.may_decide(db, user, r):
         raise HTTPException(403, "Not enough permissions")
+
+
+async def _conditions(db: AsyncSession, user: User, r: ArbReview) -> list[dict[str, Any]]:
+    tracked = (await arb_conditions.of_reviews(db, [r.id])).get(r.id, [])
+    if not tracked:
+        return []
+    names = await _names(
+        db,
+        {
+            person
+            for t in tracked
+            for person in (
+                t.condition.owner_id,
+                t.condition.waived_by,
+                *(a.assigned_to for a in t.actions),
+            )
+        },
+    )
+    authority = await PermissionService.holds_explicitly(db, user, governance_settings.DECIDE)
+    today = date.today()
+
+    def person(user_id: uuid.UUID | None) -> dict | None:
+        return {"id": str(user_id), "display_name": names.get(user_id)} if user_id else None
+
+    out = []
+    for t in tracked:
+        c, state = t.condition, arb_conditions.state(t)
+        owners = {c.owner_id, *(a.assigned_to for a in t.actions)}
+        due = t.impl.due_date if t.impl and t.impl.due_date else c.due_date
+        out.append(
+            {
+                "id": str(c.id),
+                "text": c.text,
+                "evidence_required": c.evidence_required,
+                "criterion": c.criterion,
+                "owner": person(t.actions[0].assigned_to if t.actions else c.owner_id),
+                "due_date": _iso(due),
+                "original_due_date": _iso(c.due_date),
+                "state": state,
+                "overdue": arb_conditions.overdue(t, today),
+                "closed_at": _iso(t.impl.verified_at) if t.impl else None,
+                "waived_by": person(c.waived_by),
+                "waived_at": _iso(c.waived_at),
+                "waive_reason": c.waive_reason,
+                "can_waive": authority
+                and state in (arb_conditions.OPEN, arb_conditions.AWAITING)
+                and user.id not in owners,
+            }
+        )
+    return out
+
+
+async def _project_state(db: AsyncSession, project: Card, *, sees: bool) -> dict[str, Any]:
+    """What the reports say about this project, from the same calculation."""
+    states, _, reviews = await ea_applicability.classify(db, [project])
+    need, own = states[project.id], reviews.get(project.id, [])
+    since = (await governance_settings.effective(db)).day
+    state = gate.gates([project], states, reviews, date.today(), since)[project.id].state
+    decision = arb_status.current_decision(own)
+    held = (await arb_conditions.of_reviews(db, [decision.id])) if decision else {}
+    late = any(
+        arb_conditions.overdue(t, date.today()) for tracked in held.values() for t in tracked
+    )
+    return {
+        "is_project": True,
+        "review_need": need,
+        "gate": state,
+        "approval": gate.approval_now(own),
+        "warnings": project_governance.warnings(
+            need=need,
+            gate=state,
+            decision=decision,
+            assessments=(
+                await project_governance.assessments_of(db, project.id, decision) if sees else None
+            ),
+            condition_overdue=late,
+        ),
+    }
+
+
+async def _governance(db: AsyncSession, user: User, r: ArbReview) -> dict[str, Any]:
+    """The project side of a review: its assessment and what is still missing."""
+    row = await project_governance.assessment_of(db, r.id)
+    sees = await PermissionService.check_permission(db, user, "assessments.view")
+    out: dict[str, Any] = {
+        "connected": await project_governance.is_connected(db, r),
+        "is_project": False,
+        "review_need": None,
+        "gate": None,
+        "approval": None,
+        "warnings": [],
+        "missing": await project_governance.missing_steps(db, r),
+        "assessment": None,
+        "assessment_withheld": False,
+    }
+    if await project_governance.is_project(db, r):
+        project = await db.get(Card, r.subject_card_id)
+        if project is not None:
+            out.update(await _project_state(db, project, sees=sees))
+    if row is not None:
+        if sees:
+            out["assessment"] = {
+                "id": str(row.id),
+                "title": row.title,
+                "status": row.status,
+                "reviewed_at": _iso(row.reviewed_at),
+            }
+        else:
+            out["assessment_withheld"] = True
+    return out
 
 
 async def _detail(db: AsyncSession, user: User, r: ArbReview) -> dict[str, Any]:
@@ -369,6 +523,8 @@ async def _detail(db: AsyncSession, user: User, r: ArbReview) -> dict[str, Any]:
         "voided_by": person(r.voided_by),
         "void_reason": r.void_reason,
         **await _related(db, r),
+        "conditions": await _conditions(db, user, r),
+        "governance": await _governance(db, user, r),
         "actions": await _actions(db, user, r),
     }
 
@@ -561,6 +717,7 @@ async def _decision(
         participants=body.participants,
         minutes_reference=body.minutes_reference,
         evidence=evidence,
+        conditions=[arb_conditions.NewCondition(**c.model_dump()) for c in body.conditions],
     )
 
 
@@ -638,7 +795,12 @@ async def defer_review(
     await _require_decider(db, user, r)
     async with _step(db):
         await arb_decisions.defer(
-            db, r, user, reason=body.reason, attribution=body.delay_attribution
+            db,
+            r,
+            user,
+            reason=body.reason,
+            attribution=body.delay_attribution,
+            return_assessment=body.return_assessment,
         )
     await db.refresh(r)
     return await _detail(db, user, r)
@@ -657,6 +819,45 @@ async def void_review_decision(
     r = await _open_step(db, user, review_id)
     async with _step(db):
         await arb_decisions.void(db, r, body.reason, user)
+    await db.refresh(r)
+    return await _detail(db, user, r)
+
+
+@router.put("/{review_id}/assessment")
+async def link_review_assessment(
+    review_id: uuid.UUID,
+    body: AssessmentLink,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Name the project assessment that this open review decides, or remove it."""
+    await PermissionService.require_permission(db, user, "arb.manage")
+    r = await _open_step(db, user, review_id)
+    row = await _assessment(db, user, body.assessment_id) if body.assessment_id else None
+    async with _step(db):
+        await arb_decisions.link_assessment(db, r, row, user)
+    await db.refresh(r)
+    return await _detail(db, user, r)
+
+
+@router.post("/{review_id}/conditions/{condition_id}/waive")
+async def waive_condition(
+    review_id: uuid.UUID,
+    condition_id: uuid.UUID,
+    body: VoidBody,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The condition is no longer required. Waived is not closed."""
+    await PermissionService.require_permission(db, user, "arb.view")
+    await _require_named(db, user, governance_settings.DECIDE)
+    r = await _open_step(db, user, review_id)
+    held = (await arb_conditions.of_reviews(db, [r.id])).get(r.id, [])
+    tracked = next((t for t in held if t.condition.id == condition_id), None)
+    if tracked is None:
+        raise HTTPException(404, "Condition not found")
+    async with _step(db):
+        await arb_conditions.waive(db, tracked, body.reason, user)
     await db.refresh(r)
     return await _detail(db, user, r)
 

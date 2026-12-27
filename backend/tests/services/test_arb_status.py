@@ -71,3 +71,10 @@ def test_the_current_decision_is_the_latest_in_force():
     void = _review(decided_on=JULY, voided_at=ENTERED)
     assert arb_status.current_decision([old, void, new]) is new
     assert arb_status.current_decision([_review("scheduled")]) is None
+
+
+def test_a_refused_change_leaves_the_earlier_approval_in_place():
+    approval = _review(decided_on=MAY)
+    refused = _review("rejected", decided_on=JUNE, earlier_approval="remains_valid")
+    assert arb_status.current_decision([approval, refused]) is approval
+    assert arb_status.current_decision([refused]) is refused

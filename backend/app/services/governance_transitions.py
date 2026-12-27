@@ -198,7 +198,8 @@ def set_arb_status(
     The reviewer and ``decided_at`` are stamped on a decision and a deferral
     (I-12); a decided review is never written again, so they no longer change.
     The transition row is added only when the status actually changes, and
-    carries the same instant as the stamp. A delay attribution is kept only on a move into ``deferred`` (D-39).
+    carries the same instant as the stamp. A delay attribution is kept only on
+    a move into ``deferred`` (D-39).
     """
     now = _now()
     old = review.status

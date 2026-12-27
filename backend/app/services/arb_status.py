@@ -20,7 +20,12 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import date
 
-from app.models.arb_review import ORIGIN_RECORDED, SUPERSEDE_CORRECTION, ArbReview
+from app.models.arb_review import (
+    ORIGIN_RECORDED,
+    REMAINS_VALID,
+    SUPERSEDE_CORRECTION,
+    ArbReview,
+)
 
 APPROVED_STATUSES = ("approved", "conditional")
 DECIDED_STATUSES = (*APPROVED_STATUSES, "rejected")
@@ -79,6 +84,12 @@ def entered_later(review: ArbReview) -> bool:
 
 
 def current_decision(reviews: Iterable[ArbReview]) -> ArbReview | None:
-    """The latest decision in force of one subject."""
+    """The latest decision in force of one subject.
+
+    A rejection that leaves the earlier approval valid refused a change, not the
+    project, so the approval is still what applies."""
     held = [r for r in reviews if in_force(r)]
+    held = [
+        r for r in held if r.status != "rejected" or r.earlier_approval != REMAINS_VALID
+    ] or held
     return max(held, key=lambda r: (decision_day(r) or date.min, r.created_at), default=None)
