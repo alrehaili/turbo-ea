@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The update notice compares with the releases of this edition only. Administrators are no longer told to install a release of the original project, which does not fit this database.
 - With Docker, the `EMAIL_*` settings of `.env` (OAuth and Microsoft Graph e-mail) reach the application; before, they were ignored.
 
+- `/api/health` answers 503 when the database cannot be reached, so Docker, Kubernetes and monitoring notice an outage. The new `/api/health/live` only says that the application runs.
+- A malformed user or invitation id is answered with "not found" instead of a server error.
+
 ### Changed
 - A new installation no longer contains the two illustrative *kit preview* reference models. Existing installations keep theirs.
 - The installation guide covers this release, and the Docker guide explains how to restore a backup.

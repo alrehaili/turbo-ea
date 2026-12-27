@@ -20,7 +20,12 @@ Locally (default Docker setup):
 http://localhost:8920/api/v1
 ```
 
-The single exception is the health endpoint, which is mounted at `/api/health` (no version prefix).
+The exceptions are the two health endpoints, which have no version prefix and need no sign-in:
+
+| Endpoint | Answers |
+|---|---|
+| `/api/health` | `200` when the application and its database work, `503` when the database does not answer. Use it for monitoring and load balancers. |
+| `/api/health/live` | `200` as long as the application runs, whatever the state of the database. Use it for a probe that restarts the application. |
 
 ---
 

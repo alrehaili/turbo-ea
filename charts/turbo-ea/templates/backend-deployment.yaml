@@ -127,9 +127,11 @@ spec:
             periodSeconds: {{ .Values.backend.startupProbe.periodSeconds }}
             failureThreshold: {{ .Values.backend.startupProbe.failureThreshold }}
             timeoutSeconds: {{ .Values.backend.startupProbe.timeoutSeconds }}
+          # Not /api/health: that one follows the database, and restarting the
+          # backend cannot repair a database.
           livenessProbe:
             httpGet:
-              path: /api/health
+              path: /api/health/live
               port: http
             periodSeconds: {{ .Values.backend.livenessProbe.periodSeconds }}
             failureThreshold: {{ .Values.backend.livenessProbe.failureThreshold }}

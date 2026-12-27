@@ -4,7 +4,7 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -17,6 +17,7 @@ from app.core.logging_config import configure_logging
 from app.core.rate_limit import limiter
 from app.database import engine
 from app.models import Base
+from app.services import health as health_service
 from app.services.startup_lock import startup_lock
 
 configure_logging(environment=settings.ENVIRONMENT)
@@ -1691,6 +1692,16 @@ merge_extension_permissions(extension_load_report)
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
 
-@app.get("/api/health")
-async def health():
+@app.get("/api/health", responses={503: {"description": "The database does not answer"}})
+async def health(response: Response):
+    """Ready to serve: the process runs and the database answers (503 when it does not)."""
+    if await health_service.database_probe.reachable():
+        return {"status": "ok", "version": APP_VERSION}
+    response.status_code = 503
+    return {"status": "database_unavailable", "version": APP_VERSION}
+
+
+@app.get("/api/health/live")
+async def health_live():
+    """The process runs. For probes that restart it: a restart cannot repair a database."""
     return {"status": "ok", "version": APP_VERSION}

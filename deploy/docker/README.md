@@ -310,8 +310,11 @@ owned by UID 1000. For an existing volume or bind mount, set that ownership
 before starting; never solve permissions by running the application as root.
 
 The backend and frontend images carry health checks; the gateway's checks both
-`/api/health` and the frontend through itself. `/api/health` reports that the
-process is up; it does not query the database.
+`/api/health` and the frontend through itself. `/api/health` also asks the
+database: it answers 200 when both work and 503 when the database does not
+answer, so the containers show as unhealthy and recover by themselves. Point
+your monitoring at it. `/api/health/live` answers as long as the process runs;
+use that one for anything that restarts the container.
 
 Before opening an install to users, check: the build succeeds; every container
 is healthy; HTTPS redirect and HSTS at the proxy; security headers on the app,
