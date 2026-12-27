@@ -8,7 +8,8 @@ No known defect blocks it. Before real users and data:
 
 1. The owner approves Gate 2 (browser review). It is still pending.
 2. An administrator decides who verifies KPI values, confirms benefits, reads the executive pages and submits cards, and grants those rights (decision 3 below).
-3. The server's own settings are in place and tried there: HTTPS in front of the gateway, e-mail, a scheduled backup copied off the server, and monitoring that also watches the database.
+3. The server's own settings are in place and tried there: HTTPS in front of the gateway, e-mail, a scheduled backup copied off the server, and monitoring of `/api/health`.
+4. An administrator decides whether cards need the two-step review (chief architect, then the governance committee). It is **off** in a new installation: Administration, Settings.
 
 ## Results
 
@@ -27,6 +28,24 @@ No known defect blocks it. Before real users and data:
 Reused from the earlier run: the full backend suite on Windows (23,334 tests), the full MCP suite, migrations, production build, type check, linters, the manual, dependency audit.
 
 With four parallel workers one run of the backend tests also reported 4 errors: the test database ran out of lock slots while all workers dropped their tables. With more slots there were none.
+
+### Acceptance installation
+
+The two defects found above are corrected: `/api/health` answers 503 when the database does not answer, `/api/health/live` only says that the process runs, and a malformed user or invitation id gives 404. 196 targeted tests passed on Linux; the id tests fail on the code before the correction.
+
+Browser smoke test on a throwaway installation of the same images, removed afterwards:
+
+| Area | Result |
+|---|---|
+| Cards | Created with a required field, edited with Arabic text, related, all in the browser |
+| Designers | Process, data model and diagram: drawn, saved, there after reopening |
+| Governance | Submission refused without the owning unit and required fields; two reviewers approved in the browser; the wrong reviewer and a viewer were refused; an edit after approval was marked |
+| Reports and governance pages | 42 of 42 opened |
+| Permissions | A viewer had no create button and no administration pages; five calls were refused |
+| Database outage | 503, containers unhealthy, `/api/health/live` 200; healthy again without a restart |
+| Server log | No errors |
+
+The acceptance installation itself was created new afterwards and not used: 55 building blocks, 472 relationship types, one administrator, no cards.
 
 ## Business decisions
 
@@ -53,8 +72,9 @@ None blocks the technical deployment.
 
 ## Known limits
 
-- `/api/health` answers 200 while the database is down. Monitor the database separately.
-- A malformed user id in `PATCH /users/{id}` gives a server error instead of a rejection. Nothing is changed.
+- The Azure, Google Cloud and AWS templates under `deploy/` install the original project's images, not this edition. Used with images of this edition, their restart probes would have to point at `/api/health/live`.
+- A malformed id in an address other than the user and invitation ones may still give a server error. Nothing is changed by it.
+- The process designer opened by its address without a draft shows an editor that cannot save. No link in the application leads there.
 - The published images do not exist: build from source. `INSTALL.md` names tag `v2.84.1`, which waits for approval.
 - A personal e-mail address is in the author field of 21 commits that are already public. History was not rewritten.
 - EA Project Assessment and all new features are deferred to a future release.
