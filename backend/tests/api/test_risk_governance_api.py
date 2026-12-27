@@ -191,6 +191,8 @@ async def test_invalid_instrument_is_refused(client, db, env):
 
 
 async def test_deleting_a_review_removes_its_links_and_records_it(client, db, env):
+    env["review"].status = "scheduled"  # a decided review is voided, never deleted
+    await db.flush()
     risk = await create_risk(db)
     await _link(client, env["admin"], risk, "arb", env["review"].id)
     r = await client.delete(f"{API}/arb/{env['review'].id}", headers=auth_headers(env["admin"]))

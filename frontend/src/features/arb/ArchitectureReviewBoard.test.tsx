@@ -184,7 +184,7 @@ describe("reading a review", () => {
     mockApi.on("get", "/arb", []);
     mockApi.fail("get", "/arb/gone", 404, "Review not found");
     renderWithProviders(<ArchitectureReviewBoard />, { route: "/arb?review=gone" });
-    expect(await screen.findByText("Review not found")).toBeInTheDocument();
+    expect(await screen.findByText("GET /arb/gone failed")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

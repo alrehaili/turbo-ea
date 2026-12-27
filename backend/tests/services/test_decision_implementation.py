@@ -324,7 +324,9 @@ async def test_a_revision_keeps_the_original_and_appends_an_event(monkeypatch):
 
 
 async def test_an_approved_deadline_cannot_be_removed():
-    decision = SimpleNamespace(id=uuid.uuid4(), status="approved")
+    decision = SimpleNamespace(
+        id=uuid.uuid4(), status="approved", voided_at=None, replaced_on=None, replaced_kind=None
+    )
     with pytest.raises(LifecycleError) as err:
         await di.change_due_date(_Session(), "arb", decision, None, "why", VERIFIER)
     assert err.value.code == "due_date_required"

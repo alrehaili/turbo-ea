@@ -185,15 +185,16 @@ def _review_dict(r: ArbReview, subject: dict | None = None) -> dict:
 
 @asynccontextmanager
 async def _step(db: AsyncSession) -> AsyncIterator[None]:
-    """Commit the whole step, or nothing and the rule it broke."""
+    """Commit the whole step, or nothing and the rule it broke.
+
+    The savepoint undoes the step alone, not what the request did before it."""
     try:
-        yield
+        async with db.begin_nested():
+            yield
         await db.commit()
     except LifecycleError as err:
-        await db.rollback()
         raise HTTPException(err.status, {"code": err.code, "message": str(err)}) from err
     except IntegrityError as err:
-        await db.rollback()
         raise HTTPException(
             409, {"code": "conflict", "message": "Somebody else changed this. Reload and retry"}
         ) from err

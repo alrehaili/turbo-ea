@@ -299,6 +299,7 @@ def test_the_sections_that_hold_ids_are_the_known_ones():
             "signatories",
         ),
         "Soaws": ("sections", "signatories"),
+        "ArbReviews": ("decision_makers",),
         "DocumentComments": ("body",),
         "DocumentHistory": ("content", "signatories"),
         "SavedReports": ("config",),

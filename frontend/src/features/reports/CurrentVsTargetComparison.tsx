@@ -23,6 +23,7 @@ import { CardLinks } from "@/features/govorg-reports/parts";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
+import { isDeliveryWork } from "@/lib/semantics";
 import { SEVERITY_COLORS, STATUS_COLORS } from "@/theme/tokens";
 import type { Card } from "@/types";
 import { hasPermission } from "@/components/RequirePermission";
@@ -31,9 +32,6 @@ import ReportShell from "./ReportShell";
 import { allChanges, type ChangeKind, type ClassifiedChange, type GapReport } from "./gapReport";
 
 type ComparedCard = Pick<Card, "id" | "name" | "type" | "architecture_state" | "change_type" | "successor_id">;
-
-/** Work that delivers changes is not part of the architecture it changes. */
-const DELIVERY_TYPES = ["Initiative", "Project"];
 
 const STATUS_OF: Record<ChangeKind, ArchItem["status"]> = {
   create: "new-target",
@@ -80,7 +78,7 @@ export function compareStates(cards: ComparedCard[], changes?: ClassifiedChange[
     ...(changes ?? []).map((c) => c.replaces?.id),
   ]);
   return cards
-    .filter((card) => card.architecture_state !== "none" && !DELIVERY_TYPES.includes(card.type))
+    .filter((card) => card.architecture_state !== "none" && !isDeliveryWork(card.type))
     .map((card) => {
       const state = card.architecture_state || "current";
       const change = kinds ? kinds.get(card.id) : ownChange(card);
@@ -116,7 +114,7 @@ export default function CurrentVsTargetComparison() {
   const cards = useMemo(() => cardQuery.data?.items ?? [], [cardQuery.data]);
   const changes = useMemo(() => changeQuery.data && allChanges(changeQuery.data), [changeQuery.data]);
   const items = useMemo(() => compareStates(cards, changes), [cards, changes]);
-  const delivery = cards.filter((c) => DELIVERY_TYPES.includes(c.type)).length;
+  const delivery = cards.filter((c) => isDeliveryWork(c.type)).length;
   const stateless = cards.length - items.length - delivery;
   const typeName = (key: string) => {
     const type = types.find((x) => x.key === key);
