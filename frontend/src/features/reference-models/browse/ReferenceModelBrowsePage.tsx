@@ -8,7 +8,7 @@
  * linking into the card detail page. View mode, search text and selection
  * live in URL query params so views can be bookmarked and shared.
  *
- * [FORK FEATURE] — Reference Models browse (RMPlan/rmPlan.md).
+ * [FORK FEATURE] — Reference Models browse.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";

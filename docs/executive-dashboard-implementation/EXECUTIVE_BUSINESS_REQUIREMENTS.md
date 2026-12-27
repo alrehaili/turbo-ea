@@ -1,7 +1,7 @@
 # Executive business requirements
 
 **Status: draft for approval. Planning only, nothing implemented.**
-**Baseline:** the 10-document assessment in `docs/executive-dashboard-assessment/` (2026-10-22). That folder's `README.md` identifies superseded documents.
+**Baseline:** the 10-document assessment in `docs/executive-dashboard-assessment/` (removed for 2.84.1, in the Git history at `a3ba99b9c`) (2026-10-22). That folder's `README.md` identifies superseded documents.
 **Requirement IDs** are referenced by every other document in this folder and traced in `REQUIREMENTS_TRACEABILITY_MATRIX.md`.
 
 ## 1. Purpose

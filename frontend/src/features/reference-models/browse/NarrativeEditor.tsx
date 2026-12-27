@@ -9,7 +9,7 @@
  * a full poster to trim rather than a blank slate. Saves via
  * PATCH /reference-models/{id}/narrative.
  *
- * [FORK FEATURE] — Reference Models poster (RMPlan/rmPlan.md).
+ * [FORK FEATURE] — Reference Models poster.
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

@@ -9,7 +9,7 @@
  * between the six reference-model domains. Generated entirely from stored
  * data; RTL-aware (columns and text flip with the document direction).
  *
- * [FORK FEATURE] — Reference Models capability map (RMPlan/rmPlan.md §18).
+ * [FORK FEATURE] — Reference Models capability map.
  */
 import { useMemo } from "react";
 import { Link } from "react-router";

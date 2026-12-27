@@ -16,7 +16,7 @@ The application runs at `http://127.0.0.1:5199`. The people and their sign-ins a
 6. **Executive**: DGA Evidence Pack. Filter by result to see missing evidence and the approved exception. *Mapped in the design* is not readiness.
 7. Switch to Arabic and repeat step 6.
 
-To load the data again: start the backend on an empty database with `SEED_PROFILE=govorg`, then run `scripts/govorg/operational_data.py`. Its first lines say how. It refuses any other computer and any workspace that has cards.
+To load the data again (the script was removed for release 2.84.1; check out commit `a3ba99b9c`): start the backend on an empty database with `SEED_PROFILE=govorg`, then run `scripts/govorg/operational_data.py`. Its first lines say how. It refuses any other computer and any workspace that has cards.
 
 ## What the data set cannot show
 

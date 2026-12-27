@@ -1,6 +1,6 @@
 """Service Sustainability and HR examples for the Level 1 Conceptual Data Model.
 
-Test fixtures only (decision D-7 in ``ConceptualDataModel-ImplementationPlan.md``):
+Test fixtures only (decision D-7 of the conceptual data model):
 nothing here is seed data. Each example is written by *role* (concept, context
 capability, process, organisation, application, service, domain), never by card
 type, so one example can be built under the NORA profile (the fork's default,
@@ -35,7 +35,7 @@ NORA_ROLES: dict[str, str | None] = {
     "application": "Application",
     "service": "GovService",
     # The NORA profile hides DataDomain (NORA_NON_DOC_TYPE_KEYS) and offers no
-    # other data-domain building block: see dev/conceptual-data-model/WP-A-findings.md.
+    # other data-domain building block.
     "domain": None,
 }
 

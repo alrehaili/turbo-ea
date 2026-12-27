@@ -8,7 +8,7 @@
  * placement "header" render above the map; "grid" panels render below in a
  * responsive grid. With no narrative the poster degrades to just the map.
  *
- * [FORK FEATURE] — Reference Models poster (RMPlan/rmPlan.md).
+ * [FORK FEATURE] — Reference Models poster.
  */
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";

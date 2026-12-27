@@ -2,7 +2,7 @@ import { useTheme } from "@mui/material/styles";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 /**
- * True polar technology radar (RMPlan/plan.md 2.1).
+ * True polar technology radar.
  *
  * Concentric rings = adoption status (preferred innermost → prohibited
  * outermost); angular sectors = category. Each standard is a clickable blip

@@ -2,7 +2,7 @@
 
 **Status: final plan. Phase 1 decisions approved 2026-10-22. Implementation not yet authorised; nothing implemented.**
 **Date:** 2026-10-22
-**Baseline:** the 10-document assessment in `docs/executive-dashboard-assessment/` (index and superseded versions in that folder's `README.md`).
+**Baseline:** the 10-document assessment in `docs/executive-dashboard-assessment/` (removed for 2.84.1, in the Git history at `a3ba99b9c`) (index and superseded versions in that folder's `README.md`).
 
 ## 1. Goal
 
