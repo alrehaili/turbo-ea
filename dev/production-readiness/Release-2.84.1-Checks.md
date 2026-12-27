@@ -1,0 +1,62 @@
+# Release 2.84.1: final checks and residual risks
+
+27 December 2026, branch `release/production-readiness`. Covers a **new** installation from source with `deploy/docker/`. Nothing was pushed, merged, tagged or deployed.
+
+## Verdict: GO for a new Docker installation, with conditions
+
+No known defect blocks it. Before real users and data:
+
+1. The owner approves Gate 2 (browser review). It is still pending.
+2. An administrator decides who verifies KPI values, confirms benefits, reads the executive pages and submits cards, and grants those rights (decision 3 below).
+3. The server's own settings are in place and tried there: HTTPS in front of the gateway, e-mail, a scheduled backup copied off the server, and monitoring that also watches the database.
+
+## Results
+
+| Check | Result |
+|---|---|
+| Organization data in the final diff and all tracked files | 0 findings; no picture was added |
+| Backend tests in the 14 files that failed on Windows, on Linux | 1,005 passed, none failed or skipped |
+| MCP tests in the 2 files that failed on Windows, on Linux | 125 passed |
+| New Docker installation, empty database, new volumes | 59 of 59: GovOrg 1.6.0 only, one administrator, no demo, test or UAT data |
+| Containers | All healthy, none runs as root, only the gateway has a port, on 127.0.0.1 |
+| Restart, and containers replaced with volumes kept | 18 of 18 identical, both times |
+| Backup, restored into a second new installation | 18 of 18 identical |
+| Browser, on the Docker installation | 13 pages, the diagram editor and the Arabic layout opened without errors |
+| Database stopped and started again | The application recovered without a restart |
+
+Reused from the earlier run: the full backend suite on Windows (23,334 tests), the full MCP suite, migrations, production build, type check, linters, the manual, dependency audit.
+
+With four parallel workers one run of the backend tests also reported 4 errors: the test database ran out of lock slots while all workers dropped their tables. With more slots there were none.
+
+## Business decisions
+
+None blocks the technical deployment.
+
+| Decision | Without it | Needed |
+|---|---|---|
+| 1. Figure for service digitization and automation | The executive tile says *Not available* | Later |
+| 2. KPI behind each executive tile's target and owner | *No approved target yet*, *Not assigned yet*. Needs a metamodel change | Future release |
+| 3. Roles that verify, confirm and read | Only the administrator can: other standard roles lack these rights | **Before real users**; a setting, no code |
+| 4. Whether a verified KPI updates the card | Both are entered; the scorecard says verified only when they agree | Before KPI reporting starts |
+| 5. Working calendar | Working-day figures say *Not available*; calendar days are shown | Before turnaround is reported |
+
+## Not run
+
+| Skipped | Residual risk |
+|---|---|
+| Frontend unit tests, skipped by the owner (123 frontend files changed since `main`) | A fault in a dialog or an unusual state may be missed; the browser check opened pages only |
+| CI on GitHub for Phase 1, Phase 2 and this branch: coverage, mutation, Playwright, image scan | Rules that only CI enforces are unproven. Run it before a merge to `main` |
+| Regression tests deferred for Phase 2 (list in the test matrix) | Those corrections could break again unnoticed |
+| Load and real data volumes | Response time with many users or cards is unknown |
+| Upgrade of an existing workspace through Docker | This release was checked for new installations only |
+| E-mail, single sign-on, HTTPS and the production server itself | Must be tried on that server |
+
+## Known limits
+
+- `/api/health` answers 200 while the database is down. Monitor the database separately.
+- A malformed user id in `PATCH /users/{id}` gives a server error instead of a rejection. Nothing is changed.
+- The published images do not exist: build from source. `INSTALL.md` names tag `v2.84.1`, which waits for approval.
+- A personal e-mail address is in the author field of 21 commits that are already public. History was not rewritten.
+- EA Project Assessment and all new features are deferred to a future release.
+
+Repeat the Docker check on any Docker host with `bash scripts/ci/docker-install-check.sh`.

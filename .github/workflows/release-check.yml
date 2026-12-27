@@ -46,9 +46,9 @@ jobs:
             mcp-server/pyproject.toml
       - run: pip install -e ".[dev]"
         working-directory: backend
-      - name: Backend
+      - name: Backend # two workers: four that drop their tables at once can exhaust the lock table
         run: >-
-          python -m pytest -n auto --no-cov -q -rfEs
+          python -m pytest -n 2 --no-cov -q -rfEs
           tests/core/test_extension_trust_store.py
           tests/core/test_mutation_scripts.py
           tests/core/test_security.py
