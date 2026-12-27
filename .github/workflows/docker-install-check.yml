@@ -1,0 +1,36 @@
+name: Docker install check
+
+# Rehearses a new production installation with real containers built from this
+# checkout: fresh install, restart, replaced containers, backup and restore
+# (scripts/ci/docker-install-check.sh). Publishes nothing. No path filter covers
+# application code: ci.yml tests that; run this by hand before a release.
+
+on:
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "VERSION"
+      - "deploy/docker/**"
+      - "nginx/**"
+      - "frontend/nginx.conf"
+      - "scripts/ci/docker-install-check.sh"
+      - "scripts/ci/install_check.py"
+      - ".github/workflows/docker-install-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Fresh install, restart, backup and restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash scripts/ci/docker-install-check.sh

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - With Docker, the `EMAIL_*` settings of `.env` (OAuth and Microsoft Graph e-mail) reach the application; before, they were ignored.
 
 ### Changed
+- A new installation no longer contains the two illustrative *kit preview* reference models. Existing installations keep theirs.
 - The installation guide covers this release, and the Docker guide explains how to restore a backup.
 
 ## [2.84.0] - 2026-12-26

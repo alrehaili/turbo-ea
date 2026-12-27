@@ -31,4 +31,4 @@ Cards you may not read are never counted.
 
 ## Illustrative samples
 
-The kit-preview starters (for example *National Business RM (kit preview)*) are sample content from the DGA awareness kit, not the published national models. They are marked **Illustrative sample**, even after an agency publishes one unchanged, so coverage against them is never read as conformance.
+The kit-preview starters (for example *National Business RM (kit preview)*) are sample content from the DGA awareness kit, not the published national models. They are marked **Illustrative sample**, even after an agency publishes one unchanged, so coverage against them is never read as conformance. A new installation does not contain them; installations made before 2.84.1 may.

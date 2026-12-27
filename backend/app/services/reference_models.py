@@ -678,10 +678,13 @@ async def upsert_items(db: AsyncSession, model: ReferenceModel, rows: list[dict]
 
 
 # --------------------------------------------------------------------------- #
-# Starter seed (called from the NORA profile apply)
+# Starter seed (illustrative; not part of an installation)
 # --------------------------------------------------------------------------- #
 async def seed_reference_model_starters(db: AsyncSession) -> int:
-    """Idempotently insert the kit-preview starter RMs (by key)."""
+    """Idempotently insert the kit-preview starter RMs (by key).
+
+    Sample content: installations before 2.84.1 received it, a new one does not.
+    """
     existing = {
         k
         for (k,) in (
