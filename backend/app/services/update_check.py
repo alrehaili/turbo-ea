@@ -50,7 +50,11 @@ logger = logging.getLogger(__name__)
 # Baked-in on purpose: the release feed of the product itself, not a per-install
 # choice. Operators who want the probe gone turn it off with the setting below
 # rather than repointing it somewhere else.
-GITHUB_LATEST_RELEASE_URL = "https://api.github.com/repos/vincentmakes/turbo-ea/releases/latest"
+# [FORK] This repository's own releases, never upstream's: the two version series
+# are unrelated (2.8x here, 2.2xx there), so upstream always looked newer and its
+# images do not know this fork's migrations. Same owner as docker-compose.yml.
+RELEASE_REPOSITORY = "alrehaili/turbo-ea"
+GITHUB_LATEST_RELEASE_URL = f"https://api.github.com/repos/{RELEASE_REPOSITORY}/releases/latest"
 
 RELEASE_FETCH_TIMEOUT_SECONDS = 10.0
 
@@ -133,7 +137,7 @@ async def fetch_latest_release() -> tuple[ReleaseInfo | None, str | None]:
     if not isinstance(url, str) or not url.startswith("https://"):
         # Fall back to the repository's releases page rather than dropping a
         # notification with no changelog to point at.
-        url = "https://github.com/vincentmakes/turbo-ea/releases"
+        url = f"https://github.com/{RELEASE_REPOSITORY}/releases"
 
     notes = payload.get("body")
     notes = notes.strip() if isinstance(notes, str) else ""

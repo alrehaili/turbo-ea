@@ -7,6 +7,8 @@ on it, and it announces a given version once rather than every single day.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import httpx
 import pytest
 from sqlalchemy import select
@@ -125,7 +127,7 @@ async def test_fetch_falls_back_to_the_releases_page_when_the_url_is_unusable(fa
 
     assert error is None
     assert release.version == "2.60.0"
-    assert release.url == "https://github.com/vincentmakes/turbo-ea/releases"
+    assert release.url == f"https://github.com/{update_check.RELEASE_REPOSITORY}/releases"
 
 
 async def test_fetch_keeps_the_release_body_as_notes(fake_http):
@@ -403,3 +405,10 @@ async def test_an_admin_who_muted_the_type_is_not_notified(db, monkeypatch):
     assert created == 0
     assert await _notifications(db) == []
     assert (await _state(db))["notifiedVersion"] == "2.60.0"
+
+
+def test_checks_the_repository_the_images_come_from():
+    """Upstream numbers its releases differently, so its feed always looks newer."""
+    compose = (Path(__file__).resolve().parents[3] / "docker-compose.yml").read_text("utf-8")
+    assert f"ghcr.io/{update_check.RELEASE_REPOSITORY}/backend:" in compose
+    assert f"/repos/{update_check.RELEASE_REPOSITORY}/" in update_check.GITHUB_LATEST_RELEASE_URL

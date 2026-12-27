@@ -156,6 +156,24 @@ docker run --rm -v turboea_backend_data:/data -v "$PWD":/out alpine \
   tar czf /out/turboea-data-$(date +%F).tgz -C /data .
 ```
 
+### Restore
+
+Into a **new, empty** installation of the same release, with the same settings
+file (the same `SECRET_KEY`). Never restore over a database you still need.
+
+```sh
+$COMPOSE up -d --wait db
+$COMPOSE exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < turboea-DATE.dump
+$COMPOSE create backend     # creates the data volume
+docker run --rm -v turboea_backend_data:/data -v "$PWD":/in alpine \
+  sh -c 'tar xzf /in/turboea-data-DATE.tgz -C /data && chown -R 1000:1000 /data'
+$COMPOSE up -d
+```
+
+Restore the database before the backend starts for the first time: on an empty
+database the backend creates its own tables, and the restore would then collide
+with them. Rehearse this once before the first real data goes in.
+
 ### Demo data
 
 The sample landscape needs the standard metamodel: on an empty install, set

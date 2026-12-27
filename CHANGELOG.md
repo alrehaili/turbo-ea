@@ -5,6 +5,15 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.84.1] - 2026-12-27
+
+### Fixed
+- The update notice compares with the releases of this edition only. Administrators are no longer told to install a release of the original project, which does not fit this database.
+- With Docker, the `EMAIL_*` settings of `.env` (OAuth and Microsoft Graph e-mail) reach the application; before, they were ignored.
+
+### Changed
+- The installation guide covers this release, and the Docker guide explains how to restore a backup.
+
 ## [2.84.0] - 2026-12-26
 
 ### Added
