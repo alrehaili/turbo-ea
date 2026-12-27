@@ -538,6 +538,7 @@ Lint and types of backend and frontend, the production build, the API descriptio
 | D1: with the workflow off, every figure equals 2.85.0 | Compare both versions on the same data |
 | Transfer to a second workspace and back | Testing session |
 | The manual, `mkdocs build --strict` | MkDocs is not installed on this computer |
+| Scan for real organization names | `python scripts/sanitize/scan.py tree`. The private list of names is not on this computer; only the generic rules ran |
 | Mutation score of the changed lines | CI, after a push |
 
 ### Limits
