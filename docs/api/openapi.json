@@ -20412,6 +20412,68 @@
         "title": "ReporterOut",
         "type": "object"
       },
+      "ReportingRulesPayload": {
+        "description": "Every rule at once. An empty threshold keeps its figure *not available*.",
+        "properties": {
+          "candidate_max_level": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Candidate Max Level",
+            "type": "integer"
+          },
+          "candidate_ratified": {
+            "title": "Candidate Ratified",
+            "type": "boolean"
+          },
+          "exception_min_risk": {
+            "anyOf": [
+              {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Min Risk"
+          },
+          "gap_min_importance": {
+            "anyOf": [
+              {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Min Importance"
+          },
+          "gate_ratified": {
+            "title": "Gate Ratified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "candidate_max_level",
+          "candidate_ratified",
+          "gate_ratified",
+          "gap_min_importance",
+          "exception_min_risk"
+        ],
+        "title": "ReportingRulesPayload",
+        "type": "object"
+      },
       "RequirementAnswer": {
         "properties": {
           "card_id": {
@@ -62789,6 +62851,26 @@
         ]
       }
     },
+    "/api/v1/reports/executive/ea-indicators": {
+      "get": {
+        "description": "The five architecture figures of the GovOrg reports, current state.\n\nEach comes from the calculation of its report, so both show the same number\nto the same reader. A figure whose rule is not ratified has no value.",
+        "operationId": "executive_ea_indicators_api_v1_reports_executive_ea_indicators_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Executive Ea Indicators",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/reports/executive/governance": {
       "get": {
         "description": "EA governance effectiveness for one period (Batch 3.1, DECISION_LOG \u00a73.1).\n\nActivity, effectiveness and impact kept apart; every figure without a\ndefensible calculation is Not Available with its reason. Aggregates need the\nexecutive permission (D-03); the GOV-03 drill-down list needs\n``tech_standards.view`` and is a separate call.",
@@ -63504,6 +63586,26 @@
           }
         },
         "summary": "Security Alignment",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/strategic-coverage": {
+      "get": {
+        "description": "Which capabilities serve an objective, directly or through recorded work.",
+        "operationId": "strategic_coverage_api_v1_reports_govorg_strategic_coverage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Strategic Coverage",
         "tags": [
           "GovOrg reports"
         ]
@@ -69798,6 +69900,64 @@
           }
         },
         "summary": "Update Governance Settings",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/govorg-reporting-rules": {
+      "get": {
+        "description": "Admin endpoint \u2014 the reporting rules and whether they are ratified.",
+        "operationId": "get_govorg_reporting_rules_api_v1_settings_govorg_reporting_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Govorg Reporting Rules",
+        "tags": [
+          "settings"
+        ]
+      },
+      "patch": {
+        "description": "Admin endpoint \u2014 record the ratified reporting rules.",
+        "operationId": "update_govorg_reporting_rules_api_v1_settings_govorg_reporting_rules_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportingRulesPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Govorg Reporting Rules",
         "tags": [
           "settings"
         ]

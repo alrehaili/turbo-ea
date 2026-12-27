@@ -14,10 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.architecture_assessment import ArchitectureAssessment
 from app.models.user import User
-from app.services import ea_applicability, kpi_values, semantics
+from app.services import ea_applicability, kpi_values, reporting_rules, semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.executive import benefits, governance, linkage, periods
 from app.services.fiscal_year import get_fiscal_year_start
+from app.services.govorg_reports import gate
 from app.services.govorg_reports.graph import (
     attribute,
     brief,
@@ -106,6 +107,7 @@ async def executive_value(
     period = periods.parse(period_key, start_month, today)
     before = periods.previous(period, start_month, today)
 
+    rules = await reporting_rules.load(db)
     graph = await load_graph(
         db,
         scope,
@@ -114,18 +116,31 @@ async def executive_value(
     )
     projects = [p for p in graph.of("Project") if not cancelled(p)]
     states, _, reviews = await ea_applicability.classify(db, projects)
+    passed = gate.gates(projects, states, reviews, today)
     aligned: dict[Any, str] = {}
+    conditions: dict[Any, dict[str, Any]] = {}
     sees_alignment = await PermissionService.check_permission(db, user, "assessments.view")
     if sees_alignment:
         rows = await db.execute(
-            select(ArchitectureAssessment.subject_card_id, ArchitectureAssessment.status)
+            select(
+                ArchitectureAssessment.subject_card_id,
+                ArchitectureAssessment.status,
+                ArchitectureAssessment.decision_note,
+                ArchitectureAssessment.as_of,
+            )
             .where(
                 ArchitectureAssessment.kind == "project_alignment",
                 ArchitectureAssessment.status.in_(("approved", "conditional", "rejected")),
             )
             .order_by(ArchitectureAssessment.as_of)
         )
-        aligned = {card_id: status for card_id, status in rows.tuples().all() if card_id}
+        for card_id, status, note, as_of in rows.tuples().all():
+            if card_id:
+                aligned[card_id] = status
+                # Only what the latest decision says; the text is all that is recorded.
+                conditions.pop(card_id, None)
+                if status == "conditional":
+                    conditions[card_id] = {"text": note, "as_of": as_of.isoformat()}
 
     listed = []
     for project in projects:
@@ -149,6 +164,9 @@ async def executive_value(
                 "reviewed_on": min(decided).isoformat() if decided else None,
                 "start_date": attribute(project, "startDate"),
                 "late": late,
+                "status": attribute(project, "projectStatus"),
+                "gate": passed[project.id].state,
+                "conditions": conditions.get(project.id),
                 "outcome": review_outcome(
                     state,
                     next(
@@ -211,6 +229,7 @@ async def executive_value(
         "period": period.to_dict(),
         "available_periods": periods.available(today, start_month),
         "projects": listed,
+        "gate": gate.summary(passed, ratified=rules["gate_ratified"]),
         "governance": {
             "projects": len(listed),
             "required": len(required),

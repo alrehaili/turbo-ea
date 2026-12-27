@@ -16,16 +16,18 @@ from app.api.deps import get_current_user
 from app.database import get_db
 from app.models.card import Card
 from app.models.user import User
-from app.services import assessment_kinds, semantics
+from app.services import assessment_kinds, ea_applicability, reporting_rules, semantics
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.govorg_reports import (
     ai,
     change,
     cloud,
     concentration,
+    coverage,
     data,
     digitization,
     evidence,
+    gate,
     integration,
     open_source,
     overlap,
@@ -88,6 +90,14 @@ async def strategy_contribution(
 ):
     """What contributes to each objective, direct and inherited kept apart."""
     return await strategy.contribution(db, await _scope(db, user))
+
+
+@router.get("/strategic-coverage")
+async def strategic_coverage(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Which capabilities serve an objective, directly or through recorded work."""
+    return await coverage.strategic_coverage(db, await _scope(db, user))
 
 
 @router.get("/mandates")
@@ -268,6 +278,8 @@ async def project_alignment(
         with_gaps=await may(db, user, "assessments.view"),
         with_standards=await may(db, user, "tech_standards.view"),
     )
+    states, _, reviews = await ea_applicability.classify(db, [project])
+    found["gate"] = gate.gates([project], states, reviews, _today())[project.id].state
     return {**found, **await _rights(db, user)}
 
 
@@ -276,7 +288,9 @@ async def service_digitization(
     db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
 ):
     """Automation of services and processes, and how services are reached."""
-    return await digitization.report(db, await _scope(db, user), _today())
+    return await digitization.report(
+        db, await _scope(db, user), _today(), rules=await reporting_rules.load(db)
+    )
 
 
 @router.get("/application-overlap")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import RedirectResponse, Response
@@ -32,6 +32,7 @@ from app.services import (
     custom_locale_store,
     directory_roles,
     lifecycle_phase_help,
+    reporting_rules,
     semantics,
 )
 from app.services.ai_service import DEFAULT_AZURE_API_VERSION
@@ -1701,6 +1702,49 @@ async def update_initiative_report_staleness(
     await _audit_setting(db, user, "initiative-report-staleness", old, body.days)
     await db.commit()
     return {"days": body.days}
+
+
+# ---------------------------------------------------------------------------
+# GovOrg reporting rules (EA management reports, proposed rules 1 to 4)
+# ---------------------------------------------------------------------------
+
+
+class ReportingRulesPayload(BaseModel):
+    """Every rule at once. An empty threshold keeps its figure *not available*."""
+
+    candidate_max_level: int = Field(ge=0, le=3)
+    candidate_ratified: bool
+    gate_ratified: bool
+    gap_min_importance: Literal["low", "medium", "high", "critical"] | None
+    exception_min_risk: Literal["low", "medium", "high", "critical"] | None
+
+
+@router.get("/govorg-reporting-rules")
+async def get_govorg_reporting_rules(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Admin endpoint — the reporting rules and whether they are ratified."""
+    await PermissionService.require_permission(db, user, "admin.settings")
+    return await reporting_rules.load(db)
+
+
+@router.patch("/govorg-reporting-rules")
+async def update_govorg_reporting_rules(
+    body: ReportingRulesPayload,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Admin endpoint — record the ratified reporting rules."""
+    await PermissionService.require_permission(db, user, "admin.settings")
+    row = await _get_or_create_row(db)
+    general = dict(row.general_settings or {})
+    old = reporting_rules.from_general(general)
+    general[reporting_rules.SETTING] = body.model_dump()
+    row.general_settings = general
+    await _audit_setting(db, user, "govorg-reporting-rules", old, body.model_dump())
+    await db.commit()
+    return body.model_dump()
 
 
 # ---------------------------------------------------------------------------

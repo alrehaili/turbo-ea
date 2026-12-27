@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.architecture_assessment import ArchitectureGap, ArchitectureGapProject
 from app.models.card import Card
+from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.risk import Risk, RiskCard
@@ -356,6 +357,29 @@ def _baseline(change: ArchitectureChange) -> dict[str, Any] | None:
     return brief(change.card) if change.card.architecture_state == "current" else None
 
 
+def _by_domain(domains: dict[str, str | None], rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every architecture domain with what is planned in it. A domain without a
+    target has no target recorded, which is not the same as having no gap."""
+    keys = {d for d in domains.values() if d} | {row["domain"] for row in rows}
+    out = []
+    for key in sorted(keys, key=lambda k: (k is None, k or "")):
+        mine = [row for row in rows if row["domain"] == key]
+        out.append(
+            {
+                "domain": key,
+                "target_recorded": bool(mine),
+                "changes": len(mine),
+                **{
+                    state: sum(row["delivery"] == state for row in mine)
+                    for state in ("planned", "partly", "delivered", "not_stated")
+                },
+                "untraced": sum(not row["traced"] for row in mine),
+                "baseline_missing": sum(row["baseline_missing"] for row in mine),
+            }
+        )
+    return out
+
+
 async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
     """Changes traced to the projects that make them, and the delivery waves."""
     keys = semantics.link_keys("project_change")
@@ -392,6 +416,9 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
         for project_id in traced:
             objectives.setdefault(project_id, []).append(cards[objective])
 
+    categories = await db.execute(select(CardType.key, CardType.category))
+    domains = {key: domain for key, domain in categories.tuples().all() if key not in hidden}
+
     out: list[dict[str, Any]] = []
     for change in changes:
         card, links = change.card, change.links
@@ -400,6 +427,7 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
         out.append(
             {
                 **brief(card),
+                "domain": domains.get(card.type),
                 "state": card.architecture_state,
                 "actions": sorted(_ACTIONS[kind] for kind in change.actions),
                 "baseline": baseline,
@@ -443,6 +471,7 @@ async def architecture_changes(db: AsyncSession, scope: CardReadScope) -> dict[s
 
     return {
         "changes": out,
+        "domains": _by_domain(domains, out),
         "waves": [{"wave": key, "projects": waves[key]} for key in sorted(waves)],
         "backlog": backlog,
         "summary": {
