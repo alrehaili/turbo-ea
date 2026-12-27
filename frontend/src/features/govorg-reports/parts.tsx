@@ -17,11 +17,11 @@ import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/api/client";
 import MetricCard from "@/features/reports/MetricCard";
 import type { ExportSheet } from "@/features/reports/reportExport";
 import ReportShell from "@/features/reports/ReportShell";
 import { useApiQuery } from "@/hooks/useApiQuery";
+import { useErrorText } from "@/hooks/useErrorText";
 import { isGovorg } from "@/lib/semantics";
 import type { CardRef } from "./types";
 
@@ -64,15 +64,7 @@ export function CardLinks({ cards, empty = "—" }: { cards: (CardRef | null)[];
   );
 }
 
-/** The error in the reader's language when the rule behind it has a text. */
-export function useErrorText() {
-  const { t } = useTranslation("reports");
-  return (error: unknown): string => {
-    const message = error instanceof Error ? error.message : String(error);
-    const detail = error instanceof ApiError ? (error.detail as { code?: string } | null) : null;
-    return detail?.code ? t(`govorg.error.${detail.code}`, { defaultValue: message }) : message;
-  };
-}
+export { useErrorText };
 
 export function sheet<T>(name: string, columns: Column<T>[], rows: T[]): ExportSheet {
   return {

@@ -1,175 +1,224 @@
-import { useCallback, useEffect, useState } from "react";
+/** The Architecture Review Board: its reviews, their decisions and what follows from them. */
+import { useCallback, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Paper from "@mui/material/Paper";
-import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
 import Chip from "@mui/material/Chip";
-import Divider from "@mui/material/Divider";
 import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
 import TextField from "@mui/material/TextField";
-import Autocomplete from "@mui/material/Autocomplete";
 import Tooltip from "@mui/material/Tooltip";
-import Alert from "@mui/material/Alert";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Switch from "@mui/material/Switch";
+import Typography from "@mui/material/Typography";
+import { api } from "@/api/client";
+import CardPicker, { type CardOption } from "@/components/CardPicker";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { api, ApiError } from "@/api/client";
+import { hasPermission } from "@/components/RequirePermission";
 import DecisionImplementationPanel from "@/features/decision-implementation/DecisionImplementationPanel";
 import ImplementationQueue from "@/features/decision-implementation/ImplementationQueue";
+import ActionDialog, { type Action } from "@/features/govorg-reports/ActionDialog";
+import type { StoredAssessment } from "@/features/govorg-reports/types";
 import LinkedRisksList from "@/features/grc/risk/LinkedRisksList";
+import { useAuthContext } from "@/hooks/AuthContext";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { useErrorText } from "@/hooks/useErrorText";
 import { FORK_PALETTE } from "@/theme/tokens";
+import BoardDecisionDialog from "./BoardDecisionDialog";
+import { ConditionsSection, DecisionSection, HistorySection, ProjectSection } from "./ReviewRecord";
+import { REVIEW_COLOR, type Review, type ReviewDetail, type SupersedeKind } from "./types";
 
-interface CardBrief {
-  id: string;
-  name: string;
-  type: string;
-}
-interface Review {
-  id: string;
-  title: string;
-  subject: CardBrief | null;
-  summary: string | null;
-  status: string;
-  decision_notes: string | null;
-  decided_at: string | null;
-}
-interface ReviewDetail extends Review {
-  context: {
-    // ``risk_count`` is null when the reader may not view risks.
-    impact: { total_affected: number; critical_count: number; risk_count: number | null } | null;
-    risks: { id: string; reference: string; title: string; level: string; status: string }[];
-    adrs: { id: string; title: string; status: string }[];
-    exceptions: { id: string; standard: string; status: string; expiry_date: string | null }[];
-    /** Context blocks the caller has no module permission for (FR-02). */
-    withheld?: ("risks" | "adrs" | "exceptions")[];
-  };
-}
+/** An assessment that an open review may still take. */
+const OPEN_ASSESSMENT = ["draft", "submitted", "reviewed"];
 
-const STATUS_COLOR: Record<string, "default" | "info" | "success" | "error" | "warning"> = {
-  scheduled: "info",
-  approved: "success",
-  rejected: "error",
-  deferred: "warning",
-};
-
-/** Mirrors ``MIN_DISPOSITION_REASON`` in ``services/decision_implementation.py``. */
-const NO_IMPLEMENTATION_REASON_MIN = 10;
+function StatusChips({ review }: { review: Review }) {
+  const { t } = useTranslation("reports");
+  return (
+    <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+      <Chip size="small" label={t(`arb.status.${review.status}`)} color={REVIEW_COLOR[review.status]} />
+      {review.voided_at ? (
+        <Chip size="small" variant="outlined" label={t("arb.voided")} />
+      ) : (
+        review.replaced_on && (
+          <Chip
+            size="small"
+            variant="outlined"
+            label={t(review.replaced_kind === "correction" ? "arb.corrected" : "arb.replaced")}
+          />
+        )
+      )}
+    </Box>
+  );
+}
 
 export default function ArchitectureReviewBoard() {
   const { t } = useTranslation(["reports", "common"]);
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [detail, setDetail] = useState<ReviewDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuthContext();
+  const errorText = useErrorText();
+  const [params, setParams] = useSearchParams();
+  const openId = params.get("review");
+  const [version, setVersion] = useState(0);
+  const list = useApiQuery<Review[]>("/arb", { refetchKey: version });
+  const one = useApiQuery<ReviewDetail>(openId ? `/arb/${encodeURIComponent(openId)}` : null, { refetchKey: version });
+  // The answer before belongs to another review until the new one arrives.
+  const detail = one.data?.id === openId ? one.data : null;
+  const may = detail?.actions;
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [title, setTitle] = useState("");
-  const [card, setCard] = useState<CardBrief | null>(null);
-  const [options, setOptions] = useState<CardBrief[]>([]);
-  const [editOpen, setEditOpen] = useState(false);
-  const [editTitle, setEditTitle] = useState("");
-  const [editSummary, setEditSummary] = useState("");
-  // Approving may carry the implementation deadline approved with it (D-41.3).
-  const [approveOpen, setApproveOpen] = useState(false);
-  const [approveDue, setApproveDue] = useState("");
-  // Part 06: an approval records whether the decision needs implementing.
-  const [approveNotRequired, setApproveNotRequired] = useState(false);
-  const [approveRationale, setApproveRationale] = useState("");
-  const [approveError, setApproveError] = useState<string | null>(null);
+  const [card, setCard] = useState<CardOption | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [deciding, setDeciding] = useState<"decide" | "record" | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setReviews(await api.get<Review[]>("/arb"));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const linkable = detail?.governance.is_project && may?.link_assessment && hasPermission(user?.permissions, "assessments.view");
+  const assessments = useApiQuery<StoredAssessment[]>(
+    linkable && detail?.subject
+      ? `/architecture-assessments?kind=project_alignment&subject_card_id=${encodeURIComponent(detail.subject.id)}`
+      : null,
+    { refetchKey: version },
+  );
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const open = async (id: string) => setDetail(await api.get<ReviewDetail>(`/arb/${id}`));
-
-  const searchCards = async (q: string) => {
-    const query = q.trim();
-    const res = await api.get<{ items: CardBrief[] }>(
-      `/cards?page_size=20${query ? `&search=${encodeURIComponent(query)}` : ""}`,
-    );
-    setOptions(res.items ?? []);
-  };
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const open = useCallback(
+    (id: string | null) => setParams(id ? { review: id } : {}, { replace: id === null }),
+    [setParams],
+  );
+  const canManage = hasPermission(user?.permissions, "arb.manage");
 
   const create = async () => {
     if (!title.trim()) return;
-    const r = await api.post<Review>("/arb", {
-      title,
-      subject_card_id: card?.id ?? null,
-    });
-    setDialogOpen(false);
-    setTitle("");
-    setCard(null);
-    await load();
-    await open(r.id);
-  };
-
-  const decide = async (status: string, extra: Record<string, string> = {}) => {
-    if (!detail) return;
-    await api.patch(`/arb/${detail.id}`, { status, ...extra });
-    await open(detail.id);
-    await load();
-  };
-
-  const approve = async () => {
-    setApproveError(null);
-    const extra: Record<string, string> = approveNotRequired
-      ? { implementation_disposition: "not_required", implementation_rationale: approveRationale }
-      : approveDue
-        ? { implementation_due_date: approveDue }
-        : {};
+    setFailure(null);
     try {
-      await decide("approved", extra);
-      setApproveOpen(false);
-      setApproveNotRequired(false);
-      setApproveRationale("");
+      const made = await api.post<Review>("/arb", { title, subject_card_id: card?.id ?? null });
+      setDialogOpen(false);
+      setTitle("");
+      setCard(null);
+      reload();
+      open(made.id);
     } catch (err) {
-      const code =
-        err instanceof ApiError && err.detail && typeof err.detail === "object"
-          ? (err.detail as { code?: string }).code
-          : undefined;
-      setApproveError(
-        code ? t(`arb.approveError.${code}`, { defaultValue: t("arb.approveFailed") }) : t("arb.approveFailed"),
-      );
+      setFailure(errorText(err));
     }
   };
 
-  const saveEdit = async () => {
-    if (!detail || !editTitle.trim()) return;
-    await api.patch(`/arb/${detail.id}`, { title: editTitle, summary: editSummary || null });
-    setEditOpen(false);
-    await open(detail.id);
-    await load();
-  };
+  const post = (path: string, body: object) => api.post(`/arb/${detail?.id}/${path}`, body);
+  const reason = { key: "reason", label: t("arb.reason"), kind: "long" as const, required: true };
 
-  const remove = async () => {
-    if (!detail) return;
-    if (!window.confirm(t("arb.confirmDelete", { name: detail.title }))) return;
-    await api.delete(`/arb/${detail.id}`);
-    setDetail(null);
-    await load();
+  const edit = (r: ReviewDetail): Action => ({
+    title: t("arb.editReview"),
+    fields: [
+      { key: "title", label: t("arb.reviewTitle"), kind: "text", required: true, initial: r.title },
+      { key: "summary", label: t("arb.summary"), kind: "long", initial: r.summary ?? "" },
+    ],
+    run: (v) => api.patch(`/arb/${r.id}`, v),
+  });
+  const remove = (r: ReviewDetail): Action => ({
+    title: t("arb.confirmDelete", { name: r.title }),
+    confirm: t("common:actions.delete"),
+    fields: [],
+    run: async () => {
+      await api.delete(`/arb/${r.id}`);
+      open(null);
+    },
+  });
+  const defer = (r: ReviewDetail): Action => ({
+    title: t("arb.defer"),
+    confirm: t("arb.defer"),
+    fields: [
+      reason,
+      {
+        key: "delay_attribution",
+        label: t("arb.delayDueTo"),
+        kind: "choice",
+        options: (["governance", "requester", "external"] as const).map((value) => ({ value, label: t(`arb.delay.${value}`) })),
+      },
+      ...(r.governance.assessment
+        ? [
+            {
+              key: "return_assessment",
+              label: t("arb.returnAssessment"),
+              kind: "choice" as const,
+              initial: "no",
+              options: [
+                { value: "no", label: t("common:labels.no") },
+                { value: "yes", label: t("common:labels.yes") },
+              ],
+            },
+          ]
+        : []),
+    ],
+    run: (v) =>
+      post("defer", {
+        reason: v.reason,
+        delay_attribution: v.delay_attribution,
+        return_assessment: v.return_assessment === "yes",
+      }),
+  });
+  const giveBack: Action = {
+    title: t("arb.returnRecord"),
+    help: t("arb.returnRecordHelp"),
+    confirm: t("arb.returnRecord"),
+    fields: [reason],
+    run: (v) => post("confirm", { decision: "return", reason: v.reason }),
   };
+  const confirm: Action = {
+    title: t("arb.confirmRecord"),
+    help: t("arb.confirmRecordHelp"),
+    confirm: t("arb.confirmRecord"),
+    fields: [],
+    run: () => post("confirm", { decision: "confirm" }),
+  };
+  const voiding: Action = {
+    title: t("arb.void"),
+    help: t("arb.voidHelp"),
+    confirm: t("arb.void"),
+    fields: [reason],
+    run: (v) => post("void", v),
+  };
+  const supersede = (r: ReviewDetail, supersede_kind: SupersedeKind): Action => ({
+    title: t(`arb.start.${supersede_kind}`),
+    help: t(`arb.startHelp.${supersede_kind}`),
+    confirm: t("common:actions.create"),
+    fields: [{ key: "title", label: t("arb.reviewTitle"), kind: "text", required: true, initial: r.title }],
+    run: async (v) => {
+      const made = await api.post<Review>("/arb", { title: v.title, supersedes_id: r.id, supersede_kind });
+      open(made.id);
+    },
+  });
+  const linking = (r: ReviewDetail): Action => ({
+    title: t("arb.linkAssessment"),
+    help: t("arb.linkAssessmentHelp"),
+    fields: [
+      {
+        key: "assessment_id",
+        label: t("govorg.kind.project_alignment"),
+        kind: "choice",
+        initial: r.governance.assessment?.id ?? "",
+        options: [
+          { value: "", label: t("arb.noAssessment") },
+          ...(assessments.data ?? [])
+            .filter((a) => OPEN_ASSESSMENT.includes(a.status) && (!a.review_id || a.review_id === r.id))
+            .map((a) => ({ value: a.id, label: `${a.title} · ${t(`govorg.assessmentStatus.${a.status}`)}` })),
+        ],
+      },
+    ],
+    run: (v) => api.put(`/arb/${r.id}/assessment`, v),
+  });
 
-  if (loading) {
+  if (list.loading && !list.data) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
         <CircularProgress />
       </Box>
     );
   }
+  const reviews = list.data ?? [];
 
   return (
     <Box sx={{ maxWidth: 1200, mx: "auto", p: 2 }}>
@@ -178,22 +227,36 @@ export default function ArchitectureReviewBoard() {
         <Typography variant="h5" sx={{ fontWeight: 700, flex: 1 }}>
           {t("arb.title")}
         </Typography>
-        <Button
-          variant="contained"
-          startIcon={<MaterialSymbol icon="add" size={18} />}
-          onClick={() => setDialogOpen(true)}
-        >
-          {t("arb.newReview")}
-        </Button>
+        {canManage && (
+          <Button
+            variant="contained"
+            startIcon={<MaterialSymbol icon="add" size={18} />}
+            onClick={() => setDialogOpen(true)}
+          >
+            {t("arb.newReview")}
+          </Button>
+        )}
       </Box>
 
-      <ImplementationQueue refetchKey={reviews.length} />
+      <ImplementationQueue refetchKey={version} />
+      {list.error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {errorText(list.error)}
+        </Alert>
+      )}
+      {openId && one.error && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => open(null)}>
+          {errorText(one.error)}
+        </Alert>
+      )}
 
       {reviews.length === 0 ? (
-        <Box sx={{ textAlign: "center", py: 8, color: "text.secondary" }}>
-          <MaterialSymbol icon="gavel" size={48} />
-          <Typography sx={{ mt: 2 }}>{t("arb.emptyState")}</Typography>
-        </Box>
+        !list.error && (
+          <Box sx={{ textAlign: "center", py: 8, color: "text.secondary" }}>
+            <MaterialSymbol icon="gavel" size={48} />
+            <Typography sx={{ mt: 2 }}>{t("arb.emptyState")}</Typography>
+          </Box>
+        )
       ) : (
         reviews.map((r) => (
           <Paper
@@ -212,15 +275,15 @@ export default function ArchitectureReviewBoard() {
                 </Typography>
               )}
             </Box>
-            <Chip size="small" label={t(`arb.status.${r.status}`)} color={STATUS_COLOR[r.status]} />
+            <StatusChips review={r} />
             <MaterialSymbol icon="chevron_right" size={20} />
           </Paper>
         ))
       )}
 
       {/* Detail dialog with governance context */}
-      <Dialog open={!!detail} onClose={() => setDetail(null)} fullWidth maxWidth="md">
-        {detail && (
+      <Dialog open={!!detail} onClose={() => open(null)} fullWidth maxWidth="md">
+        {detail && may && (
           <>
             <DialogTitle>
               {detail.title}
@@ -304,6 +367,10 @@ export default function ArchitectureReviewBoard() {
                 </>
               )}
 
+              <ProjectSection review={detail} />
+              <DecisionSection review={detail} onOpen={open} />
+              <ConditionsSection review={detail} onAction={setAction} />
+
               <Divider sx={{ my: 1.5 }} />
               <DecisionImplementationPanel
                 key={`${detail.id}:${detail.status}`}
@@ -314,46 +381,57 @@ export default function ArchitectureReviewBoard() {
 
               <Divider sx={{ my: 1.5 }} />
               <LinkedRisksList kind="arb" recordId={detail.id} />
+              <HistorySection review={detail} />
             </DialogContent>
-            <DialogActions sx={{ justifyContent: "space-between", px: 3 }}>
-              <Chip
-                label={t(`arb.status.${detail.status}`)}
-                color={STATUS_COLOR[detail.status]}
-              />
-              <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-                <Button
-                  color="success"
-                  onClick={() => {
-                    setApproveDue("");
-                    setApproveNotRequired(false);
-                    setApproveRationale("");
-                    setApproveError(null);
-                    setApproveOpen(true);
-                  }}
-                >
-                  {t("arb.approve")}
-                </Button>
-                <Button color="error" onClick={() => decide("rejected")}>
-                  {t("arb.reject")}
-                </Button>
-                <Button onClick={() => decide("deferred")}>{t("arb.defer")}</Button>
-                <Tooltip title={t("common:actions.edit")}>
-                  <IconButton
-                    onClick={() => {
-                      setEditTitle(detail.title);
-                      setEditSummary(detail.summary || "");
-                      setEditOpen(true);
-                    }}
-                  >
-                    <MaterialSymbol icon="edit" size={20} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title={t("common:actions.delete")}>
-                  <IconButton color="error" onClick={remove}>
-                    <MaterialSymbol icon="delete" size={20} />
-                  </IconButton>
-                </Tooltip>
-                <IconButton onClick={() => setDetail(null)}>
+            <DialogActions sx={{ justifyContent: "space-between", px: 3, flexWrap: "wrap", gap: 1 }}>
+              <StatusChips review={detail} />
+              <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+                {may.decide && (
+                  <Button variant="contained" onClick={() => setDeciding("decide")}>
+                    {t("arb.decide")}
+                  </Button>
+                )}
+                {may.record && <Button onClick={() => setDeciding("record")}>{t("arb.record")}</Button>}
+                {may.confirm && (
+                  <>
+                    <Button variant="contained" onClick={() => setAction(confirm)}>
+                      {t("arb.confirmRecord")}
+                    </Button>
+                    <Button onClick={() => setAction(giveBack)}>{t("arb.returnRecord")}</Button>
+                  </>
+                )}
+                {may.defer && <Button onClick={() => setAction(defer(detail))}>{t("arb.defer")}</Button>}
+                {linkable && <Button onClick={() => setAction(linking(detail))}>{t("arb.linkAssessment")}</Button>}
+                {may.replace && (
+                  <>
+                    <Button onClick={() => setAction(supersede(detail, "replacement"))}>{t("arb.start.replacement")}</Button>
+                    <Button onClick={() => setAction(supersede(detail, "correction"))}>{t("arb.start.correction")}</Button>
+                  </>
+                )}
+                {may.void && (
+                  <Button color="error" onClick={() => setAction(voiding)}>
+                    {t("arb.void")}
+                  </Button>
+                )}
+                {may.edit && (
+                  <Tooltip title={t("common:actions.edit")}>
+                    <IconButton aria-label={t("common:actions.edit")} onClick={() => setAction(edit(detail))}>
+                      <MaterialSymbol icon="edit" size={20} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+                {may.delete && (
+                  <Tooltip title={t("common:actions.delete")}>
+                    <IconButton
+                      color="error"
+                      aria-label={t("common:actions.delete")}
+                      onClick={() => setAction(remove(detail))}
+                    >
+                      <MaterialSymbol icon="delete" size={20} />
+                    </IconButton>
+                  </Tooltip>
+                )}
+                <IconButton aria-label={t("common:actions.close")} onClick={() => open(null)}>
                   <MaterialSymbol icon="close" size={20} />
                 </IconButton>
               </Box>
@@ -362,60 +440,10 @@ export default function ArchitectureReviewBoard() {
         )}
       </Dialog>
 
-      {/* Approve dialog: the implementation deadline approved with the decision */}
-      <Dialog open={approveOpen} onClose={() => setApproveOpen(false)} fullWidth maxWidth="xs" disableRestoreFocus>
-        <DialogTitle>{t("arb.approveTitle")}</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={approveNotRequired}
-                onChange={(e) => setApproveNotRequired(e.target.checked)}
-              />
-            }
-            label={t("arb.noImplementationNeeded")}
-          />
-          {approveNotRequired ? (
-            <TextField
-              label={t("arb.noImplementationReason")}
-              helperText={t("arb.noImplementationReasonHint")}
-              value={approveRationale}
-              onChange={(e) => setApproveRationale(e.target.value)}
-              multiline
-              minRows={2}
-              fullWidth
-            />
-          ) : (
-            <>
-              <Typography variant="body2" color="text.secondary">
-                {t("arb.approveDeadlineHelp")}
-              </Typography>
-              <TextField
-                type="date"
-                label={t("arb.implementationDeadline")}
-                value={approveDue}
-                onChange={(e) => setApproveDue(e.target.value)}
-                fullWidth
-              />
-              <Typography variant="caption" color="text.secondary">
-                {t("arb.approveObligation")}
-              </Typography>
-            </>
-          )}
-          {approveError && <Alert severity="error">{approveError}</Alert>}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setApproveOpen(false)}>{t("common:actions.cancel")}</Button>
-          <Button
-            variant="contained"
-            color="success"
-            disabled={approveNotRequired && approveRationale.trim().length < NO_IMPLEMENTATION_REASON_MIN}
-            onClick={() => void approve()}
-          >
-            {t("arb.approve")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {detail && deciding && (
+        <BoardDecisionDialog review={detail} mode={deciding} onClose={() => setDeciding(null)} onDone={reload} />
+      )}
+      {action && <ActionDialog disableRestoreFocus action={action} onClose={() => setAction(null)} onDone={reload} />}
 
       {/* Create dialog */}
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
@@ -427,51 +455,15 @@ export default function ArchitectureReviewBoard() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             fullWidth
+            sx={{ mt: 1 }}
           />
-          <Autocomplete
-            options={options}
-            value={card}
-            getOptionLabel={(o) => o.name}
-            isOptionEqualToValue={(a, b) => a.id === b.id}
-            onChange={(_, v) => setCard(v)}
-            onOpen={() => searchCards("")}
-            onInputChange={(_, v) => searchCards(v)}
-            filterOptions={(x) => x}
-            renderInput={(p) => <TextField {...p} label={t("arb.subjectCard")} />}
-          />
+          <CardPicker label={t("arb.subjectCard")} value={card} onChange={setCard} />
+          {failure && <Alert severity="error">{failure}</Alert>}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialogOpen(false)}>{t("common:actions.cancel")}</Button>
-          <Button variant="contained" onClick={create}>
+          <Button variant="contained" onClick={() => void create()} disabled={!title.trim()}>
             {t("common:actions.create")}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Edit dialog */}
-      <Dialog open={editOpen} onClose={() => setEditOpen(false)} fullWidth maxWidth="sm" disableRestoreFocus>
-        <DialogTitle>{t("arb.editReview")}</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
-          <TextField
-            autoFocus
-            label={t("arb.reviewTitle")}
-            value={editTitle}
-            onChange={(e) => setEditTitle(e.target.value)}
-            fullWidth
-          />
-          <TextField
-            label={t("arb.summary")}
-            value={editSummary}
-            onChange={(e) => setEditSummary(e.target.value)}
-            fullWidth
-            multiline
-            minRows={2}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditOpen(false)}>{t("common:actions.cancel")}</Button>
-          <Button variant="contained" onClick={saveEdit}>
-            {t("common:actions.save")}
           </Button>
         </DialogActions>
       </Dialog>

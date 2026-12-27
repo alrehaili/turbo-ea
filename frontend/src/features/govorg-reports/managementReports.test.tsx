@@ -84,6 +84,67 @@ describe("EA Value: the mandatory review", () => {
   });
 });
 
+describe("EA Value: what the board decided", () => {
+  const FIGURES = {
+    due: 4, closed: 2, closed_on_time: 1, timed: 3, overdue: 1, awaiting_verification: 1,
+    waived: 2, closed_early: 1, not_yet_due: 1, total: 8, closure_pct: 50, not_tracked: 1,
+  };
+  const answer = () => {
+    const d = payload("executive-value");
+    const [one, two] = d.projects;
+    return {
+      ...d,
+      projects: [
+        { ...one, review: "governed", outcome: "conditional", approval: "valid", condition_work: FIGURES, warnings: ["condition_overdue"] },
+        { ...two, review: "predates", outcome: "predates", gate: "predates", predates: true },
+      ],
+      governance: { ...d.governance, required: 1, on_time: 1, on_time_pct: 100, predates: 1, undetermined: 0 },
+      conditions: FIGURES,
+    };
+  };
+
+  it("counts closed conditions of those due, and waived ones apart", async () => {
+    serveReport("executive-value", answer());
+    renderWithProviders(<ExecutiveValueReport />);
+    await screen.findByText(say("value.conditions"));
+    expect(metrics()).toEqual(
+      expect.arrayContaining([
+        `${say("value.conditionsClosed")}: 50% (${say("ofTotal", { part: 2, total: 4 })})`,
+        `${say("value.conditionsOnTime")}: 1 (${say("ofTotal", { part: 1, total: 3 })})`,
+        `${say("value.conditionsWaived")}: 2 (${say("value.conditionsWaivedHelp")})`,
+        `${say("value.conditionsNotTracked")}: 1`,
+      ]),
+    );
+    const [, first] = exported()[say("value.projects")];
+    expect(first).toContain(say("value.conditionWork", { closed: 3, total: 8, overdue: 1, waived: 2 }));
+    expect(first).toContain(say("warning.condition_overdue"));
+    expect(first).toContain(say("gate.approval.valid"));
+  });
+
+  it("keeps a project older than governance out of the rate and gives it no timing", async () => {
+    serveReport("executive-value", answer());
+    renderWithProviders(<ExecutiveValueReport />);
+    await screen.findByText(say("value.conditions"));
+    expect(metrics()).toEqual(
+      expect.arrayContaining([
+        `${say("value.onTime")}: 100% (${say("ofTotal", { part: 1, total: 1 })})`,
+        `${say("gate.state.predates")}: 1 (${say("value.predatesHelp")})`,
+      ]),
+    );
+    const older = exported()[say("value.projects")][2];
+    expect(older).toContain(say("value.outcome.predates"));
+    expect(older).toContain("—");
+  });
+
+  it("says nothing about conditions when none were recorded", async () => {
+    serveReport("executive-value");
+    renderWithProviders(<ExecutiveValueReport />);
+    await screen.findAllByRole("table");
+    expect(screen.queryByText(say("value.conditions"))).toBeNull();
+    expect(metrics().some((m) => m.startsWith(say("gate.state.predates")))).toBe(false);
+  });
+});
+
 describe("Strategy Contribution: read from the capabilities", () => {
   it("switches the view, keeps it in the address and filters by type", async () => {
     serveReport("strategy-contribution");

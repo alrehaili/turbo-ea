@@ -12,7 +12,7 @@ import { mockApi } from "@/test/apiMock";
 import { choose, field, press, say } from "@/test/govorgReports";
 import { renderWithProviders } from "@/test/render";
 import AlignmentAssessment from "./AlignmentAssessment";
-import type { AssessmentRights, AssessmentSubject, StoredAssessment } from "./types";
+import type { AssessmentRights, AssessmentSubject, BoardState, StoredAssessment } from "./types";
 
 const PROJECT: AssessmentSubject = {
   kind: "project_alignment",
@@ -44,8 +44,10 @@ const STORED: StoredAssessment = {
 };
 const NONE: AssessmentRights = { can_manage: false, can_review: false, can_approve: false };
 const onChanged = vi.fn();
-const open = (rights: Partial<AssessmentRights>, stored: StoredAssessment | null = null, subject = PROJECT) =>
-  renderWithProviders(<AlignmentAssessment subject={subject} rights={{ ...NONE, ...rights }} stored={stored} onChanged={onChanged} />);
+const open = (rights: Partial<AssessmentRights>, stored: StoredAssessment | null = null, subject = PROJECT, board?: BoardState) =>
+  renderWithProviders(
+    <AlignmentAssessment subject={subject} rights={{ ...NONE, ...rights }} stored={stored} board={board} onChanged={onChanged} />,
+  );
 const steps = () => screen.queryAllByRole("button").map((b) => b.textContent);
 const save = () => screen.getByRole("button", { name: "Save" });
 
@@ -63,12 +65,18 @@ describe("who is offered which step", () => {
     ["draft", ["Edit", say("align.submit")]],
     ["submitted", [say("align.review")]],
     ["reviewed", [say("align.decide")]],
-    ["rejected", ["Edit", say("align.submit"), say("align.start")]],
+    // A rejected project assessment is kept as it was decided.
+    ["rejected", [say("align.newVersion")]],
     ["approved", [say("align.start")]],
     ["conditional", [say("align.start")]],
   ])("%s", (status, expected) => {
     open(all, status && { ...STORED, status });
     expect(steps()).toEqual(expected);
+  });
+
+  it("a rejected assessment of another kind is still corrected in place", () => {
+    open(all, { ...STORED, status: "rejected" }, PAIR);
+    expect(steps()).toEqual(["Edit", say("align.submit"), say("align.start")]);
   });
 
   it.each(["draft", "submitted", "reviewed", "rejected"])("a reader gets no step on %s", (status) => {
@@ -219,4 +227,100 @@ it("shows the record: answers, the reviewer's note and who decided", () => {
     `${say("decidedBy")}: Approver · 01 Dec 2026 · Close the open point`,
   ])
     expect(screen.getByText(text)).toBeInTheDocument();
+});
+
+describe("the board and a project assessment", () => {
+  const all = { can_manage: true, can_review: true, can_approve: true };
+  const BOARD: BoardState = { active: true, withheld: false, decision: null, open: null, can_raise: true };
+  const OPEN = { id: "r7", title: "Portal review", status: "scheduled", decision_date: null, reason: null };
+
+  it("the board decides it while the connected workflow is on", () => {
+    open(all, { ...STORED, status: "reviewed" }, PROJECT, BOARD);
+    expect(steps()).toEqual([say("align.raiseReview")]);
+    expect(screen.getByTestId("board-of-assessment")).toHaveTextContent(say("align.byBoard"));
+  });
+
+  it("the page keeps its own decision while the workflow is off", () => {
+    open(all, { ...STORED, status: "reviewed" }, PROJECT, { ...BOARD, active: false });
+    expect(steps()).toEqual([say("align.decide")]);
+    expect(screen.queryByTestId("board-of-assessment")).toBeNull();
+  });
+
+  it("a linked assessment is left to its review, and is not sent twice", () => {
+    open(all, { ...STORED, status: "reviewed", review_id: "r7" }, PROJECT, { ...BOARD, active: false, open: OPEN });
+    expect(steps()).toEqual([]);
+    expect(screen.getByRole("link", { name: "Portal review" })).toHaveAttribute("href", "/arb?review=r7");
+  });
+
+  it("raises a review with the assessment", async () => {
+    mockApi.on("post", "/arb", { id: "r8" });
+    const { user } = open(all, { ...STORED, status: "reviewed" }, PROJECT, BOARD);
+    await press(user, say("align.raiseReview"));
+    await waitFor(() =>
+      expect(mockApi.callsOf("post", "/arb").map((c) => c.body)).toEqual([
+        { title: "Portal check", subject_card_id: "p1", assessment_id: "s1" },
+      ]),
+    );
+  });
+
+  it("links the open review instead of raising a second one, and says why not", async () => {
+    mockApi.fail("put", "/arb/r7/assessment", 409, { code: "assessment_taken" });
+    const { user } = open(all, { ...STORED, status: "submitted" }, PROJECT, { ...BOARD, open: OPEN });
+    await press(user, say("align.linkReview"));
+    expect(await screen.findByText(say("error.assessment_taken"))).toBeInTheDocument();
+    expect(mockApi.callsOf("put")[0].body).toEqual({ assessment_id: "s1" });
+    expect(mockApi.callsOf("post")).toEqual([]);
+  });
+
+  it("starts a new version of a rejected one and opens it", async () => {
+    mockApi.on("post", "/architecture-assessments/s1/new-version", { id: "s9" });
+    const { user } = open(all, { ...STORED, status: "rejected" });
+    await press(user, say("align.newVersion"));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith("s9"));
+  });
+});
+
+describe("an approved exception as the answer", () => {
+  const card = (id: string, type = "Application") => ({ id, name: id, type });
+  const waiver = (id: string, over: object = {}) => ({
+    id,
+    card: card(`card-${id}`),
+    product: card("Java 8", "TechnologyProduct"),
+    initiative: null,
+    status: "approved",
+    expiry_date: "2027-06-30",
+    ...over,
+  });
+
+  it("offers only an approved one that is valid and not another project's, and sends its card", async () => {
+    mockApi.on("get", "/tech-standards/exceptions", [
+      waiver("w1", { initiative: card("p1", "Project") }),
+      waiver("expired", { expiry_date: "2026-10-31" }),
+      waiver("asked", { status: "requested" }),
+      waiver("other", { initiative: card("p2", "Project") }),
+      waiver("no-card", { card: null }),
+    ]);
+    mockApi.on("patch", /^\/architecture-assessments\//, {});
+    const { user } = open({ can_manage: true }, STORED);
+    await press(user, "Edit");
+    const boxes = () => screen.getAllByRole("combobox");
+    // The first answer is an exception already, so it asks which one: result, exception, result.
+    await waitFor(() => expect(boxes()).toHaveLength(3));
+    await user.click(boxes()[2]);
+    await user.click(screen.getByRole("option", { name: say("alignment.approved_exception") }));
+    expect(save()).toBeDisabled();
+    for (const at of [1, 3]) {
+      await user.click(boxes()[at]);
+      expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["card-w1 · Java 8 · 30 Jun 2027"]);
+      await user.click(screen.getByRole("option"));
+    }
+    await user.click(save());
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith("s1"));
+    expect(mockApi.callsOf("patch", "/architecture-assessments/s1/items/i2")[0].body).toEqual({
+      result: "approved_exception",
+      evidence: "Named owner",
+      exception_id: "w1",
+      card_id: "card-w1",
+    });
+  });
 });

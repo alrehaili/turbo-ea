@@ -249,6 +249,10 @@ export type Result =
 export interface ProjectAlignment {
   project: CardRef & { status: string | null; cancelled: boolean; end_date: string | null };
   gate: GateState;
+  /** Whether an approval is valid today, apart from the gate. */
+  approval: ApprovalNow;
+  review_need: ReviewNeed;
+  board: BoardState;
   owners: CardRef[];
   objectives: (CardRef & { paths: { initiative: CardRef | null }[] })[];
   changes: (ChangeFacts & { card: CardRef; card_state: string; owners: CardRef[]; also_used: boolean })[];
@@ -270,6 +274,26 @@ export interface ProjectAlignment {
   can_review: boolean;
   can_approve: boolean;
   restricted: boolean;
+}
+
+export type ApprovalNow = "valid" | "replaced" | "none";
+export type ReviewNeed = "governed" | "ungoverned" | "exempt" | "predates" | "unknown";
+interface BoardReview {
+  id: string;
+  title: string;
+  status: string;
+  decision_date: string | null;
+  reason: string | null;
+}
+/** The board decision that applies to a project, and the review under way. */
+export interface BoardState {
+  /** The connected workflow is on: the board decides the assessment. */
+  active: boolean;
+  /** The reader may not see the reviews. */
+  withheld: boolean;
+  decision: BoardReview | null;
+  open: BoardReview | null;
+  can_raise: boolean;
 }
 
 export interface StoredItem {
@@ -306,6 +330,8 @@ export interface StoredAssessment {
   decided_by: Person | null;
   decided_at: string | null;
   decision_note: string | null;
+  /** The board review that decides, or decided, this assessment. */
+  review_id?: string | null;
   items?: StoredItem[];
 }
 
@@ -704,8 +730,22 @@ export type GateState =
   | "not_reached"
   | "rejected"
   | "exempt"
+  | "predates"
   | "undetermined"
   | "date_unknown";
+export type ConditionFigures = Record<
+  | "due"
+  | "closed"
+  | "closed_on_time"
+  | "timed"
+  | "overdue"
+  | "awaiting_verification"
+  | "waived"
+  | "closed_early"
+  | "not_yet_due"
+  | "total",
+  number
+> & { closure_pct: number | null };
 export interface ExecutiveValue {
   gate: {
     states: Record<GateState, number>;
@@ -719,21 +759,29 @@ export interface ExecutiveValue {
   period: { key: string };
   available_periods: string[];
   projects: (CardRef & {
-    review: "governed" | "ungoverned" | "exempt" | "unknown";
+    review: ReviewNeed;
     reviewed_on: string | null;
     start_date: string | null;
     late: boolean | null;
     status: string | null;
     gate: GateState;
-    /** What the latest alignment decision asks for; whether it was met is not recorded. */
+    predates: boolean;
+    approval: ApprovalNow;
+    decision_date_is_entry: boolean;
+    /** Conditions known only as text; nothing says whether they were met. */
     conditions: { text: string | null; as_of: string } | null;
-    outcome: ReviewOutcome | "exempt" | "unknown";
+    /** The recorded conditions of the decision that applies. */
+    condition_work: ConditionFigures | null;
+    warnings: string[];
+    outcome: ReviewOutcome | "exempt" | "predates" | "unknown";
     alignment: string;
   })[];
   governance: Record<
-    "projects" | "required" | "reviewed" | "on_time" | "late" | "date_unknown" | "exempt" | "undetermined",
+    "projects" | "required" | "reviewed" | "on_time" | "late" | "date_unknown" | "exempt" | "predates" | "undetermined",
     number
   > & { on_time_pct: number | null; outcomes: Record<ReviewOutcome, number> };
+  /** FC05-24-R02 over the approvals in force. */
+  conditions: ConditionFigures & { not_tracked: number };
   alignment: Record<"assessed" | "approved" | "conditional" | "rejected" | "not_assessed", number> & {
     assessed_pct: number | null;
   };

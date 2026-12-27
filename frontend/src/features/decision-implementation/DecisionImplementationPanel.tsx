@@ -26,7 +26,8 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import type { DecisionAction, DecisionImplementationState, ImplementationEvidence } from "@/types";
 
 interface Props {
-  kind: "adr" | "arb";
+  /** `arb_cond`: one condition of a board approval. */
+  kind: "adr" | "arb" | "arb_cond";
   decisionId: string;
   /** The cards the decision is about; their documents and files can be cited. */
   linkedCardIds: string[];
@@ -192,6 +193,8 @@ export default function DecisionImplementationPanel({ kind, decisionId, linkedCa
   const allDone = data.actions.length > 0 && data.actions.every((a) => a.status === "done");
   // An unsigned ADR's deadline is a proposal the signatories approve by signing.
   const proposing = kind === "adr" && !approved;
+  // A condition always needs work: it has no disposition and keeps an action.
+  const isCondition = kind === "arb_cond";
 
   const submitDialog = () => {
     if (dialog === "action") {
@@ -268,7 +271,7 @@ export default function DecisionImplementationPanel({ kind, decisionId, linkedCa
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5, flexWrap: "wrap" }}>
         <MaterialSymbol icon="task_alt" size={22} />
         <Typography variant="h6" sx={{ fontWeight: 700, flex: 1 }}>
-          {k("title")}
+          {k(isCondition ? "conditionTitle" : "title")}
         </Typography>
         {approved && (
           <Chip size="small" color={STATE_COLOR[data.state]} label={k(`state.${data.state}`)} />
@@ -300,7 +303,7 @@ export default function DecisionImplementationPanel({ kind, decisionId, linkedCa
       </Box>
 
       {/* Disposition (fix plan Part 06): does the decision need implementing? */}
-      {approved && (
+      {approved && !isCondition && (
         <Box
           sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5, flexWrap: "wrap" }}
           data-testid="implementation-disposition"
@@ -412,7 +415,7 @@ export default function DecisionImplementationPanel({ kind, decisionId, linkedCa
                         </IconButton>
                       </Tooltip>
                     )}
-                    {perms.manage && !verified && (
+                    {perms.manage && !verified && !(isCondition && data.actions.length === 1) && (
                       <Tooltip title={k("deleteAction")}>
                         <IconButton
                           size="small"

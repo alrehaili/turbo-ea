@@ -1277,8 +1277,6 @@
   "arb.adrs": "القرارات (ADR)",
   "arb.exceptions": "استثناءات المعايير",
   "arb.noSubject": "لا توجد بطاقة موضوع مرتبطة.",
-  "arb.approve": "اعتماد",
-  "arb.reject": "رفض",
   "arb.defer": "تأجيل",
   "arb.status.scheduled": "مجدولة",
   "arb.status.approved": "معتمدة",
@@ -2223,7 +2221,6 @@
       "satisfaction": "الرضا"
     }
   },
-  "arb.approveTitle": "اعتماد المراجعة",
   "arb.approveDeadlineHelp": "يمكنك تحديد الموعد النهائي للتنفيذ المعتمد مع هذا القرار. أي تغيير لاحق يتطلب سبباً ويُسجَّل.",
   "arb.impactRisks": "المخاطر على البطاقات المرتبطة",
   "arb.subjectRisks": "المخاطر على البطاقة موضوع المراجعة",
@@ -2231,10 +2228,6 @@
   "arb.noImplementationReason": "سبب عدم الحاجة إلى تنفيذ",
   "arb.noImplementationReasonHint": "10 أحرف على الأقل. يُسجَّل مع القرار.",
   "arb.approveObligation": "دون خطة، تنضم المراجعة المعتمدة إلى قائمة انتظار التنفيذ إلى أن تُضاف لها إجراءات.",
-  "arb.approveFailed": "تعذّر اعتماد المراجعة.",
-  "arb.approveError.self_approval": "لا يحق لمن رفع المراجعة أن يبتّ فيها.",
-  "arb.approveError.disposition_reason_required": "اذكر سبب عدم الحاجة إلى تنفيذ (10 أحرف على الأقل).",
-  "arb.approveError.due_date_without_implementation": "القرار الذي لا يلزمه تنفيذ ليس له موعد نهائي.",
   "arb.implementationDeadline": "الموعد النهائي للتنفيذ",
   "cost.attribution": "توزيع التكلفة",
   "cost.attributionFull": "كاملة",

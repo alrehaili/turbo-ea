@@ -415,6 +415,29 @@ describe("ExecutiveGovernance (Batch 3.1)", () => {
     expect(cmp).toHaveTextContent(/association, not causation/);
   });
 
+  it("shows projects older than governance apart, and decisions entered afterwards as not timed", () => {
+    const later = structuredClone(data);
+    const coverage = later.activity.review_coverage as { predates?: number };
+    coverage.predates = 2;
+    later.activity.arb.conditional = 3;
+    later.effectiveness.decision_implementation.excluded.recorded_later = 1;
+    useApiQuery.mockImplementation((path: string | null) =>
+      path && path.includes("/reports/executive/governance")
+        ? { data: later, error: null, loading: false }
+        : { data: null, error: null, loading: false },
+    );
+    renderPage();
+    expect(screen.getByTestId("gov01-predates")).toHaveTextContent("Started before governance applied, not counted: 2");
+    expect(screen.getByText("Approved with conditions 3")).toBeInTheDocument();
+    expect(screen.getByTestId("gov05-recorded-later")).toHaveTextContent("not timed: 1");
+  });
+
+  it("does not mention them where there are none", () => {
+    renderPage();
+    for (const id of ["gov01-predates", "gov05-recorded-later", "gov09-predates"]) expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.queryByText(/Approved with conditions/)).toBeNull();
+  });
+
   it("does not request the GOV-01 drill-down without a review permission", () => {
     renderPage();
     expect(screen.queryByTestId("gov01-drilldown")).toBeNull();

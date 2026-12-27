@@ -14,7 +14,7 @@ import Typography from "@mui/material/Typography";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import { DateField } from "@/components/DateField";
 import UserMultiSelect, { type UserOption } from "@/components/UserMultiSelect";
-import { useErrorText } from "./parts";
+import { useErrorText } from "@/hooks/useErrorText";
 
 export interface ActionField {
   key: string;

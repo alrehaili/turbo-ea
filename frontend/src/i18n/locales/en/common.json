@@ -1740,5 +1740,10 @@
   "dashboard.executive.ea.reason.rule_not_ratified": "Needs a threshold that the organization has not approved yet.",
   "dashboard.executive.ea.reason.no_strategic_capability": "No capability is recorded as strategic.",
   "dashboard.executive.ea.reason.no_level_recorded": "No automation level is recorded.",
-  "dashboard.executive.ea.reason.no_projects": "No project is recorded."
+  "dashboard.executive.ea.reason.no_projects": "No project is recorded.",
+  "dashboard.executive.governancePage.activity.arbConditional": "Approved with conditions {{count}}",
+  "dashboard.executive.governancePage.reviewCoverage.predates": "Started before governance applied, not counted: {{count}}",
+  "dashboard.executive.governancePage.state.predates": "Started before governance",
+  "dashboard.executive.governancePage.implementation.recordedLater": "Decisions entered afterwards, not timed: {{count}}",
+  "dashboard.executive.governancePage.turnaround.recordedLater": "Entered afterwards, not timed: {{count}}"
 }

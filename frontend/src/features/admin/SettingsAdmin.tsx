@@ -61,6 +61,7 @@ import { invalidateGovernanceMode } from "@/hooks/useGovernanceMode";
 import { useEnabledLocales } from "@/hooks/useEnabledLocales";
 import { SUPPORTED_LOCALES, LOCALE_LABELS, type SupportedLocale } from "@/i18n";
 import InitiativeReportStalenessSetting from "./InitiativeReportStalenessSetting";
+import ProjectGovernanceSetting from "./ProjectGovernanceSetting";
 import ReportingRulesSetting from "./ReportingRulesSetting";
 import BusinessCalendarSection from "./BusinessCalendarSection";
 import { useTheme } from "@mui/material/styles";
@@ -1434,6 +1435,7 @@ function GeneralTab() {
 
       {/* Reporting rules the organization ratifies (GovOrg only) */}
       <ReportingRulesSetting onSaved={setSnack} onError={setError} />
+      <ProjectGovernanceSetting onSaved={setSnack} />
 
       {/* Enabled Languages */}
       <Paper sx={{ p: 3, mb: 3 }}>
