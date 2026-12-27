@@ -1,6 +1,6 @@
 # EA governance: implementation plan for WP-1, WP-2 and WP-3
 
-27 December 2026. **Approved in principle by the owner on the same day, with corrections and decisions, which are worked in below. G1 to G7 are authorized for local development.** The connected workflow stays inactive. No role is changed, no permission is granted, and nothing is pushed, merged, deployed or activated without the owner's word. No test runs until the owner opens a testing session. Section 20 records what was built.
+27 December 2026. **Approved in principle by the owner on the same day, with corrections and decisions, which are worked in below. G1 to G7 are authorized for local development.** The connected workflow stays inactive. No role is changed and no permission is granted. **On 27 December 2026 the owner authorized the push and a pull request to `main` for version 2.86.0.** The merge is the owner's; deployment and activation still need the owner's word. The automated tests run in the CI of the pull request; no local test runs until the owner opens a testing session. Section 20 records what was built.
 
 It details three packages of the [assessment](../../EA-Governance-and-NORA-Program-Assessment.md): one connected project review (WP-1), conditions as records (WP-2) and protected board decisions (WP-3). It was checked against the code at `bfea9d39c`, version 2.85.0, database migration `1207`.
 
@@ -509,7 +509,7 @@ Notifications and reminders beyond the existing to-dos (WP-4), project intake (W
 
 ## 20. What was built
 
-27 December 2026, version 2.86.0, database migrations `1208` to `1210`, on the local branch `fix/reporting-integrity-mr1`. **G1 to G7 are implemented. No test has run and nothing was tried in a browser or on a database.** The connected workflow is inactive, no effective date is set, no role was changed.
+27 December 2026, version 2.86.0, database migrations `1208` to `1210`, on the branch `fix/reporting-integrity-mr1`, published with a pull request to `main`. **G1 to G7 are implemented. When it was published, no test of them had run and nothing had been tried in a browser or on a database.** The first run is the CI of the pull request. The connected workflow is inactive, no effective date is set, no role was changed.
 
 | Step | Built | Commit |
 |---|---|---|
@@ -530,7 +530,7 @@ Lint and types of backend and frontend, the production build, the API descriptio
 
 | What | How |
 |---|---|
-| All automated tests, for 2.85.0 and 2.86.0. The new ones were written and have **never run**, so some may need correction themselves | Testing session of the owner |
+| All automated tests, for 2.85.0 and 2.86.0. The new ones of 2.86.0 were written and had **never run** when the branch was published, so some may need correction themselves | CI of the pull request, then the testing session of the owner |
 | Page snapshots of three reports. They were out of date before this package; *EA Value* has two more columns now | `npx vitest run src/features/govorg-reports -u`, then read the difference |
 | Migrations `1208` to `1210` on a copy of real data, up and down | Testing session |
 | Two people deciding the same review at once | Testing session |
@@ -539,7 +539,11 @@ Lint and types of backend and frontend, the production build, the API descriptio
 | Transfer to a second workspace and back | Testing session |
 | The manual, `mkdocs build --strict` | MkDocs is not installed on this computer |
 | Scan for real organization names | `python scripts/sanitize/scan.py tree`. The private list of names is not on this computer; only the generic rules ran |
-| Mutation score of the changed lines | CI, after a push |
+| Mutation score of the changed lines | CI of the pull request |
+
+### Roles and permissions
+
+The [assessment of roles and permissions](../../EA-Roles-and-Permissions-Assessment.md) of version 2.86.0 is delivered. It is documentation only: nothing in it is implemented or approved. Its decisions D-01 to D-20 are for the owner. It recommends that the workflow is activated only after its packages 1 to 5.
 
 ### Limits
 

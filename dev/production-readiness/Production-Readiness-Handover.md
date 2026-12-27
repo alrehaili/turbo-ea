@@ -2,6 +2,8 @@
 
 State on 26 December 2026. Phase 1 is accepted. Phase 2, both parts, is implemented and waits at Gate 2. Version 2.84.0 on `fix/production-readiness-phase2`, which builds on the Phase 1 branch. The branch is pushed; there is no pull request and the CI has not run. To set up another computer, see [handover-2026-12-26.md](handover-2026-12-26.md).
 
+> **Status of 27 December 2026.** Phases 1 and 2 are on `main` as 2.84.1. The current package is 2.86.0: EA reporting (MR1 to MR6) and the connected governance workflow (G1 to G7, inactive), on `fix/reporting-integrity-mr1` with a pull request to `main`. The present state is in the notes at the top of [handover-2026-12-26.md](handover-2026-12-26.md) and in the [tracker](Production-Readiness-Tracker.md). The text below is kept as it was written.
+
 [Plan and counting rules](Production-Readiness-Plan.md), [tracker](Production-Readiness-Tracker.md), [test matrix](Production-Readiness-Test-Matrix.md).
 
 ## Browser acceptance of the operational data

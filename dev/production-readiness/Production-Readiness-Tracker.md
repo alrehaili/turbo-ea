@@ -54,7 +54,7 @@ Status values: Pending, In progress, Implemented, Automated test passed, Browser
 
 ## EA management and governance reporting
 
-Requested on 27 December 2026. Baseline, root causes and acceptance criteria are in [EA reporting: baseline and plan](EA-Reporting-Baseline-and-Plan.md). MR0 is done. **MR1 to MR6 are implemented as one package (2.85.0) on `fix/reporting-integrity-mr1`.** The branch is local. Open: the consolidated regression run, for which the owner gives a time, and the owner's browser review. The list of what is not verified is in section 13 there. D1 to D11 are the defects named there.
+Requested on 27 December 2026. Baseline, root causes and acceptance criteria are in [EA reporting: baseline and plan](EA-Reporting-Baseline-and-Plan.md). MR0 is done. **MR1 to MR6 are implemented as one package (2.85.0) on `fix/reporting-integrity-mr1`.** The branch is published with a pull request to `main`, together with 2.86.0. Open: the consolidated regression run (the CI of the pull request), and the owner's browser review. The list of what is not verified is in section 13 there. D1 to D11 are the defects named there.
 
 | ID | Work package | Finding | Priority | Acceptance criteria | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Requested on 27 December 2026. Baseline, root causes and acceptance criteria are
 
 ## EA governance workflow
 
-Requested on 27 December 2026 after the [assessment](../../EA-Governance-and-NORA-Program-Assessment.md). Details are in the [implementation plan for WP-1 to WP-3](EA-Governance-WP1-WP3-Implementation-Plan.md). **The owner approved the plan in principle, and G1 to G7 are implemented locally as 2.86.0. No test has run.** The workflow is inactive. A1 to D5 are the acceptance criteria in its section 16, Q1 to Q11 the decisions in its section 2; section 20 records the result and what is not verified.
+Requested on 27 December 2026 after the [assessment](../../EA-Governance-and-NORA-Program-Assessment.md). Details are in the [implementation plan for WP-1 to WP-3](EA-Governance-WP1-WP3-Implementation-Plan.md). **The owner approved the plan in principle, and G1 to G7 are implemented as 2.86.0, published on 27 December 2026 with a pull request to `main`. No test of them had run by then; the first run is the CI of the pull request.** The workflow is inactive. The merge is the owner's. A1 to D5 are the acceptance criteria in its section 16, Q1 to Q11 the decisions in its section 2; section 20 records the result and what is not verified.
 
 | ID | Work package | Finding | Priority | Acceptance criteria | Status | Evidence or next step |
 |---|---|---|---|---|---|---|
@@ -85,7 +85,7 @@ Requested on 27 December 2026 after the [assessment](../../EA-Governance-and-NOR
 | G5 | WP-3, projects that predate governance | Old projects read as late or undetermined | P1 | C6 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run. The date is not set (Q2) |
 | G6 | WP-1 to WP-3, reports and warnings | "Approved" is defined in several places | P1 | D1, D4 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run. Comparison with 2.85.0 (D1) open |
 | G7 | WP-1 to WP-3, manual, translation, transfer, registers |  | P2 | D5 | Implemented | Manual, Arabic, registers and changelog written. `mkdocs build` and the transfer test open |
-| G8 | Roles and capabilities | GAP-04. Section 7.1 of the assessment is **not approved** | P1 | Decided in a separate session | Blocked | Waits for the owner's session (Q11) |
+| G8 | Roles and capabilities | GAP-04. Section 7.1 of the assessment is **not approved** | P1 | Decided in a separate session | Blocked | [Assessment](../../EA-Roles-and-Permissions-Assessment.md) delivered, documentation only. Waits for the owner's decisions D-01 to D-20 (Q11) |
 | G9 | Activation of the connected workflow | | P1 | Roles approved, effective date set, rule 2 ratified | Blocked | Waits for the testing session and G8; Q2, Q10 |
 | WP-4 to WP-6 | Notifications, project intake, escalation and wider exceptions | GAP-08 to 11, 13 to 17 | P2 | To be planned | Pending | Not part of the current direction |
 | WP-7, WP-8 | NORA documents and evidence automation | GAP-21, 22 | - | - | Pending | **Deferred by the owner.** NORA stays unchanged |

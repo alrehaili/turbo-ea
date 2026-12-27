@@ -2,7 +2,7 @@
 
 27 December 2026, baseline of version 2.84.1 (`main` at `1b18617fb`). Reconciles the read-only UI review of the same day with the source code and the live local database.
 
-> **MR1 to MR6 are implemented on the branch `fix/reporting-integrity-mr1` (2.85.0) as one package. It is local: not pushed, no pull request. The regression run is still to be done, and the owner's browser review is open.** Section 13 has the result of MR2 to MR6 and the acceptance checklist for the whole package. Section 12 holds what the independent UI review of the GovOrg reports changed, the result of MR1 and its acceptance steps. Sections 2 to 4 describe the state before MR1.
+> **MR1 to MR6 are implemented on the branch `fix/reporting-integrity-mr1` (2.85.0) as one package. It is published together with 2.86.0 in one pull request to `main`. The regression run is the CI of that pull request; the owner's browser review is open.** Section 13 has the result of MR2 to MR6 and the acceptance checklist for the whole package. Section 12 holds what the independent UI review of the GovOrg reports changed, the result of MR1 and its acceptance steps. Sections 2 to 4 describe the state before MR1.
 
 The work packages of the brief are called **MR0 to MR6** here, because WP1 to WP3 already name the production readiness work.
 
