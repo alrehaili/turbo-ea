@@ -54,7 +54,7 @@ Status values: Pending, In progress, Implemented, Automated test passed, Browser
 
 ## EA management and governance reporting
 
-Requested on 27 December 2026. Baseline, root causes and acceptance criteria are in [EA reporting: baseline and plan](EA-Reporting-Baseline-and-Plan.md). MR0 is done. **MR1 is implemented in 2.84.2 on `fix/reporting-integrity-mr1`, tested, and waits for the owner's browser check.** MR2 to MR6 have a revised scope and are not started. D1 to D11 are the defects named there.
+Requested on 27 December 2026. Baseline, root causes and acceptance criteria are in [EA reporting: baseline and plan](EA-Reporting-Baseline-and-Plan.md). MR0 is done. **MR1 to MR6 are implemented as one package (2.85.0) on `fix/reporting-integrity-mr1`.** The branch is local. Open: the consolidated regression run, for which the owner gives a time, and the owner's browser review. The list of what is not verified is in section 13 there. D1 to D11 are the defects named there.
 
 | ID | Work package | Finding | Priority | Acceptance criteria | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -65,8 +65,8 @@ Requested on 27 December 2026. Baseline, root causes and acceptance criteria are
 | MR1.4 | Reporting integrity | D4, D5, D6, D10, D11: the gap reports count by different rules, mix project status with kind of change and show an estimated priority | P1 | One total; no value nobody recorded | Implemented | 22 changes in all four reports; tests fail on the code before |
 | MR1.5 | Reporting integrity | D7: a stored update notice of the original project survives the update | P2 | No such notice | Implemented | Tests; NORA copy after start |
 | MR1.6 | Reporting integrity | D8: the executive page counts a cancelled project, EA Value does not | P2 | Same number of projects in every state | Implemented | 8 and 8; tests for four states |
-| MR2 | Strategic coverage | Capabilities without an objective, by unit and type, are not shown | P1 | Each capability once; operational ones are not failures | Pending | Revised scope; eligible capabilities to be settled |
-| MR3 | Digitalization candidates (FC05-06) | No link from a candidate to the project that changes it | P1 | Direct and indirect apart; a link proves no completion | Pending | Revised scope; rule 1 to be ratified |
-| MR4 | Governance compliance | A bypass is not told apart from a pending review | P1 | One state for each project; no invented closure of conditions | Pending | Revised scope; rule 2 to be ratified |
-| MR5 | Architecture changes | No totals by domain | P1 | Domain totals add up to the shared total | Pending | Shared calculation done in MR1.4 |
-| MR6 | Executive Dashboard (FC05-24) | Five figures in existing sections | P2 | Each figure equals its report | Pending | Rules 3 and 4 to be ratified. Planned benefits and planned savings are two measures |
+| MR2 | Strategic coverage | Capabilities without an objective, by unit and type, are not shown | P1 | Each capability once; operational ones are not failures | Implemented | Regression run and browser review pending |
+| MR3 | Digitalization candidates (FC05-06) | No link from a candidate to the project that changes it | P1 | Direct and indirect apart; a link proves no completion | Implemented | Regression run and browser review pending. Rule 1 is shown as proposed |
+| MR4 | Governance compliance | A bypass is not told apart from a pending review | P1 | One state for each project; no invented closure of conditions | Implemented | Regression run and browser review pending; 35 cases of the state passed. Rule 2 is shown as proposed |
+| MR5 | Architecture changes | No totals by domain | P1 | Domain totals add up to the shared total | Implemented | Regression run and browser review pending |
+| MR6 | Executive Dashboard (FC05-24) | Five figures in existing sections | P2 | Each figure equals its report | Implemented | Regression run and browser review pending. Rules 3 and 4 have no threshold, so two figures read *Not available*. Planned benefits and planned savings are two measures |

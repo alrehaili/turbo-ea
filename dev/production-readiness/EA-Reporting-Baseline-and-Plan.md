@@ -2,7 +2,7 @@
 
 27 December 2026, baseline of version 2.84.1 (`main` at `1b18617fb`). Reconciles the read-only UI review of the same day with the source code and the live local database.
 
-> **MR1 is implemented in 2.84.2 on the branch `fix/reporting-integrity-mr1` and waits for the owner's check in the browser. MR2 to MR6 are not started.** Section 12 holds what the independent UI review of the GovOrg reports changed, the result of MR1 and its acceptance steps. Sections 2 to 4 describe the state before MR1.
+> **MR1 to MR6 are implemented on the branch `fix/reporting-integrity-mr1` (2.85.0) as one package. It is local: not pushed, no pull request. The regression run is still to be done, and the owner's browser review is open.** Section 13 has the result of MR2 to MR6 and the acceptance checklist for the whole package. Section 12 holds what the independent UI review of the GovOrg reports changed, the result of MR1 and its acceptance steps. Sections 2 to 4 describe the state before MR1.
 
 The work packages of the brief are called **MR0 to MR6** here, because WP1 to WP3 already name the production readiness work.
 
@@ -22,8 +22,8 @@ Installed on 27 December 2026 for the owner's browser review. It stands beside t
 | Address | `http://127.0.0.1:8930`, this computer only | `http://localhost:8920` |
 | Compose project | `turboea-govorg` | `turboea` |
 | Database and volumes | Own, new and empty at installation | Unchanged: 491 cards, 992 relationships, 10 users, 89 events before and after |
-| Commit | `1b18617fb` at first; since MR1 the images `govorg-uat-mr1`, built from `fix/reporting-integrity-mr1` (2.84.2) | `1b18617fb` (2.84.1) |
-| Version, last migration | 2.84.2, `1207` | 2.84.1, `1207` |
+| Commit | `1b18617fb` at first; now the images `govorg-uat-2.85.0`, built from `fix/reporting-integrity-mr1` | `1b18617fb` (2.84.1) |
+| Version, last migration | 2.85.0, `1207` | 2.84.1, `1207` |
 | Metamodel | **GovOrg 1.6.0** (FC06.1): 55 building blocks, 472 relationship types, no update pending, no local change | NORA |
 
 Use the two addresses as written. With the same host name, signing in to one would sign out of the other.
@@ -241,7 +241,7 @@ The dashboard is not redesigned. Existing sections gain five figures, each from 
 | 5 | MR5 | Step 1 |
 | 6 | MR6 | Steps 2 to 5, rules 3 and 4 |
 
-Each step is its own pull request with tests, the English manual, Arabic texts and a version. Browser acceptance uses the GovOrg environment of section 1a.
+On 27 December 2026 the owner made MR1 to MR6 **one package**: local commits for each part, one regression run, one build and one deployment to the GovOrg environment, then the owner's review. This replaces a pull request for each step.
 
 ## 8. Acceptance criteria
 
@@ -287,7 +287,7 @@ Accepted **in principle** on 27 December 2026. The details become final with the
 
 ### Proposed business rules, **not ratified**
 
-Recorded from the review of 27 December 2026. **None of them is in the code**, and none becomes a fixed value without approval by the organization.
+Recorded from the review of 27 December 2026. **None is applied as an approved rule.** Since 2.85.0 they are settings under *Settings, Reporting rules*: rules 1 and 2 are shown as *Proposed rule*; rules 3 and 4 have no threshold and their figures read *Not available*. An administrator records the approval there.
 
 | No. | Proposed rule | Needed for | To be ratified |
 |---|---|---|---|
@@ -337,3 +337,67 @@ Recorded from the review of 27 December 2026. **None of them is in the code**, a
 NORA was checked on a copy of its database, which was deleted afterwards: 9 exceptions (1 requested, 2 approved, 1 expired, 1 submitted and past its date, 3 remediated, 1 rejected), *Apache Kafka* expired, *Anomaly Detection Service* submitted; 1 change in each gap report; the automation levels coloured; the Strategy Map refers to *Strategy Cascade*. **The NORA workspace itself still runs 2.84.1.**
 
 The GovOrg environment keeps its data: 125 cards, 415 relationships and 10 users before and after. Going back means the image tag `govorg-uat-1b18617fb` in its settings file; no migration was added.
+
+## 13. MR2 to MR6: result and acceptance
+
+### What was built
+
+| Package | Where | Calculation |
+|---|---|---|
+| MR2 | *Strategy Contribution*, second view **By capability**. Totals by type and by unit, filter by type, the whole path of each indirect link | `govorg_reports/coverage.py` |
+| MR3 | *Service & Process Digitization*, table **Digitalization candidates** | `digitization.py`, with the projects of `load_changes` |
+| MR4 | *EA Value*, **Mandatory review**: compliance, confirmed bypasses, one state for each project, filter by state, recorded conditions. *Project Alignment* names the state of its project | `govorg_reports/gate.py` |
+| MR5 | *Architecture Changes & Roadmap*, table **Changes by architecture domain** and a filter | `change.py`, over the rows of `load_changes` |
+| MR6 | Dashboard, *Executive*: two figures under *Strategy*, three under *Governance* | `govorg_reports/indicators.py`, which calls the functions above |
+| Rules | *Settings, Reporting rules* | `reporting_rules.py`, stored in the application settings |
+
+No report, card type, relationship type, table or migration was added.
+
+### Choices made without asking
+
+| Choice | Why | Alternative |
+|---|---|---|
+| An approval recorded **after** the start is a state of its own, *Approved after the start*. It counts against compliance and is not a confirmed bypass | The review took place, and the brief wants late ones apart | Count it as a bypass |
+| A project without approval whose review is still open is *Started, review still open*, not a bypass | A pending review is never a bypass | - |
+| *Went ahead despite a rejection* counts as a confirmed bypass | It passed the gate without the required approval | A figure of its own |
+| Only *Active* and *Completed* show that work began. *Suspended* and past planned dates do not | A plan is no evidence | - |
+| Supporting capabilities are listed like operational ones | The proposal of decision 2 | Count them as gaps |
+| An indirect path needs a project that changes the capability, or what realizes it, **and** contributes to an objective | Processes have no link of their own to an objective in the metamodel | - |
+| A process counts as in operation only when its lifecycle records it; a service by its status | No other source exists (D-08, D-09) | A separate attribute |
+| Rule 3 uses the recorded strategic importance of the capability; rule 4 the highest open risk linked to the exception | These are the only recorded values that fit | Another method, once approved |
+
+### Pending verification
+
+| Item | State |
+|---|---|
+| Consolidated regression run, backend and frontend | **Not run.** The owner gives a time for it. New tests are written |
+| `test_govorg_gate.py` (35 cases) | Passed on 27 December |
+| `test_management_reports.py` | On 27 December one test failed because of its own test data (a reference that is too long). It was corrected. The run after that reported no failure |
+| New page tests | 12 of 13 passed. The last one expected the wrong label, was corrected and **not run again** |
+| Page snapshots of three reports | **Out of date.** To be refreshed with `npx vitest run src/features/govorg-reports -u`. The path goes before `-u`; after it, the whole suite runs |
+| Mutation tests, full CI | Run after a push |
+| Browser: pages, Arabic, dark theme, print, Excel, each role | The owner's review |
+
+### Acceptance checklist for the whole package, `http://127.0.0.1:8930`, version 2.85.0
+
+The expected values were read from the server once, after the deployment, as the administrator. **Nobody has looked at the pages yet.** The ten steps of MR1 in section 12 belong to this checklist and still apply.
+
+| No. | Open | Expected |
+|---|---|---|
+| 1 | *EA Value*, **Mandatory review** | 8 projects, each in one state: 1 approved in time, 3 approved after the start, 1 started with an open review, 1 not required, 1 need not determined, 1 cannot be determined. 0 confirmed bypasses. Compliant at the gate: 0 of 4. The rule reads *Proposed rule* |
+| 2 | *EA Value*, select a state | Only its projects are listed; a second click shows all 8. *Mobile Inspection* is *Started, review still open*, not a bypass. *Application Rationalization* has no start date and *cannot be determined* |
+| 3 | *EA Value*, **Recorded conditions** | Only *Unified Case and Permit Platform Delivery*, with its text. Nothing says that the conditions were met |
+| 4 | *Project Alignment*, any project | The same state as in EA Value |
+| 5 | *Strategy Contribution*, **By capability** | 10 capabilities: 3 direct, 1 through a project, 6 without a link. Strategic: 1 of 2 linked; the gap is *Strategy and Performance Management*. *Beneficiary Service Delivery* is operational, critical and direct |
+| 6 | The same, *Field Inspection* | *Through a project*, with the whole path |
+| 7 | *Service & Process Digitization*, **Digitalization candidates** | 3. *Handle Complaints* (0) with *Digital Complaint Handling*, *Plan and Carry Out Inspections* (1) with *Mobile Inspection*, both direct. *Submit a Complaint* (1) only indirectly. 4 more have no assessed level |
+| 8 | *Architecture Changes & Roadmap*, **by domain** | Application 8, Business 8, AI 4, Data 1, Technology 1: 22 together. Strategy, Beneficiary Experience and Security read *No target recorded* |
+| 9 | Dashboard, *Executive*, *Strategy* | Strategic capability coverage 50%, digitalization candidates 3, each with a link to its report |
+| 10 | Dashboard, *Executive*, *Governance* | Confirmed bypasses 0. Significant gaps and overdue exceptions read *Not available* |
+| 11 | *Settings, Reporting rules* | Nothing approved, both thresholds empty. Setting one fills its figure; emptying it brings *Not available* back |
+| 12 | *EA Value*, planned benefits; Dashboard, planned savings | The first names the benefits register, the second the rationalization decisions |
+| 13 | Steps 1 to 11 in Arabic and in the dark theme; Excel export; print; as the executive and as a viewer | Right to left, translated, readable; the file holds every row whatever filter is set |
+
+**Read step 1 with care.** The three late approvals come from the test data: all board decisions were entered on the day the data was loaded, 27 December 2026, after these projects had started. The report is right about the records. On real data the figure depends on the decision dates. *Open Data Service* is recorded both as *review not required* and as *rejected* by the board; the applicability decision comes first, so it reads *Review not required*. That contradiction is in the data too.
+
+The environment kept its data: 125 cards, 415 relationships and 10 users before and after. No migration was added. The database was saved before the deployment. Going back means the image tag `govorg-uat-mr1` (2.84.2) in the settings file.
