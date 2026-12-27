@@ -24,11 +24,12 @@ from app.services import approval_rules, card_flags, relation_circles
 from app.services.card_completeness import (
     evaluate,
     load_link_facts,
-    load_mandatory_config,
+    load_mandatory_configs,
     optional_relation_sides,
 )
 from app.services.card_read_scope import CardReadScope
-from app.services.data_quality import load_scoring_context, load_scoring_facts, score_breakdown
+from app.services.data_model import card_link
+from app.services.data_quality import load_scoring_contexts, load_scoring_facts, score_breakdown
 from app.services.govorg_metamodel import DEFINITION_DIR
 from app.services.govorg_reports.graph import brief, by_name
 from app.services.govorg_reports.strategy import percent
@@ -132,19 +133,19 @@ async def inventory(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
     by_type: list[dict[str, Any]] = []
     by_owner: dict[str, dict[str, Any]] = {}
     kinds: Counter[str] = Counter()
+    found = await db.execute(
+        select(Card).where(Card.status == "ACTIVE", *scope.where(Card, mode="module"))
+    )
+    cards_of: dict[str, list[Card]] = {}
+    for held_card in found.scalars():
+        cards_of.setdefault(held_card.type, []).append(held_card)
+    contexts = await load_scoring_contexts(db, cards_of)
+    configs = await load_mandatory_configs(db, cards_of)
     for card_type in list(types):
-        found = await db.execute(
-            select(Card).where(
-                Card.type == card_type.key,
-                Card.status == "ACTIVE",
-                *scope.where(Card, mode="module"),
-            )
-        )
-        cards = by_name(found.scalars().all())
+        cards = by_name(cards_of.get(card_type.key, []))
         if not cards:
             continue
-        ctx = await load_scoring_context(db, card_type.key)
-        mandatory = await load_mandatory_config(db, card_type.key)
+        ctx, mandatory = contexts.get(card_type.key), configs[card_type.key]
         fields = [
             f
             for section in card_type.fields_schema or []
@@ -157,7 +158,11 @@ async def inventory(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
             chunk = cards[start : start + CHUNK]
             ids = [c.id for c in chunk]
             facts = await load_scoring_facts(db, ctx, ids) if ctx else {}
-            held = await load_link_facts(db, mandatory, ids)
+            held = (
+                {i: fact.links for i, fact in facts.items()}
+                if ctx and ctx.mandatory is not None
+                else await load_link_facts(db, mandatory, ids)
+            )
             ruled = await approval_rules.missing_many(db, card_type.approval_rules, chunk)
             for card in chunk:
                 gate = score_breakdown(card, ctx, facts[card.id]) if ctx else None
@@ -185,7 +190,9 @@ async def inventory(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
                     ),
                     invalid=invalid["key"] if invalid else None,
                     crowded=crowded.get(card.id, []),
-                    unconfirmed=card.architecture_state == "current"
+                    # The state of a data model is in the model, not on its card.
+                    unconfirmed=card.type != card_link.CARD_TYPE
+                    and card.architecture_state == "current"
                     and card.approval_status != "APPROVED",
                     stale=card.updated_at is not None and card.updated_at < stale_before,
                 )

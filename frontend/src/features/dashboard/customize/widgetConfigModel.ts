@@ -108,7 +108,7 @@ export function measureGroup(measure: string): MeasureGroup {
   return measure.startsWith("@") ? "computed" : "fields";
 }
 
-export const APPROVAL_STATUSES = ["DRAFT", "APPROVED", "BROKEN", "REJECTED"] as const;
+export const APPROVAL_STATUSES = ["DRAFT", "IN_REVIEW", "APPROVED", "BROKEN", "REJECTED"] as const;
 export const LIFECYCLE_PHASES = ["plan", "phaseIn", "active", "phaseOut", "endOfLife"] as const;
 export const ACTIVITY_FILTERS = ["all", "cards", "approvals", "relations", "comments"] as const;
 export const MAX_ACTIVITY_ROWS = 50;

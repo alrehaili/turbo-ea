@@ -19,6 +19,8 @@ export interface ApprovalStepInfo {
   id: string;
   step_no: number;
   required_role_key: string;
+  /** The role as an administrator named it; the key when the role is gone. */
+  required_role_label?: string | null;
   status: "pending" | "approved" | "rejected";
   actor_display_name: string | null;
   comment: string | null;
@@ -29,6 +31,8 @@ interface StepsResponse {
   governance_enabled: boolean;
   chain: string[];
   steps: ApprovalStepInfo[];
+  /** Whether the reader may approve or return the step that waits now. */
+  can_decide?: boolean;
 }
 
 const STEP_ICON: Record<string, { icon: string; color: string }> = {
@@ -40,9 +44,11 @@ const STEP_ICON: Record<string, { icon: string; color: string }> = {
 export default function ApprovalStepsStrip({
   cardId,
   refreshKey,
+  onCanDecide,
 }: {
   cardId: string;
   refreshKey?: unknown;
+  onCanDecide?: (canDecide: boolean) => void;
 }) {
   const { t } = useTranslation("cards");
   const [steps, setSteps] = useState<ApprovalStepInfo[] | null>(null);
@@ -51,16 +57,18 @@ export default function ApprovalStepsStrip({
     try {
       const res = await api.get<StepsResponse>(`/cards/${cardId}/approval-steps`);
       setSteps(res.steps);
+      onCanDecide?.(res.can_decide !== false);
     } catch {
       setSteps(null);
     }
-  }, [cardId]);
+  }, [cardId, onCanDecide]);
 
   useEffect(() => {
     load();
   }, [load, refreshKey]);
 
   if (!steps || steps.length === 0) return null;
+  const returned = steps.find((s) => s.status === "rejected" && s.comment);
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", mt: 1 }}>
@@ -82,12 +90,18 @@ export default function ApprovalStepsStrip({
               size="small"
               variant="outlined"
               icon={<MaterialSymbol icon={cfg.icon} size={16} color={cfg.color} />}
-              label={`${step.step_no + 1}. ${step.required_role_key}`}
+              label={`${step.step_no + 1}. ${step.required_role_label || step.required_role_key}`}
               sx={{ borderColor: cfg.color }}
             />
           </Tooltip>
         );
       })}
+      {returned && (
+        // What has to be corrected must not wait for a hover.
+        <Typography variant="body2" sx={{ width: "100%" }}>
+          {t("detail.returnedWith", { name: returned.actor_display_name ?? "—" })} {returned.comment}
+        </Typography>
+      )}
     </Box>
   );
 }

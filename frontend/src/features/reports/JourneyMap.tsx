@@ -4,7 +4,7 @@
  * Part of Phase 9: Beneficiary Experience Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -41,60 +41,45 @@ export default function JourneyMap() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          const response = await api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=200`);
-          const cards = Array.isArray(response) ? response : response.items || [];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get<{ items: any[] }>(`/cards?type=${typeKey("journey")}&page_size=200`);
+        const cards = Array.isArray(response) ? response : response.items || [];
 
-          const journeysData: Journey[] = cards.map((c) => {
-            const stages = c.attributes?.stages ? c.attributes.stages.split("→").map((s: string, i: number) => ({
-              id: String(i + 1),
-              name: s.trim(),
-              sequence: i + 1,
-              touchpoints: c.attributes?.touchpoints ? (typeof c.attributes.touchpoints === "string" ? c.attributes.touchpoints.split(",").slice(0, 3).map((t: string) => t.trim()) : []) : [],
-              satisfaction: ["veryLow", "low", "medium", "high", "veryHigh"].indexOf(c.attributes?.satisfaction || "medium") * 25,
-              painLevel: 100 - (["veryLow", "low", "medium", "high", "veryHigh"].indexOf(c.attributes?.satisfaction || "medium") * 25),
-            })) : [];
+        const journeysData: Journey[] = cards.map((c) => {
+          const stages = c.attributes?.stages ? c.attributes.stages.split("→").map((s: string, i: number) => ({
+            id: String(i + 1),
+            name: s.trim(),
+            sequence: i + 1,
+            touchpoints: c.attributes?.touchpoints ? (typeof c.attributes.touchpoints === "string" ? c.attributes.touchpoints.split(",").slice(0, 3).map((t: string) => t.trim()) : []) : [],
+            satisfaction: ["veryLow", "low", "medium", "high", "veryHigh"].indexOf(c.attributes?.satisfaction || "medium") * 25,
+            painLevel: 100 - (["veryLow", "low", "medium", "high", "veryHigh"].indexOf(c.attributes?.satisfaction || "medium") * 25),
+          })) : [];
 
-            return {
-              id: c.id,
-              name: c.name,
-              persona: c.subtype || "Generic",
-              stages: stages.length > 0 ? stages : [
-                { id: "1", name: "Initiation", sequence: 1, touchpoints: [], satisfaction: 50, painLevel: 50 },
-              ],
-            };
-          });
+          return {
+            id: c.id,
+            name: c.name,
+            persona: c.subtype || "Generic",
+            stages: stages.length > 0 ? stages : [
+              { id: "1", name: "Initiation", sequence: 1, touchpoints: [], satisfaction: 50, painLevel: 50 },
+            ],
+          };
+        });
 
-          setJourneys(journeysData);
-        } catch (err) {
-          setError("Failed to load journeys");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        setJourneys(journeysData);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   return (
-    <ReportShell title={t("journeyMap.title", "Journey Map")} icon="journey">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("journeyMap.subtitle", "Visualize beneficiary journeys with stages, touchpoints, and satisfaction metrics.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("journeyMap.title", "Journey Map")} icon="journey" loading={loading} error={error} description={t("journeyMap.subtitle", "Visualize beneficiary journeys with stages, touchpoints, and satisfaction metrics.")}>
       {!loading && journeys.length === 0 && !error && (
         <Alert severity="info">{t("journeyMap.empty", "No journeys found. Create Journey cards to map beneficiary experiences.")}</Alert>
       )}

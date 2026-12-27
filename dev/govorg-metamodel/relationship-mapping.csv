@@ -117,7 +117,7 @@ REL-115,OrganizationalUnit,Owns,DataModel,Owned By,govorgRel115,enabled_canonica
 REL-116,OrganizationalUnit,Owns,DataVault,Owned By,govorgRel116,enabled_canonical,1,yes,,,ownership,ownership,,none,,allow,,,
 REL-117,OrganizationalUnit,Owns,DataDomain,Owned By,govorgRel117,enabled_canonical,1,yes,,,ownership,ownership,,none,,allow,,,
 REL-118,Application,Uses,DataModel,Used By,govorgRel118,enabled_canonical,,,,,use,use,yes,target_to_source,,warn,dependency,,
-REL-119,Application,Uses,DataObject,Used By,govorgRel119,enabled_canonical,,,,,use,use,yes,target_to_source,,warn,dependency,yes,
+REL-119,Application,Uses,DataObject,Used By,govorgRel119,enabled_canonical,,,,,use,use,yes,target_to_source,Creates Data; Reads Data; Updates Data; Deletes Data,warn,dependency,yes,
 REL-120,DataModel,Describes,DataObject,Described By,native: Model workspace / inventory reference,native_projection,,,,,,,,,,allow,,,
 REL-121,DataModel,Describes,DataVault,Described By,native: Model workspace / inventory reference,native_projection,,,,,,,,,,allow,,,
 REL-122,DataModel,Refines,DataModel,Refined By,native: Model designer link,native_projection,,,,,,,,,,prevent,derivation,,

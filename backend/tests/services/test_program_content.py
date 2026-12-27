@@ -7,6 +7,7 @@ from sqlalchemy import select
 from app.models.app_settings import AppSettings
 from app.models.compliance_regulation import ComplianceRegulation
 from app.models.maturity import MaturityDimension
+from app.models.reference_model import ReferenceModel
 from app.models.role import Role
 from app.services import govorg_metamodel
 from app.services.maturity import DEFAULT_MATURITY_DIMENSIONS
@@ -68,6 +69,11 @@ async def test_the_dga_domains_replace_the_legacy_maturity_dimensions_once(db):
     await db.flush()
     assert "maturity_dimensions_retired" not in await _seed(db)
     assert legacy.is_active is True
+
+
+async def test_a_new_workspace_holds_no_sample_reference_model(db):
+    await govorg_metamodel.ensure_installed(db)
+    assert (await db.execute(select(ReferenceModel))).scalars().all() == []
 
 
 async def _currency_after_install(db) -> str:

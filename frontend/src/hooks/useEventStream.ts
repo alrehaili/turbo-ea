@@ -185,6 +185,19 @@ function startStream(): void {
   };
 }
 
+// A page the browser keeps for its Back button would hold its connection too,
+// and a handful of those use up everything HTTP/1.1 allows one site: the next
+// page then loads its data one request at a time. Let go when the page is left;
+// a page brought back by Back opens a new stream and resyncs as a reconnect.
+window.addEventListener("pagehide", () => {
+  clearRetry();
+  es?.close();
+  es = null;
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && reconnectListeners.size > 0) startStream();
+});
+
 /**
  * Listen to the shared stream from outside React (a module that keeps its own
  * state across components). Returns the unsubscribe. It does not open the

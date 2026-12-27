@@ -15,6 +15,7 @@ import { useMetamodel } from "@/hooks/useMetamodel";
 import { useResolveLabel } from "@/hooks/useResolveLabel";
 import { useCardSubtypeLabel } from "@/hooks/useCardSubtypeLabel";
 import { api } from "@/api/client";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { KPI_VALUE_SX } from "./ppmStyles";
@@ -65,26 +66,23 @@ function toLinkedKpi(c: Card): LinkedKpi {
   const a = c.attributes || {};
   const baseline = _num(a.baselineValue);
   const target = _num(a.targetValue);
-  const current = _num(a.currentValue);
-  const higherBetter = a.direction !== "lowerIsBetter";
+  const current = _num(a[fieldKey("kpiActual")]);
+  const higherBetter = !["lowerIsBetter", "descending"].includes(a[fieldKey("kpiDirection")] as string);
 
   let progressPct: number | null = null;
   let onTrack: boolean | null = null;
   if (target !== null && current !== null) {
-    const base = baseline ?? 0;
-    const span = target - base;
-    if (span !== 0) {
-      const pct = ((current - base) / span) * 100;
+    // Without a baseline there is no distance to measure: it is not 0.
+    if (baseline !== null && target !== baseline) {
+      const pct = ((current - baseline) / (target - baseline)) * 100;
       progressPct = Math.max(0, Math.min(100, pct));
-    } else {
-      progressPct = current === target ? 100 : 0;
     }
     onTrack = higherBetter ? current >= target : current <= target;
   }
   return {
     id: c.id,
     name: c.name,
-    unit: (a.unit as string) || null,
+    unit: (a[fieldKey("kpiUnit")] as string) || null,
     progressPct,
     onTrack,
   };
@@ -138,6 +136,7 @@ export default function PpmOverviewTab({
   // Linked KPIs (WP4.2): initiatives that "improve" KPI cards surface them
   // here with live progress, and deep-link to the KPI Scorecard.
   const [kpis, setKpis] = useState<LinkedKpi[]>([]);
+  const { text } = useFieldValue();
   useEffect(() => {
     let cancelled = false;
     api
@@ -337,12 +336,12 @@ export default function PpmOverviewTab({
                           sx={{ height: 8, borderRadius: 4, my: 0.5 }}
                         />
                         <Typography variant="caption" color="text.secondary">
-                          {Math.round(k.progressPct)}%{k.unit ? ` · ${k.unit}` : ""}
+                          {Math.round(k.progressPct)}%{k.unit ? ` · ${text(fieldKey("kpiUnit"), k.unit)}` : ""}
                         </Typography>
                       </>
                     ) : (
                       <Typography variant="caption" color="text.secondary">
-                        {t("kpiNoValues", "No target/current values yet")}
+                        {k.onTrack === null ? t("kpiNoValues") : t("kpiNoBaseline")}
                       </Typography>
                     )}
                   </Box>

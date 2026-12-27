@@ -6,9 +6,9 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Box from "@mui/material/Box";
-import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
@@ -38,11 +38,11 @@ export default function OrgChartReport() {
   const subtypeLabel = useSubtypeLabel();
   const optionLabel = useOptionLabel();
   const orgType = pickOrgChartType(types);
-  const { data, loading, error } = useApiQuery<{ items: Card[] }>(
+  const { data, loading, error, refetch } = useApiQuery<{ items: Card[] }>(
     orgType ? `/cards?type=${encodeURIComponent(orgType.key)}&page_size=10000` : null,
   );
   const items = data?.items;
-  const cards = useMemo(() => (error ? [] : items), [error, items]);
+  const cards = items;
   const unitTypeOptions = useMemo(
     () =>
       orgType?.fields_schema
@@ -63,11 +63,9 @@ export default function OrgChartReport() {
     [orgType, unitTypeOptions, subtypeLabel, optionLabel],
   );
 
-  if (typesLoading || loading || (orgType && !cards)) {
+  if (typesLoading || loading || error || (orgType && !cards)) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("orgChart.title")} icon="corporate_fare" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -111,12 +109,9 @@ export default function OrgChartReport() {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 0.5 }}>
-        <Typography variant="h5" fontWeight={700} sx={{ flex: 1 }}>
-          {t("orgChart.title")}
-        </Typography>
-        {roots.length > 0 && (
+    <ReportShell title={t("orgChart.title")} icon="corporate_fare"
+      actions={
+        roots.length > 0 && (
           <ToggleButtonGroup
             exclusive
             size="small"
@@ -133,11 +128,9 @@ export default function OrgChartReport() {
               {t("orgChart.viewList")}
             </ToggleButton>
           </ToggleButtonGroup>
-        )}
-      </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("orgChart.subtitle")}
-      </Typography>
+        )
+      }
+    >
       {roots.length === 0 ? (
         <Alert severity="info">{t("orgChart.empty")}</Alert>
       ) : view === "chart" ? (
@@ -145,6 +138,6 @@ export default function OrgChartReport() {
       ) : (
         <Paper variant="outlined">{roots.map((r) => renderNode(r, 0))}</Paper>
       )}
-    </Box>
+    </ReportShell>
   );
 }

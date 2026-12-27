@@ -24,6 +24,8 @@ import type { EvidencePack, Result } from "./types";
 type Row = EvidencePack["requirements"][number];
 /** An exception is recorded against a technology deployment, not a requirement. */
 const RESULTS: Result[] = ["compliant", "non_compliant", "not_applicable", "not_assessed"];
+/** What the reader can narrow the matrix to: the gaps and the exceptions first. */
+const SHOWN: Result[] = ["non_compliant", "approved_exception", "not_assessed", "compliant", "not_applicable"];
 const EDITABLE = ["draft", "rejected"];
 
 export default function DgaEvidenceReport() {
@@ -37,6 +39,7 @@ export default function DgaEvidenceReport() {
   const [draft, setDraft] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [domain, setDomain] = useState("");
+  const [result, setResult] = useState("");
   const [version, setVersion] = useState(0);
   const [action, setAction] = useState<Action | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -83,12 +86,13 @@ export default function DgaEvidenceReport() {
           </>
         ),
       },
+      { label: t("govorg.owners"), text: (r) => (r.owners ?? []).map((o) => o.name).join(", ") },
       { label: t("govorg.evidence"), text: (r) => r.evidence },
       { label: t("govorg.evidencePack.recordedBy"), text: (r) => r.recorded_by },
     ];
   }, [t, i18n.language, types, typeLabel]);
 
-  const show = (d: EvidencePack) => (domain ? d.requirements.filter((r) => r.domain === domain) : d.requirements);
+  const show = (d: EvidencePack) => d.requirements.filter((r) => (!domain || r.domain === domain) && (!result || r.result === result));
   const domains = (d: EvidencePack) => [...new Set(d.requirements.map((r) => r.domain))].filter((x): x is string => !!x);
 
   const start: Action = {
@@ -221,6 +225,12 @@ export default function DgaEvidenceReport() {
                   <MenuItem value="">{t("govorg.all")}</MenuItem>
                   {domains(d).map((x) => (
                     <MenuItem key={x} value={x}>{categoryLabel(categories.find((c) => c.key === x)) || x}</MenuItem>
+                  ))}
+                </TextField>
+                <TextField select size="small" label={t("govorg.result")} value={result} onChange={(e) => setResult(e.target.value)} sx={{ minWidth: 220 }}>
+                  <MenuItem value="">{t("govorg.all")}</MenuItem>
+                  {SHOWN.map((x) => (
+                    <MenuItem key={x} value={x}>{t(`govorg.evidencePack.resultOf.${x}`)}</MenuItem>
                   ))}
                 </TextField>
                 <Button onClick={() => word(d)}>{t("govorg.align.word")}</Button>

@@ -1,4 +1,5 @@
 import { searchRank } from "@/lib/searchRank";
+import { aboutKey, REPORT_GROUPS } from "./reportCatalog";
 
 /**
  * Nav menu definitions, extracted from `AppLayout` so the route-permission
@@ -26,6 +27,10 @@ export interface NavChildDef {
   permission?: string | string[];
   /** [FORK] Section heading rendered above this entry in the dropdown. */
   dividerLabel?: string;
+  /** The section the entry belongs to, so its heading survives a hidden first entry. */
+  group?: string;
+  /** `nav` key of what the page answers; the filter box searches it too. */
+  about?: string;
   /** [FORK] Second action on the same row, so a pair of pages costs one row. */
   secondary?: NavSecondaryDef;
   /** [FORK] Listed first, above every section (e.g. Saved Reports). */
@@ -100,75 +105,18 @@ export const NAV_ITEM_DEFS: NavItemDef[] = [
     icon: "analytics",
     permission: "reports.ea_dashboard",
     children: [
-      // ── Portfolio & Landscape ──
-      { labelKey: "reports.portfolio", icon: "dashboard", path: "/reports/portfolio", dividerLabel: "reports.groupLandscape" },
-      { labelKey: "reports.flexiblePortfolio", icon: "dashboard_customize", path: "/reports/flexible-portfolio" },
-      { labelKey: "reports.capabilityMap", icon: "grid_view", path: "/reports/capability-map" },
-      { labelKey: "reports.technologyLandscape", icon: "apartment", path: "/reports/technology-landscape" },
-      { labelKey: "reports.appModules", icon: "widgets", path: "/reports/application-modules" },
-      { labelKey: "reports.lifecycle", icon: "timeline", path: "/reports/lifecycle" },
-      { labelKey: "reports.dependencies", icon: "hub", path: "/reports/dependencies" },
-      { labelKey: "reports.changeImpact", icon: "electric_bolt", path: "/reports/impact" },
-      // ── Strategy & Transformation (incl. current-vs-target & gap views) ──
-      { labelKey: "reports.strategicHouse", icon: "home_work", path: "/reports/strategic-house", dividerLabel: "reports.groupStrategy" },
-      { labelKey: "reports.strategyCascade", icon: "family_history", path: "/reports/strategy-cascade" },
-      { labelKey: "reports.strategyMap", icon: "flag", path: "/reports/strategy-map" },
-      { labelKey: "reports.valueChain", icon: "linear_scale", path: "/reports/value-chain" },
-      { labelKey: "reports.transformationRoadmap", icon: "route", path: "/reports/transformation-roadmap" },
-      { labelKey: "reports.transitionRoadmap", icon: "map", path: "/reports/transition-roadmap" },
-      { labelKey: "reports.kpiScorecard", icon: "speed", path: "/reports/kpi-scorecard" },
-      { labelKey: "reports.currentVsTarget", icon: "compare_arrows", path: "/reports/current-vs-target" },
-      { labelKey: "reports.gapAnalysis", icon: "join_inner", path: "/reports/gap-analysis" },
-      { labelKey: "reports.gapSummary", icon: "difference", path: "/reports/gap-summary" },
-      { labelKey: "reports.initiativeGaps", icon: "assignment_turned_in", path: "/reports/initiative-gap-traceability" },
-      // The GovOrg reports; hidden on the other metamodels (GOVORG_ONLY_PATHS).
-      { labelKey: "reports.projectAlignment", icon: "handshake", path: "/reports/project-alignment" },
-      { labelKey: "reports.mandateCoverage", icon: "gavel", path: "/reports/mandate-coverage" },
-      { labelKey: "reports.mandatePositions", icon: "badge", path: "/reports/mandate-positions", permission: "inventory.view" },
-      { labelKey: "reports.capabilityCoverage", icon: "grid_on", path: "/reports/capability-coverage" },
-      { labelKey: "reports.capabilityGaps", icon: "stacked_line_chart", path: "/reports/capability-gaps", permission: "assessments.view" },
-      { labelKey: "reports.timeRationalization", icon: "recycling", path: "/reports/time-rationalization" },
-      { labelKey: "reports.executiveValue", icon: "monitoring", path: "/reports/executive-value", permission: "reports.executive_dashboard" },
-      { labelKey: "reports.dgaEvidence", icon: "folder_check", path: "/reports/dga-evidence", permission: "assessments.view" },
-      { labelKey: "reports.inventoryReadiness", icon: "checklist", path: "/reports/inventory-readiness" },
-      { labelKey: "reports.serviceDigitization", icon: "devices", path: "/reports/digitization" },
-      { labelKey: "reports.applicationOverlap", icon: "filter_none", path: "/reports/application-overlap" },
-      { labelKey: "reports.openSource", icon: "code", path: "/reports/open-source" },
-      { labelKey: "reports.infrastructureConcentration", icon: "dns", path: "/reports/infrastructure-concentration" },
-      { labelKey: "reports.securityAlignment", icon: "shield", path: "/reports/security-alignment" },
-      { labelKey: "reports.aiReadiness", icon: "smart_toy", path: "/reports/ai-readiness" },
-      // ── Business & Services ──
-      { labelKey: "reports.orgChart", icon: "corporate_fare", path: "/reports/org-chart", dividerLabel: "reports.groupBusiness" },
-      { labelKey: "reports.serviceCatalogue", icon: "assured_workload", path: "/reports/service-catalogue", permission: "inventory.view" },
-      { labelKey: "reports.serviceTraceability", icon: "conversion_path", path: "/reports/service-traceability" },
-      { labelKey: "reports.processMap", icon: "flowchart", path: "/reports/process-map", permission: "reports.bpm_dashboard" },
-      // ── Data & Integration (incl. data-architecture views) ──
-      { labelKey: "reports.dataQuality", icon: "verified", path: "/reports/data-quality", dividerLabel: "reports.groupData" },
-      { labelKey: "reports.freshness", icon: "fact_check", path: "/reports/freshness" },
-      { labelKey: "reports.dataFlow", icon: "schema", path: "/reports/data-flow" },
-      { labelKey: "reports.dataRelationships", icon: "mediation", path: "/reports/data-relationships" },
-      { labelKey: "reports.dataClassification", icon: "label", path: "/reports/data-classification" },
-      { labelKey: "reports.dataDomains", icon: "category", path: "/reports/data-domain" },
-      { labelKey: "reports.dataOwnership", icon: "person_check", path: "/reports/data-ownership" },
-      { labelKey: "reports.dataModelTrace", icon: "account_tree", path: "/reports/data-model-trace" },
-      { labelKey: "reports.appDataCrud", icon: "grid_3x3", path: "/reports/app-data-crud" },
-      { labelKey: "reports.integration", icon: "sync", path: "/reports/integration-status" },
-      { labelKey: "reports.interoperability", icon: "lan", path: "/reports/interoperability" },
-      { labelKey: "reports.matrix", icon: "table_chart", path: "/reports/matrix" },
-      // ── Operations & Cost ──
-      { labelKey: "reports.resilience", icon: "health_and_safety", path: "/reports/resilience", dividerLabel: "reports.groupOps" },
-      { labelKey: "reports.cost", icon: "payments", path: "/reports/cost", permission: "costs.view" },
-      { labelKey: "reports.endOfLife", icon: "update", path: "/reports/eol" },
-      // ── Technology & Cloud ──
-      { labelKey: "reports.cloudAdoption", icon: "cloud", path: "/reports/cloud-adoption", dividerLabel: "reports.phase7" },
-      { labelKey: "reports.techPortfolio", icon: "storage", path: "/reports/tech-portfolio" },
-      { labelKey: "reports.techStack", icon: "stacks", path: "/reports/tech-stack" },
-      // ── Security & Standards ──
-      { labelKey: "reports.exceptionsWaivers", icon: "rule", path: "/reports/exceptions-waivers", dividerLabel: "reports.phase8" },
-      { labelKey: "reports.principlesTraceability", icon: "rule_folder", path: "/reports/principles-traceability" },
-      { labelKey: "reports.securityControls", icon: "lock", path: "/reports/security-controls" },
-      { labelKey: "reports.standardsCompliance", icon: "approval", path: "/reports/standards-matrix" },
-      { labelKey: "reports.referenceModels", icon: "checklist_rtl", path: "/reports/reference-models" },
+      // Pinned first: the searchable list of everything below.
+      { labelKey: "reports.catalog", icon: "manage_search", path: "/reports/catalog", pinned: true },
+      ...REPORT_GROUPS.flatMap(({ labelKey, reports }) =>
+        reports.map(
+          ({ purpose: _purpose, ...report }, index): NavChildDef => ({
+            ...report,
+            group: labelKey,
+            about: aboutKey(report),
+            dividerLabel: index === 0 ? labelKey : undefined,
+          }),
+        ),
+      ),
       // Pinned: rendered first, above every section. Kept last in the data so
       // extension reports (injected before it) still land among the core ones.
       { labelKey: "reports.saved", icon: "bookmarks", path: "/reports/saved", pinned: true },
@@ -225,6 +173,25 @@ export const NAV_ANCHOR_ALIASES: Record<string, string> = {
   noraProgram: "governance",
 };
 
+/** After any rank `searchRank` gives. */
+const ABOUT_RANK = 100;
+
+/** Moves a section's heading to the first of its entries the user still has. */
+export function withGroupHeadings<T extends { group?: string; dividerLabel?: string }>(children: T[]): T[] {
+  const seen = new Set<string>();
+  return children.map((child) => {
+    if (!child.group) return child;
+    const first = !seen.has(child.group);
+    seen.add(child.group);
+    return { ...child, dividerLabel: first ? child.group : undefined };
+  });
+}
+
+/** Pages a framework profile has no use for. */
+export function profileHiddenPaths(profile: string | null | undefined): string[] {
+  return profile === "govorg" ? GOVORG_HIDDEN_PATHS : GOVORG_ONLY_PATHS;
+}
+
 /** A dropdown longer than this gets a filter box at the top. */
 export const MENU_FILTER_THRESHOLD = 15;
 
@@ -232,7 +199,7 @@ export const MENU_FILTER_THRESHOLD = 15;
  * [FORK] The rows a dropdown shows for a filter query.
  *
  * Empty query: every entry, pinned ones first. With a query: only entries
- * whose label — or secondary label — matches, ranked with `searchRank`
+ * whose label, secondary label or description matches, ranked with `searchRank`
  * (exact, starts-with, word-start, contains) and stripped of their section
  * headings, since a ranked list no longer follows the sections.
  */
@@ -242,6 +209,7 @@ export function menuRowsFor<
     dividerLabel?: string;
     pinned?: boolean;
     secondary?: { label: string };
+    aboutText?: string;
   },
 >(children: T[], query: string): T[] {
   const q = query.trim();
@@ -251,9 +219,10 @@ export function menuRowsFor<
   const rank = (c: T) => {
     const own = searchRank(c.label, q);
     const sec = c.secondary ? searchRank(c.secondary.label, q) : -1;
-    if (own < 0) return sec;
-    if (sec < 0) return own;
-    return Math.min(own, sec);
+    if (own >= 0 && sec >= 0) return Math.min(own, sec);
+    if (own >= 0 || sec >= 0) return Math.max(own, sec);
+    // Below every match on a name.
+    return c.aboutText && searchRank(c.aboutText, q) >= 0 ? ABOUT_RANK : -1;
   };
   return children
     .map((c) => ({ c, r: rank(c) }))

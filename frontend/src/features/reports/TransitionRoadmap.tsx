@@ -4,8 +4,9 @@
  * Part of Phase 5: Current, Target & Transition Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
@@ -33,65 +34,66 @@ interface TransitionItem {
   plannedDate?: string;
 }
 
+/** Sorts after every year, so these come last. */
+const UNSCHEDULED = "Unscheduled";
+
 export default function TransitionRoadmap() {
   const { t } = useTranslation(["reports"]);
+  const { typeName } = useFieldValue();
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<TransitionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          setError(null);
-          // Every card participating in an architecture-state change (WP2.1):
-          // target/transition cards plus current cards flagged for retirement.
-          const [targetResp, transitionResp, retireResp] = await Promise.all([
-            api.get<{ items: any[] }>("/cards?architecture_state=target&page_size=500"),
-            api.get<{ items: any[] }>("/cards?architecture_state=transition&page_size=500"),
-            api.get<{ items: any[] }>("/cards?architecture_state=current&change_type=retire&page_size=500"),
-          ]);
-          const unwrap = (r: any) => (Array.isArray(r) ? r : r.items || []);
-          const cards = [...unwrap(targetResp), ...unwrap(transitionResp), ...unwrap(retireResp)];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        // Every card participating in an architecture-state change (WP2.1):
+        // target/transition cards plus current cards flagged for retirement.
+        const [targetResp, transitionResp, retireResp] = await Promise.all([
+          api.get<{ items: any[] }>("/cards?architecture_state=target&page_size=500"),
+          api.get<{ items: any[] }>("/cards?architecture_state=transition&page_size=500"),
+          api.get<{ items: any[] }>("/cards?architecture_state=current&change_type=retire&page_size=500"),
+        ]);
+        const unwrap = (r: any) => (Array.isArray(r) ? r : r.items || []);
+        const cards = [...unwrap(targetResp), ...unwrap(transitionResp), ...unwrap(retireResp)];
 
-          // Wave = the year-quarter of the card's planned lifecycle date;
-          // cards without lifecycle planning land in "Unscheduled".
-          const waveFor = (c: any): { wave: string; date?: string } => {
-            const lc = c.lifecycle || {};
-            const date: string | undefined = lc.plan || lc.phaseIn || lc.active;
-            if (!date) return { wave: "Unscheduled" };
-            const d = new Date(date);
-            if (isNaN(d.getTime())) return { wave: "Unscheduled" };
-            const q = Math.floor(d.getMonth() / 3) + 1;
-            return { wave: `${d.getFullYear()} Q${q}`, date };
+        // Wave = the year-quarter of the card's planned lifecycle date;
+        // cards without lifecycle planning land in "Unscheduled".
+        const waveFor = (c: any): { wave: string; date?: string } => {
+          const lc = c.lifecycle || {};
+          const date: string | undefined = lc.plan || lc.phaseIn || lc.active;
+          if (!date) return { wave: UNSCHEDULED };
+          const d = new Date(date);
+          if (isNaN(d.getTime())) return { wave: UNSCHEDULED };
+          const q = Math.floor(d.getMonth() / 3) + 1;
+          return { wave: `${d.getFullYear()} Q${q}`, date };
+        };
+
+        const items: TransitionItem[] = cards.map((c) => {
+          const { wave, date } = waveFor(c);
+          return {
+            id: c.id,
+            element: c.name,
+            type: c.type,
+            wave,
+            transitionType: (c.change_type === "consolidate" ? "migrate" : c.change_type) || "create",
+            status: c.architecture_state === "transition" ? "inTransition" : "planned",
+            plannedDate: date,
           };
-
-          const items: TransitionItem[] = cards.map((c) => {
-            const { wave, date } = waveFor(c);
-            return {
-              id: c.id,
-              element: c.name,
-              type: c.type,
-              wave,
-              transitionType: (c.change_type === "consolidate" ? "migrate" : c.change_type) || "create",
-              status: c.architecture_state === "transition" ? "in transition" : "planned",
-              plannedDate: date,
-            };
-          });
-          setItems(items);
-        } catch (err) {
-          console.error("Failed to fetch transition roadmap:", err);
-          setError("Failed to load roadmap data");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        });
+        setItems(items);
+      } catch (err) {
+        console.error("Failed to fetch transition roadmap:", err);
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -130,19 +132,7 @@ export default function TransitionRoadmap() {
   };
 
   return (
-    <ReportShell title={t("transitionRoadmap.title", "Transition Roadmap by Wave")} icon="timeline">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("transitionRoadmap.subtitle", "Plan and track architecture transitions across delivery waves.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("transitionRoadmap.title", "Transition Roadmap by Wave")} icon="timeline" loading={loading} error={error} description={t("transitionRoadmap.subtitle", "Plan and track architecture transitions across delivery waves.")}>
       {!loading && items.length === 0 && !error && <Alert severity="info">{t("transitionRoadmap.empty", "No transitions planned.")}</Alert>}
 
       {!loading && items.length > 0 && (
@@ -199,9 +189,9 @@ export default function TransitionRoadmap() {
               <Box sx={{ p: 2, bgcolor: FORK_PALETTE.grey50, borderBottom: "1px solid", borderColor: "divider" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, justifyContent: "space-between" }}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                    {wave}
+                    {wave === UNSCHEDULED ? t("transitionRoadmap.unscheduled") : wave}
                   </Typography>
-                  <Chip size="small" label={`${waveItems.length} items`} variant="outlined" />
+                  <Chip size="small" label={waveItems.length} variant="outlined" />
                 </Box>
               </Box>
               <Table size="small">
@@ -223,13 +213,13 @@ export default function TransitionRoadmap() {
                         </Typography>
                       </TableCell>
                       <TableCell>
-                        <Typography variant="caption">{item.type}</Typography>
+                        <Typography variant="caption">{typeName(item.type)}</Typography>
                       </TableCell>
                       <TableCell>
                         <Chip size="small" label={item.transitionType} sx={{ backgroundColor: transitionColor(item.transitionType), color: "white" }} />
                       </TableCell>
                       <TableCell>
-                        <Chip size="small" label={item.status} variant="outlined" />
+                        <Chip size="small" label={t(`transitionRoadmap.status.${item.status}`)} variant="outlined" />
                       </TableCell>
                       <TableCell>
                         <Typography variant="caption">{item.plannedDate || "—"}</Typography>

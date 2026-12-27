@@ -21,7 +21,6 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import IconButton from "@mui/material/IconButton";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
@@ -36,6 +35,7 @@ import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import MetricCard from "@/features/reports/MetricCard";
+import ReportShell from "@/features/reports/ReportShell";
 import LifecycleBadge, { getCurrentPhase } from "@/components/LifecycleBadge";
 import LayerCardDrawer from "@/features/layers/LayerCardDrawer";
 import {
@@ -70,6 +70,8 @@ const MAPPING_ROWS = 6;
 const MAPPING_CHIPS = 8;
 const INTEGRATION_ROWS = 12;
 const CATALOG_ROWS = 50;
+/** Keeps the request line well under the server's limit. */
+const RELATION_TYPES_PER_REQUEST = 80;
 
 interface CountsResponse {
   by_type: { type: string; count: number }[];
@@ -78,7 +80,7 @@ interface CountsResponse {
 export default function LayerSwimlaneOverview({ layer }: { layer: string }) {
   const { t } = useTranslation(["reports", "common"]);
   const navigate = useNavigate();
-  const { types, relationTypes } = useMetamodel();
+  const { types, relationTypes, loading: metamodelLoading } = useMetamodel();
   const typeLabel = useTypeLabel();
   const subtypeLabel = useSubtypeLabel();
   const relationLabel = useRelationLabel();
@@ -108,56 +110,69 @@ export default function LayerSwimlaneOverview({ layer }: { layer: string }) {
   }, [types]);
 
   useEffect(() => {
+    // Before the metamodel is here every layer looks empty.
+    if (metamodelLoading) return undefined;
     let cancelled = false;
     setError(false);
     setCards(null);
     setRels([]);
     setDrawerCardId(null);
 
-    Promise.all(
-      (typesByLayer[layer] ?? []).map((ty) =>
-        api
-          .get<{ items: Card[] }>(`/cards?type=${encodeURIComponent(ty.key)}&page_size=2000`)
-          .then((r) => r.items)
-          .catch(() => {
-            setError(true);
-            return [] as Card[];
-          }),
-      ),
-    ).then((results) => {
-      if (!cancelled) setCards(results.flat());
-    });
+    void (async () => {
+      // What the layer holds decides what to ask for: a type without cards has
+      // nothing to load, and a layer without cards has no relations.
+      const held = await api
+        .get<CountsResponse>("/cards/counts")
+        .then((r) => new Map(r.by_type.map((row) => [row.type, row.count])))
+        .catch(() => null);
+      if (cancelled) return;
+      if (held) setCounts(held);
+      const own = (typesByLayer[layer] ?? []).filter((ty) => !held || held.has(ty.key));
+      const ownKeys = new Set(own.map((ty) => ty.key));
+      const relKeys = relationTypes
+        .filter(
+          (rt: RelationType) =>
+            !rt.is_hidden && (ownKeys.has(rt.source_type_key) || ownKeys.has(rt.target_type_key)),
+        )
+        .map((rt) => rt.key);
 
-    // Relations touching this layer — powers the mapping + integration panels.
-    const anchorKeys = new Set((typesByLayer[layer] ?? []).map((ty) => ty.key));
-    const layerRelTypes = relationTypes.filter(
-      (rt: RelationType) =>
-        !rt.is_hidden && (anchorKeys.has(rt.source_type_key) || anchorKeys.has(rt.target_type_key)),
-    );
-    Promise.all(
-      layerRelTypes.map((rt) =>
-        api
-          .get<RelRow[]>(`/relations?type=${encodeURIComponent(rt.key)}`)
-          .catch(() => [] as RelRow[]),
-      ),
-    ).then((results) => {
-      if (!cancelled) setRels(results.flat());
-    });
-
-    api
-      .get<CountsResponse>("/cards/counts")
-      .then((r) => {
-        if (cancelled) return;
-        const m = new Map<string, number>();
-        for (const row of r.by_type) m.set(row.type, row.count);
-        setCounts(m);
-      })
-      .catch(() => {});
+      const cardLists = Promise.all(
+        own.map((ty) =>
+          api
+            .get<{ items: Card[] }>(`/cards?type=${encodeURIComponent(ty.key)}&page_size=2000`)
+            .then((r) => r.items)
+            .catch(() => {
+              if (!cancelled) setError(true);
+              return [] as Card[];
+            }),
+        ),
+      );
+      // Relations touching this layer — powers the mapping + integration panels.
+      const chunks: string[][] = [];
+      for (let k = 0; k < relKeys.length; k += RELATION_TYPES_PER_REQUEST) {
+        chunks.push(relKeys.slice(k, k + RELATION_TYPES_PER_REQUEST));
+      }
+      const relLists = Promise.all(
+        chunks.map((keys) =>
+          api
+            .get<RelRow[]>(`/relations?types=${encodeURIComponent(keys.join(","))}`)
+            .catch(() => {
+              if (!cancelled) setError(true);
+              return [] as RelRow[];
+            }),
+        ),
+      );
+      void relLists.then((lists) => {
+        if (!cancelled) setRels(lists.flat());
+      });
+      const lists = await cardLists;
+      if (!cancelled) setCards(lists.flat());
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [layer, typesByLayer, relationTypes]);
+  }, [layer, typesByLayer, relationTypes, metamodelLoading]);
 
   const stats = useMemo(() => {
     const list = cards ?? [];
@@ -250,9 +265,13 @@ export default function LayerSwimlaneOverview({ layer }: { layer: string }) {
 
   if (cards === null) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell
+        title={t("layerOverview.title", { layer: layerName(layer) })}
+        icon="layers"
+        iconColor={accent}
+        description={t(`layerOverview.about.${LAYER_SLUG[layer] ?? "business"}`)}
+        loading
+      />
     );
   }
 

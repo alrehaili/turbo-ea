@@ -6,7 +6,6 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Tooltip from "@mui/material/Tooltip";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -432,9 +431,7 @@ function StandardEolReport() {
 
   if (!data)
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("eol.title")} icon="update" iconColor={STATUS_CONFIG.eol.color} loading />
     );
 
   const sort = (k: string) => {

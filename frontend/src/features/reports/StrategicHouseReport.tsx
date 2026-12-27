@@ -10,12 +10,12 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -68,6 +68,11 @@ export default function StrategicHouseReport() {
   const [editMission, setEditMission] = useState("");
   const [error, setError] = useState("");
 
+  const refetch = () => {
+    setError("");
+    void load();
+  };
+
   const load = useCallback(async () => {
     try {
       const [h, c] = await Promise.all([
@@ -101,9 +106,7 @@ export default function StrategicHouseReport() {
 
   if (!house || !cascade) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("strategicHouse.title")} icon="home_work" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -125,13 +128,9 @@ export default function StrategicHouseReport() {
   );
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1100, mx: "auto" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 0.5 }}>
-        <Typography variant="h5" fontWeight={700}>
-          {t("strategicHouse.title")}
-        </Typography>
-        <Box sx={{ flex: 1 }} />
-        {canEdit && (
+    <ReportShell title={t("strategicHouse.title")} icon="home_work"
+      actions={
+        canEdit && (
           <Button
             size="small"
             variant="outlined"
@@ -144,11 +143,9 @@ export default function StrategicHouseReport() {
           >
             {t("strategicHouse.editVisionMission")}
           </Button>
-        )}
-      </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("strategicHouse.subtitle")}
-      </Typography>
+        )
+      }
+    >
       {error && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
           {error}
@@ -343,6 +340,6 @@ export default function StrategicHouseReport() {
           initialType="Pillar"
         />
       )}
-    </Box>
+    </ReportShell>
   );
 }

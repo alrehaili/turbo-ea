@@ -14,6 +14,12 @@ type (migration 158). The legacy ``outcome`` / ``targetMetric`` /
 ``successMetric`` attribute keys are still read as fallbacks so values captured
 before the field existed keep rendering.
 
+Cancelled work delivers nothing: it is listed beside its objective and counted
+nowhere, by the same rule as the Strategy Contribution report
+(``govorg_reports.strategy.objective_paths``). Proposed, active, suspended and
+completed work counts. Each initiative and its budget count once, however many
+objectives it serves.
+
 The traversal degrades gracefully on customised metamodels: it keys off the
 built-in relation-type keys but simply yields empty branches when they are
 absent rather than erroring.
@@ -31,6 +37,9 @@ from app.models.ppm_status_report import PpmStatusReport
 from app.models.relation import Relation
 from app.services import semantics
 from app.services.card_read_scope import CardReadScope
+from app.services.govorg_reports.graph import Graph, by_name
+from app.services.govorg_reports.strategy import cancelled, objective_paths
+from app.services.lifecycle import lifecycle_in_effect_sql
 
 # Built-in relation-type keys that wire the strategy chain together.
 
@@ -125,7 +134,7 @@ async def gather_strategy_map(
     )
     card_map: dict[uuid.UUID, Card] = {c.id: c for c in cards_res.scalars().all()}
 
-    rels_res = await db.execute(select(Relation))
+    rels_res = await db.execute(select(Relation).where(lifecycle_in_effect_sql(Relation)))
     relations = list(rels_res.scalars().all())
 
     health_by_init = await _latest_health_by_initiative(db)
@@ -133,8 +142,6 @@ async def gather_strategy_map(
     # Index relations by type for the directed lookups we need.
     # obj_bc[objective_id] -> {bc_id}
     obj_bc: dict[uuid.UUID, set[uuid.UUID]] = {}
-    # init_obj[objective_id] -> {initiative_id}
-    init_obj: dict[uuid.UUID, set[uuid.UUID]] = {}
     # init_bc[initiative_id] -> {bc_id}
     init_bc: dict[uuid.UUID, set[uuid.UUID]] = {}
     # init_app[initiative_id] -> {app_id}
@@ -143,8 +150,12 @@ async def gather_strategy_map(
     shown = [r for r in relations if r.source_id in card_map and r.target_id in card_map]
     for obj_id, cap_id, _r in semantics.linked("objective_capability", shown):
         obj_bc.setdefault(obj_id, set()).add(cap_id)
+    # objective -> the work that delivers it, directly or through an initiative.
+    delivered_by = objective_paths(Graph(card_map, shown))
+    stopped: dict[uuid.UUID, dict[uuid.UUID, Card]] = {}
     for init_id, obj_id, _r in semantics.linked("delivery_objective", shown):
-        init_obj.setdefault(obj_id, set()).add(init_id)
+        if cancelled(card_map[init_id]):
+            stopped.setdefault(obj_id, {})[init_id] = card_map[init_id]
     for init_id, cap_id, _r in semantics.linked("delivery_capability", shown):
         init_bc.setdefault(init_id, set()).add(cap_id)
     for init_id, app_id, _r in semantics.linked("delivery_application", shown):
@@ -174,11 +185,12 @@ async def gather_strategy_map(
 
         # Initiatives delivering this objective + the apps/capabilities they touch.
         init_rows: list[dict] = []
-        for init_id in sorted(init_obj.get(obj.id, set()), key=lambda i: card_map[i].name.lower()):
-            init = card_map[init_id]
+        for init in by_name(card_map[i] for i in delivered_by.get(obj.id, {})):
+            init_id = init.id
+            counted = init_id in total_initiatives
             health = health_by_init.get(init_id)
             # Count each initiative's health once, even if it serves several objectives.
-            if init_id not in total_initiatives and health in health_breakdown:
+            if not counted and health in health_breakdown:
                 health_breakdown[health] += 1
             total_initiatives.add(init_id)
             cap_ids |= init_bc.get(init_id, set())
@@ -187,14 +199,17 @@ async def gather_strategy_map(
             show_costs = can_view_costs or init_id in cost_card_ids
             budget = _num_attr(init, semantics.field_key("delivery_budget")) if show_costs else None
             actual = _num_attr(init, semantics.field_key("delivery_actual")) if show_costs else None
-            if budget is not None:
+            if budget is not None and not counted:
                 total_budget = (total_budget or 0.0) + budget
-            if actual is not None:
+            if actual is not None and not counted:
                 total_actual = (total_actual or 0.0) + actual
             init_rows.append(
                 {
                     **_card_brief(init_id),
                     "status": _lifecycle_status(init),
+                    "delivery_status": (init.attributes or {}).get(
+                        semantics.field_key("delivery_status")
+                    ),
                     "health": health,
                     "budget": budget,
                     "actual": actual,
@@ -210,6 +225,7 @@ async def gather_strategy_map(
                     _card_brief(c) for c in sorted(cap_ids, key=lambda x: card_map[x].name.lower())
                 ],
                 "initiatives": init_rows,
+                "cancelled": [_card_brief(c.id) for c in by_name(stopped.get(obj.id, {}).values())],
             }
         )
 
@@ -218,6 +234,7 @@ async def gather_strategy_map(
         "summary": {
             "objective_count": len(out_objectives),
             "initiative_count": len(total_initiatives),
+            "cancelled_count": len({i for found in stopped.values() for i in found}),
             "application_count": len(total_apps),
             "total_budget": total_budget if can_view_costs else None,
             "total_actual": total_actual if can_view_costs else None,

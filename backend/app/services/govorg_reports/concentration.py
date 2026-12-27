@@ -30,13 +30,11 @@ from app.services.govorg_reports.graph import (
     linked,
     load_graph,
 )
-from app.services.govorg_reports.paths import below, merged, onward, reached_cards
-from app.services.govorg_reports.views import ASSETS, CONTAINS, SITE_HOSTS
+from app.services.govorg_reports.paths import below, onward, reached_cards
+from app.services.govorg_reports.views import ASSETS, CONTAINS, RUNS_ON, SITE_HOSTS, containment
 
 _LOCATIONS = ("Datacenter", "CloudEnvironment")
 _SCOPES = (*_LOCATIONS, "InfrastructureCluster")
-#: What says where it runs: the link points from it to its host.
-_RUNS_ON = ("govorgRel210", "govorgRel211", "govorgRel214", "govorgRel215")
 _ON_PLATFORM = "govorgRel213"
 CRITICAL = ("critical", "high")
 
@@ -60,11 +58,11 @@ async def report(db: AsyncSession, scope: CardReadScope, today: date) -> dict[st
         db,
         scope,
         {"Datacenter", "Application", *ASSETS},
-        {*SITE_HOSTS, *CONTAINS, *_RUNS_ON, *hosted_on},
+        {*SITE_HOSTS, *CONTAINS, *RUNS_ON, *hosted_on},
     )
     for card_id in [i for i, c in graph.cards.items() if not is_current(c, today)]:
         del graph.cards[card_id]
-    holds = merged(graph.targets(*SITE_HOSTS, *CONTAINS), graph.sources(*_RUNS_ON))
+    holds = containment(graph)
     runs_here, hosts = graph.sources(*hosted_on), graph.targets(*hosted_on)
     located: dict[uuid.UUID, dict[uuid.UUID, Card]] = defaultdict(dict)
     scopes = []

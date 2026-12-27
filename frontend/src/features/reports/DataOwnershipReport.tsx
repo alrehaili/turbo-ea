@@ -72,7 +72,7 @@ function StandardDataOwnershipReport() {
         setData(rows);
       } catch (err) {
         console.error("Failed to fetch data ownership:", err);
-        setError("Failed to load data objects");
+        setError(err instanceof Error ? err.message : String(err));
       } finally {
         setLoading(false);
       }
@@ -107,20 +107,7 @@ function StandardDataOwnershipReport() {
   return (
     <ReportShell
       title={t("dataOwnership.title", "Data Ownership & Stewardship")}
-      icon="person_check"
-    >
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("dataOwnership.subtitle", "Assign and track data owners and stewards across your data landscape.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+      icon="person_check" loading={loading} error={error} description={t("dataOwnership.subtitle", "Assign and track data owners and stewards across your data landscape.")}>
       {!loading && data.length === 0 && !error && (
         <Alert severity="info">
           {t("dataOwnership.empty", "No data objects found. Create DataObject cards to track ownership.")}

@@ -201,6 +201,13 @@ def _initiative_status(card: Card) -> str | None:
     return _GOVORG_STATUSES.get(value, value) if semantics.is_govorg() else value
 
 
+def _excluded_statuses() -> tuple[str, ...]:
+    """Work that is not in flight. Only GovOrg records a cancelled project."""
+    if semantics.is_govorg():
+        return (*EXCLUDED_INITIATIVE_STATUSES, "cancelled")
+    return EXCLUDED_INITIATIVE_STATUSES
+
+
 def summarize_delivery_health(
     initiatives: Sequence[Card],
     latest: dict[uuid.UUID, PpmStatusReport] | None,
@@ -215,9 +222,7 @@ def summarize_delivery_health(
     coverage counts initiatives with a status set. The state counts plus the
     excluded initiatives always equal ``total_initiatives``.
     """
-    excluded = {s: 0 for s in EXCLUDED_INITIATIVE_STATUSES}
-    if semantics.is_govorg():
-        excluded["cancelled"] = 0
+    excluded = {s: 0 for s in _excluded_statuses()}
     states = {s: 0 for s in DELIVERY_STATES}
     dims = {d: {**{s: 0 for s in HEALTH_RANK}, "noReport": 0} for d in HEALTH_DIMENSIONS}
     stale_reports = 0
@@ -282,7 +287,7 @@ def delivery_rows(
     rows always add up to the counts."""
     rows: list[dict[str, Any]] = []
     for card in initiatives:
-        if _initiative_status(card) in EXCLUDED_INITIATIVE_STATUSES:
+        if _initiative_status(card) in _excluded_statuses():
             continue
         if latest is None:
             state, report_date = status_state(card), None

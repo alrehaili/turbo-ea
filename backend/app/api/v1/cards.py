@@ -21,6 +21,7 @@ from app.models.event import Event
 from app.models.nora_landscape import NoraSegment
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
+from app.models.role import Role
 from app.models.stakeholder import Stakeholder
 from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.models.tag import Tag
@@ -89,6 +90,7 @@ from app.services import (
     card_lifecycle,
     card_reference,
     card_write_service,
+    governance_service,
     kpi_metric_link,
     notification_service,
 )
@@ -1020,6 +1022,8 @@ async def bulk_create_cards(
     # permission and policy are looked up once per type, not once per row.
     approval_allowed: dict[str, bool] = {}
     approval_policies: dict[str, approval_gate.ApprovalPolicy] = {}
+    governance = await governance_service.get_governance_config(db)
+    governed = governance["enabled"] and bool(governance["chain"])
 
     async def _resolve_bulk_approval(card: Card, requested: str | None, breakdown) -> dict | None:
         """Store the status the row may have; return why it is not the one
@@ -1042,7 +1046,9 @@ async def bulk_create_cards(
                     breakdown=breakdown,
                     fields_schema=schemas_by_type.get(card.type),
                 )
-        status, blocked = approval_gate.resolve_created_status(requested, has_permission, blockers)
+        status, blocked = approval_gate.resolve_created_status(
+            requested, has_permission, blockers, governed=governed
+        )
         card.approval_status = status
         return blocked
 
@@ -3488,10 +3494,28 @@ async def list_approval_steps(
         rows = await db.execute(select(User.id, User.display_name).where(User.id.in_(actor_ids)))
         names = dict(rows.all())
     config = await gov.get_governance_config(db)
+    labels = dict(
+        (
+            await db.execute(
+                select(Role.key, Role.label).where(
+                    Role.key.in_({s.required_role_key for s in steps})
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
     return {
         "governance_enabled": config["enabled"],
         "chain": config["chain"],
-        "steps": [gov.step_dict(s, names.get(s.actor_user_id)) for s in steps],
+        "can_decide": await gov.can_decide(db, user, steps, sod_enabled=config["sod_enabled"]),
+        "steps": [
+            {
+                **gov.step_dict(s, names.get(s.actor_user_id)),
+                "required_role_label": labels.get(s.required_role_key),
+            }
+            for s in steps
+        ],
     }
 
 
@@ -3941,10 +3965,16 @@ async def promote_target_to_current(
     else:
         # Immediate promotion
         card.architecture_state = "current"
-        card.approval_status = "APPROVED"
+        if not config["enabled"]:
+            # In review mode a card is approved by its reviewers only.
+            card.approval_status = "APPROVED"
         await event_bus.publish(
             "card.promotion_completed",
-            {"id": str(card.id), "architecture_state": "current", "approval_status": "APPROVED"},
+            {
+                "id": str(card.id),
+                "architecture_state": "current",
+                "approval_status": card.approval_status,
+            },
             db=db,
             card_id=card.id,
             user_id=user.id,

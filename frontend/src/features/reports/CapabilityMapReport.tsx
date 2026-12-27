@@ -4,7 +4,6 @@ import { alpha, useTheme, type PaletteMode } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
 import Tooltip from "@mui/material/Tooltip";
@@ -1491,9 +1490,10 @@ export default function CapabilityMapReport() {
         <Alert severity="error">{loadError}</Alert>
       </Box>
     ) : (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("capabilityMap.title")} icon="grid_view" iconColor={
+        metamodelTypes.find((tp) => tp.key === "BusinessCapability")?.color ||
+        CARD_TYPE_COLORS.BusinessCapability
+      } loading />
     );
 
   return (

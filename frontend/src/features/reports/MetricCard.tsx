@@ -60,7 +60,7 @@ export default function MetricCard({
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
         {icon && <MaterialSymbol icon={icon} size={18} color={iconColor} />}
-        <Typography variant="caption" color="text.secondary" noWrap>
+        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.35 }}>
           {label}
         </Typography>
       </Box>

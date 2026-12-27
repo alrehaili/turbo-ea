@@ -55,6 +55,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   // create saved reports but legitimately reads ones shared with it, and
   // `GET /saved-reports` requires only authentication.
   { path: "/reports/saved", permission: "reports.ea_dashboard" },
+  { path: "/reports/catalog", permission: "reports.ea_dashboard" },
 
   // Fork route audit: card-only views use inventory.view; server-backed
   // reports and module workspaces use their own read authority. Read-only

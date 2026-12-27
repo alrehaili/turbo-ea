@@ -256,6 +256,14 @@ def _invitation_response(inv: SsoInvitation) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _uuid_or_404(value: str, what: str) -> uuid.UUID:
+    """An id that cannot exist names nothing: the same 404 as an unknown one."""
+    try:
+        return uuid.UUID(value)
+    except ValueError as exc:
+        raise HTTPException(404, f"{what} not found") from exc
+
+
 @router.get("")
 async def list_users(
     db: AsyncSession = Depends(get_db),
@@ -328,7 +336,7 @@ async def resend_invitation_by_invitation(
     await PermissionService.require_permission(db, current_user, "admin.users")
 
     inv_result = await db.execute(
-        select(SsoInvitation).where(SsoInvitation.id == uuid.UUID(invitation_id))
+        select(SsoInvitation).where(SsoInvitation.id == _uuid_or_404(invitation_id, "Invitation"))
     )
     inv = inv_result.scalar_one_or_none()
     if not inv:
@@ -388,7 +396,7 @@ async def delete_invitation(
     await PermissionService.require_permission(db, current_user, "admin.users")
 
     result = await db.execute(
-        select(SsoInvitation).where(SsoInvitation.id == uuid.UUID(invitation_id))
+        select(SsoInvitation).where(SsoInvitation.id == _uuid_or_404(invitation_id, "Invitation"))
     )
     inv = result.scalar_one_or_none()
     if not inv:
@@ -746,7 +754,7 @@ async def get_user(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    result = await db.execute(select(User).where(User.id == uuid.UUID(user_id)))
+    result = await db.execute(select(User).where(User.id == _uuid_or_404(user_id, "User")))
     u = result.scalar_one_or_none()
     if not u:
         raise HTTPException(404, "User not found")
@@ -961,7 +969,7 @@ async def update_user(
     if not is_admin and not is_self:
         raise HTTPException(403, "Admin only or own profile")
 
-    result = await db.execute(select(User).where(User.id == uuid.UUID(user_id)))
+    result = await db.execute(select(User).where(User.id == _uuid_or_404(user_id, "User")))
     u = result.scalar_one_or_none()
     if not u:
         raise HTTPException(404, "User not found")
@@ -1140,11 +1148,7 @@ async def unlock_user(
     """
     await PermissionService.require_permission(db, current_user, "admin.users")
 
-    try:
-        uid = uuid.UUID(user_id)
-    except ValueError as exc:
-        raise HTTPException(404, "User not found") from exc
-    result = await db.execute(select(User).where(User.id == uid))
+    result = await db.execute(select(User).where(User.id == _uuid_or_404(user_id, "User")))
     u = result.scalar_one_or_none()
     if not u:
         raise HTTPException(404, "User not found")
@@ -1186,7 +1190,7 @@ async def delete_user(
     if str(current_user.id) == user_id:
         raise HTTPException(400, "Cannot delete your own account")
 
-    result = await db.execute(select(User).where(User.id == uuid.UUID(user_id)))
+    result = await db.execute(select(User).where(User.id == _uuid_or_404(user_id, "User")))
     u = result.scalar_one_or_none()
     if not u:
         raise HTTPException(404, "User not found")

@@ -4703,7 +4703,136 @@
   "target_mandatory": false,
   "lifecycle_enabled": false,
   "impact_propagation": "target_to_source",
-  "attributes_schema": [],
+  "attributes_schema": [
+   {
+    "key": "createsData",
+    "label": "Creates Data",
+    "type": "single_select",
+    "required": false,
+    "translations": {
+     "ar": "ينشئ البيانات"
+    },
+    "options": [
+     {
+      "key": "yes",
+      "label": "Yes",
+      "translations": {
+       "ar": "نعم"
+      }
+     },
+     {
+      "key": "no",
+      "label": "No",
+      "translations": {
+       "ar": "لا"
+      }
+     },
+     {
+      "key": "unknown",
+      "label": "Unknown",
+      "translations": {
+       "ar": "غير معروف"
+      }
+     }
+    ]
+   },
+   {
+    "key": "readsData",
+    "label": "Reads Data",
+    "type": "single_select",
+    "required": false,
+    "translations": {
+     "ar": "يقرأ البيانات"
+    },
+    "options": [
+     {
+      "key": "yes",
+      "label": "Yes",
+      "translations": {
+       "ar": "نعم"
+      }
+     },
+     {
+      "key": "no",
+      "label": "No",
+      "translations": {
+       "ar": "لا"
+      }
+     },
+     {
+      "key": "unknown",
+      "label": "Unknown",
+      "translations": {
+       "ar": "غير معروف"
+      }
+     }
+    ]
+   },
+   {
+    "key": "updatesData",
+    "label": "Updates Data",
+    "type": "single_select",
+    "required": false,
+    "translations": {
+     "ar": "يحدّث البيانات"
+    },
+    "options": [
+     {
+      "key": "yes",
+      "label": "Yes",
+      "translations": {
+       "ar": "نعم"
+      }
+     },
+     {
+      "key": "no",
+      "label": "No",
+      "translations": {
+       "ar": "لا"
+      }
+     },
+     {
+      "key": "unknown",
+      "label": "Unknown",
+      "translations": {
+       "ar": "غير معروف"
+      }
+     }
+    ]
+   },
+   {
+    "key": "deletesData",
+    "label": "Deletes Data",
+    "type": "single_select",
+    "required": false,
+    "translations": {
+     "ar": "يحذف البيانات"
+    },
+    "options": [
+     {
+      "key": "yes",
+      "label": "Yes",
+      "translations": {
+       "ar": "نعم"
+      }
+     },
+     {
+      "key": "no",
+      "label": "No",
+      "translations": {
+       "ar": "لا"
+      }
+     },
+     {
+      "key": "unknown",
+      "label": "Unknown",
+      "translations": {
+       "ar": "غير معروف"
+      }
+     }
+    ]
+   }
+  ],
   "sort_order": 118,
   "translations": {
    "label": {

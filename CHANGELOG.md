@@ -5,6 +5,77 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.84.1] - 2026-12-27
+
+### Fixed
+- The update notice compares with the releases of this edition only. Administrators are no longer told to install a release of the original project, which does not fit this database.
+- With Docker, the `EMAIL_*` settings of `.env` (OAuth and Microsoft Graph e-mail) reach the application; before, they were ignored.
+
+- `/api/health` answers 503 when the database cannot be reached, so Docker, Kubernetes and monitoring notice an outage. The new `/api/health/live` only says that the application runs.
+- A malformed user or invitation id is answered with "not found" instead of a server error.
+
+### Changed
+- A new installation no longer contains the two illustrative *kit preview* reference models. Existing installations keep theirs.
+- The installation guide covers this release. The Docker guide has the complete commands to install, configure, back up, upgrade and roll back, and explains every setting.
+
+## [2.84.0] - 2026-12-26
+
+### Added
+- **Reports → All Reports** lists every report you may open by the part of the architecture it describes, with what it answers and whether it is executive, analytical, governance or operational. You can search and filter it.
+- The Excel workbook of the GovOrg metamodel has two new sheets. *Columns* says for every column whether it is required, what to write and which values are allowed. *Relationship types* says which building block belongs in From and in To, and which columns each relationship has. Each cell shows a short hint when you select it.
+- The errors of a workbook import can be downloaded as an Excel list.
+- **In review** can be chosen as an approval status in the inventory, the dashboards and the Excel import.
+- A card that was returned shows the reviewer's reason below the review steps.
+- **DGA Evidence Pack** names the owner of each approved card and can be filtered by result.
+
+### Changed
+- The Reports menu is grouped by architecture domain, and its search also finds what a report answers. Addresses and bookmarks stay the same.
+- Four reports have clearer names: *Flexible Portfolio* is now **Portfolio by Card Type**, *Technology Portfolio* **Technology Product List**, *Technology Stack* **Technology by Category**, and *Technology Landscape* **Data Center Landscape**.
+- Reports open faster: the server compresses what it sends, the layer pages ask for far less, and Inventory Readiness needs fewer database queries.
+- Reports show their title and one loading sign at once, and say so when their data could not be loaded.
+- A workbook import lists a problem found on several rows once, names the allowed values, says which row to correct when a relationship depends on a refused card, and recognizes swapped From and To cards.
+- The review steps name the role as your administrator called it. **Approve step** and **Return for correction** are offered only to the person who may decide the waiting step.
+- The executive overview says that no planned savings are recorded instead of showing 0, and says how many projects the on-track share is based on. On GovOrg, *Services and automation* leads to the report with the recorded levels.
+- Service Traceability asks you to choose a service when none is chosen.
+
+### Fixed
+- Architecture layers no longer show "no cards" while their cards are still loading.
+- Target Architecture Landscape, Transition Roadmap, Gap Summary, Reference Models and Service Catalogue show names instead of internal keys, and Service Traceability names the layers in Arabic.
+- In Arabic, texts with a number no longer turn English for 0, 2 and 3 to 99.
+- Project Alignment shows the project in its field when it is opened by a link.
+- Validating, changing or closing a benefit no longer ends in an error.
+- The executive and BPM dashboards show the maturity of GovOrg processes, which always read as unknown.
+- Pages no longer stall after several have been opened one after the other: a page that is left gives up its live connection.
+- In Arabic, the GovOrg reports call cards by their Arabic name.
+- Long labels of report figures are no longer cut off.
+
+### Security
+- Where cards are approved in review steps, an Excel import or a target promotion can no longer store a card as approved without its reviewers.
+
+## [2.83.1] - 2026-12-26
+
+### Added
+- With the GovOrg metamodel the relationship *Application Uses Data Entity* records whether the application creates, reads, updates or deletes the data, each as Yes, No or Unknown. This is metamodel version 1.6.0: an existing workspace gets it when an administrator applies it under **Admin → Metamodel**. Recorded relationships stay as they are, with every operation unknown.
+
+### Changed
+- The **App-Data CRUD Matrix** is a matrix of applications and data. Each operation is Yes, No or Unknown, and a relationship without details says "?". Before, a relationship without details counted as *Read*.
+- **Service Traceability** tells dependencies from owners, projects and other context, and shows the recorded path to each card.
+- **Capability Coverage** lists modules and functions apart from applications.
+- **Repository Freshness** counts cards never confirmed apart from overdue ones. **Data Quality** says "Not edited in 90+ days" instead of "Stale".
+
+### Fixed
+- The **KPI Scorecard** shows the actual value, unit and progress of a KPI with the GovOrg metamodel, no longer shows a missing value as zero, and says whether the value was verified.
+- With the GovOrg metamodel a KPI with a verified measurement and a ratified target can count as achieved on the executive dashboard. A target ratified before has to be ratified again, because its unit and direction were not recorded.
+- The **Executive Strategy Map** and the **Strategy Cascade** no longer count cancelled projects, count a project and its budget once, and include projects linked through an initiative.
+- The delivery list of the executive dashboard leaves out cancelled projects, as its total does.
+- The **Data Domain & Flow Map** groups data by its recorded domains.
+- The **Technology Landscape** lists an asset once per data center, and no longer calls assets in a cluster or cloud, products and licences unassigned.
+- **Project Alignment** no longer counts a changed card as *Only used*.
+- **Current vs Target** no longer counts cards without an architecture state, or a card together with its successor.
+- **Inventory Readiness** no longer counts a data model card as current, because its state is in the data model.
+- The **Business Value Chain** says that no capability is classified as core, instead of that there is none.
+- The KPI panel of a project reads the GovOrg fields and shows no progress without a baseline.
+
 ## [2.83.0] - 2026-12-24
 
 ### Added

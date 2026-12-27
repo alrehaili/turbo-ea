@@ -25,6 +25,18 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import { isGovorg } from "@/lib/semantics";
 import type { CardRef } from "./types";
 
+/** A report's data with every card called by its name in the reader's language,
+ *  so the tables, their search and the exported file all say the same. */
+function inReaderLanguage<T>(value: T, locale: string): T {
+  if (Array.isArray(value)) return value.map((v) => inReaderLanguage(v, locale)) as T;
+  if (value === null || typeof value !== "object") return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, v] of Object.entries(value)) out[key] = inReaderLanguage(v, locale);
+  const name = (out.names as Record<string, string> | undefined)?.[locale];
+  if (name && typeof out.name === "string") out.name = name;
+  return out as T;
+}
+
 export interface Column<T> {
   label: string;
   /** The text of the cell: what search and export read. */
@@ -223,15 +235,17 @@ export function GovorgReport<T extends { restricted?: boolean }>({
   /** `null` until the reader has chosen what to report on. */
   path: string | null;
   refetchKey?: number;
-  toolbar?: ReactNode;
+  /** A function where the toolbar names what the report is about. */
+  toolbar?: ReactNode | ((data: T | null) => ReactNode);
   sheets?: (data: T) => ExportSheet[];
   /** Inside another report's page, which has its own title and exports. */
   embedded?: boolean;
   children: (data: T) => ReactNode;
 }) {
-  const { t } = useTranslation("reports");
+  const { t, i18n } = useTranslation("reports");
   const errorText = useErrorText();
-  const { data, loading, error } = useApiQuery<T>(isGovorg() ? path : null, { refetchKey });
+  const { data: raw, loading, error } = useApiQuery<T>(isGovorg() ? path : null, { refetchKey });
+  const data = useMemo(() => inReaderLanguage(raw, i18n.language), [raw, i18n.language]);
   const body = (
     <>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 900 }}>
@@ -253,7 +267,7 @@ export function GovorgReport<T extends { restricted?: boolean }>({
     <ReportShell
       title={title}
       icon={icon}
-      toolbar={toolbar}
+      toolbar={typeof toolbar === "function" ? toolbar(data ?? null) : toolbar}
       hasTableToggle={false}
       maxWidth={1500}
       disableExport={!data || !sheets}

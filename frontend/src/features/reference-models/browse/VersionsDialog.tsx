@@ -6,7 +6,7 @@
  * changed items by code. Published models are never silently overwritten —
  * this is the audit view of what each publish approved.
  *
- * [FORK FEATURE] — Reference Models versioning (RMPlan/rmPlan.md).
+ * [FORK FEATURE] — Reference Models versioning.
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

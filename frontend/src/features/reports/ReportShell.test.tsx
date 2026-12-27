@@ -51,6 +51,33 @@ function renderShell(props: Partial<React.ComponentProps<typeof ReportShell>> = 
 // Tests
 // ---------------------------------------------------------------------------
 
+describe("ReportShell states", () => {
+  it("keeps the header and shows an outline while the data loads", () => {
+    renderShell({ loading: true, description: "What it answers" });
+    expect(screen.getByText("Test Report")).toBeInTheDocument();
+    expect(screen.getByText("What it answers")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Loading…" })).toBeInTheDocument();
+    expect(screen.queryByTestId("report-content")).not.toBeInTheDocument();
+  });
+
+  it("says the data could not be loaded, even while loading, and offers another try", async () => {
+    const onRetry = vi.fn();
+    renderShell({ loading: true, error: new Error("503 upstream"), onRetry });
+    expect(screen.getByRole("alert")).toHaveTextContent("This report could not be loaded.");
+    expect(screen.getByRole("alert")).toHaveTextContent("503 upstream");
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("report-content")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes the reason as plain text, without a button when there is nothing to call", () => {
+    renderShell({ error: "no network" });
+    expect(screen.getByRole("alert")).toHaveTextContent("no network");
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+});
+
 describe("ReportShell", () => {
   it("renders title and children", () => {
     renderShell();

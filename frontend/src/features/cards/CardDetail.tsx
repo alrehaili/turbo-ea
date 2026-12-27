@@ -166,6 +166,8 @@ export default function CardDetail() {
   const [snack, setSnack] = useState("");
   const { governanceMode } = useGovernanceMode();
   const [stepsRefreshKey, setStepsRefreshKey] = useState(0);
+  // Review mode: whether the waiting step is this reader's to decide.
+  const [canDecideStep, setCanDecideStep] = useState(true);
 
   // Custom logo (discussion #1024). The menu itself lives in CardLogoMenu,
   // shared with the Inventory grid's Logo column.
@@ -1056,6 +1058,7 @@ export default function CardDetail() {
                 canChange={perms.can_approval_status}
                 onAction={handleApprovalAction}
                 governanceEnabled={governanceMode}
+                decideDisabled={!canDecideStep}
                 onMenuOpen={() =>
                   // Stryker disable next-line ArithmeticOperator: the nonce only has to differ from the last one, so counting down re-runs the readiness query identically
                   setReadinessAsk((prev) => ({ cardId: card.id, nonce: (prev?.nonce ?? 0) + 1 }))
@@ -1199,7 +1202,7 @@ export default function CardDetail() {
 
         {/* ── Multi-step review chain (NORA stage gates — [FORK] WP2.2) ── */}
         {governanceMode && (
-          <ApprovalStepsStrip cardId={card.id} refreshKey={stepsRefreshKey} />
+          <ApprovalStepsStrip cardId={card.id} refreshKey={stepsRefreshKey} onCanDecide={setCanDecideStep} />
         )}
 
         {/* ── Archive dialog (with children + related strategies) ── */}
@@ -1235,7 +1238,9 @@ export default function CardDetail() {
 
         {/* ── Rejection comment dialog ── */}
         <Dialog open={rejectDialogOpen} onClose={() => setRejectDialogOpen(false)} maxWidth="sm" fullWidth>
-          <DialogTitle>{t("common:actions.reject")}</DialogTitle>
+          <DialogTitle>
+            {t(governanceMode ? "common:actions.returnForCorrection" : "common:actions.reject")}
+          </DialogTitle>
           <DialogContent>
             <Box sx={{ pt: 2 }}>
               <TextField

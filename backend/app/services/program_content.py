@@ -1,6 +1,6 @@
 """Reference content a new workspace starts with: the governance roles, the Saudi
-regulations, the EA programme and its practice checklist, the maturity domains
-and the reference-model starters. None of it is a card or a card type."""
+regulations, the EA programme and its practice checklist, and the maturity
+domains. None of it is a card or a card type."""
 
 from __future__ import annotations
 
@@ -150,9 +150,10 @@ async def get_or_create_settings_row(db: AsyncSession) -> AppSettings:
 
 async def seed_program_content(db: AsyncSession, summary: dict) -> None:
     """The reference content that does not depend on a card type: governance
-    roles, regulations, the EA programme, maturity dimensions and reference
-    models. Each part is idempotent; what it did goes into ``summary``.
-    Flushes, never commits."""
+    roles, regulations, the EA programme and maturity dimensions. The kit-preview
+    reference models are sample content, so they are not part of it.
+    Each part is idempotent; what it did goes into ``summary``. Flushes, never
+    commits."""
     # ── governance role pack (WP2.3) ───────────────────────────────
     role_rows = await db.execute(select(Role.key))
     existing_role_keys = {r for (r,) in role_rows.all()}
@@ -216,8 +217,3 @@ async def seed_program_content(db: AsyncSession, summary: dict) -> None:
         summary["maturity_dimensions_retired"] = await retire_legacy_dimensions(db)
         maturity_general[DGA_MATURITY_MARKER] = True
         maturity_row.general_settings = maturity_general
-
-    # ── seed the kit-preview reference-model starters (WP100.3) ────
-    from app.services.reference_models import seed_reference_model_starters
-
-    summary["reference_models_created"] = await seed_reference_model_starters(db)

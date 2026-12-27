@@ -6,7 +6,7 @@
  * `realizes` a BRM capability. The target is chosen by first picking a
  * published domain, then an item within it (reusing `GET /active?domain=`).
  *
- * [FORK FEATURE] — Reference Models relationships (RMPlan/rmPlan.md §10).
+ * [FORK FEATURE] — Reference Models relationships.
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

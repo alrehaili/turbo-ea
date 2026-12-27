@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import event, text
 
 from app.models.architecture_assessment import (
     ArchitectureAssessment,
@@ -488,3 +488,23 @@ class TestReadiness:
         assert "Business Owner" in str(draft["findings"])
         capability = _row(found["cards"], "Export promotion (incomplete)")
         assert "missing_relation" in {f["kind"] for f in capability["findings"]}
+
+
+class TestReadinessCost:
+    async def test_the_rules_of_all_types_are_read_together(self, ws, sample):
+        """They were read once or twice per card type: 545 statements on a small
+        workspace, more than a second for one page."""
+        statements: list[str] = []
+        bind = ws.db.sync_session.get_bind()
+
+        def _record(conn, cursor, statement, parameters, context, executemany):
+            statements.append(statement)
+
+        event.listen(bind, "before_cursor_execute", _record)
+        try:
+            found = await ws.get("reader", f"{BASE}/inventory-readiness")
+        finally:
+            event.remove(bind, "before_cursor_execute", _record)
+        assert len(found["types"]) > 10
+        for table in ("tag_groups", "stakeholder_role_definitions"):
+            assert sum(f"FROM {table}" in statement for statement in statements) <= 2, table

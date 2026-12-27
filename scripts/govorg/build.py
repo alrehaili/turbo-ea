@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 SPEC_VERSION = "FC06.1"
 HELD_IN = {
     "Native hierarchy": "hierarchy",

@@ -14,6 +14,7 @@ from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.card_type_category import CardTypeCategory
 from app.models.metamodel_release import MetamodelRelease
+from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.services import govorg_metamodel as govorg
@@ -188,6 +189,28 @@ class TestRelease:
             )
         ).scalar_one()
         assert entry.details["changes"]["version"] == {"old": SHIPPED, "new": "9.0.0"}
+
+    async def test_new_attributes_reach_an_older_database_and_keep_its_relationships(
+        self, db, govorg_env
+    ):
+        """1.6.0 gives "Application Uses Data Entity" its operations on data."""
+        key = "govorgRel119"
+        found = await db.execute(select(RelationType).where(RelationType.key == key))
+        uses = found.scalar_one()
+        shipped = copy.deepcopy(uses.attributes_schema)
+        mine = {"key": "mine", "label": "Mine", "type": "text"}
+        uses.attributes_schema = [mine]
+        app = await create_card(db, card_type="Application", name="App")
+        data = await create_card(db, card_type="DataObject", name="Data")
+        held = Relation(type=key, source_id=app.id, target_id=data.id, attributes={"mine": "kept"})
+        db.add(held)
+        await db.flush()
+
+        await govorg.apply_release(db, SHIPPED, govorg_env["admin"])
+        await db.refresh(uses)
+        await db.refresh(held)
+        assert {a["key"] for a in uses.attributes_schema} == {a["key"] for a in shipped} | {"mine"}
+        assert held.attributes == {"mine": "kept"}
 
     async def test_a_type_the_release_drops_is_reported_with_its_cards_and_kept(
         self, client, db, govorg_env, monkeypatch

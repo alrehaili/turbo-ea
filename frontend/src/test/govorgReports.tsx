@@ -36,16 +36,26 @@ export function reportShellModule() {
   return {
     default: (p: {
       title: string;
+      description?: ReactNode;
+      loading?: boolean;
+      error?: Error | string | null;
       toolbar?: ReactNode;
-      children: ReactNode;
+      children?: ReactNode;
       disableExport?: boolean;
       buildExportData?: () => ReportExportData;
     }) => {
       frame.build = p.disableExport ? undefined : p.buildExportData;
       return (
         <main aria-label={p.title}>
+          {p.description && <p>{p.description}</p>}
           {p.toolbar}
-          {p.children}
+          {p.error ? (
+            <div role="alert">{typeof p.error === "string" ? p.error : p.error.message}</div>
+          ) : p.loading ? (
+            <div role="progressbar" />
+          ) : (
+            p.children
+          )}
         </main>
       );
     },
@@ -108,8 +118,8 @@ export const press = (user: UserEvent, label: string): Promise<void> => user.cli
 /** Stand-ins for the two pickers: one button that picks a fixed card or person. */
 export function cardPickerModule() {
   return {
-    default: (p: { label?: string; types?: string; onChange: (v: unknown) => void; disabled?: boolean }) => (
-      <button type="button" disabled={p.disabled} onClick={() => p.onChange({ id: "picked-card", name: "Picked card", type: p.types })}>
+    default: (p: { label?: string; types?: string; value?: { name: string } | null; onChange: (v: unknown) => void; disabled?: boolean }) => (
+      <button type="button" disabled={p.disabled} title={p.value?.name} onClick={() => p.onChange({ id: "picked-card", name: "Picked card", type: p.types })}>
         {`pick ${p.label}`}
       </button>
     ),

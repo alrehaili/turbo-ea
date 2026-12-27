@@ -567,9 +567,9 @@ describe("group-by axis", () => {
 /* ------------------------------------------------------------------ */
 
 describe("defaults and persistence", () => {
-  it("paints a spinner, not an error, before the data request has even started", () => {
+  it("paints the loading outline, not an error, before the data request has even started", () => {
     const html = renderToStaticMarkup(wrapWithProviders(<PortfolioReport />));
-    expect(html).toContain("MuiCircularProgress");
+    expect(html).toContain('role="progressbar"');
     expect(html).not.toContain("An error occurred");
   });
 

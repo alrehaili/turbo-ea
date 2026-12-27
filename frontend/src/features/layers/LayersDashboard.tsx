@@ -14,7 +14,6 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import ButtonBase from "@mui/material/ButtonBase";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -43,6 +42,7 @@ import {
 } from "@/features/layers/shared";
 import { EXPLORER_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import { api } from "@/api/client";
+import ReportShell from "@/features/reports/ReportShell";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { LAYER_COLORS, STATUS_COLORS } from "@/theme/tokens";
@@ -65,7 +65,7 @@ const LAYER_ICONS: Record<string, string> = {
 export default function LayersDashboard() {
   const { t } = useTranslation(["reports", "common"]);
   const navigate = useNavigate();
-  const { types } = useMetamodel();
+  const { types, loading: metamodelLoading } = useMetamodel();
   const typeLabel = useTypeLabel();
   const layerName = useLayerName();
   const [cards, setCards] = useState<Card[] | null>(null);
@@ -86,27 +86,38 @@ export default function LayersDashboard() {
   }, [types]);
 
   useEffect(() => {
+    // Before the metamodel is here the architecture looks empty.
+    if (metamodelLoading) return undefined;
     let cancelled = false;
     setError(false);
     setCards(null);
-    const allTypes = eaLayers().flatMap((l) => typesByLayer[l] ?? []);
-    Promise.all(
-      allTypes.map((ty) =>
-        api
-          .get<{ items: Card[] }>(`/cards?type=${encodeURIComponent(ty.key)}&page_size=2000`)
-          .then((r) => r.items)
-          .catch(() => {
-            setError(true);
-            return [] as Card[];
-          }),
-      ),
-    ).then((results) => {
-      if (!cancelled) setCards(results.flat());
-    });
+    void (async () => {
+      // Only the types that hold cards have anything to load.
+      const held = await api
+        .get<{ by_type: { type: string }[] }>("/cards/counts")
+        .then((r) => new Set(r.by_type.map((row) => row.type)))
+        .catch(() => null);
+      if (cancelled) return;
+      const lists = await Promise.all(
+        eaLayers()
+          .flatMap((l) => typesByLayer[l] ?? [])
+          .filter((ty) => !held || held.has(ty.key))
+          .map((ty) =>
+            api
+              .get<{ items: Card[] }>(`/cards?type=${encodeURIComponent(ty.key)}&page_size=2000`)
+              .then((r) => r.items)
+              .catch(() => {
+                if (!cancelled) setError(true);
+                return [] as Card[];
+              }),
+          ),
+      );
+      if (!cancelled) setCards(lists.flat());
+    })();
     return () => {
       cancelled = true;
     };
-  }, [typesByLayer]);
+  }, [typesByLayer, metamodelLoading]);
 
   const byLayer = useMemo(() => {
     const m: Record<string, { cards: Card[]; avg: number; risky: number }> = {};
@@ -149,9 +160,12 @@ export default function LayersDashboard() {
 
   if (cards === null) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell
+        title={t("layersDashboard.heroTitle")}
+        icon="layers"
+        description={t("layersDashboard.heroText")}
+        loading
+      />
     );
   }
 

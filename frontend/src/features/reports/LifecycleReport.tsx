@@ -4,7 +4,6 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
 import Tooltip from "@mui/material/Tooltip";
 import Paper from "@mui/material/Paper";
@@ -639,7 +638,7 @@ export default function LifecycleReport() {
   }, [cardTypeKey, types, useCustomDates, customColorBy, colorByOptions, view, effectiveScopeIds, typeLabel, t, filters, relationFilterOptions, tagGroups, subtypeOptions, selectFields, fieldCatalog, conditionKinds, relSubtypes, stakeholderFacets, search, sortLabel, effectiveSortK, sortD]);
 
   if (ml || data === null)
-    return <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}><CircularProgress /></Box>;
+    return <ReportShell title={t("lifecycle.title")} icon="timeline" iconColor={EOL_WARNING_COLOR} loading />;
 
   const sort = (k: string) => {
     setSortD(effectiveSortK === k && sortD === "asc" ? "desc" : "asc");

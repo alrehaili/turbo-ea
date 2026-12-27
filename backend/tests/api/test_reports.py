@@ -722,7 +722,9 @@ class TestDataFlow:
         assert data["summary"]["data_objects"] == 2
         assert data["summary"]["orphans"] == 1
         customer = next(d for d in data["data_objects"] if d["name"] == "Customer")
-        assert customer["domain"] == "Customer Domain"
+        assert customer["domains"] == ["Customer Domain"]
+        assert data["by_domain"] == [{"domain": "Customer Domain", "count": 1}]
+        assert data["summary"]["ungrouped"] == 1
         assert customer["applications"][0]["name"] == "CRM"
 
     async def test_data_flow_requires_permission(self, client, db, df_env):

@@ -6,7 +6,7 @@
  * shared CardPicker scoped to the model's domain card type. Create mode picks
  * a card; edit mode locks the card and only tunes metadata.
  *
- * [FORK FEATURE] — Reference Models mapping (RMPlan/rmPlan.md).
+ * [FORK FEATURE] — Reference Models mapping.
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

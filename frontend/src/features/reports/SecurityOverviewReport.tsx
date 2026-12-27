@@ -14,12 +14,12 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import LinearProgress from "@mui/material/LinearProgress";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
+import ReportShell from "./ReportShell";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import { isGovorg, typeKey } from "@/lib/semantics";
@@ -129,9 +129,7 @@ export default function SecurityOverviewReport() {
 
   if (loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("securityLayer.title")} icon="security" iconColor={STATUS_COLORS.error} description={t("securityLayer.subtitle")} loading />
     );
   }
 
@@ -146,17 +144,7 @@ export default function SecurityOverviewReport() {
   const maxLevel = Math.max(1, ...(risk ? Object.values(risk.by_level) : [1]));
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1200, mx: "auto" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 0.5 }}>
-        <Box sx={{ width: 8, height: 32, borderRadius: 1, bgcolor: STATUS_COLORS.error }} />
-        <Typography variant="h5" fontWeight={800}>
-          <MaterialSymbol icon="security" size={26} style={{ verticalAlign: "middle", marginInlineEnd: 8 }} />
-          {t("securityLayer.title")}
-        </Typography>
-      </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("securityLayer.subtitle")}
-      </Typography>
+    <ReportShell title={t("securityLayer.title")} icon="security" iconColor={STATUS_COLORS.error} description={t("securityLayer.subtitle")}>
 
       {!risk && !compliance && <Alert severity="info">{t("securityLayer.noAccess")}</Alert>}
 
@@ -398,7 +386,7 @@ export default function SecurityOverviewReport() {
           </Button>
         </Paper>
       </Box>
-    </Box>
+    </ReportShell>
   );
 }
 

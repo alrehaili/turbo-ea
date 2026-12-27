@@ -4574,6 +4574,7 @@ export default function InventoryPage() {
       if (!v || !(v in APPROVAL_STATUS_COLORS)) return "";
       const labels: Record<string, string> = {
         DRAFT: t("common:status.draft"),
+        IN_REVIEW: t("common:status.in_review"),
         APPROVED: t("common:status.approved"),
         BROKEN: t("common:status.broken"),
         REJECTED: t("common:status.rejected"),
@@ -7007,7 +7008,7 @@ export default function InventoryPage() {
                 )}
                 {result.approval_status && (
                   <Typography variant="caption" color="textSecondary">
-                    Status: {result.approval_status}
+                    {t("columns.approvalStatus")}: {t(`common:status.${result.approval_status.toLowerCase()}`)}
                   </Typography>
                 )}
               </Box>

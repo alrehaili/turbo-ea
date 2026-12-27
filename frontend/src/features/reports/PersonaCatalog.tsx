@@ -4,7 +4,7 @@
  * Part of Phase 9: Beneficiary Experience Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -40,35 +40,32 @@ export default function PersonaCatalog() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          const response = await api.get<{ items: any[] }>("/cards?type=Persona&page_size=500");
-          const cards = Array.isArray(response) ? response : response.items || [];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get<{ items: any[] }>("/cards?type=Persona&page_size=500");
+        const cards = Array.isArray(response) ? response : response.items || [];
 
-          const personasData: Persona[] = cards.map((c) => ({
-            id: c.id,
-            name: c.name,
-            description: c.description || "User persona",
-            demographic: c.attributes?.demographics || "Not specified",
-            primaryGoal: c.attributes?.goals || "Achieve objectives",
-            painPoints: c.attributes?.painPoints ? (typeof c.attributes.painPoints === "string" ? c.attributes.painPoints.split(",").map((s: string) => s.trim()) : [c.attributes.painPoints]) : [],
-            touchpointCount: c.attributes?.preferredChannels ? (typeof c.attributes.preferredChannels === "string" ? c.attributes.preferredChannels.split(",").length : 1) : 0,
-          }));
+        const personasData: Persona[] = cards.map((c) => ({
+          id: c.id,
+          name: c.name,
+          description: c.description || "User persona",
+          demographic: c.attributes?.demographics || "Not specified",
+          primaryGoal: c.attributes?.goals || "Achieve objectives",
+          painPoints: c.attributes?.painPoints ? (typeof c.attributes.painPoints === "string" ? c.attributes.painPoints.split(",").map((s: string) => s.trim()) : [c.attributes.painPoints]) : [],
+          touchpointCount: c.attributes?.preferredChannels ? (typeof c.attributes.preferredChannels === "string" ? c.attributes.preferredChannels.split(",").length : 1) : 0,
+        }));
 
-          setPersonas(personasData);
-        } catch (err) {
-          setError("Failed to load personas");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+        setPersonas(personasData);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(
     () => personas.filter((p) => p.name.toLowerCase().includes(search.toLowerCase())),
@@ -82,19 +79,7 @@ export default function PersonaCatalog() {
   }, [personas]);
 
   return (
-    <ReportShell title={t("personaCatalog.title", "Persona Catalog")} icon="people">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("personaCatalog.subtitle", "Beneficiary personas, demographics, goals, and pain points.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("personaCatalog.title", "Persona Catalog")} icon="people" loading={loading} error={error} description={t("personaCatalog.subtitle", "Beneficiary personas, demographics, goals, and pain points.")}>
       {!loading && personas.length === 0 && !error && (
         <Alert severity="info">{t("personaCatalog.empty", "No personas found. Create Persona cards to build your beneficiary model.")}</Alert>
       )}

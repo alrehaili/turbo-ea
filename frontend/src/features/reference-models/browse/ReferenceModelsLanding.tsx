@@ -6,7 +6,7 @@
  * Open / Manage actions. Domains without a published model show an empty
  * card pointing managers at the management console.
  *
- * [FORK FEATURE] — Reference Models browse (RMPlan/rmPlan.md).
+ * [FORK FEATURE] — Reference Models browse.
  */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";

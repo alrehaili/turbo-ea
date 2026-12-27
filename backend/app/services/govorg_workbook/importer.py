@@ -120,7 +120,7 @@ def _type_of(sheet: RawSheet) -> str | None:
     return None
 
 
-_KNOWN = (lay.RELATIONSHIPS, lay.NATIVE, lay.GUIDE, lay.LISTS)
+_KNOWN = (lay.RELATIONSHIPS, lay.NATIVE, *lay.HELP)
 
 
 def _read_sheet(ws: Any) -> RawSheet:
@@ -132,7 +132,7 @@ def _read_sheet(ws: Any) -> RawSheet:
     own = next((k for k in keys if k in _KNOWN or k.startswith(lay.CARD_SHEET)), None)
     sheet = RawSheet(ws.title, own, [k for k in keys if k], [], [])
     sheet.repeated = [k for k, n in Counter(sheet.columns).items() if n > 1]
-    if own is None or own in (lay.GUIDE, lay.LISTS):
+    if own is None or own in lay.HELP:
         return sheet
     for number, values in enumerate(rows, start=lay.HEADING_ROW):
         if number < lay.FIRST_ROW:
@@ -263,6 +263,8 @@ class _Run:
             self._remember(card)
         self._costs: dict[uuid.UUID | str, bool] = {}
         self._failed: set[tuple[str, int]] = set()
+        # The rows that would add a card, by the name others refer to it with.
+        self._new_rows: dict[tuple[str, str], RawRow] = {}
 
     def _remember(self, card: CardRow) -> None:
         key = (card.type, card.name.strip().casefold())
@@ -314,7 +316,7 @@ class _Run:
         links: list[RawRow] = []
         seen: set[str] = set()
         for sheet in workbook.sheets:
-            if sheet.key in (lay.GUIDE, lay.LISTS):
+            if sheet.key in lay.HELP:
                 continue
             type_key = _type_of(sheet)
             if sheet.key is None:
@@ -352,6 +354,9 @@ class _Run:
                 links = sheet.rows
                 continue
             for row in sheet.rows:
+                if sheet.key not in row.cells and "name" in row.cells:
+                    name = str(row.cells["name"]).strip().casefold()
+                    self._new_rows.setdefault((type_key, name), row)
                 if plan := await self._read_card(row, type_key, columns):
                     plans.append(plan)
         self._refuse_repeated_cards(plans)
@@ -676,7 +681,20 @@ class _Run:
             return None
         if was is None and found is None:
             names = self.land.layout.types[type_key]
-            self.error(row, "reference_missing", column, value=text, type=names)
+            last = (decode_ref(text) or [text])[-1].strip().casefold()
+            cause = self._new_rows.get((type_key, last))
+            if cause is not None and self._is_failed(cause):
+                # Nothing to correct here: the card's own row is refused.
+                self.error(
+                    row,
+                    "card_row_failed",
+                    column,
+                    value=text,
+                    sheet=cause.sheet,
+                    other=cause.number,
+                )
+            else:
+                self.error(row, "reference_missing", column, value=text, type=names)
         return was or found
 
     # -- relationships -------------------------------------------------------
@@ -750,6 +768,15 @@ class _Run:
             code = "relationship_type_unknown" if "type" in cells else "relationship_incomplete"
             self.error(row, code, value=str(cells.get("type", "")))
             return None
+        if link is None and self._reversed(rt, cells, index):
+            self.error(
+                row,
+                "relationship_reversed",
+                relation=rt.text,
+                source=self.land.layout.types[rt.source_type],
+                target=self.land.layout.types[rt.target_type],
+            )
+            return None
         ends: list[uuid.UUID] = []
         for key, type_key in (("source", rt.source_type), ("target", rt.target_type)):
             found: uuid.UUID | None = None
@@ -818,6 +845,24 @@ class _Run:
         what = FieldChange(lay.WORDS["type"], None, rt.text[self.lang])
         shown = fields if link else [what, *fields]
         return operation, RowChange(row.sheet, row.number, "relationship", action, name, shown)
+
+    def _reversed(self, rt: lay.RelationshipType, cells: Mapping[str, Any], index: Index) -> bool:
+        """Whether both cards exist, each in the other's column."""
+        if rt.source_type == rt.target_type or not {"source", "target"} <= cells.keys():
+            return False
+
+        def fits(type_key: str, end: str) -> bool:
+            try:
+                return index.find(type_key, str(cells[end]).strip()) is not None
+            except CardReferenceError:
+                return True  # several cards fit
+
+        return (
+            not fits(rt.source_type, "source")
+            and not fits(rt.target_type, "target")
+            and fits(rt.target_type, "source")
+            and fits(rt.source_type, "target")
+        )
 
     def _any_column(self, key: str) -> lay.Column | None:
         for rt in self.land.layout.relationship_types.values():

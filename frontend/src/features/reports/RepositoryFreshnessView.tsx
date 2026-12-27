@@ -48,6 +48,8 @@ interface FreshnessData {
     confirmed: number;
     stale: number;
     stale_pct: number;
+    never_confirmed: number;
+    overdue: number;
     dq_issues: number;
   };
   by_source: { source: string; count: number }[];
@@ -125,6 +127,9 @@ export default function RepositoryFreshnessView() {
         </Box>
       ) : data ? (
         <Box>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 900 }}>
+            {t("freshness.help")}
+          </Typography>
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mb: 3 }}>
             <MetricCard label={t("freshness.totalCards")} value={data.summary.total} icon="inventory_2" />
             <MetricCard
@@ -134,11 +139,17 @@ export default function RepositoryFreshnessView() {
               color={FORK_PALETTE.mint}
             />
             <MetricCard
-              label={t("freshness.stale")}
-              value={data.summary.stale}
+              label={t("freshness.neverConfirmed")}
+              value={data.summary.never_confirmed}
+              icon="help"
+              color={FORK_PALETTE.warningOrange}
+            />
+            <MetricCard
+              label={t("freshness.overdue")}
+              value={data.summary.overdue}
               icon="schedule"
               color={FORK_PALETTE.warningOrange}
-              subtitle={`${data.summary.stale_pct}%`}
+              subtitle={t("freshness.overdueHelp", { count: data.stale_days })}
             />
             <MetricCard
               label={t("freshness.dqIssues")}

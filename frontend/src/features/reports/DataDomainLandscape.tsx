@@ -4,7 +4,7 @@
  * Part of Phase 6: Data Architecture Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -44,25 +44,22 @@ export default function DataDomainLandscape() {
   const [error, setError] = useState<string | null>(null);
 
   // Fetch DataObjects
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          setError(null);
-          const response = await api.get<{ items: any[] }>("/cards?type=DataObject&page_size=1000");
-          setData(Array.isArray(response) ? response : response.items || []);
-        } catch (err) {
-          console.error("Failed to fetch data domain landscape:", err);
-          setError("Failed to load data objects");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await api.get<{ items: any[] }>("/cards?type=DataObject&page_size=1000");
+        setData(Array.isArray(response) ? response : response.items || []);
+      } catch (err) {
+        console.error("Failed to fetch data domain landscape:", err);
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const domains = useMemo(() => {
     const q = search.toLowerCase();
@@ -98,19 +95,7 @@ export default function DataDomainLandscape() {
   const domainCount = useMemo(() => domains.length, [domains]);
 
   return (
-    <ReportShell title={t("dataDomain.title", "Data Domain Landscape")} icon="dashboard">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("dataDomain.subtitle", "Browse your data landscape organized by domain, owner, or classification.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("dataDomain.title", "Data Domain Landscape")} icon="dashboard" loading={loading} error={error} description={t("dataDomain.subtitle", "Browse your data landscape organized by domain, owner, or classification.")}>
       {!loading && totalObjects === 0 && !error && <Alert severity="info">{t("dataDomain.empty", "No data objects found.")}</Alert>}
 
       {!loading && totalObjects > 0 && (

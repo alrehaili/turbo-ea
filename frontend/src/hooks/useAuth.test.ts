@@ -24,6 +24,8 @@ vi.mock("@/api/client", () => ({
 import { api, auth, setToken, clearToken, setAuthenticated } from "@/api/client";
 import i18n from "@/i18n";
 import { registerExtension, getRegisteredExtensions } from "@/lib/extensionHost";
+import { createElement, type ReactNode } from "react";
+import { AuthProvider } from "./AuthContext";
 import { useAuth } from "./useAuth";
 
 beforeEach(() => {
@@ -238,5 +240,20 @@ describe("useAuth — interface language", () => {
     vi.mocked(auth.me).mockResolvedValue({ ...USER });
     renderHook(() => useAuth());
     await waitFor(() => expect(i18n.language).toBe("en"));
+  });
+});
+
+describe("useAuth below the signed-in app", () => {
+  it("hands on the session at once and never loads the account again", async () => {
+    const user = { id: "u9", display_name: "Nora", role: "admin", permissions: { "*": true } } as never;
+    const refreshUser = vi.fn().mockResolvedValue(undefined);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(AuthProvider, { user, refreshUser, children });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    expect(result.current.user).toBe(user);
+    expect(result.current.loading).toBe(false);
+    await act(() => result.current.refreshUser());
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+    expect(auth.me).not.toHaveBeenCalled();
   });
 });

@@ -7,16 +7,15 @@
  *
  * [FORK FEATURE] — noraPlan.md WP6.7.
  */
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import { api } from "@/api/client";
 import type { Card } from "@/types";
 import { FORK_PALETTE } from "@/theme/tokens";
 
@@ -31,28 +30,14 @@ function chevron(clipFirst: boolean, clipLast: boolean): string {
 
 export default function ValueChainReport() {
   const { t } = useTranslation(["reports"]);
-  const [caps, setCaps] = useState<Card[] | null>(null);
-  const [error, setError] = useState("");
+  const { data, error, refetch } = useApiQuery<{ items: Card[] }>(
+    "/cards?type=BusinessCapability&page_size=2000",
+  );
+  const caps = data?.items;
 
-  useEffect(() => {
-    api
-      .get<{ items: Card[] }>("/cards?type=BusinessCapability&page_size=2000")
-      .then((res) => setCaps(res.items))
-      .catch((e) => setError(e instanceof Error ? e.message : "error"));
-  }, []);
-
-  if (error) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Alert severity="error">{error}</Alert>
-      </Box>
-    );
-  }
   if (!caps) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("valueChain.title")} icon="linear_scale" loading error={error} onRetry={refetch} />
     );
   }
 
@@ -93,16 +78,12 @@ export default function ValueChainReport() {
     );
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1200, mx: "auto" }}>
-      <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5 }}>
-        {t("valueChain.title")}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("valueChain.subtitle")}
-      </Typography>
+    <ReportShell title={t("valueChain.title")} icon="linear_scale">
 
       {chain.length === 0 ? (
-        <Alert severity="info">{t("valueChain.empty")}</Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {t(topLevel.length === 0 ? "valueChain.empty" : "valueChain.noChain")}
+        </Alert>
       ) : (
         <>
           {/* The chevron ribbon */}
@@ -165,6 +146,6 @@ export default function ValueChainReport() {
 
       {band(t("valueChain.strategic"), strategic, FORK_PALETTE.rose)}
       {band(t("valueChain.supporting"), supporting, FORK_PALETTE.blueGrey500)}
-    </Box>
+    </ReportShell>
   );
 }

@@ -6,7 +6,7 @@
  * list grouped by kind, and a per-capability coverage matrix. Gap rows and
  * matrix rows open the same item side panel the other views use.
  *
- * [FORK FEATURE] — Reference Models coverage (RMPlan/rmPlan.md).
+ * [FORK FEATURE] — Reference Models coverage.
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

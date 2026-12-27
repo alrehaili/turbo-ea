@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
 from app.models.process_flow_version import ProcessFlowVersion
+from app.services import semantics
 
 
 def summarize_processes(
@@ -28,11 +29,12 @@ def summarize_processes(
     by_risk: dict[str, int] = {}
     top_risk: list[dict] = []
 
+    maturity_field = semantics.field_key("process_maturity")
     for p in processes:
         attrs = p.attributes or {}
         pt = attrs.get("processType", "unknown")
         by_process_type[pt] = by_process_type.get(pt, 0) + 1
-        mat = attrs.get("maturity", "unknown")
+        mat = attrs.get(maturity_field, "unknown")
         by_maturity[mat] = by_maturity.get(mat, 0) + 1
         auto = attrs.get("automationLevel", "unknown")
         by_automation[auto] = by_automation.get(auto, 0) + 1

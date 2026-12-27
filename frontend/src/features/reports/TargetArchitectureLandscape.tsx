@@ -4,8 +4,9 @@
  * Part of Phase 5: Current, Target & Transition Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
@@ -34,53 +35,51 @@ interface TargetElement {
 
 export default function TargetArchitectureLandscape() {
   const { t } = useTranslation(["reports"]);
+  const { typeName } = useFieldValue();
   const [search, setSearch] = useState("");
   const [elements, setElements] = useState<TargetElement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          setError(null);
-          // Target state = target + transition slices (WP2.1 architecture_state)
-          const [targetResp, transitionResp] = await Promise.all([
-            api.get<{ items: any[] }>("/cards?architecture_state=target&page_size=500"),
-            api.get<{ items: any[] }>("/cards?architecture_state=transition&page_size=500"),
-          ]);
-          const cards = [
-            ...(Array.isArray(targetResp) ? targetResp : targetResp.items || []),
-            ...(Array.isArray(transitionResp) ? transitionResp : transitionResp.items || []),
-          ];
-          const elements: TargetElement[] = cards.map((c) => ({
-            id: c.id,
-            name: c.name,
-            type: c.type,
-            // A target card that replaces/modifies an existing one is "retained"
-            // landscape-wise; a plain create is genuinely new.
-            currentExists: Boolean(c.successor_id || c.change_type === "modify" || c.change_type === "replace"),
-            targetDeployment: c.attributes?.hostingType || c.attributes?.hostingModel,
-            owner: c.attributes?.dataOwner || undefined,
-          }));
-          setElements(elements);
-        } catch (err) {
-          console.error("Failed to fetch target landscape:", err);
-          setError("Failed to load target architecture");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        // Target state = target + transition slices (WP2.1 architecture_state)
+        const [targetResp, transitionResp] = await Promise.all([
+          api.get<{ items: any[] }>("/cards?architecture_state=target&page_size=10000"),
+          api.get<{ items: any[] }>("/cards?architecture_state=transition&page_size=10000"),
+        ]);
+        const cards = [
+          ...(Array.isArray(targetResp) ? targetResp : targetResp.items || []),
+          ...(Array.isArray(transitionResp) ? transitionResp : transitionResp.items || []),
+        ];
+        const elements: TargetElement[] = cards.map((c) => ({
+          id: c.id,
+          name: c.name,
+          type: c.type,
+          // A target card that replaces/modifies an existing one is "retained"
+          // landscape-wise; a plain create is genuinely new.
+          currentExists: Boolean(c.successor_id || c.change_type === "modify" || c.change_type === "replace"),
+          targetDeployment: c.attributes?.hostingType || c.attributes?.hostingModel,
+          owner: c.attributes?.dataOwner || undefined,
+        }));
+        setElements(elements);
+      } catch (err) {
+        console.error("Failed to fetch target landscape:", err);
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return elements.filter((e) => e.name.toLowerCase().includes(q) || e.type.toLowerCase().includes(q));
-  }, [elements, search]);
+    return elements.filter((e) => e.name.toLowerCase().includes(q) || typeName(e.type).toLowerCase().includes(q));
+  }, [elements, search, typeName]);
 
   const stats = useMemo(() => {
     const total = elements.length;
@@ -90,19 +89,7 @@ export default function TargetArchitectureLandscape() {
   }, [elements]);
 
   return (
-    <ReportShell title={t("targetLandscape.title", "Target Architecture Landscape")} icon="architecture">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("targetLandscape.subtitle", "Preview the target state architecture with planned deployments and ownership.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("targetLandscape.title", "Target Architecture Landscape")} icon="architecture" loading={loading} error={error} description={t("targetLandscape.subtitle", "Preview the target state architecture with planned deployments and ownership.")}>
       {!loading && elements.length === 0 && !error && <Alert severity="info">{t("targetLandscape.empty", "No target architecture defined yet.")}</Alert>}
 
       {!loading && elements.length > 0 && (
@@ -174,7 +161,7 @@ export default function TargetArchitectureLandscape() {
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="caption">{elem.type}</Typography>
+                      <Typography variant="caption">{typeName(elem.type)}</Typography>
                     </TableCell>
                     <TableCell>
                       {elem.targetDeployment ? (

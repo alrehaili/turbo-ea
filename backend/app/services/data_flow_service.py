@@ -2,9 +2,11 @@
 
 Builds a data-centric view over the existing metamodel: for each Data Object
 (the data entity), which Applications produce/consume it, which Interfaces carry
-it, and which IT Components store it. A "data domain" grouping is read from the
-first-class ``dataDomain`` field on the Data Object card type (migration 158).
-(Full Data Domain / Data Product card types remain a larger follow-up.)
+it, and which IT Components store it. The grouping is the recorded relationship
+with a Data Domain card (``semantics`` role ``domain_data``), the one the Data
+Ownership report reads. Only data without one falls back to the older
+``dataDomain`` text field; ``domains`` is empty when neither is recorded, and
+data in several domains is one entity listed under each.
 
 No schema change — traverses the built-in ``relAppToDataObj`` /
 ``relInterfaceToDataObj`` (+ app→interface, app→ITC) relations. The
@@ -24,6 +26,7 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.services import semantics
 from app.services.card_read_scope import CardReadScope
+from app.services.lifecycle import lifecycle_in_effect_sql
 
 DATA_OBJECT_TYPE = "DataObject"
 APP_TYPE = "Application"
@@ -49,9 +52,14 @@ async def gather_data_flow(db: AsyncSession, *, read_scope: CardReadScope) -> di
         c.id: c for c in cards_res.scalars().all() if c.type not in hidden
     }
 
-    rels_res = await db.execute(select(Relation))
+    rels_res = await db.execute(select(Relation).where(lifecycle_in_effect_sql(Relation)))
+    relations = list(rels_res.scalars().all())
+    domains_of: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for domain_id, data_id, _ in semantics.linked("domain_data", relations):
+        if domain_id in card_map and data_id in card_map:
+            domains_of.setdefault(data_id, set()).add(domain_id)
     adj: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for r in rels_res.scalars().all():
+    for r in relations:
         if r.source_id in card_map and r.target_id in card_map:
             adj.setdefault(r.source_id, set()).add(r.target_id)
             adj.setdefault(r.target_id, set()).add(r.source_id)
@@ -67,7 +75,7 @@ async def gather_data_flow(db: AsyncSession, *, read_scope: CardReadScope) -> di
 
     rows: list[dict] = []
     by_domain: dict[str, int] = {}
-    orphan_count = 0
+    orphan_count = ungrouped = 0
     apps_touching: set[uuid.UUID] = set()
 
     for do in data_objects:
@@ -78,13 +86,17 @@ async def gather_data_flow(db: AsyncSession, *, read_scope: CardReadScope) -> di
         apps_touching.update(apps)
         if not apps and not interfaces:
             orphan_count += 1
-        domain = _domain(do) or "Ungrouped"
-        by_domain[domain] = by_domain.get(domain, 0) + 1
+        recorded = sorted(card_map[d].name for d in domains_of.get(do.id, ()))
+        written = _domain(do)
+        domains = recorded or ([written] if written else [])
+        ungrouped += not domains
+        for domain in domains:
+            by_domain[domain] = by_domain.get(domain, 0) + 1
         rows.append(
             {
                 "id": str(do.id),
                 "name": do.name,
-                "domain": domain,
+                "domains": domains,
                 "applications": [brief(a) for a in sorted(apps, key=lambda x: card_map[x].name)],
                 "interfaces": [
                     brief(i) for i in sorted(interfaces, key=lambda x: card_map[x].name)
@@ -102,6 +114,7 @@ async def gather_data_flow(db: AsyncSession, *, read_scope: CardReadScope) -> di
             "domains": len(by_domain),
             "apps_touching_data": len(apps_touching),
             "orphans": orphan_count,
+            "ungrouped": ungrouped,
         },
         "by_domain": [{"domain": k, "count": v} for k, v in sorted(by_domain.items())],
         "data_objects": rows,

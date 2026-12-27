@@ -1729,9 +1729,7 @@ export default function PortfolioReport({
 
   if (!data)
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={resolvedTitle} icon={typeIcon} iconColor={typeColor} loading />
     );
 
   return (

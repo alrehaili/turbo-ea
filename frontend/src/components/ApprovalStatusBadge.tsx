@@ -32,6 +32,8 @@ interface Props {
   onMenuOpen?: () => void;
   /** Disables Approve, on top of its being disabled for an approved card. */
   approveDisabled?: boolean;
+  /** Review mode: the waiting step belongs to somebody else. */
+  decideDisabled?: boolean;
   /** Why Approve is disabled; listed as menu items so they are reachable by
    * keyboard and touch (a hover tooltip on a disabled item is neither). */
   blockedReasons?: ApprovalBlockedReason[];
@@ -62,6 +64,7 @@ export default function ApprovalStatusBadge({
   governanceEnabled,
   onMenuOpen,
   approveDisabled = false,
+  decideDisabled = false,
   blockedReasons,
   onMoreReasons,
 }: Props) {
@@ -172,10 +175,16 @@ export default function ApprovalStatusBadge({
           "verified",
           STATUS_COLORS.success,
           t("actions.approveStep"),
-          status !== "IN_REVIEW" || approveDisabled,
+          status !== "IN_REVIEW" || approveDisabled || decideDisabled,
         ),
         ...reasonItems,
-        item("reject", "cancel", STATUS_COLORS.error, t("actions.reject"), status !== "IN_REVIEW"),
+        item(
+          "reject",
+          "cancel",
+          STATUS_COLORS.error,
+          t("actions.returnForCorrection"),
+          status !== "IN_REVIEW" || decideDisabled,
+        ),
         item(
           "reset",
           "restart_alt",

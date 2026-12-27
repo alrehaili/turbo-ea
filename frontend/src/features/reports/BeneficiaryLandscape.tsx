@@ -4,9 +4,8 @@
  * Part of Phase 9: Beneficiary Experience Views.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
@@ -32,40 +31,37 @@ export default function BeneficiaryLandscape() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          const [response, orgRels] = await Promise.all([
-            api.get<{ items: any[] }>("/cards?type=Persona&page_size=500"),
-            api.get<any[]>("/relations?type=relPersonaToOrg").catch(() => []),
-          ]);
-          const cards = Array.isArray(response) ? response : response.items || [];
+  useEffect(() => {
+    const fetch = async () => {
+      try {
+        setLoading(true);
+        const [response, orgRels] = await Promise.all([
+          api.get<{ items: any[] }>("/cards?type=Persona&page_size=500"),
+          api.get<any[]>("/relations?type=relPersonaToOrg").catch(() => []),
+        ]);
+        const cards = Array.isArray(response) ? response : response.items || [];
 
-          // Persona → Organization membership (relPersonaToOrg: persona is source)
-          const orgByPersona = new Map<string, string>();
-          for (const rel of orgRels) {
-            if (rel.source_id && rel.target?.name) orgByPersona.set(rel.source_id, rel.target.name);
-          }
-
-          const personaData: PersonaMapping[] = cards.map((c) => ({
-            name: c.name,
-            subtype: c.subtype || "general",
-            org: orgByPersona.get(c.id) || "Unassigned",
-          }));
-
-          setPersonas(personaData);
-        } catch (err) {
-          setError("Failed to load landscape");
-        } finally {
-          setLoading(false);
+        // Persona → Organization membership (relPersonaToOrg: persona is source)
+        const orgByPersona = new Map<string, string>();
+        for (const rel of orgRels) {
+          if (rel.source_id && rel.target?.name) orgByPersona.set(rel.source_id, rel.target.name);
         }
-      };
-      fetch();
-    },
-    []
-  );
+
+        const personaData: PersonaMapping[] = cards.map((c) => ({
+          name: c.name,
+          subtype: c.subtype || "general",
+          org: orgByPersona.get(c.id) || "Unassigned",
+        }));
+
+        setPersonas(personaData);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetch();
+  }, []);
 
   const mockData = useMemo(() => {
     const orgs = Array.from(new Set(personas.map((p) => p.org))).sort();
@@ -89,19 +85,7 @@ export default function BeneficiaryLandscape() {
   }, [personas]);
 
   return (
-    <ReportShell title={t("beneficiaryLandscape.title", "Beneficiary Landscape")} icon="public">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("beneficiaryLandscape.subtitle", "Organization units × beneficiary groups and engagement metrics.")}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
-
+    <ReportShell title={t("beneficiaryLandscape.title", "Beneficiary Landscape")} icon="public" loading={loading} error={error} description={t("beneficiaryLandscape.subtitle", "Organization units × beneficiary groups and engagement metrics.")}>
       {!loading && (
         <Paper variant="outlined" sx={{ overflow: "auto" }}>
           <Table size="small">

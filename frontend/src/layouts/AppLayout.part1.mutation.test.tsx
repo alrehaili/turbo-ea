@@ -171,8 +171,9 @@ const CORE_BAR = ["/", "/inventory", ARCH_BUTTON, REPORTS_BUTTON, GOV_BUTTON, "/
 /** Every core report an admin sees, Saved Reports pinned first (`menuRowsFor`). */
 const REPORT_DEFS = NAV_ITEM_DEFS.find((d) => d.labelKey === "reports")?.children ?? [];
 const SAVED = "/reports/saved";
+const CATALOG = "/reports/catalog";
 // [FORK] The GovOrg reports are left out: this suite runs on another metamodel.
-const CORE_REPORTS = REPORT_DEFS.map((c) => c.path).filter((p) => p !== SAVED && !GOVORG_ONLY_PATHS.includes(p));
+const CORE_REPORTS = REPORT_DEFS.map((c) => c.path).filter((p) => p !== SAVED && p !== CATALOG && !GOVORG_ONLY_PATHS.includes(p));
 
 /** The hrefs of the open dropdown's entries, in order. */
 function menuHrefs(): (string | null)[] {
@@ -325,7 +326,7 @@ describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS",
     // TurboLens is not configured, so the Reports dropdown holds the core reports only.
     await user.click(screen.getByRole("button", { name: /reports/i }));
     await screen.findAllByRole("menuitem");
-    expect(menuHrefs()).toEqual([SAVED, ...CORE_REPORTS]);
+    expect(menuHrefs()).toEqual([CATALOG, SAVED, ...CORE_REPORTS]);
   });
 
   it("promotes EA Delivery into PPM's slot, just before Todos, when PPM is off", () => {
@@ -393,7 +394,7 @@ describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS",
 
     await user.click(screen.getByRole("button", { name: /reports/i }));
     await screen.findAllByRole("menuitem");
-    expect(menuHrefs()).toEqual([SAVED, ...CORE_REPORTS, "/turbolens"]);
+    expect(menuHrefs()).toEqual([CATALOG, SAVED, ...CORE_REPORTS, "/turbolens"]);
     const item = screen.getByRole("menuitem", { name: /TurboLens/ });
     expect(within(item).getByText("psychology")).toBeInTheDocument();
   });
@@ -407,27 +408,28 @@ describe("AppLayout — the bar follows the module flags and ROUTE_PERMISSIONS",
     await screen.findAllByRole("menuitem");
     // Only the reports whose route needs nothing beyond reports.ea_dashboard.
     expect(menuHrefs()).toEqual([
+      CATALOG,
       SAVED,
-      "/reports/capability-map",
-      "/reports/technology-landscape",
-      "/reports/lifecycle",
-      "/reports/dependencies",
-      "/reports/impact",
       "/reports/strategic-house",
-      "/reports/strategy-cascade",
       "/reports/strategy-map",
-      "/reports/transformation-roadmap",
-      "/reports/gap-analysis",
-      "/reports/initiative-gap-traceability",
+      "/reports/strategy-cascade",
+      "/reports/capability-map",
       "/reports/service-traceability",
-      "/reports/data-quality",
-      "/reports/freshness",
       "/reports/data-flow",
       "/reports/integration-status",
       "/reports/interoperability",
-      "/reports/matrix",
-      "/reports/resilience",
+      "/reports/technology-landscape",
       "/reports/eol",
+      "/reports/resilience",
+      "/reports/lifecycle",
+      "/reports/gap-analysis",
+      "/reports/initiative-gap-traceability",
+      "/reports/transformation-roadmap",
+      "/reports/dependencies",
+      "/reports/impact",
+      "/reports/matrix",
+      "/reports/data-quality",
+      "/reports/freshness",
       "/turbolens",
     ]);
   });
@@ -442,7 +444,7 @@ describe("AppLayout — extension routes in nav groups", () => {
 
     await user.click(screen.getByRole("button", { name: /reports/i }));
     await screen.findAllByRole("menuitem");
-    expect(menuHrefs()).toEqual([SAVED, ...CORE_REPORTS, "/ext/test-ext/quadrant"]);
+    expect(menuHrefs()).toEqual([CATALOG, SAVED, ...CORE_REPORTS, "/ext/test-ext/quadrant"]);
   });
 
   it("places grc-group routes in Governance, right after the GRC page", async () => {

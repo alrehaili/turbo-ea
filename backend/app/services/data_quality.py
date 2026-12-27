@@ -50,7 +50,7 @@ from __future__ import annotations
 
 import dataclasses
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -66,7 +66,7 @@ from app.services.card_completeness import (
     LinkFacts,
     MandatoryConfig,
     load_link_facts,
-    load_mandatory_config,
+    load_mandatory_configs,
     mandatory_items,
     optional_relation_sides,
 )
@@ -205,6 +205,14 @@ class CardFacts:
 
 async def load_scoring_context(db: AsyncSession, type_key: str) -> ScoringContext | None:
     """Load a type's scoring config; ``None`` when the type does not exist."""
+    return (await load_scoring_contexts(db, [type_key])).get(type_key)
+
+
+async def load_scoring_contexts(
+    db: AsyncSession, type_keys: Collection[str]
+) -> dict[str, ScoringContext]:
+    """The scoring config of several types, in a fixed number of queries. A type
+    that does not exist has no entry."""
     # The required roles ride on the type row as one aggregated subquery, so a
     # type with every bucket off still costs a single statement. Archived
     # roles are left out: nobody can be assigned one, so its requirement does
@@ -226,52 +234,56 @@ async def load_scoring_context(db: AsyncSession, type_key: str) -> ScoringContex
         )
         .scalar_subquery()
     )
-    row = (
-        await db.execute(
-            select(
-                CardType.fields_schema,
-                CardType.subtypes,
-                CardType.section_config,
-                required_roles,
-            ).where(CardType.key == type_key)
-        )
-    ).one_or_none()
-    if not row:
-        return None
-    schema, subtypes, section_config, required_role_keys = row
-    dq_cfg = (section_config or {}).get(DATA_QUALITY_CONFIG_KEY) or {}
-    required = effective_required_builtins(section_config)
+    found = await db.execute(
+        select(
+            CardType.key,
+            CardType.fields_schema,
+            CardType.subtypes,
+            CardType.section_config,
+            required_roles,
+        ).where(CardType.key.in_(type_keys))
+    )
+    rows = found.all()
+    configs = {
+        key: (section_config or {}).get(DATA_QUALITY_CONFIG_KEY) or {}
+        for key, _, _, section_config, _ in rows
+    }
 
-    mandatory = None
-    if _bucket_weight(dq_cfg, "relations") > 0 or _bucket_weight(dq_cfg, "tags") > 0:
-        mandatory = await load_mandatory_config(db, type_key)
+    linked = [
+        key
+        for key, cfg in configs.items()
+        if _bucket_weight(cfg, "relations") > 0 or _bucket_weight(cfg, "tags") > 0
+    ]
+    mandatory = await load_mandatory_configs(db, linked) if linked else {}
 
     # `counts_for_quality` is what keeps the stakeholders slot honest: a purely
     # passive role (the built-in `observer`) is excluded, so watching a card can
     # never stand in for owning it. Archived roles are excluded too, so an
     # assignment held under one does not fill the slot.
-    role_keys: tuple[str, ...] = ()
-    if _bucket_weight(dq_cfg, "stakeholders") > 0:
-        role_keys = tuple(
-            (
-                await db.execute(
-                    select(StakeholderRoleDefinition.key).where(
-                        StakeholderRoleDefinition.card_type_key == type_key,
-                        StakeholderRoleDefinition.is_archived.is_(False),
-                        StakeholderRoleDefinition.counts_for_quality.is_(True),
-                    )
-                )
-            ).scalars()
+    counting: dict[str, list[str]] = {}
+    staffed = [key for key, cfg in configs.items() if _bucket_weight(cfg, "stakeholders") > 0]
+    if staffed:
+        roles = await db.execute(
+            select(StakeholderRoleDefinition.card_type_key, StakeholderRoleDefinition.key).where(
+                StakeholderRoleDefinition.card_type_key.in_(staffed),
+                StakeholderRoleDefinition.is_archived.is_(False),
+                StakeholderRoleDefinition.counts_for_quality.is_(True),
+            )
         )
-    return ScoringContext(
-        fields_schema=schema,
-        subtypes=subtypes,
-        dq_cfg=dq_cfg,
-        mandatory=mandatory,
-        counting_role_keys=role_keys,
-        required_builtins=required,
-        required_role_keys=tuple(required_role_keys or ()),
-    )
+        for type_key, role in roles.all():
+            counting.setdefault(type_key, []).append(role)
+    return {
+        key: ScoringContext(
+            fields_schema=schema,
+            subtypes=subtypes,
+            dq_cfg=configs[key],
+            mandatory=mandatory.get(key),
+            counting_role_keys=tuple(counting.get(key, ())),
+            required_builtins=effective_required_builtins(section_config),
+            required_role_keys=tuple(required_role_keys or ()),
+        )
+        for key, schema, subtypes, section_config, required_role_keys in rows
+    }
 
 
 async def load_scoring_facts(

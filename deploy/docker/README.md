@@ -25,149 +25,329 @@ Files in this folder:
 | `compose.coolify.yml` | A copy of `compose.yml` for [Coolify](#coolify) only. Plain Docker never uses it. |
 | `.env.example` | Template for the settings file. |
 
-## Install on a Docker host
+## Install on a new server
 
-You need a Linux host with Docker Engine and Docker Compose v2.20 or later
-(`docker compose version`), a domain name pointing at the host, and a reverse
-proxy on the host that terminates HTTPS. Turbo EA only listens on
-`127.0.0.1`; the reverse proxy is what the internet reaches.
+You need a Linux server with Docker Engine and Compose 2.20 or later
+(`docker compose version`), git, about 4 GB of memory and 15 GB of free disk for
+the build, and a domain name that points to the server.
 
-### 1. Get the code
+Run everything as root (`sudo -i`). Three things live outside the containers:
 
-```sh
-git clone https://github.com/<your-account>/turbo-ea.git
-cd turbo-ea
-```
-
-Every command below runs from this repository root.
-
-### 2. Write the settings file
-
-Keep the settings file **outside the checkout** so it is never committed or
-built into an image:
-
-```sh
-sudo mkdir -p /secure/turbo-ea
-sudo cp deploy/docker/.env.example /secure/turbo-ea/.env.production
-sudo chmod 600 /secure/turbo-ea/.env.production
-```
-
-Edit it and fill in at least:
-
-| Variable | Value |
+| Place | Holds |
 | --- | --- |
-| `DEPLOY_TAG` | The revision you are building: the output of `git rev-parse --short HEAD` |
-| `TURBO_EA_PUBLIC_URL` | Your HTTPS address, e.g. `https://ea.example.com` (no path, no trailing slash) |
-| `POSTGRES_HOST` | `db` |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Name, user and a strong password for the new database |
-| `SECRET_KEY` | `python3 -c "import secrets; print(secrets.token_urlsafe(64))"` |
-| `TURBO_EA_BOOTSTRAP_ADMIN_EMAIL`, `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` | The first administrator (password: 10+ characters with an uppercase letter and a digit) |
+| `/opt/turbo-ea/src` | This repository |
+| `/opt/turbo-ea/.env.production` | The settings, with the secrets |
+| `/opt/turbo-ea/backups` | The backups. Copy them to another machine as well |
 
-Self-registration is off in this build: the first administrator is created
-from the two `TURBO_EA_BOOTSTRAP_ADMIN_*` values on the first start of an empty
-database. Keep `SECRET_KEY` stable and backed up: replacing it signs everyone
-out and makes encrypted settings (SSO and SMTP secrets) unreadable.
+The data itself is in two Docker volumes, `turboea_postgres_data` and
+`turboea_backend_data`. Compose creates them on the first start.
 
-### 3. Build and start
-
-To keep the commands short, set the shared arguments once in your shell:
+### 1. Prepare the directories and get the release
 
 ```sh
-ENV=/secure/turbo-ea/.env.production
-COMPOSE="docker compose --env-file $ENV -p turboea -f deploy/docker/compose.yml -f deploy/docker/compose.database.yml"
-
-$COMPOSE config --quiet     # checks the settings; prints nothing when they are complete
-$COMPOSE build
-$COMPOSE up -d
-$COMPOSE ps                 # wait until gateway shows "healthy"
+install -d -m 700 /opt/turbo-ea /opt/turbo-ea/backups
+git clone --branch v2.84.1 https://github.com/<your-account>/turbo-ea.git /opt/turbo-ea/src
 ```
 
-The first build takes several minutes (it builds the frontend and fetches DrawIO).
-On first start the backend creates the database schema, the GovOrg metamodel and
-the first administrator. Keep the project name (`-p turboea`) the same in every
-command so the containers, network and volumes are found again.
+### 2. Write the settings
 
-### 4. Point your reverse proxy at it
+```sh
+install -m 600 /opt/turbo-ea/src/deploy/docker/.env.example /opt/turbo-ea/.env.production
+sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 32)|; s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -hex 48)|" /opt/turbo-ea/.env.production
+nano /opt/turbo-ea/.env.production
+```
 
-Forward your HTTPS site to `http://127.0.0.1:18920` (or the
-`TURBO_EA_HOST_PORT` you set). The proxy must not buffer the event stream and
-must accept uploads of 20 MB. For nginx, inside your existing HTTPS `server`
-block:
+The second command generates both secrets: run it only once, before the first
+start. In the editor, fill in `TURBO_EA_PUBLIC_URL`,
+`TURBO_EA_BOOTSTRAP_ADMIN_EMAIL` and `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD`.
+Everything else can stay as it is; [Settings](#settings) explains each value.
+
+### 3. Add two commands
+
+`turboea` is `docker compose` with the right files, settings and project name.
+`turboea-backup` makes a complete backup. Every step below uses them.
+
+```sh
+cat > /usr/local/bin/turboea <<'EOF'
+#!/bin/sh
+cd /opt/turbo-ea/src && exec docker compose --env-file /opt/turbo-ea/.env.production -p turboea \
+  -f deploy/docker/compose.yml -f deploy/docker/compose.database.yml "$@"
+EOF
+cat > /usr/local/bin/turboea-backup <<'EOF'
+#!/bin/sh
+set -eu
+umask 077
+to=/opt/turbo-ea/backups/$(date +%Y-%m-%d-%H%M%S)
+mkdir "$to"
+turboea exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$to/database.dump"
+turboea exec -T db pg_restore --list < "$to/database.dump" > /dev/null
+docker run --rm -v turboea_backend_data:/data:ro alpine tar czf - -C /data . > "$to/files.tgz"
+cp /opt/turbo-ea/.env.production "$to/settings.env"
+echo "Backup complete: $to"
+EOF
+chmod 755 /usr/local/bin/turboea /usr/local/bin/turboea-backup
+```
+
+### 4. Build and start
+
+The images are built from the source; there are none to pull.
+
+```sh
+turboea config --quiet
+turboea build
+turboea up -d --no-build --wait
+```
+
+The first command prints nothing when the settings are complete. The build takes
+several minutes. On the first start the backend creates the database, the GovOrg
+metamodel and your administrator, and no other records.
+
+**Always start with `--no-build`.** A plain `up -d` builds again from whatever is
+checked out, under the version name in the settings.
+
+### 5. Verify
+
+```sh
+turboea ps
+curl -s http://127.0.0.1:18920/api/health
+turboea logs backend | grep -E "Installed GovOrg|Created configured"
+```
+
+Expected: four containers, all `healthy`; `{"status":"ok","version":"2.84.1"}`;
+one line for the metamodel and one for the administrator.
+
+### 6. Put HTTPS in front
+
+The application listens on `127.0.0.1` only. A reverse proxy on the server
+receives the visitors. For nginx, with your own certificate:
 
 ```nginx
-location / {
-    proxy_pass http://127.0.0.1:18920;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_http_version 1.1;
-    proxy_buffering off;          # live updates (server-sent events)
-    proxy_read_timeout 1h;
-    client_max_body_size 20m;     # attachment upload limit
+server {
+    listen 80;
+    server_name ea.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name ea.example.com;
+    ssl_certificate     /etc/ssl/turbo-ea/fullchain.pem;
+    ssl_certificate_key /etc/ssl/turbo-ea/privkey.pem;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:18920;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_http_version 1.1;
+        proxy_buffering off;          # live updates (server-sent events)
+        proxy_read_timeout 1h;
+        client_max_body_size 2g;      # the application applies its own, lower limits
+    }
 }
 ```
 
-Redirect plain HTTP to HTTPS and send HSTS at this proxy; the gateway behind it
-handles the application's own security headers.
+The gateway sets the application's other security headers. Open only ports 80 and
+443 (and SSH) in the firewall.
 
-Client IP addresses: to see real visitor addresses in the audit log instead of
-the proxy's, set `NGINX_TRUSTED_PROXIES` to the address your proxy's
-connections arrive from inside Docker, usually the Compose network's gateway:
+Then let the application see the visitors' own addresses. Without this, the audit
+log shows the proxy, and all visitors share one sign-in limit:
 
 ```sh
 docker network inspect turboea_application -f '{{(index .IPAM.Config 0).Gateway}}'
 ```
 
-Leaving it empty is safe; addresses are then all the proxy's. Never set it to
-`0.0.0.0/0` or a whole private range.
+Put the address it prints in `NGINX_TRUSTED_PROXIES` and run
+`turboea up -d --no-build --wait`. Check it again after a `turboea down`, which
+removes the network.
 
-### 5. Sign in
+### 7. First sign-in
 
-Open your HTTPS address and sign in with the bootstrap administrator. Then
-remove `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` from the settings file (it is only
-read while the database has no administrator) and run `$COMPOSE up -d` again.
+1. Open your address and sign in as the administrator you named. To look before
+   HTTPS is ready, run `ssh -L 18920:127.0.0.1:18920 root@SERVER` on your own
+   computer and open `http://localhost:18920`.
+2. **Administration > Metamodel** shows the installed GovOrg release, and the
+   inventory is empty.
+3. Empty the password in the settings and apply it. The account keeps working:
+
+   ```sh
+   sed -i 's/^TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD=.*/TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD=/' /opt/turbo-ea/.env.production
+   turboea up -d --no-build --wait
+   ```
+
+4. In **Administration > Settings**, set the organization's name, the e-mail
+   server and the **Application Base URL** (your HTTPS address; the links in
+   e-mails point to `localhost` until then).
+5. Schedule the nightly backup and try a restore before real data goes in:
+
+   ```sh
+   echo '15 1 * * * root PATH=/usr/local/bin:/usr/bin:/bin turboea-backup' > /etc/cron.d/turboea-backup
+   ```
 
 Forgotten administrator password:
 
 ```sh
-$COMPOSE exec backend python -m app.cli reset-admin-password --email admin@example.com
+turboea exec backend python -m app.cli reset-admin-password --email admin@example.com
 ```
 
-### Upgrade
+## Settings
+
+The file is `/opt/turbo-ea/.env.production`. After a change, run
+`turboea up -d --no-build --wait`: it replaces the containers whose settings
+changed, within about a minute. `turboea restart` does **not** read the file again. No
+setting needs a rebuild except `DEPLOY_TAG`, which belongs to an
+[upgrade](#upgrade).
+
+**Required** (the deployment refuses to start without them)
+
+| Variable | Purpose | Value for production | Needed | Changing it later |
+| --- | --- | --- | --- | --- |
+| `DEPLOY_TAG` | Names the images | The release, `2.84.1` | Always | With every upgrade; build first |
+| `TURBO_EA_PUBLIC_URL` | The address and allowed origin | `https://ea.example.com` | Always | Yes. Also change the Application Base URL in Settings and the redirect address at your SSO provider |
+| `POSTGRES_HOST` | Database server | `db` | Always | No |
+| `POSTGRES_DB`, `POSTGRES_USER` | Database name and user | `turboea` | Always; they create the database once | No: the existing database keeps its name and user |
+| `POSTGRES_PASSWORD` | Database password | `openssl rand -hex 32` | Always; it creates the database once | In the database first, then here (below) |
+| `SECRET_KEY` | Signs sessions, encrypts stored secrets | `openssl rand -hex 48` | Always | **Do not.** Everyone is signed out, and the mail, SSO and AI secrets must be entered again |
+
+**First installation only**
+
+| Variable | Purpose | Default | Value for production | Afterwards |
+| --- | --- | --- | --- | --- |
+| `TURBO_EA_BOOTSTRAP_ADMIN_EMAIL` | First administrator | empty | Your administrator's address | May stay |
+| `TURBO_EA_BOOTSTRAP_ADMIN_PASSWORD` | Their password: 10+ characters, an uppercase letter, a digit | empty | A strong password | **Empty it.** It is ignored once an administrator exists, and never changes an account |
+| `SEED_PROFILE` | Metamodel of an empty database | `govorg` | `govorg` | Ignored: a database keeps its metamodel |
+| `SEED_DEMO`, `SEED_BPM`, `SEED_PPM`, `SEED_SECURITY` | Sample data | `false` | `false` | Keep `false`. GovOrg refuses them |
+| `SEED_SAUDI_EA_CATALOG` | Published principles, standards and sources, once | `false` | `false`, or `true` if you want them | May be set later; runs once |
+| `RESET_DB` | **Deletes every table on every start** | `false` | `false` | Keep `false` |
+
+**Optional, permanent, may be changed at any time**
+
+| Variable | Purpose | Default | Advice |
+| --- | --- | --- | --- |
+| `TURBO_EA_HOST_PORT` | Port on `127.0.0.1` for the proxy | `18920` | Change the proxy too |
+| `NGINX_TRUSTED_PROXIES` | Whose `X-Forwarded-For` is believed | empty | The address from step 6. Never `0.0.0.0/0` or a whole private range |
+| `TURBO_EA_EMBED_ALLOWED_ORIGINS` | Sites that may frame published diagrams | empty | Only if you embed diagrams |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS` | Mail server | empty, `587`, empty, empty, `noreply@turboea.local`, `true` | Easier in **Administration > Settings**, which takes precedence and has a test button. Microsoft 365 and Google with OAuth are set there only |
+| `BACKEND_MEMORY_LIMIT`, `FRONTEND_MEMORY_LIMIT`, `GATEWAY_MEMORY_LIMIT` | Memory limits | `2G`, `256M`, `128M` | Raise the backend's for large imports. The database has no limit |
+| `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT` | Database connections, seconds to wait | `20`, `10`, `30` | Keep |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Length of a session | `1440` | `480` for a working day |
+| `AI_AUTO_CONFIGURE` | Sets up a bundled Ollama | `false` | Keep: this installation has none. AI is set up in the application |
+| `CATALOG_ALLOWED_ORIGINS`, `CATALOG_DEV_HTTP_ORIGINS`, `CATALOG_PRIVATE_ORIGINS` | Limit which OpenMetadata servers may be reached | empty | Only if you use OpenMetadata |
+| `TURBO_EA_PROXY_AUTH_*` | Sign-in through an authenticating proxy | off | Not needed for passwords or for SSO set up in the application. The names are in `compose.yml` |
+| `POSTGRES_NETWORK`, `POSTGRES_PORT` | Your own database container | unset, `5432` | Only with `compose.external-db.yml`, where the first is required |
+
+A variable that `compose.yml` does not name has no effect. To pass another one to
+the backend, add it to `environment` in a Compose override file.
+
+Change the database password in this order, with a new `openssl rand -hex 32`:
 
 ```sh
-git pull
-# set DEPLOY_TAG in the settings file to the new: git rev-parse --short HEAD
-$COMPOSE build
-$COMPOSE up -d
+turboea exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\password"'
+nano /opt/turbo-ea/.env.production          # the same value in POSTGRES_PASSWORD
+turboea up -d --no-build --wait
 ```
 
-The backend migrates the database on start. Back up first (next section), and
-never use `down -v`: it deletes the volumes that hold your data.
+## Upgrade
 
-### Back up
-
-Three things together make a complete backup: the database, the `backend_data`
-volume (uploads, extensions, exports) and the settings file (it holds
-`SECRET_KEY`).
+Read the new entries of `CHANGELOG.md` first. Replace `NEW` with the release, such
+as `2.85.0`. The old version keeps running during the build.
 
 ```sh
-$COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > turboea-$(date +%F).dump
-docker run --rm -v turboea_backend_data:/data -v "$PWD":/out alpine \
-  tar czf /out/turboea-data-$(date +%F).tgz -C /data .
+cd /opt/turbo-ea/src
+git fetch --tags
+git checkout vNEW
+DEPLOY_TAG=NEW turboea build
+
+turboea stop gateway backend                # nobody works while the backup is made
+turboea-backup                              # note the folder it prints
+sed -i 's/^DEPLOY_TAG=.*/DEPLOY_TAG=NEW/' /opt/turbo-ea/.env.production
+turboea up -d --no-build --wait
 ```
 
-### Demo data
+The backend migrates the database by itself before it answers. A failed migration
+leaves the database as it was, and the backend does not start: read
+`turboea logs backend`, then [roll back](#roll-back).
 
-The sample landscape needs the standard metamodel: on an empty install, set
-`SEED_PROFILE=togaf` and `SEED_DEMO=true` before the first start. The seeders run once per install.
-`RESET_DB=true` drops **every table on every start**: set it for one start,
-then set it back to `false`. All these flags default to `false`.
+Afterwards check `curl -s http://127.0.0.1:18920/api/health`, sign in, and open
+**Administration > Metamodel**. If it offers a new GovOrg release, review the
+differences and apply it there; until then the old one keeps working. Compare
+`deploy/docker/.env.example` with your settings for new variables.
+
+Never use `turboea down -v`: it deletes the volumes with your data. Keep the
+previous release's images until you are satisfied; a rollback needs them.
+
+### What an upgrade keeps
+
+Cards, relations, diagrams, attachments, users, roles, permissions and settings
+are only touched by a migration that needs it. For the metamodel:
+
+| Item | Every start | When you apply a new GovOrg release |
+| --- | --- | --- |
+| Your own card types, relationship types, fields and sections | Kept | Kept |
+| Icons, colours, order, layout, other languages, role permissions | Kept | Kept |
+| Names, fields, options and rules that GovOrg defines | Set back to the definition. The application does not let you change them, so only an edit made directly in the database is lost | Updated to the new release |
+| A field of your own with the same key as a new GovOrg field | Kept | Becomes the GovOrg field; the values on the cards stay |
+| Types that GovOrg no longer has | Kept | Kept, with their cards |
+| The viewpoint library (not editable) | Refreshed | Refreshed |
+
+Sample data and the first administrator are never created again.
+
+### Roll back
+
+An old version cannot run on a database that a newer one has migrated, so the
+version and the database go back **together**. Everything entered after the backup
+is lost from the application; the newer database is kept beside it as
+`<name>_failed`. Replace `OLD` with the previous release and `FOLDER` with its backup.
+
+```sh
+FROM=/opt/turbo-ea/backups/FOLDER
+turboea stop gateway backend
+cd /opt/turbo-ea/src && git checkout vOLD
+cp "$FROM/settings.env" /opt/turbo-ea/.env.production
+turboea up -d --no-build --wait db
+turboea exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "ALTER DATABASE \"$POSTGRES_DB\" RENAME TO \"${POSTGRES_DB}_failed\"" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+turboea exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < "$FROM/database.dump"
+docker run --rm -i -v turboea_backend_data:/data alpine sh -c 'tar xzf - -C /data && chown -R 1000:1000 /data' < "$FROM/files.tgz"
+turboea up -d --no-build --wait
+```
+
+Once you no longer need the newer database, remove it:
+
+```sh
+turboea exec db sh -c 'dropdb -U "$POSTGRES_USER" "${POSTGRES_DB}_failed"'
+```
+
+## Back up and restore
+
+`turboea-backup` writes a folder with the three things a restore needs: the
+database (attachments and diagrams included), the data volume (extensions,
+workspace exports) and the settings with `SECRET_KEY`.
+It can run while people work. Copy the folders to another machine, protect them
+like the server itself, and delete old ones.
+
+To restore on a **new, empty** server, do steps 1 and 3 of the installation with
+the release the backup was made with, copy the backup folder there, and then:
+
+```sh
+FROM=/opt/turbo-ea/backups/FOLDER
+install -m 600 "$FROM/settings.env" /opt/turbo-ea/.env.production
+turboea build
+turboea up -d --no-build --wait db
+turboea exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < "$FROM/database.dump"
+turboea create --no-build backend
+docker run --rm -i -v turboea_backend_data:/data alpine sh -c 'tar xzf - -C /data && chown -R 1000:1000 /data' < "$FROM/files.tgz"
+turboea up -d --no-build --wait
+```
+
+Restore the database **before** the backend's first start: on an empty database the
+backend creates its own tables, and the restore would collide with them. To go
+back on the same server, use [Roll back](#roll-back).
 
 ## Use an existing PostgreSQL container instead
 
 If PostgreSQL already runs in a container on a private Docker network, replace
-`compose.database.yml` with `compose.external-db.yml` in the commands above and
-set:
+`compose.database.yml` with `compose.external-db.yml` in `/usr/local/bin/turboea`,
+use your own database backup in place of the `db` lines, and set:
 
 - `POSTGRES_HOST` to the database container's name or network alias (never
   `localhost`),
@@ -235,36 +415,19 @@ Password sign-in and OIDC/SSO work as usual. Identity-header authentication
 stays off unless `TURBO_EA_PROXY_AUTH_ENABLED` is set with its verification or
 shared-secret controls; a reverse proxy alone is not an identity provider.
 
-### Settings
+### Secrets
 
-Required (Compose refuses to start with any of them blank): `DEPLOY_TAG`,
-`TURBO_EA_PUBLIC_URL`, `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER`,
-`POSTGRES_PASSWORD`, `SECRET_KEY`, and `POSTGRES_NETWORK` with
-`compose.external-db.yml`.
-
-Optional: `TURBO_EA_HOST_PORT` (18920), `POSTGRES_PORT` (5432), `DB_POOL_SIZE`
-(20), `DB_MAX_OVERFLOW` (10), `DB_POOL_TIMEOUT` (30),
-`ACCESS_TOKEN_EXPIRE_MINUTES` (1440), `BACKEND_MEMORY_LIMIT` (2G),
-`FRONTEND_MEMORY_LIMIT` (256M), `GATEWAY_MEMORY_LIMIT` (128M), `SMTP_*`,
-`TURBO_EA_EMBED_ALLOWED_ORIGINS`, `NGINX_TRUSTED_PROXIES`, the
-`TURBO_EA_PROXY_AUTH_*` controls, `SEED_PROFILE` (`govorg`; `togaf` for the
-standard metamodel), the `SEED_*` / `RESET_*` flags and `AI_AUTO_CONFIGURE` (all
-`false`).
-
-A variable reaches a container only if `compose.yml` passes it. To give the
-backend another setting, add it to the backend's `environment` in a local
-Compose override file. Never put secrets in build arguments, frontend
-variables, committed Compose files or image tags, and never print a fully
-rendered `docker compose config` in CI logs (it contains the secrets; use
-`config --quiet`). `.dockerignore` keeps nested `.env*` files, private keys and
-runtime data out of the build.
+Never put secrets in build arguments, frontend variables, committed Compose files or
+image tags, and never print a fully rendered `docker compose config` in CI logs (it
+contains the secrets; use `config --quiet`). `.dockerignore` keeps nested `.env*`
+files, private keys and runtime data out of the build.
 
 No AI, Ollama or MCP container is included or enabled by this stack.
 
 ### Building or replacing one component
 
-`$COMPOSE build backend` (or `frontend`, `gateway`) builds one image;
-`$COMPOSE up -d --build --no-deps backend` replaces just that container. The
+`turboea build backend` (or `frontend`, `gateway`) builds one image;
+`turboea up -d --no-build --no-deps backend` replaces just that container. The
 gateway resolves the backend and frontend at request time, so it picks up a
 replaced container without a restart. Keep frontend and backend on the same
 revision, and never run two backend upgrades against one database at once.
@@ -286,14 +449,17 @@ before its first start.
 
 ### Storage and health
 
-Everything the application writes outside the database (uploads, extensions,
+Everything the application writes outside the database (extensions,
 workspace transfers, migration snapshots) lives in the `backend_data` volume,
 owned by UID 1000. For an existing volume or bind mount, set that ownership
 before starting; never solve permissions by running the application as root.
 
 The backend and frontend images carry health checks; the gateway's checks both
-`/api/health` and the frontend through itself. `/api/health` reports that the
-process is up; it does not query the database.
+`/api/health` and the frontend through itself. `/api/health` also asks the
+database: it answers 200 when both work and 503 when the database does not
+answer, so the containers show as unhealthy and recover by themselves. Point
+your monitoring at it. `/api/health/live` answers as long as the process runs;
+use that one for anything that restarts the container.
 
 Before opening an install to users, check: the build succeeds; every container
 is healthy; HTTPS redirect and HSTS at the proxy; security headers on the app,

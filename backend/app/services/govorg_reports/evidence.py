@@ -9,6 +9,7 @@ an approved assessment says it applies and names an approved card as its evidenc
 from __future__ import annotations
 
 import json
+import uuid
 from collections import Counter
 from functools import lru_cache
 from typing import Any
@@ -21,10 +22,12 @@ from app.models.architecture_assessment import (
     ArchitectureAssessmentItem,
 )
 from app.models.card import Card
+from app.models.relation_type import RelationType
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope
+from app.services.executive.linkage import owner_names
 from app.services.govorg_metamodel import DEFINITION_DIR, shipped_release
-from app.services.govorg_reports.graph import brief
+from app.services.govorg_reports.graph import brief, briefs, linked, load_around
 from app.services.govorg_reports.strategy import percent
 from app.services.graph_scope import hidden_card_type_keys
 
@@ -89,6 +92,24 @@ def readiness(rows: list[dict[str, Any]], *, in_force: bool) -> dict[str, Any]:
     }
 
 
+async def _owners(
+    db: AsyncSession, scope: CardReadScope, card_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[dict[str, Any]]]:
+    """Who answers for each card: its responsible people, then the units that own it."""
+    keys = await db.execute(
+        select(RelationType.key).where(
+            RelationType.source_type_key == "OrganizationalUnit",
+            RelationType.purpose == "ownership",
+        )
+    )
+    graph = await load_around(db, scope, card_ids, keys.scalars().all())
+    units = graph.sources(*{r.type for r in graph.relations})
+    people = await owner_names(db, card_ids)
+    return {
+        i: [*({"name": n} for n in people.get(i, [])), *briefs(linked(units, i))] for i in card_ids
+    }
+
+
 async def _packs(db: AsyncSession) -> list[ArchitectureAssessment]:
     rows = await db.execute(
         select(ArchitectureAssessment)
@@ -133,6 +154,7 @@ async def pack(
         .tuples()
         .all()
     )
+    owners = await _owners(db, scope, list(cards))
     hidden_types = await hidden_card_type_keys(db)
 
     rows = []
@@ -152,6 +174,7 @@ async def pack(
                 "hidden": hidden,
                 "result": item.result if item else "not_assessed",
                 "artifact": brief(card) if card else None,
+                "owners": owners.get(card.id, []) if card else [],
                 "artifact_hidden": bool(item and item.card_id and card is None),
                 "artifact_approved": approved if card else None,
                 "evidence": item.evidence if item else None,

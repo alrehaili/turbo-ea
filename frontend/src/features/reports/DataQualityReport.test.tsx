@@ -314,7 +314,7 @@ describe("DataQualityReport drill-down", () => {
     const user = userEvent.setup();
     renderReport();
 
-    await user.click(await screen.findByText("Stale (90+ days)"));
+    await user.click(await screen.findByText("Not edited in 90+ days"));
 
     await waitFor(() => {
       expect(panelFetchPath()).toBe("/reports/data-quality/cards?scope=stale");

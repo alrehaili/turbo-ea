@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -14,11 +14,13 @@ import ListItemText from "@mui/material/ListItemText";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
+import Skeleton from "@mui/material/Skeleton";
 import Snackbar from "@mui/material/Snackbar";
 import { useTheme } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useSubmitOnce } from "@/hooks/useSubmitOnce";
 import { printPage } from "@/lib/printPage";
+import { aboutKeyForPath } from "@/layouts/reportCatalog";
 import { brand } from "@/theme/tokens";
 import {
   exportReportToPptx,
@@ -38,6 +40,14 @@ export interface ReportShellProps {
   title: string;
   icon: string;
   iconColor?: string;
+  /** One line on what the report answers, under the title; the catalogue's line when omitted. */
+  description?: ReactNode;
+  /** The data is on its way: the header stands, a skeleton takes the content's place. */
+  loading?: boolean;
+  /** The data could not be loaded: said in place of the content, never as an empty report. */
+  error?: Error | string | null;
+  /** Offered beside the error. */
+  onRetry?: () => void;
   /** Filter toolbar rendered below title row */
   toolbar?: ReactNode;
   /** Legend rendered below visualization */
@@ -92,13 +102,31 @@ export interface ReportShellProps {
    * one slide.
    */
   paginateRowSelector?: string;
-  children: ReactNode;
+  children?: ReactNode;
+}
+
+/** The outline of a report while its data loads: a row of figures and a table. */
+function ReportSkeleton({ label }: { label: string }) {
+  return (
+    <Box role="progressbar" aria-label={label} className="no-print">
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 2, mb: 2 }}>
+        {[0, 1, 2, 3].map((n) => (
+          <Skeleton key={n} variant="rounded" height={64} />
+        ))}
+      </Box>
+      <Skeleton variant="rounded" height={260} />
+    </Box>
+  );
 }
 
 export default function ReportShell({
   title,
   icon,
   iconColor = brand.primary,
+  description,
+  loading = false,
+  error,
+  onRetry,
   toolbar,
   legend,
   hasTableToggle = true,
@@ -119,8 +147,10 @@ export default function ReportShell({
   paginateRowSelector,
   children,
 }: ReportShellProps) {
-  const { t } = useTranslation(["reports", "common"]);
+  const { t } = useTranslation(["reports", "common", "nav"]);
   const navigate = useNavigate();
+  const about = aboutKeyForPath(useLocation().pathname);
+  const intro = description ?? (about && t(`nav:${about}`));
   const theme = useTheme();
   const [exportMenu, setExportMenu] = useState<HTMLElement | null>(null);
   const [exportFailed, setExportFailed] = useState(false);
@@ -212,7 +242,9 @@ export default function ReportShell({
       )}
 
       {/* Title bar */}
-      <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1, flexWrap: "wrap" }}>
+      <Box
+        sx={{ display: "flex", alignItems: "center", mb: intro ? 0.5 : 2, gap: 1, flexWrap: "wrap" }}
+      >
         <MaterialSymbol icon={icon} size={26} color={iconColor} />
         <Typography
           className="report-title"
@@ -326,6 +358,12 @@ export default function ReportShell({
         </Box>
       </Box>
 
+      {intro && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {intro}
+        </Typography>
+      )}
+
       <Snackbar
         open={exportFailed}
         autoHideDuration={6000}
@@ -374,7 +412,29 @@ export default function ReportShell({
       )}
 
       {/* Main content */}
-      <Box ref={chartRef} className="report-chart-area" sx={{ minHeight: 300 }}>{children}</Box>
+      <Box ref={chartRef} className="report-chart-area" sx={{ minHeight: 300 }}>
+        {error ? (
+          <Alert
+            severity="error"
+            action={
+              onRetry && (
+                <Button color="inherit" size="small" onClick={onRetry} sx={{ textTransform: "none" }}>
+                  {t("common:actions.retry")}
+                </Button>
+              )
+            }
+          >
+            {t("shell.loadFailed")}
+            <Typography variant="caption" component="div" dir="auto">
+              {typeof error === "string" ? error : error.message}
+            </Typography>
+          </Alert>
+        ) : loading ? (
+          <ReportSkeleton label={t("common:loading")} />
+        ) : (
+          children
+        )}
+      </Box>
 
       {/* Legend */}
       {legend && (

@@ -23,7 +23,10 @@ export type FieldRole =
   | "deliveryActual"
   | "deliveryEnd"
   | "deliveryStatus"
-  | "annualCost";
+  | "annualCost"
+  | "kpiActual"
+  | "kpiUnit"
+  | "kpiDirection";
 
 /** role → [standard metamodel, GovOrg metamodel] */
 const TYPES: Record<TypeRole, readonly [string, string]> = {
@@ -46,6 +49,9 @@ const FIELDS: Record<FieldRole, readonly [string, string]> = {
   deliveryEnd: ["endDate", "completionEndDate"],
   deliveryStatus: ["initiativeStatus", "projectStatus"],
   annualCost: ["costTotalAnnual", "annualOperatingCost"],
+  kpiActual: ["currentValue", "actualValue"],
+  kpiUnit: ["unit", "measurementUnit"],
+  kpiDirection: ["direction", "polarity"],
 };
 
 /** Relation types a screen asks the server for by key; "" when there is none. */
@@ -58,6 +64,16 @@ const LINKS = {
   // GovOrg says provides and consumes as two relationships, not as a flow direction.
   applicationInterface: ["relAppToInterface", ""],
 } as const;
+
+/**
+ * How an application is recorded against data. `creates` are the types whose
+ * own definition says the application creates it; the others name no operation.
+ */
+export function applicationDataLinks(): { all: readonly string[]; creates: readonly string[] } {
+  return govorg
+    ? { all: ["govorgRel119", "govorgRel128", "govorgRel133"], creates: ["govorgRel128"] }
+    : { all: ["relAppToDataObj"], creates: [] };
+}
 
 /** Building blocks a standard viewpoint names by a type the NORA profile hides. */
 export const HIDDEN_BLOCK_REPLACEMENT: Record<string, string> = {

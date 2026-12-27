@@ -4,6 +4,33 @@ Turbo EA includes a powerful **visual reporting** module that allows analyzing t
 
 ![Available Reports Menu](../assets/img/en/09_reports_menu.png)
 
+## Finding a report {: #all-reports }
+
+**Reports → All Reports** lists every report you may open, by the part of the architecture it describes, with one line on what it answers. Search by any word of the name or that line, or choose a purpose:
+
+| Purpose | For |
+|---|---|
+| **Executive** | Management: the state of the strategy, services and change |
+| **Analytical** | An open question: overlap, dependency, impact |
+| **Governance** | A control: standards, readiness, ownership, approval |
+| **Operational** | Daily work: lists and maps to look things up |
+
+The search box in the **Reports** menu finds the same words.
+
+### Reports that look alike {: #similar-reports }
+
+| Report | For | Use it to | Not for |
+|---|---|---|---|
+| **Application Portfolio** | Application owners | See applications grouped and coloured by any attribute | Other card types |
+| **Portfolio by Card Type** (earlier *Flexible Portfolio*) | Architects | Get the same view for any other card type | |
+| **Technology Product List** (earlier *Technology Portfolio*) | Technology owners | Look up a product with its vendor, deployment and criticality | Where it runs |
+| **Technology by Category** (earlier *Technology Stack*) | Standards owners | See how many products a category or vendor has, and where there are too many | A single product |
+| **Data Center Landscape** (earlier *Technology Landscape*) | Infrastructure teams | See what stands in which data center and network segment, planned assets included | Products and licences, which have no location |
+| **Infrastructure Concentration** | Continuity planners | Find the component or site whose loss would affect the most services. Current assets only | An inventory |
+| **Data Flow** | Integration architects | See which data moves between which applications, and over which interface | Who may change the data |
+| **App-Data CRUD Matrix** | Data and application owners | See which application creates, reads, updates or deletes which data | How the data travels |
+| **Data Model Trace** | Data architects | Follow a conceptual entity to its logical entity and physical table | Applications |
+
 ## Portfolio Report
 
 ![Portfolio Report](../assets/img/en/10_report_portfolio.png)
@@ -59,7 +86,7 @@ A card with no value in that field does not match a text, number or date filter.
 
 Cost fields are offered only to people who may see costs. A saved report or a shared link that carries a cost filter narrows nothing for someone without that permission, and the filter is not shown or counted for them. **View in inventory** in the Portfolio report leaves text, number and date filters out, as it does relation subtypes, because the inventory has no equivalent for them.
 
-The Portfolio, Flexible Portfolio, Capability Map and Lifecycle reports, the [PPM board](ppm.md) and the web portal filter dialog all offer **Add filter**.
+The Portfolio, Portfolio by Card Type, Capability Map and Lifecycle reports, the [PPM board](ppm.md) and the web portal filter dialog all offer **Add filter**.
 
 ### Time travel
 
@@ -67,11 +94,11 @@ The timeline slider carries the same transition instruments as the [Dependencies
 
 A relation's own [lifecycle dates](card-details.md#when-a-relation-applies) count too. Wherever an application is placed or filtered by a related card — grouping by organisation or capability, relation filters, colour by a relation value, the table's group column — only the relations in effect at the selected date are read. An application an organisation starts using in 2027 sits under that organisation from 2027 onwards, and stays in the report under its other groups before then. While the report is grouped by a related card, the timeline is also marked where those relations start (blue) or end (red), counted as relations rather than as applications.
 
-## Flexible Portfolio
+## Portfolio by Card Type {: #flexible-portfolio }
 
 ![Flexible Portfolio — Data Object portfolio grouped by Application, coloured by Data Sensitivity](../assets/img/en/57_report_flexible_portfolio.png)
 
-The **Flexible Portfolio** uses the same controls as the Application Portfolio but adds a **Card type** picker at the top of the toolbar. Use it to analyse a portfolio of Business Capabilities, Initiatives, IT Components, or any other visible card type with the same grouping, colouring, and filter experience.
+The **Portfolio by Card Type** uses the same controls as the Application Portfolio but adds a **Card type** picker at the top of the toolbar. Use it to analyse a portfolio of Business Capabilities, Initiatives, IT Components, or any other visible card type with the same grouping, colouring, and filter experience.
 
 The screenshot above shows a typical use case: pick **Data Object** as the card type, **Group by → Application** to see which apps own which data, and **Color by → Data Sensitivity** to surface where confidential data lives at a glance.
 
@@ -91,7 +118,7 @@ When grouping by a related card type that supports hierarchy (such as Business C
 
 ### Choosing the column count
 
-The card grid in the **Portfolio**, **Flexible Portfolio**, **Capability Map** and **Process Map** reports has a **column picker** in the toolbar — three buttons for one, two or three columns. Pick fewer columns when the cards are dense and you want them wide enough to read; pick three to see more of the landscape at once. The choice is remembered per report, travels with a [saved report](saved-reports.md), and is used when you print or export. Narrow screens still fall back to one or two columns on their own. The choice cascades downward: each level below the first gets one column fewer, so picking one column puts level 2 three across and level 3 two across, while picking three keeps everything below it stacked full width. A level still folds down to fewer columns when a card is genuinely too narrow for them.
+The card grid in the **Portfolio**, **Portfolio by Card Type**, **Capability Map** and **Process Map** reports has a **column picker** in the toolbar — three buttons for one, two or three columns. Pick fewer columns when the cards are dense and you want them wide enough to read; pick three to see more of the landscape at once. The choice is remembered per report, travels with a [saved report](saved-reports.md), and is used when you print or export. Narrow screens still fall back to one or two columns on their own. The choice cascades downward: each level below the first gets one column fewer, so picking one column puts level 2 three across and level 3 two across, while picking three keeps everything below it stacked full width. A level still folds down to fewer columns when a card is genuinely too narrow for them.
 
 ## Capability Map
 
@@ -134,7 +161,7 @@ Components are displayed as horizontal bars spanning their lifecycle phases: Pla
 
 **Scoping to specific cards** — Once you have picked a card type, the chip beside it opens a picker: select one or more cards and the timeline shows only those and everything beneath them in the hierarchy. Sub-cards are included automatically. The chip stays disabled while the type selector is on *All types*, because a scope needs one hierarchy to work from.
 
-**Filtering** — Once a card type is picked, the report offers the same **Filters** row as the [Flexible Portfolio](#flexible-portfolio): related cards (with *Include sub-cards*), [Stakeholders](#stakeholder-filter), tags, the card's subtype and its select fields, and relation subtypes, plus a search box. Different filters combine (a card must match all of them), while the values picked within one filter are alternatives. A caption shows how many cards match, and **Clear all** removes every filter while keeping the fields you [added to the row](#add-filter). The filters are saved with the report and named one by one in the header of a print or export, so the audience knows what the timeline covers. A saved report's or shared link's Stakeholders filter is ignored for a reader without the permission to see who is assigned to cards; if that reader saves the report, the filter stays in it. For example, pick your operational capabilities with *Include sub-cards* on and the tag *Internally Developed* to review only the in-house applications behind core operations — an expense tool such as Concur stays in the inventory but leaves this view. On *All types* the filters are unavailable, because they read one card type's fields, relations and tags.
+**Filtering** — Once a card type is picked, the report offers the same **Filters** row as the [Portfolio by Card Type](#flexible-portfolio): related cards (with *Include sub-cards*), [Stakeholders](#stakeholder-filter), tags, the card's subtype and its select fields, and relation subtypes, plus a search box. Different filters combine (a card must match all of them), while the values picked within one filter are alternatives. A caption shows how many cards match, and **Clear all** removes every filter while keeping the fields you [added to the row](#add-filter). The filters are saved with the report and named one by one in the header of a print or export, so the audience knows what the timeline covers. A saved report's or shared link's Stakeholders filter is ignored for a reader without the permission to see who is assigned to cards; if that reader saves the report, the filter stays in it. For example, pick your operational capabilities with *Include sub-cards* on and the tag *Internally Developed* to review only the in-house applications behind core operations — an expense tool such as Concur stays in the inventory but leaves this view. On *All types* the filters are unavailable, because they read one card type's fields, relations and tags.
 
 **Sorting** — The **Sort by** menu orders the timeline and the table alike: by name, type, subtype, current phase, any phase date (Plan, Phase In, Active, Phase Out, End of Life) or one of the card type's single-select fields such as Business Criticality, which follows the order of the field's options rather than the alphabet. In the date-range view it offers the start date, the end date and the colour field instead. The arrow beside it switches between ascending and descending, and cards without a value always come last, whichever the direction. Clicking a column header in the table sorts the same way. The sort is saved with the report, and any sort other than by name appears in the export header.
 
@@ -375,7 +402,8 @@ Every figure on the report is a way in, not just a readout:
 
 - **Click a bar segment** in *Completeness by Type* — a panel opens on the right listing the cards of that type in that band (Complete, Partial or Minimal).
 - **Click a bar** in *Average Completion by Type*, or a row in the table view, to list every card of that type.
-- **Click the Orphaned or Stale tile** to list the cards behind that count.
+- **Click the Orphaned or Not edited tile** to list the cards behind that count.
+- **Not edited in 90+ days** is about edits. Whether a card was confirmed as still right is on **Repository Freshness**.
 - **Linked by hierarchy only**, on the Orphaned tile, counts the organizational units that have a parent or a child unit but no relation yet. They are not orphaned.
 
 From the panel, click any card to open its detail side panel, or press **View in inventory** to continue in the [Inventory](inventory.md) — which arrives grouped by data quality with the band you clicked expanded and the others collapsed beside it, so you can start fixing records straight away. The Orphaned and Stale panels link into the inventory's matching filter, across every card type.
@@ -455,6 +483,23 @@ Compliance is the share of compliant uses among those that were assessed. Covera
 
 **Request exception** covers only the use in that row. **Record as assessment** keeps today's results as a draft that other people review and decide.
 
+## What the architecture reports count {: #report-counts }
+
+Several reports look at the same cards for different purposes. This table says what each one counts.
+
+| Report | What it counts |
+|--------|----------------|
+| **KPI Scorecard** | Every KPI with its recorded baseline, actual and target value. A missing value shows "—"; a recorded zero is a value. Progress runs from the baseline to the target and needs all three. **Verified** means a second person verified the latest period measurement and it equals the value on the card |
+| **Executive Strategy Map** | Each project linked to an objective, directly or through an initiative, once, with its budget. Cancelled projects are listed beside their objective and not counted. **Strategy Contribution** also lists the projects without an objective |
+| **Data Domain & Flow Map** | Each data object under every domain it is recorded in; the totals count it once. **No domain recorded** is only data without one |
+| **App-Data CRUD Matrix** | Applications in rows, data in columns. C, R, U and D stand for create, read, update and delete, each Yes, No or Unknown. Record them on the relationship between the application and the data. An operation nobody has recorded is Unknown, never No. "?" alone means that a relationship is recorded but none of its operations |
+| **Data Center Landscape** | Each asset once per data center, at its most specific place, planned assets included. Products and licences have no location of their own and are listed apart. **Infrastructure Concentration** uses the same containment and counts current assets only |
+| **Service Traceability** | What a service depends on, and apart from that its owners, projects and other context. Only dependencies lead further. Point at a card for its recorded path |
+| **Capability Coverage** | Applications that support a capability, as in the **Capability Map**. Modules and functions have their own column; an application behind one is shown with its path and not counted as a direct one |
+| **Project Alignment** | Changed cards and used cards. A card that is both is one affected card and is not *Only used*. A change is delivered only when its delivery status says so |
+| **Current vs Target** | Cards in the current state, and the cards that remain once every recorded change is made. Cards of a type without an architecture state are left out |
+| **Repository Freshness** | Whether someone confirmed a card in time. *Never confirmed* and *overdue* are counted apart. Editing a card does not confirm it: **Data Quality** counts the cards not edited in 90 days |
+
 ## GovOrg reports
 
 These reports are available when the workspace uses the GovOrg metamodel.
@@ -468,13 +513,13 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **Capability Gaps** | The register of gaps. Select a row to link projects, revise the target or request closure. A finished project does not close a gap |
 | **TIME Rationalization** | A proposal for each application from its fit scores, beside the recorded decision. You can change what counts as low and high |
 | **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date |
-| **Technology Lifecycle Exposure** | Which products in use are past or near the end of support, by deployment and environment. Opens from **End of Life**, **Technology Portfolio** and **Technology Stack** |
+| **Technology Lifecycle Exposure** | Which products in use are past or near the end of support, by deployment and environment. Opens from **End of Life**, **Technology Product List** and **Technology by Category** |
 | **Cloud Reuse & Demand** | Who uses each cloud environment, what projects plan, and what is still open. It does not approve capacity or funding. Opens from **Cloud Adoption** |
 | **Data Ownership & Sources** | Owner, producers, users, custodian and authoritative source of each data object, with conflicts and gaps |
 | **Data Model Trace** | Which concepts are traced to an approved logical and physical model bound to the catalog |
 | **Integration Landscape** | Every interface with its producer, consumers, data and external reach. Opens from **Interoperability** |
 | **Inventory Readiness** | What the approved rules still ask of cards that are no longer drafts, by card, owner and type |
-| **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it and its evidence. A mapped requirement is not a met one. Exports to Word and Excel |
+| **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it, its owner and its evidence. A mapped requirement is not a met one. Filter by result to see what is missing or covered by an approved exception. Exports to Word and Excel |
 | **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period |
 | **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted |
 | **Application Overlap** | Applications that share work, as candidates. Open **Assessment** on a row to record whether to reuse, integrate, consolidate or keep both |

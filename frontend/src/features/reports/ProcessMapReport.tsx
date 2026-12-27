@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
 import Tooltip from "@mui/material/Tooltip";
@@ -907,9 +906,7 @@ export default function ProcessMapReport() {
 
   if (data === null)
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("processMap.title")} icon="account_tree" iconColor={CATEGORICAL_COLORS[3]} loading />
     );
 
   return (

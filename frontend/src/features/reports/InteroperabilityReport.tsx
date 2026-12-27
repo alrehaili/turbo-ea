@@ -4,13 +4,13 @@
  * applications; sensitive off-GSB exchanges flagged.
  * [FORK FEATURE] — noraPlan.md WP4.5.
  */
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
@@ -18,10 +18,8 @@ import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
 import { alpha } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { api } from "@/api/client";
 import { FORK_PALETTE } from "@/theme/tokens";
 import IntegrationLandscapeReport from "@/features/govorg-reports/IntegrationLandscapeReport";
 import { isGovorg } from "@/lib/semantics";
@@ -45,31 +43,16 @@ interface InteropData {
 
 function StandardInteroperabilityReport() {
   const { t } = useTranslation(["reports", "common"]);
-  const [data, setData] = useState<InteropData | null>(null);
-
-  useEffect(() => {
-    api
-      .get<InteropData>("/reports/interoperability")
-      .then(setData)
-      .catch(() => setData({ items: [], summary: { total: 0, via_gsb: 0, external: 0, sensitive_off_gsb: 0 } }));
-  }, []);
+  const { data, error, refetch } = useApiQuery<InteropData>("/reports/interoperability");
 
   if (!data) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("interop.title")} icon="lan" description={t("interop.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5 }}>
-        {t("interop.title")}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("interop.subtitle")}
-      </Typography>
+    <ReportShell title={t("interop.title")} icon="lan" description={t("interop.subtitle")}>
 
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 2 }}>
         <Chip variant="outlined" label={`${t("interop.total")}: ${data.summary.total}`} />
@@ -162,7 +145,7 @@ function StandardInteroperabilityReport() {
           </Table>
         </Paper>
       )}
-    </Box>
+    </ReportShell>
   );
 }
 

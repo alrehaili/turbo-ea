@@ -45,6 +45,7 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { useIsRtl } from "@/hooks/useIsRtl";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useOptionLabel, useTypeLabel } from "@/hooks/useResolveLabel";
+import { processMaturityField } from "@/features/bpm/useBpmFieldOptions";
 import { fiscalYearLabel } from "@/lib/fiscalYear";
 import { fiscalYearOfPeriod, useExecutivePeriod } from "./useExecutivePeriod";
 import { makeRtlAxisTick, mirrorChartMargin, rtlTooltipStyle } from "@/lib/rechartsRtl";
@@ -475,7 +476,7 @@ export default function ExecutiveDetailsPage() {
       }
       return [];
     };
-    return { automationLevel: byField("automationLevel"), maturity: byField("maturity") };
+    return { automationLevel: byField("automationLevel"), maturity: byField(processMaturityField(bp?.fields_schema)) };
   }, [types]);
 
   const optionData = (counts: Record<string, number> | undefined, options: FieldOption[]): Datum[] => {
@@ -546,6 +547,11 @@ export default function ExecutiveDetailsPage() {
 
   // ── Savings ──
   const savings = rationalization.planned_savings;
+  // No estimate recorded is not a planned saving of zero.
+  const savingsText =
+    savings.applications_counted === 0 && !savings.conflict_count
+      ? t("dashboard.executive.ceo.noSavings")
+      : money(savings.total ?? 0, savings.currency ?? data.currency);
   const conflicts = savings.conflicts ?? [];
   // The count is always known; the names and amounts need rationalization access.
   const conflictCount = savings.conflict_count ?? conflicts.length;
@@ -724,7 +730,7 @@ export default function ExecutiveDetailsPage() {
             description={t("dashboard.executive.kpi.plannedSavingsHint")}
             value={
               savings.status === "ok" ? (
-                money(savings.total ?? 0, savings.currency ?? data.currency)
+                savingsText
               ) : (
                 <RestrictedAmount variant="h6" />
               )
@@ -946,7 +952,7 @@ export default function ExecutiveDetailsPage() {
                   {savings.status === "ok" ? (
                     <>
                       <Typography variant="h4" fontWeight={700}>
-                        {money(savings.total ?? 0, savings.currency ?? data.currency)}
+                        {savingsText}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" component="div">
                         {t("dashboard.executive.savingsDedupe", {

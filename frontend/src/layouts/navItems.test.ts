@@ -9,7 +9,11 @@ import {
   NAV_ITEM_DEFS,
   menuRowsFor,
   resolveNavPlacement,
+  withGroupHeadings,
 } from "./navItems";
+import { aboutKey, aboutKeyForPath, REPORT_GROUPS } from "./reportCatalog";
+import ar from "@/i18n/locales/ar/nav.json";
+import en from "@/i18n/locales/en/nav.json";
 
 const childPaths = (key: string) =>
   NAV_ITEM_DEFS.find((d) => d.labelKey === key)?.children?.map((c) => c.path) ?? [];
@@ -65,9 +69,12 @@ describe("NAV_ITEM_DEFS — the grouped bar", () => {
     expect(security.secondary!.permission).toBe("inventory.view");
   });
 
-  it("pins Saved Reports, kept last in the data so extension reports land before it", () => {
+  it("pins the report catalogue and Saved Reports, the latter kept last in the data so extension reports land before it", () => {
     const reports = NAV_ITEM_DEFS.find((d) => d.labelKey === "reports")!.children!;
-    expect(reports.filter((c) => c.pinned).map((c) => c.path)).toEqual(["/reports/saved"]);
+    expect(reports.filter((c) => c.pinned).map((c) => c.path)).toEqual([
+      "/reports/catalog",
+      "/reports/saved",
+    ]);
     expect(reports[reports.length - 1].path).toBe("/reports/saved");
   });
 
@@ -114,6 +121,15 @@ describe("menuRowsFor", () => {
     expect(menuRowsFor(rows, "summary").map((r) => r.label)).toEqual(["Business Layer"]);
   });
 
+  it("finds an entry by what it answers, after every match on a name", () => {
+    const described = [
+      { label: "Data Flow", aboutText: "Which data moves between applications" },
+      { label: "Lineage", aboutText: "Which table a flow ends in" },
+    ];
+    expect(menuRowsFor(described, "flow").map((r) => r.label)).toEqual(["Data Flow", "Lineage"]);
+    expect(menuRowsFor(described, "table").map((r) => r.label)).toEqual(["Lineage"]);
+  });
+
   it("returns nothing when nothing matches", () => {
     expect(menuRowsFor(rows, "zzz")).toEqual([]);
   });
@@ -139,5 +155,36 @@ describe("retired anchors", () => {
   it("prefers the key itself when the bar still carries it", () => {
     const legacy = ["dashboard", "bpm", "architecture"];
     expect(resolveNavPlacement(legacy, "before:bpm")).toBe(1);
+  });
+});
+
+describe("the report catalogue", () => {
+  it("names, describes and heads every report in both languages", () => {
+    const keys = REPORT_GROUPS.flatMap((g) => [
+      g.labelKey,
+      ...g.reports.flatMap((r) => [r.labelKey, aboutKey(r), `reports.purpose.${r.purpose}`]),
+    ]);
+    for (const words of [en, ar] as Record<string, string>[]) {
+      expect(keys.filter((k) => !words[k])).toEqual([]);
+    }
+  });
+
+  it("gives no two reports the same description", () => {
+    const texts = REPORT_GROUPS.flatMap((g) => g.reports).map((r) => (en as Record<string, string>)[aboutKey(r)]);
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+
+  it("knows a report by its path, and nothing else", () => {
+    expect(aboutKeyForPath("/reports/tech-stack")).toBe("reports.about.techStack");
+    expect(aboutKeyForPath("/ppm")).toBeUndefined();
+  });
+
+  it("keeps a section's heading when its first entry is hidden", () => {
+    const rows = [
+      { path: "b", group: "one" },
+      { path: "c", group: "one" },
+      { path: "x", dividerLabel: "own" },
+    ];
+    expect(withGroupHeadings(rows).map((r) => r.dividerLabel)).toEqual(["one", undefined, "own"]);
   });
 });

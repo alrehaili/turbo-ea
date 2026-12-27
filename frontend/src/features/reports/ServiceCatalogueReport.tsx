@@ -5,13 +5,14 @@
  * view" idea from the original plan was the wrong vehicle).
  * [FORK FEATURE] — noraPlan.md WP1.2 / #4.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import ReportShell from "./ReportShell";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Grid from "@mui/material/Grid";
 import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
@@ -24,7 +25,6 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { api } from "@/api/client";
 import { STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import type { Card } from "@/types";
 
@@ -45,15 +45,12 @@ function asArray(v: unknown): string[] {
 
 export default function ServiceCatalogueReport() {
   const { t } = useTranslation(["reports", "common"]);
-  const [services, setServices] = useState<Card[] | null>(null);
+  const { text } = useFieldValue();
+  const { data, error, refetch } = useApiQuery<{ items: Card[] }>(
+    "/cards?type=GovService&page_size=10000",
+  );
+  const services = data?.items;
   const [maturityFilter, setMaturityFilter] = useState("");
-
-  useEffect(() => {
-    api
-      .get<{ items: Card[] }>("/cards?type=GovService&page_size=10000")
-      .then((res) => setServices(res.items))
-      .catch(() => setServices([]));
-  }, []);
 
   const filtered = useMemo(() => {
     const list = services ?? [];
@@ -72,9 +69,7 @@ export default function ServiceCatalogueReport() {
 
   if (!services) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("serviceCatalogue.title")} icon="assured_workload" description={t("serviceCatalogue.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
 
@@ -83,13 +78,7 @@ export default function ServiceCatalogueReport() {
   const feeLabel = (key: string) => t(`serviceCatalogue.fee.${key}`, { defaultValue: key });
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h5" fontWeight={700} sx={{ mb: 0.5 }}>
-        {t("serviceCatalogue.title")}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t("serviceCatalogue.subtitle")}
-      </Typography>
+    <ReportShell title={t("serviceCatalogue.title")} icon="assured_workload" description={t("serviceCatalogue.subtitle")}>
 
       {services.length === 0 ? (
         <Alert severity="info">{t("serviceCatalogue.empty")}</Alert>
@@ -165,14 +154,14 @@ export default function ServiceCatalogueReport() {
                       <TableCell>
                         <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                           {asArray(a.beneficiaryType).map((b) => (
-                            <Chip key={b} size="small" variant="outlined" label={b} />
+                            <Chip key={b} size="small" variant="outlined" label={text("beneficiaryType", b)} />
                           ))}
                         </Stack>
                       </TableCell>
                       <TableCell>
                         <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                           {asArray(a.deliveryChannel).map((c) => (
-                            <Chip key={c} size="small" variant="outlined" label={c} />
+                            <Chip key={c} size="small" variant="outlined" label={text("deliveryChannel", c)} />
                           ))}
                         </Stack>
                       </TableCell>
@@ -204,6 +193,6 @@ export default function ServiceCatalogueReport() {
           </Paper>
         </>
       )}
-    </Box>
+    </ReportShell>
   );
 }

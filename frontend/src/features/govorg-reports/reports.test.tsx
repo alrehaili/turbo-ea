@@ -101,6 +101,37 @@ describe("GovOrg reports", () => {
   });
 });
 
+describe("Capability coverage: what is an application?", () => {
+  it("lists modules apart, and an application behind one with its path", async () => {
+    const answer = payload("capabilities");
+    const card = (name: string, type: string) => ({ id: name, name, type });
+    const [first] = answer.capabilities;
+    const steps = [
+      { relation: "x", reverse: true, card: card("Module", "ApplicationModule") },
+      { relation: "y", reverse: true, card: card("Behind", "Application") },
+    ];
+    serveReport("capabilities", {
+      ...answer,
+      capabilities: [
+        {
+          ...first,
+          applications: [card("Direct", "Application")],
+          applications_through_parts: [{ ...card("Behind", "Application"), path: { start: card(first.name, first.type), steps } }],
+          parts: [card("Module", "ApplicationModule")],
+        },
+      ],
+      summary: { ...answer.summary, applications: 1 },
+    });
+    renderWithProviders(<CapabilityCoverageReport />, { user: userWith("assessments.view") });
+    await screen.findByRole("link", { name: "Direct" });
+    const row = tables()[0][1];
+    expect(row[4]).toMatch(/^Direct, Behind/);
+    expect(row[5]).toBe("Module");
+    expect(JSON.stringify(exported())).toContain("Direct, Behind (indirect:");
+    expect(metrics()).toContain("Supporting applications: 1 (Each counted once; modules and functions are not applications)");
+  });
+});
+
 describe("Mandate coverage: is a mandate assessed?", () => {
   const answer = payload("mandates") as { mandates: object[]; summary: object };
   const serve = (over: object, assessment: string | null, summary: object) =>

@@ -80,3 +80,28 @@ export function collectorFileName(
   const label = (single ?? domain)?.label.replace(/[\\/:*?"<>|\s]+/g, "_");
   return label ? name.replace(/(\.xlsx)?$/, `_${label}.xlsx`) : name;
 }
+
+/** One problem, with every row it was found on. */
+export interface IssueGroup {
+  issue: WorkbookIssue;
+  rows: number[];
+  text: string;
+}
+
+/**
+ * The issues with the same problem in the same column as one entry. A problem
+ * that only follows from another row comes last: correcting that row solves it.
+ */
+export function groupIssues(issues: WorkbookIssue[]): IssueGroup[] {
+  const groups = new Map<string, IssueGroup>();
+  for (const issue of issues) {
+    const text = issueText(issue);
+    const key = JSON.stringify([issue.level, issue.sheet, issue.column?.en, text]);
+    const group = groups.get(key) ?? { issue, rows: [], text };
+    if (issue.row != null) group.rows.push(issue.row);
+    groups.set(key, group);
+  }
+  const weight = ({ issue }: IssueGroup) =>
+    issue.level !== "error" ? 2 : issue.code === "card_row_failed" ? 1 : 0;
+  return [...groups.values()].sort((a, b) => weight(a) - weight(b));
+}

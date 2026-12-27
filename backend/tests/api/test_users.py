@@ -1529,6 +1529,31 @@ async def test_unlock_unknown_user_is_404(client, db, users_env, user_id):
     assert resp.status_code == 404
 
 
+@pytest.mark.parametrize(
+    ("method", "path", "body", "detail"),
+    [
+        ("GET", "not-a-uuid", None, "User not found"),
+        ("PATCH", "not-a-uuid", {"display_name": "Nobody"}, "User not found"),
+        ("DELETE", "not-a-uuid", None, "User not found"),
+        ("POST", "invitations/not-a-uuid/resend", None, "Invitation not found"),
+        ("DELETE", "invitations/not-a-uuid", None, "Invitation not found"),
+    ],
+)
+async def test_a_malformed_id_is_404(client, db, users_env, method, path, body, detail):
+    resp = await client.request(
+        method, f"/api/v1/users/{path}", json=body, headers=auth_headers(users_env["admin"])
+    )
+    assert resp.status_code == 404
+    assert resp.json()["detail"] == detail
+
+
+async def test_a_malformed_id_does_not_replace_the_permission_check(client, db, users_env):
+    resp = await client.delete(
+        "/api/v1/users/not-a-uuid", headers=auth_headers(users_env["viewer"])
+    )
+    assert resp.status_code == 403
+
+
 # -------------------------------------------------------------------
 # A role key of the full 50 characters ``POST /roles`` accepts (#1330)
 # -------------------------------------------------------------------

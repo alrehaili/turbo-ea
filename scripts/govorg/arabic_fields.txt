@@ -1,6 +1,10 @@
 # Relationship attributes and amendment fields: English = Arabic
+Creates Data = ينشئ البيانات
+Deletes Data = يحذف البيانات
 Operation Type = نوع التشغيل
 Notes = ملاحظات
+Reads Data = يقرأ البيانات
+Updates Data = يحدّث البيانات
 Usage Type = نوع الاستخدام
 Environment = البيئة
 Hosting Role = دور الاستضافة

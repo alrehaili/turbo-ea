@@ -8,6 +8,7 @@ State: the code fixes are on `main` (PR #29, squash-merged). Follow-up PR #30 on
 `TurboEA-Assessment-Findings.md`, `TurboEA-Assessment-Summary.md`; raw evidence:
 `TurboEA-Assessment-Evidence/` and its `.zip`; browser evidence for the fixes:
 `TurboEA-Assessment-Correction-Evidence/`; metamodel snapshot: `Metamodel-Export/`).
+These files were removed for release 2.84.1; they are in the Git history at `a3ba99b9c`.
 
 To pick up on another PC:
 

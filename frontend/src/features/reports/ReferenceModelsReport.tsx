@@ -6,13 +6,15 @@
  *
  * [FORK FEATURE] — noraPlan.md WP1.1 companion.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import ReportShell from "./ReportShell";
 import { useNavigate } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
-import CircularProgress from "@mui/material/CircularProgress";
 import Grid from "@mui/material/Grid";
 import LinearProgress from "@mui/material/LinearProgress";
 import Paper from "@mui/material/Paper";
@@ -34,7 +36,6 @@ import {
   YAxis,
 } from "recharts";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { api } from "@/api/client";
 import i18n from "@/i18n";
 import { optionLabel } from "@/hooks/useResolveLabel";
 import { FORK_PALETTE } from "@/theme/tokens";
@@ -101,43 +102,18 @@ const MODEL_ICONS: Record<string, { icon: string; color: string }> = {
 export default function ReferenceModelsReport() {
   const { t } = useTranslation(["reports", "common", "nav"]);
   const navigate = useNavigate();
-  const [payload, setPayload] = useState<ReferenceModelsPayload | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    api
-      .get<ReferenceModelsPayload>("/reports/reference-models")
-      .then(setPayload)
-      .catch((e) => setError(e instanceof Error ? e.message : "error"));
-  }, []);
-
-  if (error) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Alert severity="error">{error}</Alert>
-      </Box>
-    );
-  }
+  const { data: payload, error, refetch } = useApiQuery<ReferenceModelsPayload>(
+    "/reports/reference-models",
+  );
 
   if (!payload) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
+      <ReportShell title={t("referenceModels.title")} icon="checklist_rtl" description={t("referenceModels.subtitle")} loading error={error} onRetry={refetch} />
     );
   }
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 0.5 }}>
-        <MaterialSymbol icon="hub" size={26} color={FORK_PALETTE.blue700} />
-        <Typography variant="h5" fontWeight={700}>
-          {t("referenceModels.title")}
-        </Typography>
-      </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        {t("referenceModels.subtitle")}
-      </Typography>
+    <ReportShell title={t("referenceModels.title")} icon="checklist_rtl" description={t("referenceModels.subtitle")} >
 
       <Grid container spacing={2}>
         {payload.models.map((m) => (
@@ -146,7 +122,7 @@ export default function ReferenceModelsReport() {
           </Grid>
         ))}
       </Grid>
-    </Box>
+    </ReportShell>
   );
 }
 
@@ -172,6 +148,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
     [model.options, model.distribution, locale],
   );
 
+  const { typeName } = useFieldValue();
   const iconMeta = MODEL_ICONS[model.key];
   const modelName = t(`referenceModels.model.${model.key}.name`);
   const modelDescription = t(`referenceModels.model.${model.key}.description`);
@@ -200,7 +177,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
         <Alert severity="warning" sx={{ mt: 2 }}>
           {t("referenceModels.notAvailable", {
             field: model.field_key,
-            type: model.card_type,
+            type: typeName(model.card_type),
           })}
         </Alert>
       </Paper>
@@ -219,7 +196,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
             {modelName}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {t("referenceModels.appliesTo")}: {model.card_type_label || model.card_type} ·{" "}
+            {t("referenceModels.appliesTo")}: {typeName(model.card_type)} ·{" "}
             {t("referenceModels.classifiedBy")}: {model.field_label || model.field_key}
           </Typography>
         </Box>
@@ -319,7 +296,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
       {noData ? (
         <Alert severity="info" sx={{ mb: 2 }}>
           {t("referenceModels.noCards", {
-            type: model.card_type_label || model.card_type,
+            type: typeName(model.card_type),
           })}
         </Alert>
       ) : (

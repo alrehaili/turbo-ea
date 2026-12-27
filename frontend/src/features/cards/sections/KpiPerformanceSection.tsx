@@ -23,8 +23,10 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import LinkifiedText from "@/components/LinkifiedText";
 import { api } from "@/api/client";
 import { useOptionalAuthUser } from "@/hooks/AuthContext";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useDateFormat } from "@/hooks/useDateFormat";
+import { fieldKey } from "@/lib/semantics";
 import type { KpiMeasurement, KpiPerformance } from "@/types";
 
 type DialogState =
@@ -50,6 +52,7 @@ export default function KpiPerformanceSection({ cardId }: { cardId: string }) {
   // The server refuses to let anyone verify a value they recorded (D-19).
   const me = useOptionalAuthUser();
   const { formatDate, formatDateTime } = useDateFormat();
+  const { text } = useFieldValue();
   const [refetchKey, setRefetchKey] = useState(0);
   const { data, error, loading } = useApiQuery<KpiPerformance>(`/kpis/${cardId}/performance`, {
     refetchKey,
@@ -109,6 +112,7 @@ export default function KpiPerformanceSection({ cardId }: { cardId: string }) {
     run(() => api.post(`/kpis/measurements/${m.id}/verify`, {}));
 
   const target = data.target;
+  const unitText = target.unit ? text(fieldKey("kpiUnit"), target.unit) : "";
   const periodRows = data.measurements.filter((m) => m.kind === "period");
   const valueValid = form.value.trim() !== "" && Number.isFinite(Number(form.value));
 
@@ -127,7 +131,7 @@ export default function KpiPerformanceSection({ cardId }: { cardId: string }) {
               ? t("kpiPerformance.noTarget")
               : t(target.date ? "kpiPerformance.targetLine" : "kpiPerformance.targetLineNoDate", {
                   value: target.value,
-                  unit: target.unit ?? "",
+                  unit: unitText,
                   date: target.date ? formatDate(target.date) : "",
                   baseline: target.baseline ?? "—",
                 })}
@@ -282,7 +286,7 @@ export default function KpiPerformanceSection({ cardId }: { cardId: string }) {
               <Typography variant="body2">
                 {t(target.date ? "kpiPerformance.ratifyConfirm" : "kpiPerformance.ratifyConfirmNoDate", {
                   value: target.value,
-                  unit: target.unit ?? "",
+                  unit: unitText,
                   date: target.date ? formatDate(target.date) : "",
                 })}
               </Typography>

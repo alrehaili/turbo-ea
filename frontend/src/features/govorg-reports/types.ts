@@ -85,6 +85,10 @@ export interface CapabilityRow extends CardRef {
   realized_through: (CardRef & { approved: boolean })[];
   realization: "approved" | "not_approved" | "none";
   applications: CardRef[];
+  /** Applications that support it only through one of their modules or functions. */
+  applications_through_parts: CardRef[];
+  /** Modules and functions that support it; they are not applications. */
+  parts: CardRef[];
   confirmed_level: number | null;
   confirmed_on: string | null;
   recorded_level: number | null;
@@ -104,6 +108,8 @@ export interface CapabilityCoverage {
     capabilities: number;
     covered: number;
     coverage_pct: number | null;
+    /** Unique applications that support a capability directly. */
+    applications: number;
     without_owner: number;
     without_realization: number;
     maturity: Record<string, number>;
@@ -202,11 +208,14 @@ export type Result =
   | "not_applicable";
 
 export interface ProjectAlignment {
-  project: CardRef & { status: string | null; end_date: string | null };
+  project: CardRef & { status: string | null; cancelled: boolean; end_date: string | null };
   owners: CardRef[];
   objectives: (CardRef & { paths: { initiative: CardRef | null }[] })[];
-  changes: (ChangeFacts & { card: CardRef; card_state: string; owners: CardRef[] })[];
+  changes: (ChangeFacts & { card: CardRef; card_state: string; owners: CardRef[]; also_used: boolean })[];
+  /** Everything it uses; `only_used` leaves out what it also changes. */
   uses: CardRef[];
+  only_used: CardRef[];
+  summary: Record<"affected" | "changed" | "changed_and_used" | "only_used" | "delivered", number>;
   depends_on: CardRef[];
   risks:
     | { id: string; reference: string; title: string; status: string; level: string | null; cards: CardRef[] }[]
@@ -578,6 +587,8 @@ export interface EvidencePack {
     hidden: boolean;
     result: Result;
     artifact: CardRef | null;
+    /** Who answers for the approved card: people, then owning units. */
+    owners?: { name: string }[];
     artifact_hidden: boolean;
     artifact_approved: boolean | null;
     evidence: string | null;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
@@ -9,7 +9,9 @@ import ReportShell from "./ReportShell";
 import MetricCard from "./MetricCard";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useCurrency } from "@/hooks/useCurrency";
+import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
 import { api } from "@/api/client";
+import { fieldKey } from "@/lib/semantics";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 interface CardBrief {
@@ -23,6 +25,7 @@ type Health = "onTrack" | "atRisk" | "offTrack";
 
 interface StrategyInitiative extends CardBrief {
   status: string | null;
+  delivery_status: string | null;
   health: Health | null;
   budget: number | null;
   actual: number | null;
@@ -33,6 +36,8 @@ interface StrategyObjective extends CardBrief {
   kpi: string | null;
   capabilities: CardBrief[];
   initiatives: StrategyInitiative[];
+  /** Cancelled work: shown as history, counted nowhere. */
+  cancelled: CardBrief[];
 }
 
 interface StrategyMap {
@@ -40,6 +45,7 @@ interface StrategyMap {
   summary: {
     objective_count: number;
     initiative_count: number;
+    cancelled_count: number;
     application_count: number;
     /** null without `costs.view` (`costs_restricted`), or when no amount is recorded. */
     total_budget: number | null;
@@ -74,6 +80,7 @@ function CardLink({ card }: { card: CardBrief }) {
 export default function ExecutiveStrategyMap() {
   const { t } = useTranslation(["reports", "common"]);
   const { fmtShort } = useCurrency();
+  const { text } = useFieldValue();
   const chartRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<StrategyMap | null>(null);
   const [loading, setLoading] = useState(true);
@@ -117,6 +124,10 @@ export default function ExecutiveStrategyMap() {
 
       {data && !loading && (
         <Box>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 900 }}>
+            {t("strategyMap.scope")}
+          </Typography>
+
           {/* Summary metrics */}
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mb: 3 }}>
             <MetricCard
@@ -128,6 +139,11 @@ export default function ExecutiveStrategyMap() {
               label={t("strategyMap.initiatives")}
               value={data.summary.initiative_count}
               icon="rocket_launch"
+              subtitle={
+                data.summary.cancelled_count > 0
+                  ? t("strategyMap.cancelledCount", { n: data.summary.cancelled_count })
+                  : undefined
+              }
             />
             <MetricCard
               label={t("strategyMap.applications")}
@@ -236,7 +252,11 @@ export default function ExecutiveStrategyMap() {
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         <CardLink card={init} />
                       </Typography>
-                      {init.status && <Chip size="small" label={init.status} />}
+                      {init.delivery_status ? (
+                        <Chip size="small" label={text(fieldKey("deliveryStatus"), init.delivery_status)} />
+                      ) : (
+                        init.status && <Chip size="small" label={init.status} />
+                      )}
                       {init.health && (
                         <Chip
                           size="small"
@@ -268,6 +288,17 @@ export default function ExecutiveStrategyMap() {
                     </Box>
                   ))}
                 </Box>
+              )}
+              {obj.cancelled.length > 0 && (
+                <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>
+                  {t("strategyMap.cancelled")}:{" "}
+                  {obj.cancelled.map((c, i) => (
+                    <Fragment key={c.id}>
+                      {i > 0 && ", "}
+                      <CardLink card={c} />
+                    </Fragment>
+                  ))}
+                </Typography>
               )}
             </Paper>
           ))}

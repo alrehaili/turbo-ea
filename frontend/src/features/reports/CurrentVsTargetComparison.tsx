@@ -19,70 +19,65 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { api } from "@/api/client";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { useMetamodel } from "@/hooks/useMetamodel";
+import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { SEVERITY_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
+import type { Card } from "@/types";
 import ReportShell from "./ReportShell";
 
-interface ArchItem {
+type ComparedCard = Pick<Card, "id" | "name" | "type" | "architecture_state" | "change_type" | "successor_id">;
+
+export interface ArchItem {
   id: string;
   name: string;
   type: string;
   currentState: string;
   targetState?: string;
-  status: "current-only" | "retained" | "modified" | "new-target" | "retired";
+  status: "retained" | "modified" | "new-target" | "retired";
+  /** Whether it is still there once every recorded change is made. */
+  remains: boolean;
+}
+
+/**
+ * The cards that have an architecture state. `none` means the state says nothing
+ * about that card, so it belongs to neither side of the comparison.
+ */
+export function compareStates(cards: ComparedCard[]): ArchItem[] {
+  return cards
+    .filter((card) => card.architecture_state !== "none")
+    .map((card) => {
+      const state = card.architecture_state || "current";
+      const change = card.change_type || null;
+      let status: ArchItem["status"] = state === "current" ? "retained" : "new-target";
+      if (change === "retire") status = "retired";
+      else if (change === "modify" || change === "replace" || change === "consolidate" || card.successor_id)
+        status = "modified";
+      return {
+        id: card.id,
+        name: card.name,
+        type: card.type,
+        currentState: state,
+        targetState: change || (state !== "current" ? state : undefined),
+        status,
+        // Its successor is counted in its place.
+        remains: status !== "retired" && !card.successor_id,
+      };
+    });
 }
 
 export default function CurrentVsTargetComparison() {
   const { t } = useTranslation(["reports"]);
+  const { types } = useMetamodel();
+  const typeLabel = useTypeLabel();
   const [search, setSearch] = useState("");
-  const [items, setItems] = useState<ArchItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useMemo(
-    () => {
-      const fetch = async () => {
-        try {
-          setLoading(true);
-          setError(null);
-          const resp = await api.get<{ items: any[] }>("/cards?page_size=500");
-          const cards = Array.isArray(resp) ? resp : resp.items || [];
-          const items: ArchItem[] = cards.map((card) => {
-            const archState: string = card.architecture_state || "current";
-            const changeType: string | null = card.change_type || null;
-            let status: ArchItem["status"] = "current-only";
-
-            if (changeType === "retire") {
-              status = "retired";
-            } else if (archState === "current" && !changeType) {
-              status = "retained";
-            } else if (changeType === "modify" || changeType === "replace" || changeType === "consolidate" || card.successor_id) {
-              status = "modified";
-            } else if (archState === "target" || archState === "transition") {
-              status = "new-target";
-            }
-
-            return {
-              id: card.id,
-              name: card.name,
-              type: card.type,
-              currentState: archState,
-              targetState: changeType || (archState !== "current" ? archState : undefined),
-              status,
-            };
-          });
-          setItems(items);
-        } catch (err) {
-          console.error("Failed to fetch current vs target:", err);
-          setError("Failed to load architecture elements");
-        } finally {
-          setLoading(false);
-        }
-      };
-      fetch();
-    },
-    []
-  );
+  const { data, loading, error } = useApiQuery<{ items: ComparedCard[] }>("/cards?page_size=10000");
+  const cards = useMemo(() => data?.items ?? [], [data]);
+  const items = useMemo(() => compareStates(cards), [cards]);
+  const typeName = (key: string) => {
+    const type = types.find((x) => x.key === key);
+    return type ? typeLabel(type) : key;
+  };
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -91,7 +86,7 @@ export default function CurrentVsTargetComparison() {
 
   const stats = useMemo(() => {
     const current = items.filter((i) => i.currentState === "current").length;
-    const target = items.filter((i) => i.status !== "retired").length;
+    const target = items.filter((i) => i.remains).length;
     const gaps = items.filter((i) => i.status === "modified").length;
     const new_items = items.filter((i) => i.status === "new-target").length;
     return { current, target, gaps, new_items };
@@ -128,21 +123,22 @@ export default function CurrentVsTargetComparison() {
   };
 
   return (
-    <ReportShell title={t("currentVsTarget.title", "Current vs Target Comparison")} icon="compare_arrows">
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+    <ReportShell
+      title={t("currentVsTarget.title", "Current vs Target Comparison")}
+      icon="compare_arrows"
+      loading={loading}
+      error={error}
+      description={
+        <>
         {t(
           "currentVsTarget.subtitle",
           "Compare architecture elements across current and target states to identify gaps and transitions."
-        )}
-      </Typography>
-
-      {loading && (
-        <Box sx={{ textAlign: "center", py: 4 }}>
-          <Typography color="text.secondary">{t("common:loading", "Loading…")}</Typography>
-        </Box>
-      )}
-
-      {error && <Alert severity="error">{error}</Alert>}
+        )}{" "}
+        {t("currentVsTarget.basis")}
+        {cards.length > items.length && ` ${t("currentVsTarget.withoutState", { n: cards.length - items.length })}`}
+        </>
+      }
+    >
 
       {!loading && items.length === 0 && !error && <Alert severity="info">{t("currentVsTarget.empty", "No architecture elements found.")}</Alert>}
 
@@ -223,7 +219,7 @@ export default function CurrentVsTargetComparison() {
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="caption">{item.type}</Typography>
+                      <Typography variant="caption">{typeName(item.type)}</Typography>
                     </TableCell>
                     <TableCell>
                       <Chip size="small" label={item.currentState} variant="outlined" />

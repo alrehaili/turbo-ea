@@ -8,7 +8,6 @@ import Link from "@mui/material/Link";
 import ListItemText from "@mui/material/ListItemText";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import CircularProgress from "@mui/material/CircularProgress";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
@@ -854,7 +853,7 @@ export default function CostReport() {
   }
 
   if (ml || (rawItems === null && drillPanels === null))
-    return <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}><CircularProgress /></Box>;
+    return <ReportShell title={t("cost.title")} icon="payments" iconColor={RAG_COLORS.green} loading />;
 
   const sortedAllItems = [...items].sort((a, b) => b.cost - a.cost);
   const topDriver = sortedAllItems.length > 0 ? sortedAllItems[0] : null;

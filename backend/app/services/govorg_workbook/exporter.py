@@ -39,6 +39,13 @@ _GUIDE: tuple[lay.Labels, ...] = (
         "فيمكن ربط بطاقتين بأكثر من علاقة.",
     ),
     lay._l(
+        "The sheet Columns says for every column whether it is required, what to write and which "
+        "values are allowed. The sheet Relationship types says which building block belongs in "
+        "From and which in To, and which columns each relationship has.",
+        "توضح ورقة الأعمدة لكل عمود هل هو مطلوب وما يُكتب فيه والقيم المسموح بها. وتوضح ورقة "
+        "أنواع العلاقات أي عنصر بنائي يُكتب في عمود «من» وأيها في عمود «إلى»، وأعمدة كل علاقة.",
+    ),
+    lay._l(
         "An empty cell changes nothing. To remove a value, type [clear] in its cell.",
         "الخلية الفارغة لا تغيّر شيئًا. لإزالة قيمة اكتب [clear] في خليتها.",
     ),
@@ -93,6 +100,56 @@ _HELD_IN = {
     "successor": lay._l("Successor column of the building block", "عمود الخلف في ورقة العنصر"),
     "designer": lay._l("Data Model Designer", "مصمم نماذج البيانات"),
 }
+_ALWAYS = lay._l("Always", "دائمًا")
+_TO_COMPLETE = lay._l("For a complete card", "لاكتمال البطاقة")
+_BY_TYPE = lay._l("Depends on the relationship", "حسب العلاقة")
+_OPTIONAL = lay._l("Optional", "اختياري")
+_READ_ONLY = lay._l("Read only", "للقراءة فقط")
+_HOW = {
+    "text": lay._l("Text.", "نص."),
+    "number": lay._l("A number, without unit or currency.", "رقم دون وحدة أو عملة."),
+    "date": lay._l("A date: year-month-day.", "تاريخ: سنة-شهر-يوم."),
+    "boolean": lay._l("Yes or No.", "نعم أو لا."),
+    "single": lay._l("One value from the list.", "قيمة واحدة من القائمة."),
+    "multi": lay._l(
+        "One or more of the allowed values, separated by semicolons (;).",
+        "قيمة أو أكثر من القيم المسموح بها، تفصل بينها فاصلة منقوطة (;).",
+    ),
+    "card": lay._l(
+        "The name of a card, or its path: Parent / Child.",
+        "اسم بطاقة أو مسارها: الأصل / الفرع.",
+    ),
+    "relationship": lay._l(
+        "One relationship from the list. It names the building block of From, then of To.",
+        "علاقة واحدة من القائمة. وهي تذكر العنصر البنائي لعمود «من» ثم لعمود «إلى».",
+    ),
+}
+_ONLY_SOME = lay._l(
+    "Only some relationships have it: see the sheet Relationship types.",
+    "لبعض العلاقات فقط: راجع ورقة أنواع العلاقات.",
+)
+_SOURCE_HOW = lay._l(
+    "The card the relationship starts from: the first building block in Relationship.",
+    "البطاقة التي تبدأ منها العلاقة: العنصر البنائي الأول في عمود العلاقة.",
+)
+_TARGET_HOW = lay._l(
+    "The card the relationship leads to: the last building block in Relationship.",
+    "البطاقة التي تنتهي إليها العلاقة: العنصر البنائي الأخير في عمود العلاقة.",
+)
+_COLUMN_HEADINGS = (
+    lay._l("Sheet", "الورقة"),
+    lay._l("Column", "العمود"),
+    lay._l("Required", "مطلوب"),
+    lay._l("What to write", "ما يُكتب"),
+    lay._l("Allowed values", "القيم المسموح بها"),
+)
+_LINK_HEADINGS = (
+    lay._l("Relationship", "العلاقة"),
+    lay._l("From (building block)", "من (العنصر البنائي)"),
+    lay._l("To (building block)", "إلى (العنصر البنائي)"),
+    lay._l("Dates", "التواريخ"),
+    lay._l("Its own columns (* expected)", "أعمدتها الخاصة (* متوقَّع)"),
+)
 _CONTAINS = lay._l("Contains", "يحتوي على")
 _REPLACES = lay._l("Replaces", "يحل محل")
 
@@ -110,6 +167,8 @@ class Export:
     lang: str
     sheets: list[Sheet]
     relationship_names: list[str]
+    #: Relationship, from, to, dates, own columns — one line per type.
+    relationship_guide: list[list[str]] = field(default_factory=list)
     cards: int = 0
     links: int = 0
     #: The names of the chosen building blocks; empty when all are in the file.
@@ -153,6 +212,7 @@ async def collect(
     titles = lay.sheet_titles(
         [
             *((key, lay.WORDS[key][lang]) for key in (lay.GUIDE, lay.RELATIONSHIPS, lay.NATIVE)),
+            *((key, lay.WORDS[key][lang]) for key in (lay.COLUMNS, lay.LINKS)),
             (lay.LISTS, "Lists"),
             *((key, names[lang]) for key, names in layout.types.items() if key in covered),
         ]
@@ -218,6 +278,16 @@ async def collect(
         lang,
         [relationship, native, *sheets],
         [rt.text[lang] for rt in relationship_types.values()],
+        [
+            [
+                rt.text[lang],
+                layout.types[rt.source_type][lang],
+                layout.types[rt.target_type][lang],
+                lay.YES_NO[rt.dated][lang],
+                "\n".join(_with_values(c, lang) for c in rt.columns.values()),
+            ]
+            for rt in relationship_types.values()
+        ],
         len(cards),
         len(links),
         [names[lang] for key, names in layout.types.items() if key in covered] if types else [],
@@ -281,12 +351,91 @@ def write(export: Export) -> bytes:
     assert isinstance(guide, Worksheet)
     lists = _Lists(book, export.lang)
     _write_guide(guide, export)
+    lang = export.lang
+    _write_help(
+        book,
+        lay.COLUMNS,
+        [h[lang] for h in _COLUMN_HEADINGS],
+        (26, 30, 20, 60, 70),
+        [
+            [sheet.title, column.label[lang], *_explained(sheet, column, lang)]
+            for sheet in export.sheets
+            if sheet.key != lay.NATIVE
+            for column in sheet.columns
+        ],
+        lang,
+    )
+    _write_help(
+        book,
+        lay.LINKS,
+        [h[lang] for h in _LINK_HEADINGS],
+        (60, 30, 30, 12, 70),
+        export.relationship_guide,
+        lang,
+    )
     for sheet in export.sheets:
         _write_sheet(book.create_sheet(sheet.title), sheet, export, lists)
     book.move_sheet(lists.sheet, len(book.sheetnames))
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()
+
+
+def _with_values(column: lay.Column, lang: str) -> str:
+    values = lay.allowed_text(column)[lang]
+    name = column.label[lang] + (" *" if column.required else "")
+    return f"{name}: {values}" if values else name
+
+
+def _how(sheet: Sheet, column: lay.Column, lang: str) -> str:
+    """How to fill a cell of this column, in one line."""
+    if sheet.key == lay.RELATIONSHIPS and column.key in ("source", "target"):
+        return (_SOURCE_HOW if column.key == "source" else _TARGET_HOW)[lang]
+    text = _HOW[column.kind][lang]
+    partial = column.attribute or column.key.startswith("lifecycle.")
+    return f"{text} {_ONLY_SOME[lang]}" if sheet.key == lay.RELATIONSHIPS and partial else text
+
+
+def _explained(sheet: Sheet, column: lay.Column, lang: str) -> list[str]:
+    """Required, what to write, allowed values."""
+    if column.read_only:
+        return [_READ_ONLY[lang], "", ""]
+    # An attribute may stay empty at first; the card then counts as incomplete.
+    needed = _TO_COMPLETE if column.attribute else _ALWAYS
+    if sheet.key == lay.RELATIONSHIPS and column.attribute:
+        return [_BY_TYPE[lang], _how(sheet, column, lang), lay.allowed_text(column, 1_000)[lang]]
+    return [
+        (needed if column.required else _OPTIONAL)[lang],
+        _how(sheet, column, lang),
+        lay.allowed_text(column, 1_000)[lang],
+    ]
+
+
+def _write_help(
+    book: Workbook,
+    key: str,
+    headings: list[str],
+    widths: tuple[int, ...],
+    rows: list[list[str]],
+    lang: str,
+) -> None:
+    """A sheet for reading only; the import passes over it."""
+    ws = book.create_sheet(lay.WORDS[key][lang])
+    ws.sheet_view.rightToLeft = lang == "ar"
+    ws.cell(lay.KEY_ROW, 1, key)
+    ws.row_dimensions[lay.KEY_ROW].hidden = True
+    _headings(ws, lay.HEADING_ROW, [(h, False) for h in headings])
+    for number, width in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(number)].width = width
+    for row, values in enumerate(rows, start=lay.FIRST_ROW):
+        for number, value in enumerate(values, start=1):
+            if value:
+                cell = _put(ws, row, number, value[: lay.MAX_CELL])
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+    ws.freeze_panes = ws.cell(lay.FIRST_ROW, 1)
+    if rows:
+        last = get_column_letter(len(headings))
+        ws.auto_filter.ref = f"A{lay.HEADING_ROW}:{last}{lay.HEADING_ROW + len(rows)}"
 
 
 class _Lists:
@@ -393,10 +542,19 @@ def _write_sheet(ws: Worksheet, sheet: Sheet, export: Export, lists: _Lists) -> 
         elif column.kind == "single":
             values = [str(lay.to_cell(column, o.key, lang)) for o in column.options]
         else:
-            continue
-        if not values:
-            continue
-        rule = DataValidation("list", formula1=lists.range_of(values), allow_blank=True)
+            values = []
+        # Without values the rule only shows its hint beside the selected cell.
+        rule = (
+            DataValidation("list", formula1=lists.range_of(values), allow_blank=True)
+            if values
+            else DataValidation(allow_blank=True)
+        )
+        rule.showInputMessage = True
+        rule.promptTitle = column.label[lang][:32]
+        hint = _how(sheet, column, lang)
+        if column.kind == "multi":
+            hint = f"{hint} {lay.allowed_text(column)[lang]}"
+        rule.prompt = hint if len(hint) <= 255 else hint[:254] + "…"
         # [clear] must stay possible, so the list helps without refusing.
         rule.showErrorMessage = False
         letter = get_column_letter(number)

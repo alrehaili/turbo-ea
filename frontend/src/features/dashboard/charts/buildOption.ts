@@ -64,7 +64,7 @@ export const OTHER_KEY = "__other__";
 /** Lifecycle phases in life order; `none` = no phase set. */
 export const LIFECYCLE_ORDER = ["plan", "phaseIn", "active", "phaseOut", "endOfLife", "none"] as const;
 export const DATA_QUALITY_ORDER = ["0-25", "25-50", "50-75", "75-100"] as const;
-export const APPROVAL_ORDER = ["DRAFT", "APPROVED", "BROKEN", "REJECTED"] as const;
+export const APPROVAL_ORDER = ["DRAFT", "IN_REVIEW", "APPROVED", "BROKEN", "REJECTED"] as const;
 export const EOL_COVERAGE_ORDER = ["linked", "manual", "missing"] as const;
 export const STAKEHOLDER_ORDER = ["true", "false"] as const;
 

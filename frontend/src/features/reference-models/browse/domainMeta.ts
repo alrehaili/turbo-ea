@@ -3,7 +3,7 @@
  * pages (RMPlan Phase 1). Colors come from the six-layer design tokens so
  * the browse UI matches the Layers views for the same domain.
  *
- * [FORK FEATURE] — Reference Models browse (RMPlan/rmPlan.md).
+ * [FORK FEATURE] — Reference Models browse.
  */
 import { LAYER_COLORS } from "@/theme";
 import type { ReferenceModelDomain } from "@/types";

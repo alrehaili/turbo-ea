@@ -195,7 +195,11 @@ export default function ExecutiveOverview() {
       // Outcomes and execution are shown apart, never combined (D-21).
       const d = kpi.details as {
         totals?: { linked: number; measured: number; on_target: number };
-        execution?: { initiatives: number; on_track_pct: number | null };
+        execution?: {
+          initiatives: number;
+          on_track_pct: number | null;
+          coverage?: { reported?: number };
+        };
       };
       return (
         <ExecutiveKpiTile
@@ -217,7 +221,8 @@ export default function ExecutiveOverview() {
             <Typography variant="caption" color="text.secondary" data-testid="strategy-execution">
               {t("dashboard.executive.ceo.strategyExecution", {
                 pct: pct(d.execution.on_track_pct) ?? t("dashboard.executive.ceo.notAvailable"),
-                count: d.execution.initiatives,
+                // The share covers the reported ones only, so that is its base.
+                count: d.execution.coverage?.reported ?? d.execution.initiatives,
               })}
             </Typography>
           )}
@@ -321,9 +326,11 @@ export default function ExecutiveOverview() {
     }
     if (slot === "value") {
       const forecast = (kpi.details as {
-        forecast?: { status: string; total?: number; currency?: string; conflict_count?: number };
+        forecast?: { status: string; total?: number; applications_counted?: number; currency?: string; conflict_count?: number };
       }).forecast;
       const confirmed = kpi.details as { currency?: string; fiscal_year?: number };
+      // No estimate recorded is not a planned saving of zero.
+      const noSavings = forecast?.status === "ok" && forecast.applications_counted === 0 && !forecast.conflict_count;
       return (
         <ExecutiveKpiTile
           {...common}
@@ -349,14 +356,20 @@ export default function ExecutiveOverview() {
               </Box>
               {forecast.status === "ok" ? (
                 <Typography variant="body2" fontWeight={700} component="div">
-                  <bdi>{money(forecast.total ?? 0, forecast.currency ?? data.currency)}</bdi>
+                  {noSavings ? (
+                    t("dashboard.executive.ceo.noSavings")
+                  ) : (
+                    <bdi>{money(forecast.total ?? 0, forecast.currency ?? data.currency)}</bdi>
+                  )}
                 </Typography>
               ) : (
                 <RestrictedAmount />
               )}
-              <Typography variant="caption" color="text.secondary" component="div">
-                {t("dashboard.executive.ceo.forecastNote", { count: forecast.conflict_count ?? 0 })}
-              </Typography>
+              {!noSavings && (
+                <Typography variant="caption" color="text.secondary" component="div">
+                  {t("dashboard.executive.ceo.forecastNote", { count: forecast.conflict_count ?? 0 })}
+                </Typography>
+              )}
             </Box>
           )}
         </ExecutiveKpiTile>

@@ -270,7 +270,7 @@ describe("AppLayout — Reports dropdown", () => {
       .map((hr) => hr.nextElementSibling?.textContent);
     expect(dividedFrom).toEqual(headings);
     const items = within(menu).getAllByRole("menuitem");
-    expect(items[0]).toHaveTextContent(/Saved Reports$/);
+    expect(items[1]).toHaveTextContent(/Saved Reports$/);
     expect(items[items.length - 1]).toHaveTextContent(/TurboLens$/);
 
     const selected = Array.from(menu.querySelectorAll(".Mui-selected")).map((el) => el.textContent);

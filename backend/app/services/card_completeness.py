@@ -20,7 +20,7 @@ approval gate and the batched rescore share one definition.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import not_, or_, select
@@ -101,7 +101,14 @@ NO_LINKS = LinkFacts()
 
 
 async def load_mandatory_config(db: AsyncSession, type_key: str) -> MandatoryConfig:
-    """Load the mandatory relation sides and tag groups of a card type.
+    """The mandatory relation sides and tag groups of one card type."""
+    return (await load_mandatory_configs(db, [type_key]))[type_key]
+
+
+async def load_mandatory_configs(
+    db: AsyncSession, type_keys: Collection[str]
+) -> dict[str, MandatoryConfig]:
+    """The same for several card types, in at most three queries together.
 
     - A RelationType with ``source_mandatory`` and ``source_type_key == type``
       contributes the outgoing side; one with ``target_mandatory`` and
@@ -110,27 +117,19 @@ async def load_mandatory_config(db: AsyncSession, type_key: str) -> MandatoryCon
     - A TagGroup with ``mandatory`` whose ``restrict_to_types`` is null OR
       includes the type applies, provided it has at least one tag.
     """
-    relation_types = (
-        (
-            await db.execute(
-                select(RelationType).where(
-                    or_(
-                        (RelationType.source_type_key == type_key)
-                        & (RelationType.source_mandatory.is_(True)),
-                        (RelationType.target_type_key == type_key)
-                        & (RelationType.target_mandatory.is_(True)),
-                    ),
-                    RelationType.is_hidden.is_(False),
-                )
-            )
+    sides: dict[str, list[MandatorySide]] = {key: [] for key in type_keys}
+    relation_types = await db.execute(
+        select(RelationType).where(
+            or_(
+                RelationType.source_type_key.in_(sides) & RelationType.source_mandatory.is_(True),
+                RelationType.target_type_key.in_(sides) & RelationType.target_mandatory.is_(True),
+            ),
+            RelationType.is_hidden.is_(False),
         )
-        .scalars()
-        .all()
     )
-    sides: list[MandatorySide] = []
-    for rt in relation_types:
-        if rt.source_type_key == type_key and rt.source_mandatory:
-            sides.append(
+    for rt in relation_types.scalars():
+        if rt.source_type_key in sides and rt.source_mandatory:
+            sides[rt.source_type_key].append(
                 MandatorySide(
                     key=rt.key,
                     label=rt.label,
@@ -139,8 +138,8 @@ async def load_mandatory_config(db: AsyncSession, type_key: str) -> MandatoryCon
                     side_key=side_key(rt, True),
                 )
             )
-        if rt.target_type_key == type_key and rt.target_mandatory:
-            sides.append(
+        if rt.target_type_key in sides and rt.target_mandatory:
+            sides[rt.target_type_key].append(
                 MandatorySide(
                     key=rt.key,
                     label=rt.reverse_label or rt.label,
@@ -150,28 +149,29 @@ async def load_mandatory_config(db: AsyncSession, type_key: str) -> MandatoryCon
                 )
             )
 
+    found = await db.execute(select(TagGroup).where(TagGroup.mandatory.is_(True)))
     groups = [
         tg
-        for tg in (await db.execute(select(TagGroup).where(TagGroup.mandatory.is_(True))))
-        .scalars()
-        .all()
-        if not tg.restrict_to_types or type_key in tg.restrict_to_types
+        for tg in found.scalars()
+        if not tg.restrict_to_types or not sides.keys().isdisjoint(tg.restrict_to_types)
     ]
-    tag_groups: tuple[MandatoryTagGroup, ...] = ()
     if groups:
-        non_empty = set(
-            (
-                await db.execute(
-                    select(Tag.tag_group_id)
-                    .where(Tag.tag_group_id.in_([tg.id for tg in groups]))
-                    .distinct()
-                )
-            ).scalars()
+        tagged = await db.execute(
+            select(Tag.tag_group_id).where(Tag.tag_group_id.in_([g.id for g in groups])).distinct()
         )
-        tag_groups = tuple(
-            MandatoryTagGroup(id=tg.id, name=tg.name) for tg in groups if tg.id in non_empty
+        non_empty = set(tagged.scalars())
+        groups = [tg for tg in groups if tg.id in non_empty]
+    return {
+        key: MandatoryConfig(
+            sides=tuple(own),
+            tag_groups=tuple(
+                MandatoryTagGroup(id=tg.id, name=tg.name)
+                for tg in groups
+                if not tg.restrict_to_types or key in tg.restrict_to_types
+            ),
         )
-    return MandatoryConfig(sides=tuple(sides), tag_groups=tag_groups)
+        for key, own in sides.items()
+    }
 
 
 async def load_link_facts(

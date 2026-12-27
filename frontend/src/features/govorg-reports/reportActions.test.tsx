@@ -385,6 +385,33 @@ describe("the alignment of a project", () => {
     await waitFor(() => expect(asked(/project-alignment\//)).toEqual(["/reports/govorg/project-alignment/picked-card"]));
   });
 
+  it("names the project it was opened with by a link", async () => {
+    await open({ ...base, ...rights, project: { ...base.project, id: "p1", name: "Permit Renewal" } } as ProjectAlignment);
+    expect(screen.getByRole("button", { name: `pick ${say("project")}` })).toHaveAttribute("title", "Permit Renewal");
+  });
+
+  it("counts a card that is used and changed as affected once, not as only used", async () => {
+    const change = { ...base.changes[0], card: ref("Portal"), also_used: true };
+    await open({
+      ...base,
+      ...rights,
+      project: { ...base.project, cancelled: true },
+      changes: [change],
+      uses: [ref("Portal"), ref("Library")],
+      only_used: [ref("Library")],
+      summary: { affected: 2, changed: 1, changed_and_used: 1, only_used: 1, delivered: 0 },
+    });
+    expect(metrics()).toEqual(
+      expect.arrayContaining([
+        "Affected cards: 2 (Changed: 1; only used: 1)",
+        "Architecture changes: 1 (Delivered: 0; the others are not)",
+      ]),
+    );
+    expect(tables().flat().find((r) => r[0] === "Portal")?.[2]).toBe("Yes");
+    expect(exported()[say("align.onlyUses")].slice(1).flat()).toContain("Library");
+    expect(screen.getByText(/This project is cancelled/)).toBeInTheDocument();
+  });
+
   it("shows and exports everything it was given", async () => {
     await open(FULL);
     expect(await screen.findAllByText(/Second/)).not.toHaveLength(0);
@@ -403,8 +430,8 @@ describe("the alignment of a project", () => {
   it("keeps what the reader may not see out of it, and names what is missing", async () => {
     await open({ ...base, ...rights, standards: null, risks: null, gaps: null, objectives: [], changes: [] } as unknown as ProjectAlignment, userWith("reports.view"));
     expect(asked(/assessments/)).toEqual([]);
-    expect(metrics().slice(2)).toEqual([`${say("align.breaches")}: —`, `${say("align.risks")}: —`]);
-    expect(Object.keys(exported())).toEqual([say("align.objectives"), say("align.changes")]);
+    expect(metrics().slice(3)).toEqual([`${say("align.breaches")}: —`, `${say("align.risks")}: —`]);
+    expect(Object.keys(exported())).toEqual([say("align.objectives"), say("align.changes"), say("align.onlyUses")]);
     expect(screen.getByText(say("error.no_trace"))).toBeInTheDocument();
     expect(screen.getByText(say("error.no_change"))).toBeInTheDocument();
   });
@@ -424,7 +451,7 @@ describe("the alignment of a project", () => {
       say("align.notFunding"),
       say("restricted"),
     ]);
-    expect(file.sheets.map((s) => s.name)).toEqual(["criteria", "objectives", "changes", "standards", "risks", "gaps"].map((k) => say(`align.${k}`)));
+    expect(file.sheets.map((s) => s.name)).toEqual(["criteria", "objectives", "changes", "onlyUses", "standards", "risks", "gaps"].map((k) => say(`align.${k}`)));
     await press(user, say("align.word"));
     expect(await screen.findByText("Disk full")).toBeInTheDocument();
   });
