@@ -835,3 +835,50 @@ describe("AttributeSection — required fields (#1451)", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 });
+
+describe("AttributeSection — a section and its editor", () => {
+  it("says a section has no fields instead of offering to fill it in", () => {
+    render(
+      <AttributeSection
+        section={{ section: "Empty", fields: [] }}
+        card={card}
+        onSave={async () => {}}
+        canEdit
+      />,
+    );
+    const row = screen.getByTestId("section-without-fields");
+    expect(row).toHaveTextContent("Empty");
+    expect(row).toHaveTextContent("This section has no fields for this card.");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText("0/0")).not.toBeInTheDocument();
+  });
+
+  it("says the same when the subtype hides every field", () => {
+    render(
+      <AttributeSection
+        section={section}
+        card={card}
+        onSave={async () => {}}
+        canEdit
+        hiddenFieldKeys={new Set(["a", "b", "c"])}
+      />,
+    );
+    expect(screen.getByTestId("section-without-fields")).toBeInTheDocument();
+  });
+
+  it("unfolds for the named pencil, starts at the first field and returns the focus", async () => {
+    render(
+      <AttributeSection
+        section={section}
+        card={card}
+        onSave={async () => {}}
+        canEdit
+        initialExpanded={false}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit Digital" }));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Alpha" })).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit Digital" })).toHaveFocus());
+  });
+});

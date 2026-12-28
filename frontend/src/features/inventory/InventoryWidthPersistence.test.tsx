@@ -164,9 +164,9 @@ describe("Inventory — a widened column keeps its width", () => {
 
     // Grid edit mode rebuilds every column def. Before #1514 the ID column
     // snapped back to its colDef's 130px here.
-    await userEvent.click(screen.getByRole("button", { name: "edit_off Grid Edit" }));
+    await userEvent.click(screen.getByRole("button", { name: "edit Grid Edit" }));
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "edit_off Grid Edit" })).toBeNull(),
+      expect(screen.queryByRole("button", { name: "edit Grid Edit" })).toBeNull(),
     );
     expect(drawnWidth(first.container, "core_reference")).toBe(width);
 

@@ -11,6 +11,8 @@ import LayeredDependencyView from "@/features/reports/LayeredDependencyView";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { withModelVerbs } from "@/features/data-models/modelCard";
 import { useAuthContext } from "@/hooks/AuthContext";
+import { useSyncedExpanded } from "@/hooks/useSyncedExpanded";
+import { DEPENDENCIES_ANCHOR, SECTION_SCROLL_MARGIN } from "@/features/cards/dataQualityJump";
 import { api } from "@/api/client";
 import { isRelationInEffect } from "@/lib/relationLifecycle";
 import {
@@ -22,21 +24,37 @@ import type { GNode, GEdge } from "@/features/reports/layeredDependencyLayout";
 
 interface Props {
   cardId: string;
+  initialExpanded?: boolean;
+  /** A new value opens the map (the Relations section's button). */
+  expandOn?: number;
 }
 
-export default function LayeredDependencySection({ cardId }: Props) {
+export default function LayeredDependencySection({
+  cardId,
+  initialExpanded = true,
+  expandOn,
+}: Props) {
   const { t } = useTranslation(["cards", "reports"]);
   const { types } = useMetamodel();
   const { user } = useAuthContext();
   const canCreateDiagram =
     !!user?.permissions?.["*"] || !!user?.permissions?.["diagrams.manage"];
 
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useSyncedExpanded(initialExpanded, expandOn);
   const [nodes, setNodes] = useState<GNode[]>([]);
   const [edges, setEdges] = useState<GEdge[]>([]);
   // Readable cards of hidden card types next to each card, which the graph
   // leaves out (GET /reports/dependencies `scope`, services/graph_scope.py).
   const [hiddenByCard, setHiddenByCard] = useState<Record<string, number>>({});
+  // Asked for from the Relations section: once unfolded the page is long enough
+  // to bring the map to the top.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrolledFor = useRef(expandOn);
+  const handleEntered = () => {
+    if (expandOn === undefined || scrolledFor.current === expandOn) return;
+    scrolledFor.current = expandOn;
+    rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const fetchedRef = useRef(false);
@@ -267,9 +285,13 @@ export default function LayeredDependencySection({ cardId }: Props) {
 
   return (
     <Accordion
-      defaultExpanded
+      id={DEPENDENCIES_ANCHOR}
+      ref={rootRef}
+      slotProps={{ transition: { onEntered: handleEntered } }}
+      expanded={expanded}
       disableGutters
       onChange={(_, isExpanded) => setExpanded(isExpanded)}
+      sx={{ scrollMarginTop: SECTION_SCROLL_MARGIN }}
     >
       <AccordionSummary
         expandIcon={<MaterialSymbol icon="expand_more" size={20} />}
@@ -281,7 +303,8 @@ export default function LayeredDependencySection({ cardId }: Props) {
       </AccordionSummary>
       <AccordionDetails sx={{ p: 0 }}>
         {loading && (
-          <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+          // About the diagram's height, so a page scrolled here stays here.
+          <Box sx={{ display: "flex", justifyContent: "center", py: 4, minHeight: 560 }}>
             <CircularProgress size={28} />
           </Box>
         )}

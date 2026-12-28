@@ -8,7 +8,6 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
-import IconButton from "@mui/material/IconButton";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import VendorField from "@/components/VendorField";
 import Alert from "@mui/material/Alert";
@@ -26,6 +25,7 @@ import {
   CARD_DETAIL_INTERNAL_FIELD_KEYS,
 } from "@/features/cards/sections/cardDetailUtils";
 import HelpTip from "@/components/HelpTip";
+import SectionEditButton, { SECTION_ACTIONS_SX } from "./SectionEditButton";
 import Tooltip from "@mui/material/Tooltip";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useResolveLabel, useFieldLabel } from "@/hooks/useResolveLabel";
@@ -135,6 +135,7 @@ function AttributeSection({
   );
   const [saveError, setSaveError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef(false);
   // Re-sync the draft from the card prop only while NOT editing. Saving any
   // other section replaces the whole card object in the parent (setCard), which
   // would otherwise clobber this section's in-progress draft (issue #843). While
@@ -279,6 +280,7 @@ function AttributeSection({
     scrollRestoreRef.current = { card, swapped: false, cardChanged: false };
     try {
       await onSave({ attributes: applyAttributeDraft(card.attributes || {}, ownDraft()) });
+      returnFocusRef.current = true;
       setEditing(false);
     } catch (err) {
       scrollRestoreRef.current = null;
@@ -595,6 +597,46 @@ function AttributeSection({
     </>
   );
 
+  // The pencil and "Fill in": the form is no use folded away, and the keyboard
+  // continues at its first field.
+  const startEditing = () => {
+    setBadgeFilter(null);
+    setExpanded(true);
+    setEditing(true);
+    const first = visibleFields.find(
+      (f) => !isWriteLockedField(f) && !calculatedFieldKeys.includes(f.key),
+    );
+    setFocusKey(first?.key ?? null);
+  };
+  const sectionTitle = rl(section.section, section.translations);
+
+  // Nothing this card could show or fill in here: say so in one line, with no
+  // count, no pencil and nothing to unfold.
+  if (visibleFields.length === 0) {
+    return (
+      <Box
+        id={customSectionAnchor(section.section)}
+        data-testid="section-without-fields"
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 1,
+          px: 2,
+          py: 1,
+          color: "text.secondary",
+          scrollMarginTop: SECTION_SCROLL_MARGIN,
+        }}
+      >
+        <MaterialSymbol icon="tune" size={20} />
+        <Typography variant="body2" fontWeight={600}>
+          {sectionTitle}
+        </Typography>
+        <Typography variant="body2">{t("attributes.noFields")}</Typography>
+      </Box>
+    );
+  }
+
   return (
     <Accordion
       ref={rootRef}
@@ -613,23 +655,24 @@ function AttributeSection({
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
           <MaterialSymbol icon="tune" size={20} />
-          <Typography fontWeight={600}>{rl(section.section, section.translations)}</Typography>
+          <Typography fontWeight={600}>{sectionTitle}</Typography>
           <Chip
             size="small"
             label={`${filled}/${visibleFields.length}`}
             sx={{ ml: 1, height: 20, fontSize: "0.7rem" }}
           />
+          {!expanded && requiredEmpty > 0 && (
+            <Chip
+              size="small"
+              color="warning"
+              variant="outlined"
+              label={t("attributes.emptySectionRequired", { count: requiredEmpty })}
+              sx={{ height: 20, fontSize: "0.65rem" }}
+            />
+          )}
         </Box>
         {!editing && canEdit && (
-          <IconButton
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
-              setEditing(true);
-            }}
-          >
-            <MaterialSymbol icon="edit" size={16} />
-          </IconButton>
+          <SectionEditButton section={sectionTitle} onEdit={startEditing} returnFocus={returnFocusRef} />
         )}
       </AccordionSummary>
       <AccordionDetails>
@@ -642,11 +685,12 @@ function AttributeSection({
               </Alert>
             )}
             {!inEditAll && (
-            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
+            <Box sx={SECTION_ACTIONS_SX}>
               <Button
                 size="small"
                 onClick={() => {
                   setAttrs(card.attributes || {});
+                  returnFocusRef.current = true;
                   setEditing(false);
                   setSaveError(null);
                 }}
@@ -681,7 +725,7 @@ function AttributeSection({
               <Button
                 size="small"
                 startIcon={<MaterialSymbol icon="edit" size={16} />}
-                onClick={() => setEditing(true)}
+                onClick={startEditing}
               >
                 {t("attributes.fillIn")}
               </Button>

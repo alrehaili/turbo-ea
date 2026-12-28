@@ -50,9 +50,11 @@ import { groupCardTypesByCategory } from "@/lib/cardTypeOrder";
 import { useCardTypeCategories } from "@/hooks/useCardTypeCategories";
 import { useCardSearch } from "@/hooks/useCardSearch";
 import { missingRequiredFields } from "@/features/cards/sections/cardDetailUtils";
+import { focusFieldControl } from "@/hooks/useEditRequest";
 import type {
   CardType,
   FieldDef,
+  SectionDef,
   EolProductMatch,
   AiSuggestResponse,
   TagGroup,
@@ -279,11 +281,18 @@ export default function CreateCardDialog({
   // offered: the backend refuses to fill it in on create.
   const requiredFields = useMemo(() => {
     if (!typeConfig) return [];
-    const fields: (FieldDef & { sectionName: string })[] = [];
+    const fields: (FieldDef & {
+      sectionName: string;
+      sectionTranslations: SectionDef["translations"];
+    })[] = [];
     for (const section of typeConfig.fields_schema) {
       for (const field of section.fields) {
         if (field.required && !field.ext_locked && !hiddenFieldKeys.has(field.key)) {
-          fields.push({ ...field, sectionName: section.section });
+          fields.push({
+            ...field,
+            sectionName: section.section,
+            sectionTranslations: section.translations,
+          });
         }
       }
     }
@@ -421,6 +430,7 @@ export default function CreateCardDialog({
   const eolLinked = Boolean(eolProduct && eolCycle);
   // The live name, read by the search without re-running it per keystroke.
   const nameRef = useRef(name);
+  const formRef = useRef<HTMLDivElement>(null);
   nameRef.current = name;
   useAbortableEffect(
     async ({ signal, isCurrent }) => {
@@ -628,7 +638,7 @@ export default function CreateCardDialog({
         </IconButton>
       </DialogTitle>
 
-      <DialogContent dividers sx={{ pt: 2 }}>
+      <DialogContent ref={formRef} dividers sx={{ pt: 2 }}>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
             {error}
@@ -798,14 +808,24 @@ export default function CreateCardDialog({
             Create unseen at the bottom of a long form. */}
         {requiredFields.length > 0 && (
           <Box sx={{ mb: 1 }} data-testid="required-fields">
-            <Typography
-              variant="overline"
-              color="text.secondary"
-              sx={{ display: "block", lineHeight: 1.5, mb: 1 }}
-            >
+            <Typography component="h3" variant="subtitle2">
               {t("create.requiredHeading")}
             </Typography>
-            {requiredFields.map((f) => renderField(f))}
+            {requiredFields.map((f, i) => (
+              <Box key={f.key} data-field-key={f.key}>
+                {/* The section names what a field belongs to once, above its first. */}
+                {f.sectionName !== requiredFields[i - 1]?.sectionName && (
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block", mt: 0.5, mb: 1 }}
+                  >
+                    {rl(f.sectionName, f.sectionTranslations)}
+                  </Typography>
+                )}
+                {renderField(f)}
+              </Box>
+            ))}
           </Box>
         )}
 
@@ -1097,6 +1117,15 @@ export default function CreateCardDialog({
               fields: missingRequired.map((f) => fieldLabel(f)).join(", "),
             })}
           </Typography>
+        )}
+        {selectedType && missingRequired.length > 0 && (
+          <Button
+            size="small"
+            onClick={() => focusFieldControl(formRef.current, missingRequired[0].key)}
+            sx={{ flexShrink: 0 }}
+          >
+            {t("create.goToRequired")}
+          </Button>
         )}
         <Button onClick={onClose} color="inherit">
           {t("common:actions.cancel")}

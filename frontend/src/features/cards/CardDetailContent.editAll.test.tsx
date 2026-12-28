@@ -50,7 +50,7 @@ vi.mock("@/features/cards/sections", () => {
       editAllOff?: number;
       onDraftChange?: (d: Draft) => void;
     }) => {
-      const key = section.fields[0].key;
+      const key = section.fields[0]?.key ?? section.section;
       const open = !!editAllOn && editAllOn !== editAllOff;
       return (
         <div data-testid={`sec-${key}`} data-open={String(open)}>
@@ -222,6 +222,25 @@ describe("CardDetailContent — Edit all", () => {
 
   it("is not offered for a single section, whose own edit button does the same", () => {
     setType(TWO_SECTIONS.slice(0, 1));
+    renderContent();
+    expect(screen.queryByRole("button", { name: /Edit all fields/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("CardDetailContent — Overview", () => {
+  it("shows the filled fields as key facts, and brings them back after Edit all", async () => {
+    renderContent();
+    const facts = screen.getByTestId("card-key-facts");
+    expect(facts).toHaveTextContent("old-a");
+    expect(facts).toHaveTextContent("old-b");
+    fireEvent.click(screen.getByRole("button", { name: /Edit all fields/ }));
+    expect(screen.queryByTestId("card-key-facts")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: /Edit all fields/ })).toHaveFocus();
+  });
+
+  it("does not count a section without fields as one to edit", () => {
+    setType([TWO_SECTIONS[0], { section: "Bare", fields: [] }]);
     renderContent();
     expect(screen.queryByRole("button", { name: /Edit all fields/ })).not.toBeInTheDocument();
   });

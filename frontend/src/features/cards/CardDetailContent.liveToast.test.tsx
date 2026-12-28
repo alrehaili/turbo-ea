@@ -42,7 +42,7 @@ vi.mock("@/hooks/useCalculatedFields", () => ({
   useCalculatedFields: () => ({ calculatedFields: {}, isCalculated: () => false, loading: false }),
 }));
 vi.mock("@/hooks/useCurrency", () => ({
-  useCurrency: () => ({ fmt: (v: number) => `$${v}`, fmtShort: (v: number) => `$${v}`, symbol: "$" }),
+  useCurrency: () => ({ fmt: { format: (v: number) => `$${v}` }, fmtShort: (v: number) => `$${v}`, symbol: "$" }),
 }));
 vi.mock("@/hooks/usePpmEnabled", () => ({ usePpmEnabled: () => ({ ppmEnabled: false }) }));
 vi.mock("@/hooks/useGrcEnabled", () => ({ useGrcEnabled: () => ({ grcEnabled: false }) }));
@@ -220,6 +220,7 @@ import { resetCardWatch } from "@/hooks/useCardWatch";
 import { emitEvent, hookState } from "@/test/hooks";
 import { OWN_WRITE_GRACE_MS } from "./useLiveCardUpdates";
 import type { Card, Relation } from "@/types";
+import { customSectionAnchor } from "./dataQualityJump";
 import CardDetailContent, { LIVE_TOAST_HIDE_MS } from "./CardDetailContent";
 
 /** Longer than any reload a live re-read starts: what lands later is not one. */
@@ -403,7 +404,7 @@ describe("CardDetailContent — the live-update toast", () => {
     await changeAndPing(byJane);
     expect(cardReads()).toBe(1);
     const shown = screen.getByTestId("live-update-toast");
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
     expect(shown).toHaveAttribute("role", "status");
     expect(shown).toHaveAttribute("aria-live", "polite");
     expect(screen.getAllByTestId("live-update-toast")).toHaveLength(1);
@@ -412,7 +413,7 @@ describe("CardDetailContent — the live-update toast", () => {
     expect(shown.contains(document.activeElement)).toBe(false);
   });
 
-  it("Show opens the Card tab, expands the first changed section, scrolls there and closes", async () => {
+  it("Show opens the Overview tab, expands the first changed section, scrolls there and closes", async () => {
     renderHost();
     await watching();
     // The viewer is on another tab.
@@ -422,12 +423,12 @@ describe("CardDetailContent — the live-update toast", () => {
     const shown = screen.getByTestId("live-update-toast");
     fireEvent.click(within(shown).getByRole("button", { name: "Show" }));
     expect(toast()).toBeNull();
-    expect(screen.getByTestId("lifecycle").getAttribute("data-expand")).toBe("-1");
-    expect(screen.getByTestId("attr-Cost & Ownership").getAttribute("data-expand")).toBe("");
+    expect(screen.getByTestId("attr-Cost & Ownership").getAttribute("data-expand")).toBe("-1");
+    expect(screen.getByTestId("lifecycle").getAttribute("data-expand")).toBe("");
     await advance(249);
     expect(scrolled).toEqual([]);
     await advance(1);
-    expect(scrolled).toEqual(["card-section-lifecycle"]);
+    expect(scrolled).toEqual([customSectionAnchor("Cost & Ownership")]);
     expect(scrollOptions).toEqual([{ behavior: "smooth", block: "start" }]);
   });
 
@@ -454,7 +455,7 @@ describe("CardDetailContent — the live-update toast", () => {
     renderHost();
     await watching();
     await changeAndPing(byJane);
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
     await advance(3000);
     await changeAndPing({
       ...byJane,
@@ -514,7 +515,7 @@ describe("CardDetailContent — the live-update toast", () => {
       tags: [{ id: "t1", name: "X" }],
       updated_by_name: "Jane Doe",
     } as Card);
-    expect(message()).toBe("Jane Doe updated Name, Description, Lifecycle, and 2 more");
+    expect(message()).toBe("Jane Doe updated Name, Description, Cost & Ownership, and 2 more");
   });
 
   it("stays quiet for an identical re-read and for a derived-only change", async () => {
@@ -552,7 +553,7 @@ describe("CardDetailContent — the live-update toast", () => {
     await advance(0);
     expect(cardReads()).toBe(1);
     // Held: the re-read may cover several writes, so it names nobody.
-    expect(message()).toBe("Lifecycle and Cost & Ownership were updated");
+    expect(message()).toBe("Cost & Ownership and Lifecycle were updated");
   });
 
   it("shows nothing while the tab is hidden, and the toast once it is shown", async () => {
@@ -566,7 +567,7 @@ describe("CardDetailContent — the live-update toast", () => {
     setHidden(false);
     await advance(0);
     expect(cardReads()).toBe(1);
-    expect(message()).toBe("Lifecycle and Cost & Ownership were updated");
+    expect(message()).toBe("Cost & Ownership and Lifecycle were updated");
   });
 
   it("stays quiet on the first catch-up read when nothing differs", async () => {
@@ -587,7 +588,7 @@ describe("CardDetailContent — the live-update toast", () => {
     await advance(400);
     expect(cardReads()).toBe(1);
     // A catch-up may stand for several writes: the last writer is not "who".
-    expect(message()).toBe("Lifecycle and Cost & Ownership were updated");
+    expect(message()).toBe("Cost & Ownership and Lifecycle were updated");
   });
 
   it("names nobody for a reconnect's catch-up read", async () => {
@@ -605,7 +606,7 @@ describe("CardDetailContent — the live-update toast", () => {
     await advance(2000);
     await advance(400);
     expect(cardReads()).toBe(1);
-    expect(message()).toBe("Lifecycle and Cost & Ownership were updated");
+    expect(message()).toBe("Cost & Ownership and Lifecycle were updated");
   });
 
   it("shows nothing when the card became unreadable", async () => {
@@ -739,7 +740,7 @@ describe("CardDetailContent — the live-update toast", () => {
     renderHost({ ...card, approval_status: "APPROVED" } as Card);
     await watching();
     await changeAndPing({ ...byJane, approval_status: "BROKEN" } as Card);
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
   });
 
   it("shows no toast when only the approval status changed", async () => {
@@ -821,7 +822,7 @@ describe("CardDetailContent — the live-update toast", () => {
     await changeAndPing({ ...card });
     expect(cardReads()).toBe(1);
     // Back on the Card tab the sections load what is there now: a baseline.
-    fireEvent.click(screen.getByRole("tab", { name: "Card" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     await advance(SETTLE_MS);
     expect(screen.getByTestId("relations")).toBeInTheDocument();
     expect(toast()).toBeNull();
@@ -887,7 +888,7 @@ describe("CardDetailContent — the live-update toast", () => {
     await advance(SETTLE_MS * 20);
     relations.release();
     relationsOnServer = [rel("r1"), rel("r2"), rel("r3")];
-    fireEvent.click(screen.getByRole("tab", { name: "Card" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
     await advance(0);
     expect(screen.getByTestId("relations")).toBeInTheDocument();
     await advance(SETTLE_MS);
@@ -995,7 +996,7 @@ describe("CardDetailContent — the live-update toast", () => {
     // Escape closing a popover elsewhere reaches the document.
     fireEvent.keyDown(document.body, { key: "Escape" });
     await advance(0);
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
   });
 
   it("stores the card even when the toast cannot be worded", async () => {
@@ -1026,22 +1027,22 @@ describe("CardDetailContent — the live-update toast", () => {
     await watching();
     relationsOnServer = [rel("r9")];
     await changeAndPing(byJane);
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
     await advance(SETTLE_MS);
     expect(screen.getAllByTestId("live-update-toast")).toHaveLength(1);
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
   });
 
   it("stays up on a click elsewhere on the page", async () => {
     renderHost();
     await watching();
     await changeAndPing(byJane);
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
     // The Snackbar listens for clicks away once it has settled in.
     await advance(10);
     fireEvent.click(screen.getByTestId("lifecycle"));
     await advance(0);
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
   });
 
   it("never shows a relation-only toast into a tab hidden meanwhile", async () => {
@@ -1073,9 +1074,9 @@ describe("CardDetailContent — the live-update toast", () => {
     await changeAndPing(byJane);
     const shown = screen.getByTestId("live-update-toast");
     expect(within(screen.getByTestId("panel")).getByTestId("live-update-toast")).toBe(shown);
-    expect(message()).toBe("Jane Doe updated Lifecycle and Cost & Ownership");
+    expect(message()).toBe("Jane Doe updated Cost & Ownership and Lifecycle");
     fireEvent.click(within(shown).getByRole("button", { name: "Show" }));
     await advance(250);
-    expect(scrolled).toEqual(["card-section-lifecycle"]);
+    expect(scrolled).toEqual([customSectionAnchor("Cost & Ownership")]);
   });
 });

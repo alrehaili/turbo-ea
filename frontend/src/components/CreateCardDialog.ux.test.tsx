@@ -176,6 +176,8 @@ describe("CreateCardDialog — required fields gate Create", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Fill in the required fields to create the card: Criticality",
     );
+    fireEvent.click(screen.getByRole("button", { name: "Go to field" }));
+    expect(screen.getByRole("textbox", { name: /^Criticality/ })).toHaveFocus();
 
     fireEvent.change(screen.getByRole("textbox", { name: /^Criticality/ }), { target: { value: "High" } });
     expect(createButton()).toBeEnabled();
@@ -238,7 +240,8 @@ describe("CreateCardDialog — More details", () => {
 
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Basics")).toBeInTheDocument();
+    // Once above the required field of that section, once above its optional ones.
+    expect(screen.getAllByText("Basics")).toHaveLength(2);
     expect(screen.getByText("Links")).toBeInTheDocument();
     // Calculated fields, the vendor text and the required fields are not repeated.
     expect(screen.queryByText("Auto")).not.toBeInTheDocument();

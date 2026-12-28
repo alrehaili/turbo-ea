@@ -34,7 +34,11 @@ import {
 import { useGamificationEnabled } from "@/hooks/useGamificationEnabled";
 import CardDetailContent from "@/features/cards/CardDetailContent";
 import { cardFocusKey, resolveCardFocus } from "@/features/cards/cardFocus";
-import type { DataQualityJumpTarget } from "@/features/cards/dataQualityJump";
+import {
+  CARD_STICKY_TOP_VAR,
+  SECTION_SCROLL_MARGIN_VAR,
+  type DataQualityJumpTarget,
+} from "@/features/cards/dataQualityJump";
 import type {
   Card,
   CardEffectivePermissions,
@@ -341,10 +345,25 @@ export default function CardDetailSidePanel({
     setAiSkippedReason(result.skippedFields ? result.reason : "");
   };
 
+  // The header sticks and wraps on a narrow screen. What sticks or is scrolled
+  // to below it needs its real height.
+  const [headerEl, setHeaderEl] = useState<HTMLElement | null>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  useEffect(() => {
+    if (!headerEl) return;
+    const measure = () => setHeaderHeight(headerEl.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(headerEl);
+    return () => observer.disconnect();
+  }, [headerEl]);
+
   const content = (
     <>
       {/* Header */}
       <Box
+        ref={setHeaderEl}
         sx={{
           p: 2,
           pb: 1,
@@ -366,7 +385,11 @@ export default function CardDetailSidePanel({
             mb: 1,
           }}
         >
-          <IconButton size="small" onClick={requestClose}>
+          <IconButton
+            size="small"
+            onClick={requestClose}
+            aria-label={t("cards:sidePanel.close")}
+          >
             <MaterialSymbol icon="close" size={20} />
           </IconButton>
           {card && typeConfig && (
@@ -432,6 +455,7 @@ export default function CardDetailSidePanel({
           <Tooltip title={t("cards:sidePanel.openFullPage")}>
             <IconButton
               size="small"
+              aria-label={t("cards:sidePanel.openFullPage")}
               onClick={() => {
                 if (shownId) navigate(`/cards/${shownId}`);
               }}
@@ -451,7 +475,14 @@ export default function CardDetailSidePanel({
         subtree settles it for every section, present and future, rather than
         trading zIndex numbers with each one.
       */}
-      <Box sx={{ p: 2, isolation: "isolate" }}>
+      <Box
+        sx={{
+          p: 2,
+          isolation: "isolate",
+          [CARD_STICKY_TOP_VAR]: `${headerHeight}px`,
+          [SECTION_SCROLL_MARGIN_VAR]: `${headerHeight + 8}px`,
+        }}
+      >
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}

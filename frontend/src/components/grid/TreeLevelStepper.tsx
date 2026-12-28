@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
 import { alpha, type Theme } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
 
@@ -17,8 +18,8 @@ const borderOf = (theme: Theme) => alpha(theme.palette.primary.main, 0.4);
 
 /**
  * The tree layer's per-level expand/collapse control: `−` closes the deepest
- * open level, `+` opens the next one. No visible text — the level is named in
- * the tooltips and aria-labels only. Height matches the small outlined
+ * open level, `+` opens the next one, and the open level stands between them.
+ * Height matches the small outlined
  * Group by button it sits next to.
  */
 export default function TreeLevelStepper({ current, max, onChange }: Props) {
@@ -77,6 +78,19 @@ export default function TreeLevelStepper({ current, max, onChange }: Props) {
         current - 1,
         false,
       )}
+      <Typography
+        component="span"
+        variant="caption"
+        aria-live="polite"
+        sx={(theme) => ({
+          px: 0.75,
+          alignSelf: "center",
+          whiteSpace: "nowrap",
+          color: theme.palette.text.secondary,
+        })}
+      >
+        {t("groupBy.level", { current, max })}
+      </Typography>
       {half("add", t("groupBy.expandOneLevel", { current, max }), current >= max, current + 1, true)}
     </Box>
   );

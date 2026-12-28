@@ -36,7 +36,7 @@ An **active filter count** badge shows how many filters are currently applied.
 
 Right-click any cell in the grid (long-press on a touch device) to open a context menu of quick actions on whatever is under the cursor, similar to ServiceNow:
 
-- **Preview card** — open the card the cell names in the side panel, without leaving the grid; the panel leaves the grid usable, so you can keep scrolling, filtering and clicking other rows while it is open, and close it with its close button; if a section holds edits you have not saved, the panel asks before discarding them when you preview another card, close the panel or leave the page
+- **Preview card** — open the card the cell names in the side panel, without leaving the grid; the panel leaves the grid usable, so you can keep scrolling, filtering and clicking other rows while it is open, and close it with its close button
 - **Show matching** — keep only the rows whose value equals the clicked cell's
 - **Filter out** — hide the rows whose value equals the clicked cell's
 - **Copy value** — copy the cell text to the clipboard
@@ -89,7 +89,7 @@ The inventory uses an **AG Grid** data table with powerful features:
 | Column | Description |
 |--------|-------------|
 | **Type** | Card type with color-coded icon |
-| **Name** | Component name (click to open card detail). Each name cell has a 👁 eye icon — click it to open the card detail in a side panel without leaving the grid. Ctrl/Cmd-click the name to open the card in a new browser tab. |
+| **Name** | Component name (click to open card detail). Each name cell has a 👁 eye icon — click it to see a short summary in a side panel without leaving the grid. Ctrl/Cmd-click the name to open the card in a new browser tab. |
 | **Logo** | The card's own logo, or its type icon when it has none. Off by default — switch it on in the Columns tab; click a cell to change the logo |
 | **Alias** | The card's other name. Off by default — switch it on in the Columns tab; matched by every search box |
 | **Path** | Hierarchy breadcrumb up to the card's parent — empty for root cards |
@@ -106,7 +106,7 @@ The inventory uses an **AG Grid** data table with powerful features:
 - **Inline editing** — In grid edit mode, edit field values directly in the table
 - **Fill down a column** — In grid edit mode, click a cell and drag the small square at its corner up or down to copy that value into every row you cover. Before anything is saved a confirmation tells you which column, which value and how many rows; if the server refuses a row, it is listed with the reason and a link, and the rows that did succeed stay saved. The gesture works with a finger as well as a mouse, and with the keyboard — focus the square, extend with the arrow keys, confirm with Enter. Only the rows currently on screen after your filters and sorting are filled — a row whose cell cannot be edited, such as a stakeholder column on a card whose type has no such role, is skipped and not counted — and the Name column is deliberately excluded so cards cannot end up sharing a name.
 - **Multi-select** — Select multiple rows for bulk operations
-- **Quick preview** — Use the eye icon next to any name to open the card detail in a side panel
+- **Quick preview** — Use the eye icon next to any name to see a short, read-only summary beside the grid: description, key fields and main connections. **Open full card** goes to the card for everything else. **Escape** closes the preview and returns to the row. Going back from the card brings you to the same row, with the same filters and grouping
 - **Open in new tab** — Ctrl/Cmd-click a name to open the card in a new browser tab; main-nav links also support this
 - **Column configuration** — Show, hide, and reorder columns (including the always-on default columns)
 - **See the full text** — When a column is too narrow for a name, path, alias, description or other text value, hover the cell to see the whole of it in a tooltip. Widen the column if you need it on screen: its width is remembered (see above)
@@ -115,7 +115,7 @@ The inventory uses an **AG Grid** data table with powerful features:
 
 ### Toolbar
 
-- **Grid Edit** — Toggle inline editing mode to edit multiple cards in the table
+- **Grid Edit** — Toggle inline editing mode to edit multiple cards in the table. Cells you can edit are marked, and **Done editing** in the bar above the grid ends the mode
 - **Export** — Download data as an Excel (.xlsx) file
 - **Import** — Bulk upload data from Excel files
 - **+ Create** — Create a new card

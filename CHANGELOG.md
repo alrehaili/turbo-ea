@@ -5,6 +5,23 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.88.0] - 2026-12-28
+
+### Added
+- A card shows its key fields under the title: the filled fields that matter most for its type, required ones first.
+- **All tabs** lists every tab of a card with its count when the tabs do not fit the width.
+- The Relations section starts with a summary of its groups and their counts, and **Open dependency map** leads to the diagram.
+- Create Card has a **Go to field** button that takes you to the first required field that is still empty.
+
+### Changed
+- The main tab of a card is now called **Overview**. Field sections follow the description, and Lifecycle, Hierarchy, Lineage, Tags, Dependencies and every field section after the first start folded, unless the Card Layout of the type says otherwise.
+- The preview in the Inventory is a short, read-only summary with **Open full card**. Going back from the card returns to the same row.
+- Grid Edit marks the cells you can edit and has a **Done editing** button. The Name column starts wider, and grouping shows the level it is expanded to.
+- Section editing starts in the first field, and Save and Cancel stay in view.
+
+### Fixed
+- A section without fields for a card says so instead of showing an empty count, and the layer preview no longer shows fields that are hidden for the subtype.
+
 ## [2.87.1] - 2026-12-28
 
 ### Fixed

@@ -391,7 +391,7 @@ describe("CardDetail — deep links", () => {
         routes: [{ path: "/cards/:id" }],
       },
     );
-    const back = await screen.findByRole("button", { name: /arrow_back/ });
+    const back = await screen.findByRole("button", { name: "Back" });
     await waitFor(() => expect(location()).toBe("/cards/c1"));
     // The arrow goes back one entry: with a replace there is none left on the
     // card, so the router stays put; a push would land on `?tab=2` again.

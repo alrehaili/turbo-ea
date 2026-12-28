@@ -54,6 +54,15 @@ export function tabLabelWithCount(label: string, count: number | null | undefine
   return count != null && count > 0 ? `${label} (${count})` : label;
 }
 
+/** Ties a tab to the panel it opens; `prefix` keeps two cards on a page apart. */
+export function cardTabId(prefix: string, value: string): string {
+  return `${prefix}-tab-${value}`;
+}
+
+export function cardTabPanelId(prefix: string): string {
+  return `${prefix}-panel`;
+}
+
 export function isCardTabKey(value: string): value is CardTabKey {
   return (CARD_TAB_KEYS as readonly string[]).includes(value);
 }

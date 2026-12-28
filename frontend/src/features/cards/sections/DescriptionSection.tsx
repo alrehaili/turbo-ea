@@ -26,6 +26,7 @@ import {
   useFieldHelp,
 } from "@/features/cards/sections/cardDetailUtils";
 import HelpTip from "@/components/HelpTip";
+import SectionEditButton, { SECTION_ACTIONS_SX } from "./SectionEditButton";
 import Chip from "@mui/material/Chip";
 import { useFieldLabel } from "@/hooks/useResolveLabel";
 import { useSyncedExpanded } from "@/hooks/useSyncedExpanded";
@@ -94,6 +95,7 @@ function DescriptionSection({
   const shownDescription = card.description || "";
   const [saveError, setSaveError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
   // A data-quality jump opens the edit view, then focuses what it asked for
@@ -178,6 +180,7 @@ function DescriptionSection({
         updates.attributes = { ...(card.attributes || {}), ...attrs };
       }
       await onSave(updates);
+      returnFocusRef.current = true;
       setEditing(false);
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : String(err);
@@ -224,15 +227,15 @@ function DescriptionSection({
           </Tooltip>
         )}
         {!editing && canEdit && (
-          <IconButton
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
+          <SectionEditButton
+            section={t("description.title")}
+            returnFocus={returnFocusRef}
+            onEdit={() => {
+              setExpanded(true);
               setEditing(true);
+              setFocusKey(null);
             }}
-          >
-            <MaterialSymbol icon="edit" size={16} />
-          </IconButton>
+          />
         )}
       </AccordionSummary>
       <AccordionDetails>
@@ -281,12 +284,13 @@ function DescriptionSection({
                 {saveError}
               </Alert>
             )}
-            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
+            <Box sx={SECTION_ACTIONS_SX}>
               <Button
                 size="small"
                 onClick={() => {
                   setDescription(card.description || "");
                   setAttrs(card.attributes || {});
+                  returnFocusRef.current = true;
                   setEditing(false);
                   setSaveError(null);
                 }}

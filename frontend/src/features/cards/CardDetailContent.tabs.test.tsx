@@ -195,7 +195,7 @@ describe("CardDetailContent tab strip", () => {
     // The ADR tab shows while its count loads, so read the strip once it settles.
     await waitFor(() =>
       expect(tabNames()).toEqual([
-        "Card",
+        "Overview",
         "Process Flow",
         "Assessments",
         "Comments",
@@ -220,7 +220,7 @@ describe("CardDetailContent tab strip", () => {
   it("opens the Card tab for a key the strip does not carry", () => {
     useType(typeFor("Application"));
     renderCard(cardOf("Application"), "assessments");
-    expect(selectedTab()).toBe("Card");
+    expect(selectedTab()).toBe("Overview");
     expect(screen.getByTestId("sec-description")).toBeInTheDocument();
   });
 
@@ -231,7 +231,7 @@ describe("CardDetailContent tab strip", () => {
     renderCard(cardOf("Application"));
     await waitFor(() =>
       expect(tabNames()).toEqual([
-        "Card",
+        "Overview",
         "Comments",
         "Todos",
         "Stakeholders",
@@ -299,7 +299,7 @@ describe("CardDetailContent tab strip", () => {
     useType(typeFor("Application"));
     renderCard(cardOf("Application"), "risks");
     expect(selectedTab()).toBe("Risks");
-    await waitFor(() => expect(selectedTab()).toBe("Card"));
+    await waitFor(() => expect(selectedTab()).toBe("Overview"));
     expect(screen.queryByTestId("panel-risks")).not.toBeInTheDocument();
   });
 
@@ -319,7 +319,7 @@ describe("CardDetailContent tab strip", () => {
     renderCard(cardOf("Initiative"));
     await waitFor(() =>
       expect(tabNames()).toEqual([
-        "Card",
+        "Overview",
         "SoAW",
         "Comments",
         "Todos",
@@ -342,7 +342,7 @@ describe("CardDetailContent tab strip", () => {
     renderCard(cardOf("Initiative"));
     await waitFor(() =>
       expect(tabNames()).toEqual([
-        "Card",
+        "Overview",
         "Comments",
         "Todos",
         "Stakeholders",
@@ -351,7 +351,7 @@ describe("CardDetailContent tab strip", () => {
       ]),
     );
     // A deep link to the tab opens the Card tab, not a refused SoAW list.
-    expect(selectedTab()).toBe("Card");
+    expect(selectedTab()).toBe("Overview");
     expect(screen.queryByTestId("panel-soaw")).not.toBeInTheDocument();
   });
 
@@ -418,10 +418,10 @@ describe("CardDetailContent section order", () => {
     renderCard(cardOf("Application"));
     expect(order()).toEqual([
       "sec-description",
+      "sec-custom-Commercials",
       "sec-eol",
       "sec-lifecycle",
       "sec-relations",
-      "sec-custom-Commercials",
       "sec-hierarchy",
       "sec-successors",
       "sec-tags",

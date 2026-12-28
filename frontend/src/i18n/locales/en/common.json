@@ -1498,6 +1498,7 @@
   "dashboard.executive.benefitsPage.state.partially_achieved": "Partially achieved",
   "dashboard.executive.benefitsPage.state.not_achieved": "Not achieved",
   "groupBy.indentChildren": "Parent",
+  "groupBy.level": "{{current}}/{{max}}",
   "groupBy.levelStepperGroup": "Expand by level",
   "groupBy.expandOneLevel": "Expand one level ({{current}} of {{max}})",
   "groupBy.collapseOneLevel": "Collapse one level ({{current}} of {{max}})",

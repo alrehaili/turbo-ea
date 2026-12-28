@@ -316,6 +316,7 @@ function HierarchySection({
     loadHierarchy(refreshKey);
   }, [loadHierarchy, refreshKey]);
 
+  const parentRef = hierarchy?.ancestors[hierarchy.ancestors.length - 1];
   // Parent picker excludes self + existing children; child picker excludes self + ancestors.
   const parentExcludeIds = useMemo(
     () => [card.id, ...(hierarchy?.children.map((c) => c.id) || [])],
@@ -494,6 +495,25 @@ function HierarchySection({
               label={t("hierarchy.level", { level })}
               sx={{ ml: 1, height: 20, fontSize: "0.7rem", bgcolor: levelColor, color: inkOn(levelColor) }}
             />
+          )}
+          {/* Folded, the header still says where the card sits. */}
+          {!expanded && hierarchy && (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              data-testid="hierarchy-summary"
+              sx={{ minWidth: 0, overflowWrap: "anywhere" }}
+            >
+              {parentRef ? (
+                <>
+                  {t("hierarchy.parent")}: <bdi>{parentRef.name}</bdi>
+                </>
+              ) : (
+                t("hierarchy.noParent")
+              )}
+              {" · "}
+              {t("hierarchy.childCount", { count: hierarchy.children.length })}
+            </Typography>
           )}
         </Box>
       </AccordionSummary>

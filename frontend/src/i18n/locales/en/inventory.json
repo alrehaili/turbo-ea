@@ -475,5 +475,7 @@
   "workbook.issuesFile": "workbook_errors",
   "workbook.issuesGrouped": "The same problem on several rows is listed once. The downloaded list names every row.",
   "workbook.column.level": "Kind",
-  "workbook.moreRows": "and {{count}} more"
+  "workbook.moreRows": "and {{count}} more",
+  "toolbar.doneEditing": "Done editing",
+  "gridEdit.hint": "Double-click an outlined cell to edit it. Each change is saved when you leave the cell."
 }

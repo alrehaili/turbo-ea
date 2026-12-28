@@ -244,7 +244,7 @@ describe("CardDetailContent — mandatory built-ins in the warning banner", () =
     answer(undefined);
     render(<Page />);
     await waitFor(() => expect(dqCalls()).toBe(1));
-    await screen.findByRole("tab", { name: "Card" });
+    await screen.findByRole("tab", { name: "Overview" });
     expect(screen.queryByText(/Mandatory fields must be filled in/)).toBeNull();
   });
 
@@ -261,7 +261,7 @@ describe("CardDetailContent — mandatory built-ins in the warning banner", () =
     await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(dqCalls()).toBe(2));
 
-    await user.click(screen.getByRole("tab", { name: "Card" }));
+    await user.click(screen.getByRole("tab", { name: "Overview" }));
     expect(await screen.findByText(banner("Owner, Description"))).toBeInTheDocument();
     expect(screen.queryByText(/Stakeholder: Sponsor/)).toBeNull();
 
@@ -270,7 +270,7 @@ describe("CardDetailContent — mandatory built-ins in the warning banner", () =
     await user.click(screen.getByRole("tab", { name: "Stakeholders" }));
     await user.click(screen.getByRole("button", { name: "assign" }));
     await waitFor(() => expect(dqCalls()).toBe(3));
-    await user.click(screen.getByRole("tab", { name: "Card" }));
+    await user.click(screen.getByRole("tab", { name: "Overview" }));
     expect(
       await screen.findByText(banner("Owner, Description, Stakeholder: Sponsor")),
     ).toBeInTheDocument();

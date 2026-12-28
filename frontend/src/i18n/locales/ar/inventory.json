@@ -588,5 +588,7 @@
   "workbook.issuesFile": "workbook_errors",
   "workbook.issuesGrouped": "تُذكر المشكلة المتكررة في عدة أسطر مرة واحدة. والقائمة المنزّلة تذكر كل سطر.",
   "workbook.column.level": "النوع",
-  "workbook.moreRows": "و{{count}} أخرى"
+  "workbook.moreRows": "و{{count}} أخرى",
+  "toolbar.doneEditing": "إنهاء التعديل",
+  "gridEdit.hint": "انقر نقرًا مزدوجًا على خلية محددة بإطار لتعديلها. يُحفظ كل تغيير عند مغادرة الخلية."
 }
