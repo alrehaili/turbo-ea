@@ -5,6 +5,12 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.87.1] - 2026-12-28
+
+### Fixed
+- A workspace bundle can be imported into a new GovOrg workspace. The programme deliverables and maturity dimensions that the new workspace already has are matched by key and take the progress from the bundle. Those that someone has already worked on keep their own values.
+- Importing a workspace bundle no longer stops with a database error when a context card of a conceptual data model did not come along. The relationships that end on it are listed and skipped, and the rest is imported.
+
 ## [2.87.0] - 2026-12-28
 
 ### Changed

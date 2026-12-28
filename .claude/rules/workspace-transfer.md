@@ -54,6 +54,8 @@ workspace_io/
 
 **A refused row never fails the import; it takes along the rows that name it.** `apply_entity_section` records each row it refuses, and refuses any later row whose foreign key names one that the target does not have either, with the reason. A table whose CHECK wants at least one of several columns, a nullable card FK among them, declares them in `needs_one_of`: the card may not have landed, and the CHECK would then abort everything. Guards: `test_a_row_that_must_name_something_says_so`, `test_a_refused_card_takes_along_only_the_rows_that_need_it`.
 
+**A row the installation seeds has another id in every workspace, so match it by key.** Its section declares `natural_key`, and `parent_columns` on the sections below it. If people record work on such a row (`EaProgramDeliverables`, `MaturityDimensions`), it also declares `as_seeded`: an untouched target row takes the bundle's values under its own id, any other keeps its own. Only skipping it would lose the source's progress without a word. Guard: `test_every_keyed_table_a_new_workspace_fills_is_matched_by_its_key`.
+
 **Checklist when you change the DB schema** (do the matching step or the data won't transfer):
 
 1. **New module / card-context table** (something a card hangs off, or a feature's own data): add an `EntitySection` to `ENTITY_SECTIONS` in `sections.py`, in **dependency order** (intra-module parents before children). Declare its `card_fk_columns`, `user_fk_columns`, any `asset_columns` / `json_asset_columns`, and `self_parent_column`. Add a round-trip assertion to `test_workspace_io_roundtrip.py`.

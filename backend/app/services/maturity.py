@@ -176,6 +176,16 @@ async def seed_maturity_dimensions(db: AsyncSession) -> int:
     return created
 
 
+def is_untouched(row: MaturityDimension) -> bool:
+    """Whether a dimension is still as :func:`seed_maturity_dimensions` left it."""
+    return (
+        row.built_in
+        and row.is_active
+        and row.weight == 1
+        and (row.key, row.name, row.description) in DEFAULT_MATURITY_DIMENSIONS
+    )
+
+
 LEGACY_MATURITY_DIMENSION_KEYS: frozenset[str] = frozenset(
     key for key, _, _ in LEGACY_MATURITY_DIMENSIONS
 )
