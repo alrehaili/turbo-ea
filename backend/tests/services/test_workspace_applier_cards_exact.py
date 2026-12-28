@@ -613,7 +613,7 @@ async def test_a_refused_card_takes_along_only_the_rows_that_need_it(db, env, fi
     }
     result = by_sheet(await applier.apply_bundle(db, bundle(rows), env.user))
     assert await maybe_card(db, "Java", "ITComponent") is None
-    assert counts(result[schema.SHEET_CARDS]) == (0, 0, 0, 1, 0)
+    assert counts(result[schema.SHEET_CARDS]) == (0, 0, 0, 0, 1)
     assert [s.name for s in (await db.execute(select(TechStandard))).scalars()] == ["Runtime"]
     landed = (await db.execute(select(StandardApplicability))).scalars().all()
     assert [str(a.id) for a in landed] == [on_category]
