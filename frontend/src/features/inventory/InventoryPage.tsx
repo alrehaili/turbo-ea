@@ -119,6 +119,7 @@ import {
   normalizeDataQualityFilter,
 } from "@/lib/dataQualityBands";
 import { ExportCellTooLongError } from "./excelCellLimit";
+import { CONTENT_LINE } from "@/lib/contentDirection";
 import { dateColumnFilterDef } from "@/lib/dateColumnFilter";
 import { booleanColumnDef } from "./booleanColumn";
 import RelationCellPopover from "./RelationCellPopover";
@@ -4645,7 +4646,7 @@ export default function InventoryPage() {
                     to={`/cards/${id}`}
                     dir="auto"
                     sx={{
-                      textAlign: "match-parent",
+                      ...CONTENT_LINE,
                       color: "inherit",
                       textDecoration: "none",
                       flex: 1,

@@ -52,8 +52,10 @@ export default function ReferenceModelPoster({
         {p.kind === "list" ? (
           <Box component="ul" sx={{ m: 0, ps: 2, paddingInlineStart: "18px" }}>
             {p.items.map((it, idx) => (
-              <Typography key={idx} dir="auto" component="li" variant="body2" sx={{ mb: 0.25 }}>
-                {it}
+              // The item keeps the list's direction, so its bullet stays inside
+              // the box; only the text sets its own.
+              <Typography key={idx} component="li" variant="body2" sx={{ mb: 0.25 }}>
+                <bdi>{it}</bdi>
               </Typography>
             ))}
           </Box>

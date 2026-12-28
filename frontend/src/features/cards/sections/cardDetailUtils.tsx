@@ -3,7 +3,7 @@ import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import LinkifiedText from "@/components/LinkifiedText";
-import { contentDir } from "@/lib/contentDirection";
+import { contentSlot } from "@/lib/contentDirection";
 import Chip from "@mui/material/Chip";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
@@ -803,7 +803,7 @@ export function FieldEditor({
         <TextField
           size="small"
           label={label}
-          slotProps={{ input: { label: notch }, htmlInput: { dir: contentDir(strVal) } }}
+          slotProps={{ input: { label: notch }, ...contentSlot(strVal) }}
           required={isRequired}
           error={!!error}
           helperText={error}
@@ -831,7 +831,7 @@ export function FieldEditor({
         <TextField
           size="small"
           label={label}
-          slotProps={{ input: { label: notch }, htmlInput: { dir: contentDir(strVal) } }}
+          slotProps={{ input: { label: notch }, ...contentSlot(strVal) }}
           required={isRequired}
           error={!!error}
           helperText={error}

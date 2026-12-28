@@ -246,6 +246,7 @@ describe("convertShapeToContainer — a shape with no user object", () => {
     expect(convertShapeToContainer(f.iframe, "s", "Group", () => APP_COLOR)).toBe(true);
     const t = styleTokens(shape.style);
     expect(t.shape).toBe("swimlane");
+    expect(t.textDirection).toBe("auto");
     expect(isHexColor(t.fillColor)).toBe(true);
     expect(isHexColor(t.strokeColor)).toBe(true);
   });
@@ -258,7 +259,7 @@ describe("drillDownInto — a parent shape with no user object", () => {
     const f = fakeIframe({ cells: [shape] });
     const inserted = drillDownInto(f.iframe, "s", [{ id: "child-1", name: "C", type: "Application", color: APP_COLOR }]);
     expect(inserted.map((i) => i.cardId)).toEqual(["child-1"]);
-    expect(styleTokens(shape.style)).toMatchObject({ shape: "swimlane", fillColor: "#123456" });
+    expect(styleTokens(shape.style)).toMatchObject({ shape: "swimlane", fillColor: "#123456", textDirection: "auto" });
   });
 });
 

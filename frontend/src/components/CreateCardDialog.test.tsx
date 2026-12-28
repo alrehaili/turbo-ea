@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import CreateCardDialog from "./CreateCardDialog";
@@ -374,6 +374,16 @@ describe("CreateCardDialog", () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(mockNavigate).toHaveBeenCalledWith("/cards/new-card-id-123");
+  });
+
+  it("lets the name and the description set their own direction", () => {
+    renderDialog({ initialType: "Objective" });
+    for (const label of [/name/i, /description/i]) {
+      const box = screen.getByRole("textbox", { name: label });
+      expect(box).not.toHaveAttribute("dir");
+      fireEvent.change(box, { target: { value: "هدف Goal" } });
+      expect(box).toHaveAttribute("dir", "auto");
+    }
   });
 
   it("shows error when creation fails", async () => {

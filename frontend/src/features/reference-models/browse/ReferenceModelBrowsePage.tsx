@@ -33,6 +33,7 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import InputAdornment from "@mui/material/InputAdornment";
+import { CONTENT_LINE } from "@/lib/contentDirection";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { hasPermission } from "@/components/RequirePermission";
 import { api } from "@/api/client";
@@ -625,7 +626,7 @@ function ItemPanel({
           <>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
               <Chip size="small" variant="outlined" label={item.code} sx={{ direction: "ltr", fontFamily: "monospace" }} />
-              <Typography dir="auto" variant="subtitle1" fontWeight={700} sx={{ flex: 1, minWidth: 0, textAlign: "match-parent" }}>
+              <Typography dir="auto" variant="subtitle1" fontWeight={700} sx={{ flex: 1, minWidth: 0, ...CONTENT_LINE }}>
                 {item.name}
               </Typography>
               <IconButton size="small" onClick={onClose}>

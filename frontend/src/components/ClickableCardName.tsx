@@ -6,7 +6,8 @@
  * the **name** underlines, and only the name. The type icon or colour dot is
  * a sibling of the underlined span, never inside it; each section used to
  * put the hover rule on the wrapper that held both, which drew the line under
- * the icon and the gap as well. The whole row stays the click target so the
+ * the icon and the gap as well. The span also sets the name's own direction, so an
+ * Arabic name with an English word reads the same in every list. The whole row stays the click target so the
  * icon remains a convenient place to click.
  *
  * Pass `to` for a row that opens a card: the row is then a real link (an
@@ -51,7 +52,7 @@ export default function ClickableCardName({
       ) : null}
       <ListItemText
         primary={
-          <Box component="span" sx={{ "&:hover": { textDecoration: "underline" } }}>
+          <Box component="span" dir="auto" sx={{ "&:hover": { textDecoration: "underline" } }}>
             {name}
           </Box>
         }

@@ -31,7 +31,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
-import { contentDir } from "@/lib/contentDirection";
+import { CONTENT_LINE, contentSlot } from "@/lib/contentDirection";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
@@ -502,7 +502,7 @@ export default function ReferenceModelsPage() {
                   sx={{ cursor: "pointer" }}
                 >
                   <TableCell>
-                    <Typography dir="auto" variant="body2" fontWeight={600} sx={{ textAlign: "match-parent" }}>
+                    <Typography dir="auto" variant="body2" fontWeight={600} sx={CONTENT_LINE}>
                       {m.name}
                     </Typography>
                   </TableCell>
@@ -706,12 +706,12 @@ export default function ReferenceModelsPage() {
                       </Box>
                     </TableCell>
                     <TableCell>
-                      <Typography dir="auto" variant="body2" sx={{ textAlign: "match-parent" }}>
+                      <Typography dir="auto" variant="body2" sx={CONTENT_LINE}>
                         {item.name}
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography dir="auto" variant="body2" color="text.secondary" sx={{ textAlign: "match-parent" }}>
+                      <Typography dir="auto" variant="body2" color="text.secondary" sx={CONTENT_LINE}>
                         {item.description}
                       </Typography>
                     </TableCell>
@@ -765,7 +765,7 @@ export default function ReferenceModelsPage() {
             autoFocus
             label={t("rmLibrary.colName")}
             value={modelEdit?.name ?? ""}
-            slotProps={{ htmlInput: { dir: contentDir(modelEdit?.name) } }}
+            slotProps={contentSlot(modelEdit?.name)}
             onChange={(e) => setModelEdit((p) => (p ? { ...p, name: e.target.value } : p))}
           />
           <TextField
@@ -773,7 +773,7 @@ export default function ReferenceModelsPage() {
             multiline
             minRows={2}
             value={modelEdit?.description ?? ""}
-            slotProps={{ htmlInput: { dir: contentDir(modelEdit?.description) } }}
+            slotProps={contentSlot(modelEdit?.description)}
             onChange={(e) => setModelEdit((p) => (p ? { ...p, description: e.target.value } : p))}
           />
           <Box sx={{ display: "flex", gap: 2 }}>
@@ -835,7 +835,7 @@ export default function ReferenceModelsPage() {
           <TextField
             label={t("rmLibrary.colName")}
             value={itemEdit?.name ?? ""}
-            slotProps={{ htmlInput: { dir: contentDir(itemEdit?.name) } }}
+            slotProps={contentSlot(itemEdit?.name)}
             onChange={(e) => setItemEdit((p) => (p ? { ...p, name: e.target.value } : p))}
           />
           <TextField
@@ -843,7 +843,7 @@ export default function ReferenceModelsPage() {
             multiline
             minRows={2}
             value={itemEdit?.description ?? ""}
-            slotProps={{ htmlInput: { dir: contentDir(itemEdit?.description) } }}
+            slotProps={contentSlot(itemEdit?.description)}
             onChange={(e) => setItemEdit((p) => (p ? { ...p, description: e.target.value } : p))}
           />
           <TextField

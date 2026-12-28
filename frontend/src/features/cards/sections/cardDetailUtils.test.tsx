@@ -788,3 +788,20 @@ describe("FieldEditor hint", () => {
     resetExtensionHost();
   });
 });
+
+describe("typed text sets its own direction (GD-50)", () => {
+  it.each(["text", "multiline_text"])("in the editor and the value of a %s field", (type) => {
+    const field = { key: "note", label: "Note", type } as FieldDef;
+    const { rerender } = render(<FieldEditor field={field} value="" onChange={() => {}} />);
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("dir");
+    rerender(<FieldEditor field={field} value="نص Text" onChange={() => {}} />);
+    expect(screen.getByRole("textbox")).toHaveAttribute("dir", "auto");
+    rerender(<FieldValue field={field} value="نص Text" />);
+    expect(screen.getByText("نص Text")).toHaveAttribute("dir", "auto");
+  });
+
+  it("keeps a one-line value as wide as its text, beside its label", () => {
+    render(<FieldValue field={{ key: "n", label: "N", type: "text" }} value="نص" />);
+    expect(screen.getByText("نص")).toHaveStyle({ width: "fit-content", maxWidth: "100%" });
+  });
+});

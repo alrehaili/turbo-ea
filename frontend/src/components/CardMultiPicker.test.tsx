@@ -157,6 +157,22 @@ describe("CardMultiPicker", () => {
     expect(screen.queryByText("Type")).toBeNull();
   });
 
+  it("shows a name and a description in their own direction", async () => {
+    const name = "نظام Payroll";
+    vi.mocked(api.get).mockImplementation(((path: string) =>
+      path.startsWith("/cards/counts")
+        ? respond(path)
+        : Promise.resolve({
+            items: [{ ...APPLICATIONS[0], name, description: "رواتب Staff" }, APPLICATIONS[1]],
+            total: 2,
+          })) as never);
+    renderPicker({ types: ["Application"] });
+    expect(await within(await list()).findByText(name)).toHaveAttribute("dir", "auto");
+    expect(within(await list()).getByText("رواتب Staff")).toHaveAttribute("dir", "auto");
+    // A card without a description gets no second line.
+    expect((await row("Salesforce")).querySelectorAll('[dir="auto"]')).toHaveLength(1);
+  });
+
   it("asks first when no types are given, then loads once a facet is picked", async () => {
     const user = userEvent.setup();
     renderPicker();

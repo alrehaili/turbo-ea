@@ -144,7 +144,8 @@ describe("ReferenceModelsPage", () => {
   it("renders the item tree with children under parents and orphans last", async () => {
     renderWithProviders(<ReferenceModelsPage />, { user: MANAGER });
     await selectModel();
-    expect(screen.getByText("The national business model")).toBeInTheDocument();
+    expect(await screen.findByText("The national business model")).toBeInTheDocument();
+    await screen.findByText("Item a1");
     const codes = screen
       .getAllByText(/^(A1|B1|Z9)$/)
       .map((el) => el.textContent);
@@ -155,7 +156,7 @@ describe("ReferenceModelsPage", () => {
   it("says when a model has no items", async () => {
     renderWithProviders(<ReferenceModelsPage />, { user: MANAGER });
     await selectModel("Draft RM");
-    expect(screen.getByText(/No items yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No items yet/)).toBeInTheDocument();
   });
 
   it("creates a model in the current domain and selects it", async () => {
@@ -199,7 +200,9 @@ describe("ReferenceModelsPage", () => {
     expect(within(dialog).getByLabelText("Name")).not.toHaveAttribute("dir");
     await user.type(within(dialog).getByLabelText("Name"), "مسودة RM");
     expect(within(dialog).getByLabelText("Name")).toHaveAttribute("dir", "auto");
+    expect(within(dialog).getByLabelText("Description")).not.toHaveAttribute("dir");
     await user.type(within(dialog).getByLabelText("Description"), "Notes");
+    expect(within(dialog).getByLabelText("Description")).toHaveAttribute("dir", "auto");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(mockApi.calls).toContainEqual({
@@ -324,6 +327,7 @@ describe("ReferenceModelsPage", () => {
       );
       await dialogGone();
 
+      await screen.findByText("Item a1");
       await user.click(within(rowOf("Item a1")).getByRole("button", { name: "Add child" }));
       dialog = await screen.findByRole("dialog");
       await user.type(within(dialog).getByLabelText("Code"), "C");
@@ -348,11 +352,15 @@ describe("ReferenceModelsPage", () => {
     it("edits an item: keeping a parent, or clearing it", async () => {
       const { user } = renderWithProviders(<ReferenceModelsPage />, { user: MANAGER });
       await selectModel();
+      await screen.findByText("Item b1");
       const editButton = (name: string) => within(rowOf(name)).getAllByRole("button")[1];
 
       await user.click(editButton("Item b1"));
       let dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByLabelText("Code")).toHaveValue("B1");
+      for (const box of ["Name", "Description"]) {
+        expect(within(dialog).getByLabelText(box)).toHaveAttribute("dir", "auto");
+      }
       await user.click(within(dialog).getByRole("button", { name: "Save" }));
       await waitFor(() =>
         expect(mockApi.calls).toContainEqual({
@@ -369,6 +377,7 @@ describe("ReferenceModelsPage", () => {
       );
       await dialogGone();
 
+      await screen.findByText("Item b1");
       await user.click(editButton("Item b1"));
       dialog = await screen.findByRole("dialog");
       await user.click(within(dialog).getByLabelText("Parent item"));
@@ -392,6 +401,7 @@ describe("ReferenceModelsPage", () => {
       mockApi.on("delete", "/reference-models/items/a1", {});
       const { user } = renderWithProviders(<ReferenceModelsPage />, { user: MANAGER });
       await selectModel();
+      await screen.findByText("Item a1");
       await user.click(within(rowOf("Item a1")).getAllByRole("button")[2]);
       await waitFor(() =>
         expect(

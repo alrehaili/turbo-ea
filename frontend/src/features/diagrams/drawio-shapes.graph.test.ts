@@ -1586,7 +1586,7 @@ const NODE = archimateCellLook("node")!;
 const GROUPING = archimateCellLook("grouping")!;
 /** What the standard builder writes for an Application card with no icon. */
 const STANDARD_APP =
-  "rounded=1;whiteSpace=wrap;html=1;fillColor=#0f7eb5;fontColor=#ffffff;strokeColor=#0b5f88;" +
+  "rounded=1;whiteSpace=wrap;html=1;textDirection=auto;fillColor=#0f7eb5;fontColor=#ffffff;strokeColor=#0b5f88;" +
   "fontSize=12;fontStyle=1;arcSize=12;shadow=1";
 
 const insertOpts = { cardId: "abcdefgh-1", cardType: "Application", name: "CRM", color: APP_COLOR, x: 0, y: 0 };
@@ -1969,6 +1969,15 @@ describe("applyDiagramNotation", () => {
     expect(back.converted).toBe(2);
     expect(f.cells.app.style).toBe(STANDARD_APP);
     expect(f.cells.itc.style).toBe(freshItc);
+  });
+
+  it("keeps the text direction the user picked, and gives an older card one", () => {
+    const picked = cardCell("p", { cardId: "A", cardType: "Application", name: "A", style: STANDARD_APP.replace("textDirection=auto", "textDirection=rtl") });
+    const older = cardCell("o", { cardId: "A", cardType: "Application", name: "A", style: STANDARD_APP.replace("textDirection=auto;", "") });
+    const f = fakeIframe({ cells: [picked, older] });
+    applyDiagramNotation(f.iframe, "archimate", look);
+    expect(styleTokens(picked.style).textDirection).toBe("rtl");
+    expect(styleTokens(older.style).textDirection).toBe("auto");
   });
 
   it("keeps style keys the notation does not own", () => {

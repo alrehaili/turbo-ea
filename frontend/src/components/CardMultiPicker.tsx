@@ -18,6 +18,7 @@ import { useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { fetchCardsByIdsLenient } from "@/api/cardsByIds";
+import { CONTENT_LINE } from "@/lib/contentDirection";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useAbortableEffect } from "@/hooks/useLatestRequest";
 import { useCardSearch } from "@/hooks/useCardSearch";
@@ -668,11 +669,11 @@ export default function CardMultiPicker({
                       </Box>
                     )}
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography dir="auto" variant="body2" noWrap fontWeight={500} sx={{ textAlign: "match-parent" }}>
+                      <Typography dir="auto" variant="body2" noWrap fontWeight={500} sx={CONTENT_LINE}>
                         {row.card.name}
                       </Typography>
                       {row.card.description && (
-                        <Typography variant="caption" color="text.secondary" noWrap dir="auto" sx={{ display: "block", textAlign: "match-parent" }}>
+                        <Typography variant="caption" color="text.secondary" noWrap dir="auto" sx={{ display: "block", ...CONTENT_LINE }}>
                           {row.card.description}
                         </Typography>
                       )}

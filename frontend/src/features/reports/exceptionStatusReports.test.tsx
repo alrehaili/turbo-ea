@@ -46,6 +46,16 @@ describe("exception register consumers (D-40 states)", () => {
       </MemoryRouter>,
     );
     await screen.findByText("App open");
+    // What waits for a decision first, what is closed last.
+    expect(screen.getAllByText(/^App /).map((el) => el.textContent)).toEqual([
+      "App asked",
+      "App open",
+      "App late",
+      "App pending",
+      "App closed",
+      "App no",
+      "App gone",
+    ]);
     const row = (name: string) => {
       const cells = within(screen.getByText(name).closest("tr")!).getAllByRole("cell");
       return cells.map((c) => c.textContent);

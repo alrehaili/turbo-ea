@@ -423,6 +423,7 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         AdmWorkspace,
         card_fk_columns=("initiative_id",),
         user_fk_columns=("owner_id", "created_by"),
+        needs_one_of=("soaw_id", "initiative_id"),
     ),
     EntitySection(
         "AdmPhases",
@@ -471,6 +472,7 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         "StandardApplicability",
         StandardApplicability,
         card_fk_columns=("product_id",),
+        needs_one_of=("product_id", "product_category"),
     ),
     EntitySection(
         "StandardExceptions",
@@ -776,6 +778,7 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         user_fk_columns=("recorded_by", "verified_by"),
         self_parent_column="supersedes_id",
         export_where=KpiMeasurement.kpi_card_id.is_not(None),
+        needs_one_of=("metric_key", "kpi_card_id"),
     ),
     EntitySection(
         "KpiTargetRatifications",

@@ -25,7 +25,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import { contentDir } from "@/lib/contentDirection";
+import { contentSlot } from "@/lib/contentDirection";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
@@ -233,7 +233,7 @@ export default function NarrativeEditor({ open, model, onClose, onSaved }: Props
                   size="small"
                   label={t("rmPoster.title")}
                   value={p.title}
-                  slotProps={{ htmlInput: { dir: contentDir(p.title) } }}
+                  slotProps={contentSlot(p.title)}
                   onChange={(e) => update(idx, { title: e.target.value })}
                 />
                 {p.kind === "text" ? (
@@ -241,7 +241,7 @@ export default function NarrativeEditor({ open, model, onClose, onSaved }: Props
                       size="small"
                       label={t("rmPoster.text")}
                       value={p.text}
-                      slotProps={{ htmlInput: { dir: contentDir(p.text) } }}
+                      slotProps={contentSlot(p.text)}
                       onChange={(e) => update(idx, { text: e.target.value })}
                       multiline
                       minRows={2}
@@ -251,7 +251,7 @@ export default function NarrativeEditor({ open, model, onClose, onSaved }: Props
                       size="small"
                       label={t("rmPoster.itemsHint")}
                       value={p.items.join("\n")}
-                      slotProps={{ htmlInput: { dir: contentDir(p.items.join("")) } }}
+                      slotProps={contentSlot(p.items.join(""))}
                       onChange={(e) => update(idx, { items: e.target.value.split("\n") })}
                       multiline
                       minRows={3}

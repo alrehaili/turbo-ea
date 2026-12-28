@@ -30,6 +30,7 @@ import {
   type InventorySliceGroup,
 } from "./portfolioInventoryLink";
 import TimelineSlider from "@/components/TimelineSlider";
+import { CONTENT_LINE } from "@/lib/contentDirection";
 import { expandSides, parseSideKey, sideKey } from "@/lib/relationSort";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import {
@@ -318,7 +319,7 @@ function AppChip({
     <Tooltip title={tip}>
       <Chip
         size="small"
-        label={app.name}
+        label={<bdi>{app.name}</bdi>}
         onClick={(e) => {
           e.stopPropagation();
           onClick();
@@ -402,8 +403,9 @@ function GroupCard({
         }}
       >
         <Typography
+          dir="auto"
           variant="subtitle2"
-          sx={{ fontWeight: 700, flex: 1, minWidth: CARD_TITLE_MIN_WIDTH }}
+          sx={{ ...CONTENT_LINE, fontWeight: 700, flex: 1, minWidth: CARD_TITLE_MIN_WIDTH }}
           noWrap
         >
           {group.label}
@@ -532,8 +534,9 @@ function NestedGroupCard({
       }}
     >
       <Typography
+        dir="auto"
         variant="subtitle2"
-        sx={{ fontWeight: 700, flex: 1, minWidth: CARD_TITLE_MIN_WIDTH }}
+        sx={{ ...CONTENT_LINE, fontWeight: 700, flex: 1, minWidth: CARD_TITLE_MIN_WIDTH }}
         noWrap
       >
         {node.label}
@@ -1978,7 +1981,7 @@ export default function PortfolioReport({
               {segments.map((s) => (
                 <Chip
                   key={s.id}
-                  label={s.name}
+                  label={<bdi>{s.name}</bdi>}
                   onClick={() => setSelectedSegmentId(s.id)}
                   variant={selectedSegmentId === s.id ? "filled" : "outlined"}
                   size="small"
@@ -2447,10 +2450,10 @@ export default function PortfolioReport({
                     onClick={() => setSidePanelCardId(app.id)}
                   >
                     <TableCell sx={{ fontWeight: 500 }}>
-                      {app.name}
+                      <bdi>{app.name}</bdi>
                     </TableCell>
                     <TableCell>{subtypeLabel(cardType, app.subtype) || "\u2014"}</TableCell>
-                    <TableCell>{groupVal}</TableCell>
+                    <TableCell><bdi>{groupVal}</bdi></TableCell>
                     {colorBy && (
                       <TableCell>
                         <Box

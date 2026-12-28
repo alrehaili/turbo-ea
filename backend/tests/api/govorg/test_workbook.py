@@ -47,7 +47,7 @@ class Book:
                     return sheet, row
         raise AssertionError(name)
 
-    def set(self, name: str, **values):
+    def set(self, name: str, /, **values):
         sheet, row = self.cards(name)
         self.fill(sheet, row, values)
         return sheet

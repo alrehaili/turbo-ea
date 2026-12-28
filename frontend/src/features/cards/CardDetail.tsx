@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { KeyboardEvent } from "react";
-import { contentDir } from "@/lib/contentDirection";
+import { contentSlot } from "@/lib/contentDirection";
 import { useParams, useNavigate, useSearchParams, Link as RouterLink } from "react-router";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
@@ -788,7 +788,7 @@ export default function CardDetail() {
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
                     onKeyDown={titleKeyDown}
-                    slotProps={{ htmlInput: { dir: contentDir(nameDraft) } }}
+                    slotProps={contentSlot(nameDraft)}
                     disabled={nameSaving}
                     error={!!nameError}
                     helperText={nameError ?? undefined}
@@ -824,7 +824,7 @@ export default function CardDetail() {
                   value={aliasDraft}
                   onChange={(e) => setAliasDraft(e.target.value)}
                   onKeyDown={titleKeyDown}
-                  slotProps={{ htmlInput: { dir: contentDir(aliasDraft) } }}
+                  slotProps={contentSlot(aliasDraft)}
                   disabled={nameSaving}
                   // The buttons above act on both fields, so the alias row keeps
                   // their width free rather than growing under them.

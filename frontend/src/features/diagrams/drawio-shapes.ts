@@ -996,6 +996,13 @@ export interface CardLook {
 }
 
 /**
+ * A card's label reads in the direction of its name, whatever the interface
+ * language (mxGraph's `textDirection`). Not a key the notation owns, so a
+ * direction the user picks in DrawIO's format panel is kept.
+ */
+const CONTENT_DIRECTION_STYLE = "textDirection=auto";
+
+/**
  * The style of a card cell. **The single source of truth** for how a card
  * looks on a diagram: the picker insert, a pending card, the pending → synced
  * switch, relink, expansion children and drill-down / roll-up children all
@@ -1022,6 +1029,7 @@ function cardCellStyle(
       "outlineConnect=0",
       "whiteSpace=wrap",
       "html=1",
+      CONTENT_DIRECTION_STYLE,
       `fillColor=${fill ?? "none"}`,
       `fontColor=${stencilFontColor(fill)}`,
       `strokeColor=${ARCHIMATE_STENCIL_STROKE}`,
@@ -1037,6 +1045,7 @@ function cardCellStyle(
     "rounded=1",
     "whiteSpace=wrap",
     "html=1",
+    CONTENT_DIRECTION_STYLE,
     `fillColor=${color}`,
     `fontColor=${readableTextColor(color)}`,
     `strokeColor=${darken(color)}`,
@@ -3271,6 +3280,7 @@ function buildUnlinkedStyle(): string {
     "rounded=1",
     "whiteSpace=wrap",
     "html=1",
+    CONTENT_DIRECTION_STYLE,
     "fillColor=#f5f5f5",
     "fontColor=#616161",
     "strokeColor=#9e9e9e",
@@ -3614,6 +3624,7 @@ export function convertShapeToContainer(
         "rounded=1",
         "arcSize=12",
         "html=1",
+        CONTENT_DIRECTION_STYLE,
         "whiteSpace=wrap",
         "swimlaneLine=0",
       ].join(";"),
@@ -4456,6 +4467,7 @@ export function drillDownInto(
           "rounded=1",
           "arcSize=12",
           "html=1",
+          CONTENT_DIRECTION_STYLE,
           "whiteSpace=wrap",
           "swimlaneLine=0",
         ].join(";"),
@@ -4579,6 +4591,7 @@ export function rollUpInto(
         "rounded=1",
         "arcSize=12",
         "html=1",
+        CONTENT_DIRECTION_STYLE,
         "whiteSpace=wrap",
         "swimlaneLine=0",
       ].join(";"),
@@ -5904,6 +5917,7 @@ export function buildLdvDiagramXml(
       "rounded=1",
       "arcSize=12",
       "html=1",
+      CONTENT_DIRECTION_STYLE,
       "whiteSpace=wrap",
       "swimlaneLine=0",
     ].join(";");

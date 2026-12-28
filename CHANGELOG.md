@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Changing the Arabic text of an approved card, or of one in review, now breaks its approval or restarts its review, like any other change of its name, description or alias.
+- Card names in the relation, hierarchy and lineage lists, in the portfolio report and on newly drawn diagram cards read in their own direction, so an Arabic name with an English word looks the same everywhere.
+- Importing a workspace bundle no longer stops with a database error when a card in it is refused or missing. The rows that depend on it are listed and skipped, and the rest is imported.
 
 ## [2.86.0] - 2026-12-27
 

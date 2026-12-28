@@ -37,7 +37,7 @@ import {
 } from "@/features/cards/dataQualityJump";
 import { ApiError } from "@/api/client";
 import type { Card, FieldDef } from "@/types";
-import { contentDir } from "@/lib/contentDirection";
+import { contentSlot } from "@/lib/contentDirection";
 
 // ── Section: Description ────────────────────────────────────────
 function DescriptionSection({
@@ -244,7 +244,7 @@ function DescriptionSection({
               value={description}
               inputRef={descriptionRef}
               onChange={(e) => setDescription(e.target.value)}
-              slotProps={{ htmlInput: { dir: contentDir(description) } }}
+              slotProps={contentSlot(description)}
               multiline
               rows={4}
               size="small"

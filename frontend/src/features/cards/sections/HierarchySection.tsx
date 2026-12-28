@@ -534,7 +534,7 @@ function HierarchySection({
                       <Box key={ancestor.id} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                         <Chip
                           size="small"
-                          label={ancestor.name}
+                          label={<bdi>{ancestor.name}</bdi>}
                           component={RouterLink}
                           to={`/cards/${ancestor.id}`}
                           clickable
@@ -549,7 +549,7 @@ function HierarchySection({
                   })}
                   <Chip
                     size="small"
-                    label={card.name}
+                    label={<bdi>{card.name}</bdi>}
                     sx={{ bgcolor: levelColor, color: inkOn(levelColor), fontWeight: 600 }}
                   />
                 </Box>
@@ -567,7 +567,7 @@ function HierarchySection({
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, pr: 2 }}>
                   <Chip
                     size="small"
-                    label={hierarchy.ancestors[hierarchy.ancestors.length - 1].name}
+                    label={<bdi>{hierarchy.ancestors[hierarchy.ancestors.length - 1].name}</bdi>}
                     component={RouterLink}
                     to={`/cards/${hierarchy.ancestors[hierarchy.ancestors.length - 1].id}`}
                     clickable

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -94,6 +95,24 @@ def test_a_refused_reference_model_takes_its_rows_along():
             if key.column.table.name in sheet_of
         }
         assert needed <= set(section.parent_columns), section.sheet
+
+
+def test_a_row_that_must_name_something_says_so():
+    """A CHECK that wants one of several columns, a card FK among them, fails the
+    whole import once that card is refused, unless the section names the columns."""
+    one_of = re.compile(r"\(?(\w+) IS (NOT )?NULL\)? (?:OR|<>) \(?(\w+) IS (NOT )?NULL\)?")
+    found = {}
+    for section in ENTITY_SECTIONS:
+        table = section.model.__table__
+        for check in table.constraints:
+            if not isinstance(check, sa.CheckConstraint):
+                continue
+            match = one_of.fullmatch(str(check.sqltext))
+            if match and {match[1], match[3]} & set(section.card_fk_columns):
+                found[section.sheet] = {match[1], match[3]}
+    assert set(found) == {"AdmWorkspaces", "StandardApplicability", "KpiMeasurements"}
+    declared = {s.sheet: set(s.needs_one_of) for s in ENTITY_SECTIONS if s.needs_one_of}
+    assert declared == found
 
 
 def test_the_migration_drops_the_second_values_and_nothing_else(monkeypatch):
