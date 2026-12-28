@@ -61,7 +61,6 @@ export const REPORT_GROUPS: ReportGroup[] = [
       { labelKey: "reports.flexiblePortfolio", icon: "dashboard_customize", path: "/reports/flexible-portfolio", purpose: "analytical" },
       { labelKey: "reports.appModules", icon: "widgets", path: "/reports/application-modules", purpose: "operational" },
       { labelKey: "reports.applicationOverlap", icon: "filter_none", path: "/reports/application-overlap", purpose: "analytical" },
-      { labelKey: "reports.timeRationalization", icon: "recycling", path: "/reports/time-rationalization", purpose: "governance" },
       { labelKey: "reports.cost", icon: "payments", path: "/reports/cost", purpose: "analytical", permission: "costs.view" },
     ],
   },

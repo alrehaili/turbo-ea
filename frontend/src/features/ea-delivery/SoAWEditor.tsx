@@ -703,7 +703,7 @@ export default function SoAWEditor() {
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", mb: 3, gap: 1 }}>
         <Tooltip title={t("editor.backTooltip")}>
           <IconButton onClick={() => navigate("/ea-delivery")}>
-            <MaterialSymbol icon="arrow_back" size={22} />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl size={22} />
           </IconButton>
         </Tooltip>
         {!compact && <MaterialSymbol icon="description" size={26} color={DELIVERABLE_COLORS.soaw} />}

@@ -1,315 +1,359 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+/** Application Rationalization: one page with the portfolio and the assessments. */
+import { screen, waitFor, within } from "@testing-library/react";
+import { useLocation } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
-vi.mock("@/hooks/useCurrency", () => ({
-  useCurrency: () => ({ fmtShort: (n: number) => `$${n}` }),
-}));
-// The picker is exercised by its own suite; here it only hands over a card.
-vi.mock("@/components/CardPicker", () => ({
-  default: ({
-    label,
-    onChange,
-  }: {
-    label: string;
-    onChange: (v: { id: string; name: string; type: string } | null) => void;
-  }) => (
-    <div>
-      <button onClick={() => onChange({ id: `${label}-id`, name: `${label} pick`, type: "X" })}>
-        pick {label}
-      </button>
-      <button onClick={() => onChange(null)}>clear {label}</button>
-    </div>
-  ),
-}));
+vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
+vi.mock("@/components/CardPicker", () => import("@/test/govorgReports").then((m) => m.cardPickerModule()));
+vi.mock("@/features/reports/MetricCard", () => import("@/test/govorgReports").then((m) => m.metricCardModule()));
+const exportXlsx = vi.hoisted(() => vi.fn());
+vi.mock("@/features/reports/reportExport", () => ({ exportReportToXlsx: exportXlsx }));
 
+import { setSemanticProfile } from "@/lib/semantics";
 import { mockApi } from "@/test/apiMock";
-import { renderWithProviders } from "@/test/render";
+import { field, metrics, payload, press, tables, withGovorgMetamodel } from "@/test/govorgReports";
+import { renderWithProviders, userWith } from "@/test/render";
 import ApplicationRationalizationBoard from "./ApplicationRationalizationBoard";
 
-const LIST = [
-  { id: "a1", name: "FY27 cleanup", description: null, status: "active", target_savings: 1000,
-    decision_count: 2, planned_savings_total: 400 },
-  { id: "a2", name: "Old one", description: null, status: "archived", target_savings: null,
-    decision_count: 0, planned_savings_total: 0 },
-];
-
+const decision = (over: Record<string, unknown>) => ({
+  successor: null,
+  initiative: null,
+  annual_cost: null,
+  cost_basis: null,
+  cost_visible: true,
+  planned_savings: null,
+  business_fit: null,
+  technical_fit: null,
+  proposal: null,
+  rationale: null,
+  risk_note: null,
+  notes: null,
+  progress: 0,
+  ...over,
+});
 const DETAIL = {
   id: "a1",
   name: "FY27 cleanup",
-  description: null,
+  description: "Systems nobody owns",
   status: "active",
   target_savings: 1000,
+  created_at: null,
+  may_delete: true,
+  next_statuses: ["completed", "archived"],
   decisions: [
-    { id: "d1", card: { id: "c1", name: "Fax gateway", type: "Application" },
-      time_decision: "eliminate", successor: { id: "c2", name: "Email", type: "Application" },
-      initiative: { id: "i1", name: "Decommission", type: "Initiative" }, annual_cost: 300,
-      planned_savings: 250, rationale: "Nobody faxes", risk_note: "Legal hold", notes: "Q3",
-      progress: 40 },
-    { id: "d2", card: { id: "c3", name: "CRM", type: "Application" }, time_decision: "undecided",
-      successor: null, initiative: null, annual_cost: null, planned_savings: null,
-      rationale: null, risk_note: null, notes: "Check usage", progress: 0 },
+    decision({
+      id: "d1",
+      card: { id: "c1", name: "Fax gateway", type: "Application" },
+      time_decision: "eliminate",
+      successor: { id: "c2", name: "Email", type: "Application", archived: true },
+      annual_cost: 300,
+      cost_basis: "actual",
+      planned_savings: 250,
+      business_fit: 2,
+      technical_fit: 1,
+      proposal: "eliminate",
+      rationale: "Nobody faxes",
+      progress: 40,
+    }),
+    decision({
+      id: "d2",
+      card: { id: "c3", name: "CRM", type: "Application" },
+      time_decision: "undecided",
+      annual_cost: 900,
+      rationale: "Keep for now",
+    }),
   ],
-  summary: { decision_count: 2, by_decision: { eliminate: 1 }, planned_savings_total: 400,
-    target_savings: 1000 },
+  summary: { decision_count: 2, by_decision: { eliminate: 1 }, planned_savings_total: 250, target_savings: 1000 },
 };
+const LIST = [
+  { ...DETAIL, decision_count: 2, planned_savings_total: 250 },
+  { ...DETAIL, id: "a2", name: "Old one", status: "archived", decision_count: 0, planned_savings_total: null },
+];
+const VIEW = { "rationalization.view": true, "costs.view": true };
+const MANAGE = { ...VIEW, "rationalization.manage": true };
+const ONE = "/rationalization/assessments/a1";
+
+function Address() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="address">{pathname + search}</output>;
+}
+const show = (route: string, permissions: Record<string, boolean> = MANAGE) =>
+  renderWithProviders(
+    <>
+      <ApplicationRationalizationBoard />
+      <Address />
+    </>,
+    { route, user: userWith(permissions) },
+  );
+const address = () => screen.getByTestId("address").textContent;
+const openBoard = async (permissions?: Record<string, boolean>) => {
+  const view = show("/rationalization?assessment=a1", permissions);
+  await screen.findByRole("heading", { name: "FY27 cleanup" });
+  return view;
+};
+const apps = () => tables()[0].slice(1).map((row) => row[0]);
 
 beforeEach(() => {
   mockApi.reset();
+  mockApi.on("get", "/settings/currency", { currency: "USD" });
   mockApi.on("get", "/rationalization/assessments", LIST);
-  mockApi.on("get", "/rationalization/assessments/a1", DETAIL);
-  mockApi.on("get", "/rationalization/assessments/a9", { ...DETAIL, id: "a9", name: "Fresh",
-    target_savings: null, decisions: [],
-    summary: { decision_count: 0, by_decision: {}, planned_savings_total: 0,
-      target_savings: null } });
-  mockApi.on("post", "/rationalization/assessments", { id: "a9" });
-  mockApi.on("post", "/rationalization/assessments/a1/decisions", {});
-  mockApi.on("patch", /^\/rationalization\//, {});
-  mockApi.on("delete", /^\/rationalization\//, {});
+  mockApi.on("get", ONE, DETAIL);
+  mockApi.on("get", /^\/rationalization\/portfolio/, payload("time"));
+  mockApi.on("patch", /./, { ...DETAIL, cards_updated: 1 });
+  mockApi.on("post", /./, { id: "a9" });
+  mockApi.on("delete", /./, undefined);
+  withGovorgMetamodel();
+  setSemanticProfile("govorg");
+  exportXlsx.mockClear();
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+});
+afterEach(() => {
+  setSemanticProfile("default");
+  vi.restoreAllMocks();
 });
 
-afterEach(() => vi.restoreAllMocks());
+describe("the page", () => {
+  it("opens on the portfolio, and keeps the chosen tab in the address", async () => {
+    const { user } = show("/rationalization");
+    expect(await screen.findByText("Legacy Permit System", { selector: "td *" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Assessments" }));
+    expect(await screen.findByRole("link", { name: "Old one" })).toBeInTheDocument();
+    expect(address()).toBe("/rationalization?tab=assessments");
+  });
 
-const dialogGone = () =>
-  waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  it("shows only the assessments where no fit is scored", async () => {
+    setSemanticProfile("default");
+    show("/rationalization");
+    expect(await screen.findByRole("link", { name: "FY27 cleanup" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(mockApi.callsOf("get", /portfolio/)).toHaveLength(0);
+  });
 
-async function openBoard(user: ReturnType<typeof renderWithProviders>["user"]) {
-  await user.click(await screen.findByText("FY27 cleanup"));
-  return screen.findByText("Fax gateway");
-}
+  it("opens the assessment a link names, and goes back to the list", async () => {
+    const { user } = await openBoard();
+    await user.click(screen.getByRole("link", { name: "Back" }));
+    expect(await screen.findByRole("link", { name: "Old one" })).toBeInTheDocument();
+  });
+});
 
-describe("ApplicationRationalizationBoard", () => {
-  it("lists assessments, and says when there are none", async () => {
-    const { unmount } = renderWithProviders(<ApplicationRationalizationBoard />);
-    expect(await screen.findByText("FY27 cleanup")).toBeInTheDocument();
-    expect(screen.getByText(/2 apps assessed/)).toHaveTextContent("Planned savings: $400");
-    expect(screen.getByText("Archived")).toBeInTheDocument();
-    unmount();
-
-    mockApi.on("get", "/rationalization/assessments", []);
-    renderWithProviders(<ApplicationRationalizationBoard />);
-    expect(await screen.findByText(/No assessments yet/)).toBeInTheDocument();
+describe("the list", () => {
+  it("says that an amount is hidden instead of showing 0", async () => {
+    show("/rationalization?tab=assessments");
+    const link = await screen.findByRole("link", { name: "Old one" });
+    expect(link).toHaveAttribute("href", "/rationalization?assessment=a2");
+    expect(link.parentElement?.textContent).toContain("Not visible to you");
   });
 
   it("creates an assessment and opens it", async () => {
-    const { user } = renderWithProviders(<ApplicationRationalizationBoard />);
+    mockApi.on("get", "/rationalization/assessments/a9", { ...DETAIL, id: "a9", name: "New" });
+    const { user } = show("/rationalization?tab=assessments");
     await user.click(await screen.findByRole("button", { name: /New assessment/ }));
-    let dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await dialogGone();
-
-    await user.click(screen.getByRole("button", { name: /New assessment/ }));
-    dialog = await screen.findByRole("dialog");
-    // A blank name creates nothing.
-    await user.click(within(dialog).getByRole("button", { name: "Create" }));
-    expect(mockApi.calls.some((c) => c.method === "post")).toBe(false);
-    await user.type(within(dialog).getByLabelText("Assessment name"), "Fresh");
-    await user.type(within(dialog).getByLabelText("Target savings"), "5000");
-    await user.click(within(dialog).getByRole("button", { name: "Create" }));
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual({
-        method: "post",
-        path: "/rationalization/assessments",
-        body: { name: "Fresh", target_savings: 5000 },
-      }),
-    );
-    expect(await screen.findByRole("heading", { name: "Fresh" })).toBeInTheDocument();
-    // No target, no target tile.
-    expect(screen.queryByText("Target savings")).not.toBeInTheDocument();
+    await user.type(field("Assessment name"), " New ");
+    await user.type(field("Description"), "Why");
+    await user.type(field("Target savings"), "-5");
+    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    await user.clear(field("Target savings"));
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    expect(await screen.findByRole("heading", { name: "New" })).toBeInTheDocument();
+    expect(mockApi.callsOf("post")[0].body).toEqual({ name: "New", description: "Why", target_savings: null });
   });
 
-  it("creates an assessment without a target", async () => {
-    const { user } = renderWithProviders(<ApplicationRationalizationBoard />);
-    await user.click(await screen.findByRole("button", { name: /New assessment/ }));
+  it("offers a viewer no way to create one", async () => {
+    show("/rationalization?tab=assessments", VIEW);
+    await screen.findByRole("link", { name: "Old one" });
+    expect(screen.queryByRole("button", { name: /New assessment/ })).toBeNull();
+  });
+});
+
+describe("the portfolio", () => {
+  it("adds an application to an open assessment and reads the list again", async () => {
+    const { user } = show("/rationalization");
+    const add = await screen.findAllByRole("button", { name: "Add to assessment" });
+    const before = mockApi.callsOf("get", /portfolio/).length;
+    await user.click(add[0]);
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByLabelText("Assessment name"), "Fresh");
-    await user.click(within(dialog).getByRole("button", { name: "Create" }));
+    const confirm = within(dialog).getByRole("button", { name: "Add" });
+    // The archived one is not offered, so the only open one is chosen.
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+    await waitFor(() => expect(mockApi.callsOf("get", /portfolio/).length).toBe(before + 1));
+    expect(mockApi.callsOf("post")[0].path).toBe(`${ONE}/decisions`);
+    expect(mockApi.callsOf("post")[0].body).toMatchObject({ time_decision: "undecided" });
+  });
+
+  it("sends the chosen limits and exports what it shows", async () => {
+    const { user } = show("/rationalization", VIEW);
+    await screen.findByText("Legacy Permit System", { selector: "td *" });
+    expect(screen.queryByRole("button", { name: "Add to assessment" })).toBeNull();
+    expect(screen.getByRole("link", { name: "FY27 cleanup" })).toHaveAttribute("href", "/rationalization?assessment=as-1");
+    await press(user, "Export");
+    await waitFor(() => expect(exportXlsx).toHaveBeenCalled());
+    expect(exportXlsx.mock.calls[0][0].sheets[0].name).toBe("Portfolio");
+    await user.click(field("High from"));
+    await user.click(await screen.findByRole("option", { name: "3" }));
     await waitFor(() =>
-      expect(mockApi.calls).toContainEqual({
-        method: "post",
-        path: "/rationalization/assessments",
-        body: { name: "Fresh", target_savings: null },
-      }),
+      expect(mockApi.callsOf("get", /portfolio/).at(-1)?.path).toBe("/rationalization/portfolio?low_max=2&high_min=3"),
     );
   });
+});
 
-  it("deletes an assessment from the list only after confirmation", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
-    const { user } = renderWithProviders(<ApplicationRationalizationBoard />);
-    const row = (await screen.findByText("Old one")).closest(".MuiPaper-root") as HTMLElement;
-    await user.click(within(row).getByRole("button"));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Old one"));
-    expect(mockApi.calls.some((c) => c.method === "delete")).toBe(false);
-    await user.click(within(row).getByRole("button"));
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual(
-        expect.objectContaining({ method: "delete", path: "/rationalization/assessments/a2" }),
-      ),
-    );
-    // Deleting from the list does not open it.
-    expect(mockApi.calls.some((c) => c.path === "/rationalization/assessments/a2")).toBe(true);
-    expect(screen.queryByText("Fax gateway")).not.toBeInTheDocument();
+describe("an assessment", () => {
+  it("shows each application with its cost, basis and proposal", async () => {
+    await openBoard();
+    expect(screen.getByText("Systems nobody owns")).toBeInTheDocument();
+    const fax = tables()[0].find((row) => row[0].startsWith("Fax gateway")) ?? [];
+    expect(fax[1]).toContain("Business 2 · Technical 1");
+    expect(fax[3]).toBe("EmailArchived");
+    expect(fax[5]).toBe("$300Actual");
+    expect(fax[6]).toBe("$250");
+    expect(metrics().some((m) => m.startsWith("Target savings") && m.endsWith("(25%)"))).toBe(true);
   });
 
-  it("shows the board with metrics and each decision's details", async () => {
-    const { user } = renderWithProviders(<ApplicationRationalizationBoard />);
-    await openBoard(user);
-    // 400 of the 1000 target, and the decision's own progress.
-    expect(screen.getAllByText("40%")).toHaveLength(2);
-    expect(screen.getByText("Nobody faxes")).toBeInTheDocument();
-    expect(screen.getByText("Email")).toBeInTheDocument();
-    expect(screen.getByText("Decommission").closest("a")).toHaveAttribute("href", "/cards/i1");
-    expect(screen.getByText("$300")).toBeInTheDocument();
-    expect(screen.getByText("$250")).toBeInTheDocument();
-    expect(screen.getByText("Eliminate")).toBeInTheDocument();
-    const crm = screen.getByText("CRM").closest("tr")!;
-    expect(within(crm).getAllByText("—")).toHaveLength(4);
-    // The note icon reveals risk and notes on hover.
-    await user.hover(screen.getByText("warning"));
-    expect(await screen.findByText("Legal hold")).toBeInTheDocument();
-    expect(screen.getByText("Q3")).toBeInTheDocument();
-
-    await user.click(screen.getByText("arrow_back"));
-    expect(await screen.findByText("Old one")).toBeInTheDocument();
+  it("searches, filters and sorts, with unknown values last", async () => {
+    const { user } = await openBoard();
+    expect(apps().map((a) => a.slice(0, 3))).toEqual(["CRM", "Fax"]);
+    await user.click(screen.getByRole("button", { name: "Annual cost" }));
+    expect(apps()[0]).toContain("Fax");
+    await user.click(screen.getByRole("button", { name: "Annual cost" }));
+    expect(apps()[0]).toContain("CRM");
+    for (const _ of [1, 2]) {
+      await user.click(screen.getByRole("button", { name: "Planned savings" }));
+      expect(apps()[0]).toContain("Fax");
+    }
+    await user.type(screen.getByRole("searchbox"), "faxes");
+    expect(apps()).toHaveLength(1);
+    await user.clear(screen.getByRole("searchbox"));
+    await user.click(field("Decision"));
+    await user.click(await screen.findByRole("option", { name: "Undecided" }));
+    expect(apps()[0]).toContain("CRM");
+    expect(apps()).toHaveLength(1);
+    await press(user, "Export");
+    await waitFor(() => expect(exportXlsx).toHaveBeenCalled());
+    expect(exportXlsx.mock.calls[0][0].sheets[0].rows).toEqual([expect.objectContaining({ colApp: "CRM", colAnnualCost: 900 })]);
   });
 
-  it("adds an application with a decision", async () => {
-    const { user } = renderWithProviders(<ApplicationRationalizationBoard />);
-    await openBoard(user);
-    await user.click(screen.getByRole("button", { name: /Add application/ }));
-    let dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("button", { name: "Add" })).toBeDisabled();
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await dialogGone();
+  it("gives a viewer nothing to press that would be refused", async () => {
+    await openBoard(VIEW);
+    for (const name of [/Add application/, /Complete/, /Archive$/, /Edit/, /Remove/, /Delete/]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.queryByRole("combobox", { name: /Decision on/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "History" })).toBeInTheDocument();
+  });
 
-    await user.click(screen.getByRole("button", { name: /Add application/ }));
-    dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "pick Application" }));
-    fireEvent.mouseDown(within(dialog).getByLabelText("Decision"));
+  it("stores a decision, and says why one was refused", async () => {
+    const { user } = await openBoard();
+    await user.click(screen.getByRole("combobox", { name: "Decision on CRM" }));
     await user.click(await screen.findByRole("option", { name: "Invest" }));
-    await user.click(within(dialog).getByRole("button", { name: "Add" }));
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual({
-        method: "post",
-        path: "/rationalization/assessments/a1/decisions",
-        body: { card_id: "Application-id", time_decision: "invest" },
-      }),
-    );
-    await dialogGone();
+    await waitFor(() => expect(mockApi.callsOf("patch")).toHaveLength(1));
+    expect(mockApi.callsOf("patch")[0]).toMatchObject({
+      path: "/rationalization/decisions/d2",
+      body: { time_decision: "invest" },
+    });
+    mockApi.fail("delete", /./, 409, { code: "named_by_benefit", message: "x" });
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Remove" })[0]).toBeEnabled());
+    await user.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/A benefit in the register/);
   });
 
-  it("changes a decision inline and removes one after confirmation", async () => {
-    vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
-    const { user } = renderWithProviders(<ApplicationRationalizationBoard />);
-    await openBoard(user);
-    const crm = screen.getByText("CRM").closest("tr")!;
-    fireEvent.mouseDown(within(crm).getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: "Migrate" }));
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual({
-        method: "patch",
-        path: "/rationalization/decisions/d2",
-        body: { time_decision: "migrate" },
-      }),
-    );
-
-    const del = within(crm).getAllByRole("button").find((b) => b.textContent === "delete")!;
-    await user.click(del);
-    expect(mockApi.calls.some((c) => c.method === "delete")).toBe(false);
-    await user.click(del);
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual(
-        expect.objectContaining({ method: "delete", path: "/rationalization/decisions/d2" }),
-      ),
-    );
+  it("completes only after the person agrees, and names the cards it could not write", async () => {
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    const { user } = await openBoard();
+    await user.click(screen.getByRole("button", { name: "Complete" }));
+    expect(mockApi.callsOf("patch")).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Complete" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 card was updated");
+    expect(mockApi.callsOf("patch")[0].body).toEqual({ status: "completed" });
+    mockApi.fail("patch", /./, 403, { code: "cannot_edit_cards", message: "x", cards: "CRM" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Complete" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Complete" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(/you cannot edit: CRM/));
   });
 
-  it("edits a decision's details", async () => {
-    const { user } = renderWithProviders(<ApplicationRationalizationBoard />);
-    await openBoard(user);
-    const fax = screen.getByText("Fax gateway").closest("tr")!;
-    await user.click(within(fax).getAllByRole("button").find((b) => b.textContent === "edit")!);
-    let dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Fax gateway")).toBeInTheDocument();
-    expect(within(dialog).getByLabelText("Annual cost")).toHaveValue(300);
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual({
-        method: "patch",
-        path: "/rationalization/decisions/d1",
-        body: { successor_id: "c2", initiative_id: "i1", annual_cost: 300, planned_savings: 250,
-          progress: 40, rationale: "Nobody faxes", risk_note: "Legal hold", notes: "Q3" },
-      }),
-    );
-    await dialogGone();
-
-    // A decision without a rationale offers to add one.
-    const crm = screen.getByText("CRM").closest("tr")!;
-    await user.click(within(crm).getByRole("button", { name: /Add rationale/ }));
-    dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "pick Successor" }));
-    await user.click(within(dialog).getByRole("button", { name: "pick Initiative" }));
-    await user.type(within(dialog).getByLabelText("Annual cost"), "120");
-    await user.type(within(dialog).getByLabelText("Planned savings"), "80");
-    await user.clear(within(dialog).getByLabelText("Progress"));
-    await user.type(within(dialog).getByLabelText("Progress"), "15");
-    await user.type(within(dialog).getByLabelText("Rationale (why)"), "Duplicate");
-    await user.type(within(dialog).getByLabelText("Risk note"), "Data");
-    await user.clear(within(dialog).getByLabelText("Execution notes"));
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual({
-        method: "patch",
-        path: "/rationalization/decisions/d2",
-        body: { successor_id: "Successor-id", initiative_id: "Initiative-id", annual_cost: 120,
-          planned_savings: 80, progress: 15, rationale: "Duplicate", risk_note: "Data",
-          notes: null },
-      }),
-    );
-    await dialogGone();
-
-    await user.click(within(crm).getAllByRole("button").find((b) => b.textContent === "edit")!);
-    dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await dialogGone();
+  it("is locked once closed, and can be reopened", async () => {
+    mockApi.on("get", ONE, { ...DETAIL, status: "completed", next_statuses: ["active"] });
+    const { user } = await openBoard();
+    expect(screen.getByRole("alert")).toHaveTextContent(/closed/);
+    expect(screen.queryByRole("button", { name: /Add application/ })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /Decision on/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete assessment" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Reopen" }));
+    await waitFor(() => expect(mockApi.callsOf("patch")[0].body).toEqual({ status: "active" }));
   });
 
-  it("edits the assessment and deletes it from the board", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    const { user } = renderWithProviders(<ApplicationRationalizationBoard />);
-    await openBoard(user);
-    const header = screen.getByRole("heading", { name: "FY27 cleanup" }).parentElement!;
-    const [, , edit, del] = within(header).getAllByRole("button");
-    await user.click(edit);
-    let dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await dialogGone();
-    await user.click(edit);
-    dialog = await screen.findByRole("dialog");
-    await user.clear(within(dialog).getByLabelText("Assessment name"));
-    // A blank name saves nothing.
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(mockApi.calls.some((c) => c.method === "patch")).toBe(false);
-    await user.type(within(dialog).getByLabelText("Assessment name"), "Renamed");
-    await user.clear(within(dialog).getByLabelText("Target savings"));
-    fireEvent.mouseDown(within(dialog).getByLabelText("Status"));
-    await user.click(await screen.findByRole("option", { name: "Completed" }));
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual({
-        method: "patch",
-        path: "/rationalization/assessments/a1",
-        body: { name: "Renamed", target_savings: null, status: "completed" },
-      }),
-    );
-    await dialogGone();
+  it("deletes a draft of one's own and returns to the list", async () => {
+    mockApi.on("get", ONE, { ...DETAIL, status: "draft", next_statuses: ["active"] });
+    const { user } = await openBoard();
+    await user.click(screen.getByRole("button", { name: "Delete assessment" }));
+    await waitFor(() => expect(address()).toBe("/rationalization?tab=assessments"));
+    expect(mockApi.callsOf("delete")[0].path).toBe(ONE);
+  });
 
-    await user.click(del);
-    await waitFor(() =>
-      expect(mockApi.calls).toContainEqual(
-        expect.objectContaining({ method: "delete", path: "/rationalization/assessments/a1" }),
-      ),
-    );
-    expect(await screen.findByText("Old one")).toBeInTheDocument();
+  it("reads the history in words", async () => {
+    mockApi.on("get", `${ONE}/history`, [
+      {
+        id: "h1",
+        action: "decision_updated",
+        card: { id: "c3", name: "CRM", type: "Application" },
+        changes: { time_decision: { old: "undecided", new: "invest" }, notes: {} },
+        user_display_name: "Test User",
+        occurred_at: "2026-12-28T08:00:00Z",
+      },
+    ]);
+    const { user } = await openBoard();
+    await user.click(screen.getByRole("button", { name: "History" }));
+    const entry = await screen.findByTestId("history-entry");
+    expect(entry).toHaveTextContent("Decision changed · CRM");
+    expect(entry).toHaveTextContent(/Undecided.*Invest/);
+    expect(entry).toHaveTextContent("Execution notes: changed");
+    expect(entry).toHaveTextContent("Test User");
+  });
+});
+
+describe("the details of a decision", () => {
+  const edit = async (permissions?: Record<string, boolean>) => {
+    const { user } = await openBoard(permissions);
+    await user.click(screen.getAllByRole("button", { name: "Edit" })[1]);
+    return { user, dialog: await screen.findByRole("dialog") };
+  };
+
+  it("reads the cost from the card and does not ask for it", async () => {
+    const { user, dialog } = await edit();
+    expect(within(dialog).getByTestId("card-facts")).toHaveTextContent("Annual cost: $300 (Actual)");
+    expect(within(dialog).getByRole("link", { name: "Open the card" })).toHaveAttribute("href", "/cards/c1");
+    expect(within(dialog).queryByRole("spinbutton", { name: "Annual cost" })).toBeNull();
+    await user.clear(field("Planned savings"));
+    await user.type(field("Planned savings"), "120");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mockApi.callsOf("patch")[0].body).toEqual({
+      successor_id: "c2",
+      initiative_id: null,
+      planned_savings: 120,
+      progress: 40,
+      rationale: "Nobody faxes",
+      risk_note: null,
+      notes: null,
+    });
+  });
+
+  it("leaves a hidden amount alone", async () => {
+    mockApi.on("get", ONE, {
+      ...DETAIL,
+      decisions: DETAIL.decisions.map((d) => ({ ...d, cost_visible: false, annual_cost: null, planned_savings: null })),
+    });
+    const { user, dialog } = await edit();
+    expect(within(dialog).queryByLabelText("Planned savings")).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mockApi.callsOf("patch")).toHaveLength(1));
+    expect(mockApi.callsOf("patch")[0].body).not.toHaveProperty("planned_savings");
+  });
+
+  it("keeps the dialog open and says why a save was refused", async () => {
+    mockApi.fail("patch", /./, 422, { code: "own_successor", message: "x" });
+    const { user, dialog } = await edit();
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("An application cannot be its own successor.");
   });
 });

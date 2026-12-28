@@ -18,9 +18,10 @@ a first-class landscape relation is a future enhancement (see plan.md item 1.3).
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
@@ -72,6 +73,8 @@ class AssessmentDecision(UUIDMixin, TimestampMixin, Base):
     initiative_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL"), nullable=True
     )
+    # The card's annual cost as it stood when the assessment was completed. While
+    # it is open the amount is read from the card, so it is entered once.
     annual_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
     planned_savings: Mapped[float | None] = mapped_column(Float, nullable=True)
     # Strategic reasoning for the TIME decision. Distinct from ``notes`` (how
@@ -86,4 +89,36 @@ class AssessmentDecision(UUIDMixin, TimestampMixin, Base):
     __table_args__ = (
         Index("ix_assessment_decisions_assessment_id", "assessment_id"),
         Index("ix_assessment_decisions_card_id", "card_id"),
+    )
+
+
+class RationalizationHistory(UUIDMixin, Base):
+    """One append-only row per change of an assessment or one of its decisions.
+
+    ``changes`` is ``{field: {"old", "new"}}`` for plain values and
+    ``{field: {}}`` for a text or a linked card, so it never holds an id.
+    """
+
+    __tablename__ = "rationalization_history"
+
+    assessment_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("rationalization_assessments.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    card_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cards.id", ondelete="SET NULL"), nullable=True
+    )
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    changes: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # The statement clock, so the rows of one request keep their order.
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_rationalization_history_assessment", "assessment_id", "occurred_at"),
     )

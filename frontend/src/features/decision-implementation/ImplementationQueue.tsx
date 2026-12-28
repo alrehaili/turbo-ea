@@ -48,7 +48,8 @@ export default function ImplementationQueue({ refetchKey }: { refetchKey?: numbe
         >
           <Chip size="small" variant="outlined" label={t(`implementationQueue.kind.${i.kind}`)} />
           <Link component={RouterLink} to={i.link} sx={{ flex: 1, minWidth: 0 }}>
-            {i.reference ? `${i.reference} — ${i.title}` : i.title}
+            {i.reference && `${i.reference} — `}
+            <bdi>{i.title}</bdi>
           </Link>
           <Chip
             size="small"

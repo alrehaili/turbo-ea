@@ -18,7 +18,7 @@ from app.services.permission_service import PermissionService
 BASE = "/reports/govorg"
 REPORTS = (
     "strategic-coverage",
-    *("strategy-contribution", "mandates", "capabilities", "time", "replacements", "changes"),
+    *("strategy-contribution", "mandates", "capabilities", "replacements", "changes"),
     *("technology-exposure", "cloud", "data-ownership", "data-model-trace", "integration"),
     *("inventory-readiness", "digitization", "application-overlap", "open-source"),
     *("infrastructure-concentration", "security-alignment", "ai-readiness", "dga-evidence"),
@@ -117,7 +117,7 @@ class TestEveryReport:
             leaked = [name for name in secret if f"'{name}'" in shown]
             assert leaked == [], path
         await ws.get("reader", f"{BASE}/project-alignment/{sample['prj1'].id}", 404)
-        everything = str(await ws.get("admin", f"{BASE}/time"))
+        everything = str(await ws.get("admin", f"{BASE}/application-overlap"))
         assert "Licensing Platform" in everything
 
 
@@ -244,33 +244,6 @@ class TestStrategy:
 
 
 class TestApplications:
-    async def test_a_time_proposal_is_not_a_decision(self, ws, sample):
-        found = await ws.get("admin", f"{BASE}/time")
-        rows = {row["name"]: row for row in found["applications"]}
-        legacy, platform = rows["Legacy Permit System"], rows["Licensing Platform"]
-        assert (legacy["proposal"], legacy["decision"]) == ("eliminate", "eliminate")
-        assert _names(legacy["alternatives"]) == ["Licensing Platform"]
-        # Technical fit 3 is neither low nor high, so the rule does not decide.
-        assert (platform["proposal"], platform["decision"]) == ("review", "invest")
-        assert rows["Integration Hub"]["proposal"] == "review"
-        assert "business_fit" in rows["Integration Hub"]["missing"]
-        wide = await ws.get("admin", f"{BASE}/time?low_max=2&high_min=3")
-        assert _row(wide["applications"], "Licensing Platform")["proposal"] == "invest"
-        await ws.get("admin", f"{BASE}/time?low_max=3&high_min=3", 422)
-        await ws.db.refresh(sample["app1"])
-        assert sample["app1"].attributes["timeDecision"] == "invest"
-
-    async def test_amounts_need_the_cost_permission(self, ws, sample):
-        hidden = _row(
-            (await ws.get("reader", f"{BASE}/time"))["applications"], "Licensing Platform"
-        )
-        assert (hidden["annual_cost"], hidden["cost_visible"]) == (None, False)
-        assert "850000" not in str(await ws.get("reader", f"{BASE}/time"))
-        await ws.stakeholder(sample["app1"], "reader")
-        shown = _row((await ws.get("reader", f"{BASE}/time"))["applications"], "Licensing Platform")
-        role = await ws.grants("Application", "responsible", "card.view_costs")
-        assert shown["annual_cost"] == (850000 if role else None)
-
     async def test_what_a_replacement_leaves_open(self, ws, sample):
         found = (await ws.get("reader", f"{BASE}/replacements"))["replacements"]
         rows = {row["predecessor"]["name"]: row for row in found}

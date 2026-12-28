@@ -24,7 +24,6 @@ import MandateCoverageReport from "./MandateCoverageReport";
 import OpenSourceReport from "./OpenSourceReport";
 import ProjectAlignmentReport from "./ProjectAlignmentReport";
 import TechnologyExposureReport from "./TechnologyExposureReport";
-import TimeRationalizationReport from "./TimeRationalizationReport";
 import type { CapabilityRow, EvidencePack, ExecutiveValue, ProjectAlignment, StoredAssessment } from "./types";
 
 const loaded = () => screen.findAllByRole("table");
@@ -80,36 +79,6 @@ describe("choices", () => {
     if (view === "categories") expect(categories).toEqual([...categories].sort((a, b) => a.localeCompare(b)));
     expect(rows).toHaveLength(payload("technology-exposure").products.length);
     expect(rows).toMatchSnapshot();
-  });
-
-  it("TIME limits that cannot cross, and the register only for who may open it", async () => {
-    serveReport("time");
-    const { user } = renderWithProviders(<TimeRationalizationReport />, { user: userWith("reports.view") });
-    await loaded();
-    expect(screen.queryByText(say("time.register"))).toBeNull();
-    await user.click(field(say("time.lowUpTo")));
-    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["1", "2", "3"]);
-    await user.click(screen.getByRole("option", { name: "3" }));
-    await waitFor(() => expect(asked(/time/).slice(-1)).toEqual(["/reports/govorg/time?low_max=3&high_min=4"]));
-    await user.click(field(say("time.highFrom")));
-    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["4", "5"]);
-    await user.click(screen.getByRole("option", { name: "5" }));
-    await waitFor(() => expect(asked(/time/).slice(-1)).toEqual(["/reports/govorg/time?low_max=3&high_min=5"]));
-  });
-
-  it("the register is linked for who may open it", async () => {
-    serveReport("time");
-    renderWithProviders(<TimeRationalizationReport />, { user: userWith("rationalization.view") });
-    await loaded();
-    expect(screen.getByText(say("time.register"))).toHaveAttribute("href", "/rationalization");
-  });
-
-  it("a hidden cost is said, never shown as an amount", async () => {
-    const d = payload("time");
-    serveReport("time", { ...d, applications: d.applications.map((a) => ({ ...a, cost_visible: false, annual_cost: null })) });
-    renderWithProviders(<TimeRationalizationReport />);
-    await loaded();
-    expect(new Set(tables()[0].slice(1).map((r) => r[r.length - 1]))).toEqual(new Set([say("time.costHidden")]));
   });
 
   it("another quarter of the value report", async () => {

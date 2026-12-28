@@ -214,7 +214,7 @@ export default function PpmProjectDetail() {
       <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: "auto" }}>
         <Box display="flex" alignItems="center" gap={1} mb={2}>
           <IconButton sx={{ flexShrink: 0 }} onClick={() => navigate("/ppm")}>
-            <MaterialSymbol icon="arrow_back" size={20} />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
           </IconButton>
         </Box>
         <Alert severity="error">{error || t("common:errors.notFound")}</Alert>
@@ -229,7 +229,7 @@ export default function PpmProjectDetail() {
       {/* Header */}
       <Box display="flex" alignItems="center" gap={1} mb={2}>
         <IconButton sx={{ flexShrink: 0 }} onClick={() => navigate("/ppm")}>
-          <MaterialSymbol icon="arrow_back" size={20} />
+          <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
         </IconButton>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography

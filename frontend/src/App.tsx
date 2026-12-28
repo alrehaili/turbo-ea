@@ -59,7 +59,6 @@ const DgaEvidenceReport = lazy(() => import("@/features/govorg-reports/DgaEviden
 const ExecutiveValueReport = lazy(() => import("@/features/govorg-reports/ExecutiveValueReport"));
 const CapabilityCoverageReport = lazy(() => import("@/features/govorg-reports/CapabilityCoverageReport"));
 const CapabilityGapsReport = lazy(() => import("@/features/govorg-reports/CapabilityGapsReport"));
-const TimeRationalizationReport = lazy(() => import("@/features/govorg-reports/TimeRationalizationReport"));
 const NoraProgramPage = lazy(() => import("@/features/nora/NoraProgramPage"));
 const MaturityPage = lazy(() => import("@/features/maturity/MaturityPage"));
 const ReferenceModelsPage = lazy(() => import("@/features/reference-models/ReferenceModelsPage"));
@@ -352,7 +351,7 @@ function AppRoutes() {
                 <Route path="/reports/executive-value" element={<ExecutiveValueReport />} />
                 <Route path="/reports/capability-coverage" element={<CapabilityCoverageReport />} />
                 <Route path="/reports/capability-gaps" element={<CapabilityGapsReport />} />
-                <Route path="/reports/time-rationalization" element={<TimeRationalizationReport />} />
+                <Route path="/reports/time-rationalization" element={<Navigate to="/rationalization?tab=portfolio" replace />} />
                 <Route path="/nora-program" element={<NoraProgramPage />} />
                 <Route path="/maturity" element={<MaturityPage />} />
                 <Route path="/reference-models" element={<ReferenceModelsLanding />} />

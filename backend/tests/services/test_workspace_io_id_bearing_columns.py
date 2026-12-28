@@ -61,6 +61,7 @@ ID_FREE_COLUMNS: dict[tuple[str, str], str] = {
     ("RationalizationAssessments", "description"): PROSE,
     ("AssessmentDecisions", "notes"): PROSE,
     ("AssessmentDecisions", "rationale"): PROSE,
+    ("RationalizationHistory", "changes"): "changed plain values; never ids",
     ("AssessmentDecisions", "risk_note"): PROSE,
     ("TechStandards", "description"): PROSE,
     ("TechStandards", "rationale"): PROSE,

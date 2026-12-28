@@ -4055,7 +4055,7 @@ function DiagramEditorView({
         "@supports (height: 100dvh)": {
           height: "calc(100dvh - 64px)",
         },
-        m: -3,
+        m: { xs: -1.5, sm: -3 },
         display: "flex",
         flexDirection: "column",
       }}
@@ -4074,7 +4074,7 @@ function DiagramEditorView({
         }}
       >
         <IconButton size="small" onClick={() => navigate(`/diagrams/${id}`)}>
-          <MaterialSymbol icon="arrow_back" size={20} />
+          <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
         </IconButton>
         <Typography
           variant="subtitle1"

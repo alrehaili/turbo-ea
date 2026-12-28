@@ -107,6 +107,8 @@ const FLOW_DIRECTION_TOOLTIP_KEYS = {
 } as const;
 
 const CHANGES_ANCHOR = "card-relation-changes";
+/** Entries the summary shows before "Show all". */
+export const SUMMARY_LIMIT = 8;
 
 /* ── Relation Group ─────────────────────────────────────────── */
 function RelationGroup({
@@ -1062,6 +1064,7 @@ function RelationsSection({
   // A removed row, kept so its Undo can put it back as it was.
   const [removed, setRemoved] = useState<Relation | null>(null);
   const [undoError, setUndoError] = useState("");
+  const [wholeSummary, setWholeSummary] = useState(false);
   const undoRemove = async () => {
     const rel = removed;
     setRemoved(null);
@@ -1182,6 +1185,11 @@ function RelationsSection({
         ]
       : []),
   ];
+  // The largest groups, still in the order of the lists.
+  const largest = new Set(
+    [...summary].sort((a, b) => b.count - a.count).slice(0, SUMMARY_LIMIT),
+  );
+  const shownSummary = wholeSummary ? summary : summary.filter((s) => largest.has(s));
 
   const renderSideItem = ({ rt, isSource }: RelationSide<RelationType>) => {
     const otherKey = isSource ? rt.target_type_key : rt.source_type_key;
@@ -1294,7 +1302,7 @@ function RelationsSection({
             data-testid="relations-summary"
             sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 1.5 }}
           >
-            {summary.map((s) => (
+            {shownSummary.map((s) => (
               <Chip
                 key={s.anchor}
                 size="small"
@@ -1307,6 +1315,20 @@ function RelationsSection({
                 }}
               />
             ))}
+            {summary.length > SUMMARY_LIMIT && (
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                aria-expanded={wholeSummary}
+                label={
+                  wholeSummary
+                    ? t("common:actions.showLess")
+                    : t("relations.summaryShowAll", { total: summary.length })
+                }
+                onClick={() => setWholeSummary((v) => !v)}
+              />
+            )}
           </Box>
         )}
 

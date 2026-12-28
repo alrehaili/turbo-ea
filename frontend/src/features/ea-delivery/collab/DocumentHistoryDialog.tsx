@@ -367,7 +367,7 @@ export default function DocumentHistoryDialog<D>({
             {narrow && (
               <Button
                 size="small"
-                startIcon={<MaterialSymbol icon="arrow_back" size={18} />}
+                startIcon={<MaterialSymbol icon="arrow_back" mirrorInRtl size={18} />}
                 sx={{ textTransform: "none", mb: 1 }}
                 onClick={() => setShowVersion(false)}
               >

@@ -1,7 +1,8 @@
 """Application Rationalization Assessment API.
 
 Packages the TIME-framework portfolio-decision workflow over a set of
-applications. See ``app.models.rationalization`` for the data model.
+applications. See ``app.models.rationalization`` for the data model and
+``app.services.rationalization`` for the rules.
 
 [FORK FEATURE]
 """
@@ -10,9 +11,10 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,9 +26,13 @@ from app.models.rationalization import (
     TIME_DECISIONS,
     AssessmentDecision,
     RationalizationAssessment,
+    RationalizationHistory,
 )
 from app.models.user import User
+from app.services import rationalization as rules
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope, require_card_readable
+from app.services.event_bus import event_bus
 from app.services.permission_service import PermissionService
 
 router = APIRouter(prefix="/rationalization", tags=["rationalization"])
@@ -35,18 +41,31 @@ router = APIRouter(prefix="/rationalization", tags=["rationalization"])
 # --------------------------------------------------------------------------- #
 # Schemas                                                                      #
 # --------------------------------------------------------------------------- #
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+Amount = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+
+def _not_null(value: Any) -> Any:
+    """Leave a field out to keep it; null would clear what cannot be empty."""
+    if value is None:
+        raise ValueError("must not be null")
+    return value
+
+
 class AssessmentCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=300)
+    name: Name
     description: str | None = None
     status: str = "draft"
-    target_savings: float | None = None
+    target_savings: Amount | None = None
 
 
 class AssessmentUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=300)
+    name: Name | None = None
     description: str | None = None
     status: str | None = None
-    target_savings: float | None = None
+    target_savings: Amount | None = None
+
+    _keep = field_validator("name", "status")(_not_null)
 
 
 class DecisionCreate(BaseModel):
@@ -54,8 +73,7 @@ class DecisionCreate(BaseModel):
     time_decision: str = "undecided"
     successor_id: uuid.UUID | None = None
     initiative_id: uuid.UUID | None = None
-    annual_cost: float | None = None
-    planned_savings: float | None = None
+    planned_savings: Amount | None = None
     rationale: str | None = None
     risk_note: str | None = None
     notes: str | None = None
@@ -66,12 +84,13 @@ class DecisionUpdate(BaseModel):
     time_decision: str | None = None
     successor_id: uuid.UUID | None = None
     initiative_id: uuid.UUID | None = None
-    annual_cost: float | None = None
-    planned_savings: float | None = None
+    planned_savings: Amount | None = None
     rationale: str | None = None
     risk_note: str | None = None
     notes: str | None = None
     progress: int | None = Field(default=None, ge=0, le=100)
+
+    _keep = field_validator("time_decision", "progress")(_not_null)
 
 
 # --------------------------------------------------------------------------- #
@@ -91,16 +110,27 @@ def _assessment_brief(c: RationalizationAssessment, show_costs: bool) -> dict:
 
 
 def _decision_dict(
-    d: AssessmentDecision, names: dict[uuid.UUID, dict], cost_ok: set[uuid.UUID] | None
+    d: AssessmentDecision,
+    names: dict[uuid.UUID, dict],
+    cost_ok: set[uuid.UUID] | None,
+    card: Card | None,
+    *,
+    is_open: bool,
 ) -> dict:
     """``names`` holds only readable cards, so a hidden successor or initiative
     is redacted; ``cost_ok`` (None = every card) gates the money fields with the
-    card endpoints' rule — ``costs.view`` or a stakeholder role on the card."""
+    card endpoints' rule — ``costs.view`` or a stakeholder role on the card.
+
+    The annual cost is the card's own while the assessment ``is_open``, and
+    what it was on the day of completion afterwards."""
 
     def brief(cid: uuid.UUID | None) -> dict | None:
         return names.get(cid) if cid else None
 
     show_costs = cost_ok is None or d.card_id in cost_ok
+    facts = rules.card_facts(card, show_costs=show_costs) if card else {}
+    if not is_open:
+        facts.update(annual_cost=d.annual_cost if show_costs else None, cost_basis=None)
 
     return {
         "id": str(d.id),
@@ -108,12 +138,13 @@ def _decision_dict(
         "time_decision": d.time_decision,
         "successor": brief(d.successor_id),
         "initiative": brief(d.initiative_id),
-        "annual_cost": d.annual_cost if show_costs else None,
         "planned_savings": d.planned_savings if show_costs else None,
+        "cost_visible": show_costs,
         "rationale": d.rationale,
         "risk_note": d.risk_note,
         "notes": d.notes,
         "progress": d.progress,
+        **facts,
     }
 
 
@@ -125,11 +156,14 @@ async def _card_brief_map(
     if not known:
         return {}
     res = await db.execute(
-        select(Card.id, Card.name, Card.type).where(
+        select(Card.id, Card.name, Card.type, Card.status).where(
             Card.id.in_(known), *read_scope.where(Card, mode="module")
         )
     )
-    return {row[0]: {"id": str(row[0]), "name": row[1], "type": row[2]} for row in res.all()}
+    return {
+        cid: {"id": str(cid), "name": name, "type": kind, "archived": status != "ACTIVE"}
+        for cid, name, kind, status in res.all()
+    }
 
 
 async def _visible_decisions(
@@ -163,13 +197,37 @@ async def _get_visible_decision(
 
 
 async def _get_assessment(db: AsyncSession, assessment_id: uuid.UUID) -> RationalizationAssessment:
-    res = await db.execute(
-        select(RationalizationAssessment).where(RationalizationAssessment.id == assessment_id)
-    )
-    assessment = res.scalar_one_or_none()
+    assessment = await db.get(RationalizationAssessment, assessment_id)
     if assessment is None:
         raise HTTPException(status_code=404, detail="Assessment not found")
     return assessment
+
+
+async def _lock_assessment(db: AsyncSession, assessment_id: uuid.UUID) -> RationalizationAssessment:
+    assessment = await rules.lock_assessment(db, assessment_id)
+    if assessment is None:
+        raise HTTPException(status_code=404, detail="Assessment not found")
+    return assessment
+
+
+async def _one_decision(
+    db: AsyncSession,
+    user: User,
+    decision: AssessmentDecision,
+    assessment: RationalizationAssessment,
+    read_scope: CardReadScope,
+) -> dict:
+    names = await _card_brief_map(
+        db, {decision.card_id, decision.successor_id, decision.initiative_id}, read_scope
+    )
+    cards = await rules.load_cards(db, [decision.card_id])
+    return _decision_dict(
+        decision,
+        names,
+        await _cost_ok(db, user, [decision]),
+        cards.get(decision.card_id),
+        is_open=rules.is_open(assessment),
+    )
 
 
 def _validate_decision(time_decision: str | None) -> None:
@@ -193,24 +251,34 @@ async def list_assessments(
     read_scope = await CardReadScope.load(db, user)
     show_costs = await PermissionService.has_app_permission(db, user, "costs.view")
 
-    # Per-assessment rollup over the decisions the reader may see; a total of
-    # many cards' savings is a portfolio figure, so it needs ``costs.view``.
-    all_decisions = list((await db.execute(select(AssessmentDecision))).scalars().all())
-    counts: dict[uuid.UUID, int] = {}
-    savings: dict[uuid.UUID, float] = {}
-    for d in await _visible_decisions(db, all_decisions, read_scope):
-        counts[d.assessment_id] = counts.get(d.assessment_id, 0) + 1
-        if d.planned_savings:
-            savings[d.assessment_id] = savings.get(d.assessment_id, 0.0) + d.planned_savings
-
+    # Over the decisions the reader may see; a total of many cards' savings is a
+    # portfolio figure, so it needs ``costs.view``.
+    totals = await rules.totals(db, read_scope)
     return [
         {
             **_assessment_brief(c, show_costs),
-            "decision_count": counts.get(c.id, 0),
-            "planned_savings_total": savings.get(c.id, 0.0) if show_costs else None,
+            "decision_count": totals.get(c.id, (0, 0.0))[0],
+            "planned_savings_total": totals.get(c.id, (0, 0.0))[1] if show_costs else None,
         }
         for c in assessments
     ]
+
+
+@router.get("/portfolio")
+async def application_portfolio(
+    low_max: int = Query(2, ge=1, le=4, description="Highest score read as low"),
+    high_min: int = Query(4, ge=2, le=5, description="Lowest score read as high"),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """A TIME proposal for every application beside the recorded decision."""
+    if not semantics.is_govorg():
+        raise HTTPException(404, "This view is not part of this metamodel")
+    await PermissionService.require_permission(db, user, "rationalization.view")
+    if low_max >= high_min:
+        raise HTTPException(422, "The low scores must end below the high ones")
+    read_scope = await CardReadScope.load(db, user)
+    return await rules.portfolio(db, user, read_scope, low_max=low_max, high_min=high_min)
 
 
 @router.post("/assessments", status_code=201)
@@ -220,7 +288,7 @@ async def create_assessment(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "rationalization.manage")
-    if body.status not in ASSESSMENT_STATUSES:
+    if body.status not in rules.OPEN_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status: {body.status}")
     assessment = RationalizationAssessment(
         name=body.name,
@@ -230,6 +298,8 @@ async def create_assessment(
         created_by=user.id,
     )
     db.add(assessment)
+    await db.flush()
+    rules.record(db, user, assessment.id, "assessment_created")
     await db.commit()
     await db.refresh(assessment)
     return _assessment_brief(
@@ -259,6 +329,8 @@ async def get_assessment(
     for d in decisions:
         ref_ids.update({d.card_id, d.successor_id, d.initiative_id})
     names = await _card_brief_map(db, ref_ids, read_scope)
+    cards = await rules.load_cards(db, (d.card_id for d in decisions))
+    is_open = rules.is_open(assessment)
 
     # Savings + decision-mix rollup.
     by_decision: dict[str, int] = {}
@@ -270,7 +342,12 @@ async def get_assessment(
 
     return {
         **_assessment_brief(assessment, show_costs),
-        "decisions": [_decision_dict(d, names, cost_ok) for d in decisions],
+        "decisions": [
+            _decision_dict(d, names, cost_ok, cards.get(d.card_id), is_open=is_open)
+            for d in decisions
+        ],
+        "may_delete": await rules.may_delete(db, user, assessment),
+        "next_statuses": rules.TRANSITIONS.get(assessment.status, ()),
         "summary": {
             "decision_count": len(decisions),
             "by_decision": by_decision,
@@ -280,6 +357,51 @@ async def get_assessment(
     }
 
 
+@router.get("/assessments/{assessment_id}/history")
+async def assessment_history(
+    assessment_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Who changed the assessment and its decisions, and when; latest first."""
+    await PermissionService.require_permission(db, user, "rationalization.view")
+    await _get_assessment(db, assessment_id)
+    rows = (
+        await db.execute(
+            select(RationalizationHistory, User.display_name)
+            .outerjoin(User, User.id == RationalizationHistory.actor_id)
+            .where(RationalizationHistory.assessment_id == assessment_id)
+            .order_by(RationalizationHistory.occurred_at.desc(), RationalizationHistory.id)
+        )
+    ).all()
+    read_scope = await CardReadScope.load(db, user)
+    ids = {h.card_id for h, _ in rows if h.card_id}
+    hidden = await read_scope.hidden_card_ids(db, ids, mode="module") if ids else set()
+    names = await _card_brief_map(db, ids, read_scope)
+    sees_all = await PermissionService.has_app_permission(db, user, "costs.view")
+    cost_ok = (
+        ids
+        if sees_all
+        else await PermissionService.card_ids_with_cost_access(db, user, ids)
+        if ids
+        else set()
+    )
+    return [
+        {
+            "id": str(h.id),
+            "action": h.action,
+            "card": names.get(h.card_id) if h.card_id else None,
+            "changes": rules.visible_changes(
+                h.changes, show_costs=sees_all or h.card_id in cost_ok
+            ),
+            "user_display_name": person,
+            "occurred_at": h.occurred_at.isoformat(),
+        }
+        for h, person in rows
+        if h.card_id not in hidden
+    ]
+
+
 @router.patch("/assessments/{assessment_id}")
 async def update_assessment(
     assessment_id: uuid.UUID,
@@ -287,18 +409,35 @@ async def update_assessment(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    """Change an assessment. A closed one takes only a new status, and
+    completing writes each decision to its application's card."""
     await PermissionService.require_permission(db, user, "rationalization.manage")
-    assessment = await _get_assessment(db, assessment_id)
+    assessment = await _lock_assessment(db, assessment_id)
     data = body.model_dump(exclude_unset=True)
     if "status" in data and data["status"] not in ASSESSMENT_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status: {data['status']}")
-    for key, value in data.items():
-        setattr(assessment, key, value)
+    show_costs = await PermissionService.has_app_permission(db, user, "costs.view")
+    if not show_costs:
+        # The caller was shown no target, so an empty one is not a wish to clear it.
+        data.pop("target_savings", None)
+    data = {key: value for key, value in data.items() if getattr(assessment, key) != value}
+    if set(data) - {"status"}:
+        rules.require_open(assessment)
+    status = data.get("status")
+    if status and status not in rules.TRANSITIONS.get(assessment.status, ()):
+        raise rules.refuse(409, "status_not_allowed", f"{assessment.status} cannot become {status}")
+    cards_updated = 0
+    if status and status not in rules.OPEN_STATUSES and rules.is_open(assessment):
+        read_scope = await CardReadScope.load(db, user)
+        cards_updated = await rules.close(
+            db, user, read_scope, assessment, write_cards=status == "completed"
+        )
+    changes = rules.apply_changes(assessment, data)
+    if changes:
+        rules.record(db, user, assessment.id, "assessment_updated", changes=changes)
     await db.commit()
     await db.refresh(assessment)
-    return _assessment_brief(
-        assessment, await PermissionService.has_app_permission(db, user, "costs.view")
-    )
+    return {**_assessment_brief(assessment, show_costs), "cards_updated": cards_updated}
 
 
 @router.delete("/assessments/{assessment_id}", status_code=204)
@@ -307,8 +446,21 @@ async def delete_assessment(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
+    """Delete a draft or an empty assessment. One that people decided in is a
+    record: it is archived instead."""
     await PermissionService.require_permission(db, user, "rationalization.manage")
-    assessment = await _get_assessment(db, assessment_id)
+    assessment = await _lock_assessment(db, assessment_id)
+    if not await rules.may_delete(db, user, assessment):
+        raise rules.refuse(
+            403, "not_yours_to_delete", "Only its creator or an administrator may delete it"
+        )
+    decided = await rules.decision_ids(db, assessment_id)
+    if assessment.status != "draft" and decided:
+        raise rules.refuse(409, "archive_instead", "This assessment is a record. Archive it")
+    await rules.check_no_benefit(db, decided)
+    await event_bus.publish(
+        "rationalization.assessment_deleted", {"id": str(assessment_id)}, db=db, user_id=user.id
+    )
     await db.delete(assessment)
     await db.commit()
 
@@ -324,20 +476,34 @@ async def create_decision(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "rationalization.manage")
-    await _get_assessment(db, assessment_id)
+    assessment = await _lock_assessment(db, assessment_id)
+    rules.require_open(assessment)
     _validate_decision(body.time_decision)
     for cid in (body.card_id, body.successor_id, body.initiative_id):
         if cid:
             await require_card_readable(db, user, cid, mode="module")
+    await rules.check_cards(
+        db,
+        card_id=body.card_id,
+        application=body.card_id,
+        successor=body.successor_id,
+        initiative=body.initiative_id,
+    )
+    await rules.check_not_listed(db, assessment_id, body.card_id)
     decision = AssessmentDecision(assessment_id=assessment_id, **body.model_dump())
     db.add(decision)
+    rules.record(
+        db,
+        user,
+        assessment_id,
+        "decision_added",
+        card_id=body.card_id,
+        changes={"time_decision": {"old": None, "new": body.time_decision}},
+    )
     await db.commit()
     await db.refresh(decision)
     read_scope = await CardReadScope.load(db, user)
-    names = await _card_brief_map(
-        db, {decision.card_id, decision.successor_id, decision.initiative_id}, read_scope
-    )
-    return _decision_dict(decision, names, await _cost_ok(db, user, [decision]))
+    return await _one_decision(db, user, decision, assessment, read_scope)
 
 
 @router.patch("/decisions/{decision_id}")
@@ -350,6 +516,8 @@ async def update_decision(
     await PermissionService.require_permission(db, user, "rationalization.manage")
     read_scope = await CardReadScope.load(db, user)
     decision = await _get_visible_decision(db, decision_id, read_scope)
+    assessment = await _lock_assessment(db, decision.assessment_id)
+    rules.require_open(assessment)
     data = body.model_dump(exclude_unset=True)
     _validate_decision(data.get("time_decision"))
     # A link the caller was shown redacted (null) is kept, not cleared (D-30).
@@ -358,17 +526,33 @@ async def update_decision(
         if key in data and data[key] is None and current is not None:
             if await read_scope.hidden_card_ids(db, {current}, mode="module"):
                 data.pop(key)
-    for key in ("card_id", "successor_id", "initiative_id"):
+    # Nor is an amount the caller was not shown.
+    cost_ok = await _cost_ok(db, user, [decision])
+    if cost_ok is not None and decision.card_id not in cost_ok:
+        data.pop("planned_savings", None)
+    data = {key: value for key, value in data.items() if getattr(decision, key) != value}
+    for key in ("successor_id", "initiative_id"):
         if data.get(key):
             await require_card_readable(db, user, data[key], mode="module")
-    for key, value in data.items():
-        setattr(decision, key, value)
+    await rules.check_cards(
+        db,
+        card_id=decision.card_id,
+        successor=data.get("successor_id"),
+        initiative=data.get("initiative_id"),
+    )
+    changes = rules.apply_changes(decision, data)
+    if changes:
+        rules.record(
+            db,
+            user,
+            assessment.id,
+            "decision_updated",
+            card_id=decision.card_id,
+            changes=changes,
+        )
     await db.commit()
     await db.refresh(decision)
-    names = await _card_brief_map(
-        db, {decision.card_id, decision.successor_id, decision.initiative_id}, read_scope
-    )
-    return _decision_dict(decision, names, await _cost_ok(db, user, [decision]))
+    return await _one_decision(db, user, decision, assessment, read_scope)
 
 
 @router.delete("/decisions/{decision_id}", status_code=204)
@@ -379,6 +563,17 @@ async def delete_decision(
 ):
     await PermissionService.require_permission(db, user, "rationalization.manage")
     decision = await _get_visible_decision(db, decision_id, await CardReadScope.load(db, user))
+    assessment = await _lock_assessment(db, decision.assessment_id)
+    rules.require_open(assessment)
+    await rules.check_no_benefit(db, [decision.id])
+    rules.record(
+        db,
+        user,
+        assessment.id,
+        "decision_removed",
+        card_id=decision.card_id,
+        changes={"time_decision": {"old": decision.time_decision, "new": None}},
+    )
     await db.delete(decision)
     await db.commit()
 
@@ -423,10 +618,17 @@ async def list_decisions_for_card(
             ref_ids.add(decision.initiative_id)
     names = await _card_brief_map(db, ref_ids, read_scope)
     cost_ok = await _cost_ok(db, user, [d for d, _ in rows])
+    cards = await rules.load_cards(db, [card_id])
 
     return [
         {
-            **_decision_dict(decision, names, cost_ok),
+            **_decision_dict(
+                decision,
+                names,
+                cost_ok,
+                cards.get(card_id),
+                is_open=rules.is_open(assessment),
+            ),
             "assessment": {
                 "id": str(assessment.id),
                 "name": assessment.name,

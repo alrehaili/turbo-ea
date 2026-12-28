@@ -507,7 +507,7 @@ Several reports look at the same cards for different purposes. This table says w
 
 ## GovOrg reports
 
-These reports are available when the workspace uses the GovOrg metamodel.
+These reports are available when the workspace uses the GovOrg metamodel. The TIME proposals are on the Governance page [Application Rationalization](rationalization.md).
 
 | Report | What it answers |
 |--------|-----------------|
@@ -516,7 +516,6 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **Mandate Coverage** | Which mandates in force have one accountable unit and a capability. A mandate without a source or start date is *Unknown* and not counted. Structural coverage, assessment and effectiveness are three separate figures: a mandate without a recorded assessment is *Not assessed*, whatever is known about its structure, and one with open points is *Partially assessed* |
 | **Capability Coverage** | Owner, realization, confirmed maturity, target and gap of each capability |
 | **Capability Gaps** | The register of gaps. Select a row to link projects, revise the target or request closure. A finished project does not close a gap |
-| **TIME Rationalization** | A proposal for each application from its fit scores, beside the recorded decision. You can change what counts as low and high |
 | **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date. The totals by architecture domain add up to all changes. **No target recorded** means that nothing is planned there, not that there is no gap |
 | **Technology Lifecycle Exposure** | Which products in use are past or near the end of support, by deployment and environment. Opens from **End of Life**, **Technology Product List** and **Technology by Category** |
 | **Cloud Reuse & Demand** | Who uses each cloud environment, what projects plan, and what is still open. It does not approve capacity or funding. Opens from **Cloud Adoption** |

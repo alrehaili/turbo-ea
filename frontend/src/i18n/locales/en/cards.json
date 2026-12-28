@@ -965,6 +965,7 @@
   "hierarchy.childCount_other": "{{count}} children",
   "relations.openMap": "Open dependency map",
   "relations.summary": "Relations by type",
+  "relations.summaryShowAll": "Show all ({{total}})",
   "preview.title": "Card preview",
   "preview.close": "Close preview",
   "preview.openFullCard": "Open full card",

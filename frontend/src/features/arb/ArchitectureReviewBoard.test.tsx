@@ -126,6 +126,29 @@ describe("reading a review", () => {
     expect(screen.getByText("Risks on the subject card (1)")).toBeInTheDocument();
   });
 
+  it("shows no label without a value", async () => {
+    const { dialog } = await open({
+      status: "approved",
+      decision_date: "2026-12-27",
+      conditions: [{ ...CONDITION, due_date: null, original_due_date: null }],
+    });
+    expect(within(dialog).getByText("Raised by:")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Evidence:")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("Later reviews:")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/^Due/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [0, false],
+    [1, true],
+  ])("alarms about %i critical cards: %s", async (critical_count, red) => {
+    const { dialog } = await open({
+      context: { ...DETAIL.context, impact: { total_affected: 4, critical_count, risk_count: 2 } },
+    });
+    const chip = within(dialog).getByText(`Critical: ${critical_count}`).closest(".MuiChip-root")!;
+    expect(chip.classList.contains("MuiChip-colorError")).toBe(red);
+  });
+
   it("hides the connected-card risk count when risks are withheld", async () => {
     await open({ context: { ...DETAIL.context, impact: { total_affected: 4, critical_count: 1, risk_count: null } } });
     expect(screen.getByText("Risks on the subject card (1)")).toBeInTheDocument();

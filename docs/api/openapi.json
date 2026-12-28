@@ -9756,17 +9756,6 @@
       },
       "DecisionCreate": {
         "properties": {
-          "annual_cost": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Annual Cost"
-          },
           "card_id": {
             "format": "uuid",
             "title": "Card Id",
@@ -9798,6 +9787,7 @@
           "planned_savings": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -9910,17 +9900,6 @@
       },
       "DecisionUpdate": {
         "properties": {
-          "annual_cost": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Annual Cost"
-          },
           "initiative_id": {
             "anyOf": [
               {
@@ -9947,6 +9926,7 @@
           "planned_savings": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -29444,6 +29424,7 @@
           "target_savings": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -29499,6 +29480,7 @@
           "target_savings": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -61246,6 +61228,7 @@
     },
     "/api/v1/rationalization/assessments/{assessment_id}": {
       "delete": {
+        "description": "Delete a draft or an empty assessment. One that people decided in is a\nrecord: it is archived instead.",
         "operationId": "delete_assessment_api_v1_rationalization_assessments__assessment_id__delete",
         "parameters": [
           {
@@ -61319,6 +61302,7 @@
         ]
       },
       "patch": {
+        "description": "Change an assessment. A closed one takes only a new status, and\ncompleting writes each decision to its application's card.",
         "operationId": "update_assessment_api_v1_rationalization_assessments__assessment_id__patch",
         "parameters": [
           {
@@ -61414,6 +61398,48 @@
           }
         },
         "summary": "Create Decision",
+        "tags": [
+          "rationalization"
+        ]
+      }
+    },
+    "/api/v1/rationalization/assessments/{assessment_id}/history": {
+      "get": {
+        "description": "Who changed the assessment and its decisions, and when; latest first.",
+        "operationId": "assessment_history_api_v1_rationalization_assessments__assessment_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assessment History",
         "tags": [
           "rationalization"
         ]
@@ -61541,6 +61567,66 @@
           }
         },
         "summary": "Update Decision",
+        "tags": [
+          "rationalization"
+        ]
+      }
+    },
+    "/api/v1/rationalization/portfolio": {
+      "get": {
+        "description": "A TIME proposal for every application beside the recorded decision.",
+        "operationId": "application_portfolio_api_v1_rationalization_portfolio_get",
+        "parameters": [
+          {
+            "description": "Highest score read as low",
+            "in": "query",
+            "name": "low_max",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "description": "Highest score read as low",
+              "maximum": 4,
+              "minimum": 1,
+              "title": "Low Max",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Lowest score read as high",
+            "in": "query",
+            "name": "high_min",
+            "required": false,
+            "schema": {
+              "default": 4,
+              "description": "Lowest score read as high",
+              "maximum": 5,
+              "minimum": 2,
+              "title": "High Min",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Application Portfolio",
         "tags": [
           "rationalization"
         ]
@@ -65178,66 +65264,6 @@
           }
         },
         "summary": "Technology Exposure",
-        "tags": [
-          "GovOrg reports"
-        ]
-      }
-    },
-    "/api/v1/reports/govorg/time": {
-      "get": {
-        "description": "A TIME proposal for every application beside the recorded decision.",
-        "operationId": "time_rationalization_api_v1_reports_govorg_time_get",
-        "parameters": [
-          {
-            "description": "Highest score read as low",
-            "in": "query",
-            "name": "low_max",
-            "required": false,
-            "schema": {
-              "default": 2,
-              "description": "Highest score read as low",
-              "maximum": 4,
-              "minimum": 1,
-              "title": "Low Max",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Lowest score read as high",
-            "in": "query",
-            "name": "high_min",
-            "required": false,
-            "schema": {
-              "default": 4,
-              "description": "Lowest score read as high",
-              "maximum": 5,
-              "minimum": 2,
-              "title": "High Min",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Time Rationalization",
         "tags": [
           "GovOrg reports"
         ]

@@ -8,7 +8,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { api } from "@/api/client";
-import RelationsSection from "./RelationsSection";
+import RelationsSection, { SUMMARY_LIMIT } from "./RelationsSection";
 
 vi.mock("@/hooks/AuthContext", () => ({
   useOptionalAuthUser: () => null,
@@ -247,6 +247,30 @@ describe("the summary above the lists", () => {
     await userEvent.click(entries[1]);
     expect(scrolled).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toHaveAttribute("id", "card-relation-changes");
+  });
+
+  it("names the largest groups first and the rest on request", async () => {
+    const names = Array.from({ length: SUMMARY_LIMIT + 2 }, (_, i) => `verb${i}`);
+    mm.relationTypes = names.map((n) => rt(n, "Project", n, "Application"));
+    // The last type has two links, every other one has one.
+    stored = [
+      ...names.map((n, i) => link(`r${i}`, n, { ...PORTAL, id: `a${i}`, name: `App ${i}` })),
+      link("extra", names[names.length - 1], { ...PORTAL, id: "ax", name: "App extra" }),
+    ];
+    show();
+    const summary = await screen.findByTestId("relations-summary");
+    const texts = () => within(summary).getAllByRole("button").map((e) => e.textContent);
+    expect(texts()).toEqual([
+      ...names.slice(0, SUMMARY_LIMIT - 1).map((n) => `${n} Application (1)`),
+      `${names[names.length - 1]} Application (2)`,
+      `Show all (${names.length})`,
+    ]);
+    const more = within(summary).getByRole("button", { name: /^Show all/ });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(more);
+    expect(texts()).toHaveLength(names.length + 1);
+    await userEvent.click(within(summary).getByRole("button", { name: "Show less" }));
+    expect(texts()).toHaveLength(SUMMARY_LIMIT + 1);
   });
 
   it("stays away when one group says it all", async () => {

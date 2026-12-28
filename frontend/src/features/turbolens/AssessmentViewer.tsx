@@ -227,7 +227,7 @@ export default function AssessmentViewer() {
           variant="text"
           size="small"
           onClick={() => navigate("/turbolens?tab=assessments")}
-          startIcon={<MaterialSymbol icon="arrow_back" size={18} />}
+          startIcon={<MaterialSymbol icon="arrow_back" mirrorInRtl size={18} />}
         >
           {t("turbolens_assessments_title")}
         </Button>

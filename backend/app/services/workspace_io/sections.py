@@ -107,7 +107,11 @@ from app.models.process_diagram import ProcessDiagram
 from app.models.process_element import ProcessElement, ProcessElementOrganization
 from app.models.process_flow_version import ProcessFlowVersion
 from app.models.process_message_flow import ProcessMessageFlow
-from app.models.rationalization import AssessmentDecision, RationalizationAssessment
+from app.models.rationalization import (
+    AssessmentDecision,
+    RationalizationAssessment,
+    RationalizationHistory,
+)
 from app.models.reference_model import (
     ReferenceModel,
     ReferenceModelItem,
@@ -456,6 +460,12 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         "AssessmentDecisions",
         AssessmentDecision,
         card_fk_columns=("card_id", "successor_id", "initiative_id"),
+    ),
+    EntitySection(
+        "RationalizationHistory",
+        RationalizationHistory,
+        card_fk_columns=("card_id",),
+        user_fk_columns=("actor_id",),
     ),
     # --- Technology standards (standard before its exceptions) -----------
     # replacement_id is an intra-module self-FK; module rows keep their PKs on

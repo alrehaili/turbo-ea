@@ -11,6 +11,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./print.css";
+import "./rtl.css";
 import { installAppUpdateGuard } from "./lib/appUpdateGuard";
 import { preloadDetectedLocale } from "./i18n/customLocales";
 

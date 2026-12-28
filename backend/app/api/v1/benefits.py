@@ -203,7 +203,12 @@ async def _decision_summary(
     elif kind == DECISION_RATIONALIZATION:
         row = (
             await db.execute(
-                select(Card.name, RationalizationAssessment.name, AssessmentDecision.card_id)
+                select(
+                    Card.name,
+                    RationalizationAssessment.name,
+                    AssessmentDecision.card_id,
+                    RationalizationAssessment.id,
+                )
                 .join(Card, Card.id == AssessmentDecision.card_id)
                 .join(
                     RationalizationAssessment,
@@ -213,7 +218,7 @@ async def _decision_summary(
             )
         ).first()
         if row is not None and await read_scope.readable_card_ids(db, [row[2]], mode="module"):
-            title, path = f"{row[1]} — {row[0]}", "/rationalization"
+            title, path = f"{row[1]} — {row[0]}", f"/rationalization?assessment={row[3]}"
     elif kind == DECISION_OPPORTUNITY:
         opp = await db.get(ImprovementOpportunity, did)
         if opp is not None and not await inaccessible_opportunity_ids(db, read_scope, [opp]):

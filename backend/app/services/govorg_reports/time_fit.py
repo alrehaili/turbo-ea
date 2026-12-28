@@ -31,6 +31,10 @@ PROPOSALS = {
 }
 
 
+#: A score up to the first is low and from the second is high, unless a reader asks otherwise.
+LOW_MAX, HIGH_MIN = 2, 4
+
+
 def score(value: Any) -> int | None:
     """A recorded fit of 1 to 5; anything else is not assessed."""
     text = str(value)
@@ -105,6 +109,7 @@ async def rationalization(
             "assessed_on": attribute(app, "assessmentDate"),
             "criticality": attribute(app, "criticality"),
             "annual_cost": attribute(app, cost_field) if sees_cost else None,
+            "cost_basis": attribute(app, "costBasis") if sees_cost else None,
             "cost_visible": sees_cost,
             "missing": [key for key, value in needed.items() if value in (None, "", [])],
             "services": briefs([*linked(services, app.id), *linked(through, app.id)]),

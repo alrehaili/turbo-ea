@@ -1205,6 +1205,7 @@
   "hierarchy.childCount_other": "العناصر الفرعية: {{count}}",
   "relations.openMap": "فتح خريطة الاعتماديات",
   "relations.summary": "العلاقات حسب النوع",
+  "relations.summaryShowAll": "عرض الكل ({{total}})",
   "preview.title": "معاينة البطاقة",
   "preview.close": "إغلاق المعاينة",
   "preview.openFullCard": "فتح البطاقة الكاملة",

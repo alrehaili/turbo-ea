@@ -88,7 +88,7 @@ These requirements are checked only at the moment of approving. An approved card
 
 ## Overview Tab (Main)
 
-The card opens on **Overview**. Under the title it shows the description and up to six **key fields**: the filled fields that matter most for the card type, required fields first. A field that is hidden for the subtype, or that you may not see, is left out.
+The card opens on **Overview**. Under the title it shows the description and up to six **key fields**: the filled fields that matter most for the card type, required fields first. They come from the sections that start folded; a section that starts open shows its own fields just below. A field that is hidden for the subtype, or that you may not see, is left out.
 
 - By default the description, the first field section, End of Life and Relations are open. The others are folded, and Lifecycle and Hierarchy say the essential in their header. A type set up under [Card Layout](../admin/metamodel.md) keeps its own order and its own open or folded sections.
 - A section without fields for this card is a single line that says so.
@@ -168,7 +168,7 @@ For card types that support hierarchy (e.g., Organization, Business Capability, 
 
 ### Relations Section
 
-When a card has several groups of relations, a row above the lists names each group with its count. Click one to go to it. **Open dependency map** opens the Dependencies section further down the page.
+When a card has several groups of relations, a row above the lists names the eight largest with their counts, and **Show all** adds the rest. Click one to go to it. **Open dependency map** opens the Dependencies section further down the page.
 
 Shows all connections to other cards, grouped by relation type. The section is open by default and sits near the top of the card. Only relation types with at least one link are listed, along with any the card type requires; one **Add Relation** button at the top of the section lists every relation type, named by its card type and verb. A cardinality chip appears only when a relation is limited to one card (for example *1:n*); hover it for what that means. Where the administrator described a relation type, an info icon beside its name explains it — useful when two groups link the same kinds of card, such as an interface an application provides and one it consumes. For each relation:
 

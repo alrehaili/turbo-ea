@@ -114,7 +114,11 @@ from app.models.process_diagram import ProcessDiagram
 from app.models.process_element import ProcessElement, ProcessElementOrganization
 from app.models.process_flow_version import ProcessFlowVersion
 from app.models.process_message_flow import ProcessMessageFlow
-from app.models.rationalization import AssessmentDecision, RationalizationAssessment
+from app.models.rationalization import (
+    AssessmentDecision,
+    RationalizationAssessment,
+    RationalizationHistory,
+)
 from app.models.reference_model import (
     ReferenceModel,
     ReferenceModelItem,
@@ -293,6 +297,7 @@ __all__ = [
     "Roadmap",
     "RoadmapMilestone",
     "RationalizationAssessment",
+    "RationalizationHistory",
     "AssessmentDecision",
     "ReferenceModel",
     "ReferenceModelItem",

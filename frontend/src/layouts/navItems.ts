@@ -306,7 +306,6 @@ export const GOVORG_ONLY_PATHS = [
   "/reports/mandate-coverage",
   "/reports/capability-coverage",
   "/reports/capability-gaps",
-  "/reports/time-rationalization",
   "/reports/data-model-trace",
   "/reports/inventory-readiness",
   "/reports/dga-evidence",

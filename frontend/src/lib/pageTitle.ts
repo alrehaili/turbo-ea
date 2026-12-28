@@ -160,7 +160,6 @@ export const ROUTE_TITLES: RouteTitle[] = [
   { path: "/reports/executive-value", titleKey: "reports.executiveValue" },
   { path: "/reports/capability-coverage", titleKey: "reports.capabilityCoverage" },
   { path: "/reports/capability-gaps", titleKey: "reports.capabilityGaps" },
-  { path: "/reports/time-rationalization", titleKey: "reports.timeRationalization" },
   { path: "/reports/gap-summary", titleKey: "reports.gapSummary" },
   { path: "/reports/target-landscape", titleKey: "reports.targetLandscape" },
   { path: "/reports/initiative-gap-traceability", titleKey: "reports.initiativeGaps" },
@@ -236,6 +235,7 @@ export const UNTITLED_ROUTES: string[] = [
   "/admin/turbolens",
   // [FORK] Old fork report and layer URLs, now <Navigate> redirects.
   "/reports/view-library",
+  "/reports/time-rationalization",
   "/reports/nea-viewpoints",
   "/layers/technical",
   "/layers/technical-summary",

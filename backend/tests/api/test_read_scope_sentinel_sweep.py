@@ -39,6 +39,7 @@ from sqlalchemy import select
 from app.core.permissions import ALL_APP_PERMISSION_KEYS
 from app.models.card_type import CardType
 from app.models.custom_locale import CustomLocale
+from app.models.rationalization import AssessmentDecision, RationalizationHistory
 from app.models.reference_model import (
     ReferenceModel,
     ReferenceModelItem,
@@ -246,11 +247,24 @@ async def world(db, client):
     assessment = await post(
         "/api/v1/rationalization/assessments", {"name": "Rationalization", "status": "active"}
     )
-    for decision in (
-        {"card_id": sentinel["id"], "time_decision": "eliminate"},
-        {"card_id": anchor["id"], "time_decision": "migrate", "successor_id": sentinel["id"]},
-    ):
-        await post(f"/api/v1/rationalization/assessments/{assessment['id']}/decisions", decision)
+    # Written to the tables: the route takes applications only, and the sentinel
+    # is of a type of its own.
+    aid = uuid.UUID(assessment["id"])
+    for card, successor in ((sentinel, None), (anchor, sentinel)):
+        db.add(
+            AssessmentDecision(
+                assessment_id=aid,
+                card_id=uuid.UUID(card["id"]),
+                time_decision="migrate",
+                successor_id=uuid.UUID(successor["id"]) if successor else None,
+            )
+        )
+        db.add(
+            RationalizationHistory(
+                assessment_id=aid, card_id=uuid.UUID(card["id"]), action="decision_added"
+            )
+        )
+    await db.commit()
     opportunity = await post(
         "/api/v1/improvement-opportunities",
         {

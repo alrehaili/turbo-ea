@@ -271,6 +271,8 @@ FieldRole = Literal[
     "delivery_end",
     "delivery_status",
     "annual_cost",
+    "cost_basis",
+    "time_decision",
     "kpi_actual",
     "kpi_unit",
     "kpi_direction",
@@ -284,6 +286,9 @@ _FIELDS: dict[str, tuple[str, str]] = {
     "delivery_end": ("endDate", "completionEndDate"),
     "delivery_status": ("initiativeStatus", "projectStatus"),
     "annual_cost": ("costTotalAnnual", "annualOperatingCost"),
+    # Whether the annual cost is actual, estimated or budgeted; only GovOrg says.
+    "cost_basis": ("", "costBasis"),
+    "time_decision": ("timeModel", "timeDecision"),
     "kpi_actual": ("currentValue", "actualValue"),
     "kpi_unit": ("unit", "measurementUnit"),
     "kpi_direction": ("direction", "polarity"),

@@ -738,7 +738,7 @@ export default function CardDetail() {
             onClick={() => navigate(-1)}
             aria-label={t("common:actions.back")}
             sx={{ mr: { xs: -0.5, sm: 0 } }}>
-            <MaterialSymbol icon="arrow_back" size={24} />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl size={24} />
           </IconButton>
           {typeConfig && (
             <Tooltip title={canEditLogo ? t("cards:logo.edit") : ""}>

@@ -1,0 +1,4 @@
+/* Arrows that mean "back" or "go on" (MaterialSymbol `mirrorInRtl`). */
+[dir="rtl"] .mirror-in-rtl {
+  transform: scaleX(-1);
+}

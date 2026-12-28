@@ -106,8 +106,8 @@ APP_PERMISSIONS: dict[str, dict] = {
     "rationalization": {
         "label": "Application Rationalization",
         "permissions": {
-            "rationalization.view": "View application rationalization campaigns",
-            "rationalization.manage": "Create and manage rationalization campaigns",
+            "rationalization.view": "View application rationalization assessments",
+            "rationalization.manage": "Create and manage rationalization assessments",
         },
     },
     "tech_standards": {

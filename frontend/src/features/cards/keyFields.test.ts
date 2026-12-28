@@ -82,6 +82,21 @@ describe("pickKeyFields", () => {
     expect(pickKeyFields(type, { a: "x" }, none)).toEqual([]);
   });
 
+  it("leaves out a section the caller skips, by its place among the sections", () => {
+    const type = {
+      ...typeWith([f("a")], { description: [f("d")] }),
+      fields_schema: [
+        { section: "__description", fields: [f("d")] },
+        { section: "One", fields: [f("a", { required: true })] },
+        { section: "Two", fields: [f("b")] },
+      ],
+    } as unknown as CardType;
+    const values = { a: "x", b: "x", d: "x" };
+    const skipSection = (key: string) => key === "custom:0";
+    expect(keys(pickKeyFields(type, values, { ...none, skipSection }))).toEqual(["b"]);
+    expect(keys(pickKeyFields(type, values, none))).toEqual(["a", "b"]);
+  });
+
   it("offers the Description section's fields only when asked", () => {
     const type = typeWith([f("a")], { description: [f("d")] });
     const values = { a: "x", d: "x" };

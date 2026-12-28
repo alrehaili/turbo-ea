@@ -912,10 +912,14 @@ export default function CardDetailContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editAllActive]);
 
+  const keyFieldOptions = { hiddenFieldKeys, canViewCosts: !!perms.can_view_costs };
+  // From the folded sections: a section that starts open shows its fields
+  // right below, and the same values twice say nothing more.
   const keyFields = pickKeyFields(typeConfig, card.attributes, {
-    hiddenFieldKeys,
-    canViewCosts: !!perms.can_view_costs,
+    ...keyFieldOptions,
+    skipSection: (key) => secExpanded(key, sectionDefaultExpanded(key)),
   });
+  const nothingFilled = pickKeyFields(typeConfig, card.attributes, keyFieldOptions).length === 0;
 
   // The Relations section's button: unfold the map below and go to it.
   const openDependencyMap = () => {
@@ -1311,9 +1315,11 @@ export default function CardDetailContent({
                         canViewCosts={!!perms.can_view_costs}
                       />
                     ) : (
-                      <Typography variant="body2" color="text.secondary">
-                        {t("overview.noKeyFacts")}
-                      </Typography>
+                      nothingFilled && (
+                        <Typography variant="body2" color="text.secondary">
+                          {t("overview.noKeyFacts")}
+                        </Typography>
+                      )
                     )}
                   </Box>
                   {editableSectionCount > 1 && (

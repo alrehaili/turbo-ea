@@ -30,6 +30,7 @@ from sqlalchemy import select
 
 from app.core.permissions import ALL_APP_PERMISSION_KEYS
 from app.models.card_type import CardType
+from app.models.rationalization import AssessmentDecision
 from app.models.stakeholder import Stakeholder
 from app.services.permission_service import PermissionService
 from tests.conftest import (
@@ -241,7 +242,7 @@ async def test_gantt_redacts_card_cost_fields_without_costs_view(db, client, wor
     assert bypass[0]["cost_budget"] == 1000
 
 
-async def test_rationalization_money_and_hidden_decisions(client, world):
+async def test_rationalization_money_and_hidden_decisions(client, db, world):
     ah = _h(world, "admin")
     assessment = await _ok(
         await client.post(
@@ -251,21 +252,20 @@ async def test_rationalization_money_and_hidden_decisions(client, world):
         )
     )
     aid = assessment["id"]
-    for body in (
+    # Written to the table: the route takes applications only, and the hidden
+    # card is of another type.
+    for named in (
         {"card_id": world["secret"], "time_decision": "eliminate", "planned_savings": 50},
         {
             "card_id": world["anchor"],
             "time_decision": "migrate",
-            "successor_id": world["secret"],
+            "successor_id": uuid.UUID(world["secret"]),
             "planned_savings": 70,
-            "annual_cost": 90,
         },
     ):
-        await _ok(
-            await client.post(
-                f"/api/v1/rationalization/assessments/{aid}/decisions", json=body, headers=ah
-            )
-        )
+        card_id = uuid.UUID(named.pop("card_id"))
+        db.add(AssessmentDecision(assessment_id=uuid.UUID(aid), card_id=card_id, **named))
+    await db.commit()
 
     admin = await _ok(await client.get(f"/api/v1/rationalization/assessments/{aid}", headers=ah))
     assert admin["summary"]["decision_count"] == 2
