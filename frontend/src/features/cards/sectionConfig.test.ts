@@ -102,9 +102,12 @@ describe("makeSectionConfigReader", () => {
   });
 
   describe("sectionDefaultExpanded", () => {
-    it("expands every section, Relations included", () => {
-      for (const key of ["relations", "description", "eol", "lifecycle", "hierarchy", "successors", "tags", "custom:0"]) {
-        expect(sectionDefaultExpanded(key)).toBe(true);
+    it("opens what a reader comes for and folds the rest", () => {
+      for (const key of ["description", "eol", "relations", "custom:0"]) {
+        expect(sectionDefaultExpanded(key), key).toBe(true);
+      }
+      for (const key of ["lifecycle", "hierarchy", "successors", "tags", "custom:1", "custom:12"]) {
+        expect(sectionDefaultExpanded(key), key).toBe(false);
       }
     });
   });
@@ -123,7 +126,7 @@ describe("makeSectionConfigReader", () => {
   });
 
   describe("editor / renderer agreement", () => {
-    const keys = ["description", "eol", "lifecycle", "hierarchy", "successors", "tags", "relations", "custom:0"];
+    const keys = ["description", "eol", "lifecycle", "hierarchy", "successors", "tags", "relations", "custom:0", "custom:1"];
     const stored: (boolean | undefined)[] = [undefined, true, false];
 
     it("shows the switch as exactly the inverse of what the card will render", () => {
@@ -177,11 +180,11 @@ describe("buildSectionOrder", () => {
   it("uses the built-in order when none is stored", () => {
     expect(buildSectionOrder({}, 2, both)).toEqual([
       "description",
+      "custom:0",
+      "custom:1",
       "eol",
       "lifecycle",
       "relations",
-      "custom:0",
-      "custom:1",
       "hierarchy",
       "successors",
       "tags",

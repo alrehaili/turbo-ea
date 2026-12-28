@@ -74,6 +74,7 @@ import { DATA_QUALITY_PANEL_WIDTH } from "@/features/cards/sections/DataQualityB
 import { useDataQualityPanelOpen } from "@/lib/dataQualityPanel";
 import {
   SECTION_SCROLL_MARGIN_TOP,
+  CARD_STICKY_TOP_VAR,
   SECTION_SCROLL_MARGIN_VAR,
 } from "@/features/cards/dataQualityJump";
 import { useGamificationEnabled } from "@/hooks/useGamificationEnabled";
@@ -723,6 +724,7 @@ export default function CardDetail() {
           // With the sticky score bar in play, a jumped-to section needs room
           // under it as well as under the app bar.
           ...(gamification && {
+            [CARD_STICKY_TOP_VAR]: `${64 + STICKY_SCORE_BAR_HEIGHT}px`,
             [SECTION_SCROLL_MARGIN_VAR]: `${SECTION_SCROLL_MARGIN_TOP + STICKY_SCORE_BAR_HEIGHT}px`,
           }),
         }}
@@ -732,7 +734,10 @@ export default function CardDetail() {
           ref={setHeaderEl}
           sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: { xs: 1, sm: 2 }, mb: 3 }}
         >
-          <IconButton onClick={() => navigate(-1)} sx={{ mr: { xs: -0.5, sm: 0 } }}>
+          <IconButton
+            onClick={() => navigate(-1)}
+            aria-label={t("common:actions.back")}
+            sx={{ mr: { xs: -0.5, sm: 0 } }}>
             <MaterialSymbol icon="arrow_back" size={24} />
           </IconButton>
           {typeConfig && (

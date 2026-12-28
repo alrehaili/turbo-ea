@@ -2,6 +2,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useId,
   useMemo,
   useRef,
   type MutableRefObject,
@@ -11,8 +12,7 @@ import { useNavigate } from "react-router";
 import Box from "@mui/material/Box";
 import MuiCard from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
-import Tabs from "@mui/material/Tabs";
-import Tab from "@mui/material/Tab";
+import Typography from "@mui/material/Typography";
 import Badge from "@mui/material/Badge";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
@@ -68,6 +68,10 @@ import {
   ComplianceTab,
   TagsSection,
 } from "@/features/cards/sections";
+import KeyFacts from "@/features/cards/sections/KeyFacts";
+import { pickKeyFields } from "@/features/cards/keyFields";
+import CardTabStrip from "@/features/cards/CardTabStrip";
+import { focusFirstControl } from "@/hooks/useEditRequest";
 import RelationLifecyclesPanel from "@/features/cards/sections/RelationLifecyclesPanel";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -80,6 +84,9 @@ import {
 } from "@/lib/extensionRegistry";
 import SoAWTab from "@/features/cards/sections/SoAWTab";
 import {
+  CARD_STICKY_TOP,
+  DEPENDENCIES_ANCHOR,
+  SECTION_SCROLL_MARGIN_VAR,
   customSectionAnchor,
   sectionAnchor,
   tabAnchor,
@@ -100,6 +107,8 @@ import {
 } from "@/features/cards/sectionConfig";
 import {
   CARD_TAB_LABEL_KEYS,
+  cardTabId,
+  cardTabPanelId,
   tabLabelWithCount,
   cardTabKeys,
   notesVisit,
@@ -838,9 +847,16 @@ export default function CardDetailContent({
   useEffect(() => {
     endEditAll();
   }, [card.id, endEditAll]);
+  // The section the editing starts at, and the button it returns to.
+  const editAllButtonRef = useRef<HTMLButtonElement>(null);
+  const editAllReturnRef = useRef(false);
   const startEditAll = () => {
     setEditAllError(null);
     setEditAll((p) => ({ on: Math.max(p.on, p.off) + 1, off: p.off }));
+  };
+  const finishEditAll = () => {
+    editAllReturnRef.current = true;
+    endEditAll();
   };
   const saveAll = async () => {
     const drafts = [...draftsRef.current.values()];
@@ -853,18 +869,62 @@ export default function CardDetailContent({
     setEditAllError(null);
     try {
       await patchCard({ attributes }, null);
-      endEditAll();
+      finishEditAll();
     } catch (err) {
       setEditAllError(err instanceof Error ? err.message : String(err));
     } finally {
       setEditAllBusy(false);
     }
   };
-  const editableSectionCount = perms.can_edit
-    ? customSections.filter(
-        (section, i) => !secHidden(`custom:${i}`) && !allFieldsHidden(section, hiddenFieldKeys),
-      ).length
-    : 0;
+  // In the order they are shown; one without a field to show is not a form.
+  const editableSections = perms.can_edit
+    ? sectionOrder.flatMap((key) => {
+        const section = key.startsWith("custom:")
+          ? customSections[Number(key.slice("custom:".length))]
+          : undefined;
+        return section &&
+          !secHidden(key) &&
+          section.fields.length > 0 &&
+          !allFieldsHidden(section, hiddenFieldKeys)
+          ? [section]
+          : [];
+      })
+    : [];
+  const editableSectionCount = editableSections.length;
+  const firstEditable = editableSections[0]
+    ? customSectionAnchor(editableSections[0].section)
+    : null;
+  useEffect(() => {
+    if (editAllActive) {
+      // Once the forms have replaced the read views and the sections unfolded.
+      const timer = setTimeout(() => {
+        const el = firstEditable ? document.getElementById(firstEditable) : null;
+        el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        const control = el?.querySelector("[data-field-key]");
+        if (control) focusFirstControl(control, { preventScroll: true });
+      }, FOCUS_SCROLL_DELAY_MS);
+      return () => clearTimeout(timer);
+    }
+    if (editAllReturnRef.current) {
+      editAllReturnRef.current = false;
+      editAllButtonRef.current?.focus({ preventScroll: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editAllActive]);
+
+  const keyFields = pickKeyFields(typeConfig, card.attributes, {
+    hiddenFieldKeys,
+    canViewCosts: !!perms.can_view_costs,
+  });
+
+  // The Relations section's button: unfold the map below and go to it.
+  const openDependencyMap = () => {
+    showLiveChange(DEPENDENCIES_ANCHOR);
+    document
+      .getElementById(DEPENDENCIES_ANCHOR)
+      ?.querySelector<HTMLElement>("[aria-expanded]")
+      ?.focus({ preventScroll: true });
+  };
 
   const renderSection = (key: string) => {
     if (secHidden(key)) return null;
@@ -999,6 +1059,7 @@ export default function CardDetailContent({
               expandOn={expandOn(sectionAnchor("relations"))}
               editOn={editOn(sectionAnchor("relations"))}
               cardLifecycle={card.lifecycle}
+              onOpenMap={showLdvSection ? openDependencyMap : undefined}
             />
           </OwnCardWriteContext.Provider>
         </ErrorBoundary>
@@ -1080,6 +1141,7 @@ export default function CardDetailContent({
     if (tab !== "card") listWatchRef.current = null;
   }, [tab]);
 
+  const tabsId = useId();
   const { hasUpdates, noteVisit } = useCardTabActivity(card.id, user?.id);
 
   // Note which tabs the user has opened during this visit. The dots stay
@@ -1160,9 +1222,10 @@ export default function CardDetailContent({
 
       {beforeTabs}
 
-      <Tabs
+      <CardTabStrip
+        idPrefix={tabsId}
         value={tab}
-        onChange={(_, v: string) => {
+        onSelect={(v) => {
           if (v === "ppm") {
             navigate(`/ppm/${card.id}`);
             return;
@@ -1171,80 +1234,100 @@ export default function CardDetailContent({
           // Leaving a tab may have changed what it holds: recount.
           setCountsNonce((n) => n + 1);
         }}
-        variant="scrollable"
-        scrollButtons="auto"
-        allowScrollButtonsMobile
-        sx={{ borderBottom: 1, borderColor: "divider", mb: 2 }}
-      >
-        {tabKeys.map((key: CardTabKey) => (
-          <Tab
-            key={key}
-            value={key}
-            label={renderTabLabel(key, tabLabelWithCount(t(CARD_TAB_LABEL_KEYS[key]), tabCounts[key]))}
-          />
-        ))}
-        {extensionTabs.map(({ def, value }) => (
-          <Tab key={value} value={value} label={def.label} />
-        ))}
-      </Tabs>
+        items={[
+          ...tabKeys.map((key: CardTabKey) => {
+            const text = tabLabelWithCount(t(CARD_TAB_LABEL_KEYS[key]), tabCounts[key]);
+            return { value: key, text, label: renderTabLabel(key, text) };
+          }),
+          ...extensionTabs.map(({ def, value }) => ({ value, text: def.label })),
+        ]}
+      />
 
+      <Box role="tabpanel" id={cardTabPanelId(tabsId)} aria-labelledby={cardTabId(tabsId, tab)}>
       {tab === "card" && (
         <LiveListChangeContext.Provider value={reportLiveList}>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 1,
+              // Room for the bar above a section scrolled to while it is there.
+              ...(editAllActive && {
+                [SECTION_SCROLL_MARGIN_VAR]: `calc(${CARD_STICKY_TOP} + 80px)`,
+              }),
+            }}
+          >
             {bannerNames.length > 0 && (
               <Alert severity="warning">
                 {t("requiredBanner", { fields: bannerNames.join(", ") })}
               </Alert>
             )}
-            {editableSectionCount > 1 && (
+            {editAllActive ? (
               <Box
                 data-testid="edit-all-bar"
+                role="group"
+                aria-label={t("attributes.editAll")}
                 sx={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "flex-end",
                   flexWrap: "wrap",
                   gap: 1,
-                  ...(editAllActive && {
-                    position: "sticky",
-                    top: 64,
-                    zIndex: 2,
-                    bgcolor: "background.paper",
-                    border: 1,
-                    borderColor: "divider",
-                    borderRadius: 1,
-                    px: 1.5,
-                    py: 0.75,
-                  }),
+                  position: "sticky",
+                  top: CARD_STICKY_TOP,
+                  zIndex: 3,
+                  bgcolor: "background.paper",
+                  border: 1,
+                  borderColor: "primary.main",
+                  borderRadius: 1,
+                  px: 1.5,
+                  py: 0.75,
                 }}
               >
-                {editAllActive ? (
-                  <>
-                    <Box sx={{ flex: 1, typography: "body2", color: "text.secondary" }}>
-                      {t("attributes.editAllActive")}
-                    </Box>
-                    <Button size="small" onClick={endEditAll} disabled={editAllBusy}>
-                      {t("common:actions.cancel")}
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      onClick={saveAll}
-                      disabled={editAllBusy}
-                    >
-                      {t("attributes.saveAll")}
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    size="small"
-                    startIcon={<MaterialSymbol icon="edit_note" size={18} />}
-                    onClick={startEditAll}
-                  >
-                    {t("attributes.editAll")}
-                  </Button>
-                )}
+                <Box sx={{ flex: 1, minWidth: 160, typography: "body2" }}>
+                  {t("attributes.editAllActive")}
+                </Box>
+                <Button size="small" onClick={finishEditAll} disabled={editAllBusy}>
+                  {t("common:actions.cancel")}
+                </Button>
+                <Button size="small" variant="contained" onClick={saveAll} disabled={editAllBusy}>
+                  {t("attributes.saveAll")}
+                </Button>
               </Box>
+            ) : (
+              (keyFields.length > 0 || editableSectionCount > 1) && (
+                <Box
+                  component="section"
+                  aria-label={t("overview.keyFacts")}
+                  data-testid="card-key-facts"
+                  sx={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 2, mb: 1 }}
+                >
+                  <Box sx={{ flex: "1 1 280px", minWidth: 0 }}>
+                    {keyFields.length > 0 ? (
+                      <KeyFacts
+                        fields={keyFields}
+                        attributes={card.attributes}
+                        currencyFmt={currencyFmt}
+                        canViewCosts={!!perms.can_view_costs}
+                      />
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">
+                        {t("overview.noKeyFacts")}
+                      </Typography>
+                    )}
+                  </Box>
+                  {editableSectionCount > 1 && (
+                    <Button
+                      ref={editAllButtonRef}
+                      size="small"
+                      startIcon={<MaterialSymbol icon="edit_note" size={18} />}
+                      onClick={startEditAll}
+                    >
+                      {t("attributes.editAll")}
+                    </Button>
+                  )}
+                </Box>
+              )
             )}
             {editAllError && (
               <Alert severity="error" onClose={() => setEditAllError(null)}>
@@ -1285,7 +1368,11 @@ export default function CardDetailContent({
             )}
             {showLdvSection && (
               <ErrorBoundary label="Dependencies" inline>
-                <LayeredDependencySection cardId={card.id} />
+                <LayeredDependencySection
+                  cardId={card.id}
+                  initialExpanded={false}
+                  expandOn={expandOn(DEPENDENCIES_ANCHOR)}
+                />
               </ErrorBoundary>
             )}
           </Box>
@@ -1424,6 +1511,8 @@ export default function CardDetailContent({
           </ExtensionBoundary>
         ) : null,
       )}
+
+      </Box>
 
       {/* Somebody else changed this card: say who changed what. Polite, never
           focused, bottom-centre like the app's other toasts; above a drawer

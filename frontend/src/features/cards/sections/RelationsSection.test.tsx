@@ -463,7 +463,9 @@ describe("RelationsSection with a self-referencing relation type", () => {
     await openSection("Organization", HQ);
 
     await waitFor(() => expect(screen.getByText("INCHN")).toBeInTheDocument());
-    const text = document.body.textContent ?? "";
+    // The lists themselves: the summary above them names every group first.
+    const summary = screen.getByTestId("relations-summary").textContent ?? "";
+    const text = (document.body.textContent ?? "").replace(summary, "");
     // has site → INCHN, then is site of → Palfinger Group.
     expect(text.indexOf("has site")).toBeLessThan(text.indexOf("INCHN"));
     expect(text.indexOf("INCHN")).toBeLessThan(text.indexOf("is site of"));

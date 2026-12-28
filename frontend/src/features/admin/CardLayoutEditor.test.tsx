@@ -293,7 +293,7 @@ describe("CardLayoutEditor — rendering", () => {
       fields_schema: [makeSection({ section: "Only", fields: [] })],
     });
     setup({ cardType: flat });
-    expect(sectionHeaders()).toEqual(["Description", "End of Life", "Lifecycle", "Relations", "Only", "Tags"]);
+    expect(sectionHeaders()).toEqual(["Description", "Only", "End of Life", "Lifecycle", "Relations", "Tags"]);
   });
 
   it("drops hierarchy and lineage from a saved order the type cannot show, and ignores stale or unknown keys", () => {

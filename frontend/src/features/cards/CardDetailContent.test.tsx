@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -70,6 +70,7 @@ import { useMetamodel } from "@/hooks/useMetamodel";
 import { registerExtension, resetExtensionHost, UI_SDK_VERSION } from "@/lib/extensionHost";
 import type { Card } from "@/types";
 import CardDetailContent from "./CardDetailContent";
+import { customSectionAnchor } from "./dataQualityJump";
 
 const APP_TYPE = {
   key: "Application",
@@ -128,6 +129,11 @@ function renderContent() {
   );
 }
 
+/** The attribute section: the key facts above it repeat a filled field's label. */
+function inSection() {
+  return within(document.getElementById(customSectionAnchor("Indicators"))!);
+}
+
 beforeEach(() => {
   resetExtensionHost();
   vi.mocked(useMetamodel).mockReturnValue({
@@ -143,8 +149,8 @@ beforeEach(() => {
 describe("CardDetailContent extension field visibility", () => {
   it("shows all fields when no provider hides anything", async () => {
     renderContent();
-    expect(await screen.findByText("Indicator A")).toBeInTheDocument();
-    expect(screen.getByText("Indicator B")).toBeInTheDocument();
+    expect(await inSection().findByText("Indicator A")).toBeInTheDocument();
+    expect(inSection().getByText("Indicator B")).toBeInTheDocument();
     expect(screen.getByText("Indicators")).toBeInTheDocument();
   });
 
@@ -156,7 +162,7 @@ describe("CardDetailContent extension field visibility", () => {
     });
     renderContent();
     // The section + the non-hidden field stay; the reported field disappears.
-    expect(await screen.findByText("Indicator A")).toBeInTheDocument();
+    expect(await inSection().findByText("Indicator A")).toBeInTheDocument();
     expect(screen.getByText("Indicators")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Indicator B")).not.toBeInTheDocument());
   });

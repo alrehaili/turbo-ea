@@ -6,14 +6,14 @@ import AccordionSummary from "@mui/material/AccordionSummary";
 import AccordionDetails from "@mui/material/AccordionDetails";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import { useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import HelpTip from "@/components/HelpTip";
+import SectionEditButton, { SECTION_ACTIONS_SX } from "./SectionEditButton";
 import { useLifecyclePhaseHelp } from "@/hooks/useLifecyclePhaseHelp";
-import { PHASE_ICONS } from "@/components/LifecycleBadge";
+import LifecycleBadge, { PHASE_ICONS } from "@/components/LifecycleBadge";
 import { PHASES, getPhaseLabels } from "@/lib/lifecyclePhases";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { todayIsoDate } from "@/lib/dates";
@@ -99,6 +99,7 @@ function LifecycleSection({
     card.lifecycle || {}
   );
   const rootRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   // Keyed on the phase list's content, so a new card object with the same
   // lock (every save replaces it) keeps one Set identity.
@@ -157,6 +158,7 @@ function LifecycleSection({
     setSaveError(null);
     try {
       await onSave({ lifecycle: lifecyclePayload(lifecycle, lockedPhases) });
+      returnFocusRef.current = true;
       setEditing(false);
     } catch (err) {
       // A refused maintained phase is worded here, in the UI language; any
@@ -194,17 +196,24 @@ function LifecycleSection({
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
           <MaterialSymbol icon="timeline" size={20} />
           <Typography fontWeight={600}>{t("lifecycle.title")}</Typography>
+          {!expanded &&
+            (Object.values(card.lifecycle ?? {}).some(Boolean) ? (
+              <LifecycleBadge lifecycle={card.lifecycle} />
+            ) : (
+              <Typography variant="body2" color="text.secondary">
+                {t("lifecycle.noDates")}
+              </Typography>
+            ))}
         </Box>
         {!editing && editable && (
-          <IconButton
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
+          <SectionEditButton
+            section={t("lifecycle.title")}
+            returnFocus={returnFocusRef}
+            onEdit={() => {
+              setExpanded(true);
               setEditing(true);
             }}
-          >
-            <MaterialSymbol icon="edit" size={16} />
-          </IconButton>
+          />
         )}
       </AccordionSummary>
       <AccordionDetails>
@@ -427,12 +436,13 @@ function LifecycleSection({
                 {saveError}
               </Alert>
             )}
-            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
+            <Box sx={SECTION_ACTIONS_SX}>
               <Button
                 size="small"
                 onClick={() => {
                   setLifecycle(card.lifecycle || {});
                   setSaveError(null);
+                  returnFocusRef.current = true;
                   setEditing(false);
                 }}
               >

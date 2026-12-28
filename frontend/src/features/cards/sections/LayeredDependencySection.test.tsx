@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import LayeredDependencySection from "./LayeredDependencySection";
 
 // ---------------------------------------------------------------------------
@@ -257,5 +257,20 @@ describe("LayeredDependencySection — cards of hidden card types", () => {
     expect(await screen.findByTestId("ldv-hidden-types")).toHaveTextContent(
       "1 related card of a hidden card type is not shown here.",
     );
+  });
+});
+
+describe("LayeredDependencySection folded", () => {
+  it("loads nothing until it is asked for, then opens", async () => {
+    // jsdom has no scrollIntoView; the opened map is brought into view.
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const { rerender } = render(
+      <LayeredDependencySection cardId="erp" initialExpanded={false} />,
+    );
+    expect(api.get).not.toHaveBeenCalled();
+    rerender(<LayeredDependencySection cardId="erp" initialExpanded={false} expandOn={1} />);
+    expect(await screen.findByTestId("ldv")).toBeInTheDocument();
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
   });
 });

@@ -49,7 +49,7 @@ vi.mock("./InventoryFilterSidebar", async () => {
 vi.mock("@/components/CreateCardDialog", () => ({ default: () => null }));
 vi.mock("./ImportDialog", () => ({ default: () => null }));
 vi.mock("./RelationCellPopover", () => ({ default: () => null }));
-vi.mock("@/components/CardDetailSidePanel", () => ({ default: () => null }));
+vi.mock("@/components/CardPreviewPanel", () => ({ default: () => null }));
 
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";

@@ -178,9 +178,9 @@ vi.mock("./RelationCellPopover", () => ({
     ) : null,
 }));
 
-vi.mock("@/components/CardDetailSidePanel", () => ({
-  default: ({ cardId, open, onClose }: any) =>
-    open ? (
+vi.mock("@/components/CardPreviewPanel", () => ({
+  default: ({ cardId, onClose }: any) =>
+    cardId ? (
       <div data-testid="card-preview" data-card-id={cardId}>
         <button data-testid="preview-close" onClick={onClose} />
       </div>
@@ -373,7 +373,7 @@ const BTN = {
   archive: "archive Archive",
   restore: "restore Restore",
   deleteForever: "delete_forever Delete Permanently",
-  gridEdit: "edit_off Grid Edit",
+  gridEdit: "edit Grid Edit",
   editing: "edit Editing",
   importCards: "upload Import",
   create: "add Create",
@@ -2184,6 +2184,8 @@ describe("InventoryPage column definitions", () => {
     expect(await screen.findByTestId("card-preview")).toHaveAttribute("data-card-id", CARD_IDS.erp);
     await user.click(screen.getByTestId("preview-close"));
     await waitFor(() => expect(screen.queryByTestId("card-preview")).toBeNull());
+    // The keyboard is back where it was.
+    expect(screen.getByRole("button", { name: "Preview card" })).toHaveFocus();
 
     const link = screen.getByRole("link", { name: "ERP Core" });
     expect(link).toHaveAttribute("href", `/cards/${CARD_IDS.erp}`);
@@ -3101,6 +3103,20 @@ describe("InventoryPage column definitions", () => {
     );
     await user.click(screen.getByTestId("relation-popover-close"));
     await waitFor(() => expect(screen.queryByTestId("relation-popover")).toBeNull());
+  });
+
+  it("marks the cells grid edit opens and leaves it from its bar", async () => {
+    const { user } = renderInventory("/inventory?type=Application");
+    await waitForRows(3);
+    expect(screen.queryByTestId("grid-edit-bar")).toBeNull();
+    const toggle = screen.getByRole("button", { name: BTN.gridEdit });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await user.click(toggle);
+    const bar = await screen.findByTestId("grid-edit-bar");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(bar).getByRole("button", { name: "Done editing" }));
+    expect(screen.queryByTestId("grid-edit-bar")).toBeNull();
+    expect(toggle).toHaveFocus();
   });
 
   it("shows a relation cell's names on hover only when the column cuts them", async () => {

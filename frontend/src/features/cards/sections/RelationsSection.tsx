@@ -106,6 +106,8 @@ const FLOW_DIRECTION_TOOLTIP_KEYS = {
   bidirectional: "relations.flowDirection.bidirectional",
 } as const;
 
+const CHANGES_ANCHOR = "card-relation-changes";
+
 /* ── Relation Group ─────────────────────────────────────────── */
 function RelationGroup({
   rt,
@@ -479,6 +481,8 @@ function RelationGroup({
   return (
     <Box
       id={relationGroupAnchor(rt.key, isSource ? "source" : "target")}
+      // Where the summary's entries put the focus.
+      tabIndex={-1}
       sx={{
         border: "1px solid",
         borderColor: "divider",
@@ -510,6 +514,15 @@ function RelationGroup({
             <Typography component="span" variant="subtitle2" color="text.secondary" sx={{ ml: 0.5 }}>
               {typeLabel(otherType)}
             </Typography>
+          )}
+          {allRels.length > 0 && (
+            <Chip
+              component="span"
+              size="small"
+              label={countInEffect(allRels)}
+              data-testid="relation-group-count"
+              sx={{ ml: 1, height: 18, fontSize: "0.65rem" }}
+            />
           )}
           {/* What sets this relation type apart — two types may link the same
               card types (e.g. two ways an Application relates to an Interface). */}
@@ -746,6 +759,7 @@ function RelationsSection({
   expandOn,
   editOn,
   cardLifecycle,
+  onOpenMap,
 }: {
   fsId: string;
   cardTypeKey: string;
@@ -768,6 +782,8 @@ function RelationsSection({
    *  ended is met once this card has reached its End of Life, as the backend's
    *  approval gate and data-quality score read it. Absent: a card still in use. */
   cardLifecycle?: Lifecycle | null;
+  /** Opens the dependency map of the page; absent where there is none. */
+  onOpenMap?: () => void;
 }) {
   const { t, i18n } = useTranslation(["cards", "common"]);
   const typeLabel = useTypeLabel();
@@ -1138,6 +1154,35 @@ function RelationsSection({
     />
   );
 
+  // The order the lists below come in.
+  const listedGroups = grouped
+    ? [
+        ...purposeGroups.filter((g) => !(g.purpose === "change" && changes.length > 0)),
+        ...purposeGroups.filter((g) => g.purpose === "change" && changes.length > 0),
+      ].flatMap((g) => g.items)
+    : displayedGroups;
+  const summary = [
+    ...listedGroups
+      .filter((g) => g.rels.length > 0)
+      .map((g) => {
+        const other = g.isSource ? g.rt.target_type_key : g.rt.source_type_key;
+        return {
+          anchor: relationGroupAnchor(g.rt.key, g.isSource ? "source" : "target"),
+          label: `${relLabel(g.rt, !g.isSource)} ${typeLabel(getType(other)) || other}`,
+          count: linkCount([g]),
+        };
+      }),
+    ...(grouped && changes.length > 0
+      ? [
+          {
+            anchor: CHANGES_ANCHOR,
+            label: t("common:relationPurpose.change"),
+            count: linkCount(changes),
+          },
+        ]
+      : []),
+  ];
+
   const renderSideItem = ({ rt, isSource }: RelationSide<RelationType>) => {
     const otherKey = isSource ? rt.target_type_key : rt.source_type_key;
     return (
@@ -1182,8 +1227,28 @@ function RelationsSection({
         {/* One way in for every relation type: pick the type, then the
             same dialog a group's own + opens. At the top, so adding the
             first relation never means hunting through empty boxes. */}
-        {!loadError && canManageRelations && sides.length > 0 && (
-          <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mb: 1 }}>
+        {!loadError && (onOpenMap || (canManageRelations && sides.length > 0)) && (
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "flex-end",
+              gap: 1,
+              mb: 1.5,
+            }}
+          >
+            {onOpenMap && relations.length > 0 && (
+              <Button
+                size="small"
+                startIcon={<MaterialSymbol icon="hub" size={16} />}
+                onClick={onOpenMap}
+                sx={{ mr: "auto" }}
+              >
+                {t("relations.openMap")}
+              </Button>
+            )}
+            {canManageRelations && sides.length > 0 && (
+              <>
             {grouped && (
               <Button
                 size="small"
@@ -1216,6 +1281,32 @@ function RelationsSection({
                   ])
                 : sides.map(renderSideItem)}
             </Menu>
+              </>
+            )}
+          </Box>
+        )}
+
+        {/* What there is, before the lists: each entry goes to its group. */}
+        {!loadError && summary.length > 1 && (
+          <Box
+            component="nav"
+            aria-label={t("relations.summary")}
+            data-testid="relations-summary"
+            sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 1.5 }}
+          >
+            {summary.map((s) => (
+              <Chip
+                key={s.anchor}
+                size="small"
+                variant="outlined"
+                label={`${s.label} (${s.count})`}
+                onClick={() => {
+                  const el = document.getElementById(s.anchor);
+                  el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  el?.focus({ preventScroll: true });
+                }}
+              />
+            ))}
           </Box>
         )}
 
@@ -1240,7 +1331,12 @@ function RelationsSection({
             ),
           )}
         {!loadError && grouped && changes.length > 0 && (
-          <Box component="section" sx={{ mb: 2 }}>
+          <Box
+            component="section"
+            id={CHANGES_ANCHOR}
+            tabIndex={-1}
+            sx={{ mb: 2, scrollMarginTop: SECTION_SCROLL_MARGIN }}
+          >
             <PurposeHeading purpose="change" count={linkCount(changes)}>
               {canManageRelations && canChange && (
                 <Button

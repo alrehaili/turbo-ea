@@ -86,7 +86,14 @@ When the card type has a minimum score and the card is below it, the [data quali
 
 These requirements are checked only at the moment of approving. An approved card stays approved if its score later drops or its administrator tightens the requirements. Editing an approved card still changes it to **Broken**, as described above, and it must then meet the requirements to be approved again.
 
-## Detail Tab (Main)
+## Overview Tab (Main)
+
+The card opens on **Overview**. Under the title it shows the description and up to six **key fields**: the filled fields that matter most for the card type, required fields first. A field that is hidden for the subtype, or that you may not see, is left out.
+
+- By default the description, the first field section, End of Life and Relations are open. The others are folded, and Lifecycle and Hierarchy say the essential in their header. A type set up under [Card Layout](../admin/metamodel.md) keeps its own order and its own open or folded sections.
+- A section without fields for this card is a single line that says so.
+- Each section has its own pencil. It opens the section and puts the cursor in the first field. **Save** and **Cancel** stay in view while you scroll.
+- When the tabs do not fit the width, **All tabs** at the end of the row lists every tab with its count.
 
 The detail tab is organized into **sections** that can be reordered and configured by an administrator per card type (see [Card Layout Editor](../admin/metamodel.md#card-layout-editor)).
 
@@ -160,6 +167,8 @@ For card types that support hierarchy (e.g., Organization, Business Capability, 
 - **Link type** — When an administrator has configured link types for this card type, each parent-child link can be labelled — for example one subsidiary that is *commercial* and another that is *sales*. The label sits on the child, so the parent's card shows a label beside every child and the child's card shows its own beside its parent. Removing or moving a card to the top level clears its label, and the change is recorded on the **History** tab.
 
 ### Relations Section
+
+When a card has several groups of relations, a row above the lists names each group with its count. Click one to go to it. **Open dependency map** opens the Dependencies section further down the page.
 
 Shows all connections to other cards, grouped by relation type. The section is open by default and sits near the top of the card. Only relation types with at least one link are listed, along with any the card type requires; one **Add Relation** button at the top of the section lists every relation type, named by its card type and verb. A cardinality chip appears only when a relation is limited to one card (for example *1:n*); hover it for what that means. Where the administrator described a relation type, an info icon beside its name explains it — useful when two groups link the same kinds of card, such as an interface an application provides and one it consumes. For each relation:
 

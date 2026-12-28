@@ -9,9 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
+import { Link as RouterLink, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { AgGridReact } from "ag-grid-react";
-import type { ColDef, CellValueChangedEvent, SelectionChangedEvent, RowClickedEvent, SortChangedEvent, GridReadyEvent, ColumnState, ColumnResizedEvent } from "ag-grid-community";
+import type { ColDef, CellClassParams, CellValueChangedEvent, SelectionChangedEvent, RowClickedEvent, SortChangedEvent, GridReadyEvent, ColumnState, ColumnResizedEvent } from "ag-grid-community";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
@@ -347,7 +347,7 @@ import { gridThemeDark, gridThemeLight } from "@/lib/agGridSetup";
 // Loaded on first use, not with the page: the preview panel brings the whole
 // card-detail graph (diagram, charts, tabs), and import / export bring the
 // spreadsheet library. Opening the inventory does not need any of them.
-const CardDetailSidePanel = lazy(() => import("@/components/CardDetailSidePanel"));
+const CardPreviewPanel = lazy(() => import("@/components/CardPreviewPanel"));
 const ImportDialog = lazy(() => import("./ImportDialog"));
 const GovorgWorkbookDialog = lazy(() => import("./GovorgWorkbookDialog"));
 const loadExcelExport = () => import("./excelExport");
@@ -1184,6 +1184,12 @@ export function queryStripCollapsedFromPrefs(saved: InventoryPrefs | null): bool
 /** The grid's floor height (px). Below it the page column scrolls instead,
  * so a tall query strip on a short screen can never squeeze the grid away. */
 const GRID_MIN_HEIGHT = 240;
+/** What the Name column keeps while the user has not sized it. */
+const NAME_MIN_WIDTH = 300;
+const NAME_MIN_WIDTH_TREE = 360;
+const EDITABLE_CELL_CLASS = "inventory-cell-editable";
+/** Where the grid stood when a card was opened from it, for the way Back. */
+let leftFor: { cardId: string; firstRow: number } | null = null;
 
 /** The sidebar filters persisted in the prefs, field by field with a default
  * for each (prefs written before a facet existed carry none), or the empty
@@ -1568,6 +1574,14 @@ export default function InventoryPage() {
   const [workbookOpen, setWorkbookOpen] = useState(false);
   const [importMenuAnchor, setImportMenuAnchor] = useState<null | HTMLElement>(null);
   const [gridEditMode, setGridEditMode] = useState(false);
+  const gridEditButtonRef = useRef<HTMLButtonElement>(null);
+  const leaveGridEdit = () => {
+    // A cell still open is finished, not dropped.
+    gridRef.current?.api?.stopEditing?.();
+    setGridEditMode(false);
+    gridEditButtonRef.current?.focus();
+  };
+  const toggleGridEdit = () => (gridEditMode ? leaveGridEdit() : setGridEditMode(true));
   // Card-detail side panel: opened from the eye icon in the Name column.
   const [previewCardId, setPreviewCardId] = useState<string | null>(null);
   // The panel's code loads on the first preview and stays mounted afterwards,
@@ -1576,6 +1590,41 @@ export default function InventoryPage() {
   useEffect(() => {
     if (previewCardId) setPreviewOpened(true);
   }, [previewCardId]);
+  // The row whose eye button opened the preview: a connected card shown in it
+  // later does not change where the focus goes back to.
+  const previewOpenerRef = useRef<string | null>(null);
+  const openPreview = useCallback((id: string) => {
+    previewOpenerRef.current = id;
+    setPreviewCardId(id);
+  }, []);
+  const closePreview = useCallback(() => {
+    setPreviewCardId(null);
+    const id = previewOpenerRef.current;
+    if (!id) return;
+    // The grid may have redrawn the row, so the button is looked up, not kept.
+    Array.from(document.querySelectorAll<HTMLElement>("[data-preview-card]"))
+      .find((el) => el.dataset.previewCard === id)
+      ?.focus({ preventScroll: true });
+  }, []);
+  // Leaving for a card: where the grid stood, for the way Back.
+  const rememberPlace = useCallback((cardId: string) => {
+    const grid = gridRef.current?.api;
+    // By pixels: `getFirstDisplayedRowIndex` counts the rows buffered above.
+    const top = grid?.getVerticalPixelRange?.()?.top ?? 0;
+    let firstRow = -1;
+    for (let i = 0; grid && i < (grid.getDisplayedRowCount?.() ?? 0); i++) {
+      if ((grid.getDisplayedRowAtIndex(i)?.rowTop ?? 0) >= top) {
+        firstRow = i;
+        break;
+      }
+    }
+    leftFor = { cardId, firstRow };
+  }, []);
+  const navigationType = useNavigationType();
+  const placeToRestoreRef = useRef(navigationType === "POP" ? leftFor : null);
+  useEffect(() => {
+    leftFor = null;
+  }, []);
 
   // Logo column: the cell the change-logo menu hangs off, and the card it acts
   // on. The target deliberately outlives the menu closing — the file dialog is
@@ -3458,7 +3507,7 @@ export default function InventoryPage() {
       icon: "visibility",
       label: t("actions.previewCard"),
       targets: previewTargets,
-      onPick: (target) => setPreviewCardId(target.key),
+      onPick: (target) => openPreview(target.key),
     },
   });
 
@@ -3775,6 +3824,32 @@ export default function InventoryPage() {
     setDisplayedRowCount(count);
     // Finish an expand-then-select started by a collapsed group's checkbox.
     grouping.handleModelUpdated();
+    // Back from a card: the same rows on screen, and the focus on that card.
+    const place = placeToRestoreRef.current;
+    if (place && count > 0) {
+      placeToRestoreRef.current = null;
+      // Out of the grid's own update, which would still move the rows.
+      setTimeout(() => {
+        const grid = gridRef.current?.api;
+        if (!grid || grid.isDestroyed?.()) return;
+        if (place.firstRow > 0 && place.firstRow < grid.getDisplayedRowCount()) {
+          grid.ensureIndexVisible(place.firstRow, "top");
+        }
+        let row: number | null = null;
+        grid.forEachNode((n) => {
+          const d = n.data as InventoryRow | undefined;
+          if (d && !d.__group && d.id === place.cardId) row = n.rowIndex;
+        });
+        if (row !== null) {
+          const at = row;
+          grid.ensureIndexVisible(at);
+          // The row just scrolled to is drawn a moment later.
+          setTimeout(() => {
+            if (!grid.isDestroyed?.()) grid.setFocusedCell?.(at, "core_name");
+          }, 100);
+        }
+      }, 0);
+    }
   }, [grouping.handleModelUpdated, grouping.getTreeInfo]);
 
   // Export only what's on screen: the displayed columns, in their current
@@ -3878,8 +3953,14 @@ export default function InventoryPage() {
       resizable: true,
       filterParams: { buttons: ["reset"] },
       headerComponentParams: columnFreeze.headerComponentParams,
+      // Grid Edit marks what a double-click would open. Asked of the column,
+      // so the mark and the editor cannot disagree.
+      cellClassRules: {
+        [EDITABLE_CELL_CLASS]: (p: CellClassParams<InventoryRow>) =>
+          gridEditMode && !p.data?.__group && p.column.isCellEditable(p.node),
+      },
     }),
-    [columnFreeze.headerComponentParams],
+    [columnFreeze.headerComponentParams, gridEditMode],
   );
   const rowSelection = useMemo(() => ({ mode: "multiRow" as const, enableClickSelection: false, headerCheckbox: true, selectAll: "filtered" as const }), []);
   // Header row ids are namespaced by the grouping hook so switching the
@@ -3917,8 +3998,9 @@ export default function InventoryPage() {
     const api = gridRef.current?.api;
     const selected = api?.getSelectedRows() || [];
     if (selected.length > 0) return;
+    rememberPlace(e.data.id);
     navigate(`/cards/${e.data.id}`);
-  }, [gridEditMode, navigate]);
+  }, [gridEditMode, navigate, rememberPlace]);
 
   // Mass-editable fields for current type.
   //
@@ -4585,7 +4667,8 @@ export default function InventoryPage() {
         field: "name",
         headerName: t("common:labels.name"),
         flex: 1,
-        minWidth: 220,
+        // Raised below for a column the user has not sized.
+        minWidth: 160,
         editable: gridEditMode,
         hide: !selectedColumns.has("core_name"),
         cellStyle: gridEditMode
@@ -4633,8 +4716,9 @@ export default function InventoryPage() {
                         // sibling link.
                         e.stopPropagation();
                         e.preventDefault();
-                        setPreviewCardId(id);
+                        openPreview(id);
                       }}
+                      data-preview-card={id}
                       sx={{ p: 0.25 }}
                       aria-label={t("actions.previewCard")}
                     >
@@ -4669,6 +4753,8 @@ export default function InventoryPage() {
                         (e as React.MouseEvent).button === 1
                       ) {
                         e.stopPropagation();
+                      } else {
+                        rememberPlace(id);
                       }
                     }}
                   >
@@ -5576,6 +5662,13 @@ export default function InventoryPage() {
       columnFreeze.applyFrozen(
         gridColumnWidths.applyWidths(displayColumns(applicable, { locale: i18n.language })),
       ),
+    ).map((c) =>
+      // Still flexing: no width of the user's own. Beside many columns it would
+      // shrink to its minimum, so that has to hold a name, and in the tree its
+      // indentation too. A stored width is kept, narrower ones included.
+      colIdOf(c) === "core_name" && (c.flex ?? 0) > 0
+        ? { ...c, minWidth: treeActive ? NAME_MIN_WIDTH_TREE : NAME_MIN_WIDTH }
+        : c,
     );
 
     // Matched-cards columns sit right after Name, in the order they were
@@ -6117,7 +6210,18 @@ export default function InventoryPage() {
         }}
       >
         {/* Header */}
-        <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1, sm: 2 }, mb: 1.5, flexShrink: 0, flexWrap: "wrap" }}>
+        <Box
+          data-testid="inventory-toolbar"
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            columnGap: 1,
+            rowGap: 1,
+            mb: 1.5,
+            flexShrink: 0,
+            flexWrap: "wrap",
+          }}
+        >
           {isMobile && (
             <Tooltip title={t("toolbar.filters")}>
               <IconButton onClick={() => setFilterDrawerOpen(true)} size="small">
@@ -6143,7 +6247,11 @@ export default function InventoryPage() {
               onChange={setGroupTreeLevel}
             />
           )}
-          <Box sx={{ flex: 1 }} />
+          {/* The actions wrap to a line of their own together, never one by one. */}
+          <Box
+            data-testid="inventory-actions"
+            sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1 }, ml: "auto" }}
+          >
           {isMobile ? (
             <>
               {hasColumnFilters && (
@@ -6156,10 +6264,11 @@ export default function InventoryPage() {
               <Tooltip title={gridEditMode ? t("toolbar.editing") : t("toolbar.gridEdit")}>
                 <IconButton
                   color={gridEditMode ? "primary" : "default"}
-                  onClick={() => setGridEditMode((v) => !v)}
+                  onClick={toggleGridEdit}
+                  aria-pressed={gridEditMode}
                   size="small"
                 >
-                  <MaterialSymbol icon={gridEditMode ? "edit" : "edit_off"} size={20} />
+                  <MaterialSymbol icon="edit" size={20} />
                 </IconButton>
               </Tooltip>
               <Tooltip title={t("common:actions.export")}>
@@ -6203,8 +6312,10 @@ export default function InventoryPage() {
                 <Button
                   variant={gridEditMode ? "contained" : "outlined"}
                   color={gridEditMode ? "primary" : "inherit"}
-                  startIcon={<MaterialSymbol icon={gridEditMode ? "edit" : "edit_off"} size={18} />}
-                  onClick={() => setGridEditMode((v) => !v)}
+                  startIcon={<MaterialSymbol icon="edit" size={18} />}
+                  onClick={toggleGridEdit}
+                  ref={gridEditButtonRef}
+                  aria-pressed={gridEditMode}
                   sx={{ textTransform: "none" }}
                 >
                   {gridEditMode ? t("toolbar.editing") : t("toolbar.gridEdit")}
@@ -6247,6 +6358,7 @@ export default function InventoryPage() {
               )}
             </>
           )}
+          </Box>
         </Box>
 
         {/* Export menu — full importable workbook vs. WYSIWYG current view */}
@@ -6515,6 +6627,27 @@ export default function InventoryPage() {
           </Alert>
         )}
 
+        {gridEditMode && (
+          <Alert
+            severity="info"
+            icon={<MaterialSymbol icon="edit" size={20} />}
+            data-testid="grid-edit-bar"
+            sx={{ mb: 1, py: 0, alignItems: "center", flexShrink: 0 }}
+            action={
+              <Button
+                color="inherit"
+                size="small"
+                onClick={leaveGridEdit}
+                sx={{ textTransform: "none", whiteSpace: "nowrap" }}
+              >
+                {t("toolbar.doneEditing")}
+              </Button>
+            }
+          >
+            {t("gridEdit.hint")}
+          </Alert>
+        )}
+
         {/* AG Grid */}
         <Box
           ref={columnFreeze.containerRef}
@@ -6527,6 +6660,12 @@ export default function InventoryPage() {
             ...cellMenu.sx,
             ...grouping.sx,
             ...dragFill.sx,
+            [`& .${EDITABLE_CELL_CLASS}`]: {
+              bgcolor: (th: Theme) => alpha(th.palette.primary.main, 0.06),
+              boxShadow: (th: Theme) =>
+                `inset 0 0 0 1px ${alpha(th.palette.primary.main, 0.28)}`,
+              cursor: "cell",
+            },
           }}
         >
           <AgGridReact
@@ -6955,12 +7094,11 @@ export default function InventoryPage() {
 
       {previewOpened && (
         <Suspense fallback={null}>
-          <CardDetailSidePanel
+          <CardPreviewPanel
             cardId={previewCardId}
-            open={!!previewCardId}
-            onClose={() => setPreviewCardId(null)}
-            onKeepCard={setPreviewCardId}
-            nonModal
+            onClose={closePreview}
+            onShowCard={setPreviewCardId}
+            onOpenFullCard={rememberPlace}
           />
         </Suspense>
       )}

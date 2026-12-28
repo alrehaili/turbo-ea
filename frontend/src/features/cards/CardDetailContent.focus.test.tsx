@@ -330,7 +330,7 @@ describe("CardDetailContent data-quality jump", () => {
     expect(selectedTab()).toBe("Resources");
 
     rerender(view({ target: lifecycle, nonce: 5 }, "resources"));
-    expect(selectedTab()).toBe("Card");
+    expect(selectedTab()).toBe("Overview");
     expect(expandOnOf("sec-lifecycle")).toBe("5");
     expect(expandOnOf("sec-description")).toBe("undefined");
     expect(expandOnOf("sec-tags")).toBe("undefined");
@@ -423,7 +423,7 @@ describe("CardDetailContent data-quality jump", () => {
 
   it("does nothing without a jump", async () => {
     render(view(null));
-    await waitFor(() => expect(selectedTab()).toBe("Card"));
+    await waitFor(() => expect(selectedTab()).toBe("Overview"));
     expect(expandOnOf("sec-lifecycle")).toBe("undefined");
     for (const id of SECTIONS) expect(editOf(id)).toEqual(NO_EDIT);
     expect(scrolled).toEqual([]);

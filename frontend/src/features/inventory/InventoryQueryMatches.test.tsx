@@ -118,7 +118,7 @@ vi.mock("./RelationCellPopover", () => ({
   default: ({ open, onRelationsChanged }: any) =>
     open ? <button data-testid="relation-popover-changed" onClick={onRelationsChanged} /> : null,
 }));
-vi.mock("@/components/CardDetailSidePanel", () => ({ default: () => null }));
+vi.mock("@/components/CardPreviewPanel", () => ({ default: () => null }));
 vi.mock("@/components/BrandIconPicker", () => ({ default: () => null }));
 vi.mock("./excelExport", () => ({
   exportToExcel: vi.fn(),

@@ -35,18 +35,34 @@ export interface SectionConfigReader {
 /**
  * Whether a section starts expanded when the metamodel says nothing about it.
  *
- * Every section defaults to expanded — Relations included since it lists only
- * the relation types that hold something (its descendant roll-up fetch is
- * still deferred until it is open). The map stays for a future exception.
+ * Open: what a reader comes for — the description, the type's first
+ * attribute section and its relations. Closed: the lifecycle, hierarchy,
+ * lineage and tags, and any further attribute section. Each closed one says in
+ * its header what it holds (the phase, the parent, a count).
  *
  * The Card Layout editor's "collapsed by default" switch and the card-detail
  * renderer MUST both resolve through here. While only the renderer knew about
  * the Relations default, the switch read OFF ("not collapsed") on a section the
  * card rendered collapsed, and it took two clicks to reach a matching state.
+ *
+ * `services/audit_changes.py` (`_section_default_expanded`) reads an absent
+ * setting the same way: change both together.
  */
-export const SECTION_DEFAULT_EXPANDED: Record<string, boolean> = {};
+export const SECTION_DEFAULT_EXPANDED: Record<string, boolean> = {
+  lifecycle: false,
+  hierarchy: false,
+  successors: false,
+  tags: false,
+};
+
+/** Attribute sections open by default: the type's first. The key facts above it
+ * already show what matters most in the others. */
+export const DEFAULT_OPEN_CUSTOM_SECTIONS = 1;
 
 export function sectionDefaultExpanded(key: string): boolean {
+  if (key.startsWith("custom:")) {
+    return Number(key.slice("custom:".length)) < DEFAULT_OPEN_CUSTOM_SECTIONS;
+  }
   return SECTION_DEFAULT_EXPANDED[key] ?? true;
 }
 
@@ -96,11 +112,11 @@ export function customSectionsOf(fieldsSchema: SectionDef[] | undefined): Sectio
 /** The built-in order for a type that never stored `section_config.__order`. */
 export const DEFAULT_SECTION_ORDER = [
   "description",
+  // What only this type has comes before what every card has.
+  "__custom__",
   "eol",
   "lifecycle",
-  // Near the top: what a card is connected to is read before its attributes.
   "relations",
-  "__custom__",
   "hierarchy",
   "successors",
   "tags",

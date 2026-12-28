@@ -157,14 +157,15 @@ _OPTION_PROPS = ("color", "hidden")
 _BOOLEAN_PROPS = frozenset({"required", "readonly", "hidden", "hideInFilters"})
 
 # Props whose absence means a rendered default other than ``False``, read the
-# same way: a section with no ``defaultExpanded`` starts expanded, so the first
-# Card Layout save writing ``defaultExpanded: true`` for every section is no
-# change. Relations is the one section that starts collapsed
-# (``SECTION_DEFAULT_EXPANDED`` in ``frontend/src/features/cards/sectionConfig.ts``).
+# same way: the first Card Layout save writes ``defaultExpanded`` for every
+# section, and writing what was already rendered is no change. A card's sections
+# start as ``_section_default_expanded`` says.
 _PROP_DEFAULTS: Mapping[str, Any] = {"defaultExpanded": True}
-_SECTION_PROP_DEFAULTS: Mapping[str, Mapping[str, Any]] = {
-    "relations": {"defaultExpanded": False},
-}
+
+# Mirrors ``SECTION_DEFAULT_EXPANDED`` and ``DEFAULT_OPEN_CUSTOM_SECTIONS`` in
+# ``frontend/src/features/cards/sectionConfig.ts``: change both together.
+_COLLAPSED_SECTIONS = frozenset({"lifecycle", "hierarchy", "successors", "tags"})
+_OPEN_CUSTOM_SECTIONS = 1
 
 _ORDER_KEY = "__order"
 _QUALITY_KEY = "__dataQuality"
@@ -559,6 +560,14 @@ def _resolve_section(key: Any, section_names: list[Any]) -> Any:
     return key
 
 
+def _section_default_expanded(key: Any) -> bool:
+    """Whether a section with no ``defaultExpanded`` of its own starts open."""
+    if isinstance(key, str) and key.startswith(_CUSTOM_PREFIX):
+        index = key[len(_CUSTOM_PREFIX) :]
+        return not index.isdigit() or int(index) < _OPEN_CUSTOM_SECTIONS
+    return key not in _COLLAPSED_SECTIONS
+
+
 def section_config_items(old: Any, new: Any, section_names: Any) -> list[dict[str, Any]]:
     """Items for a card type's ``section_config``.
 
@@ -600,7 +609,7 @@ def section_config_items(old: Any, new: Any, section_names: Any) -> list[dict[st
             was,
             now,
             ("hidden", "defaultExpanded"),
-            {**_PROP_DEFAULTS, **_SECTION_PROP_DEFAULTS.get(key, {})},
+            {"defaultExpanded": _section_default_expanded(key)},
         )
 
     old_weights, new_weights = _as_dict(before.get(_QUALITY_KEY)), _as_dict(after.get(_QUALITY_KEY))

@@ -31,6 +31,8 @@ import {
   useSubtypeLabel,
   useTypeLabel,
 } from "@/hooks/useResolveLabel";
+import { pickKeyFields } from "@/features/cards/keyFields";
+import { hiddenFieldKeys } from "@/features/cards/sectionConfig";
 import { LAYER_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 import type { Card, FieldDef } from "@/types";
 
@@ -137,17 +139,12 @@ export default function LayerCardDrawer({
   /** Scalar attribute values resolved through the metamodel field schema. */
   const fields = useMemo(() => {
     if (!card || !ty) return [];
-    const out: { label: string; value: string }[] = [];
     const attrs = card.attributes ?? {};
-    for (const section of ty.fields_schema ?? []) {
-      for (const f of section.fields ?? []) {
-        const raw = attrs[f.key];
-        if (raw === undefined || raw === null || raw === "") continue;
-        out.push({ label: fieldLabel(f), value: formatValue(f, raw, optionLabel) });
-        if (out.length >= 12) return out;
-      }
-    }
-    return out;
+    return pickKeyFields(ty, attrs, {
+      hiddenFieldKeys: hiddenFieldKeys(ty.subtypes, card.subtype, {}, []),
+      includeDescriptionFields: true,
+      limit: 12,
+    }).map((f) => ({ label: fieldLabel(f), value: formatValue(f, attrs[f.key], optionLabel) }));
   }, [card, ty, fieldLabel, optionLabel]);
 
   const q = Math.round(card?.data_quality ?? 0);

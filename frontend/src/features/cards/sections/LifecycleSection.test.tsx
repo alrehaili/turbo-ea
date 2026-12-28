@@ -584,3 +584,21 @@ describe("LifecycleSection — phases an extension maintains", () => {
     expect(alert).not.toHaveTextContent("English server sentence");
   });
 });
+
+describe("LifecycleSection — folded header", () => {
+  it("says the phase the card is in, or that it has no dates", () => {
+    const { rerender } = render(
+      <LifecycleSection
+        card={cardWith({ active: "2001-01-01" })}
+        onSave={async () => {}}
+        initialExpanded={false}
+      />,
+    );
+    const header = document.querySelector(".MuiAccordionSummary-root") as HTMLElement;
+    expect(within(header).getByText("Active")).toBeInTheDocument();
+    rerender(
+      <LifecycleSection card={cardWith({})} onSave={async () => {}} initialExpanded={false} />,
+    );
+    expect(within(header).getByText("No dates set")).toBeInTheDocument();
+  });
+});

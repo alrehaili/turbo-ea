@@ -737,7 +737,7 @@ def test_section_config_section_flags_and_quality_weights():
     new = {
         "custom:1": {"hidden": True, "defaultExpanded": True},
         "lifecycle": {},
-        "tags": {"defaultExpanded": False},
+        "relations": {"defaultExpanded": False},
         "__dataQuality": {"lifecycle": 0, "description": 1, "tags": 2},
     }
     assert section_config_items(old, new, NAMES) == [
@@ -757,7 +757,7 @@ def test_section_config_section_flags_and_quality_weights():
         },
         {
             "kind": "section.changed",
-            "section": "tags",
+            "section": "relations",
             "property": "defaultExpanded",
             "old": True,
             "new": False,
@@ -798,14 +798,20 @@ def test_section_config_required_builtins_is_never_a_section():
     )
 
 
-def test_section_config_absent_default_expanded_reads_as_expanded():
+def test_section_config_absent_default_expanded_reads_as_rendered():
     # The first Card Layout save writes defaultExpanded / hidden explicitly for
     # every section; writing the rendered defaults is no change.
-    old = {"custom:0": {}, "lifecycle": {}, "relations": {}}
+    old = {"custom:0": {}, "lifecycle": {}, "relations": {}, "custom:2": {}}
     new = {
         "custom:0": {"defaultExpanded": True, "hidden": False},
-        "lifecycle": {"defaultExpanded": True, "hidden": False},
-        "relations": {"defaultExpanded": False, "hidden": False},
+        "custom:1": {"defaultExpanded": False, "hidden": False},
+        "custom:2": {"defaultExpanded": False, "hidden": False},
+        "description": {"defaultExpanded": True, "hidden": False},
+        "relations": {"defaultExpanded": True, "hidden": False},
+        "lifecycle": {"defaultExpanded": False, "hidden": False},
+        "hierarchy": {"defaultExpanded": False, "hidden": False},
+        "successors": {"defaultExpanded": False, "hidden": False},
+        "tags": {"defaultExpanded": False, "hidden": False},
     }
     assert section_config_items(old, new, NAMES) == []
 
@@ -836,12 +842,11 @@ def test_section_config_explicit_true_to_false_is_one_item():
     ]
 
 
-def test_section_config_relations_starts_collapsed():
-    # Relations is the one section whose rendered default is collapsed.
-    assert section_config_items({}, {"relations": {"defaultExpanded": True}}, NAMES) == [
+def test_section_config_opening_a_section_that_starts_collapsed_is_one_item():
+    assert section_config_items({}, {"lifecycle": {"defaultExpanded": True}}, NAMES) == [
         {
             "kind": "section.changed",
-            "section": "relations",
+            "section": "lifecycle",
             "property": "defaultExpanded",
             "old": False,
             "new": True,

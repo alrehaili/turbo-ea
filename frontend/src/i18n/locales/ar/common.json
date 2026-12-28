@@ -1792,6 +1792,7 @@
   "dashboard.executive.benefitsPage.state.partially_achieved": "تحققت جزئيًا",
   "dashboard.executive.benefitsPage.state.not_achieved": "لم تتحقق",
   "groupBy.indentChildren": "العنصر الأصلي",
+  "groupBy.level": "{{current}}/{{max}}",
   "groupBy.levelStepperGroup": "التوسيع حسب المستوى",
   "groupBy.expandOneLevel": "توسيع مستوى واحد ({{current}} من {{max}})",
   "groupBy.collapseOneLevel": "طي مستوى واحد ({{current}} من {{max}})",

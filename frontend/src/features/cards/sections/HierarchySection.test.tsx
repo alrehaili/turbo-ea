@@ -359,3 +359,12 @@ describe("HierarchySection live updates", () => {
     );
   });
 });
+
+describe("folded header", () => {
+  it("still says who the parent is and how many children there are", async () => {
+    render(<HierarchySection card={CARD} onUpdate={vi.fn()} initialExpanded={false} />);
+    expect(await screen.findByTestId("hierarchy-summary")).toHaveTextContent(
+      "Parent: Company A · 2 children",
+    );
+  });
+});

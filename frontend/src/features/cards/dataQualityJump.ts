@@ -24,6 +24,17 @@ export const SECTION_SCROLL_MARGIN_VAR = "--card-section-scroll-margin";
 /** The `scroll-margin-top` value every jump target carries. */
 export const SECTION_SCROLL_MARGIN = `var(${SECTION_SCROLL_MARGIN_VAR}, ${SECTION_SCROLL_MARGIN_TOP}px)`;
 
+/**
+ * Where something sticky inside a card sticks: under the app bar on a page.
+ * A host with a header of its own (the side panel, the sticky score bar) sets
+ * the property to that header's height.
+ */
+export const CARD_STICKY_TOP_VAR = "--card-sticky-top";
+export const CARD_STICKY_TOP = `var(${CARD_STICKY_TOP_VAR}, 64px)`;
+
+/** The Overview's dependency map, which the Relations section opens. */
+export const DEPENDENCIES_ANCHOR = "card-section-dependencies";
+
 /** Which end of a relation type the card is on. */
 export type RelationSideName = "source" | "target";
 

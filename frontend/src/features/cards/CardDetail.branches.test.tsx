@@ -287,7 +287,7 @@ describe("CardDetail — loading and deep links", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByTestId("card-id")).toHaveTextContent("APP-0007");
-    await user.click(screen.getByRole("button", { name: /arrow_back/ }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
     expect(await screen.findByTestId("location")).toHaveTextContent("/inventory");
   });
 

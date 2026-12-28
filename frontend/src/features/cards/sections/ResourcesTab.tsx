@@ -15,13 +15,11 @@ import DialogActions from "@mui/material/DialogActions";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Alert from "@mui/material/Alert";
-import Accordion from "@mui/material/Accordion";
-import AccordionSummary from "@mui/material/AccordionSummary";
-import AccordionDetails from "@mui/material/AccordionDetails";
 import Tooltip from "@mui/material/Tooltip";
 import Link from "@mui/material/Link";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
+import ResourcePanel from "./ResourcePanel";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import FilePreviewDialog from "@/components/filePreview/FilePreviewDialog";
 import { useFileUploadsEnabled } from "@/hooks/useFileUploadsEnabled";
@@ -434,34 +432,30 @@ function ResourcesTab({
       )}
 
       {/* ── File Attachments ── */}
+      {canManageDocuments && fileUploadsEnabled && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          hidden
+          accept={ATTACHMENT_ACCEPT}
+          onChange={handleFileSelect}
+        />
+      )}
       {(fileUploadsEnabled || files.length > 0) && (
-      <Accordion defaultExpanded>
-        <AccordionSummary
-          expandIcon={<MaterialSymbol icon="expand_more" size={20} />}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <MaterialSymbol icon="attach_file" size={20} />
-            <Typography variant="subtitle1" fontWeight={600}>
-              {t("resources.fileAttachments")}
-            </Typography>
-            <Chip label={files.length} size="small" />
-          </Box>
-        </AccordionSummary>
-        <AccordionDetails>
-          {canManageDocuments && fileUploadsEnabled && (
-            <input
-              ref={fileInputRef}
-              type="file"
-              hidden
-              accept={ATTACHMENT_ACCEPT}
-              onChange={handleFileSelect}
-            />
-          )}
-          {canManageDocuments && fileUploadsEnabled && (
-            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+        <ResourcePanel
+          icon="attach_file"
+          title={t("resources.fileAttachments")}
+          count={files.length}
+          emptyText={t("resources.emptyFiles")}
+          hint={
+            canManageDocuments && fileUploadsEnabled ? (
+              <Typography variant="caption" color="text.secondary">
                 {t("resources.maxSize", { size: MAX_ATTACHMENT_MB })}
               </Typography>
+            ) : undefined
+          }
+          action={
+            canManageDocuments && fileUploadsEnabled && (
               <Button
                 size="small"
                 startIcon={<MaterialSymbol icon="upload" size={18} />}
@@ -470,8 +464,9 @@ function ResourcesTab({
               >
                 {t("resources.uploadFile")}
               </Button>
-            </Box>
-          )}
+            )
+          }
+        >
           <List dense>
             {files.map((f) => (
               <ListItem
@@ -576,46 +571,29 @@ function ResourcesTab({
                 />
               </ListItem>
             ))}
-            {files.length === 0 && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ py: 2, textAlign: "center" }}
-              >
-                {t("resources.emptyFiles")}
-              </Typography>
-            )}
           </List>
-        </AccordionDetails>
-      </Accordion>
+        </ResourcePanel>
       )}
 
       {/* ── Document Links ── */}
-      <Accordion defaultExpanded>
-        <AccordionSummary
-          expandIcon={<MaterialSymbol icon="expand_more" size={20} />}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <MaterialSymbol icon="link" size={20} />
-            <Typography variant="subtitle1" fontWeight={600}>
-              {t("resources.documentLinks")}
-            </Typography>
-            <Chip label={docs.length} size="small" />
-          </Box>
-        </AccordionSummary>
-        <AccordionDetails>
-          {canManageDocuments && (
-            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
-              <Button
-                size="small"
-                startIcon={<MaterialSymbol icon="add" size={18} />}
-                onClick={openAddLink}
-                sx={{ textTransform: "none" }}
-              >
-                {t("resources.addLink")}
-              </Button>
-            </Box>
-          )}
+      <ResourcePanel
+        icon="link"
+        title={t("resources.documentLinks")}
+        count={docs.length}
+        emptyText={t("resources.emptyLinks")}
+        action={
+          canManageDocuments && (
+            <Button
+              size="small"
+              startIcon={<MaterialSymbol icon="add" size={18} />}
+              onClick={openAddLink}
+              sx={{ textTransform: "none" }}
+            >
+              {t("resources.addLink")}
+            </Button>
+          )
+        }
+      >
           <List dense>
             {docs.map((doc) => (
               <ListItem
@@ -673,39 +651,23 @@ function ResourcesTab({
                 />
               </ListItem>
             ))}
-            {docs.length === 0 && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ py: 2, textAlign: "center" }}
-              >
-                {t("resources.emptyLinks")}
-              </Typography>
-            )}
           </List>
-        </AccordionDetails>
-      </Accordion>
+      </ResourcePanel>
 
       {/* ── ServiceNow (read-only, auto-derived from sync) ── */}
       {snowLinks.length > 0 && (
-        <Accordion defaultExpanded>
-          <AccordionSummary
-            expandIcon={<MaterialSymbol icon="expand_more" size={20} />}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <MaterialSymbol icon="cloud_sync" size={20} />
-              <Typography variant="subtitle1" fontWeight={600}>
-                {t("resources.serviceNow")}
-              </Typography>
-              <Chip label={snowLinks.length} size="small" />
-              <Tooltip title={t("resources.serviceNowHint")}>
-                <Box component="span" sx={{ display: "inline-flex" }}>
-                  <MaterialSymbol icon="info" size={16} />
-                </Box>
-              </Tooltip>
-            </Box>
-          </AccordionSummary>
-          <AccordionDetails>
+        <ResourcePanel
+          icon="cloud_sync"
+          title={t("resources.serviceNow")}
+          count={snowLinks.length}
+          hint={
+            <Tooltip title={t("resources.serviceNowHint")}>
+              <Box component="span" sx={{ display: "inline-flex" }}>
+                <MaterialSymbol icon="info" size={16} />
+              </Box>
+            </Tooltip>
+          }
+        >
             <List dense>
               {snowLinks.map((link) => (
                 <ListItem key={`${link.table}-${link.sys_id}`}>
@@ -727,36 +689,28 @@ function ResourcesTab({
                 </ListItem>
               ))}
             </List>
-          </AccordionDetails>
-        </Accordion>
+        </ResourcePanel>
       )}
 
       {/* ── Diagrams ── */}
-      <Accordion defaultExpanded>
-        <AccordionSummary
-          expandIcon={<MaterialSymbol icon="expand_more" size={20} />}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <MaterialSymbol icon="draw" size={20} />
-            <Typography variant="subtitle1" fontWeight={600}>
-              {t("resources.diagrams")}
-            </Typography>
-            <Chip label={linkedDiagrams.length} size="small" />
-          </Box>
-        </AccordionSummary>
-        <AccordionDetails>
-          {canManageDiagramLinks && (
-            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
-              <Button
-                size="small"
-                startIcon={<MaterialSymbol icon="link" size={18} />}
-                onClick={openLinkDiagram}
-                sx={{ textTransform: "none" }}
-              >
-                {t("resources.linkDiagram")}
-              </Button>
-            </Box>
-          )}
+      <ResourcePanel
+        icon="draw"
+        title={t("resources.diagrams")}
+        count={linkedDiagrams.length}
+        emptyText={t("resources.emptyDiagrams")}
+        action={
+          canManageDiagramLinks && (
+            <Button
+              size="small"
+              startIcon={<MaterialSymbol icon="link" size={18} />}
+              onClick={openLinkDiagram}
+              sx={{ textTransform: "none" }}
+            >
+              {t("resources.linkDiagram")}
+            </Button>
+          )
+        }
+      >
           <List dense>
             {linkedDiagrams.map((d) => (
               <ListItem
@@ -837,18 +791,8 @@ function ResourcesTab({
                 />
               </ListItem>
             ))}
-            {linkedDiagrams.length === 0 && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ py: 2, textAlign: "center" }}
-              >
-                {t("resources.emptyDiagrams")}
-              </Typography>
-            )}
           </List>
-        </AccordionDetails>
-      </Accordion>
+      </ResourcePanel>
 
       {/* ── Link Diagram Dialog ── */}
       <Dialog

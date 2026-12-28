@@ -189,21 +189,11 @@ vi.mock("./RelationCellPopover", () => ({
   default: () => null,
 }));
 
-// The real panel drags in the whole card-detail graph; the tests only need to
+// The real panel loads the card and its relations; the tests only need to
 // see which card it was opened for.
-vi.mock("@/components/CardDetailSidePanel", () => ({
-  default: ({
-    cardId,
-    open,
-    nonModal,
-  }: {
-    cardId: string | null;
-    open: boolean;
-    nonModal?: boolean;
-  }) =>
-    open ? (
-      <div data-testid="card-preview" data-card-id={cardId} data-non-modal={String(!!nonModal)} />
-    ) : null,
+vi.mock("@/components/CardPreviewPanel", () => ({
+  default: ({ cardId }: { cardId: string | null }) =>
+    cardId ? <div data-testid="card-preview" data-card-id={cardId} /> : null,
 }));
 
 vi.mock("./excelExport", () => ({
@@ -1567,8 +1557,6 @@ describe("InventoryPage cell context menu — Preview", () => {
 
     const panel = await screen.findByTestId("card-preview");
     expect(panel).toHaveAttribute("data-card-id", MOCK_CARDS.items[0].id);
-    // The grid stays usable while a card is previewed (#1289).
-    expect(panel).toHaveAttribute("data-non-modal", "true");
   });
 
   it("offers no Preview, and no stray divider, on a cell that names no card", async () => {

@@ -55,11 +55,14 @@ const FOCUSABLE = 'input, textarea, select, button, [role="combobox"], [tabindex
  * native `<input>` behind a Select, the auto-size shadow `<textarea>`).
  * Returns whether something took focus.
  */
-export function focusFirstControl(container: Element | null | undefined): boolean {
+export function focusFirstControl(
+  container: Element | null | undefined,
+  options?: FocusOptions,
+): boolean {
   if (!container) return false;
   for (const el of container.querySelectorAll<HTMLElement>(FOCUSABLE)) {
     if (el.tabIndex < 0 || el.hasAttribute("disabled")) continue;
-    el.focus();
+    el.focus(options);
     return true;
   }
   return false;

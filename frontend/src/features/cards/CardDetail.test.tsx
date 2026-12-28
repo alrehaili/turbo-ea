@@ -333,7 +333,7 @@ describe("CardDetail", () => {
     expect(document.querySelector("[data-origin]")).toBeNull();
   });
 
-  it("renders standard tabs (Card, Comments, Todos, Stakeholders, History)", async () => {
+  it("renders standard tabs (Overview, Comments, Todos, Stakeholders, History)", async () => {
     vi.mocked(api.get).mockImplementation((path: string) => {
       if (path.includes("/my-permissions")) return Promise.resolve(mockPerms);
       return Promise.resolve(mockCard);
@@ -342,7 +342,7 @@ describe("CardDetail", () => {
     renderCardDetail();
 
     await waitFor(() => {
-      expect(screen.getByRole("tab", { name: /^card$/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /^overview$/i })).toBeInTheDocument();
     });
     expect(screen.getByRole("tab", { name: /comments/i })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /todos/i })).toBeInTheDocument();
@@ -390,7 +390,7 @@ describe("CardDetail", () => {
     renderCardDetail();
 
     await waitFor(() => {
-      expect(screen.getByRole("tab", { name: /^card$/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /^overview$/i })).toBeInTheDocument();
     });
     expect(screen.queryByRole("tab", { name: /process flow/i })).not.toBeInTheDocument();
   });

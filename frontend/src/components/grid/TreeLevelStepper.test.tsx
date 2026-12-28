@@ -10,13 +10,11 @@ function setup(current: number, max: number) {
 }
 
 describe("TreeLevelStepper", () => {
-  it("renders exactly two buttons and no visible text", () => {
+  it("renders two buttons and the open level between them", () => {
     const { group } = setup(2, 3);
     expect(within(group).getAllByRole("button")).toHaveLength(2);
-    // The glyphs are Material Symbols ligatures; nothing else is written.
-    const text = group.textContent ?? "";
-    expect(text.replace(/remove|add/g, "").trim()).toBe("");
-    expect(text).not.toMatch(/\d/);
+    // The glyphs are Material Symbols ligatures.
+    expect(group.textContent).toBe("remove2/3add");
   });
 
   it("names the current and max level in the aria-labels", () => {

@@ -22,7 +22,7 @@ vi.mock("ag-grid-react", () => import("@/test/agGridStub").then((m) => m.agGridR
 vi.mock("@/components/CreateCardDialog", () => ({ default: () => null }));
 vi.mock("./ImportDialog", () => ({ default: () => null }));
 vi.mock("./RelationCellPopover", () => ({ default: () => null }));
-vi.mock("@/components/CardDetailSidePanel", () => ({ default: () => null }));
+vi.mock("@/components/CardPreviewPanel", () => ({ default: () => null }));
 vi.mock("./excelExport", () => ({ exportToExcel: vi.fn(), exportCurrentViewToExcel: vi.fn() }));
 
 /** What the stubbed sidebar received last. */

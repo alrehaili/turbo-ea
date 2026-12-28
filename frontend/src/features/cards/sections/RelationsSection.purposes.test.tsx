@@ -232,3 +232,40 @@ describe("a card whose relation types carry a purpose", () => {
     expect(screen.getByRole("menuitem", { name: /Application — Uses/ })).toBeInTheDocument();
   });
 });
+
+describe("the summary above the lists", () => {
+  it("names each group with its count and moves to the one picked", async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    show();
+    const summary = await screen.findByTestId("relations-summary");
+    const entries = within(summary).getAllByRole("button");
+    expect(entries.map((e) => e.textContent)).toEqual([
+      "Uses Application (1)",
+      "Architecture changes (2)",
+    ]);
+    await userEvent.click(entries[1]);
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toHaveAttribute("id", "card-relation-changes");
+  });
+
+  it("stays away when one group says it all", async () => {
+    stored = [link("r3", "uses", PORTAL)];
+    show();
+    expect(await screen.findByText("Portal")).toBeInTheDocument();
+    expect(screen.queryByTestId("relations-summary")).not.toBeInTheDocument();
+  });
+
+  it("opens the dependency map where the page has one", async () => {
+    const onOpenMap = vi.fn();
+    show({ onOpenMap });
+    await userEvent.click(await screen.findByRole("button", { name: /Open dependency map/ }));
+    expect(onOpenMap).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no map where there is none", async () => {
+    show();
+    await screen.findByTestId("relations-summary");
+    expect(screen.queryByRole("button", { name: /Open dependency map/ })).not.toBeInTheDocument();
+  });
+});
