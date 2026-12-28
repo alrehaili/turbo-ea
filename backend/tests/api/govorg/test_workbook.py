@@ -361,9 +361,11 @@ class TestRefusals:
     async def test_an_arabic_name_comes_back_as_written(self, editor, sample):
         book = await _export(editor, lang="ar")
         book.set("Integration Hub", name="مركز التكامل Hub")
-        result = await book.send("preview")
+        data = book.bytes()  # one file for both: the digest covers its bytes
+        result = await book.send("preview", data=data)
         assert result["errors"] == 0, result["issues"]
-        assert (await book.send("import", digest=result["digest"]))["applied"] is True
+        done = await book.send("import", data=data, digest=result["digest"])
+        assert done["applied"] is True
         for lang in ("en", "ar"):
             assert (await _export(editor, lang=lang)).cards("مركز التكامل Hub")
 
