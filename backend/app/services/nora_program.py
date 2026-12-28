@@ -251,6 +251,22 @@ async def seed_practice_checklist(db: AsyncSession) -> int:
     return created
 
 
+def is_untouched(row: EaProgramDeliverable) -> bool:
+    """Whether a deliverable is still as this module seeded it: the catalogue's
+    title and no work recorded on it."""
+    seeded = {key: title for _, key, title in NORA_DELIVERABLE_CATALOGUE}
+    seeded.update({key: title for _, key, title in NORA_V2_DELIVERABLE_CATALOGUE})
+    seeded.update(PRACTICE_CHECKLIST_CATALOGUE)
+    return (
+        row.built_in
+        and seeded.get(row.key) == row.title
+        and row.status == "notStarted"
+        and not (row.description or row.evidence)
+        and row.owner_id is None
+        and row.due_date is None
+    )
+
+
 async def seed_nora_program(db: AsyncSession, methodology: str = "v1") -> int:
     """Idempotently insert the catalogue rows that are missing (by key)."""
     catalogue = NORA_V2_DELIVERABLE_CATALOGUE if methodology == "v2" else NORA_DELIVERABLE_CATALOGUE

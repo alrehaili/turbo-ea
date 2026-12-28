@@ -57,7 +57,7 @@ The bundle contains every cost in the workspace. Exporting it therefore needs th
 3. Turbo EA parses the bundle and shows a **dry-run preview** — a per-section table of how many entities would be created, updated, skipped, or are in conflict. Nothing is written yet.
 4. Review the preview, then click **Apply import**.
 
-Import is **idempotent**: metamodel and configuration are matched by key, cards by external id or by type + hierarchy path, and users by email. Re-importing the same bundle is safe — already-present entities are skipped rather than duplicated. Existing built-in metamodel types keep their identity; only their editable schema is merged. This also holds for archived cards included in the bundle: they are recognised rather than created again.
+Import is **idempotent**: metamodel and configuration are matched by key, cards by external id or by type + hierarchy path, and users by email. Re-importing the same bundle is safe — already-present entities are skipped rather than duplicated. The programme deliverables and maturity dimensions that a new GovOrg workspace starts with are matched by key: an untouched one takes the values from the bundle, and one that someone has already worked on keeps its own. Existing built-in metamodel types keep their identity; only their editable schema is merged. This also holds for archived cards included in the bundle: they are recognised rather than created again.
 
 ### Reading the preview
 

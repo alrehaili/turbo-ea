@@ -117,6 +117,10 @@ class EntitySection:
     # same custom language) is matched to that row and skipped, and the
     # source PK → target PK pair is recorded for the sections below it.
     natural_key: tuple[str, ...] = ()
+    # [FORK] Whether a target row matched by ``natural_key`` is still exactly
+    # what the installation seeded. Nobody has worked on such a row, so it takes
+    # the bundle's values under its own id; any other keeps its own.
+    as_seeded: Callable[[Any], bool] | None = None
     # ``(column, parent sheet)``: an FK to a section above whose rows may have
     # been matched by natural key; the column is rewritten through that map,
     # and a row whose parent was refused is refused too.
@@ -441,6 +445,16 @@ def _natural(section: EntitySection, row: dict[str, Any]) -> tuple[Any, ...]:
     return tuple(row.get(column) for column in section.natural_key)
 
 
+def _take_values(section: EntitySection, obj: Any, kwargs: dict[str, Any]) -> bool:
+    """Give a matched target row the bundle's values, except what identifies it;
+    whether that changed anything."""
+    own = {*section.pk_columns(), *section.natural_key}
+    changed = {c: v for c, v in kwargs.items() if c not in own and getattr(obj, c) != v}
+    for col, value in changed.items():
+        setattr(obj, col, value)
+    return bool(changed)
+
+
 def _rewrite_parents(
     section: EntitySection, kwargs: dict[str, Any], matched: dict[str, dict[Any, Any]]
 ) -> str | None:
@@ -613,6 +627,13 @@ async def apply_entity_section(
             current = existing_by_natural.get(_natural(section, kwargs))
             if current is not None and len(pk_vals) == 1:
                 own_matches[pk_vals[0]] = getattr(current, pk_cols[0])
+                if (
+                    section.as_seeded is not None
+                    and section.as_seeded(current)
+                    and _take_values(section, current, kwargs)
+                ):
+                    sr.updated += 1
+                    continue
         if current is not None:
             if rewrite is not None and remap is not None and not section.immutable:
                 original = {c: copy.deepcopy(kwargs.get(c)) for c in section.id_bearing_columns}

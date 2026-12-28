@@ -130,7 +130,7 @@ from app.models.todo import Todo
 from app.models.turbolens import TurboLensAnalysisRun, TurboLensComplianceFinding
 from app.models.web_portal import WebPortal
 from app.schemas.single_value import retired_text_problem
-from app.services import custom_locale_store
+from app.services import custom_locale_store, maturity, nora_program
 from app.services.workspace_io import remap
 from app.services.workspace_io.entities import EntitySection
 
@@ -487,10 +487,14 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         ),
     ),
     # --- NORA EA Program tracker (WP3.1) ----------------------------------
+    # A new GovOrg workspace already has the catalogue's deliverables, under ids
+    # of its own: matched by key, and an untouched one takes the bundle's work.
     EntitySection(
         "EaProgramDeliverables",
         EaProgramDeliverable,
         user_fk_columns=("owner_id", "approved_by"),
+        natural_key=("key",),
+        as_seeded=nora_program.is_untouched,
     ),
     # --- EA requirements register (WP6.1, requirement before its links) ---
     EntitySection(
@@ -528,13 +532,23 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         user_fk_columns=("created_by",),
     ),
     # --- EA maturity self-assessment (WP5.2, dimension → assessment → score) ---
-    EntitySection("MaturityDimensions", MaturityDimension),
+    # Seeded on a new GovOrg workspace like the deliverables above.
+    EntitySection(
+        "MaturityDimensions",
+        MaturityDimension,
+        natural_key=("key",),
+        as_seeded=maturity.is_untouched,
+    ),
     EntitySection(
         "MaturityAssessments",
         MaturityAssessment,
         user_fk_columns=("created_by", "approved_by"),
     ),
-    EntitySection("MaturityDimensionScores", MaturityDimensionScore),
+    EntitySection(
+        "MaturityDimensionScores",
+        MaturityDimensionScore,
+        parent_columns=(("dimension_id", "MaturityDimensions"),),
+    ),
     # --- NORA plateaus + segment scopes (WP5.4) ---------------------------
     EntitySection("NoraPlateaus", NoraPlateau),
     EntitySection("NoraSegments", NoraSegment, card_fk_columns=("root_card_id",)),
