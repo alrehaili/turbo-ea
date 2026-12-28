@@ -74,7 +74,9 @@ describe("conceptual relationship dialog", () => {
     await userEvent.click(screen.getByRole("textbox", { name: /Relationship verb/ }));
     await userEvent.tab();
     expect(screen.getByText("Enter a relationship verb.")).toBeInTheDocument();
-    await userEvent.type(screen.getByRole("textbox", { name: /Relationship verb/ }), "x".repeat(201));
+    // Pasted: 201 key presses can outlast the test on a busy runner.
+    await userEvent.click(screen.getByRole("textbox", { name: /Relationship verb/ }));
+    await userEvent.paste("x".repeat(201));
     expect(screen.getByText("Use 200 characters or fewer.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Apply|Add business relationship/ })).toBeDisabled();
     await userEvent.clear(screen.getByRole("textbox", { name: /Relationship verb/ }));
