@@ -203,6 +203,9 @@ export default function ProjectAlignmentReport() {
               { label: t("govorg.align.risks"), value: d.risks ? d.risks.length : "—" },
             ]}
           />
+          <Typography variant="body2" sx={{ mb: 1 }}>
+            {t("govorg.gate.gate")}: {t(`govorg.gate.state.${d.gate}`)} · {t("govorg.gate.approvalNow")}: {t(`govorg.gate.approval.${d.approval}`)}
+          </Typography>
           {d.project.cancelled && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.align.cancelled")}</Alert>}
           {d.objectives.length === 0 && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.error.no_trace")}</Alert>}
           {d.changes.length === 0 && <Alert severity="warning" sx={{ mb: 1 }}>{t("govorg.error.no_change")}</Alert>}
@@ -223,6 +226,7 @@ export default function ProjectAlignmentReport() {
                   subject={{ kind: "project_alignment", card: d.project, criteria: d.criteria }}
                   rights={d}
                   stored={assessment}
+                  board={d.board}
                   onChanged={(id) => {
                     setChosen(id);
                     setVersion((v) => v + 1);

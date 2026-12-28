@@ -1,5 +1,5 @@
 /** Architecture changes, transitions and the roadmap (FC05-10). */
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -11,9 +11,10 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { typeKey } from "@/lib/semantics";
+import { eaLayers, useLayerName } from "@/features/layers/shared";
 import ActionDialog, { type Action } from "./ActionDialog";
-import { CardLinks, GovorgReport, Metrics, names, ReportTable, sheet, StatusChip, type Column } from "./parts";
-import type { ArchitectureChanges, ChangeFacts, DeliveryRow } from "./types";
+import { CardLinks, FilterChips, GovorgReport, Metrics, names, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import type { ArchitectureChanges, ChangeFacts, DeliveryRow, DomainChanges } from "./types";
 import { useFieldValue } from "./useFieldValue";
 
 type Change = ArchitectureChanges["changes"][number];
@@ -28,6 +29,30 @@ export default function ArchitectureChangesReport() {
   const { user } = useAuthContext();
   const [action, setAction] = useState<Action | null>(null);
   const [version, setVersion] = useState(0);
+  const layerName = useLayerName();
+  const [domain, setDomain] = useState<string | null>(null);
+  const domainName = useCallback(
+    (key: string | null) => (key ? layerName(key) : t("govorg.notRecorded")),
+    [layerName, t],
+  );
+  /** The domains in the order of the architecture layers, an unknown one last. */
+  const inOrder = (rows: DomainChanges[]) => {
+    const order = eaLayers();
+    const at = (d: DomainChanges) => (d.domain && order.includes(d.domain) ? order.indexOf(d.domain) : order.length);
+    return [...rows].sort((a, b) => at(a) - at(b));
+  };
+  const domains: Column<DomainChanges>[] = [
+    { label: t("govorg.change.domain"), text: (r) => domainName(r.domain) },
+    { label: t("govorg.change.changes"), text: (r) => (r.target_recorded ? r.changes : t("govorg.change.noTarget")) },
+    ...(["planned", "partly", "delivered", "not_stated"] as const).map(
+      (key): Column<DomainChanges> => ({
+        label: t(`govorg.change.scope.${key}`),
+        text: (r) => (r.target_recorded ? r[key] : "—"),
+      }),
+    ),
+    { label: t("govorg.change.untraced"), text: (r) => (r.target_recorded ? r.untraced : "—") },
+    { label: t("govorg.change.baselineMissing"), text: (r) => (r.target_recorded ? r.baseline_missing : "—") },
+  ];
   const mayLink = hasPermission(user?.permissions, "relations.manage");
 
   const facts = useMemo(
@@ -95,6 +120,7 @@ export default function ArchitectureChangesReport() {
           return type ? typeLabel(type) : r.type;
         },
       },
+      { label: t("govorg.change.domain"), text: (r) => domainName(r.domain) },
       { label: t("govorg.state"), text: (r) => t(`common:architectureState.${r.state}`, r.state) },
       {
         label: t("govorg.change.delivery"),
@@ -148,7 +174,7 @@ export default function ArchitectureChangesReport() {
       },
       { label: t("govorg.change.usedBy"), text: (r) => names(r.used_by), cell: (r) => <CardLinks cards={r.used_by} /> },
     ],
-    [t, types, typeLabel, text, facts, formatDate, mayLink, linkProject],
+    [t, types, typeLabel, text, facts, formatDate, mayLink, linkProject, domainName],
   );
 
   const planned = useMemo<Column<Planned>[]>(
@@ -193,6 +219,7 @@ export default function ArchitectureChangesReport() {
         path="/reports/govorg/changes"
         refetchKey={version}
         sheets={(d) => [
+          sheet(t("govorg.change.byDomain"), domains, inOrder(d.domains)),
           sheet(t("govorg.change.changes"), columns, d.changes),
           sheet(t("govorg.change.roadmap"), planned, roadmap(d)),
           sheet(t("govorg.change.backlog"), planned, d.backlog),
@@ -213,7 +240,19 @@ export default function ArchitectureChangesReport() {
                 { label: t("govorg.change.backlog"), value: d.summary.backlog },
               ]}
             />
-            <ReportTable title={t("govorg.change.changes")} columns={columns} rows={d.changes} rowKey={(r) => r.id} empty={t("govorg.change.empty")} />
+            <ReportTable title={t("govorg.change.byDomain")} columns={domains} rows={inOrder(d.domains)} rowKey={(r) => r.domain ?? ""} empty={t("govorg.none")} />
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 900 }}>
+              {t("govorg.change.domainHelp")}
+            </Typography>
+            <FilterChips
+              label={t("govorg.change.domainFilter")}
+              options={inOrder(d.domains)
+                .filter((r) => r.changes > 0)
+                .map((r) => ({ key: r.domain ?? "", label: domainName(r.domain), count: r.changes }))}
+              value={domain}
+              onChange={setDomain}
+            />
+            <ReportTable title={t("govorg.change.changes")} columns={columns} rows={d.changes.filter((r) => domain === null || (r.domain ?? "") === domain)} rowKey={(r) => r.id} empty={t("govorg.change.empty")} />
             <ReportTable title={t("govorg.change.roadmap")} columns={planned} rows={roadmap(d)} rowKey={(r) => r.id} empty={t("govorg.change.noWaves")} />
             <ReportTable title={t("govorg.change.backlog")} columns={planned} rows={d.backlog} rowKey={(r) => r.id} empty={t("govorg.none")} />
           </>

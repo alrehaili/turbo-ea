@@ -548,7 +548,20 @@ async def list_exceptions(
         read_scope,
     )
     readable = await _text_reader(db, user)
-    return [_exception_dict(e, cards, show_text=readable(e)) for e in exceptions]
+    sees_risks = await PermissionService.check_permission(db, user, "risks.view")
+    levels = (
+        await risk_governance.open_levels(db, "exception", [e.id for e in exceptions])
+        if sees_risks
+        else {}
+    )
+    return [
+        {
+            **_exception_dict(e, cards, show_text=readable(e)),
+            "risk_level": levels.get(e.id),
+            "risks_withheld": not sees_risks,
+        }
+        for e in exceptions
+    ]
 
 
 @router.get("/scope-options")

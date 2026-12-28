@@ -253,7 +253,7 @@ def review_coverage_tile(
     are in the details, never in the rate. ``previous`` is only ever the
     previous period's verified measurement (D-19). Assessments are people's
     decisions: "medium" confidence at best."""
-    version = "GOV-01@1"
+    version = "GOV-01@3"
     cov = figures["assessment_coverage"]
     completeness = (
         {

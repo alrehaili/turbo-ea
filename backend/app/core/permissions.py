@@ -125,7 +125,30 @@ APP_PERMISSIONS: dict[str, dict] = {
         "label": "Architecture Review Board",
         "permissions": {
             "arb.view": "View architecture review board reviews",
-            "arb.manage": "Create and decide architecture review board reviews",
+            "arb.manage": (
+                "Raise and edit architecture review board reviews and manage their "
+                "implementation and conditions. Also decides them, except project reviews "
+                "of the connected governance workflow."
+            ),
+            "arb.decide": (
+                "Decide project reviews of the connected governance workflow and waive "
+                "approval conditions. Refused to whoever raised the review or prepared or "
+                "reviewed its assessment. Administrator rights alone do not give this permission."
+            ),
+            "arb.record_decision": (
+                "Record a documented committee decision taken outside Turbo EA, with its "
+                "decision makers, date and evidence. It counts only after another person "
+                "confirms it. Administrator rights alone do not give this permission."
+            ),
+            "arb.confirm_record": (
+                "Confirm or return a committee decision somebody else recorded. "
+                "Administrator rights alone do not give this permission."
+            ),
+            "arb.void_decision": (
+                "Void a board decision that should never have been entered, with a reason. "
+                "Refused to whoever took, recorded or confirmed it. Administrator rights "
+                "alone do not give this permission."
+            ),
         },
     },
     "scenarios": {
@@ -803,6 +826,10 @@ BPM_ADMIN_PERMISSIONS: dict[str, bool] = {
     "tech_standards.delete_exception": False,
     "arb.view": True,
     "arb.manage": True,
+    "arb.decide": False,
+    "arb.record_decision": False,
+    "arb.confirm_record": False,
+    "arb.void_decision": False,
     "scenarios.view": True,
     "scenarios.manage": True,
     "scenarios.merge": True,
@@ -933,6 +960,10 @@ MEMBER_PERMISSIONS: dict[str, bool] = {
     "tech_standards.delete_exception": False,
     "arb.view": True,
     "arb.manage": True,
+    "arb.decide": False,
+    "arb.record_decision": False,
+    "arb.confirm_record": False,
+    "arb.void_decision": False,
     "scenarios.view": True,
     "scenarios.manage": True,
     "scenarios.merge": True,
@@ -1063,6 +1094,10 @@ VIEWER_PERMISSIONS: dict[str, bool] = {
     "tech_standards.delete_exception": False,
     "arb.view": True,
     "arb.manage": False,
+    "arb.decide": False,
+    "arb.record_decision": False,
+    "arb.confirm_record": False,
+    "arb.void_decision": False,
     "scenarios.view": True,
     "scenarios.manage": False,
     "scenarios.merge": False,

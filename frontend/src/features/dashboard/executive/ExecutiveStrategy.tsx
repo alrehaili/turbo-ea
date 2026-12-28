@@ -20,6 +20,7 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { canAccessPath } from "@/lib/routePermissions";
 import type { ExecutiveStrategyData, StrategyKpiState } from "@/types";
+import ExecutiveEaFigures from "./ExecutiveEaFigures";
 import { pct } from "./executiveFormat";
 
 const STATE_COLOR: Record<StrategyKpiState, "success" | "warning" | "default"> = {
@@ -258,6 +259,7 @@ export default function ExecutiveStrategy() {
           </Card>
         ))
       )}
+      <ExecutiveEaFigures show={["strategic_coverage", "digitalization"]} />
       <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>
         {t("dashboard.executive.strategy.footnote")}
       </Typography>

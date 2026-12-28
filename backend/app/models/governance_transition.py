@@ -39,6 +39,8 @@ INSTRUMENT_MATURITY = "maturity"
 INSTRUMENT_CAPABILITY = "capability"
 INSTRUMENT_GAP = "gap"
 INSTRUMENT_ASSESSMENT = "assessment"
+#: A condition of a board approval: its implementation, or its waiver (migration 1210).
+INSTRUMENT_CONDITION = "condition"
 INSTRUMENTS = (
     INSTRUMENT_ADR,
     INSTRUMENT_ARB,
@@ -49,6 +51,7 @@ INSTRUMENTS = (
     INSTRUMENT_CAPABILITY,
     INSTRUMENT_GAP,
     INSTRUMENT_ASSESSMENT,
+    INSTRUMENT_CONDITION,
 )
 
 #: Who a waiting interval is attributable to (D-39). Only ``requester`` and
@@ -102,7 +105,7 @@ class GovernanceTransition(UUIDMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint(
             "instrument IN ('adr', 'arb', 'exception', 'adr_impl', 'arb_impl', 'maturity', "
-            "'capability', 'gap', 'assessment')",
+            "'capability', 'gap', 'assessment', 'condition')",
             name="ck_governance_transitions_instrument",
         ),
         CheckConstraint(

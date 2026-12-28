@@ -51,3 +51,41 @@ Status values: Pending, In progress, Implemented, Automated test passed, Browser
 | OR5a | 2 | WP2.5 (second brief) | Pages stalled for seconds: each page left behind kept its live connection until the browser had none free | P1 | A page that is left gives up its connection | Browser verified | Browser: a card page loads its data in about 1 s instead of 4 s | `feat` commit "operational readiness" |
 | OR5b | 2 | WP2.5 (second brief) | GovOrg reports called cards by their English name in Arabic | P2 | The Arabic name where one is recorded | Browser verified | Browser | `feat` commit "operational readiness" |
 | OR5c | 2 | WP2.5 (second brief) | Service Traceability opened empty without a hint; report labels were cut off | P3 | A hint; whole labels | Implemented | Browser | `feat` commit "operational readiness" |
+
+## EA management and governance reporting
+
+Requested on 27 December 2026. Baseline, root causes and acceptance criteria are in [EA reporting: baseline and plan](EA-Reporting-Baseline-and-Plan.md). MR0 is done. **MR1 to MR6 are implemented as one package (2.85.0) on `fix/reporting-integrity-mr1`.** The branch is published with a pull request to `main`, together with 2.86.0. Open: the consolidated regression run (the CI of the pull request), and the owner's browser review. The list of what is not verified is in section 13 there. D1 to D11 are the defects named there.
+
+| ID | Work package | Finding | Priority | Acceptance criteria | Status | Evidence |
+|---|---|---|---|---|---|---|
+| MR0 | Baseline reconciliation | The reviewed workspace holds the NORA metamodel, so the GovOrg reports are hidden there | P1 | The owner approves the plan | Implemented | Baseline, sections 1 to 3; GovOrg test environment, section 1a |
+| MR1.1 | Reporting integrity | D1: the exception matrix shows an expired exception as pending, a submitted one as approved, and omits closed ones | P1 | Same split as the register | Implemented | All seven states in tests; GovOrg 4, NORA copy 9 in the browser |
+| MR1.2 | Reporting integrity | D2: on NORA the Strategy Map refers to a report that is not there | P3 | No text names a missing report | Implemented | NORA copy in the browser |
+| MR1.3 | Reporting integrity | D3, D9: the Process Map does not know the stored automation and maturity levels | P1 | Every recorded level coloured, on both metamodels | Implemented | Every GovOrg level in tests; both metamodels in the browser |
+| MR1.4 | Reporting integrity | D4, D5, D6, D10, D11: the gap reports count by different rules, mix project status with kind of change and show an estimated priority | P1 | One total; no value nobody recorded | Implemented | 22 changes in all four reports; tests fail on the code before |
+| MR1.5 | Reporting integrity | D7: a stored update notice of the original project survives the update | P2 | No such notice | Implemented | Tests; NORA copy after start |
+| MR1.6 | Reporting integrity | D8: the executive page counts a cancelled project, EA Value does not | P2 | Same number of projects in every state | Implemented | 8 and 8; tests for four states |
+| MR2 | Strategic coverage | Capabilities without an objective, by unit and type, are not shown | P1 | Each capability once; operational ones are not failures | Implemented | Regression run and browser review pending |
+| MR3 | Digitalization candidates (FC05-06) | No link from a candidate to the project that changes it | P1 | Direct and indirect apart; a link proves no completion | Implemented | Regression run and browser review pending. Rule 1 is shown as proposed |
+| MR4 | Governance compliance | A bypass is not told apart from a pending review | P1 | One state for each project; no invented closure of conditions | Implemented | Regression run and browser review pending; 35 cases of the state passed. Rule 2 is shown as proposed |
+| MR5 | Architecture changes | No totals by domain | P1 | Domain totals add up to the shared total | Implemented | Regression run and browser review pending |
+| MR6 | Executive Dashboard (FC05-24) | Five figures in existing sections | P2 | Each figure equals its report | Implemented | Regression run and browser review pending. Rules 3 and 4 have no threshold, so two figures read *Not available*. Planned benefits and planned savings are two measures |
+
+## EA governance workflow
+
+Requested on 27 December 2026 after the [assessment](../../EA-Governance-and-NORA-Program-Assessment.md). Details are in the [implementation plan for WP-1 to WP-3](EA-Governance-WP1-WP3-Implementation-Plan.md). **The owner approved the plan in principle, and G1 to G7 are implemented as 2.86.0, published on 27 December 2026 with a pull request to `main`. No test of them had run by then; the first run is the CI of the pull request.** The workflow is inactive. The merge is the owner's. A1 to D5 are the acceptance criteria in its section 16, Q1 to Q11 the decisions in its section 2; section 20 records the result and what is not verified.
+
+| ID | Work package | Finding | Priority | Acceptance criteria | Status | Evidence or next step |
+|---|---|---|---|---|---|---|
+| G0 | Implementation plan, WP-1 to WP-3 | The assessment and the board can give a project two outcomes | P1 | The owner approves the plan | Implemented | Approved in principle on 27 December 2026 |
+| G1 | WP-3, protected decisions | GAP-05, 06, 18, 20: a decided review can be changed, decided again or deleted, and its reason is not shown | P1 | C1, C2 | Implemented | `18056a77b`; tests written, not run |
+| G2 | WP-3, decision date, replacement, void | GAP-07, 19: only the entry date exists | P1 | C3, C4, C5 | Implemented | `18056a77b`; tests written, not run |
+| G3 | WP-1, one project review | GAP-01, 03, 12: assessment and board are not connected | P1 | A1 to A6 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run |
+| G4 | WP-2, conditions as records | GAP-02: a condition has no owner, date, evidence or verifier | P1 | B1 to B5 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run |
+| G5 | WP-3, projects that predate governance | Old projects read as late or undetermined | P1 | C6 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run. The date is not set (Q2) |
+| G6 | WP-1 to WP-3, reports and warnings | "Approved" is defined in several places | P1 | D1, D4 | Implemented | `635b966f8`, `745beb6e6`; tests written, not run. Comparison with 2.85.0 (D1) open |
+| G7 | WP-1 to WP-3, manual, translation, transfer, registers |  | P2 | D5 | Implemented | Manual, Arabic, registers and changelog written. `mkdocs build` and the transfer test open |
+| G8 | Roles and capabilities | GAP-04. Section 7.1 of the assessment is **not approved** | P1 | Decided in a separate session | Blocked | [Assessment](../../EA-Roles-and-Permissions-Assessment.md) delivered, documentation only. Waits for the owner's decisions D-01 to D-20 (Q11) |
+| G9 | Activation of the connected workflow | | P1 | Roles approved, effective date set, rule 2 ratified | Blocked | Waits for the testing session and G8; Q2, Q10 |
+| WP-4 to WP-6 | Notifications, project intake, escalation and wider exceptions | GAP-08 to 11, 13 to 17 | P2 | To be planned | Pending | Not part of the current direction |
+| WP-7, WP-8 | NORA documents and evidence automation | GAP-21, 22 | - | - | Pending | **Deferred by the owner.** NORA stays unchanged |

@@ -136,13 +136,14 @@ describe("choices", () => {
     renderWithProviders(<ExecutiveValueReport />);
     await loaded();
     const row = (kind: string, currency: string, ...values: string[]) => [`${say(`value.amount.${kind}`)} (${currency})`, ...values];
-    expect(tables()[0].slice(3)).toEqual([
+    // The projects come first, then the comparison.
+    expect(tables()[1].slice(3)).toEqual([
       row("confirmed", "SAR", "100", "0"),
       row("reported", "SAR", "250", "0"),
       row("confirmed", "USD", "0", "7"),
       row("reported", "USD", "0", "8"),
     ]);
-    expect(metrics().slice(-1)).toEqual([`${say("value.forecast")}: 900 SAR (${say("value.forecastHelp")})`]);
+    expect(metrics()).toContain(`${say("value.forecast")}: 900 SAR (${say("value.forecastHelp")})`);
   });
 });
 

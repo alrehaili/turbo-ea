@@ -32,12 +32,17 @@ from app.models.base import Base, TimestampMixin, UUIDMixin
 
 DECISION_ADR = "adr"
 DECISION_ARB = "arb"
-DECISION_KINDS = (DECISION_ADR, DECISION_ARB)
+#: One condition of a board approval (migration 1210).
+DECISION_CONDITION = "arb_cond"
+DECISION_KINDS = (DECISION_ADR, DECISION_ARB, DECISION_CONDITION)
 
 #: The deadline was approved together with the decision (ADR signing, ARB approval).
 BASIS_WITH_DECISION = "with_decision"
 #: The decision was approved without one; a governance owner set it later, with a reason.
 BASIS_AFTER_DECISION = "set_after_decision"
+#: Entered with a decision recorded afterwards: it was not on record when it fell
+#: due, so it never enters an on-time rate (GOV-05).
+BASIS_RECORDED = "recorded"
 
 STATUS_OPEN = "open"
 STATUS_SUBMITTED = "submitted"
@@ -84,7 +89,9 @@ class DecisionImplementation(UUIDMixin, TimestampMixin, Base):
     disposition_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        CheckConstraint("decision_kind IN ('adr', 'arb')", name="ck_decision_implementations_kind"),
+        CheckConstraint(
+            "decision_kind IN ('adr', 'arb', 'arb_cond')", name="ck_decision_implementations_kind"
+        ),
         CheckConstraint(
             "status IN ('open', 'submitted', 'verified')",
             name="ck_decision_implementations_status",

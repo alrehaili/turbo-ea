@@ -35,11 +35,12 @@ import uuid
 from dataclasses import dataclass
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import APP_VERSION
 from app.models.app_settings import AppSettings
+from app.models.notification import Notification
 from app.services.app_identity import get_app_title
 from app.services.catalogue_common import now_iso, version_tuple
 from app.services.notification_recipients import users_with_permission
@@ -55,6 +56,8 @@ logger = logging.getLogger(__name__)
 # images do not know this fork's migrations. Same owner as docker-compose.yml.
 RELEASE_REPOSITORY = "alrehaili/turbo-ea"
 GITHUB_LATEST_RELEASE_URL = f"https://api.github.com/repos/{RELEASE_REPOSITORY}/releases/latest"
+
+_RELEASE_PAGES = f"https://github.com/{RELEASE_REPOSITORY}/"
 
 RELEASE_FETCH_TIMEOUT_SECONDS = 10.0
 
@@ -122,6 +125,8 @@ async def fetch_latest_release() -> tuple[ReleaseInfo | None, str | None]:
                     "X-GitHub-Api-Version": "2022-11-28",
                 },
             )
+            if resp.status_code == 404:
+                return None, "No release has been published yet"
             resp.raise_for_status()
             payload = resp.json()
     except (httpx.HTTPError, ValueError) as exc:
@@ -164,6 +169,18 @@ async def admin_recipient_ids(db: AsyncSession) -> list[uuid.UUID]:
     return await users_with_permission(db, ADMIN_PERMISSION)
 
 
+def _own_state(general: dict) -> dict:
+    """What the last check stored, if it was about this repository.
+
+    [FORK] Until 2.84.0 the probe asked the original project, whose version
+    series is unrelated. Such an answer stayed stored and was still offered."""
+    state = general.get(STATE_SETTING) or {}
+    url = state.get("releaseUrl")
+    if url and not str(url).startswith(_RELEASE_PAGES):
+        return {k: v for k, v in state.items() if k in ("checkedAt", "error")}
+    return dict(state)
+
+
 async def read_status(db: AsyncSession) -> dict:
     """The cached probe result, shaped for the release-notes dialog.
 
@@ -173,7 +190,7 @@ async def read_status(db: AsyncSession) -> dict:
     """
     row = await _settings_row(db)
     general = (row.general_settings if row else None) or {}
-    state = general.get(STATE_SETTING) or {}
+    state = _own_state(general)
 
     # This comes back out of JSONB, so it is only a version string by
     # convention — anything could be in there. Narrow before comparing.
@@ -209,7 +226,7 @@ async def record_result(
         db.add(row)
 
     general = dict(row.general_settings or {})
-    state = dict(general.get(STATE_SETTING) or {})
+    state = _own_state(general)
 
     state["checkedAt"] = now_iso()
     state["error"] = error
@@ -217,6 +234,18 @@ async def record_result(
         state["latestVersion"] = release.version
         state["releaseUrl"] = release.url
         state["releaseNotes"] = release.notes
+
+    # [FORK] A notice about another project's release invites an upgrade that does
+    # not exist for this one. It stays in the list, but is no longer unread.
+    await db.execute(
+        update(Notification)
+        .where(
+            Notification.type == NOTIFICATION_TYPE,
+            Notification.is_read.is_(False),
+            or_(Notification.link.is_(None), Notification.link.not_like(f"{_RELEASE_PAGES}%")),
+        )
+        .values(is_read=True)
+    )
 
     created = 0
     if (

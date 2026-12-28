@@ -5,6 +5,42 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.86.0] - 2026-12-27
+
+### Added
+- **Architecture Review Board**: a review shows who decided, when and why, its history, and the decision before and after it. The board can decide again, correct a wrong record or void one, each with a reason.
+- **Architecture Review Board**: a decision that the committee has already taken can be entered with its date, decision makers and evidence. It counts after another person has confirmed it. No role holds the permissions for this yet.
+- **Connected project workflow** (GovOrg, off by default): the board decides the architecture assessment of a project together with its review, so a project has one outcome.
+- **Approval with conditions** (GovOrg, part of the connected workflow): each condition has an owner, a due date and expected evidence, and is closed only after independent verification or waived with a reason.
+- **EA Value** (GovOrg) shows whether an approval is in force today, how many due conditions are closed, and what to look at for each project.
+- **Settings → Governance of projects** (GovOrg): activate the connected workflow, and set the date from which EA governance applies. Projects that started earlier are shown apart and never count as a bypass.
+
+### Changed
+- A decided architecture review can no longer be edited, decided again or deleted, and every new decision needs a reason.
+- Reports use the date on which a review was decided. Where only the date of entry is known, the review says so.
+- A rejected project assessment (GovOrg) is kept as it was decided; the work continues in a new version.
+
+## [2.85.0] - 2026-12-27
+
+### Added
+- **EA Value** (GovOrg) shows where every project stands at the mandatory architecture review, how many complied and how many are confirmed bypasses. Select a state to list its projects. Recorded conditions are shown too.
+- **Strategy Contribution** (GovOrg) can be read by capability: which capabilities serve an objective directly, through a project or not at all, by type and by organizational unit.
+- **Service & Process Digitization** (GovOrg) lists the digitalization candidates with the projects that change them.
+- **Architecture Changes & Roadmap** (GovOrg) totals the changes by architecture domain, and says **No target recorded** where nothing is planned.
+- The **Executive** tab (GovOrg) shows five figures of these reports, each with a link to its report.
+- **Settings → Reporting rules** (GovOrg): administrators record which reporting rules the organization has approved. Until then, a figure says that its rule is proposed or reads *Not available*.
+
+### Fixed
+- **Gap Analysis**, **Gap Summary**, **Project Gaps**, **Current vs Target** and **Architecture Changes & Roadmap** list the same changes and classify them alike. A card that a project retires is no longer shown as new in one report and retired in another.
+- **Gap Summary** no longer shows a priority that nobody recorded. When the kind of a change is not recorded, it says so.
+- **Project Gaps** (**Initiative Gaps**) shows the status of the project apart from what it changes, and every changed card with its full name and a link.
+- **Current vs Target** no longer counts projects and initiatives, and keeps the successor instead of the card it replaces.
+- **Exceptions & Waivers** lists every exception with its real status: expired, withdrawn and remediated ones no longer read as approved or vanish. The risk comes from the linked risks instead of being estimated.
+- **Process Map** shows the maturity and automation levels of the GovOrg metamodel, and the automation levels of the standard one.
+- Executive governance leaves cancelled projects out of the review coverage and governed delivery, as **EA Value** does, and shows their number apart.
+- An update notice about a release of the original project, kept from before 2.84.1, is no longer offered.
+- **Executive Strategy Map** names the report that lists the projects without an objective in the standard metamodel.
+
 ## [2.84.1] - 2026-12-27
 
 ### Fixed

@@ -104,7 +104,8 @@
     "dashboard.executive.benefitsPage.roiSection.undated_one": "{{count}} actual cost line of these projects has no date and is in no period.",
     "dashboard.executive.benefitsPage.roiSection.undated_other": "{{count}} actual cost lines of these projects have no date and are in no period.",
     "dashboard.executive.benefitsPage.roiSection.composition": "Projects, {{window}}",
-    "dashboard.executive.benefitsPage.roiSection.initiative": "Project"
+    "dashboard.executive.benefitsPage.roiSection.initiative": "Project",
+    "dashboard.executive.governancePage.reviewCoverage.cancelled": "Cancelled projects, not counted: {{count}}"
   },
   "reports": {
     "gapSummary.subtitle": "Identify gaps between current and target architectures that require projects to close.",
@@ -112,8 +113,6 @@
     "initiativeGapTraceability.title": "Project-to-Gap Traceability",
     "initiativeGapTraceability.subtitle": "Track which projects are addressing which gaps in the transition roadmap.",
     "initiativeGapTraceability.empty": "No projects linked to gaps yet.",
-    "initiativeGapTraceability.search": "Search projects…",
-    "initiativeGapTraceability.noResults": "No projects found.",
     "initiativeGapTraceability.metric.total": "Projects",
     "initiativeGapTraceability.col.initiative": "Project",
     "applicationSummary.relatedInitiatives": "Related Projects & Decisions",
@@ -129,7 +128,12 @@
         "budget_tracking": "Projects with budget or cost tracking",
         "initiative_planning": "Projects with a work breakdown"
       }
-    }
+    },
+    "gapReport.withoutWork": "Without a project",
+    "gapSummary.priorityHelp": "No priority is recorded for an architecture change, so none is shown. The kind of change comes from what is recorded on the projects that change the card, and otherwise on the card itself.",
+    "initiativeGapTraceability.col.status": "Project status",
+    "initiativeGapTraceability.col.priority": "Project priority",
+    "strategyMap.scope": "Counts each project linked to an objective once, directly or through an initiative, with its budget. Cancelled projects are listed but not counted. Projects without an objective are not here: see Strategy Contribution."
   },
   "nav": {
     "noraProgram.tileInitiatives": "Project Health",

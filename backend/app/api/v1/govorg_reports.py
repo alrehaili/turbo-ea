@@ -14,18 +14,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
+from app.models.arb_review import ArbReview
 from app.models.card import Card
 from app.models.user import User
-from app.services import assessment_kinds, semantics
+from app.services import (
+    arb_status,
+    assessment_kinds,
+    ea_applicability,
+    governance_settings,
+    reporting_rules,
+    semantics,
+)
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.govorg_reports import (
     ai,
     change,
     cloud,
     concentration,
+    coverage,
     data,
     digitization,
     evidence,
+    gate,
     integration,
     open_source,
     overlap,
@@ -88,6 +98,14 @@ async def strategy_contribution(
 ):
     """What contributes to each objective, direct and inherited kept apart."""
     return await strategy.contribution(db, await _scope(db, user))
+
+
+@router.get("/strategic-coverage")
+async def strategic_coverage(
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Which capabilities serve an objective, directly or through recorded work."""
+    return await coverage.strategic_coverage(db, await _scope(db, user))
 
 
 @router.get("/mandates")
@@ -268,7 +286,41 @@ async def project_alignment(
         with_gaps=await may(db, user, "assessments.view"),
         with_standards=await may(db, user, "tech_standards.view"),
     )
+    states, _, reviews = await ea_applicability.classify(db, [project])
+    since = (await governance_settings.effective(db)).day
+    own = reviews.get(project.id, [])
+    found["gate"] = gate.gates([project], states, reviews, _today(), since)[project.id].state
+    found["approval"] = gate.approval_now(own)
+    found["review_need"] = states[project.id]
+    found["board"] = await _board(db, user, own)
     return {**found, **await _rights(db, user)}
+
+
+async def _board(db: AsyncSession, user: User, own: list[ArbReview]) -> dict:
+    """The board decision that applies to a project and the review under way."""
+    may = PermissionService.check_permission
+    sees = await may(db, user, "arb.view")
+
+    def shown(r: ArbReview | None) -> dict | None:
+        if r is None or not sees:
+            return None
+        on = arb_status.decision_day(r)
+        return {
+            "id": str(r.id),
+            "title": r.title,
+            "status": r.status,
+            "decision_date": on.isoformat() if on else None,
+            "reason": r.decision_notes,
+        }
+
+    return {
+        # The connected workflow: the board decides the assessment.
+        "active": (await governance_settings.workflow(db)).active,
+        "withheld": not sees,
+        "decision": shown(arb_status.current_decision(own)),
+        "open": shown(next((r for r in own if r.status in arb_status.IN_PROGRESS_STATUSES), None)),
+        "can_raise": await may(db, user, "arb.manage"),
+    }
 
 
 @router.get("/digitization")
@@ -276,7 +328,9 @@ async def service_digitization(
     db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
 ):
     """Automation of services and processes, and how services are reached."""
-    return await digitization.report(db, await _scope(db, user), _today())
+    return await digitization.report(
+        db, await _scope(db, user), _today(), rules=await reporting_rules.load(db)
+    )
 
 
 @router.get("/application-overlap")

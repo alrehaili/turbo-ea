@@ -1130,3 +1130,40 @@ async def test_gov07_a_span_into_an_unconfirmed_year_is_untimed_not_estimated(db
     assert adr["status"] == "not_available"
     assert adr["not_computable"] == {"calendar_not_confirmed": 1}
     assert "median_days" not in adr
+
+
+async def test_activity_counts_decisions_that_took_place_on_the_day_of_the_board(db):
+    today, now = date.today(), datetime.now(timezone.utc)
+    before = date(today.year - 1, 6, 1)
+    db.add_all(
+        [
+            ArbReview(title="Conditions", status="conditional", decided_at=now, decided_on=today),
+            # Entered today, decided last year: activity of last year.
+            ArbReview(title="Minutes", status="approved", decided_at=now, decided_on=before),
+            ArbReview(title="Voided", status="approved", decided_at=now, voided_at=now),
+            ArbReview(
+                title="Corrected",
+                status="rejected",
+                decided_at=now,
+                replaced_on=today,
+                replaced_kind="correction",
+            ),
+        ]
+    )
+    await db.flush()
+    summary = await gov.governance_summary(
+        db, CardReadScope.everything(), _fy_period(), gov03_link=None
+    )
+    arb = summary["activity"]["arb"]
+    assert (arb["conditional"], arb["approved"], arb["rejected"]) == (1, 0, 0)
+
+
+async def test_entering_minutes_is_not_processing_time(db):
+    now = datetime.now(timezone.utc)
+    r = _arb(db, "Minutes", created=now - timedelta(days=9), status="approved", decided_at=now)
+    r.origin, r.decided_on = "recorded", (now - timedelta(days=9)).date()
+    await db.flush()
+    _move(db, "arb", r.id, "recorded", "approved", now)
+    await db.flush()
+    arb = (await _turnaround(db))["instruments"]["arb"]
+    assert (arb["status"], arb["recorded_later"]) == ("not_available", 1)

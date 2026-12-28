@@ -73,6 +73,9 @@ INSTANCE_LOCAL_GENERAL_KEYS: frozenset[str] = frozenset(
         "sso",
         "mcp",
         "registrationEnabled",
+        # Whether this installation applies the connected project workflow. The
+        # formal effective date (``eaGovernanceEffectiveDate``) does travel.
+        "govorgProjectWorkflow",
     }
 )
 

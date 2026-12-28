@@ -17,17 +17,17 @@ import TablePagination from "@mui/material/TablePagination";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { ApiError } from "@/api/client";
 import MetricCard from "@/features/reports/MetricCard";
 import type { ExportSheet } from "@/features/reports/reportExport";
 import ReportShell from "@/features/reports/ReportShell";
 import { useApiQuery } from "@/hooks/useApiQuery";
+import { useErrorText } from "@/hooks/useErrorText";
 import { isGovorg } from "@/lib/semantics";
 import type { CardRef } from "./types";
 
 /** A report's data with every card called by its name in the reader's language,
  *  so the tables, their search and the exported file all say the same. */
-function inReaderLanguage<T>(value: T, locale: string): T {
+export function inReaderLanguage<T>(value: T, locale: string): T {
   if (Array.isArray(value)) return value.map((v) => inReaderLanguage(v, locale)) as T;
   if (value === null || typeof value !== "object") return value;
   const out: Record<string, unknown> = {};
@@ -64,15 +64,7 @@ export function CardLinks({ cards, empty = "—" }: { cards: (CardRef | null)[];
   );
 }
 
-/** The error in the reader's language when the rule behind it has a text. */
-export function useErrorText() {
-  const { t } = useTranslation("reports");
-  return (error: unknown): string => {
-    const message = error instanceof Error ? error.message : String(error);
-    const detail = error instanceof ApiError ? (error.detail as { code?: string } | null) : null;
-    return detail?.code ? t(`govorg.error.${detail.code}`, { defaultValue: message }) : message;
-  };
-}
+export { useErrorText };
 
 export function sheet<T>(name: string, columns: Column<T>[], rows: T[]): ExportSheet {
   return {
@@ -198,6 +190,47 @@ export function Metrics({ items }: { items: Metric[] }) {
         <MetricCard key={m.label} label={m.label} value={m.value} subtitle={m.help} />
       ))}
     </Box>
+  );
+}
+
+/** The figures of a breakdown, each of which narrows the table below it to its rows. */
+export function FilterChips<K extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { key: K; label: string; count: number }[];
+  value: K | null;
+  onChange: (key: K | null) => void;
+}) {
+  return (
+    <Box role="group" aria-label={label} sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
+      {options.map((o) => (
+        <Chip
+          key={o.key}
+          size="small"
+          clickable
+          aria-pressed={value === o.key}
+          label={`${o.label}: ${o.count}`}
+          color={value === o.key ? "primary" : "default"}
+          variant={value === o.key ? "filled" : "outlined"}
+          onClick={() => onChange(value === o.key ? null : o.key)}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** Says that a figure rests on a rule the organization has not approved yet. */
+export function ProposedRule({ ratified, children }: { ratified: boolean; children: ReactNode }) {
+  const { t } = useTranslation("reports");
+  if (ratified) return null;
+  return (
+    <Alert severity="info" sx={{ mb: 2 }}>
+      <strong>{t("govorg.rule.proposed")}</strong> {children}
+    </Alert>
   );
 }
 

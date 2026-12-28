@@ -969,5 +969,6 @@
   "collab.history.kind.reopened": "Reopened",
   "collab.discussion.changeRequest": "Changes requested",
   "adr.revise.openRevisionOutcome": "Open the revision being drafted ({{revision}}, {{outcome}})",
-  "adr.revise.closedRevisionHint": "It is closed: reopen it there to try again"
+  "adr.revise.closedRevisionHint": "It is closed: reopen it there to try again",
+  "decisionImplementation.conditionTitle": "Work on this condition"
 }

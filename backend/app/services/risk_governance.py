@@ -23,6 +23,7 @@ Helpers flush at most and never commit.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -42,9 +43,11 @@ from app.models.risk_governance_link import (
 )
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException, TechStandard
 from app.models.user import User
+from app.services import arb_status
 from app.services.card_read_scope import CardReadScope
 from app.services.event_bus import event_bus
 from app.services.executive import decisions as dec
+from app.services.executive_dashboard import CLOSED_RISK_STATUSES, RISK_LEVELS
 from app.services.governance_transitions import LifecycleError
 from app.services.permission_service import PermissionService
 
@@ -110,7 +113,7 @@ async def describe(
                 r.title,
                 r.status,
                 r.subject_card_id,
-                r.status == "approved",
+                arb_status.approval_in_force(r),
                 f"/arb?review={r.id}",
             )
     if by_kind.get(LINK_EXCEPTION):
@@ -314,6 +317,29 @@ async def risks_for_record(db: AsyncSession, instrument: str, record_id: uuid.UU
         .order_by(Risk.reference)
     )
     return list(rows.scalars().all())
+
+
+async def open_levels(
+    db: AsyncSession, instrument: str, record_ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """record → the highest recorded level of the open risks linked to it.
+
+    A record without one is absent: nobody assessed it, which is not low."""
+    rows = await db.execute(
+        select(RiskGovernanceLink.record_id, Risk.residual_level, Risk.initial_level)
+        .join(Risk, Risk.id == RiskGovernanceLink.risk_id)
+        .where(
+            RiskGovernanceLink.instrument == instrument,
+            RiskGovernanceLink.record_id.in_(list(record_ids)),
+            Risk.status.not_in(CLOSED_RISK_STATUSES),
+        )
+    )
+    out: dict[uuid.UUID, str] = {}
+    for record_id, residual, initial in rows.all():
+        level = residual or initial
+        if level in RISK_LEVELS:
+            out[record_id] = min(out.get(record_id, level), level, key=RISK_LEVELS.index)
+    return out
 
 
 def risk_brief(risk: Risk, today: date) -> dict[str, Any]:

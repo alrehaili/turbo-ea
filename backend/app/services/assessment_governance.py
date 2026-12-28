@@ -26,6 +26,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.arb_review import ArbReview
 from app.models.architecture_assessment import (
     ArchitectureAssessment,
     ArchitectureAssessmentItem,
@@ -38,6 +39,7 @@ from app.models.stakeholder import Stakeholder
 from app.models.tech_standard import StandardException
 from app.models.user import User
 from app.services import semantics
+from app.services.arb_status import DECIDED_STATUSES
 from app.services.event_bus import event_bus
 from app.services.governance_transitions import LifecycleError
 
@@ -209,6 +211,9 @@ async def held_card_ids(db: AsyncSession, card_ids: Iterable[uuid.UUID]) -> set[
         )
         .where(ArchitectureAssessmentItem.card_id.in_(ids), decided),
         select(StandardException.product_id).where(StandardException.product_id.in_(ids)),
+        select(ArbReview.subject_card_id).where(
+            ArbReview.subject_card_id.in_(ids), ArbReview.status.in_(DECIDED_STATUSES)
+        ),
     )
     held: set[uuid.UUID] = set()
     for query in queries:

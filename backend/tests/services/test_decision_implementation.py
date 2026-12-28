@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.models.arb_review import ArbReview
 from app.models.decision_implementation import DecisionImplementation
 from app.models.governance_transition import GovernanceTransition
 from app.models.todo import Todo
@@ -112,8 +113,8 @@ def test_overdue_only_while_unverified_and_past_the_deadline():
 def test_approved_means_signed_adr_or_approved_review():
     assert di.is_approved("adr", SimpleNamespace(status="signed"))
     assert not di.is_approved("adr", SimpleNamespace(status="in_review"))
-    assert di.is_approved("arb", SimpleNamespace(status="approved"))
-    assert not di.is_approved("arb", SimpleNamespace(status="deferred"))
+    assert di.is_approved("arb", ArbReview(title="R", status="approved"))
+    assert not di.is_approved("arb", ArbReview(title="R", status="deferred"))
 
 
 # ── Independence (D-41.1) ────────────────────────────────────────────────
@@ -323,7 +324,9 @@ async def test_a_revision_keeps_the_original_and_appends_an_event(monkeypatch):
 
 
 async def test_an_approved_deadline_cannot_be_removed():
-    decision = SimpleNamespace(id=uuid.uuid4(), status="approved")
+    decision = SimpleNamespace(
+        id=uuid.uuid4(), status="approved", voided_at=None, replaced_on=None, replaced_kind=None
+    )
     with pytest.raises(LifecycleError) as err:
         await di.change_due_date(_Session(), "arb", decision, None, "why", VERIFIER)
     assert err.value.code == "due_date_required"

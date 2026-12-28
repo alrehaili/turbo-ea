@@ -40,6 +40,7 @@ import type {
   GovernanceWorkingDaysFigure,
 } from "@/types";
 import AssessApplicabilityDialog from "./AssessApplicabilityDialog";
+import ExecutiveEaFigures from "./ExecutiveEaFigures";
 import ExecutiveKpiTile from "./ExecutiveKpiTile";
 import { pct, periodLabel } from "./executiveFormat";
 import { useExecutivePeriod } from "./useExecutivePeriod";
@@ -179,6 +180,11 @@ export default function ExecutiveGovernance() {
             <Typography variant="body2">
               {g("dashboard.executive.governancePage.activity.arbApproved", { count: activity.arb.approved })}
             </Typography>
+            {!!activity.arb.conditional && (
+              <Typography variant="body2">
+                {g("dashboard.executive.governancePage.activity.arbConditional", { count: activity.arb.conditional })}
+              </Typography>
+            )}
             <Typography variant="body2">
               {g("dashboard.executive.governancePage.activity.arbRejected", { count: activity.arb.rejected })}
             </Typography>
@@ -407,6 +413,8 @@ export default function ExecutiveGovernance() {
         </Box>
       )}
 
+      <ExecutiveEaFigures show={["bypasses", "significant_gaps", "overdue_exceptions"]} />
+
       {/* ── Impact ───────────────────────────────────────────────── */}
       <SectionHeader
         icon="trending_up"
@@ -519,7 +527,7 @@ export default function ExecutiveGovernance() {
   );
 }
 
-const GOV_STATES: GovernanceState[] = ["governed", "ungoverned", "exempt", "unknown"];
+const GOV_STATES: GovernanceState[] = ["governed", "ungoverned", "exempt", "predates", "unknown"];
 
 /**
  * The GOV-01 breakdown (D-37, I-59): every group of the population apart —
@@ -545,9 +553,19 @@ function ReviewCoverageBreakdown({ figures }: { figures: ReviewCoverageFigures }
       <Typography variant="body2" color="text.secondary" data-testid="gov01-exempt">
         {t(k("exempt"), { count: figures.exempt })}
       </Typography>
+      {!!figures.predates && (
+        <Typography variant="body2" color="text.secondary" data-testid="gov01-predates">
+          {t(k("predates"), { count: figures.predates })}
+        </Typography>
+      )}
       <Typography variant="body2" color="text.secondary" data-testid="gov01-undetermined">
         {t(k("undetermined"), { count: figures.undetermined })}
       </Typography>
+      {!!figures.cancelled && (
+        <Typography variant="body2" color="text.secondary" data-testid="gov01-cancelled">
+          {t(k("cancelled"), { count: figures.cancelled })}
+        </Typography>
+      )}
       <Typography variant="caption" fontWeight={700} component="div" sx={{ mt: 0.5 }}>
         {t(k("assessmentCoverage"), {
           assessed: figures.assessment_coverage.assessed,
@@ -587,7 +605,7 @@ function GovernedDeliveryCard({ delivery }: { delivery: GovernedDelivery }) {
             <Box
               sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(4, 1fr)" }, gap: 1.5 }}
             >
-              {GOV_STATES.map((state) => {
+              {GOV_STATES.filter((state) => state !== "predates" || !!delivery.groups.predates?.initiatives).map((state) => {
                 const group = delivery.groups[state];
                 return (
                   <Box key={state} data-testid={`gov09-${state}`}>
@@ -609,7 +627,7 @@ function GovernedDeliveryCard({ delivery }: { delivery: GovernedDelivery }) {
                         pct: pct(group.reporting_coverage) ?? "—",
                       })}
                     </Typography>
-                    {(state === "exempt" || state === "unknown") && (
+                    {(state === "exempt" || state === "predates" || state === "unknown") && (
                       <Typography variant="caption" color="text.secondary" component="div">
                         {t(k("notCompared"))}
                       </Typography>
@@ -729,6 +747,11 @@ function ImplementationBreakdown({ implementation }: { implementation: Governanc
         <Typography variant="body2" color="warning.main" data-testid="gov05-excluded">
           {t(k("noDeadline"), { count: implementation.excluded.no_deadline })}
         </Typography>
+        {!!implementation.excluded.recorded_later && (
+          <Typography variant="body2" color="text.secondary" data-testid="gov05-recorded-later">
+            {t(k("recordedLater"), { count: implementation.excluded.recorded_later })}
+          </Typography>
+        )}
         <Typography variant="body2" color="text.secondary">
           {t(k("noActions"), { count: coverage.without_actions })}
         </Typography>
@@ -922,6 +945,11 @@ function ElapsedFigure({ label, figure }: { label: string; figure: GovernanceEla
       ) : (
         <Typography variant="body2" color="text.secondary">
           {t("dashboard.executive.ceo.notAvailable")} · {t(k("noDecisions"))}
+        </Typography>
+      )}
+      {!!figure.recorded_later && (
+        <Typography variant="caption" color="text.secondary" component="div">
+          {t(k("recordedLater"), { count: figure.recorded_later })}
         </Typography>
       )}
       {figure.not_recorded > 0 && (

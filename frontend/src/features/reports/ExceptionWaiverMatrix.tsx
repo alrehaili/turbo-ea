@@ -1,241 +1,133 @@
 /**
- * Exception & Waiver Matrix
- * Track approved exceptions and waivers to architecture standards.
- * Part of Phase 8: Standards & Security Traceability.
+ * Exception & Waiver Matrix: every exception to a standard with the status its
+ * register shows (D-40). The page reads the status; it never works one out.
  */
-
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
-import Paper from "@mui/material/Paper";
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import TextField from "@mui/material/TextField";
-import InputAdornment from "@mui/material/InputAdornment";
-import MaterialSymbol from "@/components/MaterialSymbol";
-import { api } from "@/api/client";
+import {
+  CardLinks,
+  inReaderLanguage,
+  Metrics,
+  ReportTable,
+  sheet,
+  StatusChip,
+  type Column,
+} from "@/features/govorg-reports/parts";
+import type { CardRef } from "@/features/govorg-reports/types";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { useDateFormat } from "@/hooks/useDateFormat";
 import ReportShell from "./ReportShell";
-import { FORK_PALETTE } from "@/theme/tokens";
 
-interface Exception {
+const STATUSES = [
+  "requested",
+  "approved",
+  "expired",
+  "remediation_submitted",
+  "remediated",
+  "rejected",
+  "withdrawn",
+] as const;
+type Status = (typeof STATUSES)[number];
+
+const TONES: Partial<Record<Status, "success" | "warning" | "error" | "info">> = {
+  requested: "info",
+  approved: "success",
+  expired: "error",
+  remediation_submitted: "warning",
+};
+
+interface ExceptionRow {
   id: string;
-  item: string;
-  type: string;
-  standard: string;
-  approvalStatus: "approved" | "pending" | "denied";
-  expiryDate: string;
-  risk: "low" | "medium" | "high";
+  standard_id: string;
+  card: CardRef | null;
+  initiative: CardRef | null;
+  status: Status;
+  expiry_date: string | null;
+  past_expiry: boolean;
+  /** The highest level of the open risks linked to it; null when none is. */
+  risk_level?: string | null;
+  /** The reader may not see risks, which is not the same as none being linked. */
+  risks_withheld?: boolean;
 }
 
 export default function ExceptionWaiverMatrix() {
-  const { t } = useTranslation(["reports"]);
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [exceptions, setExceptions] = useState<Exception[]>([]);
+  const { t, i18n } = useTranslation("reports");
+  const { formatDate } = useDateFormat();
+  const register = useApiQuery<ExceptionRow[]>("/tech-standards/exceptions");
+  const standards = useApiQuery<{ id: string; name: string }[]>("/tech-standards");
+  const ready = register.data !== undefined && standards.data !== undefined;
+  const rows = useMemo(() => {
+    const list = inReaderLanguage(register.data ?? [], i18n.language);
+    return [...list].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
+  }, [register.data, i18n.language]);
 
-  useEffect(() => {
-    const fetch = async () => {
-      try {
-        setLoading(true);
-        // The TechStandard exception register (fork WP1.3/WP4.3) is the real
-        // waiver store: time-boxed, approver-gated exceptions per standard.
-        const [standardsList, registerRows] = await Promise.all([
-          api.get<any[]>("/tech-standards").catch(() => []),
-          api.get<any[]>("/tech-standards/exceptions").catch(() => []),
-        ]);
-        const standardName = new Map<string, string>(standardsList.map((s) => [s.id, s.name]));
-        const standardMandate = new Map<string, string>(standardsList.map((s) => [s.id, s.mandate]));
+  const columns = useMemo<Column<ExceptionRow>[]>(() => {
+    const standardName = new Map((standards.data ?? []).map((s) => [s.id, s.name]));
+    const late = (r: ExceptionRow) => r.past_expiry && r.status !== "expired";
+    const status = (r: ExceptionRow) => t(`techStandards.excStatus.${r.status}`);
+    return [
+      {
+        label: t("exceptionWaiver.col.item"),
+        text: (r) => (r.card ?? r.initiative)?.name ?? null,
+        cell: (r) => <CardLinks cards={[r.card ?? r.initiative]} />,
+      },
+      { label: t("exceptionWaiver.col.standard"), text: (r) => standardName.get(r.standard_id) ?? null },
+      {
+        label: t("exceptionWaiver.col.status"),
+        text: (r) => (late(r) ? `${status(r)} (${t("exceptionWaiver.pastExpiry")})` : status(r)),
+        cell: (r) => (
+          <>
+            <StatusChip label={status(r)} tone={TONES[r.status]} />
+            {late(r) && (
+              <Typography variant="caption" color="error" component="div">
+                {t("exceptionWaiver.pastExpiry")}
+              </Typography>
+            )}
+          </>
+        ),
+      },
+      {
+        label: t("exceptionWaiver.col.expiry"),
+        text: (r) => (r.expiry_date ? formatDate(r.expiry_date) : t("govorg.notRecorded")),
+      },
+      {
+        label: t("exceptionWaiver.col.risk"),
+        text: (r) =>
+          r.risks_withheld
+            ? t("exceptionWaiver.riskWithheld")
+            : r.risk_level
+              ? t(`exceptionWaiver.riskLevel.${r.risk_level}`)
+              : t("govorg.notRecorded"),
+      },
+    ];
+  }, [t, formatDate, standards.data]);
 
-        // Risk: expired or imminent expiry on a mandatory standard is high;
-        // expiry within 90 days or a mandatory standard is medium; else low.
-        const riskFor = (exc: any): Exception["risk"] => {
-          const mandatory = standardMandate.get(exc.standard_id) === "mandatory";
-          if (exc.status === "expired" || exc.past_expiry) return "high";
-          if (exc.expiry_date) {
-            const days = (new Date(exc.expiry_date).getTime() - Date.now()) / 86400000;
-            if (days <= 30) return "high";
-            if (days <= 90) return mandatory ? "high" : "medium";
-          }
-          return mandatory ? "medium" : "low";
-        };
-
-        // A submitted remediation keeps its approved waiver until verified;
-        // remediated and withdrawn exceptions are closed and no longer waive.
-        const statusFor = (s: string): Exception["approvalStatus"] =>
-          s === "approved" || s === "remediation_submitted"
-            ? "approved"
-            : s === "rejected"
-              ? "denied"
-              : "pending";
-
-        const open = registerRows.filter(
-          (exc) => exc.status !== "remediated" && exc.status !== "withdrawn",
-        );
-        const rows: Exception[] = open.map((exc) => ({
-          id: exc.id,
-          item: exc.card?.name || exc.initiative?.name || "—",
-          type: "Exception",
-          standard: standardName.get(exc.standard_id) || exc.standard_id,
-          approvalStatus: statusFor(exc.status),
-          expiryDate: exc.expiry_date || "—",
-          risk: riskFor(exc),
-        }));
-
-        const riskOrder = { high: 0, medium: 1, low: 2 };
-        setExceptions(rows.sort((a, b) => riskOrder[a.risk] - riskOrder[b.risk]));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetch();
-  }, []);
-
-  const filtered = useMemo(
-    () => exceptions.filter((e) => e.item.toLowerCase().includes(search.toLowerCase()) || e.standard.toLowerCase().includes(search.toLowerCase())),
-    [exceptions, search]
-  );
-
-  const stats = useMemo(() => {
-    const total = exceptions.length;
-    const approved = exceptions.filter((e) => e.approvalStatus === "approved").length;
-    const pending = exceptions.filter((e) => e.approvalStatus === "pending").length;
-    const high = exceptions.filter((e) => e.risk === "high").length;
-    return { total, approved, pending, high };
-  }, [exceptions]);
-
-  const statusColor = (status: Exception["approvalStatus"]) => {
-    switch (status) {
-      case "approved":
-        return FORK_PALETTE.green500;
-      case "pending":
-        return FORK_PALETTE.orange500;
-      case "denied":
-        return FORK_PALETTE.red500;
-      default:
-        return FORK_PALETTE.grey500;
-    }
-  };
-
-  const riskColor = (risk: Exception["risk"]) => {
-    switch (risk) {
-      case "high":
-        return FORK_PALETTE.red500;
-      case "medium":
-        return FORK_PALETTE.orange500;
-      case "low":
-        return FORK_PALETTE.green500;
-      default:
-        return FORK_PALETTE.grey500;
-    }
-  };
-
+  const title = t("exceptionWaiver.title");
   return (
-    <ReportShell title={t("exceptionWaiver.title", "Exception & Waiver Matrix")} icon="published_with_changes" loading={loading} error={error} description={t("exceptionWaiver.subtitle", "Manage and track approved exceptions and waivers to architecture standards.")}>
-      {!loading && exceptions.length === 0 && !error && <Alert severity="info">{t("exceptionWaiver.empty", "No exceptions or waivers are recorded.")}</Alert>}
-
-      {!loading && exceptions.length > 0 && (
+    <ReportShell
+      title={title}
+      icon="published_with_changes"
+      loading={register.loading || standards.loading}
+      error={register.error ?? standards.error}
+      description={t("exceptionWaiver.subtitle")}
+      hasTableToggle={false}
+      disableExport={!ready}
+      exportFormats={["xlsx"]}
+      buildExportData={() => ({ title, sheets: [sheet(title, columns, rows)] })}
+    >
+      {ready && (
         <>
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(4, 1fr)" }, gap: 2, mb: 3 }}>
-            <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                {stats.total}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t("exceptionWaiver.metric.total", "Total")}
-              </Typography>
-            </Paper>
-            <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.green500 }}>
-                {stats.approved}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t("exceptionWaiver.metric.approved", "Approved")}
-              </Typography>
-            </Paper>
-            <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.orange500 }}>
-                {stats.pending}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t("exceptionWaiver.metric.pending", "Pending")}
-              </Typography>
-            </Paper>
-            <Paper sx={{ p: 2, textAlign: "center" }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: FORK_PALETTE.red500 }}>
-                {stats.high}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t("exceptionWaiver.metric.highRisk", "High Risk")}
-              </Typography>
-            </Paper>
-          </Box>
-
-          <TextField
-            size="small"
-            placeholder={t("exceptionWaiver.search", "Search items…")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <MaterialSymbol icon="search" size={18} color="disabled" />
-                  </InputAdornment>
-                ),
-              },
-            }}
-            sx={{ mb: 2, maxWidth: 360 }}
+          <Metrics
+            items={[
+              { label: t("exceptionWaiver.metric.total"), value: rows.length },
+              ...STATUSES.map((s) => ({
+                label: t(`techStandards.excStatus.${s}`),
+                value: rows.filter((r) => r.status === s).length,
+              })),
+            ]}
           />
-
-          <Paper variant="outlined" sx={{ overflow: "auto" }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
-                  <TableCell sx={{ fontWeight: 700 }}>{t("exceptionWaiver.col.item", "Item")}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: 100 }}>{t("exceptionWaiver.col.type", "Type")}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: 150 }}>{t("exceptionWaiver.col.standard", "Standard")}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: 120 }}>{t("exceptionWaiver.col.expiry", "Expiry Date")}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: 110, textAlign: "center" }}>{t("exceptionWaiver.col.status", "Status")}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>{t("exceptionWaiver.col.risk", "Risk")}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {filtered.map((exc) => (
-                  <TableRow key={exc.id} hover>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {exc.item}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Chip size="small" label={exc.type} variant="outlined" />
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="caption">{exc.standard}</Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="caption">{exc.expiryDate}</Typography>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      <Chip size="small" label={exc.approvalStatus} sx={{ backgroundColor: statusColor(exc.approvalStatus), color: "white" }} />
-                    </TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      <Chip size="small" label={exc.risk} sx={{ backgroundColor: riskColor(exc.risk), color: "white" }} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Paper>
+          <ReportTable columns={columns} rows={rows} rowKey={(r) => r.id} empty={t("exceptionWaiver.empty")} />
         </>
       )}
     </ReportShell>

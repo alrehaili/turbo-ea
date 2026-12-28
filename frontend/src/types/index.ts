@@ -225,6 +225,26 @@ export interface StrategyRollup {
 }
 
 /** `/reports/executive/strategy` (D-21). */
+/** One architecture figure of a GovOrg report (`/reports/executive/ea-indicators`).
+ *  The other members are the counts its explanation names. */
+export interface ExecutiveEaFigure {
+  status: "ok" | "not_available";
+  reason: "rule_not_ratified" | "no_strategic_capability" | "no_level_recorded" | "no_projects" | null;
+  value: number | null;
+  rule_ratified?: boolean;
+  [detail: string]: string | number | boolean | null | undefined;
+}
+export type ExecutiveEaFigureKey =
+  | "strategic_coverage"
+  | "digitalization"
+  | "bypasses"
+  | "significant_gaps"
+  | "overdue_exceptions";
+export type ExecutiveEaIndicators = Record<ExecutiveEaFigureKey, ExecutiveEaFigure> & {
+  generated_at: string;
+  restricted: boolean;
+};
+
 export interface ExecutiveStrategyData {
   generated_at: string;
   period: ExecutivePeriod;
@@ -328,7 +348,7 @@ export interface ExecutiveGovernanceData {
     review_coverage_tile: ExecutiveKpi;
     adrs_signed: number;
     /** `dating = "latest_decision"`: ARB `decided_at` is overwritten (I-12). */
-    arb: { approved: number; rejected: number; deferred: number; dating: string };
+    arb: { approved: number; conditional?: number; rejected: number; deferred: number; dating: string };
     /** Current-state counts, every lifecycle state apart (D-40). */
     exceptions: {
       requested: number;
@@ -405,6 +425,8 @@ export type GovernanceElapsed =
       not_recorded: number;
       basis: string;
       not_recorded_temporal?: string;
+      /** Decisions entered from minutes: their entry is no processing time. */
+      recorded_later?: number;
     }
   | {
       status: "not_available";
@@ -413,6 +435,8 @@ export type GovernanceElapsed =
       not_recorded: number;
       basis: string;
       not_recorded_temporal?: string;
+      /** Decisions entered from minutes: their entry is no processing time. */
+      recorded_later?: number;
     };
 
 /** Governance-controlled days of one instrument (D-39); untimed records by cause. */
@@ -505,7 +529,7 @@ export interface GovernanceImplementation {
   revised_deadlines: { revised: number; verified_within_revised: number };
   by_instrument: Record<"adr" | "arb", { eligible: number; verified_on_time: number }>;
   /** Decisions the rate cannot time, disclosed beside it, never hidden. */
-  excluded: { no_deadline: number };
+  excluded: { no_deadline: number; recorded_later?: number };
   /** Current state: approved decisions with a deadline and at least one action. */
   planning_coverage: {
     temporal: string;
@@ -520,7 +544,7 @@ export interface GovernanceImplementation {
 }
 
 /** An initiative's EA governance state (D-37). */
-export type GovernanceState = "governed" | "ungoverned" | "exempt" | "unknown";
+export type GovernanceState = "governed" | "ungoverned" | "exempt" | "predates" | "unknown";
 
 /** GOV-01 EA review coverage (D-37, I-59). */
 export interface ReviewCoverageFigures {
@@ -529,11 +553,15 @@ export interface ReviewCoverageFigures {
   reason?: Record<string, unknown>;
   temporal: string;
   population: number;
+  /** Cancelled work, left out of the population. */
+  cancelled?: number;
   requiring_review: number;
   review_completed: number;
   awaiting_review: number;
   review_in_progress: number;
   exempt: number;
+  /** Started before the governance effective date and not assessed. */
+  predates?: number;
   undetermined: number;
   assessment_coverage: { assessed: number; population: number; percentage: number | null };
   basis: string;
@@ -676,7 +704,7 @@ export interface ImplementationHistoryRow {
 
 /** `GET /adr/{id}/implementation` and `/arb/{id}/implementation` (D-41). */
 export interface DecisionImplementationState {
-  decision: { kind: "adr" | "arb"; id: string; status: string; approved: boolean };
+  decision: { kind: "adr" | "arb" | "arb_cond"; id: string; status: string; approved: boolean };
   state: "no_plan" | "not_required" | "in_progress" | "awaiting_verification" | "implemented";
   /** Part 06: ``value`` null = approved before dispositions existed. */
   disposition?: {
@@ -689,7 +717,7 @@ export interface DecisionImplementationState {
     status: "open" | "submitted" | "verified";
     due_date: string | null;
     original_due_date: string | null;
-    due_date_basis: "with_decision" | "set_after_decision" | null;
+    due_date_basis: "with_decision" | "set_after_decision" | "recorded" | null;
     revised: boolean;
     submitted_by: ImplementationPerson | null;
     submitted_at: string | null;

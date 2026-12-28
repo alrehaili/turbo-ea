@@ -303,6 +303,11 @@ class ArchitectureAssessment(UUIDMixin, TimestampMixin, Base):
     #: The other application of an overlap assessment.
     related_card_id: Mapped[uuid.UUID | None] = _card_fk(nullable=True)
     recommendation: Mapped[str | None] = mapped_column(String(16))
+    #: The board review that decides a project assessment (WP-1). The link sits
+    #: here because a workspace transfer loads reviews before assessments.
+    arb_review_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("arb_reviews.id", ondelete="SET NULL"), nullable=True
+    )
     scope: Mapped[str] = mapped_column(Text, nullable=False)
     as_of: Mapped[date] = mapped_column(Date, nullable=False)
     rule_version: Mapped[str] = mapped_column(String(60), nullable=False)
@@ -321,6 +326,7 @@ class ArchitectureAssessment(UUIDMixin, TimestampMixin, Base):
 
     __table_args__ = (
         CheckConstraint(_in("kind", ASSESSMENT_KINDS), name="ck_architecture_assessments_kind"),
+        UniqueConstraint("arb_review_id", name="uq_architecture_assessments_review"),
         CheckConstraint(
             _in("status", ASSESSMENT_STATUSES), name="ck_architecture_assessments_status"
         ),

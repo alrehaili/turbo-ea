@@ -5493,3 +5493,59 @@ async def test_a_work_items_external_reference_survives_export_and_import(db):
     for sheet in ("PpmWbs", "PpmTasks"):
         section = next(s for s in again.sections if s.sheet == sheet)
         assert (section.created, section.updated, section.skipped) == (0, 0, 1), sheet
+
+
+async def test_a_board_decision_with_its_condition_and_assessment_roundtrips(db):
+    """The condition, its work and the link to the assessment survive a transfer (WP-1, WP-2)."""
+    from datetime import date
+
+    from app.models.arb_condition import ArbCondition
+    from app.models.arb_review import ArbReview
+    from app.models.architecture_assessment import ArchitectureAssessment
+    from app.models.decision_implementation import DecisionImplementation
+
+    user = await create_user(db, email="board@test.com", role="admin")
+    review = ArbReview(title="Portal", status="conditional", decided_on=date(2026, 5, 1))
+    db.add(review)
+    await db.flush()
+    condition = ArbCondition(
+        review_id=review.id,
+        position=0,
+        text="Publish the interface",
+        evidence_required="Document",
+        owner_id=user.id,
+        due_date=date(2026, 9, 1),
+    )
+    assessment = ArchitectureAssessment(
+        kind="project_alignment",
+        title="Alignment",
+        scope="All",
+        as_of=date(2026, 4, 1),
+        rule_version="v",
+        status="conditional",
+        signatures=[],
+        arb_review_id=review.id,
+    )
+    db.add_all([condition, assessment])
+    await db.flush()
+    db.add(
+        DecisionImplementation(decision_kind="arb_cond", decision_id=condition.id, status="open")
+    )
+    await db.flush()
+    kept = (condition.id, assessment.id, review.id)
+
+    raw = await build_bundle(db)
+    for model in (DecisionImplementation, ArbCondition, ArchitectureAssessment, ArbReview):
+        await db.execute(delete(model))
+    await db.flush()
+    db.expunge_all()
+
+    result = await apply_bundle(db, parse_bundle(raw), user)
+    assert result.total_failed == 0, result.as_dict()
+    condition = await db.get(ArbCondition, kept[0])
+    assessment = await db.get(ArchitectureAssessment, kept[1])
+    assert (condition.review_id, condition.owner_id) == (kept[2], user.id)
+    assert condition.due_date == date(2026, 9, 1)
+    assert assessment.arb_review_id == kept[2]
+    impl = (await db.execute(select(DecisionImplementation))).scalar_one()
+    assert (impl.decision_kind, impl.decision_id) == ("arb_cond", kept[0])

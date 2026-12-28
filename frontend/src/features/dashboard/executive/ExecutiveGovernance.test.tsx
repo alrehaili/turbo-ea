@@ -74,7 +74,7 @@ const data: ExecutiveGovernanceData = {
     review_coverage_tile: {
       ...compliance,
       key: "GOV-01",
-      calculation_version: "GOV-01@1",
+      calculation_version: "GOV-01@3",
       temporal: "current_state",
       period: null,
       value: 60,
@@ -399,6 +399,7 @@ describe("ExecutiveGovernance (Batch 3.1)", () => {
     expect(b).toHaveTextContent("Awaiting review: 2 (review in progress: 1)");
     expect(within(b).getByTestId("gov01-exempt")).toHaveTextContent("Exempt (assessed not required): 3");
     expect(within(b).getByTestId("gov01-undetermined")).toHaveTextContent("Applicability undetermined: 4");
+    expect(within(b).queryByTestId("gov01-cancelled")).toBeNull();
     expect(b).toHaveTextContent("Assessment coverage: 8 of 12 initiatives (66.7%)");
   });
 
@@ -412,6 +413,29 @@ describe("ExecutiveGovernance (Batch 3.1)", () => {
     const cmp = within(card).getByTestId("gov09-comparison");
     expect(cmp).toHaveTextContent(/No comparison: each compared group needs at least 5/);
     expect(cmp).toHaveTextContent(/association, not causation/);
+  });
+
+  it("shows projects older than governance apart, and decisions entered afterwards as not timed", () => {
+    const later = structuredClone(data);
+    const coverage = later.activity.review_coverage as { predates?: number };
+    coverage.predates = 2;
+    later.activity.arb.conditional = 3;
+    later.effectiveness.decision_implementation.excluded.recorded_later = 1;
+    useApiQuery.mockImplementation((path: string | null) =>
+      path && path.includes("/reports/executive/governance")
+        ? { data: later, error: null, loading: false }
+        : { data: null, error: null, loading: false },
+    );
+    renderPage();
+    expect(screen.getByTestId("gov01-predates")).toHaveTextContent("Started before governance applied, not counted: 2");
+    expect(screen.getByText("Approved with conditions 3")).toBeInTheDocument();
+    expect(screen.getByTestId("gov05-recorded-later")).toHaveTextContent("not timed: 1");
+  });
+
+  it("does not mention them where there are none", () => {
+    renderPage();
+    for (const id of ["gov01-predates", "gov05-recorded-later", "gov09-predates"]) expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.queryByText(/Approved with conditions/)).toBeNull();
   });
 
   it("does not request the GOV-01 drill-down without a review permission", () => {

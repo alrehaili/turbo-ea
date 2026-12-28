@@ -447,9 +447,11 @@ The **Process Map** visualizes the organization's business process landscape as 
 
 **Scoping to specific processes** — The chip beside *Display Depth* opens a picker: select one or more processes and the map shows only those and everything beneath them. Sub-processes are included automatically, and **Display Depth** counts from what you selected. Clicking into a process to zoom still works, and now works within the scope. Note this is a different control from the **Scope** row below, which filters by related Organization or Business Context.
 
+**Maturity and automation** use the levels of your metamodel. A process with a level is coloured, the lowest level included. **Not assessed** is shown as such, and "—" means that nothing is recorded.
+
 ## Gap Analysis
 
-The **Gap Analysis** report lists the architecture changes between the current and the target landscape and shows which initiative delivers each one. A change is a card in the *target* or *transition* state, or a *current* card marked to retire. Each change sits in one bucket: **New**, **Replacement**, **Modification** or **Retirement**. A change that no initiative is linked to is flagged **Untraceable**.
+The **Gap Analysis** report lists the architecture changes between the current and the target landscape and shows which initiative delivers each one. A change is a card in the *target* or *transition* state, or a *current* card marked to retire. Each change sits in one bucket: **New**, **Replacement**, **Modification** or **Retirement**. A change whose kind nobody recorded is listed under **Change not recorded**. In a GovOrg workspace a card that a project changes is a change too, whatever its own state, and the project says what kind it is. A cancelled initiative or project makes no change. A change that no initiative is linked to is flagged **Untraceable**.
 
 **Initiatives and projects are the delivery work, not changes.** They are never listed as changes and never flagged as untraceable for lacking an initiative of their own. The NORA program dashboard's gap tile and the NORA authoring signals count the same way.
 
@@ -497,7 +499,10 @@ Several reports look at the same cards for different purposes. This table says w
 | **Service Traceability** | What a service depends on, and apart from that its owners, projects and other context. Only dependencies lead further. Point at a card for its recorded path |
 | **Capability Coverage** | Applications that support a capability, as in the **Capability Map**. Modules and functions have their own column; an application behind one is shown with its path and not counted as a direct one |
 | **Project Alignment** | Changed cards and used cards. A card that is both is one affected card and is not *Only used*. A change is delivered only when its delivery status says so |
-| **Current vs Target** | Cards in the current state, and the cards that remain once every recorded change is made. Cards of a type without an architecture state are left out |
+| **Current vs Target** | Cards in the current state, and the cards that remain once every recorded change is made. A card that another card succeeds is replaced and does not remain; its successor does. Its changes are those of **Gap Summary**. Projects and initiatives, and cards of a type without an architecture state, are left out |
+| **Gap Summary** | Every architecture change once, by kind: new, replacement, modification or retirement. When nobody recorded the kind, it says **Change not recorded**. In a GovOrg workspace it lists the same changes as **Architecture Changes & Roadmap**, delivered ones included. No priority is recorded for a change, so none is shown |
+| **Initiative Gaps** (GovOrg: **Project Gaps**) | The same changes, for each initiative or project that makes them. The status of the project and what it does to each card are shown apart |
+| **Exceptions & Waivers** | Every exception to a standard with the status of its register, closed ones included. The risk is the highest level of the open risks linked to the exception. Without a linked risk it says **Not recorded** |
 | **Repository Freshness** | Whether someone confirmed a card in time. *Never confirmed* and *overdue* are counted apart. Editing a card does not confirm it: **Data Quality** counts the cards not edited in 90 days |
 
 ## GovOrg reports
@@ -507,12 +512,12 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | Report | What it answers |
 |--------|-----------------|
 | **Project Alignment** | What a project contributes to and changes, and the assessment of its architecture. Exports to Word and Excel. It does not approve the project or its funding |
-| **Strategy Contribution** | Which projects contribute to each objective, directly or through an initiative |
+| **Strategy Contribution** | Which projects contribute to each objective, directly or through an initiative. **By capability** turns the report around: which capabilities serve an objective directly, through a project or only through a capability above, by type and by organizational unit. Only a strategic capability without its own link is a gap |
 | **Mandate Coverage** | Which mandates in force have one accountable unit and a capability. A mandate without a source or start date is *Unknown* and not counted. Structural coverage, assessment and effectiveness are three separate figures: a mandate without a recorded assessment is *Not assessed*, whatever is known about its structure, and one with open points is *Partially assessed* |
 | **Capability Coverage** | Owner, realization, confirmed maturity, target and gap of each capability |
 | **Capability Gaps** | The register of gaps. Select a row to link projects, revise the target or request closure. A finished project does not close a gap |
 | **TIME Rationalization** | A proposal for each application from its fit scores, beside the recorded decision. You can change what counts as low and high |
-| **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date |
+| **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date. The totals by architecture domain add up to all changes. **No target recorded** means that nothing is planned there, not that there is no gap |
 | **Technology Lifecycle Exposure** | Which products in use are past or near the end of support, by deployment and environment. Opens from **End of Life**, **Technology Product List** and **Technology by Category** |
 | **Cloud Reuse & Demand** | Who uses each cloud environment, what projects plan, and what is still open. It does not approve capacity or funding. Opens from **Cloud Adoption** |
 | **Data Ownership & Sources** | Owner, producers, users, custodian and authoritative source of each data object, with conflicts and gaps |
@@ -520,8 +525,8 @@ These reports are available when the workspace uses the GovOrg metamodel.
 | **Integration Landscape** | Every interface with its producer, consumers, data and external reach. Opens from **Interoperability** |
 | **Inventory Readiness** | What the approved rules still ask of cards that are no longer drafts, by card, owner and type |
 | **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it, its owner and its evidence. A mapped requirement is not a met one. Filter by result to see what is missing or covered by an approved exception. Exports to Word and Excel |
-| **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period |
-| **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted |
+| **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period. The **mandatory review** puts every project in exactly one state. A project counts as a **confirmed bypass** only when its own status says that it started without a review or despite a rejection. A review that is still open, or a planned date alone, never counts as one. A project that started before the governance effective date is shown apart and never counts as one. **Approval today** says whether an approval is still in force; replacing it later does not change what happened at the gate. The conditions of approvals in force show how many of those due are closed; waived ones are counted apart. A condition known only as text is shown as written, without a claim that it was met |
+| **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted. **Digitalization candidates** are the services and processes at the lowest automation levels, with the projects that change them directly or change what they use |
 | **Application Overlap** | Applications that share work, as candidates. Open **Assessment** on a row to record whether to reuse, integrate, consolidate or keep both |
 | **Open Source** | Open-source applications, and applications with an open-source component, counted apart. Only licensing with evidence counts |
 | **Infrastructure Concentration** | What each data center, cloud and cluster carries, and critical applications with one recorded host. It does not certify resilience |

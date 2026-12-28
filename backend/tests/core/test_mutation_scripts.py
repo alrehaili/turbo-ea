@@ -2053,6 +2053,7 @@ class TestShadowRoot:
         (copied / "gone").mkdir(parents=True)
         for name in ("x.py", "x.py.meta", "gone/parser.py", "gone/parser.py.meta", "data.json"):
             (copied / name).write_text("")
+        (suite_repo / "backend" / "app" / "data.json").write_text("")
         removed = shadow_root.prune_tests(suite_repo / "backend", copied.parent)
         assert removed == ["app/gone/parser.py"]
         assert not (copied / "gone" / "parser.py.meta").exists()
@@ -2064,6 +2065,27 @@ class TestShadowRoot:
         ]
         shadow_root.build("backend", suite_repo)  # build runs the same prune
         assert (copied / "x.py").exists() and (suite_repo / "backend" / "app" / "x.py").exists()
+
+    def test_build_drops_a_copied_data_file_that_is_out_of_date(self, suite_repo):
+        # PR #42: mutmut copies a data file only where none is, so the restored
+        # relations.json of an older metamodel stayed and failed the clean pass.
+        source = suite_repo / "backend" / "app"
+        copied = suite_repo / ".mutation" / "backend" / "backend" / "app"
+        copied.mkdir(parents=True)
+        for name, now, then in (
+            ("same.json", "1", "1"),
+            ("changed.json", "2", "1"),
+            ("gone.json", None, "1"),
+            ("x.py", None, "mutated"),
+            ("x.py.meta", None, "{}"),
+        ):
+            (copied / name).write_text(then)
+            if now is not None:
+                (source / name).write_text(now)
+        removed = shadow_root.prune_tests(suite_repo / "backend", copied.parent)
+        assert removed == ["app/changed.json", "app/gone.json"]
+        assert sorted(p.name for p in copied.iterdir()) == ["same.json", "x.py", "x.py.meta"]
+        assert (source / "changed.json").read_text() == "2"
 
     def test_a_leftover_real_mutants_dir_is_refused(self, suite_repo):
         (suite_repo / "backend" / "mutants").mkdir()

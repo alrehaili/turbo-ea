@@ -101,6 +101,11 @@ export function typeKey(role: TypeRole): string {
   return TYPES[role][govorg ? 1 : 0];
 }
 
+/** Work that delivers changes, on either metamodel; not part of the architecture it changes. */
+export function isDeliveryWork(type: string): boolean {
+  return type === "Initiative" || type === "Project";
+}
+
 /** The card types a workspace may keep its organization in, first choice first. */
 export function organizationTypeKeys(): readonly string[] {
   return govorg ? ["OrganizationalUnit"] : ["OrganizationalUnit", "Organization"];

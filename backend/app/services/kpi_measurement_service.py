@@ -456,8 +456,9 @@ async def observe_executive_metrics(db: AsyncSession, today: date) -> dict[str, 
     # GOV-01 EA review coverage, landscape-wide (D-37, I-60): recorded only
     # when at least one initiative is assessed as requiring review.
     from app.services import ea_applicability as ea
+    from app.services.delivery_work import eligible
 
-    states, _, reviews = await ea.classify(db, initiatives)
+    states, _, reviews = await ea.classify(db, eligible(initiatives))
     gov01 = ea.coverage_figures(states, reviews)
     if gov01["status"] == "ok":
         out["GOV-01"] = Observation(

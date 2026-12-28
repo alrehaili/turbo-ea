@@ -17,6 +17,7 @@ from app.services.permission_service import PermissionService
 
 BASE = "/reports/govorg"
 REPORTS = (
+    "strategic-coverage",
     *("strategy-contribution", "mandates", "capabilities", "time", "replacements", "changes"),
     *("technology-exposure", "cloud", "data-ownership", "data-model-trace", "integration"),
     *("inventory-readiness", "digitization", "application-overlap", "open-source"),

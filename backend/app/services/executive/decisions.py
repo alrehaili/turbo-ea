@@ -34,6 +34,7 @@ from app.models.architecture_decision import ArchitectureDecision
 from app.models.risk import Risk
 from app.models.tech_standard import StandardException, TechStandard
 from app.models.user import User
+from app.services.arb_status import IN_PROGRESS_STATUSES
 from app.services.card_read_scope import CardReadScope
 
 CLOSED_RISK_STATUSES = frozenset({"closed", "accepted"})
@@ -41,7 +42,7 @@ CLOSED_RISK_STATUSES = frozenset({"closed", "accepted"})
 EXECUTIVE_ESCALATION = "executive_escalation"
 #: Routine governance activity: shown, counted, never escalated.
 OPERATIONAL_PIPELINE = "operational_pipeline"
-PENDING_ARB_STATUSES = ("scheduled", "deferred")
+PENDING_ARB_STATUSES = IN_PROGRESS_STATUSES
 
 
 def _risk_level(risk: Risk) -> str:

@@ -1,6 +1,7 @@
 from app.models.adm import AdmPhase, AdmPhaseArtefact, AdmWorkspace
 from app.models.app_settings import AppSettings
 from app.models.approval_step import ApprovalStep
+from app.models.arb_condition import ArbCondition
 from app.models.arb_review import ArbReview
 from app.models.architecture_assessment import (
     ArchitectureAssessment,
@@ -200,6 +201,7 @@ __all__ = [
     "StandardApplicability",
     "StandardException",
     "ApprovalStep",
+    "ArbCondition",
     "ArbReview",
     "AdmWorkspace",
     "AdmPhase",

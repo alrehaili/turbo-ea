@@ -79,8 +79,14 @@ from app.services.eol_service import (
 from app.services.event_cost_scrub import scrub_event_costs
 from app.services.fiscal_year import current_fiscal_year, get_fiscal_year_start
 from app.services.freshness_service import gather_freshness
-from app.services.gap_scope import changed_card_clause
-from app.services.govorg_reports.graph import Graph, load_graph
+from app.services.gap_scope import (
+    NOT_RECORDED,
+    kind_of,
+    link_action,
+    load_changes,
+    recorded_actions,
+)
+from app.services.govorg_reports.graph import Graph, brief, load_graph
 from app.services.govorg_reports.graph import linked as linked_cards
 from app.services.govorg_reports.strategy import cancelled, objective_paths
 from app.services.govorg_reports.views import (
@@ -3355,114 +3361,56 @@ async def gap_analysis_report(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Current vs target gap analysis (NORA Stage 8 input — noraPlan.md WP2.4).
+    """Architecture changes by kind, with the delivery work linked to each and
+    the ones no work delivers (NORA Stage 8 input, noraPlan.md WP2.4).
 
-    Buckets every architecture-state delta and reports, per changed card, the
-    transition initiatives linked to it — plus the "untraceable" list of
-    target/transition cards no initiative delivers. [FORK FEATURE]
+    Selection and classification are ``gap_scope.load_changes``, which the GovOrg
+    change report reads too. ``not_recorded`` holds the changes whose kind nobody
+    recorded, and ``priority`` is null: no metamodel records one for a change.
+    [FORK FEATURE]
     """
     await PermissionService.require_permission(db, user, "reports.ea_dashboard")
-    readable = (await CardReadScope.load(db, user)).where(Card, mode="module")
+    changes = await load_changes(db, await CardReadScope.load(db, user))
+    status_field = semantics.field_key("delivery_status")
 
-    # Every card participating in a change: target/transition cards, plus
-    # current cards flagged for planned retirement — never a delivery container
-    # (Initiative / Project), which delivers changes rather than being one
-    # (services/gap_scope.py; assessment finding F03).
-    changed_q = select(Card).where(
-        Card.status != "ARCHIVED",
-        *readable,
-        changed_card_clause(Card),
-    )
-    changed = list((await db.execute(changed_q)).scalars().all())
-    changed_ids = {c.id for c in changed}
-
-    # Resolve successor targets (the current cards being replaced).
-    successor_ids = {c.successor_id for c in changed if c.successor_id}
-    successor_map: dict[uuid.UUID, Card] = {}
-    if successor_ids:
-        rows = await db.execute(select(Card).where(Card.id.in_(successor_ids), *readable))
-        successor_map = {c.id: c for c in rows.scalars().all()}
-
-    # Initiative links: any relation between a changed card and an Initiative.
-    initiatives_by_card: dict[uuid.UUID, list[dict]] = {}
-    if changed_ids:
-        rel_rows = await db.execute(
-            select(Relation, Card)
-            .join(
-                Card,
-                ((Relation.source_id == Card.id) | (Relation.target_id == Card.id))
-                & (Card.type == semantics.type_key("delivery")),
-            )
-            .where(
-                Relation.source_id.in_(changed_ids) | Relation.target_id.in_(changed_ids),
-                # GovOrg: only a Changes link delivers, and only while in effect.
-                *(
-                    (
-                        Relation.type.in_(semantics.link_keys("project_change")),
-                        lifecycle_in_effect_sql(Relation),
-                    )
-                    if semantics.is_govorg()
-                    else ()
-                ),
-                *readable,
-            )
-        )
-        for rel, initiative in rel_rows.all():
-            changed_id = rel.source_id if rel.target_id == initiative.id else rel.target_id
-            if changed_id not in changed_ids:
-                continue
-            initiatives_by_card.setdefault(changed_id, []).append(
-                {
-                    "id": str(initiative.id),
-                    "name": initiative.name,
-                    "transition_role": (rel.attributes or {}).get(
-                        "changeAction" if semantics.is_govorg() else "transitionRole"
-                    ),
-                }
-            )
-
-    def brief(c: Card) -> dict:
-        return {
-            "id": str(c.id),
-            "name": c.name,
-            "type": c.type,
-            "architecture_state": c.architecture_state or "current",
-            "change_type": c.change_type,
-            "initiatives": initiatives_by_card.get(c.id, []),
-        }
-
-    buckets: dict[str, list[dict]] = {"create": [], "replace": [], "retire": [], "modify": []}
+    buckets: dict[str, list[dict]] = {
+        key: [] for key in ("create", "replace", "modify", "retire", NOT_RECORDED)
+    }
     untraceable: list[dict] = []
-    for c in sorted(changed, key=lambda x: (x.type, x.name.lower())):
-        row = brief(c)
-        if c.architecture_state == "current":
-            # current + change_type=retire → planned retirement without successor
-            buckets["retire"].append(row)
-        elif c.successor_id or c.change_type in ("replace", "consolidate"):
-            replaced = successor_map.get(c.successor_id) if c.successor_id else None
-            row["replaces"] = (
-                {"id": str(replaced.id), "name": replaced.name, "type": replaced.type}
-                if replaced
-                else None
-            )
-            buckets["replace"].append(row)
-        elif c.change_type == "modify":
-            buckets["modify"].append(row)
-        else:
-            buckets["create"].append(row)
-        if not row["initiatives"]:
+    for change in sorted(changes, key=lambda c: (c.card.type, c.card.name.lower())):
+        card = change.card
+        row = {
+            **brief(card),
+            "architecture_state": card.architecture_state or "current",
+            "change_type": card.change_type,
+            "priority": None,
+            "delivery": change.delivery if semantics.is_govorg() else None,
+            "replaces": brief(change.replaces[0]) if change.replaces else None,
+            "initiatives": [
+                {
+                    **brief(work),
+                    "transition_role": link_action(relation),
+                    "kind": kind_of(recorded_actions(card, [link_action(relation)])),
+                    "status": (work.attributes or {}).get(status_field),
+                    "priority": (work.attributes or {}).get("priority"),
+                }
+                for work, relation in change.links
+            ],
+        }
+        buckets[change.kind].append(row)
+        if not change.links:
             untraceable.append(row)
 
     return {
         "buckets": buckets,
         "untraceable": untraceable,
         "summary": {
-            "total_changes": len(changed),
-            "create": len(buckets["create"]),
-            "replace": len(buckets["replace"]),
-            "modify": len(buckets["modify"]),
-            "retire": len(buckets["retire"]),
+            "total_changes": len(changes),
+            **{key: len(rows) for key, rows in buckets.items()},
             "untraceable": len(untraceable),
+            "delivered": (
+                sum(c.delivery == "delivered" for c in changes) if semantics.is_govorg() else None
+            ),
         },
     }
 

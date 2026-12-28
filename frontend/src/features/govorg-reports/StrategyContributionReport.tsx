@@ -1,10 +1,14 @@
 /** Strategy contribution and cascade (FC05-02). */
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
+import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { CardLinks, GovorgReport, Metrics, names, ReportTable, sheet, StatusChip, type Column } from "./parts";
+import StrategicCoverageView from "./StrategicCoverageView";
 import type { CardRef, StrategyContribution } from "./types";
 
 type Row = StrategyContribution["objectives"][number] & { level: number };
@@ -31,7 +35,28 @@ export function asTree(rows: StrategyContribution["objectives"]): Row[] {
   return out;
 }
 
+type View = "objectives" | "capabilities";
+
+/** One report, read from the objectives down or from the capabilities up. */
 export default function StrategyContributionReport() {
+  const { t } = useTranslation("reports");
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get("view") === "capabilities" ? "capabilities" : "objectives";
+  const setView = (next: View) => setParams(next === "objectives" ? {} : { view: next }, { replace: true });
+  const toolbar = (
+    <ToggleButtonGroup exclusive size="small" value={view} onChange={(_, next: View | null) => next && setView(next)} aria-label={t("govorg.strategy.view")}>
+      <ToggleButton value="objectives" sx={{ textTransform: "none" }}>
+        {t("govorg.strategy.byObjective")}
+      </ToggleButton>
+      <ToggleButton value="capabilities" sx={{ textTransform: "none" }}>
+        {t("govorg.strategy.byCapability")}
+      </ToggleButton>
+    </ToggleButtonGroup>
+  );
+  return view === "objectives" ? <ObjectiveView toolbar={toolbar} /> : <StrategicCoverageView toolbar={toolbar} />;
+}
+
+function ObjectiveView({ toolbar }: { toolbar: ReactNode }) {
   const { t } = useTranslation("reports");
   const { formatDate } = useDateFormat();
   const columns = useMemo<Column<Row>[]>(() => {
@@ -104,6 +129,7 @@ export default function StrategyContributionReport() {
       icon="family_history"
       help={t("govorg.strategy.help")}
       path="/reports/govorg/strategy-contribution"
+      toolbar={toolbar}
       sheets={(d) => [
         sheet(t("govorg.strategy.objectives"), columns, asTree(d.objectives)),
         sheet(t("govorg.strategy.orphanProjects"), single, d.projects_without_objective),

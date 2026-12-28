@@ -79,6 +79,26 @@ The default is **January** (calendar year = fiscal year).
 
 Shown to holders of the *Maintain the business calendar* permission (administrators). For each fiscal year, set the **working days** (Sunday to Thursday by default) and the **official holidays**, each with a date inside that fiscal year and a name, then **Confirm calendar**. The Executive dashboard shows governance turnaround in working days only for periods whose fiscal years are all confirmed; otherwise those figures read *Not available*. Saving a change to a confirmed year withdraws its confirmation until it is confirmed again. Every change and confirmation is recorded in the security log.
 
+### Reporting rules
+
+Only with the GovOrg metamodel. Some management figures rest on a rule that your organization has to approve. Mark a rule as approved once it is. Until then, the report says that the rule is **proposed**.
+
+| Rule | Used by |
+|------|---------|
+| **Highest automation level of a digitalization candidate** | *Service & Process Digitization* and the Executive tab |
+| **The rule for the mandatory review is approved** | *EA Value* and the Executive tab. The gate is the start of the project |
+| **A gap is significant from this importance of the capability** | The Executive tab. Uses the strategic importance recorded on the capability |
+| **An overdue exception is significant from this risk level** | The Executive tab. Uses the highest open risk linked to the exception |
+
+The last two have **no default**. While one is empty, its figure reads *Not available*. Every change is recorded in the security log.
+
+### Governance of projects {: #governance-of-projects }
+
+Only with the GovOrg metamodel. Two separate settings; neither changes the other. Each change needs a reason and is kept with its date and author, here and in the security log.
+
+- **Connected workflow.** Off by default. When it is active, a project that needs an EA review is approved only with a reviewed assessment, and the [board decides both together](../guide/delivery.md#connected-project-workflow). It cannot be activated while no role holds the permission to decide. After it is switched off, decisions stay locked, and records and conditions are kept and can still be completed.
+- **Governance effective date.** From when EA governance applies in your organization, with the decision or circular that sets it. A project that started before this date is reported as *Started before governance applied*: neither as exempt nor as a bypass. It can still be called for a review.
+
 ### Initiative report staleness
 
 On the [Executive tab](../guide/dashboard.md#executive-tab), an initiative whose latest status report is older than this many days counts as **Unknown / not reported** rather than by its last health. Enter a whole number of days (1–3650), or leave the field empty for no threshold. There is **no default**: while the field is empty, every existing report counts however old it is, and the Executive tab says so.

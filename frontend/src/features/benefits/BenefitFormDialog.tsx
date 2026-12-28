@@ -107,8 +107,12 @@ export default function BenefitFormDialog({ open, benefit, onClose, onSaved }: P
   const { data: adrs } = useApiQuery<DecisionOption[]>(
     open && decisionKind === "adr" && canAdr ? "/adr?status=signed" : null,
   );
-  const { data: reviews } = useApiQuery<DecisionOption[]>(
-    open && decisionKind === "arb" && canArb ? "/arb?status=approved" : null,
+  const { data: allReviews } = useApiQuery<(DecisionOption & { status: string; in_force: boolean })[]>(
+    open && decisionKind === "arb" && canArb ? "/arb" : null,
+  );
+  // An approval in force, with or without conditions; the one already chosen stays.
+  const reviews = allReviews?.filter(
+    (r) => (r.in_force && (r.status === "approved" || r.status === "conditional")) || r.id === decisionId,
   );
   const decisionOptions = decisionKind === "adr" ? adrs ?? [] : decisionKind === "arb" ? reviews ?? [] : [];
 

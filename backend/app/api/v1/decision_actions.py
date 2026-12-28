@@ -35,7 +35,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
-from app.models.decision_implementation import DECISION_ADR, DECISION_ARB
+from app.models.decision_implementation import (
+    DECISION_ADR,
+    DECISION_ARB,
+    DECISION_CONDITION,
+)
 from app.models.todo import Todo
 from app.models.user import User
 from app.services import decision_implementation as impl_service
@@ -109,7 +113,7 @@ async def _load(db: AsyncSession, user: User, kind: str, decision_id: uuid.UUID)
     decision = await impl_service.load_decision(db, kind, decision_id)
     if decision is None:
         raise HTTPException(404, "Decision not found")
-    if kind == DECISION_ARB and decision.subject_card_id:
+    if kind != DECISION_ADR and decision.subject_card_id:
         scope = await CardReadScope.load(db, user)
         if not await scope.readable_card_ids(db, [decision.subject_card_id], mode="module"):
             raise HTTPException(404, "Decision not found")
@@ -480,6 +484,7 @@ def _register(kind: str) -> None:
 
 _register(DECISION_ADR)
 _register(DECISION_ARB)
+_register(DECISION_CONDITION)
 
 
 @router.get("/decisions/implementation-queue", name="decision_implementation_queue")

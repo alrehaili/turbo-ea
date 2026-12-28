@@ -44,6 +44,31 @@ export interface StrategyContribution {
   restricted: boolean;
 }
 
+export type CoverageClass = "direct" | "indirect" | "inherited_only" | "none";
+export type CapabilityKind = "strategic" | "operational" | "supporting" | "not_recorded";
+type CoverageCounts = Record<CoverageClass | "capabilities", number>;
+export interface StrategicCoverage {
+  capabilities: (CardRef & {
+    parent_id: string | null;
+    capability_type: Exclude<CapabilityKind, "not_recorded"> | null;
+    importance: string | null;
+    class: CoverageClass;
+    objectives: CardRef[];
+    paths: { through: CardRef | null; project: CardRef; objective: CardRef }[];
+    /** What covers it only through a capability above; never counted. */
+    covered_parent: CardRef | null;
+    owners: CardRef[];
+  })[];
+  by_type: Record<CapabilityKind, CoverageCounts>;
+  /** `unit` is null for the capabilities that no unit owns. */
+  by_unit: (CoverageCounts & { unit: CardRef | null; objectives: number | null; projects: number | null })[];
+  summary: CoverageCounts &
+    Record<"strategic" | "strategic_covered" | "strategic_gaps" | "type_unknown", number> & {
+      strategic_pct: number | null;
+    };
+  restricted: boolean;
+}
+
 export interface MandateCoverage {
   as_of: string;
   mandates: (CardRef & {
@@ -157,8 +182,22 @@ export interface DeliveryRow extends CardRef {
   end_date: string | null;
   transitions: (ChangeFacts & { card: CardRef })[];
 }
+export interface DomainChanges {
+  domain: string | null;
+  target_recorded: boolean;
+  changes: number;
+  planned: number;
+  partly: number;
+  delivered: number;
+  not_stated: number;
+  untraced: number;
+  baseline_missing: number;
+}
 export interface ArchitectureChanges {
+  /** Every architecture domain, also one without a planned card. */
+  domains: DomainChanges[];
   changes: (CardRef & {
+    domain: string | null;
     state: string;
     actions: string[];
     baseline: CardRef | null;
@@ -209,6 +248,11 @@ export type Result =
 
 export interface ProjectAlignment {
   project: CardRef & { status: string | null; cancelled: boolean; end_date: string | null };
+  gate: GateState;
+  /** Whether an approval is valid today, apart from the gate. */
+  approval: ApprovalNow;
+  review_need: ReviewNeed;
+  board: BoardState;
   owners: CardRef[];
   objectives: (CardRef & { paths: { initiative: CardRef | null }[] })[];
   changes: (ChangeFacts & { card: CardRef; card_state: string; owners: CardRef[]; also_used: boolean })[];
@@ -230,6 +274,26 @@ export interface ProjectAlignment {
   can_review: boolean;
   can_approve: boolean;
   restricted: boolean;
+}
+
+export type ApprovalNow = "valid" | "replaced" | "none";
+export type ReviewNeed = "governed" | "ungoverned" | "exempt" | "predates" | "unknown";
+interface BoardReview {
+  id: string;
+  title: string;
+  status: string;
+  decision_date: string | null;
+  reason: string | null;
+}
+/** The board decision that applies to a project, and the review under way. */
+export interface BoardState {
+  /** The connected workflow is on: the board decides the assessment. */
+  active: boolean;
+  /** The reader may not see the reviews. */
+  withheld: boolean;
+  decision: BoardReview | null;
+  open: BoardReview | null;
+  can_raise: boolean;
 }
 
 export interface StoredItem {
@@ -266,6 +330,8 @@ export interface StoredAssessment {
   decided_by: Person | null;
   decided_at: string | null;
   decision_note: string | null;
+  /** The board review that decides, or decided, this assessment. */
+  review_id?: string | null;
   items?: StoredItem[];
 }
 
@@ -653,21 +719,69 @@ export type ReviewOutcome =
   | "overdue"
   | "pending";
 
+/** Where a project stands at the mandatory review; exactly one of these. */
+export type GateState =
+  | "approved"
+  | "approved_late"
+  | "review_overdue"
+  | "bypassed"
+  | "went_ahead_rejected"
+  | "in_review"
+  | "not_reached"
+  | "rejected"
+  | "exempt"
+  | "predates"
+  | "undetermined"
+  | "date_unknown";
+export type ConditionFigures = Record<
+  | "due"
+  | "closed"
+  | "closed_on_time"
+  | "timed"
+  | "overdue"
+  | "awaiting_verification"
+  | "waived"
+  | "closed_early"
+  | "not_yet_due"
+  | "total",
+  number
+> & { closure_pct: number | null };
 export interface ExecutiveValue {
+  gate: {
+    states: Record<GateState, number>;
+    projects: number;
+    reached: number;
+    in_time: number;
+    compliance_pct: number | null;
+    confirmed_bypass: number;
+    rule_ratified: boolean;
+  };
   period: { key: string };
   available_periods: string[];
   projects: (CardRef & {
-    review: "governed" | "ungoverned" | "exempt" | "unknown";
+    review: ReviewNeed;
     reviewed_on: string | null;
     start_date: string | null;
     late: boolean | null;
-    outcome: ReviewOutcome | "exempt" | "unknown";
+    status: string | null;
+    gate: GateState;
+    predates: boolean;
+    approval: ApprovalNow;
+    decision_date_is_entry: boolean;
+    /** Conditions known only as text; nothing says whether they were met. */
+    conditions: { text: string | null; as_of: string } | null;
+    /** The recorded conditions of the decision that applies. */
+    condition_work: ConditionFigures | null;
+    warnings: string[];
+    outcome: ReviewOutcome | "exempt" | "predates" | "unknown";
     alignment: string;
   })[];
   governance: Record<
-    "projects" | "required" | "reviewed" | "on_time" | "late" | "date_unknown" | "exempt" | "undetermined",
+    "projects" | "required" | "reviewed" | "on_time" | "late" | "date_unknown" | "exempt" | "predates" | "undetermined",
     number
   > & { on_time_pct: number | null; outcomes: Record<ReviewOutcome, number> };
+  /** FC05-24-R02 over the approvals in force. */
+  conditions: ConditionFigures & { not_tracked: number };
   alignment: Record<"assessed" | "approved" | "conditional" | "rejected" | "not_assessed", number> & {
     assessed_pct: number | null;
   };
@@ -722,7 +836,33 @@ interface AutomationShare {
   assessed: number;
   total: number;
 }
+export interface CandidateDelivery extends CardRef {
+  through: CardRef | null;
+  action: string | null;
+  delivery_status: string | null;
+  status: string | null;
+  end_date: string | null;
+}
 export interface Digitization {
+  candidates: (CardRef & {
+    automation: string;
+    eligibility: "recorded" | "not_recorded";
+    owners: CardRef[];
+    direct: CandidateDelivery[];
+    indirect: CandidateDelivery[];
+  })[];
+  level_unknown: CardRef[];
+  candidate_summary: Record<
+    | "candidates"
+    | "with_project"
+    | "only_indirect"
+    | "without_project"
+    | "eligibility_unknown"
+    | "level_unknown"
+    | "assessed"
+    | "max_level",
+    number
+  > & { rule_ratified: boolean };
   services: (Digitized & {
     audience: string | null;
     channels: string[];

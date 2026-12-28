@@ -116,6 +116,7 @@ def test_the_instance_local_keys_are_exactly_these():
         "sso",
         "mcp",
         "registrationEnabled",
+        "govorgProjectWorkflow",
     }
     assert AI_PORTABLE_KEYS == {"enabledTypes", "portfolioInsightsEnabled"}
 

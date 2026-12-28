@@ -54,6 +54,8 @@ _MUTMUT_OWNED = {
     "Pipfile.lock",
     "pdm.lock",
 }
+#: Under a source path, what mutmut or Python writes: never compared with the suite.
+_MUTMUT_WRITES = {".py", ".meta", ".pyc"}
 _NEVER_LINK_SUFFIXES = (".egg-info",)
 _NEVER_LINK = {"__pycache__", "venv", ".venv", ".pytest_cache", ".ruff_cache"}
 
@@ -79,8 +81,12 @@ def _link(path: Path, target: str) -> None:
     path.symlink_to(target)
 
 
+def _same(copy: Path, original: Path) -> bool:
+    return original.is_file() and copy.read_bytes() == original.read_bytes()
+
+
 def prune_tests(suite_dir: Path, mutants: Path) -> list[str]:
-    """Remove the copied modules the suite no longer has; return them.
+    """Remove the copies mutmut would leave stale; return them.
 
     mutmut copies ``tests/`` and its ``source_paths`` over what a restored cache
     left and never deletes, so a module removed since would still be collected
@@ -88,8 +94,14 @@ def prune_tests(suite_dir: Path, mutants: Path) -> list[str]:
     with the ``.meta`` mutmut keeps beside it). PR #38's job failed its clean
     pass on ``app/services/migration/sources/nora_xlsx/xlsx_parser.py``, deleted
     the day before the cache it restored was saved from a tree that still had it.
+
+    A data file beside the source is worse off: mutmut copies it only where none
+    is, so a restored one keeps its old content. Those that differ are removed
+    too, and mutmut copies them anew. PR #41 and #42 failed their clean pass on a
+    ``relations.json`` of an older metamodel.
     """
-    roots = ["tests", *_source_paths(suite_dir)]
+    sources = _source_paths(suite_dir)
+    roots = ["tests", *sources]
     stale: list[Path] = []
     for root in roots:
         copied = mutants / root
@@ -99,6 +111,16 @@ def prune_tests(suite_dir: Path, mutants: Path) -> list[str]:
             path.relative_to(mutants)
             for path in sorted(copied.rglob("*.py"))
             if not (suite_dir / path.relative_to(mutants)).exists()
+        ]
+    for root in sources:
+        if (mutants / root).is_symlink():
+            continue
+        stale += [
+            path.relative_to(mutants)
+            for path in sorted((mutants / root).rglob("*"))
+            if path.is_file()
+            and path.suffix not in _MUTMUT_WRITES
+            and not _same(path, suite_dir / path.relative_to(mutants))
         ]
     for rel in stale:
         (mutants / rel).unlink()

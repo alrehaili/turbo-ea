@@ -71,7 +71,11 @@ beforeEach(() => {
   mockApi.on("get", "/adr?status=signed", [
     { id: "adr1", title: "Use shared hosting", reference_number: "ADR-7" },
   ]);
-  mockApi.on("get", "/arb?status=approved", [{ id: "arb1", title: "Hosting review" }]);
+  mockApi.on("get", "/arb", [
+    { id: "arb1", title: "Hosting review", status: "conditional", in_force: true },
+    { id: "arb2", title: "Replaced review", status: "approved", in_force: false },
+    { id: "arb3", title: "Refused review", status: "rejected", in_force: true },
+  ]);
 });
 
 describe("BenefitFormDialog", () => {

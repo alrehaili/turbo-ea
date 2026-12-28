@@ -7,9 +7,13 @@ Technology Standards catalogue + exception register (clean separate catalogue).
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
 
 from app.core.permissions import MEMBER_PERMISSIONS, VIEWER_PERMISSIONS
+from app.models.risk import Risk
+from app.models.risk_governance_link import RiskGovernanceLink
 from tests.conftest import (
     auth_headers,
     create_card,
@@ -206,6 +210,48 @@ class TestExceptions:
         match = next(e for e in resp.json() if e["id"] == eid)
         # Approved but past expiry -> reported as expired.
         assert match["status"] == "expired"
+
+    async def test_the_register_names_the_highest_open_linked_risk(self, client, db, std_env):
+        admin, author = std_env["admin"], std_env["author"]
+        sid = (await _mk_standard(client, admin)).json()["id"]
+        ids = []
+        for _ in range(3):
+            made = await client.post(
+                f"/api/v1/tech-standards/{sid}/exceptions",
+                json={"justification": "x"},
+                headers=auth_headers(author),
+            )
+            ids.append(made.json()["id"])
+        # The residual level wins over the initial one, and a closed risk is over.
+        for ref, target, initial, residual, status in (
+            ("R-900011", ids[0], "critical", "low", "identified"),
+            ("R-900012", ids[0], "high", None, "identified"),
+            ("R-900013", ids[1], "critical", None, "closed"),
+        ):
+            risk = Risk(
+                reference=ref,
+                title=ref,
+                initial_level=initial,
+                residual_level=residual,
+                status=status,
+            )
+            db.add(risk)
+            await db.flush()
+            db.add(
+                RiskGovernanceLink(
+                    risk_id=risk.id, instrument="exception", record_id=uuid.UUID(target)
+                )
+            )
+        await db.flush()
+
+        async def levels(user):
+            resp = await client.get("/api/v1/tech-standards/exceptions", headers=auth_headers(user))
+            rows = {e["id"]: (e["risk_level"], e["risks_withheld"]) for e in resp.json()}
+            return [rows[i] for i in ids]
+
+        # Without a linked risk nothing is recorded; without the right, nothing is said.
+        assert await levels(admin) == [("high", False), (None, False), (None, False)]
+        assert await levels(author) == [(None, True)] * 3
 
     async def test_delete_standard_cascades_exceptions(self, client, db, std_env):
         admin = std_env["admin"]

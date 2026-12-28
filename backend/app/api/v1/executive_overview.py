@@ -38,13 +38,14 @@ from app.services import ea_applicability as ea
 from app.services import executive_dashboard as exe
 from app.services import kpi_measurement_service as kms
 from app.services import ppm_portfolio_service as portfolio
-from app.services import risk_governance
+from app.services import risk_governance, semantics
 from app.services.card_read_scope import CardReadScope, visible_type_clause
 from app.services.executive import benefits as ben
 from app.services.executive import decisions as dec
 from app.services.executive import governance as gov
 from app.services.executive import kpis, linkage, periods, roi, strategy
 from app.services.fiscal_year import get_fiscal_year_start
+from app.services.govorg_reports import indicators
 from app.services.permission_service import PermissionService
 
 router = APIRouter(prefix="/reports/executive", tags=["reports"])
@@ -285,6 +286,27 @@ async def executive_strategy(
     current = periods.parse(None, start_month, now.date())
     summary = await strategy.strategy_achievement(db, read_scope, current, general, now.date())
     return {"generated_at": now.isoformat(), **summary}
+
+
+@router.get("/ea-indicators")
+async def executive_ea_indicators(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The five architecture figures of the GovOrg reports, current state.
+
+    Each comes from the calculation of its report, so both show the same number
+    to the same reader. A figure whose rule is not ratified has no value.
+    """
+    await PermissionService.require_permission(db, user, "reports.executive_dashboard")
+    if not semantics.is_govorg():
+        raise HTTPException(404, "These figures are not part of this metamodel")
+    read_scope = await CardReadScope.load(db, user)
+    now = datetime.now(timezone.utc)
+    return {
+        "generated_at": now.isoformat(),
+        **await indicators.indicators(db, read_scope, now.date()),
+    }
 
 
 @router.get("/governance")

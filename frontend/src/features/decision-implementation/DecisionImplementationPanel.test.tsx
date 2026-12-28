@@ -106,6 +106,21 @@ describe("DecisionImplementationPanel", () => {
     );
   });
 
+  it("a condition has no disposition and keeps its last action", async () => {
+    const condition = state({ decision: { kind: "arb_cond", id: "k1", status: "open", approved: true } });
+    serve(condition);
+    const view = render(<DecisionImplementationPanel kind="arb_cond" decisionId="k1" linkedCardIds={[]} />);
+    expect(await screen.findByText("Work on this condition")).toBeInTheDocument();
+    expect(screen.queryByTestId("implementation-disposition")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete action" })).toBeNull();
+    expect(get).toHaveBeenCalledWith("/arb_cond/k1/implementation", expect.anything());
+    view.unmount();
+
+    serve({ ...condition, actions: [condition.actions[0], { ...condition.actions[0], id: "a2" }] });
+    render(<DecisionImplementationPanel kind="arb_cond" decisionId="k1" linkedCardIds={[]} />);
+    expect(await screen.findAllByRole("button", { name: "Delete action" })).toHaveLength(2);
+  });
+
   it("offers submission only once every action is complete", async () => {
     const done = state();
     done.actions[0] = { ...done.actions[0], status: "done", evidence_count: 1 };

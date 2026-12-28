@@ -1166,6 +1166,31 @@
         "title": "ActionUpdate",
         "type": "object"
       },
+      "ActivationPayload": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "ActivationPayload",
+        "type": "object"
+      },
       "ActualCreate": {
         "properties": {
           "amount": {
@@ -2429,6 +2454,24 @@
           }
         },
         "title": "AssessmentItemUpdate",
+        "type": "object"
+      },
+      "AssessmentLink": {
+        "properties": {
+          "assessment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Id"
+          }
+        },
+        "title": "AssessmentLink",
         "type": "object"
       },
       "Attestation": {
@@ -8307,23 +8350,57 @@
         "title": "ComplianceRegulationUpdate",
         "type": "object"
       },
-      "ConfirmBody": {
+      "ConditionBody": {
         "properties": {
-          "allocations": {
-            "items": {
-              "$ref": "#/components/schemas/Allocation"
-            },
-            "maxItems": 50,
-            "title": "Allocations",
-            "type": "array"
+          "criterion": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criterion"
           },
-          "finance_reference": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Finance Reference",
-            "type": "string"
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
           },
-          "note": {
+          "evidence_required": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Required"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "text": {
             "anyOf": [
               {
                 "maxLength": 4000,
@@ -8333,13 +8410,10 @@
                 "type": "null"
               }
             ],
-            "title": "Note"
+            "title": "Text"
           }
         },
-        "required": [
-          "finance_reference"
-        ],
-        "title": "ConfirmBody",
+        "title": "ConditionBody",
         "type": "object"
       },
       "ConnectionCreate": {
@@ -9574,6 +9648,154 @@
         "title": "DateFormatPayload",
         "type": "object"
       },
+      "DecisionBody": {
+        "properties": {
+          "committee": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committee"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionBody"
+            },
+            "maxItems": 30,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "earlier_approval": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remains_valid",
+                  "no_longer_valid"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earlier Approval"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__v1__arb__EvidenceRef"
+            },
+            "maxItems": 20,
+            "title": "Evidence",
+            "type": "array"
+          },
+          "implementation_disposition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "required",
+                  "not_required"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Disposition"
+          },
+          "implementation_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Due Date"
+          },
+          "implementation_rationale": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Rationale"
+          },
+          "meeting_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Date"
+          },
+          "minutes_reference": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Reference"
+          },
+          "outcome": {
+            "enum": [
+              "approved",
+              "conditional",
+              "rejected"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "participants": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "DecisionBody",
+        "type": "object"
+      },
       "DecisionCreate": {
         "properties": {
           "annual_cost": {
@@ -9698,6 +9920,36 @@
         "title": "DecisionLink",
         "type": "object"
       },
+      "DecisionMaker": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "title": "DecisionMaker",
+        "type": "object"
+      },
       "DecisionUpdate": {
         "properties": {
           "annual_cost": {
@@ -9805,6 +10057,45 @@
           }
         },
         "title": "DecisionUpdate",
+        "type": "object"
+      },
+      "DeferBody": {
+        "properties": {
+          "delay_attribution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "governance",
+                  "requester",
+                  "external"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delay Attribution"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "return_assessment": {
+            "default": false,
+            "title": "Return Assessment",
+            "type": "boolean"
+          }
+        },
+        "title": "DeferBody",
         "type": "object"
       },
       "DelegationCreate": {
@@ -10597,6 +10888,49 @@
           "card_type"
         ],
         "title": "DuplicateClusterOut",
+        "type": "object"
+      },
+      "EffectiveDatePayload": {
+        "description": "The date from which EA governance formally applies; empty removes it.",
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "EffectiveDatePayload",
         "type": "object"
       },
       "ElementUpdate": {
@@ -19750,6 +20084,175 @@
         "title": "RecalcReport",
         "type": "object"
       },
+      "RecordBody": {
+        "description": "A documented decision of the committee, entered by somebody else.",
+        "properties": {
+          "committee": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committee"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionBody"
+            },
+            "maxItems": 30,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "decided_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided On"
+          },
+          "decision_makers": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionMaker"
+            },
+            "maxItems": 30,
+            "title": "Decision Makers",
+            "type": "array"
+          },
+          "earlier_approval": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remains_valid",
+                  "no_longer_valid"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earlier Approval"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__v1__arb__EvidenceRef"
+            },
+            "maxItems": 20,
+            "title": "Evidence",
+            "type": "array"
+          },
+          "implementation_disposition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "required",
+                  "not_required"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Disposition"
+          },
+          "implementation_due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Due Date"
+          },
+          "implementation_rationale": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implementation Rationale"
+          },
+          "meeting_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Date"
+          },
+          "minutes_reference": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Reference"
+          },
+          "outcome": {
+            "enum": [
+              "approved",
+              "conditional",
+              "rejected"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "participants": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "RecordBody",
+        "type": "object"
+      },
       "RegisterRequest": {
         "properties": {
           "display_name": {
@@ -20410,6 +20913,68 @@
           "display_name"
         ],
         "title": "ReporterOut",
+        "type": "object"
+      },
+      "ReportingRulesPayload": {
+        "description": "Every rule at once. An empty threshold keeps its figure *not available*.",
+        "properties": {
+          "candidate_max_level": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Candidate Max Level",
+            "type": "integer"
+          },
+          "candidate_ratified": {
+            "title": "Candidate Ratified",
+            "type": "boolean"
+          },
+          "exception_min_risk": {
+            "anyOf": [
+              {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Min Risk"
+          },
+          "gap_min_importance": {
+            "anyOf": [
+              {
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Min Importance"
+          },
+          "gate_ratified": {
+            "title": "Gate Ratified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "candidate_max_level",
+          "candidate_ratified",
+          "gate_ratified",
+          "gap_min_importance",
+          "exception_min_risk"
+        ],
+        "title": "ReportingRulesPayload",
         "type": "object"
       },
       "RequirementAnswer": {
@@ -21539,6 +22104,18 @@
       },
       "ReviewCreate": {
         "properties": {
+          "assessment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Id"
+          },
           "subject_card_id": {
             "anyOf": [
               {
@@ -21561,6 +22138,33 @@
               }
             ],
             "title": "Summary"
+          },
+          "supersede_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "replacement",
+                  "correction"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersede Kind"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
           },
           "title": {
             "maxLength": 300,
@@ -27179,6 +27783,24 @@
         "title": "VerifyBody",
         "type": "object"
       },
+      "VoidBody": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "VoidBody",
+        "type": "object"
+      },
       "WebPortalCreate": {
         "properties": {
           "access_mode": {
@@ -28050,6 +28672,76 @@
         "title": "WorkspaceUpdate",
         "type": "object"
       },
+      "app__api__v1__arb__ConfirmBody": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "confirm",
+              "return"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ConfirmBody",
+        "type": "object"
+      },
+      "app__api__v1__arb__EvidenceRef": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "enum": [
+              "document",
+              "attachment",
+              "reference"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "EvidenceRef",
+        "type": "object"
+      },
       "app__api__v1__architecture_assessments__AssessmentCreate": {
         "properties": {
           "as_of": {
@@ -28240,6 +28932,41 @@
           "evidence"
         ],
         "title": "AssessmentCreate",
+        "type": "object"
+      },
+      "app__api__v1__benefits__ConfirmBody": {
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            },
+            "maxItems": 50,
+            "title": "Allocations",
+            "type": "array"
+          },
+          "finance_reference": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Finance Reference",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "finance_reference"
+        ],
+        "title": "ConfirmBody",
         "type": "object"
       },
       "app__api__v1__benefits__EvidenceRef": {
@@ -35656,6 +36383,7 @@
     },
     "/api/v1/arb/{review_id}": {
       "delete": {
+        "description": "Remove a review nobody has decided. A decision is voided, never deleted.",
         "operationId": "delete_review_api_v1_arb__review_id__delete",
         "parameters": [
           {
@@ -35730,6 +36458,7 @@
         ]
       },
       "patch": {
+        "description": "Edit an open review. A status sent here is decided under the same rules as\n``/decide`` and ``/defer``; a decided review is refused (``review_decided``).",
         "operationId": "update_review_api_v1_arb__review_id__patch",
         "parameters": [
           {
@@ -35774,6 +36503,327 @@
           }
         },
         "summary": "Update Review",
+        "tags": [
+          "arb"
+        ]
+      }
+    },
+    "/api/v1/arb/{review_id}/assessment": {
+      "put": {
+        "description": "Name the project assessment that this open review decides, or remove it.",
+        "operationId": "link_review_assessment_api_v1_arb__review_id__assessment_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link Review Assessment",
+        "tags": [
+          "arb"
+        ]
+      }
+    },
+    "/api/v1/arb/{review_id}/conditions/{condition_id}/waive": {
+      "post": {
+        "description": "The condition is no longer required. Waived is not closed.",
+        "operationId": "waive_condition_api_v1_arb__review_id__conditions__condition_id__waive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "condition_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Condition Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Waive Condition",
+        "tags": [
+          "arb"
+        ]
+      }
+    },
+    "/api/v1/arb/{review_id}/confirm": {
+      "post": {
+        "description": "Confirm a recorded decision, or return it with a reason.",
+        "operationId": "confirm_review_decision_api_v1_arb__review_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__api__v1__arb__ConfirmBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Review Decision",
+        "tags": [
+          "arb"
+        ]
+      }
+    },
+    "/api/v1/arb/{review_id}/decide": {
+      "post": {
+        "description": "The decision of the person who may decide, taken here and now.",
+        "operationId": "decide_review_api_v1_arb__review_id__decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Review",
+        "tags": [
+          "arb"
+        ]
+      }
+    },
+    "/api/v1/arb/{review_id}/defer": {
+      "post": {
+        "operationId": "defer_review_api_v1_arb__review_id__defer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeferBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Defer Review",
+        "tags": [
+          "arb"
+        ]
+      }
+    },
+    "/api/v1/arb/{review_id}/record": {
+      "post": {
+        "description": "Enter a documented decision of the committee. It counts only after\nsomebody else has confirmed it.",
+        "operationId": "record_review_decision_api_v1_arb__review_id__record_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Review Decision",
         "tags": [
           "arb"
         ]
@@ -35860,6 +36910,577 @@
         "summary": "Review Transitions",
         "tags": [
           "arb"
+        ]
+      }
+    },
+    "/api/v1/arb/{review_id}/void": {
+      "post": {
+        "description": "Void a decision that should never have been entered. It stays readable.",
+        "operationId": "void_review_decision_api_v1_arb__review_id__void_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Void Review Decision",
+        "tags": [
+          "arb"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/actions": {
+      "post": {
+        "operationId": "arb_cond_create_action_api_v1_arb_cond__decision_id__actions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Create Action",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/actions/{action_id}": {
+      "delete": {
+        "operationId": "arb_cond_delete_action_api_v1_arb_cond__decision_id__actions__action_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Delete Action",
+        "tags": [
+          "decision-actions"
+        ]
+      },
+      "patch": {
+        "operationId": "arb_cond_update_action_api_v1_arb_cond__decision_id__actions__action_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Update Action",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/actions/{action_id}/complete": {
+      "post": {
+        "operationId": "arb_cond_complete_action_api_v1_arb_cond__decision_id__actions__action_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Complete Action",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/actions/{action_id}/reopen": {
+      "post": {
+        "operationId": "arb_cond_reopen_action_api_v1_arb_cond__decision_id__actions__action_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Reopen Action",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/implementation": {
+      "get": {
+        "operationId": "arb_cond_implementation_api_v1_arb_cond__decision_id__implementation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Implementation",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/implementation/disposition": {
+      "put": {
+        "description": "Record whether the approved decision needs implementing (Part 06).",
+        "operationId": "arb_cond_implementation_disposition_api_v1_arb_cond__decision_id__implementation_disposition_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispositionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Implementation Disposition",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/implementation/due-date": {
+      "put": {
+        "operationId": "arb_cond_implementation_due_date_api_v1_arb_cond__decision_id__implementation_due_date_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DueDateBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Implementation Due Date",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/implementation/submit": {
+      "post": {
+        "operationId": "arb_cond_submit_implementation_api_v1_arb_cond__decision_id__implementation_submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Submit Implementation",
+        "tags": [
+          "decision-actions"
+        ]
+      }
+    },
+    "/api/v1/arb_cond/{decision_id}/implementation/verify": {
+      "post": {
+        "operationId": "arb_cond_verify_implementation_api_v1_arb_cond__decision_id__implementation_verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "decision_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Decision Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arb Cond Verify Implementation",
+        "tags": [
+          "decision-actions"
         ]
       }
     },
@@ -36375,6 +37996,48 @@
           }
         },
         "summary": "Update Assessment Item",
+        "tags": [
+          "Architecture assessments"
+        ]
+      }
+    },
+    "/api/v1/architecture-assessments/{assessment_id}/new-version": {
+      "post": {
+        "description": "A draft with the answers of a decided project assessment, which is kept.",
+        "operationId": "start_new_version_api_v1_architecture_assessments__assessment_id__new_version_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start New Version",
         "tags": [
           "Architecture assessments"
         ]
@@ -38035,7 +39698,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConfirmBody"
+                "$ref": "#/components/schemas/app__api__v1__benefits__ConfirmBody"
               }
             }
           },
@@ -62789,6 +64452,26 @@
         ]
       }
     },
+    "/api/v1/reports/executive/ea-indicators": {
+      "get": {
+        "description": "The five architecture figures of the GovOrg reports, current state.\n\nEach comes from the calculation of its report, so both show the same number\nto the same reader. A figure whose rule is not ratified has no value.",
+        "operationId": "executive_ea_indicators_api_v1_reports_executive_ea_indicators_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Executive Ea Indicators",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/reports/executive/governance": {
       "get": {
         "description": "EA governance effectiveness for one period (Batch 3.1, DECISION_LOG \u00a73.1).\n\nActivity, effectiveness and impact kept apart; every figure without a\ndefensible calculation is Not Available with its reason. Aggregates need the\nexecutive permission (D-03); the GOV-03 drill-down list needs\n``tech_standards.view`` and is a separate call.",
@@ -63011,7 +64694,7 @@
     },
     "/api/v1/reports/gap-analysis": {
       "get": {
-        "description": "Current vs target gap analysis (NORA Stage 8 input \u2014 noraPlan.md WP2.4).\n\nBuckets every architecture-state delta and reports, per changed card, the\ntransition initiatives linked to it \u2014 plus the \"untraceable\" list of\ntarget/transition cards no initiative delivers. [FORK FEATURE]",
+        "description": "Architecture changes by kind, with the delivery work linked to each and\nthe ones no work delivers (NORA Stage 8 input, noraPlan.md WP2.4).\n\nSelection and classification are ``gap_scope.load_changes``, which the GovOrg\nchange report reads too. ``not_recorded`` holds the changes whose kind nobody\nrecorded, and ``priority`` is null: no metamodel records one for a change.\n[FORK FEATURE]",
         "operationId": "gap_analysis_report_api_v1_reports_gap_analysis_get",
         "responses": {
           "200": {
@@ -63504,6 +65187,26 @@
           }
         },
         "summary": "Security Alignment",
+        "tags": [
+          "GovOrg reports"
+        ]
+      }
+    },
+    "/api/v1/reports/govorg/strategic-coverage": {
+      "get": {
+        "description": "Which capabilities serve an objective, directly or through recorded work.",
+        "operationId": "strategic_coverage_api_v1_reports_govorg_strategic_coverage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Strategic Coverage",
         "tags": [
           "GovOrg reports"
         ]
@@ -69803,6 +71506,64 @@
         ]
       }
     },
+    "/api/v1/settings/govorg-reporting-rules": {
+      "get": {
+        "description": "Admin endpoint \u2014 the reporting rules and whether they are ratified.",
+        "operationId": "get_govorg_reporting_rules_api_v1_settings_govorg_reporting_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Govorg Reporting Rules",
+        "tags": [
+          "settings"
+        ]
+      },
+      "patch": {
+        "description": "Admin endpoint \u2014 record the ratified reporting rules.",
+        "operationId": "update_govorg_reporting_rules_api_v1_settings_govorg_reporting_rules_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportingRulesPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Govorg Reporting Rules",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/v1/settings/grc-enabled": {
       "get": {
         "description": "Public endpoint \u2014 returns whether the GRC module is enabled.",
@@ -70420,6 +72181,106 @@
           }
         },
         "summary": "Update Principles Display",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/project-governance": {
+      "get": {
+        "description": "Admin endpoint \u2014 activation of the connected workflow and the formal date.",
+        "operationId": "get_project_governance_api_v1_settings_project_governance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Project Governance",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/project-governance/activation": {
+      "patch": {
+        "description": "Admin endpoint \u2014 switch the connected workflow on or off, with a reason.",
+        "operationId": "switch_project_workflow_api_v1_settings_project_governance_activation_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivationPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch Project Workflow",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/settings/project-governance/effective-date": {
+      "patch": {
+        "description": "Admin endpoint \u2014 record the formal effective date and its basis.",
+        "operationId": "set_governance_effective_date_api_v1_settings_project_governance_effective_date_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EffectiveDatePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Governance Effective Date",
         "tags": [
           "settings"
         ]
