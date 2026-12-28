@@ -212,7 +212,6 @@ def _card_to_response(
         external_id=card.external_id,
         reference=card.reference,
         alias=card.alias,
-        translations=card.translations or {},
         architecture_state=(
             (data_model or {}).get("architecture_state", "none")
             if card.type == dm_card_link.CARD_TYPE
@@ -814,7 +813,6 @@ async def create_card(
         attributes=body.attributes,
         external_id=body.external_id,
         alias=body.alias,
-        translations=body.translations,
         strict_attributes=body.strict_attributes,
         architecture_state=body.architecture_state or "current",
         change_type=body.change_type,
@@ -1152,7 +1150,6 @@ async def bulk_create_cards(
                 attributes=row_attributes,
                 external_id=r.external_id,
                 alias=r.alias,
-                translations=r.translations or {},
                 # Created as DRAFT; the status asked for is resolved below,
                 # once the card is scored (permission + approval gate, #1494).
                 approval_status="DRAFT",
@@ -1995,8 +1992,6 @@ async def bulk_update(
     # The human-readable reference is per-card and uniqueness-gated; it is never
     # editable in bulk (auto refs are write-once, manual refs must stay unique).
     updates.pop("reference", None)
-    # Translations are one card's own text; a bulk edit never stamps them.
-    updates.pop("translations", None)
     if "attributes" in updates and updates["attributes"]:
         # Strict-attribute validation runs per distinct type because
         # `fields_schema` is per-type.

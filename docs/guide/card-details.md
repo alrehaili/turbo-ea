@@ -10,6 +10,7 @@ The top of the card shows:
 
 - **Type icon and label** — Color-coded card type indicator
 - **Card name** — Editable inline
+- **Any language** — A card has one name, one description and one alias, in Arabic, English or both. Everyone sees the same text, whatever the language of their screen, and each text sets its own direction. Labels of the application, such as card types and field names, still follow the screen language
 - **Alias** — The card's other name, shown under the title when set. Click the title's edit pencil to change the name and the alias together. Aliases are matched by every search box, so a card can be found by the name your organisation actually uses for it.
 - **Subtype** — Secondary classification (if applicable)
 - **Origin chip** — Shown when the card was not created in the web interface: **MCP** for a card an AI assistant created through the [MCP server](../admin/mcp.md), **API** for a script or integration, **Extension** for an installed extension, **System** for a background job. Hover it to see who created the card and when — the person stays the creator; the chip says which channel they used. Cards created in the web interface, and cards created before Turbo EA recorded the channel, show no chip.

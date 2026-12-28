@@ -7,6 +7,7 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogActions from "@mui/material/DialogActions";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
+import { contentDir } from "@/lib/contentDirection";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import FormControl from "@mui/material/FormControl";
@@ -693,6 +694,7 @@ export default function CreateCardDialog({
           fullWidth
           label={t("common:labels.name")}
           value={name}
+          slotProps={{ htmlInput: { dir: contentDir(name) } }}
           onChange={(e) => {
             setName(e.target.value);
             if (nameConflict) setNameConflict(null);
@@ -812,6 +814,7 @@ export default function CreateCardDialog({
           fullWidth
           label={t("common:labels.description")}
           value={description}
+          slotProps={{ htmlInput: { dir: contentDir(description) } }}
           onChange={(e) => setDescription(e.target.value)}
           multiline
           rows={3}

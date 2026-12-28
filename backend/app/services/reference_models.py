@@ -1,7 +1,7 @@
 """Reference Models helpers ([FORK] — noraPlan.md WP100.3).
 
 Serialisers, the single-published-per-domain resolver, the xlsx workbook
-builder/parser (Code | Parent Code | Name | Name (Arabic) | Description |
+builder/parser (Code | Parent Code | Name | Description |
 Sort Order), the code-upsert engine shared by both import endpoints, and the
 kit-preview starter seed. Kept out of the route module so the pure parts are
 unit-testable without a request.
@@ -86,47 +86,45 @@ def domain_for_card_type(type_key: str) -> str | None:
     return None
 
 
-RM_EXPORT_HEADERS = ["Code", "Parent Code", "Name", "Name (Arabic)", "Description", "Sort Order"]
+RM_EXPORT_HEADERS = ["Code", "Parent Code", "Name", "Description", "Sort Order"]
 
 # Kit-preview starters ("عينة توضيحية" — illustrative, from the DGA awareness
 # kit's National-RM preview slides). Seeded as draft/national/built_in so an
 # agency reviews and publishes deliberately; content is data, admin-editable.
-# (key, domain, name, name_ar, description, items[(code, name, name_ar)])
+# (key, domain, name, description, items[(code, name)])
 STARTER_REFERENCE_MODELS: tuple[dict, ...] = (
     {
         "key": "nea_business_preview",
         "domain": "business",
         "name": "National Business RM (kit preview)",
-        "name_ar": "النموذج المرجعي الوطني للأعمال (معاينة)",
         "description": (
             "Capability categories from the DGA awareness-kit preview of the National "
             "Business Reference Model. Illustrative — review against the published RM "
             "document before publishing."
         ),
         "items": (
-            ("BRM-1", "Administrative & Regulatory Capabilities", "القدرات الإدارية والتنظيمية"),
-            ("BRM-2", "Core Capabilities", "القدرات الأساسية"),
-            ("BRM-3", "Supporting Capabilities", "القدرات المساندة"),
-            ("BRM-4", "Operational Capabilities", "القدرات التشغيلية"),
-            ("BRM-5", "Enabling Capabilities", "القدرات التمكينية"),
+            ("BRM-1", "Administrative & Regulatory Capabilities"),
+            ("BRM-2", "Core Capabilities"),
+            ("BRM-3", "Supporting Capabilities"),
+            ("BRM-4", "Operational Capabilities"),
+            ("BRM-5", "Enabling Capabilities"),
         ),
     },
     {
         "key": "nea_applications_preview",
         "domain": "applications",
         "name": "National Applications RM (kit preview)",
-        "name_ar": "النموذج المرجعي الوطني للتطبيقات (معاينة)",
         "description": (
             "Application layers from the DGA awareness-kit preview of the National "
             "Applications Reference Model (same scheme as the appLayer profile field). "
             "Illustrative — review against the published RM document before publishing."
         ),
         "items": (
-            ("ARM-1", "Access Layer", "طبقة الوصول"),
-            ("ARM-2", "Core Layer", "الطبقة الأساسية"),
-            ("ARM-3", "Support Layer", "طبقة المساندة"),
-            ("ARM-4", "Data Layer", "طبقة البيانات"),
-            ("ARM-5", "Infrastructure Layer", "طبقة البنية التحتية"),
+            ("ARM-1", "Access Layer"),
+            ("ARM-2", "Core Layer"),
+            ("ARM-3", "Support Layer"),
+            ("ARM-4", "Data Layer"),
+            ("ARM-5", "Infrastructure Layer"),
         ),
     },
 )
@@ -145,7 +143,6 @@ def model_dict(m: ReferenceModel, item_count: int | None = None, names: dict | N
         "domain": m.domain,
         "key": m.key,
         "name": m.name,
-        "name_ar": m.name_ar,
         "description": m.description,
         "version": m.version,
         "source": m.source,
@@ -173,7 +170,6 @@ def item_dict(i: ReferenceModelItem) -> dict:
         "parent_id": str(i.parent_id) if i.parent_id else None,
         "code": i.code,
         "name": i.name,
-        "name_ar": i.name_ar,
         "description": i.description,
         "sort_order": i.sort_order,
     }
@@ -403,7 +399,6 @@ def snapshot_items(items: list[ReferenceModelItem]) -> list[dict]:
                 "code": i.code,
                 "parent_code": parent.code if parent else None,
                 "name": i.name,
-                "name_ar": i.name_ar,
                 "description": i.description,
                 "sort_order": i.sort_order,
             }
@@ -411,7 +406,7 @@ def snapshot_items(items: list[ReferenceModelItem]) -> list[dict]:
     return out
 
 
-_DIFF_FIELDS = ("name", "name_ar", "description", "parent_code", "sort_order")
+_DIFF_FIELDS = ("name", "description", "parent_code", "sort_order")
 
 
 def diff_snapshots(before: list[dict], after: list[dict]) -> dict:
@@ -518,7 +513,6 @@ def build_rm_workbook(model: ReferenceModel, items: list[ReferenceModelItem]) ->
                 i.code,
                 parent.code if parent else None,
                 i.name,
-                i.name_ar,
                 i.description,
                 i.sort_order,
             ]
@@ -576,6 +570,11 @@ def parse_rm_workbook(data: bytes) -> tuple[list[dict], list[str]]:
         field = _match_header(value)
         if field and field not in col_map.values():
             col_map[idx] = field
+    if "name_ar" in col_map.values():
+        return [], [
+            "The column 'Name (Arabic)' is no longer supported. "
+            "Enter each name once, in the Name column, in any language."
+        ]
     if "code" not in col_map.values() or "name" not in col_map.values():
         return [], ["Header row must contain at least Code and Name columns"]
 
@@ -609,7 +608,6 @@ def parse_rm_workbook(data: bytes) -> tuple[list[dict], list[str]]:
                 "code": code[:64],
                 "parent_code": str(raw.get("parent_code") or "").strip()[:64] or None,
                 "name": name[:255],
-                "name_ar": (str(raw.get("name_ar") or "").strip() or None),
                 "description": (str(raw.get("description") or "").strip() or None),
                 "sort_order": sort_order,
             }
@@ -638,7 +636,6 @@ async def upsert_items(db: AsyncSession, model: ReferenceModel, rows: list[dict]
                 model_id=model.id,
                 code=r["code"],
                 name=r["name"],
-                name_ar=r["name_ar"],
                 description=r["description"],
                 sort_order=r["sort_order"],
             )
@@ -647,12 +644,10 @@ async def upsert_items(db: AsyncSession, model: ReferenceModel, rows: list[dict]
             created += 1
         elif (
             item.name != r["name"]
-            or item.name_ar != r["name_ar"]
             or item.description != r["description"]
             or item.sort_order != r["sort_order"]
         ):
             item.name = r["name"]
-            item.name_ar = r["name_ar"]
             item.description = r["description"]
             item.sort_order = r["sort_order"]
             updated += 1
@@ -699,7 +694,6 @@ async def seed_reference_model_starters(db: AsyncSession) -> int:
             key=starter["key"],
             domain=starter["domain"],
             name=starter["name"],
-            name_ar=starter["name_ar"],
             description=starter["description"],
             version="preview",
             source="national",
@@ -708,13 +702,12 @@ async def seed_reference_model_starters(db: AsyncSession) -> int:
         )
         db.add(model)
         await db.flush()
-        for sort_order, (code, name, name_ar) in enumerate(starter["items"]):
+        for sort_order, (code, name) in enumerate(starter["items"]):
             db.add(
                 ReferenceModelItem(
                     model_id=model.id,
                     code=code,
                     name=name,
-                    name_ar=name_ar,
                     sort_order=sort_order,
                 )
             )

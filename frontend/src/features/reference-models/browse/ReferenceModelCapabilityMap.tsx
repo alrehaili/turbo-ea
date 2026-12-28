@@ -44,7 +44,6 @@ const DOT_COLOR: Record<Coverage, string> = {
 interface Props {
   domain: ReferenceModelDomain;
   items: ReferenceModelItemWithCounts[];
-  itemName: (i: { name: string; name_ar: string | null }) => string;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -52,7 +51,6 @@ interface Props {
 export default function ReferenceModelCapabilityMap({
   domain,
   items,
-  itemName,
   selectedId,
   onSelect,
 }: Props) {
@@ -98,7 +96,7 @@ export default function ReferenceModelCapabilityMap({
       >
         <MaterialSymbol icon={icon} size={15} style={{ color: BAND_BG, flexShrink: 0 }} />
         <Typography variant="caption" sx={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
-          {itemName(item)}
+          {item.name}
         </Typography>
         <Tooltip title={t("rmBrowse.mappedTotalHint")}>
           <Chip size="small" label={item.mapped_total} sx={{ height: 18, minWidth: 26, fontWeight: 700 }} />
@@ -130,7 +128,7 @@ export default function ReferenceModelCapabilityMap({
               }}
             >
               <Typography variant="subtitle1" fontWeight={700}>
-                {itemName(band)}
+                {band.name}
               </Typography>
               <Chip
                 size="small"
@@ -186,7 +184,7 @@ export default function ReferenceModelCapabilityMap({
                             "&:hover": { color: BAND_BG },
                           }}
                         >
-                          {itemName(cat)}
+                          {cat.name}
                         </Typography>
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.6 }}>
                           {(caps.length > 0 ? caps : [cat]).map(box)}

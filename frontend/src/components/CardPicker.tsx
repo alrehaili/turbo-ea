@@ -392,7 +392,7 @@ export default function CardPicker(props: CardPickerProps) {
                 sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: tConf.color, flexShrink: 0 }}
               />
             )}
-            <Typography variant="body2">{opt.name}</Typography>
+            <Typography dir="auto" variant="body2">{opt.name}</Typography>
           </Box>
         </li>
       );

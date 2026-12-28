@@ -129,6 +129,7 @@ from app.models.tech_standard import StandardApplicability, StandardException, T
 from app.models.todo import Todo
 from app.models.turbolens import TurboLensAnalysisRun, TurboLensComplianceFinding
 from app.models.web_portal import WebPortal
+from app.schemas.single_value import retired_text_problem
 from app.services import custom_locale_store
 from app.services.workspace_io import remap
 from app.services.workspace_io.entities import EntitySection
@@ -540,21 +541,27 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         "ReferenceModels",
         ReferenceModel,
         user_fk_columns=("created_by", "published_by"),
+        refuse_row=retired_text_problem,
     ),
     EntitySection(
         "ReferenceModelItems",
         ReferenceModelItem,
         self_parent_column="parent_id",
+        # A refused row takes the rows below it along: their FKs would fail.
+        parent_columns=(("model_id", "ReferenceModels"), ("parent_id", "ReferenceModelItems")),
+        refuse_row=retired_text_problem,
     ),
     EntitySection(
         "ReferenceModelMappings",
         ReferenceModelMapping,
         card_fk_columns=("card_id",),
         user_fk_columns=("reviewed_by", "created_by"),
+        parent_columns=(("model_id", "ReferenceModels"), ("item_id", "ReferenceModelItems")),
     ),
     EntitySection(
         "ReferenceModelVersions",
         ReferenceModelVersion,
+        parent_columns=(("model_id", "ReferenceModels"),),
         user_fk_columns=("published_by",),
     ),
     # Item↔item cross-model links (after items so both FKs resolve verbatim —
@@ -563,6 +570,10 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         "ReferenceModelRelationships",
         ReferenceModelRelationship,
         user_fk_columns=("created_by",),
+        parent_columns=(
+            ("source_item_id", "ReferenceModelItems"),
+            ("target_item_id", "ReferenceModelItems"),
+        ),
     ),
     # --- Architecture Review Board ---------------------------------------
     EntitySection(

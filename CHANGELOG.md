@@ -5,6 +5,20 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.87.0] - 2026-12-28
+
+### Changed
+- A card has one name, one description and one alias, in Arabic, English or both. They read the same in every screen language, and each text sets its own direction.
+- The name of a reference model, the names of its items and the texts of its poster are entered once, in any language.
+- With the GovOrg metamodel, release 1.7.0 records this rule. An existing workspace gets it when an administrator applies it under **Admin → Metamodel**.
+
+### Removed
+- **The separate Arabic name, description and alias of a card, and the Arabic texts of reference models, are deleted by this upgrade and are not moved to another field.** Back up the database first if you need them. Published versions of reference models and the history of a card keep what they recorded.
+- The Arabic columns of the Excel files. A file, transfer bundle or API request that still carries such a text is refused with a message that names the field.
+
+### Fixed
+- Changing the Arabic text of an approved card, or of one in review, now breaks its approval or restarts its review, like any other change of its name, description or alias.
+
 ## [2.86.0] - 2026-12-27
 
 ### Added

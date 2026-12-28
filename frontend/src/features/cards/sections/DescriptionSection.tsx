@@ -36,8 +36,8 @@ import {
   type SectionEditRequest,
 } from "@/features/cards/dataQualityJump";
 import { ApiError } from "@/api/client";
-import type { Card, CardTranslations, FieldDef } from "@/types";
-import { localizedCardText, setTranslation } from "@/lib/cardTranslations";
+import type { Card, FieldDef } from "@/types";
+import { contentDir } from "@/lib/contentDirection";
 
 // ── Section: Description ────────────────────────────────────────
 function DescriptionSection({
@@ -84,15 +84,14 @@ function DescriptionSection({
    *  on the `__description` field it names. */
   editOn?: SectionEditRequest;
 }) {
-  const { t, i18n } = useTranslation(["cards", "common", "validation"]);
+  const { t } = useTranslation(["cards", "common", "validation"]);
   const fieldLabel = useFieldLabel();
   const fieldHelp = useFieldHelp();
   const [expanded, setExpanded] = useSyncedExpanded(initialExpanded, expandOn);
   const [editing, setEditing] = useState(false);
   const [description, setDescription] = useState(card.description || "");
   const [attrs, setAttrs] = useState<Record<string, unknown>>(card.attributes || {});
-  const [translations, setTranslations] = useState<CardTranslations>(card.translations || {});
-  const shownDescription = localizedCardText(card, "description", i18n.language);
+  const shownDescription = card.description || "";
   const [saveError, setSaveError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -119,16 +118,14 @@ function DescriptionSection({
     if (!editing) {
       setDescription(card.description || "");
       setAttrs(card.attributes || {});
-      setTranslations(card.translations || {});
     }
-  }, [card.description, card.attributes, card.translations, editing]);
+  }, [card.description, card.attributes, editing]);
 
   // Report unsaved-changes state up so the page can warn on navigation (#843).
   const dirty =
     editing &&
     (description !== (card.description || "") ||
-      JSON.stringify(attrs) !== JSON.stringify(card.attributes || {}) ||
-      JSON.stringify(translations) !== JSON.stringify(card.translations || {}));
+      JSON.stringify(attrs) !== JSON.stringify(card.attributes || {}));
   useEffect(() => {
     onDirtyChange?.(dirty);
     return () => onDirtyChange?.(false);
@@ -177,9 +174,6 @@ function DescriptionSection({
     setSaveError(null);
     try {
       const updates: Record<string, unknown> = { description };
-      if (JSON.stringify(translations) !== JSON.stringify(card.translations || {})) {
-        updates.translations = translations;
-      }
       if (extraFields && extraFields.length > 0) {
         updates.attributes = { ...(card.attributes || {}), ...attrs };
       }
@@ -250,34 +244,10 @@ function DescriptionSection({
               value={description}
               inputRef={descriptionRef}
               onChange={(e) => setDescription(e.target.value)}
+              slotProps={{ htmlInput: { dir: contentDir(description) } }}
               multiline
               rows={4}
               size="small"
-              sx={{ mb: 2 }}
-            />
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
-              {t("description.arabicContent")}
-            </Typography>
-            <TextField
-              fullWidth
-              label={t("description.arabicName")}
-              value={translations.ar?.name ?? ""}
-              onChange={(e) => setTranslations((p) => setTranslation(p, "ar", "name", e.target.value))}
-              size="small"
-              slotProps={{ htmlInput: { dir: "rtl", lang: "ar" } }}
-              sx={{ mb: 2 }}
-            />
-            <TextField
-              fullWidth
-              label={t("description.arabicDescription")}
-              value={translations.ar?.description ?? ""}
-              onChange={(e) =>
-                setTranslations((p) => setTranslation(p, "ar", "description", e.target.value))
-              }
-              multiline
-              rows={4}
-              size="small"
-              slotProps={{ htmlInput: { dir: "rtl", lang: "ar" } }}
               sx={{ mb: 2 }}
             />
             {extraFields && extraFields.map((field) =>
@@ -317,7 +287,6 @@ function DescriptionSection({
                 onClick={() => {
                   setDescription(card.description || "");
                   setAttrs(card.attributes || {});
-                  setTranslations(card.translations || {});
                   setEditing(false);
                   setSaveError(null);
                 }}

@@ -25,18 +25,6 @@ import { useErrorText } from "@/hooks/useErrorText";
 import { isGovorg } from "@/lib/semantics";
 import type { CardRef } from "./types";
 
-/** A report's data with every card called by its name in the reader's language,
- *  so the tables, their search and the exported file all say the same. */
-export function inReaderLanguage<T>(value: T, locale: string): T {
-  if (Array.isArray(value)) return value.map((v) => inReaderLanguage(v, locale)) as T;
-  if (value === null || typeof value !== "object") return value;
-  const out: Record<string, unknown> = {};
-  for (const [key, v] of Object.entries(value)) out[key] = inReaderLanguage(v, locale);
-  const name = (out.names as Record<string, string> | undefined)?.[locale];
-  if (name && typeof out.name === "string") out.name = name;
-  return out as T;
-}
-
 export interface Column<T> {
   label: string;
   /** The text of the cell: what search and export read. */
@@ -275,10 +263,9 @@ export function GovorgReport<T extends { restricted?: boolean }>({
   embedded?: boolean;
   children: (data: T) => ReactNode;
 }) {
-  const { t, i18n } = useTranslation("reports");
+  const { t } = useTranslation("reports");
   const errorText = useErrorText();
-  const { data: raw, loading, error } = useApiQuery<T>(isGovorg() ? path : null, { refetchKey });
-  const data = useMemo(() => inReaderLanguage(raw, i18n.language), [raw, i18n.language]);
+  const { data, loading, error } = useApiQuery<T>(isGovorg() ? path : null, { refetchKey });
   const body = (
     <>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 900 }}>

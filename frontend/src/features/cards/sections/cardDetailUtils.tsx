@@ -3,6 +3,7 @@ import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import LinkifiedText from "@/components/LinkifiedText";
+import { contentDir } from "@/lib/contentDirection";
 import Chip from "@mui/material/Chip";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
@@ -401,7 +402,7 @@ export function FieldValue({
   }
   if (field.type === "multiline_text") {
     return (
-      <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
+      <Typography dir="auto" variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
         {safeString(value) ? <LinkifiedText text={safeString(value)} /> : "—"}
       </Typography>
     );
@@ -415,7 +416,8 @@ export function FieldValue({
     return <PercentBar value={Number(value)} width={120} height={6} />;
   }
   return (
-    <Typography variant="body2">
+    // As wide as its text, so an Arabic value stays beside its label.
+    <Typography dir="auto" variant="body2" sx={{ width: "fit-content", maxWidth: "100%" }}>
       {safeString(value) ? <LinkifiedText text={safeString(value)} /> : "—"}
     </Typography>
   );
@@ -438,11 +440,9 @@ function RmCodeFieldEditor({
   onChange: (v: unknown) => void;
   label: string;
 }) {
-  const { i18n } = useTranslation();
   const { summary } = useActiveReferenceModels();
   const domain = RM_CODE_FIELD_DOMAINS[field.key];
   const published = !!summary[domain];
-  const isArabic = i18n.language.startsWith("ar");
   const [items, setItems] = useState<ReferenceModelItem[] | null>(null);
 
   useEffect(() => {
@@ -493,8 +493,8 @@ function RmCodeFieldEditor({
               <Typography variant="body2" fontFamily="monospace">
                 {opt.code}
               </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {isArabic && opt.name_ar ? opt.name_ar : opt.name}
+              <Typography dir="auto" variant="body2" color="text.secondary">
+                {opt.name}
               </Typography>
             </Box>
           </li>
@@ -803,7 +803,7 @@ export function FieldEditor({
         <TextField
           size="small"
           label={label}
-          slotProps={{ input: { label: notch } }}
+          slotProps={{ input: { label: notch }, htmlInput: { dir: contentDir(strVal) } }}
           required={isRequired}
           error={!!error}
           helperText={error}
@@ -831,7 +831,7 @@ export function FieldEditor({
         <TextField
           size="small"
           label={label}
-          slotProps={{ input: { label: notch } }}
+          slotProps={{ input: { label: notch }, htmlInput: { dir: contentDir(strVal) } }}
           required={isRequired}
           error={!!error}
           helperText={error}

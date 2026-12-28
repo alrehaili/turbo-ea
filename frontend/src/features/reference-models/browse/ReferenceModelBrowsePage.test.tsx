@@ -75,7 +75,6 @@ function item(over: Record<string, unknown>) {
     parent_id: null,
     code: "BRM-1",
     name: "Services",
-    name_ar: null,
     description: null,
     sort_order: 0,
     mapped_direct: 2,
@@ -89,7 +88,6 @@ const SUMMARY = {
     id: "m1",
     domain: "business",
     name: "National BRM",
-    name_ar: null,
     description: "The national model",
     version: "2.0",
     source: "national",
@@ -99,7 +97,7 @@ const SUMMARY = {
   code_field: "brmCode",
   items: [
     item({}),
-    item({ id: "i2", parent_id: "i1", code: "BRM-1.1", name: "Licensing", name_ar: "ترخيص",
+    item({ id: "i2", parent_id: "i1", code: "BRM-1.1", name: "ترخيص Licensing",
       description: "Issue licences", mapped_direct: 0, mapped_total: 1 }),
     item({ id: "i3", parent_id: "i2", code: "BRM-1.1.1", name: "Permits",
       mapped_direct: 0, mapped_total: 0 }),
@@ -229,9 +227,9 @@ describe("ReferenceModelBrowsePage", () => {
     expect(screen.getByText("Orphan root")).toBeInTheDocument();
     const servicesRow = screen.getByText("Services").parentElement!;
     await user.click(within(servicesRow).getByRole("button"));
-    expect(screen.queryByText("Licensing")).not.toBeInTheDocument();
+    expect(screen.queryByText("ترخيص Licensing")).not.toBeInTheDocument();
     await user.click(within(servicesRow).getByRole("button"));
-    expect(screen.getByText("Licensing")).toBeInTheDocument();
+    expect(screen.getByText("ترخيص Licensing")).toBeInTheDocument();
 
     await user.type(screen.getByPlaceholderText("Search code or name…"), "perm");
     await waitFor(() => expect(screen.queryByText("Orphan root")).not.toBeInTheDocument());
@@ -250,7 +248,7 @@ describe("ReferenceModelBrowsePage", () => {
   it("lists items in a table with level, parent and coverage, filtered by search", async () => {
     const { user } = render("/reference-models/business?view=table&q=%D8%AA%D8%B1%D8%AE");
     // An Arabic name matches the search.
-    const row = (await screen.findByText("Licensing")).closest("tr")!;
+    const row = (await screen.findByText("ترخيص Licensing")).closest("tr")!;
     expect(within(row).getByText("2")).toBeInTheDocument();
     expect(within(row).getByText("Services")).toBeInTheDocument();
     expect(within(row).getByText("Via children")).toBeInTheDocument();
@@ -382,7 +380,7 @@ describe("ReferenceModelBrowsePage", () => {
     expect(await screen.findByText(/No inventory cards are mapped/)).toBeInTheDocument();
     expect(await screen.findByText("No relationships yet.")).toBeInTheDocument();
     expect(screen.getByText("Issue licences")).toBeInTheDocument();
-    expect(screen.getByText("ترخيص")).toBeInTheDocument();
+    expect(screen.getByText("ترخيص Licensing")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Map a card/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Add relationship/ })).not.toBeInTheDocument();
   });

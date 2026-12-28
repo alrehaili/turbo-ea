@@ -220,15 +220,16 @@ class TestHiddenValuesCannotBeProbed:
         assert data["total"] == 0
         assert data["items"] == []
 
-    async def test_search_does_not_match_the_arabic_texts(self, client, db, env):
-        # [FORK] A portal shows the plain name only, never cards.translations.
-        card = await create_card(db, card_type="Application", name="Payroll")
-        card.translations = {"ar": {"name": "الرواتب", "description": "سري", "alias": "زفير"}}
-        await db.flush()
-        for term in ("الرواتب", "سري", "زفير"):
-            data = await _cards(client, f"?search={term}")
-            assert data["total"] == 0
-            assert data["items"] == []
+    async def test_search_matches_an_arabic_name_but_no_hidden_arabic_text(self, client, db, env):
+        # [FORK] One value in any language: Arabic follows the same rules.
+        await create_card(
+            db, card_type="Application", name="الرواتب", description="سري", alias="زفير"
+        )
+        assert [i["name"] for i in (await _cards(client, "?search=الرواتب"))["items"]] == [
+            "الرواتب"
+        ]
+        for term in ("سري", "زفير"):
+            assert (await _cards(client, f"?search={term}"))["total"] == 0
 
     async def test_the_alias_does_not_move_a_card_in_the_search_order(self, client, db, env):
         # Both names match in the same relevance tier (the term starts a word),

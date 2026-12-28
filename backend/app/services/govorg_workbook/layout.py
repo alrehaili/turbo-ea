@@ -47,11 +47,8 @@ WORDS: dict[str, Labels] = {
     "id": _l("Card ID", "معرّف البطاقة"),
     "reference": _l("Reference", "المرجع"),
     "name": _l("Name", "الاسم"),
-    "name.ar": _l("Name (Arabic)", "الاسم (بالعربية)"),
     "description": _l("Description", "الوصف"),
-    "description.ar": _l("Description (Arabic)", "الوصف (بالعربية)"),
     "alias": _l("Alias", "الاسم البديل"),
-    "alias.ar": _l("Alias (Arabic)", "الاسم البديل (بالعربية)"),
     "subtype": _l("Subtype", "النوع الفرعي"),
     "parent": _l("Parent", "الأصل"),
     "successor": _l("Successor", "الخلف"),
@@ -111,7 +108,9 @@ _KINDS = {
     "single_select": "single",
     "multiple_select": "multi",
 }
-_MAX_LENGTH = {"name": 500, "name.ar": 500, "alias": 500, "alias.ar": 500}
+_MAX_LENGTH = {"name": 500, "alias": 500}
+#: Columns of workbooks downloaded before 2.87.0: a text is entered once (GD-50).
+RETIRED_COLUMNS = frozenset({"name.ar", "description.ar", "alias.ar"})
 
 
 class CellError(ValueError):
@@ -188,11 +187,8 @@ def card_columns(ct: CardType, calculated: frozenset[str] = frozenset()) -> list
         Column(CARD_SHEET + ct.key, WORDS["id"], read_only=True),
         _word("reference", read_only=True),
         _word("name", required=True),
-        _word("name.ar"),
         _word("description"),
-        _word("description.ar"),
         _word("alias"),
-        _word("alias.ar"),
     ]
     if ct.subtypes:
         columns.append(_word("subtype", "single", options=_options(ct.subtypes)))

@@ -5,7 +5,6 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import {
   CardLinks,
-  inReaderLanguage,
   Metrics,
   names,
   ReportTable,
@@ -47,10 +46,9 @@ export function byWork(report: GapReport): WorkRow[] {
 }
 
 export default function InitiativeGapTraceability() {
-  const { t, i18n } = useTranslation("reports");
+  const { t } = useTranslation("reports");
   const { text } = useFieldValue();
-  const { data: raw, loading, error } = useApiQuery<GapReport>("/reports/gap-analysis");
-  const data = useMemo(() => inReaderLanguage(raw, i18n.language), [raw, i18n.language]);
+  const { data, loading, error } = useApiQuery<GapReport>("/reports/gap-analysis");
   const rows = useMemo(() => (data ? byWork(data) : []), [data]);
 
   const columns = useMemo<Column<WorkRow>[]>(() => {

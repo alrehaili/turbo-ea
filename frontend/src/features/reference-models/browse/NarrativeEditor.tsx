@@ -25,6 +25,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import { contentDir } from "@/lib/contentDirection";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
@@ -36,17 +37,14 @@ type Panel = ReferenceModelNarrativePanel;
 const emptyPanel = (id: string): Panel => ({
   id,
   title: "",
-  title_ar: "",
   kind: "text",
   text: "",
-  text_ar: "",
   items: [],
-  items_ar: [],
   placement: "grid",
 });
 
 // Starter set mirroring the reference-image posters (English seeds; the admin
-// translates + trims). Kept generic so it fits any model type.
+// rewrites + trims). Kept generic so it fits any model type.
 function starterPanels(): Panel[] {
   const p = (
     id: string,
@@ -110,9 +108,7 @@ export default function NarrativeEditor({ open, model, onClose, onSaved }: Props
       panels: panels.map((p) => ({
         ...p,
         items: p.kind === "list" ? p.items.filter((s) => s.trim()) : [],
-        items_ar: p.kind === "list" ? p.items_ar.filter((s) => s.trim()) : [],
         text: p.kind === "text" ? p.text : "",
-        text_ar: p.kind === "text" ? p.text_ar : "",
       })),
     };
     try {
@@ -232,60 +228,34 @@ export default function NarrativeEditor({ open, model, onClose, onSaved }: Props
                 </IconButton>
               </Box>
 
-              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+              <Box sx={{ display: "grid", gap: 1 }}>
                 <TextField
                   size="small"
                   label={t("rmPoster.title")}
                   value={p.title}
+                  slotProps={{ htmlInput: { dir: contentDir(p.title) } }}
                   onChange={(e) => update(idx, { title: e.target.value })}
                 />
-                <TextField
-                  size="small"
-                  label={t("rmPoster.titleAr")}
-                  value={p.title_ar}
-                  onChange={(e) => update(idx, { title_ar: e.target.value })}
-                  inputProps={{ dir: "rtl" }}
-                />
                 {p.kind === "text" ? (
-                  <>
-                    <TextField
+                  <TextField
                       size="small"
                       label={t("rmPoster.text")}
                       value={p.text}
+                      slotProps={{ htmlInput: { dir: contentDir(p.text) } }}
                       onChange={(e) => update(idx, { text: e.target.value })}
                       multiline
                       minRows={2}
                     />
-                    <TextField
-                      size="small"
-                      label={t("rmPoster.textAr")}
-                      value={p.text_ar}
-                      onChange={(e) => update(idx, { text_ar: e.target.value })}
-                      multiline
-                      minRows={2}
-                      inputProps={{ dir: "rtl" }}
-                    />
-                  </>
                 ) : (
-                  <>
-                    <TextField
+                  <TextField
                       size="small"
                       label={t("rmPoster.itemsHint")}
                       value={p.items.join("\n")}
+                      slotProps={{ htmlInput: { dir: contentDir(p.items.join("")) } }}
                       onChange={(e) => update(idx, { items: e.target.value.split("\n") })}
                       multiline
                       minRows={3}
                     />
-                    <TextField
-                      size="small"
-                      label={t("rmPoster.itemsArHint")}
-                      value={p.items_ar.join("\n")}
-                      onChange={(e) => update(idx, { items_ar: e.target.value.split("\n") })}
-                      multiline
-                      minRows={3}
-                      inputProps={{ dir: "rtl" }}
-                    />
-                  </>
                 )}
               </Box>
             </Paper>

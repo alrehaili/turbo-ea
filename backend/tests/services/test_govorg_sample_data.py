@@ -36,7 +36,7 @@ def test_sample_covers_every_type_with_known_fields_and_options():
     assert {row[1] for row in sample.CARDS} == set(types)
     for row in [*sample.CARDS, *sample.GAPS]:
         fields = {f["key"]: f for s in types[row[1]]["fields_schema"] for f in s["fields"]}
-        for key, value in row[4].items():
+        for key, value in row[3].items():
             assert key in fields, f"{row[0]}.{key}"
             options = {o["key"] for o in fields[key].get("options") or []}
             if options:

@@ -224,7 +224,7 @@ async def sample(ws, db) -> dict[str, Card]:
     cards: dict[str, Card] = {}
     gaps = {row[0] for row in data.GAPS}
     for row in [*data.CARDS, *data.GAPS]:
-        key, kind, name, arabic, attributes = row[:5]
+        key, kind, name, attributes = row[:4]
         cards[key] = Card(
             id=uuid.uuid4(),
             type=kind,
@@ -232,16 +232,15 @@ async def sample(ws, db) -> dict[str, Card]:
             attributes=dict(attributes),
             status="ACTIVE",
             approval_status="DRAFT" if key in gaps else "APPROVED",
-            lifecycle={"active": row[6]} if len(row) > 6 else {},
+            lifecycle={"active": row[5]} if len(row) > 5 else {},
             architecture_state="current",
-            translations={"ar": {"name": arabic}},
         )
     # A parent before its children: the foreign key points at the same table.
     db.add_all(cards.values())
     await db.flush()
     for row in data.CARDS:
-        if len(row) > 5 and row[5]:
-            cards[row[0]].parent_id = cards[row[5]].id
+        if len(row) > 4 and row[4]:
+            cards[row[0]].parent_id = cards[row[4]].id
     links = [
         (parts[0], int(parts[1]), target)
         for chunk in data.LINKS.replace("\n", ";").split(";")

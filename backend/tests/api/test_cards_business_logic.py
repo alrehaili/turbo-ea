@@ -350,6 +350,18 @@ class TestApprovalStatusBreaking:
         assert resp.status_code == 200
         assert resp.json()["approval_status"] == "BROKEN"
 
+    @pytest.mark.parametrize("field", ["name", "description", "alias"])
+    @pytest.mark.parametrize("value", ["نظام العملاء", "نظام CRM"])
+    async def test_arabic_text_breaks_approval(self, client, db, biz_env, field, value):
+        """GD-50: text in any language is the one value, so it breaks approval."""
+        admin = biz_env["admin"]
+        card_id = await self._create_approved_card(db, client, admin)
+        resp = await client.patch(
+            f"/api/v1/cards/{card_id}", json={field: value}, headers=auth_headers(admin)
+        )
+        assert resp.status_code == 200
+        assert (resp.json()[field], resp.json()["approval_status"]) == (value, "BROKEN")
+
     async def test_lifecycle_change_breaks_approval(self, client, db, biz_env):
         """Changing lifecycle on APPROVED card → BROKEN."""
         admin = biz_env["admin"]

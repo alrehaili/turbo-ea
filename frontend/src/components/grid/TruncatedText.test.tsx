@@ -22,6 +22,11 @@ describe("TruncatedText", () => {
     expect(style.display).toBe("block");
   });
 
+  it("reads each text in its own direction", () => {
+    render(<TruncatedText text="نظام الرواتب" />);
+    expect(screen.getByTestId("truncated-text")).toHaveAttribute("dir", "auto");
+  });
+
   it("shows children instead of the text when given", () => {
     render(
       <TruncatedText text="full text">

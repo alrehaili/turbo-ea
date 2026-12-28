@@ -44,7 +44,7 @@
  "relationship_attributes_on_deferred": 3,
  "relationship_attributes_created": 343,
  "dga_rows": 734,
- "amended_attributes": 132,
+ "amended_attributes": 242,
  "amendments_by_decision": {
   "GD-01": 35,
   "GD-02": 100,
@@ -62,6 +62,7 @@
   "GD-26": 10,
   "GD-29": 2,
   "GD-45": 4,
+  "GD-50": 110,
   "Override": 8
  }
 }

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from io import BytesIO
 
+import pytest
 from openpyxl import Workbook
 
 from app.services.reference_models import (
@@ -29,9 +30,9 @@ class TestParseRmWorkbook:
     def test_happy_path_with_hierarchy(self):
         data = _workbook_bytes(
             [
-                ["BRM-1", None, "Core Capabilities", "القدرات الأساسية", "Top level", 0],
-                ["BRM-1.1", "BRM-1", "Payments", None, None, 1],
-                ["BRM-1.2", "BRM-1", "Licensing", "التراخيص", "", 2],
+                ["BRM-1", None, "القدرات الأساسية", "Top level", 0],
+                ["BRM-1.1", "BRM-1", "Payments", None, 1],
+                ["BRM-1.2", "BRM-1", "Licensing التراخيص", "", 2],
             ]
         )
         rows, errors = parse_rm_workbook(data)
@@ -40,17 +41,17 @@ class TestParseRmWorkbook:
         root = rows[0]
         assert root["code"] == "BRM-1"
         assert root["parent_code"] is None
-        assert root["name_ar"] == "القدرات الأساسية"
+        assert root["name"] == "القدرات الأساسية"
         assert rows[1]["parent_code"] == "BRM-1"
-        assert rows[2]["name_ar"] == "التراخيص"
+        assert rows[2]["name"] == "Licensing التراخيص"
         assert rows[2]["description"] is None  # empty string folds to None
         assert rows[2]["sort_order"] == 2
 
     def test_duplicate_code_reported_and_skipped(self):
         data = _workbook_bytes(
             [
-                ["A", None, "First", None, None, 0],
-                ["A", None, "Duplicate", None, None, 1],
+                ["A", None, "First", None, 0],
+                ["A", None, "Duplicate", None, 1],
             ]
         )
         rows, errors = parse_rm_workbook(data)
@@ -58,7 +59,7 @@ class TestParseRmWorkbook:
         assert any("duplicate code 'A'" in e for e in errors)
 
     def test_unknown_parent_becomes_root_with_warning(self):
-        data = _workbook_bytes([["B", "MISSING", "Orphan", None, None, 0]])
+        data = _workbook_bytes([["B", "MISSING", "Orphan", None, 0]])
         rows, errors = parse_rm_workbook(data)
         assert rows[0]["parent_code"] is None
         assert any("MISSING" in e for e in errors)
@@ -66,10 +67,10 @@ class TestParseRmWorkbook:
     def test_missing_code_or_name_skipped(self):
         data = _workbook_bytes(
             [
-                [None, None, "No code", None, None, 0],
-                ["C", None, None, None, None, 0],
-                [None, None, None, None, None, None],  # blank spacer — silent
-                ["D", None, "Valid", None, None, 0],
+                [None, None, "No code", None, 0],
+                ["C", None, None, None, 0],
+                [None, None, None, None, None],  # blank spacer — silent
+                ["D", None, "Valid", None, 0],
             ]
         )
         rows, errors = parse_rm_workbook(data)
@@ -89,14 +90,22 @@ class TestParseRmWorkbook:
 
     def test_tolerant_headers_arabic(self):
         data = _workbook_bytes(
-            [["X-1", None, "خدمة", "خدمة رقمية", None, 0]],
-            headers=["الرمز", "رمز الأصل", "الاسم", "الاسم بالعربية", "الوصف", "الترتيب"],
+            [["X-1", None, "خدمة", None, 0]],
+            headers=["الرمز", "رمز الأصل", "الاسم", "الوصف", "الترتيب"],
         )
         rows, errors = parse_rm_workbook(data)
         assert errors == []
         assert rows[0]["code"] == "X-1"
         assert rows[0]["name"] == "خدمة"
-        assert rows[0]["name_ar"] == "خدمة رقمية"
+
+    @pytest.mark.parametrize("header", ["Name (Arabic)", "الاسم بالعربية"])
+    def test_a_second_name_column_refuses_the_file(self, header):
+        """GD-50: the text would be lost, so the file is not read at all."""
+        data = _workbook_bytes([["X-1", "Service", "خدمة"]], headers=["Code", "Name", header])
+        rows, errors = parse_rm_workbook(data)
+        assert rows == []
+        assert len(errors) == 1
+        assert "'Name (Arabic)' is no longer supported" in errors[0]
 
 
 class TestStarterDefinitions:
@@ -104,13 +113,12 @@ class TestStarterDefinitions:
         domains = {s["domain"] for s in STARTER_REFERENCE_MODELS}
         assert domains == {"business", "applications"}
 
-    def test_starters_are_arabic_first_class(self):
+    def test_starters_hold_one_name(self):
         for starter in STARTER_REFERENCE_MODELS:
-            assert starter["name_ar"], f"{starter['key']} missing Arabic name"
-            for code, _name, name_ar in starter["items"]:
-                assert name_ar, f"{starter['key']}/{code} missing Arabic name"
+            assert starter["name"] and "name_ar" not in starter
+            assert all(code and name for code, name in starter["items"])
 
     def test_starter_codes_unique_per_model(self):
         for starter in STARTER_REFERENCE_MODELS:
-            codes = [code for code, _n, _a in starter["items"]]
+            codes = [code for code, _n in starter["items"]]
             assert len(codes) == len(set(codes))

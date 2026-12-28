@@ -344,6 +344,29 @@ class TestRefusals:
         assert answer["applied"] is False
         assert await _counts(editor) == before
 
+    async def test_an_arabic_copy_column_of_an_older_file_is_named(self, editor, sample):
+        """GD-50: one name in any language; the text must not vanish unnoticed."""
+        before = await _counts(editor)
+        book = await _export(editor)
+        sheet, row = book.cards("Integration Hub")
+        assert not [c.value for c in sheet[1] if str(c.value).endswith(".ar")]
+        column = sheet.max_column + 1
+        sheet.cell(1, column).value = "name.ar"
+        sheet.cell(row, column).value = "مركز التكامل"
+        result = await book.send("preview")
+        assert _codes(result) == {"column_retired"}
+        assert (await book.send("import", digest=result["digest"]))["applied"] is False
+        assert await _counts(editor) == before
+
+    async def test_an_arabic_name_comes_back_as_written(self, editor, sample):
+        book = await _export(editor, lang="ar")
+        book.set("Integration Hub", name="مركز التكامل Hub")
+        result = await book.send("preview")
+        assert result["errors"] == 0, result["issues"]
+        assert (await book.send("import", digest=result["digest"]))["applied"] is True
+        for lang in ("en", "ar"):
+            assert (await _export(editor, lang=lang)).cards("مركز التكامل Hub")
+
     async def test_files_that_are_not_a_workbook(self, editor, sample):
         book = await _export(editor)
         for data in (b"", b"PK\x03\x04 broken", b"plain text"):

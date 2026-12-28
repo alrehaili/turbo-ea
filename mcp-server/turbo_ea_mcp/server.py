@@ -6623,9 +6623,6 @@ async def create_cards_bulk(
               the card is still created, as DRAFT, and its result row's
               `approval_blocked` says why (`requested`, `code`, and what is
               missing); the row's `approval_status` is the stored status.
-            - `translations` (dict, optional): per-locale content, e.g.
-              `{"ar": {"name": "...", "description": "...", "alias": "..."}}`.
-              `name`/`description`/`alias` stay the English baseline.
             Single-row imports work too — pass a 1-item list.
         dry_run: When True (default), validate every row and return the
             preview without persisting. The agent should show the result

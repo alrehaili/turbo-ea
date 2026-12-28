@@ -4,15 +4,9 @@ import { api } from "@/api/client";
 import { fieldLabel, relationLabel, typeLabel } from "@/hooks/useResolveLabel";
 import i18n from "@/i18n";
 import { relationRuleText } from "@/lib/relationRuleText";
-import {
-  ARABIC_CONTENT_COLUMNS,
-  mergeArabicContent,
-  readArabicContent,
-} from "@/lib/cardTranslations";
 import type {
   CalculatedFieldsMap,
   Card,
-  CardTranslations,
   CardType,
   FieldDef,
   Relation,
@@ -467,6 +461,9 @@ function topoSortCreates(rows: ParsedRow[]): ParsedRow[] {
 
 // ---- Core: build update patch --------------------------------------------
 
+/** Columns of files exported before 2.87.0, when a card held its Arabic text apart. */
+const RETIRED_CONTENT_COLUMNS = new Set(["name_ar", "description_ar", "alias_ar"]);
+
 /** The lifecycle phases an installed extension maintains on `card`. */
 function maintainedPhases(card: Card): Set<string> {
   return new Set(card.lifecycle_maintained?.phases);
@@ -532,12 +529,6 @@ function buildPatch(
       patch[key] = d[key] || null;
       changes[key] = { old: exVal || null, new: d[key] || null };
     }
-  }
-
-  const merged = mergeArabicContent(ex.translations, d.translations as CardTranslations | undefined);
-  if (merged) {
-    patch.translations = merged;
-    changes.translations = { old: ex.translations ?? {}, new: merged };
   }
 
   // Lifecycle: compare phase-by-phase. A phase an extension maintains is
@@ -737,6 +728,13 @@ export function validateImport(
     });
   }
 
+  // Refused rather than ignored: the file would lose the text without a word.
+  for (const h of headers) {
+    if (RETIRED_CONTENT_COLUMNS.has(h.trim().toLowerCase())) {
+      errors.push({ row: 0, column: h, message: t("import.errors.retiredColumn", { column: h }) });
+    }
+  }
+
   // If structural errors already, return early
   if (errors.length > 0) {
     return {
@@ -755,7 +753,6 @@ export function validateImport(
     "id", "type", "name", "description", "subtype", "parent_id", "parent_path",
     "parent_label",
     "external_id", "reference", "alias", "approval_status", "tags",
-    ...ARABIC_CONTENT_COLUMNS.map(([col]) => col),
     ...LIFECYCLE_PHASES.map((p) => `lifecycle_${p}`),
   ]);
   // Build set of all known attribute columns across all types
@@ -891,7 +888,6 @@ export function validateImport(
     const parentLabel = str(raw["parent_label"]);
     const externalId = str(raw["external_id"]);
     const alias = str(raw["alias"] ?? raw["Alias"]);
-    const translationAr = readArabicContent(raw);
     const approvalStatus = str(raw["approval_status"]).toUpperCase();
 
     // Rule 2: name required
@@ -1448,7 +1444,6 @@ export function validateImport(
     if (parentLabel) data.parent_label = parentLabel;
     if (externalId) data.external_id = externalId;
     if (alias) data.alias = alias;
-    if (translationAr) data.translations = { ar: translationAr };
     // An update carries its lifecycle whenever the sheet has a lifecycle
     // column, even when every date was cleared (`{}`); a create only when it
     // names a date.
@@ -2643,7 +2638,6 @@ export async function executeMultiSheetImport(
           attributes: d.attributes as Record<string, unknown> | undefined,
           external_id: d.external_id as string | undefined,
           alias: d.alias as string | undefined,
-          translations: d.translations as CardTranslations | undefined,
         };
       }),
     };

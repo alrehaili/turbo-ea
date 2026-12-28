@@ -668,11 +668,11 @@ export default function CardMultiPicker({
                       </Box>
                     )}
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="body2" noWrap fontWeight={500}>
+                      <Typography dir="auto" variant="body2" noWrap fontWeight={500} sx={{ textAlign: "match-parent" }}>
                         {row.card.name}
                       </Typography>
                       {row.card.description && (
-                        <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
+                        <Typography variant="caption" color="text.secondary" noWrap dir="auto" sx={{ display: "block", textAlign: "match-parent" }}>
                           {row.card.description}
                         </Typography>
                       )}

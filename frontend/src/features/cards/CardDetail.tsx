@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { KeyboardEvent } from "react";
-import { localizedCardText, setTranslation } from "@/lib/cardTranslations";
+import { contentDir } from "@/lib/contentDirection";
 import { useParams, useNavigate, useSearchParams, Link as RouterLink } from "react-router";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
@@ -191,8 +191,6 @@ export default function CardDetail() {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [aliasDraft, setAliasDraft] = useState("");
-  const [nameArDraft, setNameArDraft] = useState("");
-  const [aliasArDraft, setAliasArDraft] = useState("");
   const [nameSaving, setNameSaving] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
 
@@ -468,7 +466,7 @@ export default function CardDetail() {
   const subtypeLabel = resolveSubtypeLabel(card.type, card.subtype);
   const hasSubtypes = !!(typeConfig?.subtypes && typeConfig.subtypes.length > 0);
   const isArchived = card.status === "ARCHIVED";
-  const shownAlias = localizedCardText(card, "alias", i18n.language);
+  const shownAlias = card.alias;
   const canEditSubtype = hasSubtypes && perms.can_edit && !isArchived;
 
   const handleArchitectureStateChange = async (updates: {
@@ -539,8 +537,6 @@ export default function CardDetail() {
   const beginEditName = () => {
     setNameDraft(card.name);
     setAliasDraft(card.alias ?? "");
-    setNameArDraft(card.translations?.ar?.name ?? "");
-    setAliasArDraft(card.translations?.ar?.alias ?? "");
     setNameError(null);
     setEditingName(true);
   };
@@ -571,15 +567,7 @@ export default function CardDetail() {
     // clearing an alias is unambiguous, which is why the Excel importer
     // deliberately treats an empty cell as "leave it alone" instead.
     const alias = aliasDraft.trim() || null;
-    const translations = setTranslation(
-      setTranslation(card.translations, "ar", "name", nameArDraft),
-      "ar",
-      "alias",
-      aliasArDraft,
-    );
-    const translationsChanged =
-      JSON.stringify(translations) !== JSON.stringify(card.translations ?? {});
-    if (trimmed === card.name && alias === (card.alias ?? null) && !translationsChanged) {
+    if (trimmed === card.name && alias === (card.alias ?? null)) {
       setEditingName(false);
       return;
     }
@@ -590,7 +578,6 @@ export default function CardDetail() {
         api.patch<Card>(`/cards/${card.id}`, {
           name: trimmed,
           alias,
-          ...(translationsChanged ? { translations } : {}),
         }),
       );
       setCard(updated);
@@ -801,6 +788,7 @@ export default function CardDetail() {
                     value={nameDraft}
                     onChange={(e) => setNameDraft(e.target.value)}
                     onKeyDown={titleKeyDown}
+                    slotProps={{ htmlInput: { dir: contentDir(nameDraft) } }}
                     disabled={nameSaving}
                     error={!!nameError}
                     helperText={nameError ?? undefined}
@@ -836,31 +824,10 @@ export default function CardDetail() {
                   value={aliasDraft}
                   onChange={(e) => setAliasDraft(e.target.value)}
                   onKeyDown={titleKeyDown}
+                  slotProps={{ htmlInput: { dir: contentDir(aliasDraft) } }}
                   disabled={nameSaving}
                   // The buttons above act on both fields, so the alias row keeps
                   // their width free rather than growing under them.
-                  sx={{ pr: { sm: 9 } }}
-                />
-                <TextField
-                  fullWidth
-                  size="small"
-                  label={t("cards:description.arabicName")}
-                  value={nameArDraft}
-                  onChange={(e) => setNameArDraft(e.target.value)}
-                  onKeyDown={titleKeyDown}
-                  disabled={nameSaving}
-                  slotProps={{ htmlInput: { dir: "rtl", lang: "ar" } }}
-                  sx={{ pr: { sm: 9 } }}
-                />
-                <TextField
-                  fullWidth
-                  size="small"
-                  label={t("cards:detail.arabicAlias")}
-                  value={aliasArDraft}
-                  onChange={(e) => setAliasArDraft(e.target.value)}
-                  onKeyDown={titleKeyDown}
-                  disabled={nameSaving}
-                  slotProps={{ htmlInput: { dir: "rtl", lang: "ar" } }}
                   sx={{ pr: { sm: 9 } }}
                 />
               </Box>
@@ -874,7 +841,7 @@ export default function CardDetail() {
                 }}
               >
                 <Typography dir="auto" variant={isMobile ? "h6" : "h5"} fontWeight={700} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                  {localizedCardText(card, "name", i18n.language)}
+                  {card.name}
                 </Typography>
                 {perms.can_edit && !isArchived && (
                   <Tooltip title={t("common:actions.edit")}>

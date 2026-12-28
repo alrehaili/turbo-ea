@@ -22,6 +22,8 @@ const truncatedTextSx = {
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
+  // The text reads, and is cut, in its own direction; the column keeps one edge.
+  textAlign: "match-parent",
 } as const;
 
 export interface TruncatedTextProps {
@@ -36,6 +38,7 @@ export default function TruncatedText({ text, children, sx }: TruncatedTextProps
   return (
     <Box
       component="span"
+      dir="auto"
       data-testid="truncated-text"
       onMouseEnter={titleWhenTruncated(text)}
       sx={[truncatedTextSx, ...(Array.isArray(sx) ? sx : [sx])]}

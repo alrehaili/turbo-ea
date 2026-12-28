@@ -65,6 +65,6 @@ Untouched: its database, files and settings stay as they were. Nothing of it is 
 | What | Where |
 |---|---|
 | Metamodel definition and its generator | `backend/app/metamodel/govorg/`, `scripts/govorg/build.py` |
-| Decisions GD-01 to GD-44 | [decision-register.md](decision-register.md), generated from `scripts/govorg/decisions.txt` |
+| Decisions GD-01 to GD-50 | [decision-register.md](decision-register.md), generated from `scripts/govorg/decisions.txt` |
 | Rules for changing the metamodel | `.claude/rules/govorg-metamodel.md` |
 | Plan, issues and test log | `ASSESSMENT-AND-PLAN.md`, `ISSUES-REGISTER.md` (kept locally, not in the repository) |

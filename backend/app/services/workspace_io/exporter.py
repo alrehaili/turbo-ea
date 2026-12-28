@@ -151,13 +151,11 @@ CARD_COLUMNS = (
     "change_type",
     "lifecycle",
     "attributes",
-    # Per-locale content (migration 1180). A bundle without it imports as {}.
-    "translations",
     # The channel that created the card (migration 157). ``updated_via`` is
     # deliberately not carried: the import re-stamps it, like ``updated_by``.
     "created_via",
 )
-CARD_JSON = frozenset({"lifecycle", "attributes", "translations"})
+CARD_JSON = frozenset({"lifecycle", "attributes"})
 
 RELATION_COLUMNS = (
     "type",
@@ -225,7 +223,6 @@ def _card_record(card: Card, by_id: dict[Any, Card]) -> dict[str, Any]:
     record["parent_path"] = schema.encode_path(schema.ancestor_names(card, by_id))
     record["lifecycle"] = card.lifecycle or {}
     record["attributes"] = card.attributes or {}
-    record["translations"] = card.translations or {}
     record["architecture_state"] = card.architecture_state or "current"
     record[schema.SOURCE_ID_COLUMN] = str(card.id)
     record[SUCCESSOR_SOURCE_ID_COLUMN] = str(card.successor_id) if card.successor_id else None

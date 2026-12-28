@@ -33,11 +33,10 @@ const STATUS_COLOR: Record<string, "default" | "success" | "warning"> = {
 };
 
 export default function ReferenceModelsLanding() {
-  const { t, i18n } = useTranslation(["reports", "nav", "common"]);
+  const { t } = useTranslation(["reports", "nav", "common"]);
   const navigate = useNavigate();
   const { user } = useAuthContext();
   const canManage = hasPermission(user?.permissions, "reference_models.manage");
-  const isAr = i18n.language === "ar";
 
   const [entries, setEntries] = useState<ReferenceModelOverviewEntry[] | null>(null);
   const [error, setError] = useState(false);
@@ -102,7 +101,7 @@ export default function ReferenceModelsLanding() {
             const itemCount = model?.item_count ?? 0;
             const covered = entry?.covered_items ?? 0;
             const coverage = itemCount > 0 ? Math.round((covered / itemCount) * 100) : 0;
-            const name = model ? (isAr && model.name_ar ? model.name_ar : model.name) : null;
+            const name = model ? model.name : null;
             return (
               <Paper
                 key={domain}

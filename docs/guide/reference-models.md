@@ -2,6 +2,8 @@
 
 **Reference Models** holds your agency's reference models, one per NORA domain: business (BRM), beneficiary experience (BXRM), applications (ARM), data (DRM), technology (TRM) and security (SRM). Each model is a tree of coded items. A card is classified against a model by the domain's code field on the card, or by an explicit mapping.
 
+The name of a model, the names of its items and the texts of its poster are entered once, in any language, and read the same in every screen language. The Excel file has the columns **Code**, **Parent Code**, **Name**, **Description** and **Sort Order**. A file with the former column *Name (Arabic)* is refused: put the text in **Name** and delete that column.
+
 ## Which cards a model counts
 
 Coverage counts the cards of every card type the domain classifies:

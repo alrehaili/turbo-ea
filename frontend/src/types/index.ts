@@ -1365,16 +1365,6 @@ export interface StakeholderRef {
   role_label?: string;
 }
 
-/** Translatable card text for one locale. */
-export interface CardContentTranslation {
-  name?: string;
-  description?: string;
-  alias?: string;
-}
-
-/** Per-locale card content (`cards.translations`); keys are locale codes. */
-export type CardTranslations = Partial<Record<string, CardContentTranslation>>;
-
 /** Who maintains which lifecycle phases of a card (see `Card.lifecycle_maintained`). */
 export interface LifecycleMaintained {
   ext: string;
@@ -1406,8 +1396,6 @@ export interface Card {
   external_id?: string;
   reference?: string | null;
   alias?: string;
-  /** Per-locale content; `name` / `description` / `alias` are the English baseline. */
-  translations?: CardTranslations;
   /** Architecture-state slice (NORA current/target — [FORK] WP2.1). */
   /** `observed` / `none` only on a Data Model card: its state is its designer model's. */
   architecture_state?: "current" | "transition" | "target" | "observed" | "none";
@@ -5041,7 +5029,6 @@ export interface ReferenceModelVersionSnapshotRow {
   code: string;
   parent_code: string | null;
   name: string;
-  name_ar: string | null;
   description: string | null;
   sort_order: number;
 }
@@ -5067,12 +5054,9 @@ export interface ReferenceModelVersionDiff {
 export interface ReferenceModelNarrativePanel {
   id: string;
   title: string;
-  title_ar: string;
   kind: "text" | "list";
   text: string;
-  text_ar: string;
   items: string[];
-  items_ar: string[];
   placement: "header" | "grid";
 }
 
@@ -5085,7 +5069,6 @@ export interface ReferenceModel {
   domain: ReferenceModelDomain;
   key: string | null;
   name: string;
-  name_ar: string | null;
   description: string | null;
   version: string;
   source: ReferenceModelSource;
@@ -5108,7 +5091,6 @@ export interface ReferenceModelItem {
   parent_id: string | null;
   code: string;
   name: string;
-  name_ar: string | null;
   description: string | null;
   sort_order: number;
 }
@@ -5131,7 +5113,6 @@ export interface ReferenceModelRelationshipItemBrief {
   id: string;
   code: string;
   name: string;
-  name_ar: string | null;
   model_id: string;
   model_domain: ReferenceModelDomain | null;
   model_name: string | null;
@@ -5196,7 +5177,6 @@ export interface ReferenceModelGap {
   item_id: string;
   code: string;
   name: string;
-  name_ar: string | null;
   mapped: number;
   cards: string[];
   kind: "no_mapping" | "duplicate" | "retiring_only";
@@ -5206,7 +5186,6 @@ export interface ReferenceModelCoverageRow {
   item_id: string;
   code: string;
   name: string;
-  name_ar: string | null;
   mapped: number;
   coverage: "covered" | "none";
   lifecycle_risk: boolean;

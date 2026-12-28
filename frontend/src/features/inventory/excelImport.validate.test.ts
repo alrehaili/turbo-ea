@@ -200,6 +200,15 @@ describe("validateImport — structure", () => {
     expect(r.creates.map((c) => c.type)).toEqual(["Application", "BusinessCapability"]);
   });
 
+  it.each(["name_ar", "description_ar", "Alias_AR"])(
+    "refuses a sheet with the retired column %s instead of losing its text",
+    (column) => {
+      const r = run([bc({ [column]: "نص" })]);
+      expect(r.errors).toEqual([{ row: 0, column, message: err("retiredColumn", { column }) }]);
+      expect([...r.creates, ...r.updates]).toEqual([]);
+    },
+  );
+
   it.each([
     ["foo", true],
     ["Name", false],

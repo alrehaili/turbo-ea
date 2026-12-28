@@ -18,6 +18,7 @@ from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.tag import CardTag, Tag, TagGroup
+from app.schemas.single_value import retired_field_message
 from app.services import event_bus as event_bus_module
 from app.services.permission_service import PermissionService
 from app.services.workspace_io import applier, schema
@@ -203,6 +204,20 @@ async def test_an_external_id_matches_a_live_card_of_the_same_type(db, env, publ
     sr = await run_cards(db, env.user, rows)
     assert counts(sr) == (2, 0, 1, 0, 0)
     assert sr.skip_reasons == {"already_present": 1}
+
+
+async def test_a_second_language_text_fails_the_row(db, env, published):
+    """GD-50: an older bundle may hold one; an empty column says nothing."""
+    rows = [
+        {"type": "Application", "name": "Held", "translations": '{"ar": {"name": "محفوظ"}}'},
+        {"type": "Application", "name": "Empty", "translations": "{}"},
+        {"type": "Application", "name": "الفوترة Billing", "translations": None},
+    ]
+    sr = await run_cards(db, env.user, rows)
+    assert counts(sr) == (2, 0, 0, 0, 1)
+    assert sr.errors == [f"card 'Held': {retired_field_message('translations')}"]
+    assert await maybe_card(db, "Held") is None
+    assert (await card_named(db, "الفوترة Billing")).name == "الفوترة Billing"
 
 
 async def test_a_missing_parent_is_a_conflict(db, env, published):

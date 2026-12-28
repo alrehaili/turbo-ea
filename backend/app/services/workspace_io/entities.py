@@ -120,6 +120,9 @@ class EntitySection:
     # Refuses a row (``reason``) that must not land, whatever the bundle says
     # (a custom language under a built-in code). Runs on the import kwargs.
     refuse: Callable[[dict[str, Any]], str | None] | None = None
+    # [FORK] Refuses a row on the sheet row itself, before it becomes kwargs: for
+    # what a column that no longer exists still carries in an older bundle.
+    refuse_row: Callable[[dict[str, Any]], str | None] | None = None
     # Rows the database refuses to change once written (a published data-model
     # revision). An existing row is only ever skipped, never healed: its
     # embedded ids are translated on insert and nowhere else.
@@ -550,8 +553,10 @@ async def apply_entity_section(
                 data[subkey] = sub
             kwargs[col] = data
 
-        refused = _rewrite_parents(section, kwargs, matched) or (
-            section.refuse(kwargs) if section.refuse is not None else None
+        refused = (
+            _rewrite_parents(section, kwargs, matched)
+            or (section.refuse(kwargs) if section.refuse is not None else None)
+            or (section.refuse_row(row) if section.refuse_row is not None else None)
         )
         pk_vals = tuple(kwargs.get(c) for c in pk_cols)
         if refused is not None:

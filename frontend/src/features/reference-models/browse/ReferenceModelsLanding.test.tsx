@@ -19,7 +19,6 @@ const model = (over: Record<string, unknown>) => ({
   domain: "business",
   key: null,
   name: "Agency BRM",
-  name_ar: null,
   description: null,
   version: "1.0",
   source: "agency",
