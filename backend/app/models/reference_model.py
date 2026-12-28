@@ -75,7 +75,6 @@ class ReferenceModel(UUIDMixin, TimestampMixin, Base):
     # Seed idempotency handle for built-in starters (e.g. "nea_business_preview").
     key: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    name_ar: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description: Mapped[str | None] = mapped_column(Text)
     version: Mapped[str] = mapped_column(String(32), default="1.0")
     source: Mapped[str] = mapped_column(String(16), default="agency")
@@ -117,7 +116,6 @@ class ReferenceModelItem(UUIDMixin, TimestampMixin, Base):
     )
     code: Mapped[str] = mapped_column(String(64), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    name_ar: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description: Mapped[str | None] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
@@ -145,8 +143,10 @@ class ReferenceModelVersion(UUIDMixin, TimestampMixin, Base):
     )
     version: Mapped[str] = mapped_column(String(32), default="1.0")
     change_summary: Mapped[str | None] = mapped_column(Text)
-    # Frozen item tree: list of {code, parent_code, name, name_ar, description,
+    # Frozen item tree: list of {code, parent_code, name, description,
     # sort_order}. Codes are stable, so this is directly diff-able by code.
+    # A snapshot published before 2.87.0 also holds ``name_ar``: it stays as it
+    # was published, and nothing reads it.
     snapshot: Mapped[list | None] = mapped_column(JSONB, default=list)
     item_count: Mapped[int] = mapped_column(Integer, default=0)
     published_by: Mapped[uuid.UUID | None] = mapped_column(

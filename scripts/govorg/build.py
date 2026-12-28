@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 SPEC_VERSION = "FC06.1"
 HELD_IN = {
     "Native hierarchy": "hierarchy",
@@ -201,6 +201,19 @@ class Build:
                         "disposition_before": a["disposition"],
                     }
                     a["disposition"] = am.PROJECTION
+            elif name in ("Name", "Description") and d["Data type"] == "Bilingual text":
+                change = {
+                    "decision": "GD-50",
+                    "note": "One value in any language. The interface language does not change it.",
+                    "type_before": d["Data type"],
+                    "purpose_before": d["Description and purpose"],
+                    "rule_before": d["Validation rule"],
+                }
+                d["Data type"] = "Text"
+                d["Description and purpose"] = d["Description and purpose"].replace(
+                    "Preferred Arabic and English name", "Preferred name"
+                )
+                d["Validation rule"] = "One value in any language; no second value per language."
             elif name == "Lifecycle Status":
                 change = {"decision": "GD-01", "storage": "cards.lifecycle"}
                 change["note"] = (
@@ -677,7 +690,7 @@ class Build:
     def storage(self, a: dict) -> str:
         name, fixed = a["definition"]["English name"], a.get("amendment", {}).get("storage")
         if name in ("Name", "Description"):
-            return f"cards.{name.lower()} + cards.translations"
+            return f"cards.{name.lower()}"
         if fixed:
             return fixed
         if a["id"] in self.field_key:

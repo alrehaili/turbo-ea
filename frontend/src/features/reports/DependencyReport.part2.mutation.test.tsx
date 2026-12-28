@@ -506,7 +506,7 @@ describe("toolbar", () => {
     saved.savedReportName = "Quarterly view";
     renderReport({ view: "table" });
     expect(await screen.findByRole("heading", { name: "Dependencies" })).toBeInTheDocument();
-    expect(screen.getByText("Quarterly view")).toBeInTheDocument();
+    expect(await screen.findByText("Quarterly view")).toBeInTheDocument();
   });
 
   it("offers every visible card type, but not a hidden one", async () => {

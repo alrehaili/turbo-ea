@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import Typography from "@mui/material/Typography";
 import {
   CardLinks,
-  inReaderLanguage,
   Metrics,
   names,
   ReportTable,
@@ -18,10 +17,9 @@ import ReportShell from "./ReportShell";
 import { allChanges, CHANGE_KINDS, type ClassifiedChange, type GapReport } from "./gapReport";
 
 export default function GapSummaryReport() {
-  const { t, i18n } = useTranslation("reports");
+  const { t } = useTranslation("reports");
   const { text, typeName } = useFieldValue();
-  const { data: raw, loading, error } = useApiQuery<GapReport>("/reports/gap-analysis");
-  const data = useMemo(() => inReaderLanguage(raw, i18n.language), [raw, i18n.language]);
+  const { data, loading, error } = useApiQuery<GapReport>("/reports/gap-analysis");
   const rows = useMemo(() => (data ? allChanges(data) : []), [data]);
   const count = (kind: string) => rows.filter((r) => r.kind === kind).length;
   const statesDelivery = data?.summary.delivered != null;

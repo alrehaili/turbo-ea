@@ -33,6 +33,8 @@ describe("ClickableCardName", () => {
     const icon = screen.getByText("corporate_fare");
     // The hover rule lives on the name span; the icon is its sibling, not its child.
     expect(name.tagName).toBe("SPAN");
+    // An Arabic name with an English word reads the same in every list.
+    expect(name).toHaveAttribute("dir", "auto");
     expect(name.contains(icon)).toBe(false);
     expect(icon.contains(name)).toBe(false);
     expect(icon.nextElementSibling?.contains(name)).toBe(true);

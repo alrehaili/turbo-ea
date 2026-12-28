@@ -18,6 +18,7 @@ from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.tag import CardTag, Tag, TagGroup
+from app.schemas.single_value import retired_field_message
 from app.services import event_bus as event_bus_module
 from app.services.permission_service import PermissionService
 from app.services.workspace_io import applier, schema
@@ -203,6 +204,20 @@ async def test_an_external_id_matches_a_live_card_of_the_same_type(db, env, publ
     sr = await run_cards(db, env.user, rows)
     assert counts(sr) == (2, 0, 1, 0, 0)
     assert sr.skip_reasons == {"already_present": 1}
+
+
+async def test_a_second_language_text_fails_the_row(db, env, published):
+    """GD-50: an older bundle may hold one; an empty column says nothing."""
+    rows = [
+        {"type": "Application", "name": "Held", "translations": '{"ar": {"name": "محفوظ"}}'},
+        {"type": "Application", "name": "Empty", "translations": "{}"},
+        {"type": "Application", "name": "الفوترة Billing", "translations": None},
+    ]
+    sr = await run_cards(db, env.user, rows)
+    assert counts(sr) == (2, 0, 0, 0, 1)
+    assert sr.errors == [f"card 'Held': {retired_field_message('translations')}"]
+    assert await maybe_card(db, "Held") is None
+    assert (await card_named(db, "الفوترة Billing")).name == "الفوترة Billing"
 
 
 async def test_a_missing_parent_is_a_conflict(db, env, published):
@@ -559,6 +574,148 @@ async def test_diagram_cards_alone_load_the_card_resolver(db, env, finalized):
         db, bundle(rows), env.user, sheets={SHEET_DIAGRAM_CARDS}, dry_run=False
     )
     assert [r.card_id for r in (await db.execute(select(diagram_cards))).all()] == [app.id]
+
+
+# ── a refused card and the rows that name it ────────────────────────────────
+
+
+def by_sheet(result) -> dict[str, applier.SectionResult]:
+    return {s.sheet: s for s in result.sections}
+
+
+async def test_a_refused_card_takes_along_only_the_rows_that_need_it(db, env, finalized):
+    """An older bundle's card with an Arabic text is refused. Its rows are named
+    and skipped; before, the first of them failed the whole import."""
+    from app.models.tech_standard import StandardApplicability, TechStandard
+
+    standard, on_card, on_category, on_nothing = (str(uuid.uuid4()) for _ in range(4))
+    rows = {
+        schema.SHEET_CARDS: [
+            {"type": "ITComponent", "name": "Java", "translations": '{"name": {"ar": "جافا"}}'}
+        ],
+        "TechStandards": [{"id": standard, "name": "Runtime", "sort_order": 0}],
+        "StandardApplicability": [
+            {
+                "id": on_card,
+                "standard_id": standard,
+                "product_id__ref": "Java",
+                "product_id__type": "ITComponent",
+                "excluded": False,
+            },
+            {
+                "id": on_category,
+                "standard_id": standard,
+                "product_category": "runtime",
+                "excluded": False,
+            },
+            {"id": on_nothing, "standard_id": standard, "excluded": False},
+        ],
+    }
+    result = by_sheet(await applier.apply_bundle(db, bundle(rows), env.user))
+    assert await maybe_card(db, "Java", "ITComponent") is None
+    assert counts(result[schema.SHEET_CARDS]) == (0, 0, 0, 1, 0)
+    assert [s.name for s in (await db.execute(select(TechStandard))).scalars()] == ["Runtime"]
+    landed = (await db.execute(select(StandardApplicability))).scalars().all()
+    assert [str(a.id) for a in landed] == [on_category]
+    assert counts(result["StandardApplicability"]) == (1, 0, 0, 2, 0)
+    assert result["StandardApplicability"].errors == [
+        "StandardApplicability: needs product_id or product_category; "
+        "card product_id = 'Java' (ITComponent) not found — row skipped",
+        "StandardApplicability: needs product_id or product_category — row skipped",
+    ]
+
+
+async def test_a_row_under_a_refused_row_is_refused_too(db, env, finalized):
+    from app.models.ppm_task import PpmTask
+    from app.models.ppm_wbs import PpmWbs
+
+    await create_card(db, name="Billing", card_type="Application")
+    lost, below, task, free = (str(uuid.uuid4()) for _ in range(4))
+    here = {"initiative_id__ref": "Billing", "initiative_id__type": "Application"}
+    gone = {"initiative_id__ref": "Gone", "initiative_id__type": "Application"}
+    task_row = {"status": "todo", "priority": "medium", "sort_order": 0, **here}
+    bare = {"sort_order": 0, "is_milestone": False, "completion": 0}
+    rows = {
+        "PpmWbs": [
+            {"id": below, "title": "Below", "parent_id": lost, **bare, **here},
+            {"id": lost, "title": "Lost", **bare, **gone},
+        ],
+        "PpmTasks": [
+            {"id": task, "title": "In the lost package", "wbs_id": lost, **task_row},
+            {"id": free, "title": "On its own", **task_row},
+        ],
+    }
+    result = by_sheet(await applier.apply_bundle(db, bundle(rows), env.user))
+    assert (await db.execute(select(PpmWbs))).scalars().all() == []
+    assert [str(t.id) for t in (await db.execute(select(PpmTask))).scalars()] == [free]
+    assert result["PpmWbs"].errors == [
+        "PpmWbs: required card initiative_id = 'Gone' (Application) not found — row skipped",
+        "PpmWbs: its PpmWbs row was refused — row skipped",
+    ]
+    assert result["PpmTasks"].errors == ["PpmTasks: its PpmWbs row was refused — row skipped"]
+    assert counts(result["PpmTasks"]) == (1, 0, 0, 1, 0)
+
+
+async def test_a_refused_row_the_target_already_has_keeps_its_children(db, env, finalized):
+    from app.models.ppm_task import PpmTask
+    from app.models.ppm_wbs import PpmWbs
+
+    app = await create_card(db, name="Billing", card_type="Application")
+    held = PpmWbs(initiative_id=app.id, title="Held")
+    db.add(held)
+    await db.flush()
+    rows = {
+        "PpmWbs": [
+            {
+                "id": str(held.id),
+                "title": "Held",
+                "initiative_id__ref": "Gone",
+                "initiative_id__type": "Application",
+            }
+        ],
+        "PpmTasks": [
+            {
+                "id": str(uuid.uuid4()),
+                "title": "Under it",
+                "status": "todo",
+                "priority": "medium",
+                "sort_order": 0,
+                "wbs_id": str(held.id),
+                "initiative_id__ref": "Billing",
+                "initiative_id__type": "Application",
+            }
+        ],
+    }
+    result = by_sheet(await applier.apply_bundle(db, bundle(rows), env.user))
+    assert counts(result["PpmWbs"]) == (0, 0, 0, 1, 0)
+    task = (await db.execute(select(PpmTask))).scalar_one()
+    assert task.wbs_id == held.id
+
+
+async def test_a_row_under_one_with_an_unknown_required_user_is_refused(db, env, finalized):
+    from app.models.comment import Comment
+
+    await create_card(db, name="Billing", card_type="Application")
+    first, reply = str(uuid.uuid4()), str(uuid.uuid4())
+    here = {"card_id__ref": "Billing", "card_id__type": "Application"}
+    rows = {
+        "Comments": [
+            {"id": first, "content": "Hi", "user_id__email": "nobody@test.com", **here},
+            {
+                "id": reply,
+                "content": "Hello",
+                "parent_id": first,
+                "user_id__email": "importer@test.com",
+                **here,
+            },
+        ]
+    }
+    result = by_sheet(await applier.apply_bundle(db, bundle(rows), env.user))
+    assert (await db.execute(select(Comment))).scalars().all() == []
+    assert result["Comments"].errors == [
+        "Comments: required user user_id = 'nobody@test.com' not found — row skipped",
+        "Comments: its Comments row was refused — row skipped",
+    ]
 
 
 # ── the final pass ──────────────────────────────────────────────────────────

@@ -218,13 +218,12 @@ COLUMN_CLASSES: dict[str, dict[str, str]] = {
         "attributes": DATA,
         "created_via": CLAMP,
         "source_id": INSTANCE,  # a card matched by it is not created
-        # [FORK] Target architecture, provenance and per-locale text of the
-        # row's own card; the successor pass holds its link on the ledger.
+        # [FORK] Target architecture and provenance of the row's own card; the
+        # successor pass holds its link on the ledger.
         "architecture_state": DATA,
         "change_type": DATA,
         "source_system": DATA,
         "confidence": DATA,
-        "translations": DATA,
         "successor_source_id": INSTANCE,
     },
     schema.SHEET_CARD_TAGS: {

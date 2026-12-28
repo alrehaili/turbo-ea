@@ -37,11 +37,10 @@ const GAP_META: Record<
 interface Props {
   modelId: string;
   query: string;
-  itemName: (i: { name: string; name_ar: string | null }) => string;
   onSelect: (id: string) => void;
 }
 
-export default function ReferenceModelCoverage({ modelId, query, itemName, onSelect }: Props) {
+export default function ReferenceModelCoverage({ modelId, query, onSelect }: Props) {
   const { t } = useTranslation(["reports"]);
   const [data, setData] = useState<ReferenceModelGapsResponse | null>(null);
   const [error, setError] = useState(false);
@@ -73,11 +72,10 @@ export default function ReferenceModelCoverage({ modelId, query, itemName, onSel
 
   const { totals } = data;
   const q = query.trim().toLowerCase();
-  const match = (r: { code: string; name: string; name_ar: string | null }) =>
+  const match = (r: { code: string; name: string }) =>
     !q ||
     r.code.toLowerCase().includes(q) ||
-    r.name.toLowerCase().includes(q) ||
-    (r.name_ar ?? "").toLowerCase().includes(q);
+    r.name.toLowerCase().includes(q);
   const gaps = data.gaps.filter(match);
   const matrix = data.matrix.filter(match);
 
@@ -145,7 +143,7 @@ export default function ReferenceModelCoverage({ modelId, query, itemName, onSel
                 <MaterialSymbol icon={meta.icon} size={18} />
                 <Chip size="small" variant="outlined" label={gap.code} sx={{ direction: "ltr", fontFamily: "monospace" }} />
                 <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap>
-                  {itemName(gap)}
+                  {gap.name}
                 </Typography>
                 {gap.cards.length > 0 && (
                   <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: 260 }}>
@@ -183,7 +181,7 @@ export default function ReferenceModelCoverage({ modelId, query, itemName, onSel
                 onClick={() => onSelect(row.item_id)}
               >
                 <TableCell sx={{ direction: "ltr", fontFamily: "monospace" }}>{row.code}</TableCell>
-                <TableCell>{itemName(row)}</TableCell>
+                <TableCell>{row.name}</TableCell>
                 <TableCell align="center">{row.mapped}</TableCell>
                 <TableCell>
                   <Chip

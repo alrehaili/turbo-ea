@@ -61,6 +61,10 @@ from app.services.workspace_io.remap import (
 
 _TIMESTAMP_COLUMNS = frozenset({"created_at", "updated_at"})
 
+# The key of ``matched`` that holds the rows this run refused and the target
+# does not have: ``{(table, id): sheet}``. No sheet has this name.
+_REFUSED = "@refused"
+
 
 @dataclass(frozen=True)
 class EntitySection:
@@ -120,6 +124,14 @@ class EntitySection:
     # Refuses a row (``reason``) that must not land, whatever the bundle says
     # (a custom language under a built-in code). Runs on the import kwargs.
     refuse: Callable[[dict[str, Any]], str | None] | None = None
+    # [FORK] Refuses a row on the sheet row itself, before it becomes kwargs: for
+    # what a column that no longer exists still carries in an older bundle.
+    refuse_row: Callable[[dict[str, Any]], str | None] | None = None
+    # [FORK] Nullable columns of which the table's CHECK wants at least one. A
+    # card FK among them is NULL when its card did not land, and the CHECK would
+    # then fail the whole import, so such a row is refused by name instead.
+    # ``test_a_row_that_must_name_something_says_so`` finds the ones to declare.
+    needs_one_of: tuple[str, ...] = ()
     # Rows the database refuses to change once written (a published data-model
     # revision). An existing row is only ever skipped, never healed: its
     # embedded ids are translated on insert and nowhere else.
@@ -441,7 +453,27 @@ def _rewrite_parents(
             if parents[value] is None:
                 return f"its {parent} row was refused"
             kwargs[col] = parents[value]
+    refused = matched.get(_REFUSED) or {}
+    for key in section.model.__table__.foreign_keys:
+        sheet = refused.get((key.column.table.name, kwargs.get(key.parent.name)))
+        if sheet is not None:
+            return f"its {sheet} row was refused"
     return None
+
+
+def _names_nothing(
+    section: EntitySection, row: dict[str, Any], kwargs: dict[str, Any]
+) -> str | None:
+    """The reason to refuse a row that kept none of its ``needs_one_of``."""
+    columns = section.needs_one_of
+    if not columns or any(kwargs.get(col) is not None for col in columns):
+        return None
+    lost = [
+        f"card {col} = {row[f'{col}__ref']!r} ({row.get(f'{col}__type')}) not found"
+        for col in columns
+        if row.get(f"{col}__ref")
+    ]
+    return "; ".join([f"needs {' or '.join(columns)}", *lost])
 
 
 async def apply_entity_section(
@@ -458,7 +490,9 @@ async def apply_entity_section(
 
     ``matched`` is shared across the sections of one run: ``{sheet: {source
     PK: target PK, or None when the row was refused}}`` (see
-    ``EntitySection.natural_key`` / ``parent_columns``).
+    ``EntitySection.natural_key`` / ``parent_columns``), plus ``_REFUSED``. A
+    row whose foreign key names a refused row is refused too, whichever section
+    it is in: inserted, it would fail the whole import.
 
     A dry run needs nothing of its own here: ``_run`` wraps the whole preview
     in one savepoint and rolls it back.
@@ -488,6 +522,14 @@ async def apply_entity_section(
     carried = set().union(*(r.keys() for r in rows))
     absent_text = empty_text - carried
 
+    def record_refusal(row_id: Any) -> None:
+        if row_id is None:
+            return
+        own_matches[row_id] = None
+        # A row the target already has keeps its children.
+        if (row_id,) not in existing_by_pk:
+            matched.setdefault(_REFUSED, {})[(model.__table__.name, row_id)] = section.sheet
+
     for row in _topo_rows(rows, section):
         # Build the full row first — a PK column can itself be a card FK (the
         # association tables RiskCard / AdrCard), so the PK isn't knowable until
@@ -513,11 +555,9 @@ async def apply_entity_section(
         if unresolved:
             sr.conflict += 1
             sr.errors.append(f"{section.sheet}: required {unresolved} not found — row skipped")
-            # Recorded as refused so a section below that names this row in
-            # ``parent_columns`` skips its own row instead of failing the FK.
-            own_id = kwargs.get("id") if "id" in pk_cols else None
-            if own_id is not None:
-                own_matches[own_id] = None
+            # Recorded as refused so a row that names this one skips itself
+            # instead of failing the FK.
+            record_refusal(kwargs.get("id") if pk_cols == ["id"] else None)
             continue
 
         # A required user that can't be matched by email must not slip through
@@ -535,6 +575,7 @@ async def apply_entity_section(
             sr.errors.append(
                 f"{section.sheet}: required user {missing_user} not found — row skipped"
             )
+            record_refusal(kwargs.get("id") if pk_cols == ["id"] else None)
             continue
 
         for col, kind, _ext in section.asset_columns:
@@ -550,15 +591,18 @@ async def apply_entity_section(
                 data[subkey] = sub
             kwargs[col] = data
 
-        refused = _rewrite_parents(section, kwargs, matched) or (
-            section.refuse(kwargs) if section.refuse is not None else None
+        refused = (
+            _rewrite_parents(section, kwargs, matched)
+            or _names_nothing(section, row, kwargs)
+            or (section.refuse(kwargs) if section.refuse is not None else None)
+            or (section.refuse_row(row) if section.refuse_row is not None else None)
         )
         pk_vals = tuple(kwargs.get(c) for c in pk_cols)
         if refused is not None:
             sr.conflict += 1
             sr.errors.append(f"{section.sheet}: {refused} — row skipped")
             if len(pk_vals) == 1:
-                own_matches[pk_vals[0]] = None
+                record_refusal(pk_vals[0])
             continue
         if any(v is None for v in pk_vals):
             sr.failed += 1

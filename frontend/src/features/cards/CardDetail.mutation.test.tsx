@@ -587,6 +587,16 @@ describe("CardDetail — unsaved title edits", () => {
     expect(guardsUnload()).toBe(false);
   });
 
+  it("lets the name and the alias set their own direction", async () => {
+    routeCard({ alias: undefined });
+    const { user } = renderPage();
+    expect(await beginEdit(user)).toHaveAttribute("dir", "auto");
+    const alias = screen.getByRole("textbox", { name: "Alias" });
+    expect(alias).not.toHaveAttribute("dir");
+    await user.type(alias, "رواتب");
+    expect(alias).toHaveAttribute("dir", "auto");
+  });
+
   it("is dirty when only the name changed", async () => {
     const { user } = renderPage();
     const name = await beginEdit(user);

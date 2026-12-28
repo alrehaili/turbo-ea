@@ -3669,7 +3669,6 @@ async def reference_models_report(
             model_out["reference_model"] = {
                 "id": str(rm_model.id),
                 "name": rm_model.name,
-                "name_ar": rm_model.name_ar,
                 "version": rm_model.version,
                 "illustrative": rm_model.key in STARTER_MODEL_KEYS,
                 "item_count": len(item_codes),

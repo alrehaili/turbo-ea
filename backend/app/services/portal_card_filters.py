@@ -1091,6 +1091,6 @@ def public_search(
     total would otherwise reveal a text the page hides.
     """
     return (
-        card_search_filter(search, description=shows_description, alias=False, translations=False),
-        card_search_rank(search, alias=False, translations=False),
+        card_search_filter(search, description=shows_description, alias=False),
+        card_search_rank(search, alias=False),
     )

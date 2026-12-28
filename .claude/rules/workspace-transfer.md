@@ -52,6 +52,8 @@ workspace_io/
 
 **`diagram_versions` is deliberately not transferred** (no `EntitySection`): a diagram travels as it is now, its up-to-20 earlier versions would multiply the bundle per diagram, and the target's history starts at its next save (`.claude/rules/diagrams.md`, version history).
 
+**A refused row never fails the import; it takes along the rows that name it.** `apply_entity_section` records each row it refuses, and refuses any later row whose foreign key names one that the target does not have either, with the reason. A table whose CHECK wants at least one of several columns, a nullable card FK among them, declares them in `needs_one_of`: the card may not have landed, and the CHECK would then abort everything. Guards: `test_a_row_that_must_name_something_says_so`, `test_a_refused_card_takes_along_only_the_rows_that_need_it`.
+
 **Checklist when you change the DB schema** (do the matching step or the data won't transfer):
 
 1. **New module / card-context table** (something a card hangs off, or a feature's own data): add an `EntitySection` to `ENTITY_SECTIONS` in `sections.py`, in **dependency order** (intra-module parents before children). Declare its `card_fk_columns`, `user_fk_columns`, any `asset_columns` / `json_asset_columns`, and `self_parent_column`. Add a round-trip assertion to `test_workspace_io_roundtrip.py`.

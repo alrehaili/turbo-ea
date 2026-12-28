@@ -65,7 +65,6 @@ interface ReferenceModel {
   reference_model?: {
     id: string;
     name: string;
-    name_ar: string | null;
     version: string;
     item_count: number;
     mapped: number;
@@ -265,11 +264,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
             <Chip
               size="small"
               variant="outlined"
-              label={`${
-                locale.startsWith("ar") && model.reference_model.name_ar
-                  ? model.reference_model.name_ar
-                  : model.reference_model.name
-              } · ${model.reference_model.version}`}
+              label={`${model.reference_model.name} · ${model.reference_model.version}`}
               onClick={() => onNavigate("/reference-models")}
               clickable
               sx={{ cursor: "pointer" }}

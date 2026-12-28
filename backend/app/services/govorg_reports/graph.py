@@ -50,16 +50,8 @@ def choices(card: Card, key: str) -> list[str]:
 
 
 def brief(card: Card) -> dict[str, Any]:
-    """A card as the reports name it, with its name in other languages if any."""
-    out: dict[str, Any] = {"id": str(card.id), "name": card.name, "type": card.type}
-    names = {
-        locale: fields["name"]
-        for locale, fields in (card.translations or {}).items()
-        if isinstance(fields, dict) and fields.get("name")
-    }
-    if names:
-        out["names"] = names
-    return out
+    """A card as the reports name it."""
+    return {"id": str(card.id), "name": card.name, "type": card.type}
 
 
 def briefs(cards: Iterable[Card]) -> list[dict[str, Any]]:

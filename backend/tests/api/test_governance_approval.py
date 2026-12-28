@@ -185,6 +185,22 @@ class TestGovernanceChain:
         assert resp.status_code == 200
         assert resp.json()["approval_status"] == "APPROVED"
 
+    @pytest.mark.parametrize("field", ["name", "description", "alias"])
+    async def test_a_changed_text_restarts_the_review(self, client, db, gov_env, field):
+        """GD-50: the one value of a text is what is approved, in any language."""
+        await _enable_governance(db)
+        member, card = gov_env["member"], gov_env["card"]
+        url = f"/api/v1/cards/{card.id}"
+        await client.post(f"{url}/approval-status?action=submit", headers=auth_headers(member))
+        await client.post(
+            f"{url}/approval-status?action=approve", headers=auth_headers(gov_env["chief"])
+        )
+        resp = await client.patch(url, json={field: "نظام التصاريح"}, headers=auth_headers(member))
+        assert resp.status_code == 200
+        assert resp.json()["approval_status"] == "DRAFT"
+        steps = await client.get(f"{url}/approval-steps", headers=auth_headers(member))
+        assert steps.json()["steps"] == []
+
     async def test_member_cannot_approve_step(self, client, db, gov_env):
         await _enable_governance(db)
         card = gov_env["card"]

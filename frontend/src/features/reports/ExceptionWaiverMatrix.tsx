@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import Typography from "@mui/material/Typography";
 import {
   CardLinks,
-  inReaderLanguage,
   Metrics,
   ReportTable,
   sheet,
@@ -52,15 +51,14 @@ interface ExceptionRow {
 }
 
 export default function ExceptionWaiverMatrix() {
-  const { t, i18n } = useTranslation("reports");
+  const { t } = useTranslation("reports");
   const { formatDate } = useDateFormat();
   const register = useApiQuery<ExceptionRow[]>("/tech-standards/exceptions");
   const standards = useApiQuery<{ id: string; name: string }[]>("/tech-standards");
   const ready = register.data !== undefined && standards.data !== undefined;
   const rows = useMemo(() => {
-    const list = inReaderLanguage(register.data ?? [], i18n.language);
-    return [...list].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
-  }, [register.data, i18n.language]);
+    return [...(register.data ?? [])].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
+  }, [register.data]);
 
   const columns = useMemo<Column<ExceptionRow>[]>(() => {
     const standardName = new Map((standards.data ?? []).map((s) => [s.id, s.name]));

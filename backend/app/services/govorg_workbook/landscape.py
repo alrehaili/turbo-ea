@@ -33,7 +33,6 @@ class CardRow:
     name: str
     description: str | None = None
     alias: str | None = None
-    translations: Mapping = field(default_factory=dict)
     subtype: str | None = None
     parent_id: uuid.UUID | None = None
     successor_id: uuid.UUID | None = None
@@ -51,8 +50,6 @@ class CardRow:
             return self.attributes.get(key.removeprefix("attributes."))
         if key.startswith("lifecycle."):
             return self.lifecycle.get(key.removeprefix("lifecycle."))
-        if key.endswith(".ar"):
-            return (self.translations.get("ar") or {}).get(key.removesuffix(".ar"))
         return getattr(self, key)
 
 
@@ -151,7 +148,6 @@ class Landscape:
                 Card.name,
                 Card.description,
                 Card.alias,
-                Card.translations,
                 Card.subtype,
                 Card.parent_id,
                 Card.successor_id,
@@ -176,7 +172,6 @@ class Landscape:
                 name=r.name,
                 description=r.description,
                 alias=r.alias,
-                translations=r.translations or {},
                 subtype=r.subtype,
                 parent_id=r.parent_id,
                 successor_id=r.successor_id,

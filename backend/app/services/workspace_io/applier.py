@@ -56,6 +56,7 @@ from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.models.standard import Standard, StandardPrinciple
 from app.models.tag import CardTag, Tag, TagGroup
 from app.models.user import User
+from app.schemas.single_value import retired_field_message
 from app.services import (
     approval_gate,
     archimate,
@@ -66,7 +67,6 @@ from app.services import (
     kpi_metric_link,
 )
 from app.services.card_resolver import CardResolver
-from app.services.card_translations import normalize_translations
 from app.services.data_model import state_cache as data_model_state_cache
 from app.services.lifecycle import normalize_relation_lifecycle
 from app.services.principle_service import ensure_principle_references
@@ -212,18 +212,6 @@ class ApplyResult:
         if self.append_only_problems:
             out["append_only_problems"] = list(self.append_only_problems[:50])
         return out
-
-
-def _bundle_translations(value: Any) -> dict:
-    """A bundle's card translations, cleaned as the API cleans them.
-
-    A hand-edited bundle carrying a locale or field the target does not know
-    imports the card without its translations rather than refusing the row.
-    """
-    try:
-        return normalize_translations(value)
-    except ValueError:
-        return {}
 
 
 def _coerce(row: dict[str, Any], columns: tuple[str, ...], json_cols: frozenset[str]) -> dict:
@@ -1689,6 +1677,14 @@ def _make_cards_applier(
                 sr.skip("ambiguous_match")
                 continue
 
+            # A bundle written before 2.87.0 may hold a second-language copy of
+            # the card's texts. An empty column says nothing; a filled one is
+            # refused, as the API refuses it.
+            if row.get("translations") not in (None, "", "{}", {}):
+                sr.failed += 1
+                sr.errors.append(f"card {name!r}: {retired_field_message('translations')}")
+                continue
+
             ao.clamp(schema.SHEET_CARDS, data, created=True)
             # Resolve parent.
             resolved_parent = None
@@ -1761,7 +1757,6 @@ def _make_cards_applier(
                     external_id=external_id,
                     reference=resolved_reference,
                     alias=data.get("alias"),
-                    translations=_bundle_translations(data.get("translations")),
                     status=data.get("status") or "ACTIVE",
                     approval_status=data.get("approval_status") or "DRAFT",
                     source_system=data.get("source_system"),

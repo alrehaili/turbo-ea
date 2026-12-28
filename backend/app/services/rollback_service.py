@@ -588,6 +588,8 @@ async def _apply_restore_card_fields(
     if card is None:
         return _skip(op, "card_not_found")
     fields = op.get("fields") or {}
+    if fields.keys() == {"translations"}:
+        return _skip(op, "field_retired")
     parent_id, successor_id = (
         uuid.UUID(fields[k]) if fields.get(k) else None for k in ("parent_id", "successor_id")
     )
@@ -615,6 +617,9 @@ async def _apply_restore_card_fields(
     lifecycle_lock = None if maintainer and own_claim else current_lock
     result = _ok(op)
     for k, v in (op.get("fields") or {}).items():
+        if k == "translations":
+            # A change recorded before 2.87.0; the column is gone (GD-50).
+            continue
         if k == "lifecycle_maintained":
             if foreign_lock is not None:
                 # The display name of the extension whose claim stayed in place.

@@ -169,7 +169,7 @@ export default function VersionsDialog({ open, model, onClose }: Props) {
                 <CircularProgress size={22} />
               </Box>
             )}
-            {diff && <DiffView diff={diff} isAr={isAr} t={t} />}
+            {diff && <DiffView diff={diff} t={t} />}
           </>
         )}
       </DialogContent>
@@ -182,15 +182,12 @@ export default function VersionsDialog({ open, model, onClose }: Props) {
 
 function DiffView({
   diff,
-  isAr,
   t,
 }: {
   diff: ReferenceModelVersionDiff;
-  isAr: boolean;
   t: (k: string, o?: Record<string, unknown>) => string;
 }) {
   const c = diff.diff.counts;
-  const nm = (r: { name: string; name_ar: string | null }) => (isAr && r.name_ar ? r.name_ar : r.name);
   return (
     <Box>
       <Box sx={{ display: "flex", gap: 1, mb: 1.5, flexWrap: "wrap" }}>
@@ -205,10 +202,10 @@ function DiffView({
         </Typography>
       )}
       {diff.diff.added.map((r) => (
-        <Row key={`a-${r.code}`} icon="add" color={FORK_PALETTE.green800} code={r.code} label={nm(r)} />
+        <Row key={`a-${r.code}`} icon="add" color={FORK_PALETTE.green800} code={r.code} label={r.name} />
       ))}
       {diff.diff.removed.map((r) => (
-        <Row key={`r-${r.code}`} icon="remove" color={FORK_PALETTE.red700} code={r.code} label={nm(r)} />
+        <Row key={`r-${r.code}`} icon="remove" color={FORK_PALETTE.red700} code={r.code} label={r.name} />
       ))}
       {diff.diff.changed.map((r) => (
         <Row
@@ -216,7 +213,7 @@ function DiffView({
           icon="edit"
           color={FORK_PALETTE.warningOrange}
           code={r.code}
-          label={nm(r.after)}
+          label={r.after.name}
           detail={r.fields.join(", ")}
         />
       ))}

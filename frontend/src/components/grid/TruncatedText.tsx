@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import type { SxProps, Theme } from "@mui/material/styles";
+import { CONTENT_LINE } from "@/lib/contentDirection";
 import { titleWhenTruncated } from "./truncatedTitle";
 
 const truncatedTextSx = {
@@ -22,6 +23,8 @@ const truncatedTextSx = {
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
+  // The text reads, and is cut, in its own direction; the column keeps one edge.
+  ...CONTENT_LINE,
 } as const;
 
 export interface TruncatedTextProps {
@@ -36,6 +39,7 @@ export default function TruncatedText({ text, children, sx }: TruncatedTextProps
   return (
     <Box
       component="span"
+      dir="auto"
       data-testid="truncated-text"
       onMouseEnter={titleWhenTruncated(text)}
       sx={[truncatedTextSx, ...(Array.isArray(sx) ? sx : [sx])]}

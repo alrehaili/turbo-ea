@@ -5236,18 +5236,6 @@
             ],
             "title": "Subtype"
           },
-          "translations": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Translations"
-          },
           "type": {
             "title": "Type",
             "type": "string"
@@ -5753,18 +5741,6 @@
               }
             ],
             "title": "Successor Id"
-          },
-          "translations": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Translations"
           },
           "type": {
             "title": "Type",
@@ -6526,12 +6502,6 @@
             "title": "Tags",
             "type": "array"
           },
-          "translations": {
-            "additionalProperties": true,
-            "default": {},
-            "title": "Translations",
-            "type": "object"
-          },
           "type": {
             "title": "Type",
             "type": "string"
@@ -7052,18 +7022,6 @@
               }
             ],
             "title": "Successor Id"
-          },
-          "translations": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Translations"
           }
         },
         "title": "CardUpdate",
@@ -13469,18 +13427,6 @@
             "title": "Name",
             "type": "string"
           },
-          "name_ar": {
-            "anyOf": [
-              {
-                "maxLength": 255,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ar"
-          },
           "parent_id": {
             "anyOf": [
               {
@@ -13549,18 +13495,6 @@
               }
             ],
             "title": "Name"
-          },
-          "name_ar": {
-            "anyOf": [
-              {
-                "maxLength": 255,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ar"
           },
           "parent_id": {
             "anyOf": [
@@ -14981,18 +14915,6 @@
             "title": "Name",
             "type": "string"
           },
-          "name_ar": {
-            "anyOf": [
-              {
-                "maxLength": 255,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ar"
-          },
           "source": {
             "default": "agency",
             "pattern": "^(national|sectoral|agency)$",
@@ -15038,18 +14960,6 @@
               }
             ],
             "title": "Name"
-          },
-          "name_ar": {
-            "anyOf": [
-              {
-                "maxLength": 255,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ar"
           },
           "source": {
             "anyOf": [
@@ -15487,13 +15397,6 @@
             "title": "Items",
             "type": "array"
           },
-          "items_ar": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Items Ar",
-            "type": "array"
-          },
           "kind": {
             "default": "text",
             "pattern": "^(text|list)$",
@@ -15512,22 +15415,10 @@
             "title": "Text",
             "type": "string"
           },
-          "text_ar": {
-            "default": "",
-            "maxLength": 4000,
-            "title": "Text Ar",
-            "type": "string"
-          },
           "title": {
             "default": "",
             "maxLength": 120,
             "title": "Title",
-            "type": "string"
-          },
-          "title_ar": {
-            "default": "",
-            "maxLength": 120,
-            "title": "Title Ar",
             "type": "string"
           }
         },

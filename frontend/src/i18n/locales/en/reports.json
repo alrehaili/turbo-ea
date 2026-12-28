@@ -1822,7 +1822,7 @@
     "editModel": "Edit model",
     "importNew": "Import from file",
     "importInto": "Import items",
-    "importHint": "Upload an .xlsx file with the columns Code, Parent Code, Name, Name (Arabic), Description and Sort Order. Items are matched by code.",
+    "importHint": "Upload an .xlsx file with the columns Code, Parent Code, Name, Description and Sort Order. Items are matched by code.",
     "chooseFile": "Choose file",
     "importDone": "Import complete: {{created}} created, {{updated}} updated, {{unchanged}} unchanged",
     "emptyDomain": "No reference models in this domain yet.",
@@ -1835,7 +1835,6 @@
     "colCode": "Code",
     "colDescription": "Description",
     "colSortOrder": "Sort order",
-    "nameAr": "Name (Arabic)",
     "source": {
       "national": "National",
       "sectoral": "Sectoral",
@@ -1948,11 +1947,8 @@
     "placementHeader": "Header band",
     "placementGrid": "Grid",
     "title": "Title",
-    "titleAr": "Title (Arabic)",
     "text": "Text",
-    "textAr": "Text (Arabic)",
     "itemsHint": "Items (one per line)",
-    "itemsArHint": "Items — Arabic (one per line)",
     "moveUp": "Move up",
     "moveDown": "Move down"
   },

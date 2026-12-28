@@ -33,6 +33,7 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import InputAdornment from "@mui/material/InputAdornment";
+import { CONTENT_LINE } from "@/lib/contentDirection";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { hasPermission } from "@/components/RequirePermission";
 import { api } from "@/api/client";
@@ -142,12 +143,6 @@ export default function ReferenceModelBrowsePage() {
     if (summary?.model) loadSummary(summary.model.id).catch(() => undefined);
   }, [summary, loadSummary]);
 
-  const itemName = useCallback(
-    (item: { name: string; name_ar: string | null }) =>
-      isAr && item.name_ar ? item.name_ar : item.name,
-    [isAr],
-  );
-
   const byId = useMemo(
     () => new Map((summary?.items ?? []).map((i) => [i.id, i])),
     [summary],
@@ -170,8 +165,7 @@ export default function ReferenceModelBrowsePage() {
     const matches = (i: ReferenceModelItemWithCounts) =>
       !q ||
       i.code.toLowerCase().includes(q) ||
-      i.name.toLowerCase().includes(q) ||
-      (i.name_ar ?? "").toLowerCase().includes(q);
+      i.name.toLowerCase().includes(q);
     const visible = new Set<string>();
     if (q) {
       const markUp = (id: string | null) => {
@@ -270,7 +264,7 @@ export default function ReferenceModelBrowsePage() {
               <Box sx={{ flex: 1, minWidth: 220 }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
                   <Typography variant="h6" fontWeight={700}>
-                    {itemName(model)}
+                    {model.name}
                   </Typography>
                   <Chip size="small" label={meta.code} sx={{ direction: "ltr" }} />
                   <Chip size="small" variant="outlined" label={`v${model.version}`} sx={{ direction: "ltr" }} />
@@ -355,14 +349,12 @@ export default function ReferenceModelBrowsePage() {
             <ReferenceModelCoverage
               modelId={model.id}
               query={query}
-              itemName={itemName}
               onSelect={(id) => setParam("selected", id)}
             />
           ) : view === "map" ? (
             <ReferenceModelPoster
               model={model}
               items={summary.items}
-              itemName={itemName}
               selectedId={selectedId}
               onSelect={(id) => setParam("selected", id)}
             />
@@ -417,7 +409,7 @@ export default function ReferenceModelBrowsePage() {
                     )}
                     <Chip size="small" variant="outlined" label={item.code} sx={{ direction: "ltr", fontFamily: "monospace" }} />
                     <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }} noWrap>
-                      {itemName(item)}
+                      {item.name}
                     </Typography>
                     <Tooltip title={t("rmBrowse.mappedTotalHint")}>
                       <Chip
@@ -452,8 +444,7 @@ export default function ReferenceModelBrowsePage() {
                       return (
                         !q ||
                         i.code.toLowerCase().includes(q) ||
-                        i.name.toLowerCase().includes(q) ||
-                        (i.name_ar ?? "").toLowerCase().includes(q)
+                        i.name.toLowerCase().includes(q)
                       );
                     })
                     .map((item) => {
@@ -468,9 +459,9 @@ export default function ReferenceModelBrowsePage() {
                           onClick={() => setParam("selected", item.id)}
                         >
                           <TableCell sx={{ direction: "ltr", fontFamily: "monospace" }}>{item.code}</TableCell>
-                          <TableCell>{itemName(item)}</TableCell>
+                          <TableCell>{item.name}</TableCell>
                           <TableCell align="center">{depthOf(item) + 1}</TableCell>
-                          <TableCell>{parent ? itemName(parent) : "—"}</TableCell>
+                          <TableCell>{parent ? parent.name : "—"}</TableCell>
                           <TableCell align="center">{item.mapped_direct}</TableCell>
                           <TableCell align="center">{item.mapped_total}</TableCell>
                           <TableCell>
@@ -497,7 +488,6 @@ export default function ReferenceModelBrowsePage() {
       <ItemPanel
         modelId={model?.id ?? null}
         item={selected}
-        itemName={itemName}
         cardType={summary?.card_type ?? ""}
         codeField={summary?.code_field ?? ""}
         canMap={canMap}
@@ -533,7 +523,6 @@ const MAPPING_TYPE_COLOR: Record<string, "primary" | "info" | "default" | "warni
 function ItemPanel({
   modelId,
   item,
-  itemName,
   cardType,
   codeField,
   canMap,
@@ -543,7 +532,6 @@ function ItemPanel({
 }: {
   modelId: string | null;
   item: ReferenceModelItemWithCounts | null;
-  itemName: (i: { name: string; name_ar: string | null }) => string;
   cardType: string;
   codeField: string;
   canMap: boolean;
@@ -638,20 +626,15 @@ function ItemPanel({
           <>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
               <Chip size="small" variant="outlined" label={item.code} sx={{ direction: "ltr", fontFamily: "monospace" }} />
-              <Typography variant="subtitle1" fontWeight={700} sx={{ flex: 1, minWidth: 0 }}>
-                {itemName(item)}
+              <Typography dir="auto" variant="subtitle1" fontWeight={700} sx={{ flex: 1, minWidth: 0, ...CONTENT_LINE }}>
+                {item.name}
               </Typography>
               <IconButton size="small" onClick={onClose}>
                 <MaterialSymbol icon="close" size={20} />
               </IconButton>
             </Box>
-            {item.name_ar && item.name_ar !== itemName(item) && (
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                {item.name_ar}
-              </Typography>
-            )}
             {item.description && (
-              <Typography variant="body2" sx={{ mb: 2 }}>
+              <Typography dir="auto" variant="body2" sx={{ mb: 2 }}>
                 {item.description}
               </Typography>
             )}

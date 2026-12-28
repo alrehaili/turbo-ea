@@ -507,7 +507,7 @@ def _write_sheet(ws: Worksheet, sheet: Sheet, export: Export, lists: _Lists) -> 
     ws.sheet_view.rightToLeft = lang == "ar"
     for number, column in enumerate(sheet.columns, start=1):
         ws.cell(lay.KEY_ROW, number, column.key)
-        wide = column.kind == "card" or column.key in ("name", "name.ar", "type", "source")
+        wide = column.kind == "card" or column.key in ("name", "type", "source")
         width = 60 if column.key == "type" else 32 if wide else 20
         ws.column_dimensions[get_column_letter(number)].width = width
     ws.row_dimensions[lay.KEY_ROW].hidden = True

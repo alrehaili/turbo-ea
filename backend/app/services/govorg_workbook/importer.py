@@ -30,7 +30,6 @@ from app.schemas.relation import RelationBulkOperation, RelationRefInput
 from app.services import card_write_service
 from app.services.card_read_scope import CardReadScope
 from app.services.card_resolver import decode_ref, unescape_whole
-from app.services.card_translations import normalize_translations
 from app.services.govorg_workbook import layout as lay
 from app.services.govorg_workbook.landscape import (
     CardReferenceError,
@@ -343,10 +342,10 @@ class _Run:
             )
             unknown = [k for k in sheet.columns if k not in {c.key for c in columns}]
             if unknown:
+                retired = lay.RETIRED_COLUMNS.issuperset(unknown)
+                code = "column_retired" if retired else "column_unknown"
                 self.result.issues.append(
-                    Issue(
-                        "error", "column_unknown", sheet.title, params={"key": ", ".join(unknown)}
-                    )
+                    Issue("error", code, sheet.title, params={"key": ", ".join(unknown)})
                 )
                 continue
             self.result.sheets.append(sheet.title)
@@ -566,7 +565,6 @@ class _Run:
                     lifecycle=dict(fresh.lifecycle),
                     attributes=dict(fresh.attributes),
                     alias=fresh.alias,
-                    translations=normalize_translations(fresh.translations),
                     architecture_state=fresh.architecture_state,
                     change_type=fresh.change_type,
                     strict_attributes=True,
@@ -609,8 +607,6 @@ class _Run:
             for name in ("attributes", "lifecycle"):
                 if getattr(after, name) != getattr(card, name):
                     payload[name] = dict(getattr(after, name))
-            if after.translations != card.translations:
-                payload["translations"] = normalize_translations(after.translations)
             payload.update({key: str(v) if v else None for key, v in links.items()})
             if await self._save(plan.raw, card.id, payload):
                 self.now[card.id] = replace(after, **links)
@@ -907,15 +903,9 @@ def _merged(stored: Mapping, values: Mapping[str, Any], prefix: str) -> dict[str
 
 def _with(card: CardRow, values: Mapping[str, Any]) -> CardRow:
     """The card with a row's values on it."""
-    arabic = dict(card.translations.get("ar") or {})
-    for key, value in values.items():
-        if key.endswith(".ar"):
-            arabic[key.removesuffix(".ar")] = value or ""
-    translations = {**card.translations, "ar": arabic} if arabic else dict(card.translations)
     return replace(
         card,
         **{name: values[name] for name in _COLUMNS if name in values},
         attributes=_merged(card.attributes, values, "attributes."),
         lifecycle=_merged(card.lifecycle, values, "lifecycle."),
-        translations=translations,
     )

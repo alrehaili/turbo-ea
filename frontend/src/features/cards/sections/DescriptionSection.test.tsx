@@ -356,3 +356,57 @@ describe("DescriptionSection — required extra fields (#1451)", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 });
+
+describe("DescriptionSection — one description in any language (GD-50)", () => {
+  const ARABIC = "نظام Payroll الجديد";
+
+  it.each(["en", "ar"])("shows the same text in the %s interface", async (language) => {
+    await i18n.changeLanguage(language);
+    try {
+      render(<DescriptionSection card={{ ...card, description: ARABIC }} onSave={async () => {}} />);
+      expect(screen.getByText(ARABIC)).toHaveAttribute("dir", "auto");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
+  });
+
+  it("offers one text box, which follows its text, and saves only the description", async () => {
+    const onSave = vi.fn(async () => {});
+    render(<DescriptionSection card={{ ...card, description: "" }} onSave={onSave} />);
+    enterEdit();
+    const boxes = screen.getAllByRole("textbox");
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]).not.toHaveAttribute("dir");
+    fireEvent.change(boxes[0], { target: { value: ARABIC } });
+    expect(boxes[0]).toHaveAttribute("dir", "auto");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith({ description: ARABIC }));
+  });
+
+  it("reports unsaved changes only once the text differs from the card", () => {
+    const onDirtyChange = vi.fn();
+    const empty = { ...card, description: undefined } as unknown as Card;
+    render(<DescriptionSection card={empty} onSave={async () => {}} onDirtyChange={onDirtyChange} />);
+    enterEdit();
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: ARABIC } });
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "" } });
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("takes a description that changed elsewhere, but never over a draft", () => {
+    const section = (description: string) => (
+      <DescriptionSection card={{ ...card, description }} onSave={async () => {}} />
+    );
+    const { rerender } = render(section("First"));
+    rerender(section("Second"));
+    expect(screen.getByText("Second")).toBeInTheDocument();
+    enterEdit();
+    expect(screen.getByRole("textbox")).toHaveValue("Second");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Draft" } });
+    rerender(section("Third"));
+    expect(screen.getByRole("textbox")).toHaveValue("Draft");
+  });
+});

@@ -153,6 +153,18 @@ async def test_restore_card_fields_clears_a_parent(db):
     assert card.parent_id is None
 
 
+async def test_restore_card_fields_leaves_out_a_retired_field(db):
+    """A change recorded before 2.87.0 may name ``translations`` (GD-50)."""
+    card = await create_card(db, name="Renamed")
+    old = {"ar": {"name": "قديم"}}
+    op = {"op": "restore_card_fields", "card_id": str(card.id), "fields": {"translations": old}}
+    assert await apply(db, op) == skipped(op, "field_retired")
+    op["fields"] = {"name": "Original", "translations": old}
+    assert await apply(db, op) == ok(op)
+    assert card.name == "Original"
+    assert not hasattr(card, "translations")
+
+
 async def test_restore_card_fields_with_nothing_to_restore(db):
     card = await create_card(db, name="Same")
     op = {"op": "restore_card_fields", "card_id": str(card.id)}

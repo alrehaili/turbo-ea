@@ -31,6 +31,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
+import { CONTENT_LINE, contentSlot } from "@/lib/contentDirection";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
@@ -69,7 +70,6 @@ interface ModelEdit {
   id: string | null;
   domain: ReferenceModelDomain;
   name: string;
-  name_ar: string;
   description: string;
   version: string;
   source: string;
@@ -79,7 +79,6 @@ interface ItemEdit {
   id: string | null;
   code: string;
   name: string;
-  name_ar: string;
   description: string;
   parent_id: string;
   sort_order: number;
@@ -89,7 +88,6 @@ const EMPTY_ITEM: ItemEdit = {
   id: null,
   code: "",
   name: "",
-  name_ar: "",
   description: "",
   parent_id: "",
   sort_order: 0,
@@ -121,11 +119,10 @@ function treeOrder(items: ReferenceModelItem[]): { item: ReferenceModelItem; dep
 }
 
 export default function ReferenceModelsPage() {
-  const { t, i18n } = useTranslation(["reports", "nav", "common"]);
+  const { t } = useTranslation(["reports", "nav", "common"]);
   const { user } = useAuthContext();
   const canManage = hasPermission(user?.permissions, "reference_models.manage");
   const canPublish = canManage && hasPermission(user?.permissions, "governance.approve_step");
-  const isArabic = i18n.language.startsWith("ar");
 
   const [domain, setDomain] = useState<ReferenceModelDomain>("business");
   const [models, setModels] = useState<ReferenceModel[]>([]);
@@ -158,9 +155,6 @@ export default function ReferenceModelsPage() {
           : "error",
     );
   };
-
-  const displayName = (m: { name: string; name_ar: string | null }) =>
-    isArabic && m.name_ar ? m.name_ar : m.name;
 
   const loadModels = useCallback(async () => {
     try {
@@ -212,7 +206,6 @@ export default function ReferenceModelsPage() {
     setError("");
     const payload = {
       name: modelEdit.name.trim(),
-      name_ar: modelEdit.name_ar.trim() || null,
       description: modelEdit.description.trim() || null,
       version: modelEdit.version.trim() || "1.0",
       source: modelEdit.source,
@@ -296,7 +289,6 @@ export default function ReferenceModelsPage() {
     const payload = {
       code: itemEdit.code.trim(),
       name: itemEdit.name.trim(),
-      name_ar: itemEdit.name_ar.trim() || null,
       description: itemEdit.description.trim() || null,
       sort_order: itemEdit.sort_order,
     };
@@ -464,7 +456,6 @@ export default function ReferenceModelsPage() {
                     id: null,
                     domain,
                     name: "",
-                    name_ar: "",
                     description: "",
                     version: "1.0",
                     source: "agency",
@@ -511,14 +502,9 @@ export default function ReferenceModelsPage() {
                   sx={{ cursor: "pointer" }}
                 >
                   <TableCell>
-                    <Typography variant="body2" fontWeight={600}>
-                      {displayName(m)}
+                    <Typography dir="auto" variant="body2" fontWeight={600} sx={CONTENT_LINE}>
+                      {m.name}
                     </Typography>
-                    {m.name_ar && !isArabic && (
-                      <Typography variant="caption" color="text.secondary">
-                        {m.name_ar}
-                      </Typography>
-                    )}
                   </TableCell>
                   <TableCell>
                     <Chip size="small" variant="outlined" label={m.version} />
@@ -607,7 +593,6 @@ export default function ReferenceModelsPage() {
                                 id: m.id,
                                 domain: m.domain,
                                 name: m.name,
-                                name_ar: m.name_ar ?? "",
                                 description: m.description ?? "",
                                 version: m.version,
                                 source: m.source,
@@ -643,7 +628,7 @@ export default function ReferenceModelsPage() {
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
             <MaterialSymbol icon="account_tree" size={20} color={FORK_PALETTE.teal800} />
             <Typography variant="subtitle1" fontWeight={700}>
-              {t("rmLibrary.itemsTitle", { name: displayName(selected) })}
+              {t("rmLibrary.itemsTitle", { name: selected.name })}
             </Typography>
             <Chip
               size="small"
@@ -721,15 +706,12 @@ export default function ReferenceModelsPage() {
                       </Box>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2">{displayName(item)}</Typography>
-                      {item.name_ar && !isArabic && (
-                        <Typography variant="caption" color="text.secondary">
-                          {item.name_ar}
-                        </Typography>
-                      )}
+                      <Typography dir="auto" variant="body2" sx={CONTENT_LINE}>
+                        {item.name}
+                      </Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" color="text.secondary">
+                      <Typography dir="auto" variant="body2" color="text.secondary" sx={CONTENT_LINE}>
                         {item.description}
                       </Typography>
                     </TableCell>
@@ -751,7 +733,6 @@ export default function ReferenceModelsPage() {
                                 id: item.id,
                                 code: item.code,
                                 name: item.name,
-                                name_ar: item.name_ar ?? "",
                                 description: item.description ?? "",
                                 parent_id: item.parent_id ?? "",
                                 sort_order: item.sort_order,
@@ -784,19 +765,15 @@ export default function ReferenceModelsPage() {
             autoFocus
             label={t("rmLibrary.colName")}
             value={modelEdit?.name ?? ""}
+            slotProps={contentSlot(modelEdit?.name)}
             onChange={(e) => setModelEdit((p) => (p ? { ...p, name: e.target.value } : p))}
-          />
-          <TextField
-            label={t("rmLibrary.nameAr")}
-            dir="rtl"
-            value={modelEdit?.name_ar ?? ""}
-            onChange={(e) => setModelEdit((p) => (p ? { ...p, name_ar: e.target.value } : p))}
           />
           <TextField
             label={t("rmLibrary.colDescription")}
             multiline
             minRows={2}
             value={modelEdit?.description ?? ""}
+            slotProps={contentSlot(modelEdit?.description)}
             onChange={(e) => setModelEdit((p) => (p ? { ...p, description: e.target.value } : p))}
           />
           <Box sx={{ display: "flex", gap: 2 }}>
@@ -858,19 +835,15 @@ export default function ReferenceModelsPage() {
           <TextField
             label={t("rmLibrary.colName")}
             value={itemEdit?.name ?? ""}
+            slotProps={contentSlot(itemEdit?.name)}
             onChange={(e) => setItemEdit((p) => (p ? { ...p, name: e.target.value } : p))}
-          />
-          <TextField
-            label={t("rmLibrary.nameAr")}
-            dir="rtl"
-            value={itemEdit?.name_ar ?? ""}
-            onChange={(e) => setItemEdit((p) => (p ? { ...p, name_ar: e.target.value } : p))}
           />
           <TextField
             label={t("rmLibrary.colDescription")}
             multiline
             minRows={2}
             value={itemEdit?.description ?? ""}
+            slotProps={contentSlot(itemEdit?.description)}
             onChange={(e) => setItemEdit((p) => (p ? { ...p, description: e.target.value } : p))}
           />
           <TextField
@@ -884,7 +857,7 @@ export default function ReferenceModelsPage() {
               .filter((i) => i.id !== itemEdit?.id)
               .map((i) => (
                 <MenuItem key={i.id} value={i.id}>
-                  {i.code} — {displayName(i)}
+                  {i.code} — {i.name}
                 </MenuItem>
               ))}
           </TextField>
@@ -907,7 +880,7 @@ export default function ReferenceModelsPage() {
         <DialogContent>
           <DialogContentText>
             {t("rmLibrary.publishConfirmBody", {
-              name: publishFor ? displayName(publishFor) : "",
+              name: publishFor ? publishFor.name : "",
               domain: t(`nav:noraProgram.domain.${publishFor?.domain ?? domain}`),
             })}
           </DialogContentText>

@@ -35,6 +35,7 @@ from app.models.reference_model import (
     ReferenceModelVersion,
 )
 from app.models.user import User
+from app.schemas.single_value import SingleValueContent, retired_field_message
 from app.services import audit_log
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.event_bus import event_bus
@@ -71,36 +72,32 @@ _XLSX_MEDIA = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
 # --------------------------------------------------------------------------- #
 # Schemas
 # --------------------------------------------------------------------------- #
-class ModelCreate(BaseModel):
+class ModelCreate(SingleValueContent):
     domain: str = Field(pattern="^(" + "|".join(RM_DOMAINS) + ")$")
     name: str = Field(min_length=1, max_length=255)
-    name_ar: str | None = Field(default=None, max_length=255)
     description: str | None = None
     version: str = Field(default="1.0", max_length=32)
     source: str = Field(default="agency", pattern="^(" + "|".join(RM_SOURCES) + ")$")
 
 
-class ModelUpdate(BaseModel):
+class ModelUpdate(SingleValueContent):
     name: str | None = Field(default=None, min_length=1, max_length=255)
-    name_ar: str | None = Field(default=None, max_length=255)
     description: str | None = None
     version: str | None = Field(default=None, max_length=32)
     source: str | None = Field(default=None, pattern="^(" + "|".join(RM_SOURCES) + ")$")
 
 
-class ItemCreate(BaseModel):
+class ItemCreate(SingleValueContent):
     code: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=255)
-    name_ar: str | None = Field(default=None, max_length=255)
     description: str | None = None
     parent_id: uuid.UUID | None = None
     sort_order: int = 0
 
 
-class ItemUpdate(BaseModel):
+class ItemUpdate(SingleValueContent):
     code: str | None = Field(default=None, min_length=1, max_length=64)
     name: str | None = Field(default=None, min_length=1, max_length=255)
-    name_ar: str | None = Field(default=None, max_length=255)
     description: str | None = None
     parent_id: uuid.UUID | None = None
     clear_parent: bool = False
@@ -135,20 +132,17 @@ class RelationshipCreate(BaseModel):
     description: str | None = None
 
 
-class NarrativePanel(BaseModel):
+class NarrativePanel(SingleValueContent):
     """One editable poster panel (RMPlan Phase 3 / §18)."""
 
     id: str = Field(min_length=1, max_length=48)
     title: str = Field(default="", max_length=120)
-    title_ar: str = Field(default="", max_length=120)
     kind: str = Field(default="text", pattern="^(text|list)$")
     text: str = Field(default="", max_length=4000)
-    text_ar: str = Field(default="", max_length=4000)
     items: list[str] = Field(default_factory=list)
-    items_ar: list[str] = Field(default_factory=list)
     placement: str = Field(default="grid", pattern="^(header|grid)$")
 
-    @field_validator("items", "items_ar")
+    @field_validator("items")
     @classmethod
     def _clamp_items(cls, v: list[str]) -> list[str]:
         return [str(s)[:300] for s in v[:30]]
@@ -652,7 +646,6 @@ async def _item_briefs(db: AsyncSession, item_ids: set[uuid.UUID]) -> dict[uuid.
             "id": str(i.id),
             "code": i.code,
             "name": i.name,
-            "name_ar": i.name_ar,
             "model_id": str(i.model_id),
             "model_domain": model.get("domain"),
             "model_name": model.get("name"),
@@ -900,7 +893,6 @@ async def coverage_gaps(
                 "item_id": str(iid),
                 "code": item.code,
                 "name": item.name,
-                "name_ar": item.name_ar,
                 "mapped": len(own),
                 "coverage": coverage,
                 "lifecycle_risk": retiring_flag,
@@ -911,7 +903,6 @@ async def coverage_gaps(
             "item_id": str(iid),
             "code": item.code,
             "name": item.name,
-            "name_ar": item.name_ar,
             "mapped": len(own),
             "cards": sorted(n for n in card_names if n),
         }
@@ -957,7 +948,7 @@ async def import_new_model(
     file: UploadFile = File(...),
     domain: str = Form(...),
     name: str = Form(...),
-    name_ar: str | None = Form(default=None),
+    name_ar: str | None = Form(default=None, include_in_schema=False),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -965,6 +956,8 @@ async def import_new_model(
     await PermissionService.require_permission(db, user, "reference_models.manage")
     if domain not in RM_DOMAINS:
         raise HTTPException(422, f"Unknown domain '{domain}'")
+    if name_ar is not None:
+        raise HTTPException(422, retired_field_message("name_ar"))
     if not name.strip():
         raise HTTPException(422, "Name is required")
     rows, errors = parse_rm_workbook(await file.read())
@@ -973,7 +966,6 @@ async def import_new_model(
     model = ReferenceModel(
         domain=domain,
         name=name.strip()[:255],
-        name_ar=(name_ar or "").strip()[:255] or None,
         source="agency",
         status="draft",
         created_by=user.id,
@@ -1014,7 +1006,6 @@ async def create_model(
     model = ReferenceModel(
         domain=payload.domain,
         name=payload.name,
-        name_ar=payload.name_ar,
         description=payload.description,
         version=payload.version,
         source=payload.source,
@@ -1332,7 +1323,6 @@ async def create_item(
         parent_id=payload.parent_id,
         code=payload.code,
         name=payload.name,
-        name_ar=payload.name_ar,
         description=payload.description,
         sort_order=payload.sort_order,
     )

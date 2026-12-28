@@ -248,6 +248,8 @@ describe("PortfolioReport", () => {
       expect(screen.getByText("SAP ERP")).toBeInTheDocument();
     });
     expect(screen.getByText("Salesforce")).toBeInTheDocument();
+    // Each name reads in its own direction, whatever the interface language.
+    expect(screen.getByText("SAP ERP").tagName).toBe("BDI");
   });
 
   it("shows application count in legend", async () => {

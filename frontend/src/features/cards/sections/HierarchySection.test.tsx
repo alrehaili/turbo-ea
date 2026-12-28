@@ -133,6 +133,17 @@ describe("HierarchySection anchor", () => {
   });
 });
 
+describe("HierarchySection names", () => {
+  it("sets every name in its own direction", async () => {
+    renderSection();
+    // Company A is in the path and on the parent line; Company B is the card.
+    await screen.findByText("Company B1");
+    const isolated = [...screen.getAllByText("Company A"), screen.getByText("Company B")];
+    expect(isolated.map((el) => el.tagName)).toEqual(["BDI", "BDI", "BDI"]);
+    expect(screen.getByText("Company B1")).toHaveAttribute("dir", "auto");
+  });
+});
+
 describe("HierarchySection link labels", () => {
   it("shows this card's own label on the parent line", async () => {
     renderSection();

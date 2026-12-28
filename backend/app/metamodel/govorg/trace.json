@@ -215,13 +215,13 @@
   [
    "ST-03 #2 Name",
    {
-    "ST-03-A001": "cards.name + cards.translations"
+    "ST-03-A001": "cards.name"
    }
   ],
   [
    "ST-03 #3 Description",
    {
-    "ST-03-A002": "cards.description + cards.translations"
+    "ST-03-A002": "cards.description"
    }
   ],
   [
@@ -239,13 +239,13 @@
   [
    "ST-04 #2 Name",
    {
-    "ST-04-A001": "cards.name + cards.translations"
+    "ST-04-A001": "cards.name"
    }
   ],
   [
    "ST-04 #3 Description",
    {
-    "ST-04-A002": "cards.description + cards.translations"
+    "ST-04-A002": "cards.description"
    }
   ],
   [
@@ -257,13 +257,13 @@
   [
    "ST-05 #2 Name",
    {
-    "ST-05-A001": "cards.name + cards.translations"
+    "ST-05-A001": "cards.name"
    }
   ],
   [
    "ST-05 #3 Description",
    {
-    "ST-05-A002": "cards.description + cards.translations"
+    "ST-05-A002": "cards.description"
    }
   ],
   [
@@ -305,13 +305,13 @@
   [
    "ST-06 #2 Name",
    {
-    "ST-06-A001": "cards.name + cards.translations"
+    "ST-06-A001": "cards.name"
    }
   ],
   [
    "ST-06 #3 Description",
    {
-    "ST-06-A002": "cards.description + cards.translations"
+    "ST-06-A002": "cards.description"
    }
   ],
   [
@@ -395,13 +395,13 @@
   [
    "ST-07 #2 Name",
    {
-    "ST-07-A001": "cards.name + cards.translations"
+    "ST-07-A001": "cards.name"
    }
   ],
   [
    "ST-07 #3 Description",
    {
-    "ST-07-A002": "cards.description + cards.translations"
+    "ST-07-A002": "cards.description"
    }
   ],
   [
@@ -479,13 +479,13 @@
   [
    "BA-01 #1 Name",
    {
-    "BA-01-A001": "cards.name + cards.translations"
+    "BA-01-A001": "cards.name"
    }
   ],
   [
    "BA-01 #2 Description",
    {
-    "BA-01-A002": "cards.description + cards.translations"
+    "BA-01-A002": "cards.description"
    }
   ],
   [
@@ -515,13 +515,13 @@
   [
    "BA-03 #1 Name",
    {
-    "BA-03-A001": "cards.name + cards.translations"
+    "BA-03-A001": "cards.name"
    }
   ],
   [
    "BA-03 #2 Description",
    {
-    "BA-03-A002": "cards.description + cards.translations"
+    "BA-03-A002": "cards.description"
    }
   ],
   [
@@ -545,13 +545,13 @@
   [
    "BA-04 #2 Name",
    {
-    "BA-04-A001": "cards.name + cards.translations"
+    "BA-04-A001": "cards.name"
    }
   ],
   [
    "BA-04 #3 Description",
    {
-    "BA-04-A002": "cards.description + cards.translations"
+    "BA-04-A002": "cards.description"
    }
   ],
   [
@@ -636,13 +636,13 @@
   [
    "BA-05 #2 Name",
    {
-    "BA-05-A001": "cards.name + cards.translations"
+    "BA-05-A001": "cards.name"
    }
   ],
   [
    "BA-05 #3 Description",
    {
-    "BA-05-A002": "cards.description + cards.translations"
+    "BA-05-A002": "cards.description"
    }
   ],
   [
@@ -750,13 +750,13 @@
   [
    "BA-06 #2 Name",
    {
-    "BA-06-A001": "cards.name + cards.translations"
+    "BA-06-A001": "cards.name"
    }
   ],
   [
    "BA-06 #3 Description",
    {
-    "BA-06-A002": "cards.description + cards.translations"
+    "BA-06-A002": "cards.description"
    }
   ],
   [
@@ -792,13 +792,13 @@
   [
    "BA-07 #1 Name",
    {
-    "BA-07-A001": "cards.name + cards.translations"
+    "BA-07-A001": "cards.name"
    }
   ],
   [
    "BA-07 #2 Description",
    {
-    "BA-07-A002": "cards.description + cards.translations"
+    "BA-07-A002": "cards.description"
    }
   ],
   [
@@ -852,13 +852,13 @@
   [
    "BA-08 #2 Name",
    {
-    "BA-08-A001": "cards.name + cards.translations"
+    "BA-08-A001": "cards.name"
    }
   ],
   [
    "BA-08 #3 Description",
    {
-    "BA-08-A002": "cards.description + cards.translations"
+    "BA-08-A002": "cards.description"
    }
   ],
   [
@@ -876,13 +876,13 @@
   [
    "BA-09 #2 Name",
    {
-    "BA-09-A001": "cards.name + cards.translations"
+    "BA-09-A001": "cards.name"
    }
   ],
   [
    "BA-09 #3 Description",
    {
-    "BA-09-A002": "cards.description + cards.translations"
+    "BA-09-A002": "cards.description"
    }
   ],
   [
@@ -918,13 +918,13 @@
   [
    "BA-10 #2 Name",
    {
-    "BA-10-A001": "cards.name + cards.translations"
+    "BA-10-A001": "cards.name"
    }
   ],
   [
    "BA-10 #3 Description",
    {
-    "BA-10-A002": "cards.description + cards.translations"
+    "BA-10-A002": "cards.description"
    }
   ],
   [
@@ -948,13 +948,13 @@
   [
    "BA-11 #1 Name",
    {
-    "BA-11-A001": "cards.name + cards.translations"
+    "BA-11-A001": "cards.name"
    }
   ],
   [
    "BA-11 #2 Description",
    {
-    "BA-11-A002": "cards.description + cards.translations"
+    "BA-11-A002": "cards.description"
    }
   ],
   [
@@ -978,13 +978,13 @@
   [
    "BA-12 #1 Name",
    {
-    "BA-12-A001": "cards.name + cards.translations"
+    "BA-12-A001": "cards.name"
    }
   ],
   [
    "BA-12 #2 Description",
    {
-    "BA-12-A002": "cards.description + cards.translations"
+    "BA-12-A002": "cards.description"
    }
   ],
   [
@@ -1002,13 +1002,13 @@
   [
    "BA-13 #2 Name",
    {
-    "BA-13-A001": "cards.name + cards.translations"
+    "BA-13-A001": "cards.name"
    }
   ],
   [
    "BA-13 #3 Description",
    {
-    "BA-13-A002": "cards.description + cards.translations"
+    "BA-13-A002": "cards.description"
    }
   ],
   [
@@ -1026,13 +1026,13 @@
   [
    "BE-01 #1 Name",
    {
-    "BE-01-A001": "cards.name + cards.translations"
+    "BE-01-A001": "cards.name"
    }
   ],
   [
    "BE-01 #2 Description",
    {
-    "BE-01-A002": "cards.description + cards.translations"
+    "BE-01-A002": "cards.description"
    }
   ],
   [
@@ -1050,7 +1050,7 @@
   [
    "BE-02 #2 Description",
    {
-    "BE-02-A002": "cards.description + cards.translations"
+    "BE-02-A002": "cards.description"
    }
   ],
   [
@@ -1068,13 +1068,13 @@
   [
    "BE-03 #2 Name",
    {
-    "BE-03-A001": "cards.name + cards.translations"
+    "BE-03-A001": "cards.name"
    }
   ],
   [
    "BE-03 #3 Description",
    {
-    "BE-03-A002": "cards.description + cards.translations"
+    "BE-03-A002": "cards.description"
    }
   ],
   [
@@ -1098,13 +1098,13 @@
   [
    "BE-04 #2 Name",
    {
-    "BE-04-A001": "cards.name + cards.translations"
+    "BE-04-A001": "cards.name"
    }
   ],
   [
    "BE-04 #3 Description",
    {
-    "BE-04-A002": "cards.description + cards.translations"
+    "BE-04-A002": "cards.description"
    }
   ],
   [
@@ -1116,7 +1116,7 @@
   [
    "BE-05 #2 Name",
    {
-    "BE-05-A001": "cards.name + cards.translations"
+    "BE-05-A001": "cards.name"
    }
   ],
   [
@@ -1158,13 +1158,13 @@
   [
    "DA-01 #2 Name",
    {
-    "DA-01-A001": "cards.name + cards.translations"
+    "DA-01-A001": "cards.name"
    }
   ],
   [
    "DA-01 #3 Description",
    {
-    "DA-01-A002": "cards.description + cards.translations"
+    "DA-01-A002": "cards.description"
    }
   ],
   [
@@ -1230,13 +1230,13 @@
   [
    "DA-02 #2 Name",
    {
-    "DA-02-A001": "cards.name + cards.translations"
+    "DA-02-A001": "cards.name"
    }
   ],
   [
    "DA-02 #3 Description",
    {
-    "DA-02-A002": "cards.description + cards.translations"
+    "DA-02-A002": "cards.description"
    }
   ],
   [
@@ -1254,13 +1254,13 @@
   [
    "DA-03 #1 Name",
    {
-    "DA-03-A001": "cards.name + cards.translations"
+    "DA-03-A001": "cards.name"
    }
   ],
   [
    "DA-03 #2 Description",
    {
-    "DA-03-A002": "cards.description + cards.translations"
+    "DA-03-A002": "cards.description"
    }
   ],
   [
@@ -1290,13 +1290,13 @@
   [
    "AA-01 #2 Name",
    {
-    "AA-01-A001": "cards.name + cards.translations"
+    "AA-01-A001": "cards.name"
    }
   ],
   [
    "AA-01 #3 Description",
    {
-    "AA-01-A002": "cards.description + cards.translations"
+    "AA-01-A002": "cards.description"
    }
   ],
   [
@@ -1386,25 +1386,25 @@
   [
    "AA-02 #1 Name",
    {
-    "AA-02-A001": "cards.name + cards.translations"
+    "AA-02-A001": "cards.name"
    }
   ],
   [
    "AA-02 #2 Description",
    {
-    "AA-02-A002": "cards.description + cards.translations"
+    "AA-02-A002": "cards.description"
    }
   ],
   [
    "AA-03 #1 Name",
    {
-    "AA-03-A001": "cards.name + cards.translations"
+    "AA-03-A001": "cards.name"
    }
   ],
   [
    "AA-03 #2 Description",
    {
-    "AA-03-A002": "cards.description + cards.translations"
+    "AA-03-A002": "cards.description"
    }
   ],
   [
@@ -1416,13 +1416,13 @@
   [
    "AA-04 #2 Name",
    {
-    "AA-04-A001": "cards.name + cards.translations"
+    "AA-04-A001": "cards.name"
    }
   ],
   [
    "AA-04 #3 Description",
    {
-    "AA-04-A002": "cards.description + cards.translations"
+    "AA-04-A002": "cards.description"
    }
   ],
   [
@@ -1488,7 +1488,7 @@
   [
    "TA-01 #2 Name",
    {
-    "TA-01-A001": "cards.name + cards.translations"
+    "TA-01-A001": "cards.name"
    }
   ],
   [
@@ -1542,7 +1542,7 @@
   [
    "TA-02 #1 Name",
    {
-    "TA-02-A001": "cards.name + cards.translations"
+    "TA-02-A001": "cards.name"
    }
   ],
   [
@@ -1650,7 +1650,7 @@
   [
    "TA-03 #1 Server Name",
    {
-    "TA-03-A001": "cards.name + cards.translations"
+    "TA-03-A001": "cards.name"
    }
   ],
   [
@@ -1752,7 +1752,7 @@
   [
    "TA-04 #1 Name",
    {
-    "TA-04-A001": "cards.name + cards.translations"
+    "TA-04-A001": "cards.name"
    }
   ],
   [
@@ -1890,7 +1890,7 @@
   [
    "TA-06 #1 Name",
    {
-    "TA-06-A001": "cards.name + cards.translations"
+    "TA-06-A001": "cards.name"
    }
   ],
   [
@@ -1956,7 +1956,7 @@
   [
    "TA-07 #1 Name",
    {
-    "TA-07-A001": "cards.name + cards.translations"
+    "TA-07-A001": "cards.name"
    }
   ],
   [
@@ -2016,7 +2016,7 @@
   [
    "TA-08 #1 Name",
    {
-    "TA-08-A001": "cards.name + cards.translations"
+    "TA-08-A001": "cards.name"
    }
   ],
   [
@@ -2076,7 +2076,7 @@
   [
    "TA-09 #2 License Name",
    {
-    "TA-09-A001": "cards.name + cards.translations"
+    "TA-09-A001": "cards.name"
    }
   ],
   [
@@ -2130,7 +2130,7 @@
   [
    "TA-10 #2 Name",
    {
-    "TA-10-A001": "cards.name + cards.translations"
+    "TA-10-A001": "cards.name"
    }
   ],
   [
@@ -2190,7 +2190,7 @@
   [
    "TA-11 #2 Device Name",
    {
-    "TA-11-A001": "cards.name + cards.translations"
+    "TA-11-A001": "cards.name"
    }
   ],
   [
@@ -2263,7 +2263,7 @@
   [
    "SA-01 #2 Name",
    {
-    "SA-01-A001": "cards.name + cards.translations"
+    "SA-01-A001": "cards.name"
    }
   ],
   [
@@ -2335,7 +2335,7 @@
   [
    "SA-02 #2 Name",
    {
-    "SA-02-A001": "cards.name + cards.translations"
+    "SA-02-A001": "cards.name"
    }
   ],
   [
@@ -2395,7 +2395,7 @@
   [
    "SA-03 #2 Service Name",
    {
-    "SA-03-A001": "cards.name + cards.translations"
+    "SA-03-A001": "cards.name"
    }
   ],
   [
@@ -2407,7 +2407,7 @@
   [
    "SA-03 #4 Description",
    {
-    "SA-03-A002": "cards.description + cards.translations"
+    "SA-03-A002": "cards.description"
    }
   ],
   [

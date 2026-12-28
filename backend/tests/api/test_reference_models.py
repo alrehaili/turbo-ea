@@ -5,9 +5,13 @@ that back the card-detail code pickers."""
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
+from sqlalchemy import select
 
 from app.core.permissions import MEMBER_PERMISSIONS, VIEWER_PERMISSIONS
+from app.models.reference_model import ReferenceModelVersion
 from tests.conftest import (
     auth_headers,
     create_card,
@@ -54,7 +58,9 @@ async def _create_model(client, user, domain="business", name="Agency BRM", **ex
 class TestReferenceModelCrud:
     async def test_model_and_item_crud(self, client, db, rm_env):
         manager = rm_env["manager"]
-        model = await _create_model(client, manager, name_ar="النموذج المرجعي للأعمال")
+        model = await _create_model(client, manager, name="النموذج المرجعي للأعمال BRM")
+        assert model["name"] == "النموذج المرجعي للأعمال BRM"
+        assert "name_ar" not in model
         assert model["status"] == "draft"
         assert model["source"] == "agency"
         assert model["item_count"] == 0
@@ -62,7 +68,7 @@ class TestReferenceModelCrud:
         # Root + child items.
         resp = await client.post(
             f"/api/v1/reference-models/{model['id']}/items",
-            json={"code": "BRM-1", "name": "Core", "name_ar": "أساسية"},
+            json={"code": "BRM-1", "name": "القدرات الأساسية"},
             headers=auth_headers(manager),
         )
         assert resp.status_code == 200
@@ -204,7 +210,7 @@ class TestImportExport:
         model = await _create_model(client, manager)
         r1 = await client.post(
             f"/api/v1/reference-models/{model['id']}/items",
-            json={"code": "BRM-1", "name": "Core", "name_ar": "أساسية"},
+            json={"code": "BRM-1", "name": "القدرات الأساسية"},
             headers=auth_headers(manager),
         )
         await client.post(
@@ -248,6 +254,7 @@ class TestImportExport:
         items = detail.json()["items"]
         by_code = {i["code"]: i for i in items}
         assert by_code["BRM-1.1"]["parent_id"] == by_code["BRM-1"]["id"]
+        assert by_code["BRM-1"]["name"] == "القدرات الأساسية"
 
     async def test_import_garbage_rejected(self, client, db, rm_env):
         resp = await client.post(
@@ -257,6 +264,81 @@ class TestImportExport:
             headers=auth_headers(rm_env["manager"]),
         )
         assert resp.status_code == 400
+
+
+class TestOneValuePerField:
+    """GD-50: a second value per language is refused, never dropped silently."""
+
+    @pytest.mark.parametrize("value", ["نص", "", None])
+    async def test_a_second_name_is_refused_everywhere(self, client, db, rm_env, value):
+        user = rm_env["manager"]
+        model = await _create_model(client, user)
+        item = await _create_item(client, user, model["id"], "A-1", "First")
+        base = "/api/v1/reference-models"
+        second = {"name": "Second", "name_ar": value}
+        for method, path, body in (
+            ("post", base, {"domain": "business", **second}),
+            ("patch", f"{base}/{model['id']}", second),
+            ("post", f"{base}/{model['id']}/items", {"code": "A-2", **second}),
+            ("patch", f"{base}/items/{item['id']}", second),
+        ):
+            resp = await getattr(client, method)(path, json=body, headers=auth_headers(user))
+            assert resp.status_code == 422, (method, path)
+            assert "'name_ar' is no longer supported" in resp.text
+        held = (await client.get(f"{base}/{model['id']}", headers=auth_headers(user))).json()
+        assert (held["model"]["name"], held["items"][0]["name"]) == ("Agency BRM", "First")
+
+    @pytest.mark.parametrize("field", ["title_ar", "text_ar", "items_ar"])
+    async def test_a_second_text_in_a_panel_is_refused(self, client, db, rm_env, field):
+        user = rm_env["manager"]
+        model = await _create_model(client, user)
+        panel = {"id": "p", "title": "الرسالة", "kind": "text", "text": "نص mixed"}
+        path = f"/api/v1/reference-models/{model['id']}/narrative"
+        resp = await client.patch(path, json={"panels": [panel]}, headers=auth_headers(user))
+        assert resp.status_code == 200, resp.text
+        saved = resp.json()["narrative"]["panels"][0]
+        assert (saved["title"], saved["text"]) == ("الرسالة", "نص mixed")
+        assert field not in saved
+        panel[field] = ["x"] if field == "items_ar" else "x"
+        resp = await client.patch(path, json={"panels": [panel]}, headers=auth_headers(user))
+        assert resp.status_code == 422
+        assert f"'{field}' is no longer supported" in resp.text
+
+    async def test_the_import_form_refuses_it_too(self, client, db, rm_env):
+        resp = await client.post(
+            "/api/v1/reference-models/import",
+            files={"file": ("rm.xlsx", b"never read", "application/octet-stream")},
+            data={"domain": "business", "name": "X", "name_ar": "س"},
+            headers=auth_headers(rm_env["manager"]),
+        )
+        assert resp.status_code == 422
+        assert "'name_ar' is no longer supported" in resp.text
+
+    async def test_a_version_published_with_two_names_still_compares(self, client, db, rm_env):
+        """Published versions are kept as they were; their second name is not a change."""
+        admin = rm_env["admin"]
+        model = await _create_model(client, admin)
+        await _create_item(client, admin, model["id"], "A-1", "First")
+        base = f"/api/v1/reference-models/{model['id']}"
+        await client.post(f"{base}/publish", json={}, headers=auth_headers(admin))
+        version = (
+            await db.execute(
+                select(ReferenceModelVersion).where(
+                    ReferenceModelVersion.model_id == uuid.UUID(model["id"])
+                )
+            )
+        ).scalar_one()
+        old = [{**row, "name_ar": "الأول"} for row in version.snapshot]
+        version.snapshot = old
+        await db.flush()
+        resp = await client.get(
+            f"{base}/versions/{version.id}/diff?against=current", headers=auth_headers(admin)
+        )
+        assert resp.status_code == 200
+        counts = resp.json()["diff"]["counts"]
+        assert counts == {"added": 0, "removed": 0, "changed": 0, "unchanged": 1}
+        await db.refresh(version)
+        assert version.snapshot == old
 
 
 class TestReportCoverage:

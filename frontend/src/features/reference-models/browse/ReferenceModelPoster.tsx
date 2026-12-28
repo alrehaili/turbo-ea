@@ -10,7 +10,6 @@
  *
  * [FORK FEATURE] — Reference Models poster.
  */
-import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -26,7 +25,6 @@ import { FORK_PALETTE } from "@/theme/tokens";
 interface Props {
   model: ReferenceModel;
   items: ReferenceModelItemWithCounts[];
-  itemName: (i: { name: string; name_ar: string | null }) => string;
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -34,43 +32,36 @@ interface Props {
 export default function ReferenceModelPoster({
   model,
   items,
-  itemName,
   selectedId,
   onSelect,
 }: Props) {
-  const { i18n } = useTranslation(["reports"]);
-  const isAr = i18n.language === "ar";
   const color = RM_DOMAIN_META[model.domain].color;
 
   const panels = model.narrative?.panels ?? [];
   const header = panels.filter((p) => p.placement === "header");
   const grid = panels.filter((p) => p.placement !== "header");
 
-  const panelTitle = (p: ReferenceModelNarrativePanel) =>
-    (isAr && p.title_ar ? p.title_ar : p.title) || "";
-  const panelText = (p: ReferenceModelNarrativePanel) => (isAr && p.text_ar ? p.text_ar : p.text);
-  const panelItems = (p: ReferenceModelNarrativePanel) =>
-    isAr && p.items_ar.length === p.items.length && p.items_ar.length > 0 ? p.items_ar : p.items;
-
   const renderPanel = (p: ReferenceModelNarrativePanel) => (
     <Paper key={p.id} variant="outlined" sx={{ overflow: "hidden", height: "100%" }}>
       <Box sx={{ bgcolor: color, color: FORK_PALETTE.white, px: 1.25, py: 0.75 }}>
-        <Typography variant="subtitle2" fontWeight={700} sx={{ lineHeight: 1.2 }}>
-          {panelTitle(p)}
+        <Typography dir="auto" variant="subtitle2" fontWeight={700} sx={{ lineHeight: 1.2 }}>
+          {p.title}
         </Typography>
       </Box>
       <Box sx={{ p: 1.25 }}>
         {p.kind === "list" ? (
           <Box component="ul" sx={{ m: 0, ps: 2, paddingInlineStart: "18px" }}>
-            {panelItems(p).map((it, idx) => (
+            {p.items.map((it, idx) => (
+              // The item keeps the list's direction, so its bullet stays inside
+              // the box; only the text sets its own.
               <Typography key={idx} component="li" variant="body2" sx={{ mb: 0.25 }}>
-                {it}
+                <bdi>{it}</bdi>
               </Typography>
             ))}
           </Box>
         ) : (
-          <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
-            {panelText(p)}
+          <Typography dir="auto" variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
+            {p.text}
           </Typography>
         )}
       </Box>
@@ -96,7 +87,6 @@ export default function ReferenceModelPoster({
       <ReferenceModelCapabilityMap
         domain={model.domain}
         items={items}
-        itemName={itemName}
         selectedId={selectedId}
         onSelect={onSelect}
       />
