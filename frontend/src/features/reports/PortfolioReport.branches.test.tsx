@@ -625,7 +625,9 @@ describe("Flexible Portfolio", () => {
     mockApi.on("get", "/reports/app-portfolio?type=Provider", EMPTY_PAYLOAD);
     renderPortfolio({ initialCardType: "Provider", titleOverride: "Vendors" });
     expect(await screen.findByRole("heading", { name: "Vendors" })).toBeInTheDocument();
-    expect(screen.getByText("No Provider found. Create some to see the portfolio.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No Provider found. Create some to see the portfolio."),
+    ).toBeInTheDocument();
   });
 
   it("names a non-Application type in its own title without the selector", async () => {
@@ -633,7 +635,7 @@ describe("Flexible Portfolio", () => {
     state.config = { search: "x" };
     renderPortfolio({ initialCardType: "Provider" });
     expect(await screen.findByRole("heading", { name: "Provider Portfolio" })).toBeInTheDocument();
-    expect(screen.getByText("No Provider match current filters.")).toBeInTheDocument();
+    expect(await screen.findByText("No Provider match current filters.")).toBeInTheDocument();
   });
 });
 
