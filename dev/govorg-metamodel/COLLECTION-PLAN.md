@@ -1,6 +1,6 @@
 # Tracked data collection: plan
 
-Approved on 24 December 2026 with all four proposals (GD-51). DC1 to DC4 are built as 2.90.0 on `feature/data-collection-rounds`, on 29 December 2026. **The tests of DC2 to DC4 have not run and the pages have not been opened in a browser.** GovOrg workspaces only. Sections 1 to 9 are the plan; section 10 says what was built and where it differs.
+Approved on 24 December 2026 with all four proposals (GD-51). DC1 to DC4 are built as 2.90.0 on `feature/data-collection-rounds`, on 29 December 2026. **The tests of DC2 to DC4 run for the first time in CI, and the pages have not been opened in a browser.** GovOrg workspaces only. Sections 1 to 9 are the plan; section 10 says what was built and where it differs.
 
 ## 1. Goal
 
@@ -136,4 +136,4 @@ Choices made while building, for the owner to confirm:
 - Joint imports are limited to 60 MB and 50,000 rows together. The speed is not measured (V-13).
 - The permission stays with administrators until the roles session.
 
-Not verified: every test of DC2 to DC4, migration 1213 on a database, the messages by e-mail, all pages in a browser (Arabic, dark, phone width), and the speed of a large joint import.
+Checked by hand through the API of a running server: one round from request to closing, with a joint import. Not verified: the automated tests before CI, migration 1213 as an upgrade, the messages by e-mail, all pages in a browser (Arabic, dark, phone width), and the speed of a large joint import.
