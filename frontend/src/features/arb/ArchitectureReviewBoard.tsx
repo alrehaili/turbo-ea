@@ -19,6 +19,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { api } from "@/api/client";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
+import { useCardTypeGroups } from "@/hooks/useCardTypeGroups";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { hasPermission } from "@/components/RequirePermission";
 import DecisionImplementationPanel from "@/features/decision-implementation/DecisionImplementationPanel";
@@ -71,6 +72,7 @@ export default function ArchitectureReviewBoard() {
   const may = detail?.actions;
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const typeGroups = useCardTypeGroups();
   const [title, setTitle] = useState("");
   const [card, setCard] = useState<CardOption | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -457,7 +459,7 @@ export default function ArchitectureReviewBoard() {
             fullWidth
             sx={{ mt: 1 }}
           />
-          <CardPicker label={t("arb.subjectCard")} value={card} onChange={setCard} />
+          <CardPicker label={t("arb.subjectCard")} value={card} onChange={setCard} typeGroups={typeGroups} />
           {failure && <Alert severity="error">{failure}</Alert>}
         </DialogContent>
         <DialogActions>

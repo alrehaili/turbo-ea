@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import Autocomplete, { type AutocompleteRenderInputParams } from "@mui/material/Autocomplete";
+import Autocomplete, {
+  type AutocompleteRenderGroupParams,
+  type AutocompleteRenderInputParams,
+} from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
+import ListSubheader from "@mui/material/ListSubheader";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { SxProps, Theme } from "@mui/material/styles";
@@ -15,7 +19,9 @@ import {
   flattenTree,
   visibleForQuery,
 } from "@/lib/cardTree";
+import type { CardTypeGroup } from "@/lib/cardTypeOrder";
 import { cardSearchRank, compareByRank } from "@/lib/searchRank";
+import { useTypeLabel } from "@/hooks/useResolveLabel";
 
 /** Minimal card shape a picker needs. The full card from the API is a superset. */
 export interface CardOption {
@@ -69,6 +75,12 @@ function filterAndRank(options: CardOption[], query: string): CardOption[] {
   return options.filter((o) => cardSearchRank(o, q) >= 0).sort(compareByRank(q));
 }
 
+/** What a type's heading says, and where its cards stand in a grouped list. */
+interface TypeHeading {
+  position: number;
+  layer: string | null;
+}
+
 interface CardPickerBaseProps {
   /** Card type key(s) to browse/search. Empty array (or omitted) = all types. */
   types?: string | string[];
@@ -109,6 +121,13 @@ interface CardPickerBaseProps {
    * to the ordinary flat list with no visible difference.
    */
   hierarchy?: boolean;
+  /**
+   * [FORK] Put the options under a heading per card type, in this order: pass
+   * `useCardTypeGroups()` where the user picks among many types. Loads large
+   * pages, because a group is only as complete as the cards loaded. Ignored
+   * for a tree (`hierarchy`), which has a single type.
+   */
+  typeGroups?: CardTypeGroup[];
   sx?: SxProps<Theme>;
 }
 
@@ -159,6 +178,7 @@ export default function CardPicker(props: CardPickerProps) {
   noOptionsText,
   openOnFocus = true,
   hierarchy = false,
+  typeGroups,
   sx,
   } = props;
   // Read off `props` rather than destructuring, so TypeScript keeps the
@@ -175,6 +195,7 @@ export default function CardPicker(props: CardPickerProps) {
 
   const { t } = useTranslation("common");
   const { getType } = useMetamodel();
+  const typeLabel = useTypeLabel();
 
   const typeList = useMemo(
     () => (Array.isArray(types) ? types : types ? [types] : []),
@@ -210,7 +231,7 @@ export default function CardPicker(props: CardPickerProps) {
     // filters client-side; only the flat path searches server-side.
     search: treeAttempt ? "" : debouncedInput,
     enabled,
-    pageSize: treeAttempt ? TREE_PAGE_SIZE : pageSize,
+    pageSize: treeAttempt || typeGroups ? TREE_PAGE_SIZE : pageSize,
   });
 
   // A different type gets its own budget.
@@ -234,6 +255,15 @@ export default function CardPicker(props: CardPickerProps) {
   const treeMode = treeAttempt && !hasMore && !loading && items.length > 0;
 
   const excludeSet = useMemo(() => (excludeIds ? new Set(excludeIds) : null), [excludeIds]);
+
+  const headings = useMemo(() => {
+    if (!typeGroups || treeAttempt) return null;
+    const out = new Map<string, TypeHeading>();
+    for (const group of typeGroups) {
+      for (const type of group.types) out.set(type.key, { position: out.size, layer: group.label });
+    }
+    return out;
+  }, [typeGroups, treeAttempt]);
 
   /**
    * The hierarchy, built once per loaded set. `depth` is query-independent —
@@ -331,7 +361,14 @@ export default function CardPicker(props: CardPickerProps) {
     // `state.inputValue` is MUI's live, un-debounced value — which is exactly
     // what the raw-input half of the search split wants.
     filterOptions: (opts: CardOption[], state: { inputValue: string }) => {
-      if (!treeIndex) return filterAndRank(opts, state.inputValue);
+      if (!treeIndex) {
+        const found = filterAndRank(opts, state.inputValue);
+        if (!headings) return found;
+        // Stable: inside a type the cards keep their order. A type the groups
+        // do not know comes last, its cards together.
+        const at = (o: CardOption) => headings.get(o.type)?.position ?? headings.size;
+        return [...found].sort((a, b) => at(a) - at(b) || a.type.localeCompare(b.type));
+      }
       const q = state.inputValue.trim();
       // Same ancestor-keeping and best-descendant ranking as the other
       // hierarchy pickers, so a deep match never loses the parents that give
@@ -372,6 +409,31 @@ export default function CardPicker(props: CardPickerProps) {
         },
       },
     },
+    ...(headings && {
+      groupBy: (o: CardOption) => o.type,
+      renderGroup: (params: AutocompleteRenderGroupParams) => {
+        const layer = headings.get(params.group)?.layer;
+        const type = getType(params.group);
+        return (
+          <li key={params.key}>
+            {/* Sticks to the top of the list, so it names the layer too. */}
+            <ListSubheader component="div" sx={{ top: -8, py: 0.75, lineHeight: 1.4 }}>
+              {layer && (
+                <Typography component="span" variant="caption" color="text.secondary" display="block">
+                  {layer}
+                </Typography>
+              )}
+              <Typography component="span" variant="body2" fontWeight={600} color="text.primary">
+                {type ? typeLabel(type) : params.group}
+              </Typography>
+            </ListSubheader>
+            <Box component="ul" sx={{ p: 0 }}>
+              {params.children}
+            </Box>
+          </li>
+        );
+      },
+    }),
     renderOption: (liProps: React.HTMLAttributes<HTMLLIElement> & { key?: string }, opt: CardOption) => {
       const tConf = getType(opt.type);
       const depth = treeIndex?.depth.get(opt.id) ?? 0;

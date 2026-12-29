@@ -22,6 +22,8 @@ vi.mock("@/hooks/useMetamodel", () => ({
 }));
 
 import { api } from "@/api/client";
+import type { CardTypeGroup } from "@/lib/cardTypeOrder";
+import type { CardType } from "@/types";
 
 function page(items: CardOption[], total: number) {
   return { items, total, page: 1, page_size: 50 };
@@ -399,5 +401,68 @@ describe("CardPicker hierarchy mode (#1050)", () => {
       "Lead Scoring",
       "Quoting",
     ]);
+  });
+});
+
+describe("CardPicker — grouped by architecture and type", () => {
+  const type = (key: string) => ({ key }) as CardType;
+  const GROUPS: CardTypeGroup[] = [
+    { key: "S", category: "S", label: "Strategy Architecture", color: null, types: [type("Objective")] },
+    {
+      key: "A",
+      category: "A",
+      label: "Application Architecture",
+      color: null,
+      types: [type("Application"), type("Interface")],
+    },
+  ];
+  const names = () => screen.getAllByRole("option").map((o) => o.textContent);
+
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset();
+    // As the server answers: by name, the types mixed.
+    vi.mocked(api.get).mockResolvedValue(
+      page(
+        [
+          { id: "1", name: "Alpha feed", type: "Interface" },
+          { id: "2", name: "Beta", type: "Unlisted" },
+          { id: "3", name: "Billing", type: "Application" },
+          { id: "4", name: "Cut costs", type: "Objective" },
+          { id: "5", name: "Zeta billing", type: "Application" },
+        ],
+        5,
+      ),
+    );
+  });
+
+  it("orders the cards by layer, then type, an unknown type last", async () => {
+    render(<Harness types={[]} typeGroups={GROUPS} />);
+    await userEvent.click(screen.getByPlaceholderText("Search Application"));
+    await screen.findByText("Billing");
+
+    expect(names()).toEqual(["Cut costs", "Billing", "Zeta billing", "Alpha feed", "Beta"]);
+    expect(screen.getByText("Strategy Architecture")).toBeInTheDocument();
+    // Both types of the layer name it: the heading sticks while scrolling.
+    expect(screen.getAllByText("Application Architecture")).toHaveLength(2);
+    expect(vi.mocked(api.get).mock.calls[0][0]).toContain("page_size=1000");
+  });
+
+  it("keeps the groups while filtering", async () => {
+    render(<Harness types={[]} typeGroups={GROUPS} />);
+    const input = screen.getByPlaceholderText("Search Application");
+    await userEvent.click(input);
+    await screen.findByText("Billing");
+    await userEvent.type(input, "bill");
+
+    expect(names()).toEqual(["Billing", "Zeta billing"]);
+    expect(screen.queryByText("Strategy Architecture")).not.toBeInTheDocument();
+  });
+
+  it("draws no heading without groups", async () => {
+    render(<Harness types={[]} />);
+    await userEvent.click(screen.getByPlaceholderText("Search Application"));
+    await screen.findByText("Billing");
+    expect(names()[0]).toBe("Alpha feed");
+    expect(screen.queryByText("Application Architecture")).not.toBeInTheDocument();
   });
 });

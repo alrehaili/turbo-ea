@@ -20,6 +20,7 @@ Merged upstream Turbo EA v2.249.0 → v2.250.1. The entries below are what matte
 - `SESSION_MAX_AGE_DAYS` sets how long a session may be renewed (30 days by default), `TURBO_EA_SSO_ALLOW_RELINK` lets accounts be linked again during a change of identity provider.
 
 ### Changed
+- **New review** on the Architecture Review Board lists the subject cards by architecture, then by card type.
 - People sign in again at least every 30 days, and invitation links expire after 7 days.
 - Switching MCP off pauses the AI tool connections; switching it on resumes them.
 - A card's status changes only by archiving or restoring it: `PATCH /cards/{id}` and the bulk update answer 422 to a different `status`.
