@@ -594,7 +594,7 @@ export default function SurveyRespond() {
       <Box sx={{ display: "flex", alignItems: "center", mb: 2, gap: 1 }}>
         <Tooltip title={t("surveys.respond.backTooltip")}>
           <IconButton onClick={() => navigate("/surveys")}>
-            <MaterialSymbol icon="arrow_back" size={22} />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl size={22} />
           </IconButton>
         </Tooltip>
         <MaterialSymbol icon="assignment" size={28} color={brand.primary} />

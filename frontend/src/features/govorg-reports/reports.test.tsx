@@ -32,7 +32,6 @@ import StrategicCoverageView from "./StrategicCoverageView";
 import StrategyContributionReport from "./StrategyContributionReport";
 import StructureViewReport from "./StructureViewReport";
 import TechnologyExposureReport from "./TechnologyExposureReport";
-import TimeRationalizationReport from "./TimeRationalizationReport";
 
 type Name = Parameters<typeof serveReport>[0];
 const REPORTS: [Name, ReactElement][] = [
@@ -56,7 +55,6 @@ const REPORTS: [Name, ReactElement][] = [
   ["strategy-contribution", <StrategyContributionReport />],
   ["strategic-coverage", <StrategicCoverageView toolbar={null} />],
   ["technology-exposure", <TechnologyExposureReport />],
-  ["time", <TimeRationalizationReport />],
   ["views/journeys", <StructureViewReport view="journeys" />],
   ["views/mandates", <StructureViewReport view="mandates" />],
   ["views/hosting", <StructureViewReport view="hosting" />],

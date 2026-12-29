@@ -299,7 +299,7 @@ export default function ScenarioPlanning() {
                 </Typography>
               </Box>
               <Chip size="small" label={t(`scenarios.status.${s.status}`)} />
-              <MaterialSymbol icon="chevron_right" size={20} />
+              <MaterialSymbol icon="chevron_right" mirrorInRtl size={20} />
             </Paper>
           ))
         )}
@@ -331,7 +331,7 @@ export default function ScenarioPlanning() {
     <Box sx={{ maxWidth: 1100, mx: "auto", p: 2 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
         <IconButton size="small" onClick={() => setDetail(null)}>
-          <MaterialSymbol icon="arrow_back" size={20} />
+          <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
         </IconButton>
         <Typography variant="h5" sx={{ fontWeight: 700, flex: 1 }}>
           {detail.name}

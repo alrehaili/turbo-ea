@@ -175,7 +175,7 @@ export default function WorkspaceFrame({
       >
         <Tooltip title={t("dataModels.backToList")}>
           <IconButton component={RouterLink} to="/data-models" size="small" aria-label={t("dataModels.backToList")}>
-            <MaterialSymbol icon="arrow_back" size={20} />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
           </IconButton>
         </Tooltip>
         <MaterialSymbol icon="schema" size={20} />

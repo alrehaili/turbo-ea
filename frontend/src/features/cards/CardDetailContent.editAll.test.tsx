@@ -228,15 +228,32 @@ describe("CardDetailContent — Edit all", () => {
 });
 
 describe("CardDetailContent — Overview", () => {
-  it("shows the filled fields as key facts, and brings them back after Edit all", async () => {
+  it("shows the filled fields of folded sections as key facts, and brings them back after Edit all", async () => {
     renderContent();
     const facts = screen.getByTestId("card-key-facts");
-    expect(facts).toHaveTextContent("old-a");
     expect(facts).toHaveTextContent("old-b");
+    // Section "One" starts open: its field is on screen already.
+    expect(facts).not.toHaveTextContent("old-a");
     fireEvent.click(screen.getByRole("button", { name: /Edit all fields/ }));
     expect(screen.queryByTestId("card-key-facts")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("button", { name: /Edit all fields/ })).toHaveFocus();
+  });
+
+  it("does not call the key facts empty when the open section holds them", () => {
+    setType([TWO_SECTIONS[0], { section: "Two", fields: [{ key: "z", label: "Z", type: "text" }] }]);
+    renderContent();
+    expect(screen.getByTestId("card-key-facts")).not.toHaveTextContent("No key facts");
+    expect(screen.queryByTestId("key-facts")).not.toBeInTheDocument();
+  });
+
+  it("says so when no field of the card is filled", () => {
+    setType([
+      { section: "One", fields: [{ key: "y", label: "Y", type: "text" }] },
+      { section: "Two", fields: [{ key: "z", label: "Z", type: "text" }] },
+    ]);
+    renderContent();
+    expect(screen.getByTestId("card-key-facts")).toHaveTextContent("No key facts filled in yet.");
   });
 
   it("does not count a section without fields as one to edit", () => {

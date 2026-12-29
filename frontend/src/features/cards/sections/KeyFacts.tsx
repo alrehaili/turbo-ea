@@ -43,8 +43,17 @@ export default function KeyFacts({
           </Typography>
           <Box
             component="dd"
-            // A flex row keeps an option chip at its own width.
-            sx={{ m: 0, mt: 0.25, display: "flex", minWidth: 0, overflowWrap: "anywhere" }}
+            // A flex row keeps an option chip at its own width. The value may get
+            // narrower: the chips of a multiple select sit in a wrapper that would
+            // otherwise keep their full width and run into the next column.
+            sx={{
+              m: 0,
+              mt: 0.25,
+              display: "flex",
+              minWidth: 0,
+              overflowWrap: "anywhere",
+              "& > *": { minWidth: 0 },
+            }}
           >
             <FieldValue
               field={field}

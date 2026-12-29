@@ -197,7 +197,7 @@ export default function SoAWPreview() {
       >
         <Tooltip title={t("preview.backTooltip")}>
           <IconButton onClick={() => navigate("/ea-delivery")}>
-            <MaterialSymbol icon="arrow_back" size={22} />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl size={22} />
           </IconButton>
         </Tooltip>
         {!compact && <MaterialSymbol icon="description" size={26} color={DELIVERABLE_COLORS.soaw} />}

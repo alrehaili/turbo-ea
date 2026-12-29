@@ -5,6 +5,31 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.89.0] - 2026-12-28
+
+### Added
+- **Application Rationalization**: a history of who changed what, a description, search, a decision filter, sorting and Excel export. An application can be added to an assessment straight from the portfolio.
+- Each decision shows the fit scores and the proposal from the application's card (GovOrg metamodel).
+
+### Changed
+- **One page for rationalization**: the TIME Rationalization report is now the Portfolio tab of **Governance → App Rationalization**, and its old address leads there. It needs the permission to view application rationalization.
+- The annual cost of an application is read from its card and no longer typed into an assessment. A closed assessment keeps the cost of the day it was closed.
+- Completing an assessment writes each decision to the application's card and locks the assessment. It can be reopened.
+- An assessment with decisions is archived rather than deleted. Only its creator or an administrator can delete a draft or an empty one.
+- The key fields of a card come from its folded sections, so they no longer repeat the section that is open below.
+- The summary above the relations of a card names the eight largest groups. **Show all** lists the rest.
+
+### Fixed
+- An application can no longer be listed twice in an assessment or be its own successor, and negative amounts, blank names and cards of the wrong type are refused.
+- Saving a decision no longer clears amounts the person may not see, and hidden savings show as "Not visible to you" instead of 0.
+- A decision that a benefit is based on can no longer be deleted.
+- People who can only view an assessment no longer see buttons that fail, and a refused save says why.
+- A link to an assessment opens it, and refresh and Back keep the place. The page fits a phone.
+- The key fields under the title of a card no longer run into each other when a field with several choices has a wide value.
+- **Architecture Review Board**: a review no longer shows a label with nothing after it, and "Critical" is red only when there is something critical.
+- In Arabic, Back arrows and the arrows of the review, scenario and rationalization lists point the right way, and an English title on the review board keeps its word order.
+- The Inventory and the diagram pages no longer run off both edges of a phone screen.
+
 ## [2.88.0] - 2026-12-28
 
 ### Added

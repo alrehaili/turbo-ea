@@ -44,7 +44,7 @@ async def test_no_report_or_graph_shows_an_amount(ws, money):
         "/reports/matrix?row_type=Project&col_type=CloudEnvironment",
         "/reports/capability-heatmap",
         "/reports/govorg/cloud",
-        "/reports/govorg/time",
+        "/rationalization/portfolio",
         "/reports/bpm/process-map",
     )
     seen = 0

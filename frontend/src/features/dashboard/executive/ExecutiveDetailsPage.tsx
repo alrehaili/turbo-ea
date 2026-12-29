@@ -745,7 +745,7 @@ export default function ExecutiveDetailsPage() {
             }
             color={STATUS_COLORS.warning}
             provenance={savings.status === "ok" ? "forecast" : "restricted"}
-            drill={{ to: "/rationalization", label: t("dashboard.executive.viewRationalization") }}
+            drill={{ to: "/rationalization?tab=assessments", label: t("dashboard.executive.viewRationalization") }}
           />
         </Grid>
       </Grid>
@@ -927,7 +927,7 @@ export default function ExecutiveDetailsPage() {
             title={t("dashboard.executive.section.rationalization")}
             icon="balance"
             status={rationalization.status}
-            link={{ to: "/rationalization", label: t("dashboard.executive.open") }}
+            link={{ to: "/rationalization?tab=assessments", label: t("dashboard.executive.open") }}
           >
             <Grid container spacing={3} alignItems="flex-start">
               <Grid item xs={12} md={6}>

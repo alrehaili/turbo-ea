@@ -121,6 +121,10 @@
     "strategyMap.noInitiatives": "لا توجد مشاريع مرتبطة بهذا الهدف بعد.",
     "strategyMap.emptyState": "لم يتم العثور على أهداف استراتيجية. أنشئ بطاقات الأهداف واربطها بالقدرات والمشاريع.",
     "rationalization.colInitiative": "مشروع",
+    "rationalization.decision.tolerate": "إبقاء مؤقت",
+    "rationalization.decision.eliminate": "استبعاد",
+    "rationalization.toEliminate": "للاستبعاد",
+    "rationalization.decision.undecided": "لم يُقرر",
     "maturity": {
       "indicator": {
         "soaw_coverage": "المشاريع ذات بيان أعمال العمارة",

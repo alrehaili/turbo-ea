@@ -782,7 +782,7 @@ export default function SurveyBuilder() {
       <Box sx={{ display: "flex", alignItems: "center", mb: 3, gap: 1 }}>
         <Tooltip title={t("surveyBuilder.backTooltip")}>
           <IconButton onClick={() => navigate("/admin/surveys")}>
-            <MaterialSymbol icon="arrow_back" size={22} />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl size={22} />
           </IconButton>
         </Tooltip>
         <MaterialSymbol icon="assignment" size={28} color={brand.primary} />
@@ -1747,7 +1747,7 @@ export default function SurveyBuilder() {
         <Button
           disabled={activeStep === 0 || advancing}
           onClick={handleBack}
-          startIcon={<MaterialSymbol icon="arrow_back" size={18} />}
+          startIcon={<MaterialSymbol icon="arrow_back" mirrorInRtl size={18} />}
         >
           {t("common:actions.back")}
         </Button>

@@ -1,5 +1,5 @@
 /** What is recorded about a review: its project, its decision, its conditions and its history. */
-import { type ReactNode, useState } from "react";
+import { Children, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
@@ -39,7 +39,8 @@ function Heading({ children }: { children: ReactNode }) {
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
-  if (children === null || children === undefined || children === "") return null;
+  // `toArray` drops null, undefined and booleans: a condition that did not hold.
+  if (Children.toArray(children).every((child) => child === "")) return null;
   return (
     <Typography variant="body2" component="div" dir="auto" sx={{ py: 0.25 }}>
       <strong>{label}:</strong> {children}
@@ -70,7 +71,7 @@ export function ProjectSection({ review }: { review: ReviewDetail }) {
       <Fact label={t("govorg.kind.project_alignment")}>
         {assessment ? (
           <Link component={RouterLink} to={`/reports/project-alignment?project=${encodeURIComponent(subject.id)}`}>
-            {assessment.title} · {t(`govorg.assessmentStatus.${assessment.status}`)}
+            <bdi>{assessment.title}</bdi> · {t(`govorg.assessmentStatus.${assessment.status}`)}
           </Link>
         ) : (
           t(g.assessment_withheld ? "arb.assessmentWithheld" : "arb.noAssessment")
@@ -94,7 +95,7 @@ export function DecisionSection({ review, onOpen }: { review: ReviewDetail; onOp
   const related = (r: RelatedReview) => (
     <Box key={r.id} component="span" sx={{ display: "block" }}>
       <Link component="button" type="button" variant="body2" onClick={() => onOpen(r.id)}>
-        {r.title}
+        <bdi>{r.title}</bdi>
       </Link>{" "}
       · {t(`arb.status.${r.status}`)}
       {r.kind && ` · ${t(`arb.kind.${r.kind}`)}`}

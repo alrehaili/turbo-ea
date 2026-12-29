@@ -247,7 +247,7 @@ export default function DiagramViewer() {
         "@supports (height: 100dvh)": {
           height: "calc(100dvh - 64px)",
         },
-        m: -3,
+        m: { xs: -1.5, sm: -3 },
         display: "flex",
         flexDirection: "column",
       }}
@@ -266,7 +266,7 @@ export default function DiagramViewer() {
         }}
       >
         <IconButton size="small" onClick={() => navigate("/diagrams")}>
-          <MaterialSymbol icon="arrow_back" size={20} />
+          <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
         </IconButton>
         <Typography variant="subtitle1" fontWeight={600} noWrap sx={{ flex: 1 }}>
           {diagram.name}

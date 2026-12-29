@@ -37,4 +37,15 @@ describe("MaterialSymbol", () => {
     const el = screen.getByText("check");
     expect(el.classList.contains("custom")).toBe(true);
   });
+
+  it("is mirrored in right-to-left languages only when asked", () => {
+    render(
+      <>
+        <MaterialSymbol icon="arrow_back" mirrorInRtl className="custom" />
+        <MaterialSymbol icon="arrow_forward" />
+      </>,
+    );
+    expect(screen.getByText("arrow_back")).toHaveClass("mirror-in-rtl", "custom");
+    expect(screen.getByText("arrow_forward")).not.toHaveClass("mirror-in-rtl");
+  });
 });

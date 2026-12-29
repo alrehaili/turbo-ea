@@ -6064,7 +6064,7 @@ export default function InventoryPage() {
   };
 
   return (
-    <Box sx={{ display: "flex", height: "calc(100vh - 64px)", m: -3 }}>
+    <Box sx={{ display: "flex", height: "calc(100vh - 64px)", m: { xs: -1.5, sm: -3 } }}>
       {/* Sidebar — Drawer on mobile, inline on desktop */}
       {isMobile ? (
         <Drawer

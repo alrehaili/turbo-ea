@@ -235,7 +235,7 @@ export default function PpmProjectReport() {
         to={`/ppm/${id}`}
         aria-label={t("reportBackToInitiative")}
       >
-        <MaterialSymbol icon="arrow_back" size={20} />
+        <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
       </IconButton>
     </Tooltip>
   );

@@ -153,6 +153,7 @@ export interface TimeRow extends CardRef {
   decision_approved: boolean;
   assessed_on: string | null;
   annual_cost: number | null;
+  cost_basis: string | null;
   cost_visible: boolean;
   missing: string[];
   services: CardRef[];
@@ -161,6 +162,8 @@ export interface TimeRow extends CardRef {
   dependent_applications: CardRef[];
   authoritative_data: CardRef[];
   alternatives: CardRef[];
+  /** The open assessments the application is part of. */
+  assessments: { id: string; name: string }[];
 }
 export interface TimeRationalization {
   applications: TimeRow[];

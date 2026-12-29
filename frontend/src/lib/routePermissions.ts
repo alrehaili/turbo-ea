@@ -101,7 +101,7 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   { path: "/reports/ai-readiness", permission: "reports.ea_dashboard" },
   { path: "/reports/capability-coverage", permission: "reports.ea_dashboard" },
   { path: "/reports/capability-gaps", permission: "assessments.view" },
-  { path: "/reports/time-rationalization", permission: "reports.ea_dashboard" },
+  { path: "/reports/time-rationalization", permission: "rationalization.view" },
   { path: "/reports/mandate-positions", permission: "inventory.view" },
   { path: "/reports/data-model-trace", permission: "reports.ea_dashboard" },
   { path: "/reports/inventory-readiness", permission: "reports.ea_dashboard" },

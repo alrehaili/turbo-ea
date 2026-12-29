@@ -42,7 +42,6 @@ from app.services.govorg_reports import (
     security,
     strategy,
     technology,
-    time_fit,
     value,
     views,
 )
@@ -135,20 +134,6 @@ async def capability_coverage(
         scope,
         with_assessments=await PermissionService.check_permission(db, user, "assessments.view"),
     )
-
-
-@router.get("/time")
-async def time_rationalization(
-    low_max: int = Query(2, ge=1, le=4, description="Highest score read as low"),
-    high_min: int = Query(4, ge=2, le=5, description="Lowest score read as high"),
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
-):
-    """A TIME proposal for every application beside the recorded decision."""
-    scope = await _scope(db, user)
-    if low_max >= high_min:
-        raise HTTPException(422, "The low scores must end below the high ones")
-    return await time_fit.rationalization(db, user, scope, low_max=low_max, high_min=high_min)
 
 
 @router.get("/replacements")

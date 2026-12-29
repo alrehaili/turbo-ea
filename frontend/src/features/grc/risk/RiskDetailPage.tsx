@@ -411,7 +411,7 @@ export default function RiskDetailPage() {
         <Button
           size="small"
           onClick={() => navigate("/grc?tab=risk")}
-          startIcon={<MaterialSymbol icon="arrow_back" size={16} />}
+          startIcon={<MaterialSymbol icon="arrow_back" mirrorInRtl size={16} />}
         >
           {t("risks.backToRegister")}
         </Button>

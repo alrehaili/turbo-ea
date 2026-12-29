@@ -267,16 +267,16 @@ export default function ArchitectureReviewBoard() {
           >
             <Box sx={{ flex: 1 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                {r.title}
+                <bdi>{r.title}</bdi>
               </Typography>
               {r.subject && (
                 <Typography variant="caption" color="text.secondary">
-                  {r.subject.name}
+                  <bdi>{r.subject.name}</bdi>
                 </Typography>
               )}
             </Box>
             <StatusChips review={r} />
-            <MaterialSymbol icon="chevron_right" size={20} />
+            <MaterialSymbol icon="chevron_right" mirrorInRtl size={20} />
           </Paper>
         ))
       )}
@@ -286,10 +286,10 @@ export default function ArchitectureReviewBoard() {
         {detail && may && (
           <>
             <DialogTitle>
-              {detail.title}
+              <bdi>{detail.title}</bdi>
               {detail.subject && (
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                  {detail.subject.name}
+                  <bdi>{detail.subject.name}</bdi>
                 </Typography>
               )}
             </DialogTitle>
@@ -306,7 +306,7 @@ export default function ArchitectureReviewBoard() {
                   />
                   <Chip
                     size="small"
-                    color="error"
+                    color={detail.context.impact.critical_count > 0 ? "error" : "default"}
                     label={`${t("arb.critical")}: ${detail.context.impact.critical_count}`}
                   />
                   {detail.context.impact.risk_count !== null && (
@@ -332,7 +332,7 @@ export default function ArchitectureReviewBoard() {
                     <Box key={rk.id} sx={{ display: "flex", gap: 1, alignItems: "center", py: 0.25 }}>
                       <Chip size="small" label={rk.level} />
                       <Typography variant="body2">
-                        {rk.reference} — {rk.title}
+                        {rk.reference} — <bdi>{rk.title}</bdi>
                       </Typography>
                     </Box>
                   ))}
@@ -347,7 +347,7 @@ export default function ArchitectureReviewBoard() {
                   </Typography>
                   {detail.context.adrs.map((a) => (
                     <Typography key={a.id} variant="body2" sx={{ py: 0.25 }}>
-                      {a.title} <Chip size="small" label={a.status} sx={{ ml: 1 }} />
+                      <bdi>{a.title}</bdi> <Chip size="small" label={a.status} sx={{ ml: 1 }} />
                     </Typography>
                   ))}
                 </>
@@ -361,7 +361,7 @@ export default function ArchitectureReviewBoard() {
                   </Typography>
                   {detail.context.exceptions.map((e) => (
                     <Typography key={e.id} variant="body2" sx={{ py: 0.25 }}>
-                      {e.standard} <Chip size="small" label={e.status} sx={{ ml: 1 }} />
+                      <bdi>{e.standard}</bdi> <Chip size="small" label={e.status} sx={{ ml: 1 }} />
                     </Typography>
                   ))}
                 </>

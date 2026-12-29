@@ -163,7 +163,7 @@ export default function ADRPreview() {
       >
         <Tooltip title={t("adr.editor.backTooltip")}>
           <IconButton onClick={() => navigate(-1)}>
-            <MaterialSymbol icon="arrow_back" size={22} />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl size={22} />
           </IconButton>
         </Tooltip>
         {!compact && <MaterialSymbol icon="gavel" size={26} color={brand.primary} />}

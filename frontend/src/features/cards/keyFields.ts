@@ -21,6 +21,8 @@ export interface KeyFieldOptions {
   /** Also offer the fields shown inside the Description section. */
   includeDescriptionFields?: boolean;
   limit?: number;
+  /** Leaves out a section (`custom:<index>`) whose fields are on screen anyway. */
+  skipSection?: (key: string) => boolean;
 }
 
 /**
@@ -37,12 +39,15 @@ export function pickKeyFields(
     canViewCosts = true,
     includeDescriptionFields = false,
     limit = KEY_FIELD_LIMIT,
+    skipSection,
   }: KeyFieldOptions,
 ): FieldDef[] {
   if (!type) return [];
   const custom = customSectionsOf(type.fields_schema);
   const layout = makeSectionConfigReader(type.section_config, custom);
-  const sections = custom.filter((_, i) => !layout.hidden(`custom:${i}`));
+  const sections = custom.filter(
+    (_, i) => !layout.hidden(`custom:${i}`) && !skipSection?.(`custom:${i}`),
+  );
   if (includeDescriptionFields && !layout.hidden("description")) {
     sections.unshift(
       ...(type.fields_schema ?? []).filter((s) => s.section === "__description"),

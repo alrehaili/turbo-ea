@@ -737,7 +737,7 @@ export default function BpmnModeler({ processId, versionId, initialXml, onSaved,
       >
         {onBack && (
           <IconButton onClick={onBack} size="small">
-            <MaterialSymbol icon="arrow_back" />
+            <MaterialSymbol icon="arrow_back" mirrorInRtl />
           </IconButton>
         )}
 

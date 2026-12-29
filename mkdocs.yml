@@ -707,6 +707,7 @@ plugins:
             TurboLens AI: TurboLens AI
             Diagrams: المخططات
             EA Delivery: تسليم هندسة المؤسسة
+            Application Rationalization: ترشيد التطبيقات
             Benefits Register: سجل المنافع
             EA Maturity: نضج البنية المؤسسية
             Reference Models: النماذج المرجعية
@@ -811,6 +812,7 @@ nav:
           - PPM: guide/ppm.md
           - BPM: guide/bpm.md
           - EA Delivery: guide/delivery.md
+          - Application Rationalization: guide/rationalization.md
           - Benefits Register: guide/benefits.md
           - EA Maturity: guide/maturity.md
           - Reference Models: guide/reference-models.md
