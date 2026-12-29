@@ -460,5 +460,6 @@
   "reports.about.referenceModels": "How much of the inventory is mapped to the reference models.",
   "reports.about.standardsCompliance": "Which applications use technology outside the standards.",
   "reports.about.principlesTraceability": "Which architecture principle is applied where.",
-  "reports.about.exceptionsWaivers": "The exceptions granted, and when they expire."
+  "reports.about.exceptionsWaivers": "The exceptions granted, and when they expire.",
+  "admin.dataCollection": "Data Collection"
 }

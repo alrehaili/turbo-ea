@@ -6496,6 +6496,8 @@ export interface WorkbookRowChange {
   action: "create" | "update";
   name: string;
   fields: WorkbookFieldChange[];
+  /** The collection assignment whose file holds the row, in a joint import. */
+  file?: string | null;
 }
 
 export interface WorkbookIssue {
@@ -6506,6 +6508,7 @@ export interface WorkbookIssue {
   column: Record<"en" | "ar", string> | null;
   params: Record<string, unknown>;
   message: string | null;
+  file?: string | null;
 }
 
 export interface WorkbookResult {
@@ -6526,6 +6529,67 @@ export interface WorkbookResult {
   changes: WorkbookRowChange[];
   issues: WorkbookIssue[];
   truncated: boolean;
+}
+
+/* ---- Data collection (backend/app/schemas/data_collection.py) ---- */
+
+export interface CollectionRound {
+  id: string;
+  name: string;
+  message: string | null;
+  due_date: string;
+  created_at: string;
+  assignments: number;
+  late: number;
+}
+
+export interface CollectionAssignment {
+  id: string;
+  unit: { id: string; name: string };
+  type_keys: string[];
+  content: "current" | "blank";
+  include_unowned: boolean;
+  contact: { id: string; display_name: string } | null;
+  contact_name: string | null;
+  status: "draft" | "sent" | "returned" | "imported" | "closed" | "cancelled";
+  comment: string | null;
+  days_late: number;
+  file_name: string | null;
+  returned_at: string | null;
+  created: number | null;
+  updated: number | null;
+}
+
+/** An assignment as its contact sees it. */
+export interface AskedAssignment
+  extends Pick<
+    CollectionAssignment,
+    "id" | "unit" | "type_keys" | "content" | "status" | "comment" | "days_late" | "file_name" | "returned_at"
+  > {
+  round_name: string;
+  message: string | null;
+  due_date: string;
+}
+
+export interface CollectionProgress {
+  assignment_id: string;
+  cards: number;
+  drafts: number;
+  submitted: number;
+  ready: number;
+}
+
+/** What to do with a row that describes something already recorded. */
+export interface CollectionDecision {
+  assignment_id: string;
+  sheet: string;
+  row: number;
+  action: "same" | "leave_out";
+}
+
+export interface CollectionRoundDetail extends Omit<CollectionRound, "assignments" | "late"> {
+  assignments: CollectionAssignment[];
+  ownable_types: string[];
 }
 
 // ── Technology standards on a GovOrg workspace ────────────────────────────

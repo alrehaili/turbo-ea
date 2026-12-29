@@ -30,7 +30,13 @@ from app.models.stakeholder import Stakeholder
 from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.services import govorg_metamodel, semantics
 from app.services.permission_service import PermissionService
-from tests.conftest import _test_db_url, auth_headers, create_card, create_user
+from tests.conftest import (
+    _test_db_url,
+    auth_headers,
+    create_card,
+    create_user,
+    one_schema_at_a_time,
+)
 
 READ = {
     "inventory.view": True,
@@ -59,10 +65,12 @@ PEOPLE = {
 async def _install(engine, schema: str) -> None:
     raw = create_async_engine(_test_db_url(), poolclass=NullPool)
     async with raw.begin() as conn:
+        await one_schema_at_a_time(conn)
         await conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
         await conn.execute(text(f"CREATE SCHEMA {schema}"))
     await raw.dispose()
     async with engine.begin() as conn:
+        await one_schema_at_a_time(conn)
         # Create the tables in this schema alone. create_all skips a table it can
         # already see through the search path, so with public in it, the root
         # engine's tables there (a run without xdist, mutmut's clean pass) were
@@ -90,6 +98,7 @@ def test_engine():
     async def drop():
         raw = create_async_engine(_test_db_url(), poolclass=NullPool)
         async with raw.begin() as conn:
+            await one_schema_at_a_time(conn)
             await conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
         await raw.dispose()
         await engine.dispose()

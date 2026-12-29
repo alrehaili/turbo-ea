@@ -1745,6 +1745,62 @@ async def test_ea_review_applicability_roundtrip(db):
     assert all(r.decided_by == user.id and r.card_id == init.id for r in rows)
 
 
+async def test_data_collection_roundtrip(db):
+    """A collection round and what each department was asked survive a transfer
+    (GD-51): the unit by card reference, the people by email."""
+    from datetime import date
+
+    from app.models.data_collection import CollectionAssignment, CollectionRound
+
+    admin = await create_user(db, email="dc@test.com", role="admin")
+    contact = await create_user(db, email="contact@test.com", role="admin")
+    await create_card_type(db, key="OrganizationalUnit", label="Unit")
+    unit = await create_card(db, card_type="OrganizationalUnit", name="Finance")
+    asked = CollectionRound(
+        name="Yearly", message="Please", due_date=date(2027, 3, 31), created_by=admin.id
+    )
+    db.add(asked)
+    await db.flush()
+    db.add(
+        CollectionAssignment(
+            round_id=asked.id,
+            unit_card_id=unit.id,
+            type_keys=["Application", "Server"],
+            content="blank",
+            include_unowned=True,
+            contact_user_id=contact.id,
+            status="imported",
+            comment="Once more",
+            created_count=3,
+            updated_count=2,
+            reminded_on=date(2027, 3, 28),
+            created_by=admin.id,
+        )
+    )
+    await db.flush()
+    round_id = asked.id
+
+    raw = await build_bundle(db)
+    await db.execute(delete(CollectionRound))
+    await db.flush()
+    db.expunge(asked)
+
+    result = await apply_bundle(db, parse_bundle(raw), admin)
+    assert result.total_failed == 0, result.as_dict()
+    back = (await db.execute(select(CollectionRound))).scalar_one()
+    assert (back.id, back.name, back.message) == (round_id, "Yearly", "Please")
+    assert (back.due_date, back.created_by) == (date(2027, 3, 31), admin.id)
+    row = (await db.execute(select(CollectionAssignment))).scalar_one()
+    assert (row.round_id, row.unit_card_id, row.contact_user_id) == (round_id, unit.id, contact.id)
+    assert row.type_keys == ["Application", "Server"]
+    assert (row.content, row.include_unowned, row.status) == ("blank", True, "imported")
+    assert (row.comment, row.created_count, row.updated_count) == ("Once more", 3, 2)
+    assert row.reminded_on == date(2027, 3, 28)
+
+    again = await apply_bundle(db, parse_bundle(raw), admin)
+    assert again.total_failed == 0, again.as_dict()
+
+
 async def test_bookmark_shares_roundtrip(db):
     """A saved view shared with another user keeps its share (and can_edit
     flag) across export → delete → re-import; re-apply skips."""

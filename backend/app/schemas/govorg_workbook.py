@@ -20,6 +20,8 @@ class WorkbookRowChange(BaseModel):
     action: Literal["create", "update"]
     name: str
     fields: list[WorkbookFieldChange]
+    #: The collection assignment whose file holds the row, in a joint import.
+    file: str | None = None
 
 
 class WorkbookIssue(BaseModel):
@@ -34,6 +36,7 @@ class WorkbookIssue(BaseModel):
     column: Names | None = None
     params: dict[str, Any] = {}
     message: str | None = None
+    file: str | None = None
 
 
 class WorkbookSheetCount(BaseModel):

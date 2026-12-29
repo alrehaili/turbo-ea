@@ -4,9 +4,10 @@ without a database connection."""
 from __future__ import annotations
 
 import io
-from collections.abc import Collection, Iterable, Sequence
+import uuid
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -16,7 +17,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import User
-from app.services import govorg_metamodel
+from app.services import govorg_metamodel, unit_ownership
 from app.services.card_read_scope import CardReadScope
 from app.services.cost_redaction import CostView
 from app.services.data_model import card_link
@@ -91,6 +92,12 @@ _COLLECTOR_GUIDE = lay._l(
     "يجمع هذا المصنف العناصر البنائية المذكورة أدناه فقط. ويمكن لعلاقة أن تذكر أيضًا بطاقة من "
     "عنصر بنائي آخر إذا كانت البطاقة مسجّلة في التطبيق.",
 )
+_DEPARTMENT_GUIDE = lay._l(
+    "Department: {unit}. Link every card you add to its unit on the sheet of relationships, so "
+    "that it counts for the department.",
+    "الإدارة: {unit}. اربط كل بطاقة تضيفها بوحدتها في ورقة العلاقات "
+    "حتى تُحتسب ضمن بيانات هذه الإدارة.",
+)
 _COUNT_HEADINGS = (
     lay._l("Sheet", "الورقة"),
     lay._l("Rows", "الأسطر"),
@@ -162,6 +169,20 @@ class Sheet:
     rows: list[list[Any]] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class Department:
+    """Whose cards a collector holds, and which assignment it answers."""
+
+    #: Building blocks an organizational unit can own.
+    ownable: frozenset[str]
+    #: What the unit and the units below it own, those units included.
+    owned: frozenset[uuid.UUID]
+    #: Whether the cards no unit can own are in the file too.
+    include_unowned: bool
+    assignment: str
+    name: str
+
+
 @dataclass
 class Export:
     lang: str
@@ -173,10 +194,23 @@ class Export:
     links: int = 0
     #: The names of the chosen building blocks; empty when all are in the file.
     chosen: list[str] = field(default_factory=list)
+    department: Department | None = None
 
 
 class TypesUnavailableError(ValueError):
     """A chosen building block does not exist, is hidden, or may not be seen."""
+
+
+class UnitUnavailableError(ValueError):
+    """The department is archived, or may not be seen."""
+
+
+class Assignment(Protocol):
+    """What a file needs to know of a ``CollectionAssignment``."""
+
+    id: Any
+    unit_card_id: Any
+    include_unowned: Any
 
 
 async def collect(
@@ -186,12 +220,17 @@ async def collect(
     lang: str,
     blank: bool = False,
     types: Collection[str] = (),
+    assignment: Assignment | None = None,
+    with_costs: bool = True,
 ) -> Export:
     """Everything the workbook shows this reader; ``blank`` leaves the rows out.
 
     ``types`` makes a collector: only these building blocks, and the
     relationships with at least one end in them. The other end is still written
     by its path among all cards, so the import finds the same card again.
+    ``assignment`` limits it further to the cards of one department
+    (``unit_ownership``). ``with_costs=False`` leaves every cost out, for a file
+    that somebody else will read.
     Raises :class:`TypesUnavailableError`.
     """
     scope = await CardReadScope.load(db, user)
@@ -205,8 +244,44 @@ async def collect(
         for key, rt in layout.relationship_types.items()
         if rt.source_type in covered or rt.target_type in covered
     }
-    cards = [] if blank else [c for c in landscape.cards.values() if c.type in covered]
-    links = [] if blank else [x for x in landscape.links.values() if x.type in relationship_types]
+    department = await _department(db, landscape, assignment) if assignment else None
+    included = {
+        c.id
+        for c in landscape.cards.values()
+        if c.type in covered
+        and (
+            department is None
+            or (
+                c.id in department.owned
+                if c.type in department.ownable
+                else department.include_unowned
+            )
+        )
+    }
+
+    owned_here = included & department.owned if department else included
+
+    def concerns(source: uuid.UUID, target: uuid.UUID) -> bool:
+        """Whether a link belongs in the file. A card nobody owns brings only
+        its links with other cards of the file, not those of other departments."""
+        if department is None:
+            return source in included or target in included
+        return (
+            source in owned_here
+            or target in owned_here
+            or (source in included and target in included)
+        )
+
+    cards = [] if blank else [c for c in landscape.cards.values() if c.id in included]
+    links = (
+        []
+        if blank
+        else [
+            x
+            for x in landscape.links.values()
+            if x.type in relationship_types and concerns(x.source_id, x.target_id)
+        ]
+    )
     costs = await CostView.load(db, user, cards=cards, relations=links)
     index = Index(landscape.cards)
     titles = lay.sheet_titles(
@@ -226,7 +301,7 @@ async def collect(
             db, user, "costs.view", card_type_key=type_key
         )
         of_type = [c for c in cards if c.type == type_key]
-        may_cost = may_cost or any(costs.sees(card.id) for card in of_type)
+        may_cost = with_costs and (may_cost or any(costs.sees(card.id) for card in of_type))
         columns = [c for c in all_columns if may_cost or not c.cost]
         sheet = Sheet(type_key, titles[type_key], columns)
         for card in of_type:
@@ -238,7 +313,11 @@ async def collect(
     relationship = Sheet(
         lay.RELATIONSHIPS,
         titles[lay.RELATIONSHIPS],
-        lay.relationship_columns(relationship_types.values()),
+        [
+            c
+            for c in lay.relationship_columns(relationship_types.values())
+            if with_costs or not c.cost
+        ],
     )
     for link in links:
         rt = relationship_types[link.type]
@@ -252,7 +331,9 @@ async def collect(
                 row.append(index.shown(getattr(link, f"{column.key}_id")))
             elif column.attribute is not None:
                 own = rt.columns.get(column.key)
-                hidden = own is not None and own.cost and not costs.sees(link.source_id)
+                hidden = (
+                    own is not None and own.cost and not (with_costs and costs.sees(link.source_id))
+                )
                 row.append(
                     lay.NO_ACCESS
                     if hidden
@@ -272,7 +353,7 @@ async def collect(
                 for key in ("source", "type", "target")
             ),
         ],
-        [] if blank else await _native_rows(db, user, landscape, index, lang, covered),
+        [] if blank else await _native_rows(db, user, landscape, index, lang, concerns),
     )
     return Export(
         lang,
@@ -291,7 +372,18 @@ async def collect(
         len(cards),
         len(links),
         [names[lang] for key, names in layout.types.items() if key in covered] if types else [],
+        department,
     )
+
+
+async def _department(db: AsyncSession, landscape: Landscape, assignment: Assignment) -> Department:
+    unit = landscape.cards.get(assignment.unit_card_id)
+    if unit is None:
+        raise UnitUnavailableError
+    ownable, owned = await unit_ownership.owned_by(
+        db, unit.id, landscape.cards.values(), landscape.links.values()
+    )
+    return Department(ownable, owned, assignment.include_unowned, str(assignment.id), unit.name)
 
 
 def _card_cell(
@@ -316,7 +408,7 @@ async def _native_rows(
     landscape: Landscape,
     index: Index,
     lang: str,
-    covered: Collection[str],
+    concerns: Callable[[uuid.UUID, uuid.UUID], bool],
 ) -> list[list[Any]]:
     definition = govorg_metamodel.shipped_release().native
     verbs = {(n["source_type_key"], n["held_in"]): lay.labels_of(n) for n in definition}
@@ -336,7 +428,7 @@ async def _native_rows(
     return [
         [_HELD_IN[held][lang], index.shown(source), verb[lang], index.shown(target)]
         for held, source, verb, target in found
-        if landscape.cards[source].type in covered or landscape.cards[target].type in covered
+        if concerns(source, target)
     ]
 
 
@@ -480,8 +572,16 @@ def _write_guide(ws: Worksheet, export: Export) -> None:
     ws.row_dimensions[lay.KEY_ROW].hidden = True
     ws.column_dimensions["A"].width = 100
     row = lay.HEADING_ROW
-    for text in (_COLLECTOR_GUIDE, *_GUIDE) if export.chosen else _GUIDE:
-        _put(ws, row, 1, text[lang]).alignment = Alignment(wrap_text=True, vertical="top")
+    if export.department is not None:
+        # Read back when the file is returned, to tell whose answer it is.
+        _put(ws, lay.KEY_ROW, 2, export.department.assignment)
+        text = _DEPARTMENT_GUIDE[lang].format(unit=lay.clean_text(export.department.name))
+        cell = _put(ws, row, 1, text)
+        cell.font = Font(bold=True)
+        cell.alignment = Alignment(wrap_text=True, vertical="top")
+        row += 1
+    for line in (_COLLECTOR_GUIDE, *_GUIDE) if export.chosen else _GUIDE:
+        _put(ws, row, 1, line[lang]).alignment = Alignment(wrap_text=True, vertical="top")
         row += 1
     row += 1
     _headings(ws, row, [(h[lang], False) for h in _COUNT_HEADINGS])

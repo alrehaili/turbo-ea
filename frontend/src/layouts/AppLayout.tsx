@@ -429,9 +429,11 @@ export default function AppLayout({ children, user, onLogout }: Props) {
   // strings from the bundle, so t() falls through to them.
   const adminItems = useMemo(() => {
     const routePerms = routePermissionsFor(user);
-    const core = ADMIN_ITEM_DEFS.filter((item) => canAccessPath(routePerms, item.path ?? "/")).map(
-      (def) => ({ ...def, label: t(def.labelKey) }),
-    );
+    const core = ADMIN_ITEM_DEFS.filter(
+      (item) =>
+        canAccessPath(routePerms, item.path ?? "/") &&
+        !profileHiddenPaths(frameworkProfile).includes(item.path ?? "/"),
+    ).map((def) => ({ ...def, label: t(def.labelKey) }));
     const contributed = uiExtensions
       .flatMap(({ plugin }) => (plugin.routes ?? []).filter((r) => r.navGroup === "admin"))
       .filter((route) => !route.permission || hasPermission(user.permissions, route.permission))
@@ -443,7 +445,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
         label: t(route.label),
       }));
     return [...core, ...contributed];
-  }, [user, t, uiExtensions]);
+  }, [user, t, uiExtensions, frameworkProfile]);
 
   // Should the admin section be shown at all?
   const showAdmin = adminItems.length > 0;

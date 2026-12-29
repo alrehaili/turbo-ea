@@ -285,6 +285,7 @@ export function resolveNavPlacement(order: string[], placement?: string | null):
 export const ADMIN_ITEM_DEFS: NavItemDef[] = [
   { labelKey: "admin.metamodel", icon: "settings_suggest", path: "/admin/metamodel", permission: "admin.metamodel" },
   { labelKey: "admin.usersAndRoles", icon: "group", path: "/admin/users", permission: "admin.users" },
+  { labelKey: "admin.dataCollection", icon: "move_to_inbox", path: "/admin/data-collection", permission: "collections.manage" },
   { labelKey: "admin.surveys", icon: "assignment", path: "/admin/surveys", permission: "surveys.manage" },
   { labelKey: "admin.extensions", icon: "extension", path: "/admin/extensions", permission: "admin.manage_extensions" },
   { labelKey: "admin.settings", icon: "settings", path: "/admin/settings", permission: "admin.settings" },
@@ -298,7 +299,7 @@ export const GOVORG_HIDDEN_PATHS = [
   "/reports/data-relationships",
 ];
 
-/** Reports that read GovOrg relationships or assessments, which no other metamodel has. */
+/** Pages that read GovOrg relationships or assessments, which no other metamodel has. */
 export const GOVORG_ONLY_PATHS = [
   "/layers/ai",
   "/reports/mandate-positions",
@@ -316,4 +317,5 @@ export const GOVORG_ONLY_PATHS = [
   "/reports/infrastructure-concentration",
   "/reports/security-alignment",
   "/reports/ai-readiness",
+  "/admin/data-collection",
 ];

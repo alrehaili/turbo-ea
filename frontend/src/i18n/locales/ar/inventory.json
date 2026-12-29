@@ -590,5 +590,10 @@
   "workbook.column.level": "النوع",
   "workbook.moreRows": "و{{count}} أخرى",
   "toolbar.doneEditing": "إنهاء التعديل",
-  "gridEdit.hint": "انقر نقرًا مزدوجًا على خلية محددة بإطار لتعديلها. يُحفظ كل تغيير عند مغادرة الخلية."
+  "gridEdit.hint": "انقر نقرًا مزدوجًا على خلية محددة بإطار لتعديلها. يُحفظ كل تغيير عند مغادرة الخلية.",
+  "workbook.column.file": "الإدارة",
+  "workbook.issue.card_in_other_file": "«{{name}}» جديدة أيضًا في السطر {{other}} من الورقة {{sheet}}.",
+  "workbook.issue.row_conflict": "يعطي السطر {{other}} من الورقة {{sheet}} قيمًا مختلفة للعنصر نفسه. استبعد أحدهما، أو أعد أحد الملفين.",
+  "workbook.issue.value_kept": "يحتفظ المخزون بالقيمة «{{stored}}». وفي الملف «{{value}}».",
+  "workbook.issue.not_linked_to_unit": "هذه البطاقة الجديدة غير مرتبطة بـ {{unit}}، فلن تجدها الإدارة ضمن بطاقاتها."
 }

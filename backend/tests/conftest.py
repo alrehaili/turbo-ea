@@ -21,6 +21,7 @@ import asyncio
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event as sa_event
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -82,6 +83,17 @@ def _worker_schema() -> str | None:
     return None
 
 
+async def one_schema_at_a_time(conn) -> None:
+    """Wait for the other workers before creating or dropping every table.
+
+    PostgreSQL holds a lock on each table and index until the transaction ends,
+    from one shared table of limited size. The workers of a shard finish
+    together, and their DROP SCHEMA statements at the same moment ran it full
+    ("out of shared memory"). The lock taken here is released at commit.
+    """
+    await conn.execute(select(func.pg_advisory_xact_lock(1213)))
+
+
 @pytest.fixture(scope="session")
 def test_engine():
     """Create a test database engine and all tables. Drops tables at teardown.
@@ -111,10 +123,12 @@ def test_engine():
             # Create the worker schema (use a raw connection without search_path)
             raw_engine = create_async_engine(url, echo=False, poolclass=NullPool)
             async with raw_engine.begin() as conn:
+                await one_schema_at_a_time(conn)
                 await conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
                 await conn.execute(text(f"CREATE SCHEMA {schema}"))
             await raw_engine.dispose()
         async with engine.begin() as conn:
+            await one_schema_at_a_time(conn)
             await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
 
@@ -122,6 +136,7 @@ def test_engine():
         if schema:
             raw_engine = create_async_engine(url, echo=False, poolclass=NullPool)
             async with raw_engine.begin() as conn:
+                await one_schema_at_a_time(conn)
                 await conn.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
             await raw_engine.dispose()
         else:

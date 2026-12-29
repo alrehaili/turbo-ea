@@ -16,16 +16,28 @@ interface Props {
   chosen: string[];
   onChange: (chosen: string[]) => void;
   disabled: boolean;
+  /** Texts of another page; the workbook dialog keeps the defaults. */
+  title?: string;
+  hint?: string;
+  placeholder?: string;
 }
 
-export default function CollectorPicker({ domains, chosen, onChange, disabled }: Props) {
+export default function CollectorPicker({
+  domains,
+  chosen,
+  onChange,
+  disabled,
+  title,
+  hint,
+  placeholder,
+}: Props) {
   const { t } = useTranslation("inventory");
   const options = domains.flatMap((d) => d.types.map((type) => ({ ...type, domain: d.label })));
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-      <Typography variant="subtitle2">{t("workbook.collect.title")}</Typography>
+      <Typography variant="subtitle2">{title ?? t("workbook.collect.title")}</Typography>
       <Typography variant="body2" color="text.secondary">
-        {t("workbook.collect.hint")}
+        {hint ?? t("workbook.collect.hint")}
       </Typography>
       <Box
         role="group"
@@ -66,7 +78,9 @@ export default function CollectorPicker({ domains, chosen, onChange, disabled }:
           <TextField
             {...params}
             label={t("workbook.collect.blocks")}
-            placeholder={chosen.length === 0 ? t("workbook.collect.all") : undefined}
+            placeholder={
+              chosen.length === 0 ? (placeholder ?? t("workbook.collect.all")) : undefined
+            }
           />
         )}
       />

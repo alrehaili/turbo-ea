@@ -199,6 +199,20 @@ describe("AppLayout — grouped bar", () => {
     expect(menuLabels()).not.toContain("Data Domains");
   });
 
+  it("offers data collection on a GovOrg workspace only", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Layout />);
+    await user.click(screen.getByRole("button", { name: /account_circle/i }));
+    expect(screen.getByRole("menuitem", { name: /Surveys/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Data Collection/ })).toBeNull();
+    unmount();
+
+    profile.current = "govorg";
+    render(<Layout />);
+    await user.click(screen.getByRole("button", { name: /account_circle/i }));
+    expect(screen.getByRole("menuitem", { name: /Data Collection/ })).toBeInTheDocument();
+  });
+
   it("drops a page whose module is off from inside its group", async () => {
     hookState.bpm = { ...hookState.bpm, bpmEnabled: false };
     hookState.grc = { ...hookState.grc, grcEnabled: false };

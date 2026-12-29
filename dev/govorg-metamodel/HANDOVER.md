@@ -2,6 +2,8 @@
 
 State on 24 December 2026. WP1 to WP4.1 are closed. WP5 is prepared and accepted; merging, publishing and releasing wait for the owner's approval.
 
+> **Status of 29 December 2026.** 2.80.0 was merged on 24 December. The metamodel is now 1.7.0 and `main` is at 2.88.0. The present state is in the [development handover](../production-readiness/handover12292026.md); the text below is kept as it was written.
+
 The production readiness review after this release has its own [handover](../production-readiness/Production-Readiness-Handover.md).
 
 ## What is delivered

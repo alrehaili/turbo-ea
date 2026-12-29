@@ -5,6 +5,15 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.90.0] - 2026-12-29
+
+### Added
+- **Data collection** (GovOrg metamodel): ask departments for their data in rounds. Each gets an Excel file with its own cards only, without costs unless you include them.
+- A contact person gets a to-do, a message and reminders around the due date, and downloads and hands in the file on a page of their own. A coordinator can send it back with a comment.
+- Returned files can be imported together, so departments can name each other's new cards. For a row that is already recorded, the coordinator fills only the empty fields or leaves it out; a stored value is never overwritten.
+- A round shows who is late, what each import added, and how many of a department's cards are ready. It can be copied for the next year.
+- New permission **Manage data collection**, for administrators at first.
+
 ## [2.89.0] - 2026-12-28
 
 ### Added

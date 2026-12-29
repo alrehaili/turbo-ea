@@ -25,6 +25,7 @@ from app.api.v1 import (
     conformance,
     custom_locales,
     dashboards,
+    data_collection,
     data_models,
     decision_actions,
     diagram_groups,
@@ -191,3 +192,4 @@ api_router.include_router(conformance.router)
 api_router.include_router(custom_locales.router)
 # The GovOrg Excel workbook (WP2.4).
 api_router.include_router(govorg_workbook.router)
+api_router.include_router(data_collection.router)

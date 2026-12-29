@@ -443,6 +443,32 @@ On a workspace with the GovOrg metamodel, **Export** and **Import** also offer t
 - A relationship in a collector can name a card of another building block, but that card must already be in the application. Import the collectors that add such cards first.
 - One blank collector can be filled by several people. Import their files one after the other. A card that two of them added is refused in the second file.
 
+**Data collection.** To ask several departments, open **Data Collection** in the user menu (permission *Manage data collection*, administrators at first).
+
+1. Create a round with a name, a due date and a message.
+2. Add each department with its building blocks, blank or current data, and a contact person. A contact without an account is entered by name. A department can be asked for a building block only once in a round.
+3. **Send** each request. A contact with an account gets a to-do and a message, and reminders three days before the due date, on it, and every week after it. To a contact without an account you send the file yourself.
+4. The contact opens the to-do, downloads the file, fills it and hands it in on the same page. When a file reaches you another way, upload it on the round. A file that belongs to another request is refused.
+5. Select the returned files and import them, or send a file back with what has to change.
+6. Close the request when the work with the department is finished. The returned file is deleted 90 days later; what the import added stays recorded.
+
+**Importing returned files together.** Select files that name each other's new cards and import them in one step: all of them are written, or none. When a row describes something that is already recorded, or that another selected file adds too, choose one of these and check again:
+
+- **The same one** fills only what is empty in the inventory. Where the values differ, the stored one stays and the preview lists both.
+- **Leave out** skips the row.
+
+If it is really a different card, send the file back and ask for a different name. The preview also points out a new card that is not linked to the department, because the department would not find it among its own.
+
+**Following a round.** The round shows how many days each request is late, what its import added, and the cards the department owns now: drafts, submitted and ready, counted as in the inventory readiness report. **Copy round** asks the same departments again, as drafts, and names those that can no longer be asked.
+
+Good to know:
+
+- With current data, the file holds the cards owned by the department and the units below it, and the relationships that touch them. If you also add one of those lower units, its cards are in both files.
+- Some building blocks, such as interfaces, cannot be owned by a unit. The dialog lists them; choose whether the file includes all their cards or none.
+- Costs are left out of a file you download unless you choose to include them. It is built with your rights, so include them only for a person who may see them. A contact who downloads the file gets the costs they may see themselves.
+- A contact needs to see the department and its building blocks, and the permission to export. Whoever handed in a file can open it again. Anybody else needs to see every card and every cost, the contact included when a coordinator handed in the file.
+- Every download is recorded in the audit log.
+
 **Filling it.**
 
 - To update a card or a relationship, change its row and keep the ID. To add one, fill a new row and leave the ID empty. You can do both in the same workbook, and a new relationship can name a new card.
