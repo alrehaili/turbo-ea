@@ -49,6 +49,10 @@ export default function CollectionRoundPage() {
   const [action, setAction] = useState<Action | null>(null);
   const { data: progress, refetch: refetchProgress } = useApiQuery<CollectionProgress[]>(`${path}/progress`);
   const errorText = useErrorText();
+  const refetchBoth = () => {
+    refetch();
+    refetchProgress();
+  };
   const [chosen, setChosen] = useState<string[]>([]);
   const [importing, setImporting] = useState<CollectionAssignment[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -412,8 +416,7 @@ export default function CollectionRoundPage() {
           onClose={() => setImporting(null)}
           onImported={() => {
             setChosen([]);
-            refetch();
-            refetchProgress();
+            refetchBoth();
           }}
         />
       )}
@@ -423,7 +426,7 @@ export default function CollectionRoundPage() {
           assignment={asking === "new" ? undefined : asking}
           ownable={round.ownable_types}
           onClose={() => setAsking(null)}
-          onSaved={refetch}
+          onSaved={refetchBoth}
         />
       )}
     </Box>

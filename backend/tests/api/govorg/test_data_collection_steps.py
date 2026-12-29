@@ -4,6 +4,7 @@ reminders, progress and copying a round (GD-51)."""
 from __future__ import annotations
 
 import uuid
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -258,7 +259,7 @@ class TestReturnedFile:
             return (await ws.client.get(path, headers=ws.headers[who])).status_code
 
         assert await status("practitioner") == 404
-        await _return(ws, asked, book.bytes())
+        await _return(ws, asked, book.bytes(), who="reader")
         assert await status("practitioner") == 200
         assert await status("reader") == 200
         assert await status("owner") == 404  # the same role, but not the contact
@@ -593,6 +594,174 @@ class TestDaily:
         assert await data_collection.purge_files(ws.db, now) == 1
         left = set((await ws.db.execute(select(CollectionFile.assignment_id))).scalars())
         assert left == {kept["health"], kept["payroll"]}
+
+
+class TestRunDaily:
+    @pytest.fixture
+    def on_this_session(self, coordinator, monkeypatch):  # noqa: F811
+        @asynccontextmanager
+        async def session():
+            yield coordinator.db
+
+        monkeypatch.setattr("app.database.async_session", session)
+        return coordinator
+
+    async def test_it_reminds_and_cleans_up(
+        self,
+        departments,  # noqa: F811
+        on_this_session,
+        delivered,
+    ):
+        ws = on_this_session
+        now = datetime.now(timezone.utc)
+        reader = ws.people["reader"].id
+        asked = CollectionRound(name="Yearly", due_date=now.date() - timedelta(days=1))
+        ws.db.add(asked)
+        await ws.db.flush()
+        common = {"round_id": asked.id, "type_keys": ["Application"], "content": "current"}
+        late = CollectionAssignment(
+            **common,
+            unit_card_id=departments["finance"].id,
+            contact_user_id=reader,
+            status="sent",
+            sent_at=now - timedelta(days=30),
+        )
+        # Nobody to remind: the coordinator writes to this contact.
+        no_account = CollectionAssignment(
+            **common,
+            unit_card_id=departments["payroll"].id,
+            contact_name="A colleague",
+            status="sent",
+            sent_at=now - timedelta(days=30),
+        )
+        ended = CollectionAssignment(
+            **common,
+            unit_card_id=departments["health"].id,
+            status="closed",
+            ended_at=now - timedelta(days=100),
+        )
+        ws.db.add_all([late, no_account, ended])
+        await ws.db.flush()
+        ws.db.add(CollectionFile(assignment_id=ended.id, name="a.xlsx", size=1, data=b"x"))
+        kept = data_collection.link_of(late)
+        ws.db.add_all(
+            Todo(description="x", link=link, is_system=system)
+            for link, system in (
+                (kept, True),
+                (f"/data-collection/{uuid.uuid4()}", True),
+                (f"/data-collection/{uuid.uuid4()}", False),
+                ("/cards/1", True),
+            )
+        )
+        await ws.db.flush()
+        late_id = late.id
+        await data_collection.run_daily()
+
+        assert delivered == [
+            {
+                "user_id": reader,
+                "title": "Data collection overdue",
+                "message": "Yearly: the data of Finance was due on "
+                f"{(now.date() - timedelta(days=1)).isoformat()}.",
+                "link": kept,
+                "data": {"assignment_id": str(late_id)},
+                "type": "todo_assigned",
+            }
+        ]
+        assert await ws.db.scalar(select(func.count()).select_from(CollectionFile)) == 0
+        left = [(t.link == kept, t.is_system) for t in await _todos(ws)]
+        # The one of a person is theirs; the lost one of the system is gone.
+        assert sorted(left) == [(False, False), (True, True)]
+        assert await ws.db.scalar(select(func.count()).where(Todo.link == "/cards/1")) == 1
+
+        await data_collection.run_daily()
+        assert len(delivered) == 1
+
+
+class TestWhoReadsAReturnedFile:
+    async def test_the_one_who_handed_it_in(self, departments, coordinator):  # noqa: F811
+        ws = coordinator
+        made = await _round(ws)
+        reader = str(ws.people["reader"].id)
+        asked, _ = await _sent(
+            ws, made["id"], departments["finance"], ["Application"], contact_user_id=reader
+        )
+        path = f"{BASE}/assignments/{asked['id']}/returned"
+        await _return(ws, asked, (await _file(ws, asked, who="reader")).bytes(), who="reader")
+        assert await self._status(ws, "reader", path) == 200
+        assert await self._status(ws, "practitioner", path) == 200
+
+        # The coordinator hands in a file with costs the contact may not see.
+        with_costs = await _file(ws, asked, include_costs=True)
+        await _return(ws, asked, with_costs.bytes(), name="mine.xlsx")
+        (mine,) = await ws.get("reader", f"{BASE}/mine")
+        assert (mine["status"], mine["file_name"]) == ("returned", None)
+        await ws.refused("reader", "GET", path, None, 403, "file_restricted")
+        assert await self._status(ws, "practitioner", path) == 200
+
+    async def test_a_coordinator_without_costs(self, departments, coordinator):  # noqa: F811
+        ws = coordinator
+        made = await _round(ws)
+        reader = str(ws.people["reader"].id)
+        asked, _ = await _sent(
+            ws, made["id"], departments["finance"], ["Application"], contact_user_id=reader
+        )
+        await _return(ws, asked, (await _file(ws, asked, who="reader")).bytes(), who="reader")
+        await ws.role("practitioner", {**MANAGE, "costs.view": False})
+        path = f"{BASE}/assignments/{asked['id']}/returned"
+        answer = await ws.get("practitioner", path, 403)
+        assert answer["detail"] == {
+            "code": "file_restricted",
+            "message": "This file may hold cards or costs you may not see",
+        }
+
+    async def _status(self, ws, who, path) -> int:
+        await ws.db.commit()
+        answer = await ws.client.get(f"/api/v1{path}", headers=ws.headers[who])
+        return answer.status_code
+
+
+class TestRefusedSteps:
+    async def test_each_says_why(self, departments, coordinator):  # noqa: F811
+        ws = coordinator
+        made = await _round(ws)
+        asked = await _ask(ws, made["id"], departments["finance"], ["Application"])
+        assert (await _step(ws, asked, "send", 409))["detail"] == {
+            "code": "contact_missing",
+            "message": "Name a contact person first",
+        }
+        assert (await _step(ws, asked, "close", 409))["detail"] == {
+            "code": "wrong_status",
+            "message": "This assignment has moved on. Reload the page.",
+            "status": "draft",
+        }
+        path = f"{BASE}/assignments/{asked['id']}"
+        await ws.call("practitioner", "PATCH", path, {"contact_name": "A colleague"})
+        await _step(ws, asked, "send")
+        answer = await ws.call("practitioner", "DELETE", path, status=409)
+        assert answer["detail"] == {
+            "code": "not_draft",
+            "message": "This assignment was already sent",
+        }
+        await ws.get("practitioner", f"{BASE}/rounds/{uuid.uuid4()}", 404)
+
+    async def test_who_can_be_a_contact(self, departments, coordinator):  # noqa: F811
+        ws = coordinator
+        reader, unit = ws.people["reader"], departments["finance"]
+
+        async def problem(person=reader, types=("Application",)):
+            return await data_collection.contact_problem(ws.db, person, unit, types)
+
+        assert await problem() is None
+        assert await problem(None) == "contact_unavailable"
+        await ws.role("reader", READ)
+        assert await problem() == "contact_without_access"
+        await ws.role("reader", {"inventory.export": True})
+        assert await problem() == "contact_without_access"
+        await ws.role("reader", {**READ, "inventory.export": True})
+        assert await problem() is None
+        reader.is_active = False
+        assert await problem() == "contact_unavailable"
 
 
 async def test_an_unknown_assignment_is_not_found(coordinator):  # noqa: F811

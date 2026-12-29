@@ -259,13 +259,18 @@ async def collect(
         )
     }
 
+    owned_here = included & department.owned if department else included
+
     def concerns(source: uuid.UUID, target: uuid.UUID) -> bool:
         """Whether a link belongs in the file. A card nobody owns brings only
         its links with other cards of the file, not those of other departments."""
         if department is None:
             return source in included or target in included
-        own = included & department.owned
-        return source in own or target in own or (source in included and target in included)
+        return (
+            source in owned_here
+            or target in owned_here
+            or (source in included and target in included)
+        )
 
     cards = [] if blank else [c for c in landscape.cards.values() if c.id in included]
     links = (

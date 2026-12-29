@@ -130,7 +130,7 @@ All four were approved and are recorded as GD-51.
 Choices made while building, for the owner to confirm:
 
 - A contact must be able to see the unit and the building blocks and to export; otherwise the assignment is refused.
-- A coordinator opens a returned file only with access to every card and every cost, because it was built with somebody else's rights. Importing it does not need that.
+- Whoever handed in a file opens it again. Anybody else, the contact of a file a coordinator handed in included, needs access to every card and every cost, because it was built with somebody else's rights. Importing it does not need that.
 - Files that change nothing can be imported, so that a department can confirm its data.
 - Two files that change the same card differently are an error. One row is left out, or one file is sent back.
 - Joint imports are limited to 60 MB and 50,000 rows together. The speed is not measured (V-13).

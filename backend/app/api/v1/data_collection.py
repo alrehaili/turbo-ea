@@ -113,12 +113,15 @@ def _days_late(row: CollectionAssignment, due: date) -> int:
     return max(0, (datetime.now(timezone.utc).date() - due).days)
 
 
-async def _file_names(db: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
-    rows = await db.execute(
-        select(CollectionFile.assignment_id, CollectionFile.name).where(
-            CollectionFile.assignment_id.in_(ids)
-        )
+async def _file_names(
+    db: AsyncSession, ids: list[uuid.UUID], handed_in_by: uuid.UUID | None = None
+) -> dict[uuid.UUID, str]:
+    query = select(CollectionFile.assignment_id, CollectionFile.name).where(
+        CollectionFile.assignment_id.in_(ids)
     )
+    if handed_in_by is not None:
+        query = query.where(CollectionFile.uploaded_by == handed_in_by)
+    rows = await db.execute(query)
     return {assignment_id: name for assignment_id, name in rows.all()}
 
 
@@ -669,7 +672,7 @@ async def my_assignments(
             )
         )
     ).all()
-    files = await _file_names(db, [a.id for a, _, _ in rows])
+    files = await _file_names(db, [a.id for a, _, _ in rows], handed_in_by=user.id)
     return [
         Asked(
             id=a.id,
@@ -796,10 +799,14 @@ async def download_returned(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> StreamingResponse:
-    """The file as it was handed in. It was built with the rights of its
-    contact, so a coordinator needs to see every card and every cost."""
-    row, unit, contact = await _held(db, user, assignment_id)
-    if not contact:
+    """The file as it was handed in. Whoever handed it in gets it back. It may
+    hold what only they may see, so everybody else, the contact included when a
+    coordinator handed it in, needs to see every card and every cost."""
+    row, unit, _ = await _held(db, user, assignment_id)
+    uploader = await db.scalar(
+        select(CollectionFile.uploaded_by).where(CollectionFile.assignment_id == row.id)
+    )
+    if uploader != user.id:
         scope = await CardReadScope.load(db, user)
         if not scope.is_unrestricted(mode="inventory") or not (
             await PermissionService.sees_all_costs(db, user)

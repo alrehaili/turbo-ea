@@ -421,3 +421,137 @@ describe("importing returned files together", () => {
     expect(await screen.findByRole("button", { name: "Confirm without changes" })).toBeEnabled();
   });
 });
+
+describe("the steps, one by one", () => {
+  const show = (over: Partial<CollectionAssignment>) => {
+    mockApi.on("get", ONE, { ...ROUND, assignments: [{ ...FINANCE, ...over }] });
+    return page();
+  };
+  const offered = async () =>
+    within(await row("Finance"))
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+
+  it.each([
+    ["draft", ["Download the file of Finance", "Send to Finance", "Edit Finance", "Remove Finance"]],
+    ["sent", ["Upload returned file: Finance", "Download the file of Finance", "Cancel the request to Finance"]],
+    [
+      "returned",
+      [
+        "Upload returned file: Finance",
+        "Download the file of Finance",
+        "Send back to Finance",
+        "Cancel the request to Finance",
+      ],
+    ],
+    ["imported", ["Download the file of Finance", "Close Finance"]],
+  ])("offers what fits a department that is %s", async (status, names) => {
+    show({ status });
+    expect(await offered()).toEqual(names);
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(status === "returned" ? 2 : 0);
+    expect(screen.queryByRole("button", { name: /Import \d+ file/ }) !== null).toBe(status === "returned");
+  });
+
+  it.each(["closed", "cancelled"])("offers nothing once it is %s", async (status) => {
+    show({ status });
+    expect(within(await row("Finance")).queryByRole("button")).toBeNull();
+  });
+
+  it.each([
+    ["cancel", "sent", "Cancel the request to Finance", "Cancel the request", /The to-do of the contact person is removed/],
+    ["close", "imported", "Close Finance", "Close", /deleted after 90 days/],
+  ])("asks before it does: %s", async (name, status, action, confirm, help) => {
+    mockApi.on("post", `/data-collection/assignments/a1/${name}`, FINANCE);
+    const { user } = show({ status, contact: null });
+    await row("Finance");
+    await user.click(button(action));
+    const dialog = screen.getByRole("dialog", { name: action });
+    expect(dialog).toHaveTextContent(help);
+    expect(mockApi.callsOf("post")).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: confirm }));
+    await waitFor(() => expect(mockApi.callsOf("post").map((c) => c.path)).toEqual([
+      `/data-collection/assignments/a1/${name}`,
+    ]));
+  });
+
+  it("shows what the import did, and nobody to ask", async () => {
+    show({ status: "imported", created: 3, updated: null, contact: null });
+    expect(await row("Finance")).toHaveTextContent("New: 3, changed: 0");
+    expect(await row("Finance")).toHaveTextContent("None");
+    expect(await row("Finance")).not.toHaveTextContent("late");
+  });
+
+  it("opens the returned file, and says why it may not be read", async () => {
+    mockApi.fail("getRaw", "/data-collection/assignments/a1/returned", 403, { code: "file_restricted" });
+    const { user } = show({ status: "returned", file_name: "back.xlsx" });
+    await row("Finance");
+    await user.click(button("back.xlsx"));
+    expect(await screen.findByText(/cards or costs you are not allowed to see/)).toBeInTheDocument();
+    mockApi.on("getRaw", "/data-collection/assignments/a1/returned", () => new Response("bytes"));
+    await user.click(button("back.xlsx"));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.anything(), "back.xlsx"));
+    expect(screen.queryByText(/not allowed to see/)).toBeNull();
+    expect(button("Replace file: Finance")).toBeInTheDocument();
+  });
+
+  it("reads the figures again when a department is asked for something else", async () => {
+    mockApi.on("patch", "/data-collection/assignments/a1", FINANCE);
+    const { user } = show({});
+    await waitFor(async () => expect(await row("Finance")).toHaveTextContent("Cards: 7"));
+    mockApi.on("get", `${ONE}/progress`, [
+      { assignment_id: "a1", cards: 9, drafts: 0, submitted: 9, ready: 9 },
+    ]);
+    await user.click(button("Edit Finance"));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    await waitFor(async () => expect(await row("Finance")).toHaveTextContent("Cards: 9"));
+  });
+
+  it("selects several files, and takes one back", async () => {
+    mockApi.on("get", ONE, {
+      ...ROUND,
+      assignments: [RETURNED, { ...RETURNED, id: "a4", unit: { id: "u4", name: "Audit" } }, HEALTH],
+    });
+    const { user } = page();
+    await row("Legal");
+    const all = screen.getByRole("checkbox", { name: "Select all returned files" });
+    await user.click(screen.getByRole("checkbox", { name: "Select the file of Audit" }));
+    expect(all).toHaveAttribute("data-indeterminate", "true");
+    await user.click(all);
+    expect(screen.getByRole("button", { name: /Import 2 files$/ })).toBeEnabled();
+    expect(all).toHaveAttribute("data-indeterminate", "false");
+    await user.click(screen.getByRole("checkbox", { name: "Select the file of Audit" }));
+    expect(screen.getByRole("button", { name: /Import 1 file$/ })).toBeEnabled();
+    await user.click(all);
+    await user.click(all);
+    expect(screen.getByRole("button", { name: /Import 0 files$/ })).toBeDisabled();
+  });
+
+  it("says why the round cannot be read", async () => {
+    mockApi.on("get", ONE, () => Promise.reject(new Error("Gone")));
+    page();
+    expect(await screen.findByText("Gone")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("goes back to the list", async () => {
+    const { user } = page();
+    await row("Finance");
+    await user.click(screen.getByRole("button", { name: /Data collection$/ }));
+    expect(await screen.findByRole("button", { name: /New round/ })).toBeInTheDocument();
+  });
+
+  it("downloads in the chosen language", async () => {
+    mockApi.on("getRaw", /./, () => new Response("bytes"));
+    const { user } = page();
+    await row("Finance");
+    await user.click(button("Download the file of Finance"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Include costs only if");
+    await user.click(screen.getByRole("combobox", { name: /Language/ }));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["English", "العربية"]);
+    await user.click(screen.getByRole("option", { name: "العربية" }));
+    await user.click(button("Download"));
+    // The server named no file: the usual name, with the department.
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.anything(), "govorg_collector_Finance.xlsx"));
+    expect(mockApi.callsOf("getRaw")[0].path).toContain("lang=ar");
+  });
+});

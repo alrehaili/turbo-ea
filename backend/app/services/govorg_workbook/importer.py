@@ -453,8 +453,9 @@ class _Run:
         self._refuse_repeated_cards(plans)
         await self._create(plans)
         await self._update(plans)
-        await self._fill()
         await self._set_new_successors(plans)
+        # After the successors: a card another file adds may have got one.
+        await self._fill()
         await self._links(links)
         await self._warn_unowned()
         order = {title: n for n, title in enumerate(self.result.sheets)}

@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import String, cast, delete, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
@@ -36,8 +36,11 @@ REMIND_BEFORE_DAYS = 3
 REMIND_EVERY_DAYS = 7
 
 
+_LINK = "/data-collection/"
+
+
 def link_of(assignment: CollectionAssignment) -> str:
-    return f"/data-collection/{assignment.id}"
+    return f"{_LINK}{assignment.id}"
 
 
 async def contact_problem(
@@ -159,6 +162,17 @@ async def purge_files(db: AsyncSession, now: datetime) -> int:
     return result.rowcount or 0  # type: ignore[attr-defined]
 
 
+async def purge_todos(db: AsyncSession) -> None:
+    """Delete the to-dos whose assignment went with its department: the card
+    of a unit takes its assignments along, and the link would lead nowhere."""
+    links = select(literal(_LINK).concat(cast(CollectionAssignment.id, String)))
+    await db.execute(
+        delete(Todo)
+        .where(Todo.is_system.is_(True), Todo.link.startswith(_LINK), Todo.link.not_in(links))
+        .execution_options(synchronize_session=False)
+    )
+
+
 async def run_daily() -> None:
     """Send today's reminders and delete what is no longer kept."""
     from app.database import async_session
@@ -167,6 +181,7 @@ async def run_daily() -> None:
     async with async_session() as db:
         reminders = await due_reminders(db, now.date())
         purged = await purge_files(db, now)
+        await purge_todos(db)
         await db.commit()
     if purged:
         logger.info("Deleted %d returned data collection file(s)", purged)

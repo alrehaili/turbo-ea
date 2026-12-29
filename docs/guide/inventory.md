@@ -466,7 +466,7 @@ Good to know:
 - With current data, the file holds the cards owned by the department and the units below it, and the relationships that touch them. If you also add one of those lower units, its cards are in both files.
 - Some building blocks, such as interfaces, cannot be owned by a unit. The dialog lists them; choose whether the file includes all their cards or none.
 - Costs are left out of a file you download unless you choose to include them. It is built with your rights, so include them only for a person who may see them. A contact who downloads the file gets the costs they may see themselves.
-- A contact needs to see the department and its building blocks, and the permission to export. To open a returned file, a coordinator needs to see every card and every cost.
+- A contact needs to see the department and its building blocks, and the permission to export. Whoever handed in a file can open it again. Anybody else needs to see every card and every cost, the contact included when a coordinator handed in the file.
 - Every download is recorded in the audit log.
 
 **Filling it.**

@@ -50203,7 +50203,7 @@
     },
     "/api/v1/data-collection/assignments/{assignment_id}/returned": {
       "get": {
-        "description": "The file as it was handed in. It was built with the rights of its\ncontact, so a coordinator needs to see every card and every cost.",
+        "description": "The file as it was handed in. Whoever handed it in gets it back. It may\nhold what only they may see, so everybody else, the contact included when a\ncoordinator handed it in, needs to see every card and every cost.",
         "operationId": "download_returned_api_v1_data_collection_assignments__assignment_id__returned_get",
         "parameters": [
           {
