@@ -31,6 +31,7 @@ Merged upstream Turbo EA v2.249.0 → v2.250.1. The entries below are what matte
 ### Fixed
 - Recurring to-dos, risk mitigation tasks and export file names use the UTC date like the rest of the application.
 - The field rows of a ServiceNow mapping are applied in the order they were saved.
+- The hint under **Provider URL** in **Settings > AI** names the address to use when Turbo EA runs in Docker and Ollama on the same computer (`http://host.docker.internal:11434`).
 - `SEED_DATA_MODELS`, `SEED_SAUDI_EA_CATALOG`, `CATALOG_GRAPH_DEFAULT_TABLES` and `CATALOG_GRAPH_MAX_TABLES` set in `.env` now reach the application under Docker Compose.
 
 ### Security

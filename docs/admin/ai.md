@@ -33,7 +33,7 @@ The result is displayed to the user with:
 
 | Provider | Type | Configuration |
 |----------|------|---------------|
-| **Ollama** | Self-hosted | Provider URL (e.g., `http://ollama:11434`) + model name |
+| **Ollama** | Self-hosted | Provider URL + model name. When Turbo EA runs in Docker, use `http://host.docker.internal:11434` for Ollama on the same computer (`localhost` is the container itself) or `http://ollama:11434` for the bundled Ollama container |
 | **OpenAI** | Commercial | API key + model name (e.g., `gpt-4o`) |
 | **Google Gemini** | Commercial | API key + model name |
 | **Azure Hosted OpenAI** | Commercial | API key + Azure endpoint + deployment name + API version (default `2025-01-01`; not used with an endpoint ending in `/openai/v1/`) |

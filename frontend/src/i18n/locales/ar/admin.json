@@ -932,7 +932,7 @@
   "settings.ai.apiKeyHelperBedrock": "اختياري. اتركه فارغًا لاستخدام دور IAM الخاص بالحاوية أو المثيل، أو أدخل ACCESS_KEY_ID:SECRET_ACCESS_KEY. يُخزَّن مشفّرًا — ولا يكون مرئيًا أبدًا بعد الحفظ.",
   "settings.ai.modelHelperBedrock": "معرّف نموذج أو معرّف ملف تعريف استدلال. النماذج الأحدث لا يمكن الوصول إليها إلا عبر ملف تعريف استدلال إقليمي (بادئة eu. أو us. أو apac.). استخدم «اختبار الاتصال» لعرض ما توفّره المنطقة.",
   "settings.ai.providerUrl": "عنوان URL للموفّر",
-  "settings.ai.providerUrlHelper": "عنوان URL لمثيل Ollama الخاص بك (مثل http://ollama:11434 في Docker، http://localhost:11434 محليًا)",
+  "settings.ai.providerUrlHelper": "عنوان URL لمثيل Ollama الخاص بك. عند تشغيل Turbo EA في Docker: http://host.docker.internal:11434 إذا كان Ollama على هذا الجهاز، وhttp://ollama:11434 لحاوية Ollama المضمّنة. بدون Docker: http://localhost:11434",
   "settings.ai.providerUrlHelperOpenai": "عنوان URL الأساسي لواجهة برمجة التطبيقات. استخدم https://api.openai.com لـ OpenAI، أو عنوان URL الخاص بموفّرك.",
   "settings.ai.providerUrlHelperAzureOpenai": "نقطة نهاية مورد Azure OpenAI الخاص بك (مثل https://your-resource.openai.azure.com). تعمل أيضًا نقطة النهاية التي تنتهي بـ /openai/v1/ كما قد تعرضها بوابة Azure.",
   "settings.ai.apiKey": "مفتاح API",

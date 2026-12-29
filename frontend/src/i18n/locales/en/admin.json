@@ -790,7 +790,7 @@
   "settings.ai.apiKeyHelperBedrock": "Optional. Leave empty to use the IAM role of the container or instance, or enter ACCESS_KEY_ID:SECRET_ACCESS_KEY. Stored encrypted — never visible after saving.",
   "settings.ai.modelHelperBedrock": "A model ID or an inference profile ID. Newer models are only reachable through a regional inference profile (prefixed eu., us., apac.). Use «Test Connection» to list what the region offers.",
   "settings.ai.providerUrl": "Provider URL",
-  "settings.ai.providerUrlHelper": "URL of your Ollama instance (e.g. http://ollama:11434 in Docker, http://localhost:11434 locally)",
+  "settings.ai.providerUrlHelper": "URL of your Ollama instance. When Turbo EA runs in Docker: http://host.docker.internal:11434 for Ollama on this computer, http://ollama:11434 for the bundled Ollama container. Without Docker: http://localhost:11434",
   "settings.ai.providerUrlHelperOpenai": "API base URL. Use https://api.openai.com for OpenAI, or your provider's URL.",
   "settings.ai.providerUrlHelperAzureOpenai": "Your Azure OpenAI resource endpoint (e.g. https://your-resource.openai.azure.com). An endpoint ending in /openai/v1/, as the Azure portal may show it, works too.",
   "settings.ai.apiKey": "API Key",
