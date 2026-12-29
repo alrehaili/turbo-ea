@@ -34,7 +34,7 @@ est donc verrouillé. Les filtres par **sous-types** et par **étiquettes** rest
 ce qui permet de publier un seul programme plutôt que tout le portefeuille.
 
 Les visiteurs voient le même tableau que votre équipe dans Turbo EA : l'échéancier
-trimestriel, les indicateurs délai/coût/périmètre, les barres CapEx et OpEx, le
+trimestriel, les indicateurs délai/coût/périmètre, les barres CapEx et OpEx (lorsque vous les publiez), le
 regroupement par n'importe quel type de fiche lié, et l'aperçu du rapport d'avancement
 au survol de la date **Dernier rapport**. Cliquer sur une initiative mène dans Turbo EA
 derrière la connexion habituelle — une fois connecté, vous arrivez sur l'initiative cliquée.
@@ -43,9 +43,15 @@ Trois interrupteurs contrôlent ce que le tableau publié révèle :
 
 | Interrupteur | Par défaut | Publie |
 |--------------|------------|--------|
-| **Afficher le budget et les dépenses réelles** | Activé | Les barres CapEx et OpEx et le budget total |
+| **Afficher le budget et les dépenses réelles** | **Désactivé** | Les barres CapEx et OpEx et le budget total. Désactivé par défaut, car le tableau est ouvert à toute personne disposant du lien |
 | **Afficher les commentaires des rapports d'avancement** | Activé | Résumé, réalisations et prochaines étapes dans l'aperçu au survol. La date du rapport et les indicateurs de santé sont toujours affichés |
 | **Afficher les noms des chefs de projet** | **Désactivé** | Les noms des chefs de projet et des auteurs de rapports. Désactivé par défaut car les noms sont des données personnelles |
+
+!!! warning "Portails enregistrés avant la version 2.249.1"
+    L'option de budget était auparavant activée par défaut. Un portail enregistré avec
+    cette option activée continue de publier les CapEx, les OpEx et le budget total :
+    ouvrez le portail ici et désactivez-la si ce n'était pas voulu. Un portail créé via
+    l'API sans ce réglage cesse d'afficher les budgets après la mise à niveau.
 
 Le tableau s'ouvre également sur un regroupement et un sous-type de votre choix :
 
@@ -131,7 +137,7 @@ Chaque portail possède un **mode d'accès** qui détermine qui peut l'ouvrir :
 Le **mode SSO** réutilise l'authentification unique déjà configurée sous **Admin > Paramètres > Authentification** et protège les portails **sans** gérer d'utilisateurs supplémentaires :
 
 - Les visiteurs se connectent via votre fournisseur d'identité, mais ne sont **jamais créés comme utilisateurs Turbo EA** — aucun compte, aucun rôle, aucune licence.
-- Le visiteur obtient une session éphémère, propre au portail. Rien n'est affiché avant la connexion.
+- Le visiteur obtient une session éphémère, propre au portail : 8 heures par défaut, durée réglable en minutes avec la variable d'environnement `PORTAL_TOKEN_EXPIRE_MINUTES` du backend. Rien n'est affiché avant la connexion.
 - Vous pouvez éventuellement définir une liste de **domaines de messagerie autorisés** pour restreindre l'accès à certains domaines (par ex. `entreprise.com`). Laissez vide pour autoriser tout utilisateur authentifié par votre fournisseur d'identité.
 
 !!! note

@@ -917,6 +917,10 @@ export interface SsoSettings {
   role_map?: SsoRoleMapEntry[];
   /** Space-separated scopes added to `openid email profile` at sign-in. */
   extra_scopes?: string;
+  /** Refuse a sign-in whose address the provider reports as not verified. */
+  require_verified_email?: boolean;
+  /** The server's environment forces the rule on, whatever is stored. */
+  require_verified_email_forced?: boolean;
 }
 
 export interface SsoInvitation {
@@ -3890,7 +3894,7 @@ export interface PpmGanttItem {
   end_date: string | null;
   cost_budget: number | null;
   cost_actual: number | null;
-  /** null when the caller may not see this initiative's costs. */
+  /** Null when withheld: the reader may not see this initiative's costs. */
   capex_planned: number | null;
   capex_actual: number | null;
   opex_planned: number | null;
@@ -3941,17 +3945,18 @@ export interface PpmRollupYear {
 /**
  * `GET /ppm/initiatives/{id}/rollup`: always over the descendants alone.
  * `has_budget_lines` / `has_cost_lines` describe the initiative itself;
- * `by_year` is ascending with the undated entry last.
+ * `by_year` is ascending with the undated entry last. The amounts are null, and
+ * `by_year` empty, when the reader may not see every cost they add up.
  */
 export interface PpmRollupOut {
   descendant_count: number;
-  /** [FORK] cost sums are null when the caller may not see this initiative's costs. */
   capex_planned: number | null;
   capex_actual: number | null;
   opex_planned: number | null;
   opex_actual: number | null;
   total_planned: number | null;
   total_actual: number | null;
+  /** [FORK] Says why the amounts are null. */
   costs_restricted?: boolean;
   start_date: string | null;
   end_date: string | null;

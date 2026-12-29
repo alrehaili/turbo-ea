@@ -8,6 +8,9 @@
 
 - **允许自助注册**：启用后，新用户可以通过点击登录页面上的「注册」创建账户。禁用后，只有管理员可以通过邀请用户流程创建账户。
 
+!!! note "这些设置还需要管理用户的权限"
+    开启或关闭自助注册，以及更改身份提供商（是否启用 SSO、提供商、租户或域名、各端点、客户端 ID 和密钥），决定了谁可以登录。除管理设置的权限外，还需要管理用户的权限（`admin.users`）。保存页面而未更改这些项则不需要。
+
 #### SSO（单点登录）配置
 
 SSO 允许用户使用企业身份提供商登录，而不是本地密码。Turbo EA 支持四种 SSO 提供商：
@@ -50,10 +53,19 @@ SSO 允许用户使用企业身份提供商登录，而不是本地密码。Turb
 
 **重要注意事项：**
 - **客户端密钥**在数据库中加密存储，永远不会在 API 响应中暴露
-- 启用 SSO 后，本地密码登录仍然可用作备用方案
+- 当身份提供商迁移到**另一个地址**（另一个提供商、Okta 域名、签发方或令牌端点主机）时，请重新输入**客户端密钥**。已保存的密钥只会发送到保存时所对应的地址
+- 默认情况下，即使身份提供商报告邮箱地址**未经验证**，登录也会被接受，因为有些提供商对每个用户都这样报告：authentik 默认如此，Keycloak 则针对由管理员创建的账户。「经过验证」是指提供商记录了本人已确认该地址，通常是通过它发送的链接完成的；这并不说明您的公司是否信任该地址。如果公司目录中的账户由 IT 部门创建，且用户无法更改自己的地址，请保持**要求邮箱地址经过验证**关闭。如果用户可以在您的提供商处自行注册，或自行设置地址，请在**管理 > 设置 > 认证**中开启它并保存。更改此项需要管理用户的权限。此后，当地址被报告为未经验证时，首次登录会被拒绝。已经登录过的用户保留访问权限，不提供任何此类信息的提供商（如 Microsoft Entra ID）会被接受。该开关同样适用于[反向代理身份验证](#reverse-proxy-authentication)（即使 SSO 已关闭，在那里仍然生效），以及要求 SSO 的 Web 门户和已发布的图表。门户和图表没有账户，因此在那里，任何被报告为未经验证的地址都会被拒绝。若要从服务器端强制执行此规则，请在后端的环境中设置 `TURBO_EA_SSO_REQUIRE_VERIFIED_EMAIL=true` 并重启后端：此时该开关显示为开启，且无法更改
+- 启用 SSO 后，本地账户仍可使用密码登录。SSO 账户不能，且**忘记密码？**不会向其发送邮件
 - 您可以在身份提供商中将重定向 URI 配置为：`https://your-turbo-ea-domain/auth/callback`
 
-**角色映射：**
+### 账户与单一身份关联 { #sso-account-link }
+
+首次 SSO 登录会将账户关联到身份提供商担保的身份。此后只有该身份能打开账户：使用相同邮箱地址的另一个身份（例如某地址分配给新同事之后）会被拒绝，并显示*此账户已关联到您身份提供商处的另一个身份*，「安全与管理」日志中记录原因 `subject_mismatch`。
+
+- **针对单个账户：**在**管理 > 用户**中编辑该账户，将其**认证方式**设为**本地**并保存，然后改回 **SSO** 并保存。下次 SSO 登录时会重新关联。请先确认该地址仍属于同一个人。
+- **更换身份提供商之后**，涉及所有账户时：在后端环境中设置 `TURBO_EA_SSO_ALLOW_RELINK=true` 并重启后端。此后每个账户会在下次登录时按邮箱地址重新关联，每次重新关联都记录为 `auth.sso.relinked`。待所有人都登录后请改回 `false`：开启期间，提供商把某个地址分配给谁，谁就能获得持有该地址的账户。开启期间后端日志会一直带有警告。
+
+### 角色映射 { #role-mapping }
 
 默认情况下，每个新的 SSO 用户都使用默认角色（或其邀请中的角色）进入，由管理员在 **管理 → 用户** 中手动更改。如果您的身份提供商已经知道谁应该是管理员、成员或查看者（通过组成员身份或应用角色），Turbo EA 可以从 ID 令牌中读取这些信息，并在每次登录时自行分配角色。**角色映射** 区块位于 SSO 部分的提供商字段下方，并使用同一个**保存**按钮保存。由于映射会分配角色，更改声明名称或映射行除了需要管理设置的权限外，还需要管理用户的权限；没有该权限时，该区块为只读，只能更改附加范围。
 
@@ -89,7 +101,7 @@ SSO 允许用户使用企业身份提供商登录，而不是本地密码。Turb
     - **令牌中始终不含该声明的用户保留其当前角色**，并且在设置映射期间，任何人都无法在 管理 → 用户 中更改它。请在身份提供商中修正声明，或将账户切换为本地登录。
     - **空声明视为不存在**：将某人从所有已映射的组中移除并不会将其降级。请改为在身份提供商中撤销其对该应用的访问权限。
 
-#### 反向代理身份验证
+#### 反向代理身份验证 { #reverse-proxy-authentication }
 
 如果 Turbo EA 运行在一个已经为用户完成登录的代理之后——Azure App Service 的内置身份验证（「EasyAuth」）、oauth2-proxy、Authelia、Cloudflare Access——它可以直接接受该身份，而无需在其之上再运行自己的 SSO。无需 OIDC 客户端、无需应用注册、无需客户端密钥。用户进入 Turbo EA 时即已处于登录状态。
 
@@ -139,7 +151,10 @@ TURBO_EA_PROXY_AUTH_LOGOUT_URL=/oauth2/sign_out
 **安全注意事项：**
 
 - 共享密钥（在 Azure 上则是已验证的身份令牌）是身份可信的根本——单独的标头任何人都可以写入。域名允许列表是必需的；只有当您确实接受任何邮箱域名时，才设置 `TURBO_EA_PROXY_AUTH_ALLOW_ANY_DOMAIN=true`。
+- **代理必须自行设置或删除每一个身份请求头。** 在 `header` 模式下，邮箱请求头决定谁登录，角色请求头（`X-Forwarded-Groups`）决定其获得哪个角色，而客户端可以同时发送两者。请将代理配置为在每个请求上覆盖它们，并删除它不填写的请求头：原样透传的邮箱或用户组会被信任。
+- 没有经过验证的身份令牌时（`header` 模式，或设置了 `VERIFY_ID_TOKEN=false` 的 Azure），账户**仅按邮箱地址**查找。主体请求头既不打开也不关联账户；它只出现在日志中。
 - 未经加密学验证的身份可以让现有用户登录，但永远不会创建新账户，且待处理的邀请在此路径上不会授予其预设角色。
+- **要求邮箱地址经过验证**（参见上文 SSO 部分的说明）在此同样适用。在设置了 `VERIFY_ID_TOKEN=false` 的 Azure 上，Turbo EA 无法确定来者与之前是同一个人，因此即使是已经登录过的用户，被报告为未经验证的地址也会被拒绝。Microsoft Entra ID 不提供任何此类信息，因此这只涉及位于其他提供商之前的 App Service。
 - `TURBO_EA_PROXY_AUTH_LOGOUT_URL` 是用户点击**退出登录**后 Turbo EA 将浏览器重定向到的地址，以便同时结束代理会话。如果不设置，代理仍会认为用户处于登录状态——用户会回到登录页面，并且只需一次点击即可重新进入。
 
 **请求头大小。** 登录代理会为每个请求添加 Cookie 和令牌头。Turbo EA 最长的请求在 URL 中携带一个卡片 ID 列表 —— 请求行接近 8 KB —— 因此浏览器与 Turbo EA 之间的每一跳都必须能接受 8 KB 的请求行以及这些请求头。自带的边缘 nginx 可以做到（自 2.217.1 起每行请求头 16 KB）。如果您在前面还运行了自己的 nginx 或 ingress-nginx，请给它同样的空间：`large_client_header_buffers 4 16k;`，或在 ingress-nginx 的 ConfigMap 中设置 `large-client-header-buffers: "4 16k"`。如果某一跳太小，库存导出和大型图表会返回 `400 Request Header Or Cookie Too Large` 或 `414`，而其他功能一切正常。
@@ -177,13 +192,13 @@ TURBO_EA_PROXY_AUTH_ROLE_MAP=ADMIN:admin,MANAGER:member,READ-ONLY:viewer
 | `TURBO_EA_PROXY_AUTH_TRUST_PLATFORM_HEADERS` | `false` | 仅限 Azure：信任平台对标头的清理机制，而非共享密钥，在 App Service 上为必填 |
 | `TURBO_EA_PROXY_AUTH_EMAIL_HEADER` | `X-Forwarded-Email` | `header` 模式：邮箱标头 |
 | `TURBO_EA_PROXY_AUTH_NAME_HEADER` | `X-Forwarded-User` | `header` 模式：显示名称标头 |
-| `TURBO_EA_PROXY_AUTH_SUBJECT_HEADER` | `X-Forwarded-Subject` | `header` 模式：稳定主体 ID 标头 |
+| `TURBO_EA_PROXY_AUTH_SUBJECT_HEADER` | `X-Forwarded-Subject` | `header` 模式：主体 ID 请求头，仅用于日志。账户按邮箱选择 |
 | `TURBO_EA_PROXY_AUTH_ALLOWED_DOMAINS` | — | 逗号分隔的允许邮箱域名列表（必需） |
 | `TURBO_EA_PROXY_AUTH_ALLOW_ANY_DOMAIN` | `false` | 明确接受任何邮箱域名 |
 | `TURBO_EA_PROXY_AUTH_BOOTSTRAP_ADMIN_EMAIL` | — | 首次登录时被授予管理员角色 |
 | `TURBO_EA_PROXY_AUTH_ROLE_MAP` | — | `目录取值:角色键,…` —— 留空表示角色仍由人工维护 |
 | `TURBO_EA_PROXY_AUTH_ROLE_CLAIM` | `roles` | 承载目录角色的声明（Azure 模式） |
-| `TURBO_EA_PROXY_AUTH_ROLE_HEADER` | `X-Forwarded-Groups` | `header` 模式：以逗号分隔的角色请求头 |
+| `TURBO_EA_PROXY_AUTH_ROLE_HEADER` | `X-Forwarded-Groups` | `header` 模式：以逗号分隔的角色请求头。代理必须设置或删除它 |
 | `TURBO_EA_PROXY_AUTH_LOGOUT_URL` | — | 退出登录后浏览器跳转的地址 |
 
 **限制：** MCP 服务器的 OAuth 流程需要配置常规 SSO；仅有代理身份验证无法覆盖该场景。

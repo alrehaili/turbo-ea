@@ -63,6 +63,33 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe("AiAdmin when the settings cannot be read", () => {
+  it.each([
+    ["its own message", new Error("Settings are locked"), "Settings are locked"],
+    ["the translated fallback for a value without one", "offline", "Something went wrong"],
+  ])("shows %s", async (_case, reason, text) => {
+    vi.mocked(api.get).mockImplementation((path: string) =>
+      path === "/settings/ai"
+        ? Promise.reject(reason)
+        : Promise.resolve({ enabled: false, sso_configured: false }),
+    );
+    render(<AiAdmin />);
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it("keeps the MCP switch off and locked, as nothing says it is on", async () => {
+    vi.mocked(api.get).mockImplementation((path: string) =>
+      path === "/settings/ai"
+        ? Promise.reject(new Error("Settings are locked"))
+        : Promise.resolve({ enabled: true, sso_configured: true }),
+    );
+    render(<AiAdmin />);
+    const control = await screen.findByRole("checkbox", { name: /MCP integration is/ });
+    expect(control).not.toBeChecked();
+    expect(control).toBeDisabled();
+  });
+});
+
 describe("AiAdmin provider selection", () => {
   it("offers Amazon Bedrock alongside the existing providers", async () => {
     await renderLoaded();
@@ -265,6 +292,58 @@ describe("AiAdmin keeps the other providers working", () => {
   });
 });
 
+describe("AiAdmin after saving the provider", () => {
+  const KEY_MASK = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+  const KEY_IS_SET = "API key is set. Enter a new value to replace it.";
+
+  /** An OpenAI setup with a stored key; from the save on, `/settings/ai` answers `after`. */
+  async function switchToBedrockAndSave(after: () => Promise<unknown>) {
+    const user = userEvent.setup();
+    await renderLoaded({
+      provider_type: "openai",
+      provider_url: "https://api.openai.com",
+      api_key: KEY_MASK,
+    });
+    expect(screen.getByLabelText("API Key")).toHaveValue(KEY_MASK);
+    await selectProvider("Amazon Bedrock");
+    await user.type(screen.getByLabelText("AWS Region"), "eu-central-1");
+
+    vi.mocked(api.patch).mockImplementation(() => {
+      vi.mocked(api.get).mockImplementation(after);
+      return Promise.resolve({ ok: true });
+    });
+    await user.click(screen.getAllByRole("button", { name: /save/i })[0]);
+  }
+
+  it("empties the key field when the server forgot the stored key", async () => {
+    await switchToBedrockAndSave(() =>
+      Promise.resolve({ ...AI_DEFAULTS, provider_type: "bedrock", api_key: "" }),
+    );
+
+    await waitFor(() => expect(screen.getByLabelText("API Key")).toHaveValue(""));
+    expect(screen.getByText(/Leave empty to use the IAM role/i)).toBeInTheDocument();
+    expect(screen.queryByText(KEY_IS_SET)).not.toBeInTheDocument();
+    expect(api.get).toHaveBeenLastCalledWith("/settings/ai");
+  });
+
+  it("keeps the mask when the server kept the key", async () => {
+    await switchToBedrockAndSave(() =>
+      Promise.resolve({ ...AI_DEFAULTS, provider_type: "bedrock", api_key: KEY_MASK }),
+    );
+
+    expect(await screen.findByText("AI settings saved")).toBeInTheDocument();
+    expect(screen.getByLabelText("API Key")).toHaveValue(KEY_MASK);
+  });
+
+  it("still reports the save when reading the settings back fails", async () => {
+    await switchToBedrockAndSave(() => Promise.reject(new Error("Gateway timeout")));
+
+    expect(await screen.findByText("AI settings saved")).toBeInTheDocument();
+    expect(screen.queryByText("Gateway timeout")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("API Key")).toHaveValue(KEY_MASK);
+  });
+});
+
 describe("AiAdmin MCP connections", () => {
   it("shows the Active connections table once the MCP settings could be read", async () => {
     await renderLoaded();
@@ -286,5 +365,96 @@ describe("AiAdmin MCP connections", () => {
       "/auth/mcp/sessions?everyone=true",
       expect.anything(),
     );
+  });
+});
+
+describe("AiAdmin MCP switch", () => {
+  const HELP =
+    "Switching MCP off pauses every AI tool connection at once. Connections are not ended: " +
+    "when MCP is switched on again they resume, and nobody has to sign in again. A connection " +
+    "still ends after its usual time without use, also while it is paused.";
+  const PAUSED =
+    "MCP is switched off, so these connections are paused. " +
+    "They resume when it is switched on again.";
+
+  async function renderMcp(enabled: boolean, sso: boolean) {
+    vi.mocked(api.get).mockImplementation((path: string) => {
+      if (path === "/settings/ai") return Promise.resolve({ ...AI_DEFAULTS });
+      if (path === "/auth/mcp/sessions?everyone=true") {
+        return Promise.resolve([
+          {
+            id: "c1",
+            client_name: "Claude",
+            created_at: "2026-11-01T08:00:00Z",
+            last_used_at: "2026-11-26T09:30:00Z",
+            expires_at: "2026-12-26T09:30:00Z",
+          },
+        ]);
+      }
+      return Promise.resolve({ enabled, sso_configured: sso });
+    });
+    vi.mocked(api.patch).mockResolvedValue({ ok: true });
+    render(<AiAdmin />);
+    await screen.findByText("Claude");
+    return screen.getByRole("checkbox", { name: /MCP integration is/ });
+  }
+
+  // One Save button per section; the MCP one comes last.
+  const save = () => screen.getAllByRole("button", { name: /save/i }).slice(-1)[0];
+
+  it("can be turned off without SSO, and says the connections are paused once saved", async () => {
+    const user = userEvent.setup();
+    const control = await renderMcp(true, false);
+    expect(control).toBeEnabled();
+    expect(control).toBeChecked();
+    expect(screen.queryByText(PAUSED)).not.toBeInTheDocument();
+
+    await user.click(control);
+    expect(control).not.toBeChecked();
+    // Not saved yet: it can be taken back, and nothing is paused.
+    expect(control).toBeEnabled();
+    expect(screen.queryByText(PAUSED)).not.toBeInTheDocument();
+
+    await user.click(save());
+    expect(await screen.findByText(PAUSED)).toBeInTheDocument();
+    expect(api.patch).toHaveBeenCalledWith("/settings/mcp", { enabled: false });
+    expect(control).toBeDisabled();
+  });
+
+  it("cannot be turned on without SSO", async () => {
+    const control = await renderMcp(false, false);
+    expect(control).toBeDisabled();
+    expect(control).not.toBeChecked();
+  });
+
+  it("resumes the connections once it is saved as on", async () => {
+    const user = userEvent.setup();
+    const control = await renderMcp(false, true);
+    expect(screen.getByText(PAUSED)).toBeInTheDocument();
+
+    await user.click(control);
+    expect(screen.getByText(PAUSED)).toBeInTheDocument();
+    await user.click(save());
+
+    await waitFor(() => expect(screen.queryByText(PAUSED)).not.toBeInTheDocument());
+    expect(api.patch).toHaveBeenCalledWith("/settings/mcp", { enabled: true });
+  });
+
+  it("keeps the connections paused when saving fails", async () => {
+    const user = userEvent.setup();
+    const control = await renderMcp(false, true);
+    vi.mocked(api.patch).mockRejectedValue(new Error("Gateway timeout"));
+
+    await user.click(control);
+    await user.click(save());
+
+    expect(await screen.findByText("Gateway timeout")).toBeInTheDocument();
+    expect(screen.getByText(PAUSED)).toBeInTheDocument();
+  });
+
+  it.each([true, false])("explains what off does, whatever its position (%s)", async (enabled) => {
+    const control = await renderMcp(enabled, true);
+    expect(screen.getByText(HELP)).toBeInTheDocument();
+    expect(control).toHaveAccessibleDescription(HELP);
   });
 });

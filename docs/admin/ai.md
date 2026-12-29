@@ -33,7 +33,7 @@ The result is displayed to the user with:
 
 | Provider | Type | Configuration |
 |----------|------|---------------|
-| **Ollama** | Self-hosted | Provider URL (e.g., `http://ollama:11434`) + model name |
+| **Ollama** | Self-hosted | Provider URL + model name. When Turbo EA runs in Docker, use `http://host.docker.internal:11434` for Ollama on the same computer (`localhost` is the container itself) or `http://ollama:11434` for the bundled Ollama container |
 | **OpenAI** | Commercial | API key + model name (e.g., `gpt-4o`) |
 | **Google Gemini** | Commercial | API key + model name |
 | **Azure Hosted OpenAI** | Commercial | API key + Azure endpoint + deployment name + API version (default `2025-01-01`; not used with an endpoint ending in `/openai/v1/`) |
@@ -42,6 +42,8 @@ The result is displayed to the user with:
 | **Amazon Bedrock** | Your AWS account | AWS region + model or inference profile ID; IAM role, or an optional access key |
 
 Commercial providers require an API key, which is stored encrypted in the database using Fernet symmetric encryption. Amazon Bedrock is the exception: it authenticates with the IAM role of the container by default, so there is no key to store or rotate.
+
+A stored key is only ever sent to the address it was saved for. When you change the **Provider URL** to another host, or pick another commercial provider, enter the key again. Switching to a provider that needs no key, such as Ollama, forgets the stored one.
 
 ### Azure Hosted OpenAI endpoints
 

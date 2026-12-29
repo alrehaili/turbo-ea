@@ -49,7 +49,7 @@ docker compose up -d
 
 Åbn **http://localhost:8920** og registrér den første bruger. Den første bruger, der registrerer sig, forfremmes automatisk til **Admin**.
 
-For at ændre værtsporten skal du angive `HOST_PORT` i `.env` (standard `8920`). Direkte HTTPS-terminering er dækket i [Trin 5](#trin-5-direkte-https-valgfrit).
+For at ændre værtsporten skal du angive `HOST_PORT` i `.env` (standard `8920`). Direkte HTTPS-terminering er dækket i [Trin 5](#step-5-direct-https-optional).
 
 ## Trin 3: Indlæs demodata (valgfrit)
 
@@ -145,7 +145,7 @@ Modellen downloades automatisk ved første opstart (et par minutter, afhængigt 
 
 ### MCP-server
 
-MCP-serveren lader AI-værktøjer — Claude Desktop, Cursor, GitHub Copilot og andre — forespørge dine EA-data via [Model Context Protocol](https://modelcontextprotocol.io/) med RBAC pr. bruger. Den er skrivebeskyttet.
+MCP-serveren lader AI-værktøjer — Claude Desktop, Cursor, GitHub Copilot og andre — læse, oprette og vedligeholde dine EA-data via [Model Context Protocol](https://modelcontextprotocol.io/) med RBAC pr. bruger.
 
 ```bash
 docker compose --profile mcp up -d
@@ -159,7 +159,7 @@ Se [MCP-integration](../admin/mcp.md) for OAuth-opsætning og værktøjsdetaljer
 docker compose --profile ai --profile mcp up -d
 ```
 
-## Trin 5: Direkte HTTPS (valgfrit)
+## Trin 5: Direkte HTTPS (valgfrit) { #step-5-direct-https-optional }
 
 Den medfølgende edge nginx kan selv terminere TLS — nyttigt, hvis du ikke har en ekstern reverse proxy. Tilføj til `.env`:
 

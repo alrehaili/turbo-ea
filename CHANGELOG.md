@@ -23,6 +23,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Data sensitivity is no longer reported as an official data classification. The reports show both, and how many data objects have no classification.
 - The Reference Models report counts mappings of the GovOrg metamodel. The evidence workbook does too, and says *not available* instead of 0% where a metamodel has no such fact.
 
+## [2.91.0] - 2026-12-29
+
+Merged upstream Turbo EA v2.249.0 → v2.250.1. The entries below are what matters most; see the upstream changelog for the details.
+
+### After upgrading
+- Check the MCP switch in **Settings > AI**: it now takes effect. Where it was saved as off, AI tools stop; where it was never set, the upgrade switches it on only if an AI tool connection is active.
+- Check your `.env`: Docker Compose now passes on every documented setting, so values that did nothing until now (`MCP_WRITES_ENABLED`, `EMAIL_METHOD`, `EMAIL_OAUTH_*` and others) start to apply.
+- Check that **App Base URL** (Settings > Email) or `TURBO_EA_PUBLIC_URL` holds the address people open: with neither, links in emails point to `http://localhost:8920`.
+- Open each PPM portfolio portal and check **Show budget and actual spend**: it is off for new portals, and existing ones keep their setting.
+
+### Added
+- **Require a verified email address**, a switch under **Admin > Settings > Authentication** for single sign-on and proxy sign-in, off by default.
+- `SESSION_MAX_AGE_DAYS` sets how long a session may be renewed (30 days by default), `TURBO_EA_SSO_ALLOW_RELINK` lets accounts be linked again during a change of identity provider.
+
+### Changed
+- **New review** on the Architecture Review Board lists the subject cards by architecture, then by card type.
+- People sign in again at least every 30 days, and invitation links expire after 7 days.
+- Switching MCP off pauses the AI tool connections; switching it on resumes them.
+- A card's status changes only by archiving or restoring it: `PATCH /cards/{id}` and the bulk update answer 422 to a different `status`.
+- PPM budget and cost lines answer 403 in the API to a person who may not see the initiative's costs, and the initiative page then hides the **Budget & Costs** tab.
+- A cost filter on the Matrix report from a person who may not see costs is ignored; before, the report was refused.
+- Moving the AI provider, SSO provider, mail server or a ServiceNow connection to another host asks for its key or password again.
+- A logo or favicon must be a PNG, JPEG, WebP or GIF picture.
+
+### Fixed
+- Recurring to-dos, risk mitigation tasks and export file names use the UTC date like the rest of the application.
+- The field rows of a ServiceNow mapping are applied in the order they were saved.
+- The hint under **Provider URL** in **Settings > AI** names the address to use when Turbo EA runs in Docker and Ollama on the same computer (`http://host.docker.internal:11434`).
+- `SEED_DATA_MODELS`, `SEED_SAUDI_EA_CATALOG`, `CATALOG_GRAPH_DEFAULT_TABLES` and `CATALOG_GRAPH_MAX_TABLES` set in `.env` now reach the application under Docker Compose.
+
+### Security
+- Resetting an administrator's password from the server's command line now ends that account's open sessions, like every other password change.
+- The link in a password email no longer follows the address a request was sent to.
+- Proxy sign-in chooses the account by email address only, and an SSO account opens only for the identity it is linked to.
+- Changing or resetting a password, changing the sign-in method or deactivating an account ends its sessions and its AI tool connections.
+- Costs stay hidden in every report, matrix, map, export and AI analysis wherever the card's own cost fields are hidden, and TurboLens and Compliance keep cards of a hidden type hidden.
+- To-dos no longer name a card the reader may not see, and listing everyone's to-dos needs the permission to manage them.
+- A workspace import no longer changes roles, permissions, stakeholders or portals beyond the importer's own rights.
+- A stored key or password no longer follows a changed address, and changing mail delivery or the identity provider needs the permission to manage users.
+- The diagram editor and viewer accept messages only from their own drawing frame, and CSV exports write formulas as plain text.
+
 ## [2.90.0] - 2026-12-29
 
 ### Added

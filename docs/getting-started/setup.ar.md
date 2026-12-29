@@ -153,7 +153,7 @@ docker compose --profile ai up -d
 
 ### خادم MCP
 
-يتيح خادم MCP لأدوات الذكاء الاصطناعي — Claude Desktop وCursor وGitHub Copilot وغيرها — الاستعلام عن بيانات هندسة المؤسسة لديك عبر [Model Context Protocol](https://modelcontextprotocol.io/) مع RBAC لكل مستخدم. وهو للقراءة فقط.
+يتيح خادم MCP لأدوات الذكاء الاصطناعي — Claude Desktop وCursor وGitHub Copilot وغيرها — قراءة بيانات هندسة المؤسسة لديك وإنشاءها والحفاظ على تحديثها عبر [Model Context Protocol](https://modelcontextprotocol.io/) مع RBAC لكل مستخدم.
 
 ```bash
 docker compose --profile mcp up -d
@@ -167,7 +167,7 @@ docker compose --profile mcp up -d
 docker compose --profile ai --profile mcp up -d
 ```
 
-## الخطوة 5: HTTPS المباشر (اختياري)
+## الخطوة 5: HTTPS المباشر (اختياري) { #step-5-direct-https-optional }
 
 يمكن لـ edge nginx المُجمَّع إنهاء TLS بنفسه — وهو مفيد إذا لم يكن لديك وكيل عكسي خارجي. أضِف إلى `.env`:
 

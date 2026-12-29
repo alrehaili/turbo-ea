@@ -70,6 +70,7 @@ MCP_PUBLIC_URL=https://your-domain.example.com/mcp
 | `MCP_PORT` | `8001` | Intern port for MCP-containeren (sjældent behov for at ændre) |
 | `SECRET_KEY` | *(ingen)* | Sæt den til backendens værdi. Den signerer de OAuth-klient-id'er, MCP-serveren udleverer, forsegler adgangstokens og beviser over for backend, at fornyelser kommer fra denne instans' egen MCP-server. Med den fortsætter en registreret klient og en oprettet forbindelse med at virke efter genstarter og fornyer sig selv. Uden den virker login stadig, men forbindelsen får intet opdateringstoken, slutter, når adgangstokenet udløber (1 time), og overlever ikke en genstart; serveren logger en advarsel ved start. Docker Compose, Helm-chartet og cloudskabelonerne sender den automatisk med |
 | `MCP_ALLOWED_ORIGINS` | *(tom)* | Kommaseparerede ekstra origins, hvis browserforespørgsler MCP-endpointet accepterer. Forespørgsler uden `Origin`-header accepteres altid |
+| `MCP_OAUTH_ALLOWED_REDIRECT_URIS` | *(tom)* | Kommaseparerede omdirigeringsadresser, som en OAuth-klient må bruge uden først at registrere sig selv, nøjagtigt match. Kun nødvendig for en klient, der ikke kan registrere sig; de almindelige AI-værktøjer registrerer sig selv |
 | `MCP_ALLOWED_HOSTS` | *(tom)* | Kommaseparerede ekstra værtsnavne, som MCP-endpointet accepterer i `Host`-headeren ud over værterne i `TURBO_EA_PUBLIC_URL` og `MCP_PUBLIC_URL`. Kun nødvendig, når en proxy videresender et andet værtsnavn; se [Bag en proxy, der ændrer værtsnavnet](#proxy-host-name) |
 
 To indstillinger på **backend**-tjenesten (ikke MCP-containeren) afgør, hvor længe en forbindelse varer. Begge er valgfrie; Docker Compose sender dem videre fra `.env`:
@@ -93,13 +94,40 @@ Dette kræves for OAuth-flowet, der autentificerer brugere, når de forbinder fr
 
 1. Gå til **Indstillinger** i admin-området og vælg fanebladet **AI**.
 2. Rul til afsnittet **MCP Integration (AI Tool Access)**.
-3. Slå kontakten til for at **aktivere** MCP.
+3. Slå kontakten til for at **aktivere** MCP, og klik på **Gem**.
 4. UI'et vil vise MCP-server-URL'en og opsætningsinstruktioner til at dele med dit team.
 
 ![Afsnittet MCP-integration på fanen AI](../assets/img/da/95b_admin_settings_mcp.png)
 
 !!! warning
-    Kontakten er deaktiveret, hvis SSO ikke er konfigureret. Opsæt SSO først.
+    MCP kan ikke slås til, så længe SSO ikke er konfigureret. Opsæt SSO først. Det kan altid slås fra.
+
+### Sådan slås MCP fra { #switching-mcp-off }
+
+Slå kontakten fra, og klik på **Gem** for at stoppe alle AI-værktøjer på én gang. Det **sætter** forbindelserne **på pause** og afslutter dem ikke: Når MCP slås til igen, genoptages de samme forbindelser, og ingen skal logge ind igen.
+
+Mens MCP er slået fra:
+
+- **En person, der forbinder et AI-værktøj**, ser en side med titlen *MCP er slået fra af en administrator* i stedet for godkendelsessiden.
+- **Et AI-værktøj, der allerede er forbundet**, får én sætning som svar på sine forespørgsler: MCP er slået fra af en administrator, og forbindelsen er sat på pause, ikke afsluttet. Hvert værktøj viser dette på sin egen måde; nogle viser kun en midlertidig fejl.
+- **Forbindelsens frister løber videre.** En forbindelse slutter stadig efter sin tid uden brug (`MCP_SESSION_IDLE_DAYS`, 30 dage som standard) eller ved sin maksimale alder (`MCP_SESSION_MAX_DAYS`, 180 dage som standard). En forbindelse kan ikke forny sig under en pause, så en pause, der er længere end tiden uden brug, afslutter den, og personen logger ind igen fra AI-værktøjet.
+- **Aktive forbindelser** viser stadig forbindelserne med en bemærkning om, at de er sat på pause, og du kan stadig tilbagekalde dem.
+
+Personer, der bruger Turbo EA i browseren, påvirkes ikke. Det gør en MCP-server, som nogen kører på sin egen computer i [stdio-tilstand](#lokal-test-stdio-tilstand), heller ikke: Den logger ind med den pågældendes e-mail og adgangskode og har ingen forbindelse at sætte på pause.
+
+#### Opgradering til 2.250.0 { #mcp-switch-upgrade }
+
+Før 2.250.0 blev kontakten gemt og vist, men havde ingen virkning, så AI-værktøjer virkede, selv når MCP var slået fra. Opgraderingen slår MCP til, hvis kontakten aldrig er blevet indstillet, og mindst én forbindelse fra et AI-værktøj er aktiv på det tidspunkt. I alle andre tilfælde lader den kontakten være, som den er.
+
+Åbn efter opgraderingen **Indstillinger > AI**, og kontrollér, at kontakten står, hvor du vil have den. Det er især vigtigt i disse tilfælde:
+
+- **Kontakten er aldrig blevet indstillet, og MCP skal være slået fra.** Hvis en forbindelse var aktiv, har opgraderingen slået MCP til. Slå det fra.
+- **Kontakten blev gemt som slået fra, mens AI-værktøjer var i brug.** Den forbliver slået fra, og de værktøjer er nu sat på pause. Slå den til, hvis de skal virke.
+- **MCP-serveren kører uden backendens `SECRET_KEY`.** Dens forbindelser registreres ikke i databasen, så opgraderingen kan ikke se dem. Hvis kontakten aldrig er blevet indstillet, forbliver MCP slået fra, indtil du slår det til.
+- **Du opgraderer fra en version før 2.219.0.** Forbindelser blev dengang ikke gemt i databasen, så det samme gælder.
+- **Alle forbindelser var udløbet eller tilbagekaldt før opgraderingen.** Det samme gælder.
+
+Hvis MCP-serveren opgraderes før backend, kan AI-værktøjer få at vide, at MCP er slået fra, indtil backend også er opgraderet. Ingen forbindelse afsluttes af den grund.
 
 ### Aktive forbindelser { #active-connections }
 
@@ -195,7 +223,7 @@ I denne tilstand autentificerer serveren sig med e-mail/adgangskode og fornyer t
 
 ---
 
-## Tilgængelige funktioner
+## Tilgængelige funktioner { #available-capabilities }
 
 MCP-serveren eksponerer **89 værktøjer** på tværs af to grupper: **52 læseværktøjer**, der forespørger EA-data, uploadede filer inklusive, og **37 skriveværktøjer** (28 additive, 9 destruktive), der opretter og vedligeholder kort, relationer, diagrammer, risici, ADR'er, gemte inventarvisninger, projektplaner og mere — herunder omdannelse af artefakter, som et AI-værktøj har i sin egen kontekst (regneark, BPMN XML, DrawIO XML, dokumenter, billeder), til strukturerede EA-data. Hvert værktøj bærer MCP-`ToolAnnotations` (skrivebeskyttet / destruktiv / idempotent-hints), så connectors kan vise destruktivitet i deres UI. Hvert værktøj afviser desuden et argument, det ikke deklarerer: kaldet fejler med en fejl, der nævner det ukendte argument og lister de gyldige, og intet udføres. (Før 2.203.0 blev et sådant argument ignoreret i stilhed, så et kald kunne melde succes, mens en del af det ønskede gik tabt.) Der er også værktøjer til tags og til de operationer, installerede udvidelser tilbyder (se [Udvidelsesoperationer](#extension-operations)).
 
@@ -204,7 +232,7 @@ MCP-serveren eksponerer **89 værktøjer** på tværs af to grupper: **52 læsev
 Hvert skriveværktøj har **`dry_run=true`** som standard, og intet persisteres, før AI-værktøjet kalder det igen med `dry_run=false` — hvilket det først bør gøre, når brugeren har set forhåndsvisningen og bekræftet. Dette forhindrer en entusiastisk agent i stille at seede hundredvis af kort på et fejltolket regneark. Den ene undtagelse er `submit_translations`, som gemmer ved det første kald: det skriver kun tekst til brugerdefinerede sprog, hver tekststreng kontrolleres for sig, og en afvist gemmes aldrig, og et sprog har tusindvis af tekststrenge, så en forhåndsvisning af hvert parti ville fordoble arbejdet uden noget, et menneske kunne gennemgå. Forhåndsvisningen kommer i to slags:
 
 - **Verificeret af backenden.** Hvor det underliggende endpoint understøtter en dry-run, kører backenden hver validator og resolver — rettigheder, kort-id'er, hvad brugeren må læse —, bygger det komplette resultat og **ruller derefter transaktionen tilbage**. Det gælder kort (`create_cards_bulk`, `update_cards_bulk`), relationer (`upsert_relations_bulk`) og diagrammer (`create_diagram`, `update_diagram`). En diagramforhåndsvisning returnerer de kortlinks, backenden accepterede, og for en opdatering den præcise ændring: omdøbte felter, tilføjede og fjernede kortlinks, og om lærredet er ændret. Tags (`set_card_tags`, `create_tag_groups`) verificeres også på denne måde, ligesom de udvidelsesoperationer, der erklærer deres egen dry-run (`call_extension_write`, hvor udvidelsen validerer kaldet og ikke gemmer noget).
-- **Bygget af MCP-serveren.** Hvor endpointet ikke har nogen dry-run, validerer og oversætter værktøjet sit input og viser den præcise payload, en commit ville sende, uden at kalde skriveendpointet: `import_bpmn` (som finder den kladde, et commit ville gemme i; antallet af flowknuder er et skøn, så forhåndsvisningen siger `verified: false`), `submit_process_flow` og `approve_process_flow` (som læser versionen og rapporterer statusændringen, eller hvorfor den ikke er mulig), `link_process_flow_elements` (læser versionen og dens trin og rapporterer hvert links nuværende og nye værdi, eller de trin, den ikke kender, og de pool- eller banelinks, den afviser), `create_adr`, `update_adr`, `sign_adr`, `revise_adr` (som læser beslutningen og rapporterer det revisionsnummer, den ville oprette, eller hvorfor backenden ville afvise), `create_soaw`, `add_card_comment`, `add_document_comment` (som læser diskussionen og rapporterer, om du må kommentere, og om den tråd, du svarer på, hører til det dokument), `transition_card_lifecycle` (som ved en godkendelse spørger Turbo EA, om kortet kan godkendes, og rapporterer, hvad der mangler), `save_inventory_view` (der kører forespørgslen og rapporterer, hvor mange kort der matcher, med et par eksempelnavne), `assign_stakeholders`, `create_risks`, `update_risks`, PPM-værktøjerne `save_ppm_work_packages`, `save_ppm_tasks`, `save_ppm_status_reports`, `save_ppm_risks`, `add_ppm_task_comment` og `set_ppm_dependencies` (som læser initiativets nuværende rækker og for hvert element rapporterer, om det ville blive oprettet, opdateret — med hvert ændret felts gamle og nye værdi — eller lades uændret, eller hvilke id'er der ikke hører til dette initiativ), `archive_cards` (som viser arkiveringspåvirkningen for hvert kort) og `set_card_logos` / `clear_card_logos` (som slår hvert korts type og nuværende logo op og henter hver `image_url`). `call_extension_write` fungerer også sådan for en udvidelsesoperation uden egen dry-run: Det sender intet til udvidelsen og viser den anmodning, en commit ville sende.
+- **Bygget af MCP-serveren.** Hvor endpointet ikke har nogen dry-run, validerer og oversætter værktøjet sit input og viser den præcise payload, en commit ville sende, uden at kalde skriveendpointet: `import_bpmn` (som finder den kladde, et commit ville gemme i; antallet af flowknuder er et skøn, så forhåndsvisningen siger `verified: false`), `submit_process_flow` og `approve_process_flow` (som læser versionen og rapporterer statusændringen, eller hvorfor den ikke er mulig), `link_process_flow_elements` (læser versionen og dens trin og rapporterer hvert links nuværende og nye værdi, eller de trin, den ikke kender, og de pool- eller banelinks, den afviser), `create_adr`, `update_adr`, `sign_adr`, `revise_adr` (som læser beslutningen og rapporterer det revisionsnummer, den ville oprette, eller hvorfor backenden ville afvise), `create_soaw`, `add_card_comment`, `add_document_comment` (som læser diskussionen og rapporterer, om du må kommentere, og om den tråd, du svarer på, hører til det dokument), `transition_card_lifecycle` (som ved en godkendelse spørger Turbo EA, om kortet kan godkendes, og rapporterer, hvad der mangler, og viser ved arkivering eller gendannelse konsekvenserne), `save_inventory_view` (der kører forespørgslen og rapporterer, hvor mange kort der matcher, med et par eksempelnavne), `assign_stakeholders`, `create_risks`, `update_risks`, PPM-værktøjerne `save_ppm_work_packages`, `save_ppm_tasks`, `save_ppm_status_reports`, `save_ppm_risks`, `add_ppm_task_comment` og `set_ppm_dependencies` (som læser initiativets nuværende rækker og for hvert element rapporterer, om det ville blive oprettet, opdateret — med hvert ændret felts gamle og nye værdi — eller lades uændret, eller hvilke id'er der ikke hører til dette initiativ), `archive_cards` (som viser arkiveringspåvirkningen for hvert kort) og `set_card_logos` / `clear_card_logos` (som slår hvert korts type og nuværende logo op og henter hver `image_url`). `call_extension_write` fungerer også sådan for en udvidelsesoperation uden egen dry-run: Det sender intet til udvidelsen og viser den anmodning, en commit ville sende.
 
 Uanset hvad registreres forhåndsvisningen i auditloggen som en dry-run-batch, så en administrator kan se, hvad en agent foreslog, og hvad den committede.
 
@@ -216,7 +244,7 @@ Serveren eksponerer 52 læseværktøjer grupperet i tretten klynger.
 
 | Værktøj | Beskrivelse |
 |------|-------------|
-| `search_cards` | Søg og filtrer kort efter type, status eller fri tekst |
+| `search_cards` | Søg og filtrer kort efter type, status (`ACTIVE`, `ARCHIVED`) eller fritekst. Livscyklusfaser er ikke statusser: filtrer på dem med `query_cards` |
 | `query_cards` | Find kort gennem en kæde af relationer med en betingelse ved hvert led — se [Forespørgsler på kort med flere led](#multi-hop-card-queries) |
 | `list_inventory_views` | List de gemte inventarvisninger, du kan se, med hver visnings forespørgsel og den kanal, der oprettede den |
 | `get_card` | Få fulde detaljer for et kort efter UUID |
@@ -240,7 +268,7 @@ Serveren eksponerer 52 læseværktøjer grupperet i tretten klynger.
 | Værktøj | Beskrivelse |
 |------|-------------|
 | `list_risks` | Pagineret, filterbar EA-risikoliste (TOGAF Phase G) |
-| `get_risk` | Enkelt risikodetalje med tilknyttede kort + revisionsspor |
+| `get_risk` | Enkelt risikodetalje med tilknyttede kort + revisionsspor Tager risikoens id, ikke dens reference (`R-000123`); `list_risks` giver id'et |
 | `get_risk_metrics` | KPI'er + 4×4 initial/residual sandsynlighed × impact-matricer |
 | `get_card_risks` | Alle risici, der i øjeblikket er tilknyttet et specifikt kort |
 
@@ -269,7 +297,7 @@ Serveren eksponerer 52 læseværktøjer grupperet i tretten klynger.
 | Værktøj | Beskrivelse |
 |------|-------------|
 | `get_portfolio_report` | Bubble-chart-data for en korttype (funktionel × teknisk fit som standard) |
-| `get_cost_treemap` | Treemap over kortomkostninger, valgfrit grupperet efter en relateret type |
+| `get_cost_treemap` | Treemap over kortomkostninger, valgfrit grupperet efter en relateret type Viser kun kort, hvis omkostninger du må se, hvert med de felter, rapporten kan gruppere efter (enkeltvalg og ja/nej) |
 | `get_capability_heatmap` | Hierarkisk business-capability-heatmap |
 | `get_data_quality_report` | Per-korttype-fuldførelsesopdeling |
 
@@ -372,14 +400,14 @@ Serveren eksponerer 37 skriveværktøjer, hver annoteret som **additiv** (oprett
 | Værktøj | Beskrivelse |
 |------|-------------|
 | `create_cards_bulk` | Opret mange kort i ét kald (f.eks. regnearksrækker). Understøtter samme-batch-forældrereferencer efter navn med server-side topologisk sortering. En række kan bede om en godkendelsesstatus: alt andet end Kladde kræver godkendelsestilladelsen for korttypen, og **Godkendt** skal desuden bestå de samme kontroller som handlingen **Godkend** (se [Godkendelseskrav](metamodel.md#approval-requirements)). Ellers oprettes kortet alligevel, som kladde, og dets resultatrække angiver hvorfor; svaret tæller disse kort i `approval_downgraded`. |
-| `transition_card_lifecycle` | Flyt et kort gennem godkendelses- eller livscyklusfaser. En fase, som en installeret udvidelse angiver automatisk (se [Livscyklusdatoer angivet af en udvidelse](extensions.md#lifecycle-dates-set-by-an-extension)), afvises med `lifecycle_maintained`, også i forhåndsvisningen, med angivelse af fase og udvidelse. En godkendelse, som kortet ikke er klar til, afvises med `approval_refused` med en liste over, hvad der mangler — obligatoriske relationer og tag-grupper, tomme påkrævede felter og [påkrævede indbyggede attributter](metamodel.md#required-built-in-attributes), [påkrævede interessentroller](metamodel.md#required-stakeholder-roles), som ingen har, en datakvalitetsscore under korttypens minimum (se [Godkendelseskrav](metamodel.md#approval-requirements)) — så agenten kan udfylde dem først. Forhåndsvisningen spørger Turbo EA, om kortet kan godkendes, og viser allerede afvisningen. |
+| `transition_card_lifecycle` | Flyt et kort gennem godkendelses- eller livscyklusfaser, arkivér det (`ARCHIVED`) eller gendan det (`ACTIVE`). Arkivering og gendannelse kræver arkiveringstilladelsen og følger de samme regler som i webappen; et kort med underordnede kort afvises med `children_present`: brug `archive_cards` med en strategi for de underordnede. Indfasning, udfasning og end of life er livscyklusfaser (`phaseIn`, `phaseOut`, `endOfLife`), ikke statusser. En fase, som en installeret udvidelse angiver automatisk (se [Livscyklusdatoer angivet af en udvidelse](extensions.md#lifecycle-dates-set-by-an-extension)), afvises med `lifecycle_maintained`, også i forhåndsvisningen, med angivelse af fase og udvidelse. En godkendelse, som kortet ikke er klar til, afvises med `approval_refused` med en liste over, hvad der mangler — obligatoriske relationer og tag-grupper, tomme påkrævede felter og [påkrævede indbyggede attributter](metamodel.md#required-built-in-attributes), [påkrævede interessentroller](metamodel.md#required-stakeholder-roles), som ingen har, en datakvalitetsscore under korttypens minimum (se [Godkendelseskrav](metamodel.md#approval-requirements)) — så agenten kan udfylde dem først. Forhåndsvisningen spørger Turbo EA, om kortet kan godkendes, og viser allerede afvisningen. |
 | `create_risks` | Opret poster i EA-risikoregisteret. |
 | `update_risks` | Opdater risikoregister-poster (felter, tilknyttede kort). |
 | `add_card_comment` | Skriv en kommentar på et kort — en ikke-destruktiv, gennemgåelig note i stedet for at mutere felter. |
 | `add_document_comment` | Skriv en kommentar på en beslutning eller en SoAW: en ny tråd, eventuelt knyttet til et afsnit, eller et svar på en tråd. Kommentaren er ren tekst; omtaler laves kun i webbrugerfladen. Kræver tilladelsen `adr.comment` / `soaw.comment` eller at være underskriver af dokumentet. En sendt kommentar kan ikke fortrydes med `rollback_batch`; slet den fra diskussionen i webbrugerfladen. |
 | `create_soaw` | Opret et Statement of Architecture Work for et initiativ. |
 | `assign_stakeholders` | Tildel eller fjern interessentroller på kort. |
-| `update_cards_bulk` | Patches på feltniveau på mange kort i ét kald. En `lifecycle`-ændring af en fase, som en installeret udvidelse angiver automatisk, afvises med `lifecycle_maintained` med angivelse af faser og kort; ved en commit angives de kort, der allerede er opdateret af en tidligere del af kaldet, som `applied_card_ids` (fortryd dem med `rollback_batch`). |
+| `update_cards_bulk` | Patches på feltniveau på mange kort i ét kald. Et korts status er ikke et af felterne: arkivér med `archive_cards`, gendan med `transition_card_lifecycle`. En `lifecycle`-ændring af en fase, som en installeret udvidelse angiver automatisk, afvises med `lifecycle_maintained` med angivelse af faser og kort; ved en commit angives de kort, der allerede er opdateret af en tidligere del af kaldet, som `applied_card_ids` (fortryd dem med `rollback_batch`). |
 | `create_adr` | Opret en Architecture Decision Record med typede tilknytninger til andre beslutninger (`replaces`, `amends`, `revokes`, `relates`), beslutningstagere, deltagere og datoer. Det er sådan, en beslutning erstattes eller ophæves: en ny beslutning med en `replaces`- / `revokes`-tilknytning, som træder i kraft, når den er underskrevet. |
 | `update_adr` | Opdater en ADR i kladde (titel, sektioner, tilknyttede kort, typede tilknytninger, personer, datoer, ændringsoversigt). En beslutning under gennemgang accepterer kun ændringer af tilknyttede kort, og en underskrevet beslutning redigeres aldrig. |
 | `sign_adr` | Signér en ADR (kræver tilladelsen `adr.sign`; ellers returneres et UI-dybdelink til at signere i browseren). |
@@ -561,10 +589,11 @@ Forsvar i dybden ovenpå dry-run, så en LLM-fejltagelse ikke kan forårsage mas
 - **Kill switch.** `MCP_WRITES_ENABLED=false` slår alle 37 skriveværktøjer fra uden at re-deploye kode. De 52 læseværktøjer fortsætter med at virke.
 - **Logo-hentning sker kun fra tilladte værter.** De medfølgende ikonpakker kan ikke dække alle produkter hos en kunde, og en assistent kører ofte i en sandkasse uden adgang til nettet, så `set_card_logos` accepterer en `image_url`, som MCP-serveren henter. Kun `https`, kun værter fra `MCP_LOGO_FETCH_HOSTS`, kun offentlige adresser, højst to omdirigeringer (hver kontrolleret på ny), højst 1 MB læst som stream, og byte-strømmen skal bære en ægte PNG/JPEG/WebP/GIF-signatur. Hentningen sker i MCP-kanten, aldrig i backend'en, og billedet uploades derefter ad den almindelige vej — en URL valgt af en sprogmodel når aldrig den proces, der holder databasen. `MCP_LOGO_FETCH_ENABLED=false` slår det fra.
 - **Audit origin-tag.** Hver backend-anmodning fra MCP-serveren bærer en `X-Turbo-EA-Origin: mcp`-header. Hændelser udsendt fra disse anmodninger er tagget `origin: "mcp"` i revisions-log-payloaden, så admins kan filtrere MCP-drevne skrivninger ud af tidslinjen adskilt fra web-UI-handlinger.
+- **Id'er kontrolleres først.** Et værktøj, der tager id'et på et kort, en risiko, en beslutning, et diagram, en visning eller en batch, afviser en værdi, der ikke er et UUID, med `invalid_id` (logoværktøjerne med `invalid_card_id`), før det kontakter Turbo EA.
 - **Mutations-batches.** Hvert MCP-skrivekald — både forhåndsvisningen og commit'en — er én mutations-batch i auditloggen, åbnet før noget skrives; hver hændelse udsendt under kaldet stemples med batch-id'et, og hvert skriveværktøj returnerer dette `batch_id`. Admins (eller værktøjet `get_change_history`) kan rekonstruere den fulde per-hændelses-diff for en commit fra ét id, og `rollback_batch` kan tilbagerulle den — herunder sletning af et diagram, som `create_diagram` har oprettet, medmindre nogen har publiceret det siden. En diagramopdatering rapporteres som ikke reversibel, fordi det tidligere lærred ikke gemmes. En kommentar på en beslutning eller en SoAW er heller ikke reversibel: den kan allerede være læst, så den slettes i stedet fra diskussionen. Det er procesflow-trinnene heller ikke: `rollback_batch` rapporterer en indsendelse eller en godkendelse som ikke reversibel og ændrer intet — en godkender afviser en afventende revision, og en publiceret trækkes tilbage, begge dele i web-UI'et. En kladde gemt af `import_bpmn` er ikke reversibel, fordi den ikke registrerer nogen hændelse; den slettes fra underfanen Kladder. Trinlinks sat af `link_process_flow_elements` registrerer heller ingen hændelse; sæt dem igen for at ændre dem. PPM-rækker kan heller ikke fortrydes: det, PPM-værktøjerne gemmer, kan ikke fortrydes med `rollback_batch`; gem de gamle værdier igen, eller slet en række i webappen. PPM-værktøjerne afviser desuden ethvert kald, mens PPM-modulet er slået fra. Commits over `MCP_BATCH_CONFIRMATION_THRESHOLD` rækker skal sende den engangs-`confirm_token` tilbage, som den forudgående dry-run returnerede. Backenden kontrollerer den, når commit-batchen åbnes, før noget skrives: den skal stamme fra en dry-run af samme værktøj, af samme bruger, for under 15 minutter siden, og den godkender én enkelt commit. Et `start_ai_translation`-token er desuden bundet til sprog, `mode` og `include_manual` i sin forhåndsvisning, så en forhåndsvisning af ét sprog ikke kan starte et job på et andet. Alle bulk-skriveværktøjer følger denne cyklus med forhåndsvisning og bekræftelse: `create_cards_bulk`, `update_cards_bulk`, `archive_cards`, `upsert_relations_bulk`, `assign_stakeholders`, `create_risks`, `update_risks`, `set_card_logos`, `clear_card_logos`, `set_card_tags`, `create_tag_groups`, `link_process_flow_elements`, `save_ppm_work_packages`, `save_ppm_tasks`, `save_ppm_status_reports`, `save_ppm_risks`, `set_ppm_dependencies` og `start_ai_translation` (talt i de tekststrenge, jobbet ville sende). `submit_translations` er den ene undtagelse: dets batch registreres som alle andre, men det kræver intet token, uanset størrelse. Tags, `set_card_tags` sætter på eller tager af kort, fortrydes som enhver anden kortændring, men de taggrupper og tags, `create_tag_groups` opretter, er administrationsposter og ikke kortændringer: Slet dem under **Admin → Tags**. Et kald til en udvidelse med `call_extension_write` kan heller ikke fortrydes: Udvidelsen gemmer sine poster i sine egne tabeller, så fortryd det i udvidelsen.
-- **Ingen hård sletning.** Værktøjssættet udelader bevidst permanent kortsletning. `archive_cards` og `update_cards_bulk` *er* eksponeret, men arkivering er en genoprettelig soft-delete (30-dages gendannelsesvindue), og begge er destruktivitets-annoterede og dry-run-gatede. Tilføjelse af et værktøj, der udfører en irreversibel mutation (hård sletning, tvungen udrensning), ville kræve en eksplicit designgennemgang.
+- **Ingen endelig sletning.** Værktøjssættet udelader bevidst permanent sletning af kort. `archive_cards` og `transition_card_lifecycle` kan arkivere et kort, men arkivering er en blød sletning, der kan fortrydes (gendannelsesvindue på 30 dage), og begge værktøjer viser først en forhåndsvisning. Tilføjelse af et værktøj, der udfører en uomgørlig ændring (hård sletning, tvungen oprydning), ville kræve en udtrykkelig designgennemgang.
 
-Rettesnor-miljøvariablerne på MCP-containeren:
+Rettesnor-miljøvariablerne på MCP-containeren læses én gang, når den starter. Med Docker Compose skal du sætte dem i `.env` og genskabe containeren med `docker compose --profile mcp up -d`. Med Helm-chartet skal du sætte `mcp.writesEnabled`, `mcp.allowExtensionDestructive` og `mcp.logoFetch` i values, eller en hvilken som helst anden variabel i tabellen via `mcp.extraEnv`, og køre `helm upgrade`.
 
 | Variabel | Standard | Effekt |
 |----------|---------|--------|
@@ -633,8 +662,11 @@ En forbindelse bliver ved med at virke uden nyt login, så længe den bruges min
 - efter 30 dage uden brug eller 180 dage efter login, alt efter hvad der indtræffer først;
 - med det samme, når den tilbagekaldes i tabellen Aktive forbindelser;
 - med det samme, når personens konto deaktiveres eller udløber;
+- med det samme, når personens adgangskode eller loginmetode ændres;
 - når et opdateringstoken, der allerede er erstattet, fremvises igen;
 - når instansens `SECRET_KEY` ændres.
+
+Når MCP slås fra, afsluttes en forbindelse ikke, men de 30 og 180 dage løber videre, mens den er på pause. Se [Sådan slås MCP fra](#switching-mcp-off).
 
 ---
 
@@ -643,6 +675,7 @@ En forbindelse bliver ved med at virke uden nyt login, så længe den bruges min
 | Problem | Løsning |
 |-------|----------|
 | MCP-kontakten er deaktiveret i indstillinger | SSO skal konfigureres først. Gå til fanebladet Indstillinger > Autentificering og opsæt en SSO-udbyder. |
+| Et AI-værktøj, eller den side det åbner i browseren, siger, at MCP er slået fra, eller at forbindelsen er sat på pause | En administrator har slået MCP fra, eller kontakten er aldrig blevet slået til. Gå til **Indstillinger > AI**, slå den til, og klik på **Gem**; eksisterende forbindelser genoptages uden nyt login. Efter en opgradering til 2.250.0 eller nyere, se [Opgradering til 2.250.0](#mcp-switch-upgrade). |
 | "host not found" i Nginx-logs | MCP-tjenesten kører ikke. Start den med `docker compose --profile mcp up -d`. Nginx-konfigurationen håndterer dette elegant (502-svar, intet nedbrud). |
 | OAuth-callback fejler | Bekræft, at du har tilføjet `https://your-domain.example.com/mcp/oauth/callback` som en redirect-URI i din SSO-app-registrering. |
 | Browseren viser *Dette login kan ikke fortsætte* (startet i en anden browser, ikke godkendt eller udløbet) | Browseren blokerer cookies for Turbo EA-adressen, login blev fuldført i en anden browser eller profil end den, der viste godkendelsessiden, eller det tog mere end 10 minutter. Start forbindelsen igen fra AI-værktøjet, og fuldfør den i den samme browser. Hvis du ikke selv har startet den, så luk siden. |

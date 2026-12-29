@@ -8,6 +8,9 @@ La scheda **Autenticazione** nelle Impostazioni consente agli amministratori di 
 
 - **Consenti auto-registrazione**: Quando abilitata, i nuovi utenti possono creare account cliccando su "Registrati" nella pagina di login. Quando disabilitata, solo gli amministratori possono creare account tramite il flusso Invita utente.
 
+!!! note "Queste impostazioni richiedono anche il diritto di gestire gli utenti"
+    Attivare o disattivare l'auto-registrazione e modificare il provider di identità (se SSO è attivo, il provider, il tenant o dominio, gli endpoint, il client ID e il secret) decidono chi può accedere. Richiedono l'autorizzazione a gestire gli utenti (`admin.users`) oltre a quella per gestire le impostazioni. Salvare la pagina senza modificarli non la richiede.
+
 #### Configurazione SSO (Single Sign-On)
 
 SSO consente agli utenti di accedere utilizzando il proprio identity provider aziendale invece di una password locale. Turbo EA supporta quattro provider SSO:
@@ -50,10 +53,19 @@ Dopo il salvataggio, aprite una nuova scheda del browser (o finestra in incognit
 
 **Note importanti:**
 - Il **Client Secret** è memorizzato crittografato nel database e non viene mai esposto nelle risposte API
-- Quando SSO è abilitato, il login con password locale rimane disponibile come fallback
+- Quando il provider di identità passa a **un altro indirizzo** (altro provider, dominio Okta, issuer o host dell'endpoint token), reinserisca il **Client Secret**. Un segreto salvato viene inviato soltanto all'indirizzo per cui è stato salvato
+- Per impostazione predefinita, un accesso viene accettato anche quando il provider di identità segnala l'indirizzo email come **non verificato**, perché alcuni provider lo segnalano per ogni utente: authentik per impostazione predefinita, Keycloak per gli account creati da un amministratore. *Verificato* significa che il provider ha registrato che la persona ha confermato l'indirizzo, in genere tramite un link che le ha inviato; non dice nulla sul fatto che la vostra azienda si fidi di quell'indirizzo. In una directory aziendale in cui è il reparto IT a creare gli account e le persone non possono cambiare il proprio indirizzo, lasciate disattivato **Richiedi un indirizzo email verificato**. Se le persone possono registrarsi da sé presso il vostro provider, o impostare il proprio indirizzo, attivatelo in **Admin > Impostazioni > Autenticazione** e salvate. Per modificarlo è necessario il permesso di gestire gli utenti. Un primo accesso viene allora rifiutato quando l'indirizzo è segnalato come non verificato. Chi ha già effettuato l'accesso lo mantiene, e un provider che non segnala nulla, come Microsoft Entra ID, viene accettato. L'interruttore vale anche per l'[autenticazione tramite reverse proxy](#autenticazione-tramite-reverse-proxy), dove funziona anche con SSO disattivato, e per i portali web e i diagrammi pubblicati che richiedono SSO. Portali e diagrammi non hanno account, quindi lì ogni indirizzo segnalato come non verificato viene rifiutato. Per imporre la regola dal server, impostate `TURBO_EA_SSO_REQUIRE_VERIFIED_EMAIL=true` nell'ambiente del backend e riavviatelo: l'interruttore risulta allora attivato e non può essere modificato
+- Quando SSO è abilitato, gli account locali possono continuare ad accedere con la loro password. Un account SSO non può, e **Password dimenticata?** non gli invia alcuna email
 - Potete configurare l'URI di redirect nel vostro identity provider come: `https://your-turbo-ea-domain/auth/callback`
 
-**Mappatura dei ruoli:**
+### Gli account sono collegati a una sola identità { #sso-account-link }
+
+Il primo accesso SSO collega un account all'identità per cui il provider ha garantito. Da quel momento solo quell'identità apre l'account: un'altra con lo stesso indirizzo email, per esempio dopo che un indirizzo è stato assegnato a un nuovo collega, viene rifiutata con *Questo account è già collegato a un'identità diversa presso il suo provider di identità*, e il registro «Sicurezza e amministrazione» mostra il motivo `subject_mismatch`.
+
+- **Per un solo account:** in **Admin > Utenti**, modifichi l'account, imposti il **Metodo di autenticazione** su **Locale** e salvi, poi lo reimposti su **SSO** e salvi. Il successivo accesso SSO lo collega di nuovo. Verifichi prima che l'indirizzo appartenga ancora alla stessa persona.
+- **Dopo un cambio di provider di identità**, quando sono interessati tutti gli account: imposti `TURBO_EA_SSO_ALLOW_RELINK=true` nell'ambiente del backend e lo riavvii. Ogni account viene allora ricollegato tramite il suo indirizzo email al successivo accesso, e ogni nuovo collegamento è registrato come `auth.sso.relinked`. Riporti il valore a `false` quando tutti hanno effettuato l'accesso: finché è attivo, chiunque riceva dal provider un indirizzo ottiene l'account che lo possiede. Il log del backend riporta un avviso finché è attivo.
+
+### Mappatura dei ruoli { #role-mapping }
 
 Per impostazione predefinita ogni nuovo utente SSO arriva con il ruolo predefinito (o con quello del suo invito) e un amministratore lo modifica a mano in **Amministrazione → Utenti**. Se il vostro provider di identità sa già chi deve essere amministratore, membro o visualizzatore — tramite l'appartenenza a gruppi o i ruoli applicativi —, Turbo EA può leggerlo dal token ID e assegnare il ruolo da sé a ogni accesso. Il blocco **Mappatura dei ruoli** si trova nella sezione SSO, sotto i campi del provider, e si salva con lo stesso pulsante **Salva**. Poiché la mappatura assegna ruoli, modificare il nome del claim o le righe della mappatura richiede il permesso di gestire gli utenti in aggiunta al permesso di gestire le impostazioni; senza di esso il blocco è in sola lettura e si possono modificare solo gli scope aggiuntivi.
 
@@ -141,7 +153,10 @@ TURBO_EA_PROXY_AUTH_LOGOUT_URL=/oauth2/sign_out
 **Note di sicurezza:**
 
 - Il segreto condiviso (o, su Azure, il token di identità verificato) è ciò che rende affidabile l'identità — un header da solo può essere scritto da chiunque. La allowlist dei domini è obbligatoria; impostate `TURBO_EA_PROXY_AUTH_ALLOW_ANY_DOMAIN=true` solo se accettate davvero qualsiasi dominio email.
+- **Il proxy deve impostare o rimuovere da sé ogni header di identità.** In modalità `header`, l'header dell'email decide chi accede e l'header del ruolo (`X-Forwarded-Groups`) quale ruolo ottiene, e un client può inviarli entrambi. Configuri il proxy in modo che li sovrascriva a ogni richiesta e rimuova quello che non valorizza: un'email o un gruppo che passa invariato viene creduto.
+- Senza un token di identità verificato (modalità `header`, o Azure con `VERIFY_ID_TOKEN=false`) l'account viene trovato **solo tramite il suo indirizzo email**. L'header del soggetto non apre né collega alcun account; compare soltanto nel log.
 - Un'identità che non è stata verificata crittograficamente può far accedere gli utenti esistenti ma non crea mai un nuovo account, e gli inviti in sospeso non conferiscono il proprio ruolo su questo percorso.
+- **Richiedi un indirizzo email verificato** (vedere le note nella sezione SSO sopra) vale anche qui. Su Azure con `VERIFY_ID_TOKEN=false`, Turbo EA non può essere certo che si tratti della stessa persona di prima, quindi un indirizzo segnalato come non verificato viene rifiutato anche a chi ha già effettuato l'accesso. Microsoft Entra ID non segnala nulla, quindi ciò riguarda solo App Service davanti a un altro provider.
 - `TURBO_EA_PROXY_AUTH_LOGOUT_URL` è l'indirizzo a cui Turbo EA reindirizza il browser dopo **Esci**, in modo che termini anche la sessione del proxy. Senza di esso, il proxy considera ancora l'utente autenticato — l'utente torna alla pagina di login e può rientrare con un clic.
 
 **Dimensione delle intestazioni delle richieste.** Un proxy di accesso aggiunge cookie e intestazioni di token a ogni richiesta. Le richieste più lunghe di Turbo EA portano nell'URL un elenco di ID delle card — una riga di richiesta di poco meno di 8 KB —, quindi ogni passaggio tra il browser e Turbo EA deve accettare una riga di richiesta da 8 KB insieme a queste intestazioni. L'nginx di bordo incluso lo fa (16 KB per riga di intestazione dalla versione 2.217.1). Se davanti esegui anche un nginx o un ingress-nginx tuo, dagli lo stesso margine: `large_client_header_buffers 4 16k;`, oppure `large-client-header-buffers: "4 16k"` nella ConfigMap di ingress-nginx. Un passaggio troppo piccolo risponde `400 Request Header Or Cookie Too Large` o `414` sulle esportazioni dell'Inventario e sui diagrammi grandi, mentre tutto il resto funziona.
@@ -179,13 +194,13 @@ I casi limite, scelti tutti perché un errore di configurazione non possa lascia
 | `TURBO_EA_PROXY_AUTH_TRUST_PLATFORM_HEADERS` | `false` | Solo Azure: affidarsi alla sanificazione degli header della piattaforma invece che a un segreto. Obbligatorio su App Service |
 | `TURBO_EA_PROXY_AUTH_EMAIL_HEADER` | `X-Forwarded-Email` | Modalità `header`: header dell'email |
 | `TURBO_EA_PROXY_AUTH_NAME_HEADER` | `X-Forwarded-User` | Modalità `header`: header del nome visualizzato |
-| `TURBO_EA_PROXY_AUTH_SUBJECT_HEADER` | `X-Forwarded-Subject` | Modalità `header`: header dell'identificativo stabile del soggetto |
+| `TURBO_EA_PROXY_AUTH_SUBJECT_HEADER` | `X-Forwarded-Subject` | Modalità `header`: header dell'identificativo del soggetto, solo per il log. L'account viene scelto in base all'email |
 | `TURBO_EA_PROXY_AUTH_ALLOWED_DOMAINS` | — | Domini email consentiti, separati da virgola (obbligatorio) |
 | `TURBO_EA_PROXY_AUTH_ALLOW_ANY_DOMAIN` | `false` | Accetta esplicitamente qualsiasi dominio email |
 | `TURBO_EA_PROXY_AUTH_BOOTSTRAP_ADMIN_EMAIL` | — | Riceve il ruolo admin al primo accesso |
 | `TURBO_EA_PROXY_AUTH_ROLE_MAP` | — | `VALORE_DIRECTORY:chiave-ruolo,…` — vuoto significa che i ruoli restano manuali |
 | `TURBO_EA_PROXY_AUTH_ROLE_CLAIM` | `roles` | Claim che porta il ruolo di directory (modalità Azure) |
-| `TURBO_EA_PROXY_AUTH_ROLE_HEADER` | `X-Forwarded-Groups` | Modalità `header`: intestazione dei ruoli separati da virgole |
+| `TURBO_EA_PROXY_AUTH_ROLE_HEADER` | `X-Forwarded-Groups` | Modalità `header`: intestazione dei ruoli separati da virgole. Il proxy deve impostarla o rimuoverla |
 | `TURBO_EA_PROXY_AUTH_LOGOUT_URL` | — | Dove Esci reindirizza il browser |
 
 **Limitazioni:** il flusso OAuth del server MCP richiede che il normale SSO sia configurato; l'autenticazione tramite proxy da sola non lo copre.

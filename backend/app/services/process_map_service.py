@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Sequence
+from typing import TYPE_CHECKING, Iterable, Mapping, Sequence
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,13 +39,12 @@ from app.models.relation import Relation
 from app.models.tag import CardTag
 from app.services import semantics
 from app.services.bpmn_parser import LANE_TYPES, is_lane_type
-from app.services.cost_redaction import CostView
+from app.services.cost_redaction import redacted_attributes, without_cost_keys
 from app.services.cost_value import cost_value
 from app.services.lifecycle import lifecycle_in_effect_sql
 from app.services.process_lane_orgs import inherited_organizations
 
 if TYPE_CHECKING:
-    from app.models.user import User
     from app.services.card_read_scope import CardReadScope
 from app.schemas.bpm_public import (
     PUBLIC_PROCESS_ATTRIBUTES,
@@ -175,8 +174,11 @@ class ProcessMapData:
     processes: list[Card] = field(default_factory=list)
     organizations: list[Card] = field(default_factory=list)
     business_contexts: list[Card] = field(default_factory=list)
+    # process id (str) → linked applications, each with the relation behind it.
+    # Whole rows: the caller decides what of them its reader gets
+    # (``linked_app_payloads``).
+    proc_apps: dict[str, list[tuple[Card, Relation]]] = field(default_factory=dict)
     # process id (str) → payload
-    proc_apps: dict[str, list[dict]] = field(default_factory=dict)
     proc_data: dict[str, list[dict]] = field(default_factory=dict)
     proc_orgs: dict[str, set[str]] = field(default_factory=dict)
     proc_ctxs: dict[str, set[str]] = field(default_factory=dict)
@@ -198,7 +200,6 @@ async def build_process_map(
     *,
     include_landscape: bool = True,
     read_scope: CardReadScope | None = None,
-    reader: User | None = None,
 ) -> ProcessMapData:
     """Load the process landscape: hierarchy plus related apps, data, orgs, contexts.
 
@@ -211,8 +212,6 @@ async def build_process_map(
     ``read_scope`` limits every card this map loads to the ones an
     authenticated reader may see (module mode). The portal passes none: a
     published portal is an explicit publication with its own configuration.
-    ``reader`` is the person whose cost access decides which amounts the linked
-    applications carry; the portal, which drops applications, passes none.
     """
     readable = read_scope.where(Card, mode="module") if read_scope is not None else ()
     processes = await load_processes(db, scope)
@@ -260,11 +259,6 @@ async def build_process_map(
         )
     )
     rels = rels_result.scalars().all()
-    costs = (
-        CostView()
-        if reader is None
-        else await CostView.load(db, reader, cards=apps, relations=rels)
-    )
 
     proc_id_set = {str(p.id) for p in processes}
     app_id_set = {str(a.id) for a in apps}
@@ -272,20 +266,10 @@ async def build_process_map(
     org_id_set = {str(o.id) for o in orgs}
     ctx_id_set = {str(c.id) for c in contexts}
 
-    proc_apps: dict[str, list[dict]] = {pid: [] for pid in proc_id_set}
+    proc_apps: dict[str, list[tuple[Card, Relation]]] = {pid: [] for pid in proc_id_set}
     proc_data: dict[str, list[dict]] = {pid: [] for pid in proc_id_set}
     proc_orgs: dict[str, set[str]] = {pid: set() for pid in proc_id_set}
     proc_ctxs: dict[str, set[str]] = {pid: set() for pid in proc_id_set}
-
-    def _app_payload(card: Card, rel: Relation) -> dict:
-        return {
-            "id": str(card.id),
-            "name": card.name,
-            "subtype": card.subtype,
-            "attributes": costs.card(card),
-            "lifecycle": card.lifecycle or {},
-            "rel_attributes": costs.relation(rel),
-        }
 
     # Dispatch on the ENDPOINTS' card types, not on a hardcoded relation-type key:
     # any number of relation types may connect BusinessProcess to Application /
@@ -305,7 +289,7 @@ async def build_process_map(
         if card_id in seen_app[proc_id]:
             return
         seen_app[proc_id].add(card_id)
-        proc_apps[proc_id].append(_app_payload(card, rel))
+        proc_apps[proc_id].append((card, rel))
 
     def _link_do(proc_id: str, card: Card) -> None:
         card_id = str(card.id)
@@ -388,6 +372,38 @@ async def load_flow_coverage(db: AsyncSession) -> tuple[set[str], dict[str, int]
     )
     element_counts = {str(row.process_id): row.cnt for row in elem_result}
     return published_ids, element_counts
+
+
+def linked_app_payloads(
+    linked: Iterable[tuple[Card, Relation]],
+    card_costs: Mapping[uuid.UUID, frozenset[str]],
+    relation_costs: Mapping[tuple[str, uuid.UUID], frozenset[str]],
+) -> tuple[list[dict], float]:
+    """A process's linked applications as the map lists them, and the sum of
+    their annual costs — both limited to the costs the reader may see.
+
+    ``card_costs`` (``card_cost_redaction_map``) and ``relation_costs``
+    (``relation_cost_redaction_map``) name the cost keys to strip. An
+    application in ``card_costs`` adds nothing to the sum.
+    """
+    payloads = []
+    shown = []
+    for card, rel in linked:
+        payload = {
+            "id": str(card.id),
+            "name": card.name,
+            "subtype": card.subtype,
+            "attributes": redacted_attributes(card, card_costs) or {},
+            "lifecycle": card.lifecycle or {},
+            "rel_attributes": without_cost_keys(
+                rel.attributes, relation_costs.get((rel.type, rel.source_id))
+            )
+            or {},
+        }
+        payloads.append(payload)
+        if card.id not in card_costs:
+            shown.append(payload)
+    return payloads, total_app_cost(shown)
 
 
 def total_app_cost(linked_apps: Sequence[dict]) -> float:

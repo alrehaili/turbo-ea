@@ -7,7 +7,7 @@ from typing import Any, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import current_session_id, get_current_user, get_optional_user
@@ -16,7 +16,7 @@ from app.core.rate_limit import limiter
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database import get_db
 from app.models.sso_invitation import SsoInvitation
-from app.models.user import User
+from app.models.user import SETUP_LINK_TTL, User
 from app.schemas.auth import (
     ImpersonateRequest,
     LoginRequest,
@@ -30,8 +30,10 @@ from app.services import (
     directory_roles,
     email_service,
     proxy_auth_service,
+    session_validity,
     sso_service,
 )
+from app.services.public_url import public_base_url
 from app.services.session_activity import touch_last_login
 
 # SSO / OIDC machinery lives in ``app.services.sso_service`` so more than one
@@ -39,7 +41,7 @@ from app.services.session_activity import touch_last_login
 # ``web_portals``). The underscore-aliased re-exports keep this module's route
 # bodies — and ``app.api.v1.users`` which imports ``_get_sso_config`` — working
 # unchanged.
-from app.services.session_revocation import revoke_all_sessions, revoke_session
+from app.services.session_revocation import revoke_session
 from app.services.sso_service import PROVIDER_LABELS
 from app.services.sso_service import discover_oidc as _discover_oidc
 from app.services.sso_service import get_general_settings as _get_general_settings
@@ -97,8 +99,19 @@ _LOGIN_FAILED = "auth.login.failed"
 _SSO_FAILED = "auth.sso.failed"
 _PROXY_FAILED = "auth.proxy_session.failed"
 
-# What a refusal from ``_provision_federated_user`` means, by its status code.
-_PROVISION_REASONS = {409: "local_account", 403: "no_account"}
+SUBJECT_MISMATCH_DETAIL = (
+    "This account is already linked to a different identity at your identity provider. "
+    "Ask an administrator to reset the link: in Users & Roles, edit the account, set its "
+    "Authentication Method to local and save, then set it back to SSO and save. "
+    "The next SSO sign-in links it again."
+)
+
+
+def _provision_reason(exc: HTTPException) -> str:
+    """The audit log's reason code for a refusal from ``_provision_federated_user``."""
+    if exc.status_code != 409:
+        return "no_account"
+    return "subject_mismatch" if exc.detail == SUBJECT_MISMATCH_DETAIL else "local_account"
 
 
 async def _role_label(db: AsyncSession, key: str) -> str:
@@ -175,14 +188,67 @@ def _refuse_mcp_connection_token(request: Request) -> None:
         raise HTTPException(403, MCP_TOKEN_NOT_EXCHANGEABLE)
 
 
-async def _federated_user_exists(db: AsyncSession, *, subject_id: str, email: str) -> bool:
-    """Whether ``_provision_federated_user`` would find an account rather than
-    create one — what the audit row's ``created`` flag reports. Same lookup order
-    as the provisioner: the subject first, the email second."""
-    found = await db.scalar(
-        select(User.id).where(or_(User.sso_subject_id == subject_id, User.email == email))
+SESSION_TOO_OLD = "You signed in too long ago to renew this session. Sign in again."
+
+
+def _refuse_aged_session(request: Request) -> None:
+    """401 when the sign-in behind the request is past ``SESSION_MAX_AGE_DAYS``.
+
+    Called by every route that swaps a session token for a new one, so none of
+    them is a way round the limit of ``/auth/refresh``."""
+    if session_validity.too_old_to_renew(request.state.token_claims, datetime.now(timezone.utc)):
+        raise HTTPException(401, SESSION_TOO_OLD)
+
+
+def renew_own_session(request: Request, response: Response, user: User) -> None:
+    """Give the person who just ended their own sessions a fresh cookie, so the
+    browser they did it in stays signed in.
+
+    The new token keeps the time of the original sign-in and an active
+    impersonation. An MCP connection's token gets none: it is not a browser
+    session and must not become one."""
+    claims = request.state.token_claims
+    if "msid" in claims:
+        return
+    token = create_access_token(
+        user.id,
+        user.role,
+        impersonated_role=claims.get("impersonated_role"),
+        session_id=current_session_id(request),
+        generation=user.session_generation,
+        signed_in_at=session_validity.signed_in_at(claims),
     )
-    return found is not None
+    _set_auth_cookie(response, token, secure=_is_secure_request(request))
+
+
+async def _federated_user_exists(
+    db: AsyncSession, *, subject_id: str, email: str, subject_trusted: bool
+) -> bool:
+    """Whether ``_provision_federated_user`` would find an account rather than
+    create one — what the audit row's ``created`` flag reports. Same keys as the
+    provisioner: the email, and the subject only when it is trusted."""
+    match = User.email == email
+    if subject_trusted:
+        match = or_(User.sso_subject_id == subject_id, match)
+    return await db.scalar(select(User.id).where(match)) is not None
+
+
+async def _unverified_email_refused(
+    db: AsyncSession,
+    email_verified: object,
+    sso: dict,
+    *,
+    subject_id: str,
+    subject_trusted: bool,
+) -> bool:
+    """Whether a federated sign-in is refused because its address is not verified
+    (``sso_service.unverified_email_refused``, ``sso`` being the stored SSO
+    settings). An identity already linked to an account is exempt: its trusted
+    subject selects the account, not the email. An untrusted one never is."""
+    if not sso_service.unverified_email_refused(email_verified, sso):
+        return False
+    linked = await db.scalar(select(User.id).where(User.sso_subject_id == subject_id))
+    return not subject_trusted or linked is None
 
 
 # ---------------------------------------------------------------------------
@@ -226,11 +292,31 @@ def _issue_session(request: Request, response: Response, user: User) -> TokenRes
     return TokenResponse(access_token=token)
 
 
+def _bound_to_an_identity(user: User) -> bool:
+    """Whether the account is linked to an id an identity provider vouched for.
+    The placeholder of a sign-in by asserted email alone is no such link."""
+    placeholder = proxy_auth_service.placeholder_subject(user.email)
+    return user.sso_subject_id not in (None, placeholder)
+
+
+async def _release_placeholder(db: AsyncSession, subject_id: str, email: str) -> None:
+    """Take the placeholder of ``email`` off any other account.
+
+    An account keeps it when its address was changed before that cleared it; the
+    column is unique, so the address's present holder could not sign in."""
+    await db.execute(
+        update(User)
+        .where(User.sso_subject_id == subject_id, User.email != email)
+        .values(sso_subject_id=None)
+    )
+
+
 async def _provision_federated_user(
     db: AsyncSession,
     *,
     email: str,
     subject_id: str,
+    subject_trusted: bool,
     display_name: str,
     allow_create: bool,
     honour_invitation: bool,
@@ -241,19 +327,34 @@ async def _provision_federated_user(
     paths cannot drift apart — a divergence between them is exactly where the next
     authentication bug would land.
 
+    The three flags are what the proxy path tightens:
+
+    - ``subject_trusted`` says whether ``subject_id`` came out of a
+      signature-verified token. Only then does it select an account, before the
+      email, and only then is it stored. An account found by email that is
+      already linked to another identity is refused (409): the provider gave the
+      address to somebody else, or the provider was changed, and an administrator
+      decides which (``SSO_ALLOW_RELINK`` answers for all accounts at once).
+      Without trust, the asserted email is the only key and the stored subject is
+      the placeholder ``proxy:<email>``: a client can send a subject header
+      through many proxies, and it must neither open nor claim an account.
     - ``allow_create=False`` requires an existing administrator-created account.
-      Only the explicitly configured proxy-admin bootstrap may create an account
-      during sign-in.
+      [FORK] Only the explicitly configured proxy-admin bootstrap may create an
+      account during sign-in.
     - ``honour_invitation=False`` ignores a pending ``SsoInvitation`` role. On the
       SSO path the invitee proved control of the mailbox by completing an OIDC
       flow. On the proxy path nothing binds the asserted email to the invitation,
       so guessing one pending invited address would otherwise hand over that
       invitation's role, which is commonly admin.
     """
-    result = await db.execute(select(User).where(User.sso_subject_id == subject_id))
-    user = result.scalar_one_or_none()
-    if user:
-        return user
+    if subject_trusted:
+        result = await db.execute(select(User).where(User.sso_subject_id == subject_id))
+        user = result.scalar_one_or_none()
+        if user:
+            return user
+    else:
+        subject_id = proxy_auth_service.placeholder_subject(email)
+        await _release_placeholder(db, subject_id, email)
 
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
@@ -266,7 +367,21 @@ async def _provision_federated_user(
                 "A local account with this email already exists. "
                 "Contact an administrator to link your SSO account.",
             )
-        # Already a federated user with a different subject id — link it.
+        relinks = subject_trusted and _bound_to_an_identity(user)
+        if relinks and not settings.SSO_ALLOW_RELINK:
+            raise HTTPException(409, SUBJECT_MISMATCH_DETAIL)
+        # An account that may hold no session is refused by the route: nothing is
+        # linked, and a pending invitation stays, for a sign-in that is refused.
+        if _session_block(user) is not None:
+            return user
+        if relinks:
+            await audit_log.record(
+                db,
+                action="auth.sso.relinked",
+                category="auth",
+                actor=user,
+                changes={"subject": {"old": user.sso_subject_id, "new": subject_id}},
+            )
         user.sso_subject_id = subject_id
         if display_name and not user.display_name:
             user.display_name = display_name
@@ -680,6 +795,24 @@ async def me(
     )
 
 
+IMPERSONATION_EXCEEDS_ROLE = (
+    "This role holds permissions your own role does not have, so you cannot view the app as it."
+)
+
+
+async def _require_may_view_as(db: AsyncSession, user: User, target: dict[str, Any]) -> None:
+    """403 unless ``user``'s stored role covers the ``target`` permissions.
+
+    The impersonated role is what every permission check then uses, so a wider
+    one would let the caller act with rights nobody gave them — and keep them,
+    by editing their own account."""
+    from app.services.permission_service import PermissionService
+
+    own = await PermissionService.load_role(db, user.role)
+    if not session_validity.may_view_as(own["permissions"] if own else {}, target):
+        raise HTTPException(403, IMPERSONATION_EXCEEDS_ROLE)
+
+
 @router.post("/impersonate", response_model=TokenResponse)
 async def impersonate_role(
     body: ImpersonateRequest,
@@ -690,9 +823,10 @@ async def impersonate_role(
 ):
     """Start a role-impersonation session.
 
-    Requires ``admin.impersonate``. Issues a fresh JWT carrying an
-    ``impersonated_role`` claim — the rest of the request lifecycle
-    (PermissionService, audit fan-out) honours it. The real ``user.role``
+    Requires ``admin.impersonate``, and a target role that grants nothing the
+    caller's own role lacks (a full-access role may view as any other). Issues a
+    fresh JWT carrying an ``impersonated_role`` claim — the rest of the request
+    lifecycle (PermissionService, audit fan-out) honours it. The real ``user.role``
     column is never modified; impersonation lives entirely in the token.
     """
     from app.models.role import Role
@@ -700,6 +834,7 @@ async def impersonate_role(
 
     await PermissionService.require_permission(db, user, "admin.impersonate")
     _refuse_mcp_connection_token(request)
+    _refuse_aged_session(request)
 
     target = body.role.strip()
     if not target:
@@ -718,6 +853,7 @@ async def impersonate_role(
         raise HTTPException(404, "Role not found")
     if role.is_archived:
         raise HTTPException(400, "Role is archived")
+    await _require_may_view_as(db, user, role.permissions or {})
 
     await audit_log.record(
         db,
@@ -734,6 +870,7 @@ async def impersonate_role(
         impersonated_role=target,
         session_id=current_session_id(request),
         generation=user.session_generation,
+        signed_in_at=session_validity.signed_in_at(request.state.token_claims),
     )
     _set_auth_cookie(response, token, secure=_is_secure_request(request))
     return TokenResponse(access_token=token)
@@ -754,6 +891,7 @@ async def stop_impersonating(
     real role.
     """
     _refuse_mcp_connection_token(request)
+    _refuse_aged_session(request)
     payload = request.state.token_claims
     if not payload or not payload.get("impersonated_role"):
         raise HTTPException(400, "No active impersonation session")
@@ -778,6 +916,7 @@ async def stop_impersonating(
         user.role,
         session_id=current_session_id(request),
         generation=user.session_generation,
+        signed_in_at=session_validity.signed_in_at(payload),
     )
     _set_auth_cookie(response, token, secure=_is_secure_request(request))
     return TokenResponse(access_token=token)
@@ -793,9 +932,11 @@ async def refresh_token(
 ):
     """Issue a new short-lived access token. Re-reads role and active status from DB.
 
-    A token of an MCP connection is refused (``_refuse_mcp_connection_token``).
+    A token of an MCP connection is refused (``_refuse_mcp_connection_token``),
+    and so is a session signed in more than ``SESSION_MAX_AGE_DAYS`` ago.
     Moves ``last_login`` forward (``session_activity.touch_last_login``)."""
     _refuse_mcp_connection_token(request)
+    _refuse_aged_session(request)
     if not user.is_active:
         raise HTTPException(403, "Account disabled")
     # A session kept alive counts as being used: Last Login, and the admin
@@ -809,6 +950,7 @@ async def refresh_token(
         user.role,
         session_id=current_session_id(request),
         generation=user.session_generation,
+        signed_in_at=session_validity.signed_in_at(request.state.token_claims),
     )
     _set_auth_cookie(response, token, secure=_is_secure_request(request))
     return TokenResponse(access_token=token)
@@ -1004,12 +1146,27 @@ async def sso_callback(
 
     email = email.lower().strip()
 
-    existed = await _federated_user_exists(db, subject_id=sso_subject_id, email=email)
+    if await _unverified_email_refused(
+        db, claims.get("email_verified"), sso, subject_id=sso_subject_id, subject_trusted=True
+    ):
+        await _fail(
+            db,
+            403,
+            sso_service.UNVERIFIED_EMAIL_DETAIL,
+            action=_SSO_FAILED,
+            subject_email=email,
+            details={"reason": "identity_rejected", "context": {"provider": provider}},
+        )
+
+    existed = await _federated_user_exists(
+        db, subject_id=sso_subject_id, email=email, subject_trusted=True
+    )
     try:
         user = await _provision_federated_user(
             db,
             email=email,
             subject_id=sso_subject_id,
+            subject_trusted=True,
             display_name=display_name,
             allow_create=False,
             honour_invitation=True,
@@ -1022,7 +1179,7 @@ async def sso_callback(
             action=_SSO_FAILED,
             subject_email=email,
             details={
-                "reason": _PROVISION_REASONS.get(exc.status_code, "no_account"),
+                "reason": _provision_reason(exc),
                 "context": {"provider": provider},
             },
         )
@@ -1139,14 +1296,35 @@ async def proxy_session(
             },
         )
 
+    if await _unverified_email_refused(
+        db,
+        identity.email_verified,
+        await sso_service.get_sso_config(db),
+        subject_id=identity.subject_id,
+        subject_trusted=identity.verified,
+    ):
+        await _fail(
+            db,
+            403,
+            sso_service.UNVERIFIED_EMAIL_DETAIL,
+            action=_PROXY_FAILED,
+            details={"reason": "identity_rejected"},
+        )
+
     # Accounts must be created by an administrator, except for the explicitly
     # configured proxy-admin bootstrap identity.
-    existed = await _federated_user_exists(db, subject_id=identity.subject_id, email=identity.email)
+    existed = await _federated_user_exists(
+        db,
+        subject_id=identity.subject_id,
+        email=identity.email,
+        subject_trusted=identity.verified,
+    )
     try:
         user = await _provision_federated_user(
             db,
             email=identity.email,
             subject_id=identity.subject_id,
+            subject_trusted=identity.verified,
             display_name=identity.display_name,
             allow_create=_is_bootstrap_admin(identity.email),
             honour_invitation=False,
@@ -1158,7 +1336,7 @@ async def proxy_session(
             exc.detail,
             action=_PROXY_FAILED,
             subject_email=identity.email,
-            details={"reason": _PROVISION_REASONS.get(exc.status_code, "no_account")},
+            details={"reason": _provision_reason(exc)},
         )
 
     # What the ``auth.proxy_session.succeeded`` row reports (plus a ``role`` change,
@@ -1221,12 +1399,22 @@ class SetPasswordRequest(BaseModel):
     password: str
 
 
+def setup_link_works(user: User, now: datetime) -> bool:
+    """Whether ``user``'s set-password link may still be used: before its end, and
+    only on an account that signs in with a password and may hold a session. The
+    model stamps every link it is given, so one without an end is refused."""
+    expires = user.password_setup_token_expires_at
+    if expires is None or expires <= now:
+        return False
+    return user.auth_provider != "sso" and _session_block(user) is None
+
+
 @router.get("/validate-setup-token")
 async def validate_setup_token(token: str, db: AsyncSession = Depends(get_db)):
     """Check if a password-setup token is valid. Returns the user's email."""
     result = await db.execute(select(User).where(User.password_setup_token == token))
     user = result.scalar_one_or_none()
-    if not user:
+    if user is None or not setup_link_works(user, datetime.now(timezone.utc)):
         raise HTTPException(404, "Invalid or expired setup token")
     return {"email": user.email, "display_name": user.display_name}
 
@@ -1253,12 +1441,14 @@ async def set_password(
 
     result = await db.execute(select(User).where(User.password_setup_token == body.token))
     user = result.scalar_one_or_none()
-    if not user:
+    if user is None or not setup_link_works(user, datetime.now(timezone.utc)):
+        # The answer is the one an unknown link gets; the row says whose it was.
         await _fail(
             db,
             404,
             "Invalid or expired setup token",
             action="auth.password.set",
+            subject_email=user.email if user is not None else None,
             details={"reason": "invalid_token"},
         )
 
@@ -1267,9 +1457,7 @@ async def set_password(
     # A new password ends every other way in: older sessions and reset links.
     user.password_reset_token = None
     user.password_reset_expires_at = None
-    await revoke_all_sessions(db, user)
-    if user.auth_provider != "sso":
-        user.auth_provider = "local"
+    await session_validity.end_sessions(db, user)
     # The user has now accepted the invite (set-password effectively logs them
     # in by returning a token). Mark last_login so they no longer count as
     # «pending» in the admin invitations list, and drop the SsoInvitation
@@ -1383,7 +1571,7 @@ def _build_setup_email_body(display_name: str, app_title: str, setup_url: str) -
     Used when «Forgot password» is triggered for a local account that was
     created without a password (it has a setup token but no hash). Mirrors
     the reset email's styling but frames the action as first-time setup and
-    omits the one-hour-expiry wording — setup tokens don't expire.
+    names the link's own lifetime (``SETUP_LINK_TTL``).
     """
     import html as _html
 
@@ -1409,7 +1597,8 @@ def _build_setup_email_body(display_name: str, app_title: str, setup_url: str) -
         f'<div style="{body_s}">'
         f'<p style="color:#333">{intro}</p>'
         f'<p style="color:#555">Your {safe_app} account is ready. '
-        "Click the button below to set your password and sign in.</p>"
+        "Click the button below to set your password and sign in. "
+        f"This link is valid for {SETUP_LINK_TTL.days} days.</p>"
         f"{btn}"
         '<p style="color:#777;font-size:12px;margin-top:24px">'
         "If you didn't expect this email, you can safely ignore it.</p>"
@@ -1418,24 +1607,27 @@ def _build_setup_email_body(display_name: str, app_title: str, setup_url: str) -
     body_text = (
         f"{plain_intro}\n\n"
         f"Your {app_title} account is ready.\n"
-        f"Open the link below to set your password and sign in:\n\n"
+        "Open the link below to set your password and sign in "
+        f"(valid for {SETUP_LINK_TTL.days} days):\n\n"
         f"{setup_url}\n\n"
         "If you didn't expect this email, you can safely ignore it."
     )
     return body_html, body_text
 
 
-def _resolve_app_base_url() -> str | None:
-    """The public base URL for emailed recovery links, or ``None`` when unset.
+def mails_password_link(user: User) -> bool:
+    """Whether «Forgot password» may mail ``user`` a link: an active account that
+    signs in with a password. Any other is treated like an unknown address."""
+    return user.is_active and user.auth_provider != "sso"
 
-    Only the admin-configured `app_base_url` (general / email settings push it
-    onto `app_config._app_base_url`) is used. It is deliberately **not** derived
-    from the request: `forgot-password` is unauthenticated, so a caller who
-    sends `Host: attacker.example` would otherwise have the victim mailed a
-    link that hands the reset token to that host.
-    """
-    explicit = (settings._app_base_url or "").strip()
-    return explicit.rstrip("/") or None
+
+def reset_link_works(user: User, now: datetime) -> bool:
+    """Whether ``user``'s reset link may still be used: before its end, and only on
+    an account that signs in with a password."""
+    expires = user.password_reset_expires_at
+    if expires is None or expires < now:
+        return False
+    return user.auth_provider != "sso"
 
 
 @router.post("/forgot-password")
@@ -1452,12 +1644,12 @@ async def forgot_password(
     SMTP is configured, and its shape depends on the account's state:
 
     - The account already has a password → a one-hour **reset** link.
-    - The account has no password but a setup token (created without a
-      password, e.g. via a stakeholder invite left un-emailed) → a **set-password**
-      link so the user can self-serve on first login. A missing setup token is
-      minted here so the account is never permanently locked out.
+    - The account has no password yet (created without one, e.g. via a
+      stakeholder invite left un-emailed) → a new **set-password** link so the user
+      can self-serve on first login. It replaces the one before it.
 
-    SSO-only accounts (no password, marked `auth_provider="sso"`) get nothing.
+    An SSO account (`auth_provider="sso"`) gets nothing, also when it still holds
+    the password hash of the time it was a local one: password sign-in refuses it.
     """
     raw_email = (body.email or "").strip().lower()
     user: User | None = None
@@ -1467,15 +1659,10 @@ async def forgot_password(
         user = result.scalar_one_or_none()
 
     email_sent = False
-    base_url = _resolve_app_base_url()
-    can_mail = user is not None and user.is_active and email_service._is_configured()
-    if can_mail and not base_url:
-        logger.warning(
-            "Password email not sent: no application URL is configured, so the "
-            "recovery link cannot be built. Set it in the admin email settings."
-        )
-    elif can_mail:
-        message: tuple[str, str, str] | None = None
+    if user is not None and mails_password_link(user) and email_service._is_configured():
+        # Never from the request: its Host header is the sender's choice, and
+        # this link carries the token that sets the account's password.
+        base_url = public_base_url()
         app_title = email_service._get_app_title()
 
         if user.password_hash is not None:
@@ -1487,28 +1674,25 @@ async def forgot_password(
 
             reset_url = f"{base_url}/auth/reset-password?token={token}"
             body_html, body_text = _build_reset_email_body(user.display_name, app_title, reset_url)
-            message = (f"[{app_title}] Reset your password", body_html, body_text)
-        elif user.auth_provider != "sso":
-            # Password-less local account → deliver a set-password link. Mint a
-            # setup token if the row somehow lacks one so the user is never stuck.
-            if not user.password_setup_token:
-                user.password_setup_token = generate_setup_token()
-                await db.commit()
+            subject = f"[{app_title}] Reset your password"
+        else:
+            # Password-less local account → deliver a set-password link. Always a
+            # new one: anybody can post an address here, and that must not keep an
+            # older link alive or bring an expired one back.
+            user.password_setup_token = generate_setup_token()
+            await db.commit()
 
             setup_url = f"{base_url}/auth/set-password?token={user.password_setup_token}"
             body_html, body_text = _build_setup_email_body(user.display_name, app_title, setup_url)
-            message = (f"[{app_title}] Set your password", body_html, body_text)
-        # else: SSO-only account — nothing to reset. Stay silent (anti-enumeration).
+            subject = f"[{app_title}] Set your password"
 
-        if message is not None:
-            subject, body_html, body_text = message
-            try:
-                await email_service.send_email(user.email, subject, body_html, body_text)
-                email_sent = True
-            except Exception:
-                # Email delivery failure must not leak via response status —
-                # the user still receives the generic success screen.
-                logger.exception("Failed to send password email to %s", user.email)
+        try:
+            await email_service.send_email(user.email, subject, body_html, body_text)
+            email_sent = True
+        except Exception:
+            # Email delivery failure must not leak via response status —
+            # the user still receives the generic success screen.
+            logger.exception("Failed to send password email to %s", user.email)
 
     # Recorded once the outcome is known, always as a success, on every path.
     # Anti-enumeration is a property of the *response*, which stays identical;
@@ -1532,9 +1716,7 @@ async def validate_reset_token(token: str, db: AsyncSession = Depends(get_db)):
         raise HTTPException(404, "Invalid or expired reset token")
     result = await db.execute(select(User).where(User.password_reset_token == token))
     user = result.scalar_one_or_none()
-    if not user or not user.password_reset_expires_at:
-        raise HTTPException(404, "Invalid or expired reset token")
-    if user.password_reset_expires_at < datetime.now(timezone.utc):
+    if user is None or not reset_link_works(user, datetime.now(timezone.utc)):
         raise HTTPException(404, "Invalid or expired reset token")
     return {"email": user.email}
 
@@ -1570,22 +1752,14 @@ async def reset_password(
 
     result = await db.execute(select(User).where(User.password_reset_token == body.token))
     user = result.scalar_one_or_none()
-    if not user or not user.password_reset_expires_at:
+    if user is None or not reset_link_works(user, datetime.now(timezone.utc)):
+        # The answer is the one an unknown link gets; the row says whose it was.
         await _fail(
             db,
             404,
             "Invalid or expired reset token",
             action="auth.password.reset",
-            details={"reason": "invalid_token"},
-        )
-    if user.password_reset_expires_at < datetime.now(timezone.utc):
-        # An expired link still names its account, so the row can say whose.
-        await _fail(
-            db,
-            404,
-            "Invalid or expired reset token",
-            action="auth.password.reset",
-            subject_email=user.email,
+            subject_email=user.email if user is not None else None,
             details={"reason": "invalid_token"},
         )
 
@@ -1593,12 +1767,12 @@ async def reset_password(
     user.password_reset_token = None
     user.password_reset_expires_at = None
     user.password_setup_token = None
-    # The point of a reset: whoever held a session before it is signed out.
-    await revoke_all_sessions(db, user)
     # A successful reset clears any account lockout — the user proved
     # control of their inbox.
     user.failed_login_attempts = 0
     user.locked_until = None
+    # Whoever signed in with the old password is signed out.
+    await session_validity.end_sessions(db, user)
     await audit_log.record(db, action="auth.password.reset", category="auth", actor=user)
     await db.commit()
 

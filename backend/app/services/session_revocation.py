@@ -65,8 +65,11 @@ async def token_is_revoked(db: AsyncSession, user: User, payload: dict) -> bool:
     return hit.first() is not None
 
 
-async def revoke_all_sessions(db: AsyncSession, user: User) -> None:
-    """Refuse every token issued to ``user`` so far. Call when a password is set.
+async def revoke_all_sessions(db: AsyncSession, user: User, now: datetime) -> None:
+    """Refuse every token issued to ``user`` until ``now``.
+
+    Called by ``session_validity.end_sessions`` only, which also ends the AI
+    tools' connections: a caller that wants sessions ended calls that one.
 
     The increment runs in the database, not on the loaded object: two password
     changes that both read generation N must end at N+2, or a token issued
@@ -75,7 +78,6 @@ async def revoke_all_sessions(db: AsyncSession, user: User) -> None:
     increments the committed value. Tokens minted afterwards must pass
     ``generation=user.session_generation``, which is set to the value written.
     """
-    now = datetime.now(timezone.utc)
     result = await db.execute(
         update(User)
         .where(User.id == user.id)

@@ -168,6 +168,8 @@ The Executive *Governance* page measures this as **decision implementation (GOV-
 
 A review names a subject and ends with one decision. You are only offered the steps you may take.
 
+In **New review**, the **Subject card** list is grouped by architecture (Strategy, Business, Application and so on) and, within each, by card type. Type part of a name to narrow it; the groups stay.
+
 - **Deciding** needs a reason. The person who raised a review cannot decide it.
 - **A decided review is locked.** It cannot be edited, decided again or deleted. **Decide again** opens a new review; the earlier decision applies until the new one is taken. When the earlier decision was an approval, the new decision states whether that approval remains valid. **Correct** replaces a wrong record, which then never counted. **Void** is for a decision that should never have been entered. Every version stays readable with its history.
 - **Entering a past decision.** A decision that the committee has already taken and documented is entered with its date, the people who took it and evidence such as the minutes. The person who enters it is shown apart from the people who decided. It counts only after another person has confirmed it. Reports use the date of the decision, and mark a decision for which only the date of entry is known.

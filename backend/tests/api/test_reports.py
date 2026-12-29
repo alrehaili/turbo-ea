@@ -7,6 +7,7 @@ from datetime import date
 import pytest
 
 from app.models.nora_landscape import NoraPlateau
+from tests.clock import pin_clock
 from tests.conftest import (
     auth_headers,
     create_card,
@@ -206,10 +207,11 @@ class TestDashboard:
             assert trends[key]["delta_abs"] is None
             assert trends[key]["current"] is not None
 
-    async def test_dashboard_trends_with_snapshot(self, client, db, reports_env):
+    async def test_dashboard_trends_with_snapshot(self, client, db, reports_env, monkeypatch):
         """A 30-day-old snapshot drives a real delta_pct in the response."""
         from datetime import datetime, timedelta, timezone
 
+        from app.services import kpi_snapshot_service
         from app.services.kpi_snapshot_service import store_daily
 
         admin = reports_env["admin"]
@@ -229,7 +231,9 @@ class TestDashboard:
             user_id=admin.id,
             data_quality=40.0,
         )
-        baseline_date = datetime.now(timezone.utc).date() - timedelta(days=30)
+        today = datetime.now(timezone.utc).date()
+        pin_clock(monkeypatch, today, kpi_snapshot_service)
+        baseline_date = today - timedelta(days=30)
         await store_daily(
             db,
             baseline_date,

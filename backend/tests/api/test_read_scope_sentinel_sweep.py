@@ -47,7 +47,12 @@ from app.models.reference_model import (
     ReferenceModelItem,
     ReferenceModelMapping,
 )
-from app.models.turbolens import TurboLensVendorAnalysis
+from app.models.turbolens import (
+    TurboLensAnalysisRun,
+    TurboLensAssessment,
+    TurboLensDuplicateCluster,
+    TurboLensVendorAnalysis,
+)
 from app.services.permission_service import PermissionService
 from tests.conftest import (
     auth_headers,
@@ -81,7 +86,6 @@ UNMAPPED_PARAMS = {
     "product": "endoflife.date proxy (network)",
     "report_id": "saved reports — none seeded",
     "role_key": "metamodel config",
-    "run_id": "analysis runs — none seeded",
     "slug": "public publications are out of scope by design",
     "survey_id": "surveys are addressed by an admin — out of scope",
     "table": "ServiceNow admin",
@@ -343,6 +347,34 @@ async def world(db, client):
         )
     )
 
+    # An assessment is the Architecture AI's own text over the whole landscape:
+    # it names cards in its title, its requirement and all through its session.
+    ai_assessment = TurboLensAssessment(
+        title=f"Replace {SENTINEL}",
+        requirement=f"Move off {SENTINEL}",
+        session_data={"cards": [{"id": sentinel["id"], "name": SENTINEL}]},
+    )
+    db.add(ai_assessment)
+    # Its run keeps the same mapping, and a cluster the model's comparison of
+    # its members, the hidden one included.
+    run = TurboLensAnalysisRun(
+        analysis_type="architect",
+        status="completed",
+        results={"proposedCards": [{"existingCardId": sentinel["id"], "name": SENTINEL}]},
+    )
+    db.add(run)
+    db.add(
+        TurboLensDuplicateCluster(
+            cluster_name="Overlap",
+            card_type="Secret",
+            card_ids=[anchor["id"], held["id"], sentinel["id"]],
+            card_names=["Anchor App", HELD, SENTINEL],
+            evidence=f"{SENTINEL} does the same",
+            recommendation=f"Retire {SENTINEL}",
+        )
+    )
+    await db.flush()
+
     # A custom language, so the ``/custom-locales/{code}/…`` reads are swept.
     db.add(CustomLocale(code="nl", name="Nederlands", english_name="Dutch", enabled=True))
 
@@ -418,6 +450,9 @@ async def world(db, client):
             "risk_id": risk["id"],
             "diagram_id": diagram["id"],
             "bm_id": bookmark["id"],
+            # Two features name their path parameter alike (PATH_IDS).
+            "turbolens_assessment_id": str(ai_assessment.id),
+            "run_id": str(run.id),
             "key": "Application",
             "type_key": "Application",
             "review_id": review["id"],
@@ -477,6 +512,11 @@ QUERY_FILL = {
 }
 
 
+# [FORK] Path parameters that another feature names alike: prefix → the key of
+# ``ids`` that fills them there.
+PATH_IDS = {"/api/v1/turbolens/": {"assessment_id": "turbolens_assessment_id"}}
+
+
 async def _sweep(app, client, db, user, ids) -> tuple[dict[str, str], list[str]]:
     """GET every mappable route; return {path: body} and the errors met."""
     bodies: dict[str, str] = {}
@@ -493,8 +533,9 @@ async def _sweep(app, client, db, user, ids) -> tuple[dict[str, str], list[str]]
             )
             continue
         url = path
+        own = next((m for p, m in PATH_IDS.items() if path.startswith(p)), {})
         for n in names:
-            url = url.replace("{" + n + "}", str(ids[n]))
+            url = url.replace("{" + n + "}", str(ids[own.get(n, n)]))
         # Required query parameters come from QUERY_FILL, or from the seeded
         # ids — so `GET /reports/impact?card_id=` is centred on the anchor card,
         # whose neighbour is the sentinel.
@@ -541,6 +582,11 @@ async def test_the_sweep_is_not_vacuous(app, client, db, world):
     bodies, _ = await _sweep(app, client, db, world["admin"], world["ids"])
     seen = [path for path, body in bodies.items() if SENTINEL in body]
     assert len(seen) >= 20, seen
+    assert "/api/v1/turbolens/assessments" in seen
+    assert "/api/v1/turbolens/assessments/{assessment_id}" in seen
+    assert "/api/v1/turbolens/analysis-runs" in seen
+    assert "/api/v1/turbolens/analysis-runs/{run_id}" in seen
+    assert "/api/v1/turbolens/duplicates" in seen
 
 
 async def test_a_saved_version_reads_the_mention_restricted(client, world):

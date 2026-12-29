@@ -52,6 +52,7 @@ from app.schemas.ppm import (
 )
 from app.services import notification_service, semantics
 from app.services.calculation_ppm import root_wbs_completion_map
+from app.services.card_lifecycle import collect_descendants
 from app.services.card_read_scope import CardReadScope, is_card_readable
 from app.services.card_write_service import recalculate_and_rescore
 from app.services.event_bus import event_bus
@@ -106,6 +107,63 @@ async def _get_initiative_or_404(db: AsyncSession, initiative_id: str, user: Use
     if not card or not await is_card_readable(db, user, card.id, mode="module", type_key=card.type):
         raise HTTPException(status_code=404, detail="Initiative not found")
     return card
+
+
+async def _get_costed_initiative(db: AsyncSession, initiative_id: str, user: User) -> Card:
+    """The Initiative card, for a route about its budget or cost lines; 403
+    when ``user`` may not see its costs.
+
+    The lines are what the card's ``costBudget`` / ``costActual`` add up to,
+    so they follow the card's own rule (``PermissionService.can_view_costs``),
+    beside ``ppm.view`` / ``ppm.manage``: whoever may not see an amount may
+    not change it either.
+    """
+    card = await _get_initiative_or_404(db, initiative_id, user)
+    if not await PermissionService.can_view_costs(db, user, card.id):
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+    return card
+
+
+async def _withhold_rollup_costs(
+    db: AsyncSession, user: User, root: Card, read_scope: CardReadScope, rollup: PpmRollupOut
+) -> PpmRollupOut:
+    """``rollup`` without the money ``user`` may not see; the count and the
+    dates always stay.
+
+    The sums are one figure over every initiative beneath ``root``, shown
+    under a count of them, so they go out whole or not at all: only to a
+    reader who may see the costs of ``root`` and of each of them. Whether
+    ``root`` has lines of its own needs its costs alone.
+    """
+    if await PermissionService.sees_all_costs(db, user):
+        return rollup
+    beneath = await db.execute(
+        select(Card.id).where(
+            Card.id.in_(await collect_descendants(db, root.id)),
+            Card.type == semantics.type_key("delivery"),
+            Card.status == "ACTIVE",
+            *read_scope.where(Card, mode="module"),
+        )
+    )
+    summed = {root.id, *beneath.scalars().all()}
+    allowed = await PermissionService.card_ids_with_cost_access(db, user, summed)
+    if allowed == summed:
+        return rollup
+    own = root.id in allowed
+    return PpmRollupOut(
+        descendant_count=rollup.descendant_count,
+        capex_planned=None,
+        capex_actual=None,
+        opex_planned=None,
+        opex_actual=None,
+        total_planned=None,
+        total_actual=None,
+        costs_restricted=True,
+        start_date=rollup.start_date,
+        end_date=rollup.end_date,
+        has_budget_lines=own and rollup.has_budget_lines,
+        has_cost_lines=own and rollup.has_cost_lines,
+    )
 
 
 async def _ensure_task_readable(db: AsyncSession, user: User, task_id) -> None:
@@ -368,31 +426,14 @@ async def delete_report(
 # ── Cost Lines ─────────────────────────────────────────────────────
 
 
-async def _require_cost_access(db: AsyncSession, user: User, initiative_id) -> None:
-    """403 unless the caller may see this initiative's money (S-08).
-
-    The card endpoints' rule: ``costs.view``, or a stakeholder role on the
-    initiative. Writing an amount one may not read would be blind, and its
-    response would echo it, so the write paths require the same access.
-    """
-    if not await PermissionService.can_view_costs(db, user, uuid.UUID(str(initiative_id))):
-        raise HTTPException(
-            status_code=403, detail="Viewing costs requires the costs.view permission"
-        )
-
-
-async def _show_costs(db: AsyncSession, user: User, initiative_id) -> bool:
-    return await PermissionService.can_view_costs(db, user, uuid.UUID(str(initiative_id)))
-
-
-def _cost_line_out(cl: PpmCostLine, show_costs: bool = True) -> PpmCostLineOut:
+def _cost_line_out(cl: PpmCostLine) -> PpmCostLineOut:
     return PpmCostLineOut(
         id=str(cl.id),
         initiative_id=str(cl.initiative_id),
         description=cl.description,
         category=cl.category,
-        planned=cl.planned if show_costs else None,
-        actual=cl.actual if show_costs else None,
+        planned=cl.planned,
+        actual=cl.actual,
         date=cl.date,
         created_at=cl.created_at,
         updated_at=cl.updated_at,
@@ -406,14 +447,13 @@ async def list_cost_lines(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "ppm.view")
-    await _get_initiative_or_404(db, initiative_id, user)
+    await _get_costed_initiative(db, initiative_id, user)
     result = await db.execute(
         select(PpmCostLine)
         .where(PpmCostLine.initiative_id == initiative_id)
         .order_by(PpmCostLine.created_at)
     )
-    show = await _show_costs(db, user, initiative_id)
-    return [_cost_line_out(cl, show) for cl in result.scalars().all()]
+    return [_cost_line_out(cl) for cl in result.scalars().all()]
 
 
 @router.post("/initiatives/{initiative_id}/costs", response_model=PpmCostLineOut)
@@ -424,8 +464,7 @@ async def create_cost_line(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "ppm.manage")
-    await _get_initiative_or_404(db, initiative_id, user)
-    await _require_cost_access(db, user, initiative_id)
+    await _get_costed_initiative(db, initiative_id, user)
     cl = PpmCostLine(
         id=uuid.uuid4(),
         initiative_id=initiative_id,
@@ -454,8 +493,7 @@ async def update_cost_line(
     cl = result.scalar_one_or_none()
     if not cl:
         raise HTTPException(status_code=404, detail="Cost line not found")
-    await _ensure_initiative_readable(db, user, cl.initiative_id)
-    await _require_cost_access(db, user, cl.initiative_id)
+    await _get_costed_initiative(db, str(cl.initiative_id), user)
     initiative_id = str(cl.initiative_id)
     for key, val in body.model_dump(exclude_unset=True).items():
         setattr(cl, key, val)
@@ -476,8 +514,7 @@ async def delete_cost_line(
     cl = result.scalar_one_or_none()
     if not cl:
         raise HTTPException(status_code=404, detail="Cost line not found")
-    await _ensure_initiative_readable(db, user, cl.initiative_id)
-    await _require_cost_access(db, user, cl.initiative_id)
+    await _get_costed_initiative(db, str(cl.initiative_id), user)
     initiative_id = str(cl.initiative_id)
     await db.delete(cl)
     await db.commit()
@@ -487,14 +524,14 @@ async def delete_cost_line(
 # ── Budget Lines ──────────────────────────────────────────────────
 
 
-def _budget_line_out(bl: PpmBudgetLine, show_costs: bool = True) -> PpmBudgetLineOut:
+def _budget_line_out(bl: PpmBudgetLine) -> PpmBudgetLineOut:
     return PpmBudgetLineOut(
         id=str(bl.id),
         initiative_id=str(bl.initiative_id),
         fiscal_year=bl.fiscal_year,
         category=bl.category,
         description=bl.description,
-        amount=bl.amount if show_costs else None,
+        amount=bl.amount,
         created_at=bl.created_at,
         updated_at=bl.updated_at,
     )
@@ -510,7 +547,7 @@ async def list_budget_lines(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "ppm.view")
-    await _get_initiative_or_404(db, initiative_id, user)
+    await _get_costed_initiative(db, initiative_id, user)
     result = await db.execute(
         select(PpmBudgetLine)
         .where(PpmBudgetLine.initiative_id == initiative_id)
@@ -523,8 +560,7 @@ async def list_budget_lines(
             PpmBudgetLine.id,
         )
     )
-    show = await _show_costs(db, user, initiative_id)
-    return [_budget_line_out(bl, show) for bl in result.scalars().all()]
+    return [_budget_line_out(bl) for bl in result.scalars().all()]
 
 
 @router.post(
@@ -538,8 +574,7 @@ async def create_budget_line(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "ppm.manage")
-    await _get_initiative_or_404(db, initiative_id, user)
-    await _require_cost_access(db, user, initiative_id)
+    await _get_costed_initiative(db, initiative_id, user)
     bl = PpmBudgetLine(
         id=uuid.uuid4(),
         initiative_id=initiative_id,
@@ -567,8 +602,7 @@ async def update_budget_line(
     bl = result.scalar_one_or_none()
     if not bl:
         raise HTTPException(status_code=404, detail="Budget line not found")
-    await _ensure_initiative_readable(db, user, bl.initiative_id)
-    await _require_cost_access(db, user, bl.initiative_id)
+    await _get_costed_initiative(db, str(bl.initiative_id), user)
     initiative_id = str(bl.initiative_id)
     for key, val in body.model_dump(exclude_unset=True).items():
         setattr(bl, key, val)
@@ -589,8 +623,7 @@ async def delete_budget_line(
     bl = result.scalar_one_or_none()
     if not bl:
         raise HTTPException(status_code=404, detail="Budget line not found")
-    await _ensure_initiative_readable(db, user, bl.initiative_id)
-    await _require_cost_access(db, user, bl.initiative_id)
+    await _get_costed_initiative(db, str(bl.initiative_id), user)
     initiative_id = str(bl.initiative_id)
     await db.delete(bl)
     await db.commit()
@@ -607,7 +640,12 @@ async def has_costs(
     user: User = Depends(get_current_user),
 ):
     await PermissionService.require_permission(db, user, "ppm.view")
-    await _get_initiative_or_404(db, initiative_id, user)
+    card = await _get_initiative_or_404(db, initiative_id, user)
+    if not await PermissionService.can_view_costs(db, user, card.id):
+        # Read on every Initiative page, to mark the cost fields the lines own.
+        # Those fields are not shown to this reader, so there is nothing to
+        # mark: an answer, not an error.
+        return {"has_budget_lines": False, "has_cost_lines": False}
     budget_result = await db.execute(
         select(func.count())
         .select_from(PpmBudgetLine)
@@ -641,22 +679,9 @@ async def initiative_rollup(
     """
     await PermissionService.require_permission(db, user, "ppm.view")
     card = await _get_initiative_or_404(db, initiative_id, user)
-    rollup = await build_initiative_rollup(db, card, await CardReadScope.load(db, user))
-    if not await _show_costs(db, user, initiative_id):
-        # [FORK] same cost rule as the budget and cost lines (S-08).
-        rollup = rollup.model_copy(
-            update={
-                "capex_planned": None,
-                "capex_actual": None,
-                "opex_planned": None,
-                "opex_actual": None,
-                "total_planned": None,
-                "total_actual": None,
-                "by_year": [],
-                "costs_restricted": True,
-            }
-        )
-    return rollup
+    read_scope = await CardReadScope.load(db, user)
+    rollup = await build_initiative_rollup(db, card, read_scope)
+    return await _withhold_rollup_costs(db, user, card, read_scope, rollup)
 
 
 # ── Risks ──────────────────────────────────────────────────────────

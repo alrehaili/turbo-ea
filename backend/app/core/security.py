@@ -59,6 +59,7 @@ def create_access_token(
     generation: int = 0,
     expires: timedelta | None = None,
     mcp_session_id: uuid.UUID | None = None,
+    signed_in_at: float | None = None,
 ) -> str:
     """Mint a session token.
 
@@ -73,7 +74,14 @@ def create_access_token(
     live, so revoking the connection ends the token at once. ``expires``
     shortens the lifetime for such a token; the default is the instance's
     ``ACCESS_TOKEN_EXPIRE_MINUTES``.
-    """
+
+    ``auth_time`` is when the person signed in. A token that replaces another
+    one passes the first one's time as ``signed_in_at``, so renewing never
+    makes a session younger; without it the token is itself a new sign-in.
+
+    ``iat`` and ``exp`` keep their fractions of a second: a password change
+    refuses every token issued before it (``services/session_validity``) and
+    hands out a new one within the same second."""
     now = datetime.now(timezone.utc)
     lifetime = expires or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     payload: dict = {
@@ -81,8 +89,9 @@ def create_access_token(
         "role": role,
         "sid": session_id or uuid.uuid4().hex,
         "gen": generation,
-        "iat": now,
-        "exp": now + lifetime,
+        "iat": now.timestamp(),
+        "exp": now.timestamp() + lifetime.total_seconds(),
+        "auth_time": now.timestamp() if signed_in_at is None else signed_in_at,
         "iss": "turbo-ea",
         "aud": "turbo-ea",
     }

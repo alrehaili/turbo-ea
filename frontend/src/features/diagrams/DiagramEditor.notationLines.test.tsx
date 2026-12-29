@@ -182,16 +182,18 @@ function renderEditor() {
   return view;
 }
 
+/** What DrawIO posts: from its own frame, on its own origin — anything else is ignored. */
+function fromDrawio(msg: Record<string, unknown>): MessageEvent {
+  return new MessageEvent("message", {
+    data: JSON.stringify(msg),
+    source: document.querySelector("iframe")!.contentWindow,
+    origin: window.location.origin,
+  });
+}
+
 function post(msg: Record<string, unknown>) {
   act(() => {
-    // [FORK] The editor only hears its own DrawIO frame (drawioMessage.ts).
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: JSON.stringify(msg),
-        origin: window.location.origin,
-        source: document.querySelector("iframe")!.contentWindow,
-      }),
-    );
+    window.dispatchEvent(fromDrawio(msg));
   });
 }
 

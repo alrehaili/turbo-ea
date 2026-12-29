@@ -107,6 +107,14 @@ class TestResetAdminPassword:
         assert user.failed_login_attempts == 0
         assert user.locked_until is None
 
+    async def test_ends_the_sessions_open_before_it(self, db):
+        user = await create_user(db, email="admin@example.org", role="admin")
+        await db.flush()
+        generation = user.session_generation or 0
+        await reset_admin_password(db, email="admin@example.org", password=GOOD)
+        assert user.session_generation == generation + 1
+        assert user.sessions_valid_after is not None
+
     async def test_an_unlocked_administrator_is_neither_promoted_nor_unlocked(self, db):
         await create_user(db, email="admin@example.org", role="admin")
         result = await reset_admin_password(db, email="admin@example.org", password=GOOD)

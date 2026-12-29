@@ -200,16 +200,27 @@ Each of these was found the hard way while wiring it up; keep them.
   since the nightly saved its cache would otherwise still be collected or
   scanned (PR #38's clean pass failed on such a copy). A data file under a
   source path that differs from the suite's goes too, because mutmut copies one
-  only where none is (PR #42: an old `relations.json`).
+  only where none is (PR #42: an old `relations.json`; upstream: an old
+  `consent_locales/en.json`).
 - **Source scans are left out.** Some guard tests read `app/` as text with
   `ast` or a regex. Under mutmut `app/` is its rewritten copy, so those scans
   fail, and they could never kill a runtime mutant anyway. Mark such a test
   module with `pytestmark = pytest.mark.source_scan` (or one test with the
   decorator) and `backend/tests/mutation_plugin.py` deselects it whenever
   mutmut runs pytest. A missed one stops the stats pass, which runs with
-  `-x`, and the log names it. The plugin keys on `MUTANT_UNDER_TEST` being
-  *set*: mutmut runs its clean test with it set to an empty string, and that
-  clean test is the whole suite (see below).
+  `-x`; the shard names it in an `::error::` annotation and in its harness
+  file, like a test the clean test failed on. The plugin keys on
+  `MUTANT_UNDER_TEST` being *set*: mutmut runs its clean test with it set to
+  an empty string, and that clean test is the whole suite (see below).
+  **The marker leaves a test out after pytest has imported its module, so the
+  reading belongs inside the test** (or a fixture, or a `functools.cache`d
+  function), never at the module's top level to build a `parametrize` list.
+  Nightly run 95 lost all six backend shards in ten minutes to one module that
+  parsed every file of `app/` on import: 0.26 GiB on the real tree, and past
+  the 3 GiB cap on mutmut's copy, which is 44 times the size.
+  `test_no_source_scan_reads_app_while_its_module_is_imported`
+  (`tests/core/test_conftest_mutation.py`) fails such a module on the pull
+  request, where the mutation job has no memory cap and passed.
 - **Decorated functions are never mutated.** mutmut skips any function with
   a decorator other than a bare `@staticmethod` / `@classmethod`, which
   includes every FastAPI route handler. The PR job lists changed functions
@@ -290,12 +301,22 @@ Each of these was found the hard way while wiring it up; keep them.
   functions the map now links to a test it lacked: only those, because most
   of a module's tests do not run a given function, and re-testing every
   survivor whose function was looked at would be some 13,000 of the slowest
-  mutants. Each function is tried once per version of its code (mutmut's own
-  hash, kept in `mutants/mutmut-relinked.json`), so one whose callers' tests
-  do not reach it costs one extra collection, not one a night. The first
-  night a shard runs this it looks at every function with a survivor: on
-  shard 6's state of 2026-12-17 that was 199 functions and 3,582 of 20,205
-  tests to collect again, about ten minutes of test time.
+  mutants. That covers every file in the shard's cache, not only its scope: a
+  test collected again is linked to every function it runs, and the map never
+  gains the same link twice, so a function in another shard's file would
+  otherwise keep survivors those tests never ran against. Nightly run 96
+  reported `ai_suggest.py` falling from 88.6% to 69.1% that way. A function
+  that gains links only as such a side effect counts if the map already held
+  it, and mutants reopened out of scope wait, untested, until the shard is
+  next dealt the file. The rule acts when a link set grows, so it does not
+  repair a verdict that was already out of date: shard 4's survivors for
+  `ai_suggest.py` stay until its code or one of its tests changes. Each
+  function is tried once per version of its code (mutmut's own hash, kept in
+  `mutants/mutmut-relinked.json`), so one whose callers' tests do not reach
+  it costs one extra collection, not one a night.
+  The first night a shard runs this it looks at every function with a
+  survivor: on shard 6's state of 2026-12-17 that was 199 functions and 3,582
+  of 20,205 tests to collect again, about ten minutes of test time.
 - **`TEST_DB_REQUIRED=1`.** `backend/tests/conftest.py` skips every database
   test when Postgres is unreachable. Under mutmut that reads as "nothing kills
   anything" and still exits 0, so the mutation jobs turn the skip into a

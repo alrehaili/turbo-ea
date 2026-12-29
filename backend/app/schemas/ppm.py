@@ -418,18 +418,19 @@ class PpmRollupOut(BaseModel):
     own lines or dates — the Overview and Budget & Costs tabs show it beside
     those, or in their place on a side the initiative has no lines of its own
     for. ``has_budget_lines`` / ``has_cost_lines`` describe the initiative
-    itself; ``by_year`` is ascending with the undated entry last.
+    itself; ``by_year`` is ascending with the undated entry last. The six
+    amounts are ``None``, and ``by_year`` empty, when withheld: the reader may
+    not see the costs of every initiative they add up.
     """
 
     descendant_count: int
-    # [FORK] cost sums are None when the caller may not see this initiative's
-    # costs (``costs.view`` or a stakeholder role on it); ``by_year`` is empty.
     capex_planned: float | None = 0
     capex_actual: float | None = 0
     opex_planned: float | None = 0
     opex_actual: float | None = 0
     total_planned: float | None = 0
     total_actual: float | None = 0
+    # [FORK] Says why the amounts are ``None``.
     costs_restricted: bool = False
     start_date: str | None = None
     end_date: str | None = None
@@ -455,7 +456,7 @@ class PpmGanttItem(BaseModel):
     end_date: str | None
     cost_budget: float | None
     cost_actual: float | None
-    # PPM amounts: None when the caller may not see this initiative's costs.
+    # None when withheld: the reader may not see this initiative's costs.
     capex_planned: float | None = 0
     capex_actual: float | None = 0
     opex_planned: float | None = 0

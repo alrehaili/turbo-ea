@@ -24,6 +24,7 @@ import PpmCostTab from "./PpmCostTab";
 import PpmRiskTab from "./PpmRiskTab";
 import PpmTaskBoard from "./PpmTaskBoard";
 import PpmGanttTab from "./PpmGanttTab";
+import { orWithheld } from "./withheldCosts";
 import CardDetailContent from "@/features/cards/CardDetailContent";
 import type {
   Card,
@@ -47,6 +48,8 @@ const PPM_TAB_LABEL_KEYS = [
   "gantt",
   "cardDetails",
 ];
+const OVERVIEW_TAB = TAB_KEYS.indexOf("overview");
+const COST_TAB = TAB_KEYS.indexOf("cost");
 
 // Until the initiative's own permissions have arrived.
 const DEFAULT_PERMS: CardEffectivePermissions["effective"] = {
@@ -95,10 +98,16 @@ export default function PpmProjectDetail() {
   // «Apollo Migration · Budget & Costs | Turbo EA» — an initiative page is the
   // one place both slots are live at once.
   usePageSubject(card?.name);
-  usePageSection(t(PPM_TAB_LABEL_KEYS[tab]));
   const [reports, setReports] = useState<PpmStatusReport[]>([]);
-  const [costLines, setCostLines] = useState<PpmCostLine[]>([]);
-  const [budgetLines, setBudgetLines] = useState<PpmBudgetLine[]>([]);
+  // `null`: this reader may not see the initiative's costs.
+  // Stryker disable next-line ArrayDeclaration: equivalent: the spinner or the error view shows until the first load has replaced the list, and only null is told apart before that
+  const [costLines, setCostLines] = useState<PpmCostLine[] | null>([]);
+  // Stryker disable next-line ArrayDeclaration: equivalent: as for the cost lines above, nothing renders this list before the first load replaces it
+  const [budgetLines, setBudgetLines] = useState<PpmBudgetLine[] | null>([]);
+  const costsWithheld = costLines === null || budgetLines === null;
+  // A link to the tab that is not there lands on the overview.
+  const shownTab = costsWithheld && tab === COST_TAB ? OVERVIEW_TAB : tab;
+  usePageSection(t(PPM_TAB_LABEL_KEYS[shownTab]));
   const [risks, setRisks] = useState<PpmRisk[]>([]);
   // What the initiatives beneath this one add up to: shown on a side this
   // initiative has no lines of its own for. `null` when it could not be read.
@@ -148,8 +157,8 @@ export default function PpmProjectDetail() {
         const [c, r, cl, bl, ri, ru] = await Promise.all([
           api.get<Card>(`/cards/${id}`, { signal }),
           api.get<PpmStatusReport[]>(`/ppm/initiatives/${id}/reports`, { signal }),
-          api.get<PpmCostLine[]>(`/ppm/initiatives/${id}/costs`, { signal }),
-          api.get<PpmBudgetLine[]>(`/ppm/initiatives/${id}/budgets`, { signal }),
+          orWithheld(api.get<PpmCostLine[]>(`/ppm/initiatives/${id}/costs`, { signal })),
+          orWithheld(api.get<PpmBudgetLine[]>(`/ppm/initiatives/${id}/budgets`, { signal })),
           api.get<PpmRisk[]>(`/ppm/initiatives/${id}/risks`, { signal }),
           // A secondary figure: a failure (a subtree too large to walk) leaves
           // the page on the initiative's own figures, never an error.
@@ -167,8 +176,8 @@ export default function PpmProjectDetail() {
         // Fetch effective permissions (non-blocking)
         api
           .get<CardEffectivePermissions>(`/cards/${id}/my-permissions`, { signal })
-      // Stryker restore ObjectLiteral
           .then((res) => {
+            // Stryker restore ObjectLiteral
             if (isCurrent()) setPerms(res.effective);
           })
           .catch(() => {});
@@ -186,7 +195,6 @@ export default function PpmProjectDetail() {
         if (isCurrent()) setLoading(false);
       }
     });
-    // Stryker disable next-line ArrayDeclaration: dataRequest is identity-stable and t only words a failure; any list is equivalent
   }, [t, dataRequest]);
 
   useEffect(() => {
@@ -196,10 +204,10 @@ export default function PpmProjectDetail() {
   // When PPM has budget/cost lines, mark card cost fields as auto-computed
   const ppmAutoFieldKeys = useMemo(() => {
     const keys: string[] = [];
-    if (budgetLines.length > 0) keys.push(fieldKey("deliveryBudget"));
-    if (costLines.length > 0) keys.push(fieldKey("deliveryActual"));
+    if (budgetLines?.length) keys.push(fieldKey("deliveryBudget"));
+    if (costLines?.length) keys.push(fieldKey("deliveryActual"));
     return keys;
-  }, [budgetLines.length, costLines.length]);
+  }, [budgetLines?.length, costLines?.length]);
 
   if (loading) {
     return (
@@ -211,9 +219,16 @@ export default function PpmProjectDetail() {
 
   if (error || !card) {
     return (
-      <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: "auto" }}>
+      <Box
+        // Stryker disable next-line ObjectLiteral,StringLiteral: spacing is presentation
+        sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: "auto" }}
+      >
         <Box display="flex" alignItems="center" gap={1} mb={2}>
-          <IconButton sx={{ flexShrink: 0 }} onClick={() => navigate("/ppm")}>
+          <IconButton
+            // Stryker disable next-line ObjectLiteral: equivalent: MUI's IconButton root already sets flex: 0 0 auto, so the button never shrinks either way
+            sx={{ flexShrink: 0 }}
+            onClick={() => navigate("/ppm")}
+          >
             <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
           </IconButton>
         </Box>
@@ -225,17 +240,28 @@ export default function PpmProjectDetail() {
   const latestReport = reports[0] || null;
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: "auto" }}>
+    <Box
+      // Stryker disable next-line ObjectLiteral,StringLiteral: spacing is presentation
+      sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: "auto" }}
+    >
       {/* Header */}
       <Box display="flex" alignItems="center" gap={1} mb={2}>
-        <IconButton sx={{ flexShrink: 0 }} onClick={() => navigate("/ppm")}>
+        <IconButton
+          // Stryker disable next-line ObjectLiteral: equivalent: MUI's IconButton root already sets flex: 0 0 auto, so the button never shrinks either way
+          sx={{ flexShrink: 0 }}
+          onClick={() => navigate("/ppm")}
+        >
           <MaterialSymbol icon="arrow_back" mirrorInRtl size={20} />
         </IconButton>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box
+          // Stryker disable next-line ObjectLiteral: layout is presentation
+          sx={{ flex: 1, minWidth: 0 }}
+        >
           <Typography
             variant="h5"
             fontWeight={700}
             noWrap
+            // Stryker disable next-line ObjectLiteral: a responsive size; jsdom evaluates no media query, so no test can read it
             sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
           >
             {card.name}
@@ -246,6 +272,7 @@ export default function PpmProjectDetail() {
             label={subtypeLabel(card.type, card.subtype)}
             size="small"
             variant="outlined"
+            // Stryker disable next-line ObjectLiteral: spacing is presentation
             sx={{ marginInlineStart: 1, flexShrink: 0 }}
           />
         )}
@@ -278,51 +305,49 @@ export default function PpmProjectDetail() {
 
       {/* Tabs */}
       <Tabs
-        value={tab}
+        value={shownTab}
         onChange={handleTabChange}
         variant="scrollable"
         scrollButtons="auto"
         allowScrollButtonsMobile
+        // Stryker disable next-line ObjectLiteral: spacing is presentation
         sx={{ mb: 3 }}
       >
-        <Tab label={t("overview")} />
-        <Tab label={t("statusReports")} />
-        <Tab label={t("budgetAndCosts")} />
-        <Tab label={t("riskManagement")} />
-        <Tab label={t("tasks")} />
-        <Tab label={t("gantt")} />
-        <Tab label={t("cardDetails")} />
+        {PPM_TAB_LABEL_KEYS.map((key, value) =>
+          costsWithheld && value === COST_TAB ? null : (
+            <Tab key={key} value={value} label={t(key)} />
+          ),
+        )}
       </Tabs>
 
       {/* Tab Content */}
-      {tab === 0 && (
+      {shownTab === 0 && (
         <PpmOverviewTab
           card={card}
           latestReport={latestReport}
           costLines={costLines}
           budgetLines={budgetLines}
-          canViewCosts={perms.can_view_costs}
           rollup={rollup}
         />
       )}
-      {tab === 1 && (
+      {shownTab === 1 && (
         <PpmReportsTab
           initiativeId={id!}
           reports={reports}
           onRefresh={loadData}
         />
       )}
-      {tab === 2 && (
+      {shownTab === 2 && (
         <PpmCostTab
           key={id}
           initiativeId={id!}
-          costLines={costLines}
+          costLines={costLines!}
           rollup={rollup}
           onRefresh={loadData}
           canViewCosts={perms.can_view_costs}
         />
       )}
-      {tab === 3 && (
+      {shownTab === 3 && (
         <PpmRiskTab
           initiativeId={id!}
           risks={risks}
@@ -331,9 +356,9 @@ export default function PpmProjectDetail() {
           initiativeName={card?.name}
         />
       )}
-      {tab === 4 && <PpmTaskBoard initiativeId={id!} />}
-      {tab === 5 && <PpmGanttTab initiativeId={id!} card={card ?? undefined} />}
-      {tab === 6 && (
+      {shownTab === 4 && <PpmTaskBoard initiativeId={id!} />}
+      {shownTab === 5 && <PpmGanttTab initiativeId={id!} card={card ?? undefined} />}
+      {shownTab === 6 && (
         <CardDetailContent
           key={card.id}
           card={card}

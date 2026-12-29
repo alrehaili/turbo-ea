@@ -1153,6 +1153,123 @@ class TestMutmutRunAndCollect:
         assert "1 test(s) to collect again" in out
         assert "1 function(s) gained a test in mutmut's map; 1 survived or untested" in out
 
+    def relinking_shard(self, suite_repo, monkeypatch, cached, collected, y_meta, x_meta=None):
+        """Shard 1/2, whose scope is ``x.py``, with ``y.py`` scored in its
+        cache on an earlier visit (``y_meta``). ``plain`` is linked only to its
+        own new test, so ``test_method`` is collected again and gains the
+        links ``collected`` on top of ``plain``'s. Returns mutmut's calls."""
+        (suite_repo / "backend" / "app" / "y.py").write_text(
+            "def f():\n    return 1\n\n\ndef g():\n    return 2\n"
+        )
+        gained = ["tests/test_x.py::test_method"]
+        stats = self.collecting(
+            {
+                "cached": {"app.x.x_plain": ["tests/test_new.py::test_plain"], **cached},
+                "collected": {"app.x.x_plain": gained, **collected},
+            },
+            x_meta or {"app.x.x_plain__mutmut_1": 0, "app.x.x_plain__mutmut_2": 1},
+        )
+
+        def generate(directory):
+            stats(directory)
+            verdicts = directory / "mutants" / "app" / "y.py.meta"
+            if not verdicts.is_file():
+                verdicts.write_text(json.dumps({"exit_code_by_key": y_meta}))
+
+        calls = []
+        self.fake_mutmut(monkeypatch, calls, on_generate=generate)
+        assert mutmut_scope.shard_files("backend", "1/2", suite_repo) == ["app/x.py"]
+        assert mutmut_scope.run("backend", None, 2, suite_repo, shard="1/2", budget=5) == 0
+        assert self.generated(calls) == [True, True, False]
+        return calls
+
+    @staticmethod
+    def cached_verdicts(suite_repo, rel):
+        path = suite_repo / "backend" / "mutants" / "app" / f"{rel}.meta"
+        return json.loads(path.read_text())["exit_code_by_key"]
+
+    def test_a_shard_reopens_the_survivors_of_a_function_out_of_scope_that_gained_a_test(
+        self, suite_repo, monkeypatch, capsys
+    ):
+        """A test collected again is linked to every function it runs. Once in
+        the map a link is never gained again, so ``f`` would keep a survivor
+        that test never ran against (nightly run 96, ``ai_suggest.py``)."""
+        calls = self.relinking_shard(
+            suite_repo,
+            monkeypatch,
+            cached={
+                "app.y.x_f": ["tests/test_y.py::test_f"],
+                "app.y.x_g": ["tests/test_y.py::test_g"],
+            },
+            collected={"app.y.x_f": ["tests/test_x.py::test_method"]},
+            y_meta={
+                "app.y.x_f__mutmut_1": 0,
+                "app.y.x_f__mutmut_2": 1,
+                "app.y.x_f__mutmut_3": 33,
+                "app.y.x_g__mutmut_1": 0,
+            },
+        )
+        # ``f``'s kill stands, and so does the survivor of ``g``, which gained nothing
+        assert self.cached_verdicts(suite_repo, "y.py") == {
+            "app.y.x_f__mutmut_1": None,
+            "app.y.x_f__mutmut_2": 1,
+            "app.y.x_f__mutmut_3": None,
+            "app.y.x_g__mutmut_1": 0,
+        }
+        # reopened, not tested: tonight's run names the shard's own file only
+        assert calls[-1][0] == ("run", "--max-children", "2", "app.x.x_plain__mutmut_1")
+        assert (
+            "2 function(s) gained a test in mutmut's map; 3 survived or untested mutant(s) of "
+            "theirs reopened, 2 of them in files outside tonight's scope."
+            in capsys.readouterr().out
+        )
+        # the night its file is dealt here, they are
+        assert mutmut_scope.run("backend", None, 2, suite_repo, shard="1/1") == 0
+        assert {"app.y.x_f__mutmut_1", "app.y.x_f__mutmut_3"} <= set(calls[-1][0])
+        assert not {"app.y.x_f__mutmut_2", "app.y.x_g__mutmut_1"} & set(calls[-1][0])
+
+    @pytest.mark.parametrize(
+        ("cached", "collected"),
+        [
+            (["tests/test_y.py::test_f"], []),
+            (["tests/test_x.py::test_method"], ["tests/test_x.py::test_method"]),
+            # the rule compares two readings of the map; it does not act on a first one
+            (None, ["tests/test_x.py::test_method"]),
+        ],
+        ids=["not run by the test", "linked to it already", "absent from the map before"],
+    )
+    def test_a_function_out_of_scope_that_gained_no_test_keeps_its_survivors(
+        self, suite_repo, monkeypatch, capsys, cached, collected
+    ):
+        y_meta = {"app.y.x_f__mutmut_1": 0, "app.y.x_f__mutmut_2": 1}
+        self.relinking_shard(
+            suite_repo,
+            monkeypatch,
+            cached={} if cached is None else {"app.y.x_f": cached},
+            collected={"app.y.x_f": collected} if collected else {},
+            y_meta=y_meta,
+        )
+        assert self.cached_verdicts(suite_repo, "y.py") == y_meta
+        out = capsys.readouterr().out
+        assert "1 function(s) gained a test in mutmut's map; 1 survived or untested" in out
+
+    def test_a_function_in_scope_that_gained_a_test_on_the_side_is_tested_again(
+        self, suite_repo, monkeypatch
+    ):
+        """``method`` lacked no test worth collecting for it, yet the one
+        collected for ``plain`` turned out to run it."""
+        x_meta = {"app.x.x_plain__mutmut_1": 1, "app.x.xǁThingǁmethod__mutmut_1": 0}
+        calls = self.relinking_shard(
+            suite_repo,
+            monkeypatch,
+            cached={"app.x.xǁThingǁmethod": ["tests/test_x.py::test_method"]},
+            collected={"app.x.xǁThingǁmethod": ["tests/test_new.py::test_plain"]},
+            y_meta={},
+            x_meta={**x_meta, "app.x.x_plain__mutmut_2": 0},
+        )
+        assert calls[-1][0][3:] == ("app.x.x_plain__mutmut_2", "app.x.xǁThingǁmethod__mutmut_*")
+        assert self.cached_verdicts(suite_repo, "x.py")["app.x.x_plain__mutmut_1"] == 1
+
     def test_a_survivor_stays_one_when_collecting_again_links_nothing_new(
         self, suite_repo, monkeypatch, capsys
     ):
@@ -1317,6 +1434,67 @@ class TestMutmutRunAndCollect:
         assert entry["kind"] == "error" and entry["test"] == ""
         assert entry["message"] == "mutmut exited 1 before any verdict; see the step log"
         assert "::error::backend shard 1/1: failed on unmutated code" in capsys.readouterr().out
+
+    # Nightly run 95, shard 1: mutmut's own collection of the tests, before any
+    # clean test. pytest's output is on stdout, mutmut's last word on stderr.
+    COLLECTION_ERROR = subprocess.CompletedProcess(
+        [],
+        1,
+        "tests/services/test_card_flags.py: 60\n"
+        "ERROR tests/services/test_compose_env_passthrough.py - MemoryError\n"
+        "!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!\n",
+        "Failed to collect list of tests\n",
+    )
+
+    @pytest.mark.parametrize(
+        "changed", [None, {"backend/app/x.py": [[8, 8]]}], ids=["nightly-shard", "pull-request"]
+    )
+    def test_a_module_that_cannot_be_collected_is_named_and_still_fails(
+        self, suite_repo, monkeypatch, capsys, changed
+    ):
+        calls = []
+        self.fake_mutmut(monkeypatch, calls, generate=self.COLLECTION_ERROR)
+        out = suite_repo / "harness.json"
+        shard = None if changed else "1/1"
+        code = mutmut_scope.run("backend", changed, 2, suite_repo, shard=shard, harness_path=out)
+        assert code == 1
+        assert len(calls) == 1  # nothing was tested after it
+        where = "backend shard 1/1" if shard else "backend"
+        printed = capsys.readouterr().out
+        assert "Failed to collect list of tests" in printed
+        assert (
+            f"::error::{where}: mutmut's test collection failed on unmutated code; "
+            "this run measured nothing"
+        ) in printed
+        assert (
+            f"::error::{where}: failed on unmutated code in mutmut's test collection: "
+            "tests/services/test_compose_env_passthrough.py — MemoryError"
+        ) in printed
+        [entry] = json.loads(out.read_text())
+        assert (entry["kind"], entry["test"], entry["message"], entry["shard"]) == (
+            "error",
+            "tests/services/test_compose_env_passthrough.py",
+            "MemoryError",
+            shard,
+        )
+
+    def test_a_collection_that_dies_without_naming_a_test_is_reported_too(
+        self, suite_repo, monkeypatch, capsys
+    ):
+        failed = subprocess.CompletedProcess([], 2, "SyntaxError", "")
+        self.fake_mutmut(monkeypatch, [], generate=failed)
+        out = suite_repo / "harness.json"
+        assert mutmut_scope.run("backend", None, 2, suite_repo, shard="1/1", harness_path=out) == 2
+        [entry] = json.loads(out.read_text())
+        assert (entry["kind"], entry["test"]) == ("error", "")
+        assert entry["message"] == "mutmut exited 2 before any verdict; see the step log"
+        assert "failed on unmutated code in mutmut's test collection" in capsys.readouterr().out
+
+    def test_generating_that_stops_where_it_should_names_nothing(self, suite_repo, monkeypatch):
+        self.fake_mutmut(monkeypatch, [], meta={"app.x.x_plain__mutmut_1": 1})
+        out = suite_repo / "harness.json"
+        assert mutmut_scope.run("backend", None, 2, suite_repo, shard="1/1", harness_path=out) == 0
+        assert not out.exists()
 
     def test_a_budget_stop_writes_no_harness_file(self, tmp_path, monkeypatch):
         stand_in = "import time; print('started', flush=True); time.sleep(60)"
@@ -2091,6 +2269,109 @@ class TestShadowRoot:
         (suite_repo / "backend" / "mutants").mkdir()
         with pytest.raises(SystemExit):
             shadow_root.build("backend", suite_repo)
+
+    @pytest.fixture
+    def data_copy(self, suite_repo):
+        """A data file in ``app/`` and the older copy a restored cache holds."""
+        real = suite_repo / "backend" / "app" / "locales" / "en.json"
+        real.parent.mkdir()
+        real.write_text('{"title": "new", "paused_text": "added"}')
+        os.utime(real, (2_000_000_000, 2_000_000_000))
+        copy = shadow_root.build("backend", suite_repo) / "app" / "locales" / "en.json"
+        copy.parent.mkdir(parents=True)
+        copy.write_text('{"title": "old"}')
+        return real, copy
+
+    @staticmethod
+    def _tree(root):
+        """Every path under ``root`` with what a rewrite would change."""
+        return {
+            path: (path.lstat().st_ino, path.lstat().st_mtime_ns)
+            for path in root.rglob("*")
+            if not path.is_dir()
+        }
+
+    def test_a_stale_data_file_is_replaced_by_the_real_one(self, suite_repo, data_copy):
+        real, copy = data_copy
+        shadow_root.build("backend", suite_repo)
+        assert copy.read_bytes() == real.read_bytes()
+        assert "paused_text" in json.loads(copy.read_text())
+        assert copy.stat().st_mtime_ns == real.stat().st_mtime_ns
+        assert not copy.is_symlink()
+
+    def test_every_source_path_of_the_other_suite_is_refreshed(self, tmp_path):
+        suite = tmp_path / "mcp-server"
+        for source in ("one", "src/two"):
+            (suite / source).mkdir(parents=True)
+            (suite / source / "en.json").write_text("new")
+        (suite / "pyproject.toml").write_text('[tool.mutmut]\nsource_paths = ["one", "src/two"]\n')
+        mutants = shadow_root.build("mcp-server", tmp_path)
+        for source in ("one", "src/two"):
+            (mutants / source).mkdir(parents=True)
+            (mutants / source / "en.json").write_text("old")
+        shadow_root.build("mcp-server", tmp_path)
+        for source in ("one", "src/two"):
+            assert (mutants / source / "en.json").read_text() == "new"
+
+    def test_an_up_to_date_data_file_is_not_rewritten(self, suite_repo, data_copy):
+        real, copy = data_copy
+        copy.write_bytes(real.read_bytes())
+        os.utime(copy, (1_000_000_000, 1_000_000_000))
+        shadow_root.build("backend", suite_repo)
+        assert copy.stat().st_mtime == 1_000_000_000
+
+    def test_a_second_build_changes_nothing(self, suite_repo, data_copy):
+        shadow_root.build("backend", suite_repo)
+        before = self._tree(suite_repo)
+        shadow_root.build("backend", suite_repo)
+        assert self._tree(suite_repo) == before
+
+    def test_a_mutated_module_is_left_alone(self, suite_repo, data_copy):
+        module = data_copy[1].parents[1] / "x.py"
+        module.write_text("# mutmut's output\n")
+        shadow_root.build("backend", suite_repo)
+        assert module.read_text() == "# mutmut's output\n"
+
+    def test_files_only_mutmut_has_are_left_alone(self, suite_repo, data_copy):
+        meta = data_copy[1].parents[1] / "x.py.meta"
+        gone = data_copy[1].with_name("removed.json")
+        meta.write_text("verdicts")
+        gone.write_text("its source is gone")
+        shadow_root.build("backend", suite_repo)
+        assert meta.read_text() == "verdicts"
+        assert gone.read_text() == "its source is gone"
+
+    def test_bytecode_is_left_alone(self, suite_repo, data_copy):
+        app, copied = suite_repo / "backend" / "app", data_copy[1].parents[1]
+        names = ("__pycache__/x.cpython-312.pyc", "__pycache__/note.txt", "legacy.pyc")
+        for root, text in ((app, "real"), (copied, "copy")):
+            (root / "__pycache__").mkdir()
+            for name in names:
+                (root / name).write_text(text)
+        shadow_root.build("backend", suite_repo)
+        assert [(copied / name).read_text() for name in names] == ["copy"] * 3
+
+    def test_a_data_file_mutmut_has_not_copied_yet_is_not_created(self, suite_repo, data_copy):
+        real, copy = data_copy
+        real.with_name("da.json").write_text("{}")
+        shadow_root.build("backend", suite_repo)
+        assert [path.name for path in copy.parent.iterdir()] == ["en.json"]
+
+    def test_no_copy_is_made_before_mutmut_has_run(self, suite_repo):
+        (suite_repo / "backend" / "app" / "en.json").write_text("{}")
+        assert not (shadow_root.build("backend", suite_repo) / "app").exists()
+
+    @pytest.mark.parametrize("linked", ["app", "app/locales", "app/locales/en.json"])
+    def test_nothing_is_written_through_a_link(self, suite_repo, data_copy, linked):
+        """Another tree's file stays as it is, whichever part of the path is a link."""
+        real, copy = data_copy
+        mutants = copy.parents[2]
+        elsewhere = suite_repo / "frontend" / "elsewhere"
+        (mutants / linked).rename(elsewhere)
+        (mutants / linked).symlink_to(elsewhere)
+        shadow_root.build("backend", suite_repo)
+        assert (mutants / linked).is_symlink()
+        assert copy.read_text() == '{"title": "old"}'
 
     def test_the_real_suites_declare_what_mutmut_owns(self):
         for suite, source in (("backend", "app"), ("mcp-server", "turbo_ea_mcp")):

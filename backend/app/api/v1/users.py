@@ -9,8 +9,8 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import current_session_id, get_current_user
-from app.core.security import create_access_token, hash_password
+from app.api.deps import get_current_user
+from app.core.security import hash_password
 from app.database import get_db
 from app.models.role import Role
 from app.models.sso_invitation import SsoInvitation
@@ -18,6 +18,7 @@ from app.models.user import (
     DEFAULT_NOTIFICATION_PREFERENCES,
     DEFAULT_UI_PREFERENCES,
     NOTIFICATION_TYPE_SPECS,
+    SETUP_LINK_TTL,
     User,
 )
 from app.schemas.auth import validate_optional_password
@@ -28,11 +29,11 @@ from app.services import (
     custom_locale_store,
     directory_roles,
     proxy_auth_service,
+    session_validity,
     stakeholder_service,
 )
 from app.services.extensions import notification_channels, notification_types
 from app.services.permission_service import PermissionService
-from app.services.session_revocation import revoke_all_sessions
 from app.services.sso_service import get_sso_config
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -214,6 +215,53 @@ async def _another_admin_remains(db: AsyncSession, leaving: User) -> bool:
     return ((await db.execute(stmt)).scalar() or 0) > 0
 
 
+def _cancel_password_links(u: User) -> None:
+    """Make the account's set-password and reset links worthless. Done when its
+    email changes (they were sent to the old address), when it becomes an SSO
+    account and when it is deactivated."""
+    u.password_setup_token = None
+    u.password_reset_token = None
+    u.password_reset_expires_at = None
+
+
+async def _follow_email_change(db: AsyncSession, u: User, new_email: str) -> None:
+    """Move what is keyed by ``u``'s present address to ``new_email``.
+
+    The pending invitation goes along: left behind, it would hand its role to
+    whoever signs in with the old address through SSO, and the Pending
+    Invitations list would offer to mail that address. An invitation the new
+    address already has is kept and the old one dropped. The subject id of a
+    sign-in by asserted email alone names the old address, so it is cleared and
+    the next sign-in sets it again."""
+    if u.sso_subject_id == proxy_auth_service.placeholder_subject(u.email):
+        u.sso_subject_id = None
+    invitation = await db.scalar(select(SsoInvitation).where(SsoInvitation.email == u.email))
+    if invitation is None:
+        return
+    if await db.scalar(select(SsoInvitation.id).where(SsoInvitation.email == new_email)):
+        await db.delete(invitation)
+    else:
+        invitation.email = new_email
+
+
+async def _deactivate(db: AsyncSession, u: User) -> None:
+    """End what a deactivated account could still sign in with, so enabling it
+    again brings back neither an old session nor an old link."""
+    _cancel_password_links(u)
+    await session_validity.end_sessions(db, u)
+
+
+def _new_setup_link(u: User | None) -> str | None:
+    """Issue the set-password token a re-sent invitation carries, replacing the
+    one before it; ``None`` for an account that does not set a password this way."""
+    from app.api.v1.auth import generate_setup_token
+
+    if u is None or u.password_hash or u.auth_provider == "sso" or not u.is_active:
+        return None
+    u.password_setup_token = generate_setup_token()
+    return u.password_setup_token
+
+
 def _labelled_role_change(change: dict, labels: dict[str, str]) -> dict:
     """An ``{"old", "new"}`` role change with each side's key replaced by its label
     (``labels`` from ``audit_labels.role_labels``; an unknown key reads as itself)."""
@@ -351,7 +399,8 @@ async def resend_invitation_by_invitation(
     sso_enabled = sso_cfg.get("enabled", False)
     title, message, link = _build_invite_email(
         app_title=_get_app_title(),
-        setup_token=matching_user.password_setup_token if matching_user else None,
+        # With SSO on, the mail leads to the sign-in page and carries no token.
+        setup_token=None if sso_enabled else _new_setup_link(matching_user),
         sso_enabled=sso_enabled,
     )
 
@@ -622,6 +671,8 @@ async def bulk_update_users(
         before = {field: getattr(u, field) for field in data}
         for field, value in data.items():
             setattr(u, field, value)
+        if before.get("is_active") and data["is_active"] is False:
+            await _deactivate(db, u)
         user_changes = audit_log.diff(before, data)
         if user_changes:
             changed.append((u.email, user_changes))
@@ -937,7 +988,8 @@ def _build_invite_email(
     if setup_token and not sso_enabled:
         invite_message = (
             f"You have been invited to join {app_title}. "
-            "Click the button below to set your password and get started."
+            "Click the button below to set your password and get started. "
+            f"The link is valid for {SETUP_LINK_TTL.days} days."
         )
         invite_link = f"/auth/set-password?token={setup_token}"
     elif sso_enabled:
@@ -1052,6 +1104,11 @@ async def update_user(
         if not built_in and not await custom_locale_store.is_enabled_code(db, locale):
             raise HTTPException(400, f"Unsupported locale '{locale}'")
 
+    if "email" in data and data["email"] != u.email:
+        _cancel_password_links(u)
+        await _follow_email_change(db, u, data["email"])
+    sessions_end = False
+
     if "auth_provider" in data:
         new_provider = data.pop("auth_provider")
         if new_provider not in ("local", "sso"):
@@ -1061,8 +1118,10 @@ async def update_user(
             if new_provider == "sso":
                 # Clear sso_subject_id so it gets linked on next SSO login
                 u.sso_subject_id = None
+                _cancel_password_links(u)
             elif new_provider == "local":
                 u.sso_subject_id = None
+            sessions_end = True
 
     if "password" in data:
         # Block password changes for SSO users
@@ -1078,10 +1137,15 @@ async def update_user(
         # the user signs in for the first time (#539).
         u.password_setup_token = None
         # A reset link mailed before this change must not be able to overwrite
-        # the new password, and sessions opened with the old one end here.
+        # the new password.
         u.password_reset_token = None
         u.password_reset_expires_at = None
-        await revoke_all_sessions(db, u)
+        sessions_end = True
+
+    if sessions_end:
+        await session_validity.end_sessions(db, u)
+    if u.is_active and data.get("is_active") is False:
+        await _deactivate(db, u)
 
     for field, value in data.items():
         setattr(u, field, value)
@@ -1115,21 +1179,10 @@ async def update_user(
             changes=changes,
         )
     await db.commit()
-    if changes_own_password and request.cookies.get("access_token"):
-        # Changing the password just ended every session of this account,
-        # this one included. Hand the browser that made the change a fresh
-        # token for the same session so the user is not signed out by it.
-        from app.api.v1.auth import _is_secure_request, _set_auth_cookie
+    if sessions_end and is_self:
+        from app.api.v1.auth import renew_own_session
 
-        payload = getattr(request.state, "token_payload", None) or {}
-        token = create_access_token(
-            u.id,
-            u.role,
-            impersonated_role=payload.get("impersonated_role"),
-            session_id=current_session_id(request),
-            generation=u.session_generation,
-        )
-        _set_auth_cookie(response, token, secure=_is_secure_request(request))
+        renew_own_session(request, response, u)
     return lock.response(u)
 
 

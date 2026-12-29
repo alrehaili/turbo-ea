@@ -34,7 +34,7 @@ cartão fica bloqueado. Os filtros por **subtipos** e **etiquetas** continuam a 
 que é como se publica um único programa em vez de todo o portfólio.
 
 Os visitantes veem o mesmo painel que a sua equipa usa dentro do Turbo EA: o cronograma
-trimestral, os indicadores de prazo/custo/âmbito, as barras de CapEx e OpEx, o agrupamento
+trimestral, os indicadores de prazo/custo/âmbito, as barras de CapEx e OpEx (quando as publica), o agrupamento
 por qualquer tipo de cartão relacionado e a vista do relatório de estado que surge ao
 passar o rato sobre a data do **Último relatório**. Clicar numa iniciativa leva ao Turbo EA
 por trás da autenticação habitual — depois de entrar, aterra na iniciativa que clicou.
@@ -43,9 +43,15 @@ Três interruptores controlam o que o painel publicado revela:
 
 | Interruptor | Predefinição | Publica |
 |-------------|--------------|---------|
-| **Mostrar orçamento e gasto real** | Ligado | As barras de CapEx e OpEx e o valor do orçamento total |
+| **Mostrar orçamento e gasto real** | **Desligado** | As barras de CapEx e OpEx e o valor do orçamento total. Desligado por predefinição, porque o painel está aberto a quem tiver a ligação |
 | **Mostrar comentários dos relatórios de estado** | Ligado | Resumo, realizações e próximos passos na vista sobreposta. A data do relatório e os indicadores de estado são sempre apresentados |
 | **Mostrar nomes dos gestores de projeto** | **Desligado** | Os nomes dos gestores de projeto e dos autores dos relatórios. Desligado por predefinição porque os nomes são dados pessoais |
+
+!!! warning "Portais guardados antes da versão 2.249.1"
+    O interruptor do orçamento costumava estar ligado por predefinição. Um portal guardado
+    com ele ligado continua a publicar CapEx, OpEx e o orçamento total: abra o portal aqui
+    e desligue-o se não era essa a intenção. Um portal criado através da API sem esta
+    definição deixa de mostrar orçamentos após a atualização.
 
 O painel abre também com um agrupamento e um subtipo à sua escolha:
 
@@ -128,7 +134,7 @@ Cada portal tem um **modo de acesso** que controla quem pode abri-lo:
 O **modo SSO** reutiliza o logon único já configurado em **Admin > Configurações > Autenticação** e protege os portais **sem** gerenciar usuários adicionais:
 
 - Os visitantes entram com o seu provedor de identidade, mas **nunca são criados como usuários do Turbo EA** — sem conta, sem função e sem licença.
-- O visitante recebe uma sessão de curta duração, específica do portal. Nada é exibido até o login ser concluído.
+- O visitante recebe uma sessão de curta duração, específica do portal: 8 horas por padrão, definidas em minutos com a variável de ambiente `PORTAL_TOKEN_EXPIRE_MINUTES` do backend. Nada é exibido até o login ser concluído.
 - Opcionalmente, defina uma lista de **domínios de e-mail permitidos** para restringir o acesso a domínios específicos (ex.: `empresa.com`). Deixe vazio para permitir qualquer usuário autenticado pelo seu provedor de identidade.
 
 !!! note

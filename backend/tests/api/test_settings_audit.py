@@ -17,6 +17,7 @@ from sqlalchemy import select
 from app.core.permissions import VIEWER_PERMISSIONS
 from app.models.audit_log import AuditLogEntry
 from tests.conftest import auth_headers, create_card_type, create_role, create_user
+from tests.seams import isolate_mail_runtime
 
 
 async def _rows(db) -> list[AuditLogEntry]:
@@ -27,6 +28,11 @@ async def _rows(db) -> list[AuditLogEntry]:
         .order_by(AuditLogEntry.created_at)
     )
     return list(result.scalars().all())
+
+
+@pytest.fixture(autouse=True)
+def _mail_runtime(monkeypatch):
+    isolate_mail_runtime(monkeypatch)
 
 
 @pytest.fixture
@@ -354,6 +360,28 @@ class TestEachKindOfSetting:
 
 
 SSO_OKTA = {"enabled": True, "provider": "okta", "domain": "dev-1.okta.com", "client_id": "c"}
+
+
+class TestVerifiedEmailSwitch:
+    async def test_each_change_is_recorded_with_old_and_new(self, client, db, env):
+        for value in (False, True, True, False):
+            resp = await client.patch(
+                "/api/v1/settings/sso",
+                json={**SSO_OKTA, "require_verified_email": value},
+                headers=env["h"],
+            )
+            assert resp.status_code == 200, resp.text
+
+        # Off over a switch never set, and a value sent again, record nothing.
+        first, switched_on, switched_off = await _rows(db)
+        assert "require_verified_email" not in first.details["changes"]
+        _setting(switched_on, "sso", env)
+        assert switched_on.details == {
+            "changes": {"require_verified_email": {"old": None, "new": True}}
+        }
+        assert switched_off.details == {
+            "changes": {"require_verified_email": {"old": True, "new": False}}
+        }
 
 
 class TestSsoRoleMapping:

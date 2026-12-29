@@ -49,7 +49,7 @@ docker compose up -d
 
 Откройте **http://localhost:8920** и зарегистрируйте первого пользователя. Первый зарегистрированный пользователь автоматически получает роль **Admin**.
 
-Чтобы изменить порт хоста, установите `HOST_PORT` в `.env` (по умолчанию `8920`). Прямое HTTPS-завершение рассматривается в [Шаге 5](#шаг-5-прямой-https-необязательно).
+Чтобы изменить порт хоста, установите `HOST_PORT` в `.env` (по умолчанию `8920`). Прямое HTTPS-завершение рассматривается в [Шаге 5](#step-5-direct-https-optional).
 
 ## Шаг 3: Загрузка демонстрационных данных (необязательно)
 
@@ -145,7 +145,7 @@ docker compose --profile ai up -d
 
 ### MCP-сервер
 
-MCP-сервер позволяет ИИ-инструментам — Claude Desktop, Cursor, GitHub Copilot и другим — запрашивать ваши данные EA через [Model Context Protocol](https://modelcontextprotocol.io/) с RBAC на пользователя. Только чтение.
+MCP-сервер позволяет ИИ-инструментам — Claude Desktop, Cursor, GitHub Copilot и другим — читать, создавать и сопровождать ваши данные EA через [Model Context Protocol](https://modelcontextprotocol.io/) с RBAC на пользователя.
 
 ```bash
 docker compose --profile mcp up -d
@@ -159,7 +159,7 @@ docker compose --profile mcp up -d
 docker compose --profile ai --profile mcp up -d
 ```
 
-## Шаг 5: Прямой HTTPS (необязательно)
+## Шаг 5: Прямой HTTPS (необязательно) { #step-5-direct-https-optional }
 
 Встроенный edge-nginx может сам терминировать TLS — полезно, если у вас нет внешнего reverse-proxy. Добавьте в `.env`:
 

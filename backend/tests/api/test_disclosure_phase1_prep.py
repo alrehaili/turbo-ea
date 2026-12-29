@@ -64,12 +64,10 @@ async def test_ppm_dashboard_totals_need_costs_view(client, world):
         assert nocost[key] == full[key]
 
 
-async def test_ppm_budget_lines_redact_amounts_and_refuse_blind_writes(db, client, world):
+async def test_ppm_budget_lines_are_refused_without_cost_access(db, client, world):
     line = await _budget_line(client, world)
     path = f"/api/v1/ppm/initiatives/{world['initiative']}/budgets"
-    rows = await _ok(await client.get(path, headers=_h(world, "nocost")))
-    assert rows[0]["amount"] is None
-    assert rows[0]["fiscal_year"] == 2026 and rows[0]["category"] == "capex"
+    assert (await client.get(path, headers=_h(world, "nocost"))).status_code == 403
     body = {"fiscal_year": 2027, "category": "opex", "amount": 1}
     assert (await client.post(path, json=body, headers=_h(world, "nocost"))).status_code == 403
     assert (
@@ -92,7 +90,7 @@ async def test_ppm_budget_lines_redact_amounts_and_refuse_blind_writes(db, clien
     assert rows[0]["amount"] == 300
 
 
-async def test_ppm_cost_lines_and_gantt_rollups_redact_amounts(client, world):
+async def test_ppm_cost_lines_are_refused_and_gantt_amounts_withheld(client, world):
     await _ok(
         await client.post(
             f"/api/v1/ppm/initiatives/{world['initiative']}/costs",
@@ -100,13 +98,10 @@ async def test_ppm_cost_lines_and_gantt_rollups_redact_amounts(client, world):
             headers=_h(world, "admin"),
         )
     )
-    lines = await _ok(
-        await client.get(
-            f"/api/v1/ppm/initiatives/{world['initiative']}/costs", headers=_h(world, "nocost")
-        )
+    lines = await client.get(
+        f"/api/v1/ppm/initiatives/{world['initiative']}/costs", headers=_h(world, "nocost")
     )
-    assert lines[0]["planned"] is None and lines[0]["actual"] is None
-    assert lines[0]["description"] == "Licences"
+    assert lines.status_code == 403 and "Licences" not in lines.text
 
     full = await _ok(await client.get("/api/v1/reports/ppm/gantt", headers=_h(world, "full")))
     nocost = await _ok(await client.get("/api/v1/reports/ppm/gantt", headers=_h(world, "nocost")))

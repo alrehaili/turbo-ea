@@ -49,7 +49,7 @@ docker compose up -d
 
 Aprite **http://localhost:8920** e registrate il primo utente. Il primo utente registrato viene automaticamente promosso ad **Admin**.
 
-Per cambiare la porta dell'host, impostate `HOST_PORT` in `.env` (predefinito `8920`). La terminazione HTTPS diretta è trattata al [Passaggio 5](#passaggio-5-https-diretto-opzionale).
+Per cambiare la porta dell'host, impostate `HOST_PORT` in `.env` (predefinito `8920`). La terminazione HTTPS diretta è trattata al [Passaggio 5](#step-5-direct-https-optional).
 
 ## Passaggio 3: Caricare i dati dimostrativi (opzionale)
 
@@ -145,7 +145,7 @@ Il modello viene scaricato automaticamente al primo avvio (qualche minuto, a sec
 
 ### Server MCP
 
-Il server MCP consente agli strumenti IA — Claude Desktop, Cursor, GitHub Copilot e altri — di interrogare i vostri dati EA tramite il [Model Context Protocol](https://modelcontextprotocol.io/) con RBAC per utente. Sola lettura.
+Il server MCP consente agli strumenti IA — Claude Desktop, Cursor, GitHub Copilot e altri — di leggere, creare e gestire i vostri dati EA tramite il [Model Context Protocol](https://modelcontextprotocol.io/) con RBAC per utente.
 
 ```bash
 docker compose --profile mcp up -d
@@ -159,7 +159,7 @@ Vedere [Integrazione MCP](../admin/mcp.md) per la configurazione OAuth e i detta
 docker compose --profile ai --profile mcp up -d
 ```
 
-## Passaggio 5: HTTPS diretto (opzionale)
+## Passaggio 5: HTTPS diretto (opzionale) { #step-5-direct-https-optional }
 
 Il nginx perimetrale integrato può terminare TLS da solo — utile se non avete un reverse-proxy esterno. Aggiungete a `.env`:
 
