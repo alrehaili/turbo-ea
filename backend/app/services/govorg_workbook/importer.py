@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.user import User
 from app.schemas.relation import RelationBulkOperation, RelationRefInput
-from app.services import card_write_service
+from app.services import card_write_service, semantics, unit_ownership
 from app.services.card_read_scope import CardReadScope
 from app.services.card_resolver import decode_ref, unescape_whole
 from app.services.govorg_workbook import layout as lay
@@ -65,6 +65,12 @@ class RawRow:
     sheet: str
     number: int
     cells: dict[str, Any]
+    #: Which of several files imported together holds the row.
+    file: str = ""
+
+    @property
+    def place(self) -> tuple[str, str, int]:
+        return self.file, self.sheet, self.number
 
 
 @dataclass
@@ -75,12 +81,44 @@ class RawSheet:
     columns: list[str]
     repeated: list[str]
     rows: list[RawRow]
+    file: str = ""
 
 
 @dataclass
 class RawWorkbook:
     digest: str
     sheets: list[RawSheet]
+    #: The collection assignment the file answers, as its guide sheet says.
+    assignment: str | None = None
+
+
+#: What a coordinator decides about a row that describes something recorded.
+SAME, LEAVE_OUT = "same", "leave_out"
+
+
+@dataclass(frozen=True)
+class Collection:
+    """The files of several departments imported as one (GD-51)."""
+
+    #: File → its department, by unit and by name.
+    units: Mapping[str, uuid.UUID]
+    names: Mapping[str, str]
+    #: ``RawRow.place`` → ``SAME`` or ``LEAVE_OUT``.
+    decisions: Mapping[tuple[str, str, int], str] = field(default_factory=dict)
+
+
+def combine(files: Mapping[str, RawWorkbook]) -> RawWorkbook:
+    """Several workbooks as one, each row marked with its file. Raises
+    :class:`NotAWorkbookError` when they are too large together."""
+    sheets = [
+        replace(sheet, file=file, rows=[replace(row, file=file) for row in sheet.rows])
+        for file, book in files.items()
+        for sheet in book.sheets
+    ]
+    if sum(len(s.rows) for s in sheets) > MAX_ROWS:
+        raise NotAWorkbookError("too_large", f"The workbooks have more than {MAX_ROWS} rows")
+    digests = json.dumps([[file, book.digest] for file, book in files.items()])
+    return RawWorkbook(hashlib.sha256(digests.encode()).hexdigest(), sheets)
 
 
 def read(data: bytes) -> RawWorkbook:
@@ -110,7 +148,10 @@ def read(data: bytes) -> RawWorkbook:
             "not_govorg",
             "This is not a GovOrg workbook: the hidden first row with the column keys is missing",
         )
-    return RawWorkbook(hashlib.sha256(data).hexdigest(), sheets)
+    # The guide holds its own key and, in a department's file, the assignment.
+    guide = next((s.columns for s in sheets if s.key == lay.GUIDE), [])
+    assignment = next((c for c in guide if lay.as_uuid(c)), None)
+    return RawWorkbook(hashlib.sha256(data).hexdigest(), sheets, assignment)
 
 
 def _type_of(sheet: RawSheet) -> str | None:
@@ -163,6 +204,7 @@ class Issue:
     params: dict[str, Any] = field(default_factory=dict)
     #: Set when the refusal comes from a shared service: its own English text.
     message: str | None = None
+    file: str = ""
 
 
 @dataclass
@@ -180,6 +222,7 @@ class RowChange:
     action: str  # "create" | "update"
     name: str
     fields: list[FieldChange] = field(default_factory=list)
+    file: str = ""
 
 
 @dataclass
@@ -198,7 +241,11 @@ class Result:
     def digest(self, file_digest: str) -> str:
         """What a preview promised: the same file, the same changes."""
         body = [
-            [c.sheet, c.row, c.kind, c.action, c.name, [[f.column, f.old, f.new] for f in c.fields]]
+            [
+                *(c.sheet, c.row, c.kind, c.action, c.name),
+                [[f.column, f.old, f.new] for f in c.fields],
+                *([c.file] if c.file else []),
+            ]
             for c in self.changes
         ]
         text = json.dumps([file_digest, body], default=str, sort_keys=True)
@@ -226,13 +273,20 @@ class _CardPlan:
 
 
 async def run(
-    db: AsyncSession, user: User, workbook: RawWorkbook, *, lang: str, dry_run: bool
+    db: AsyncSession,
+    user: User,
+    workbook: RawWorkbook,
+    *,
+    lang: str,
+    dry_run: bool,
+    collection: Collection | None = None,
 ) -> Result:
     """Work out and write every change. Never commits: the caller keeps the
-    result only when it has no error."""
+    result only when it has no error. ``collection`` belongs to a workbook made
+    by :func:`combine`."""
     scope = await CardReadScope.load(db, user)
     landscape = await Landscape.load(db, scope)
-    return await _Run(db, user, scope, landscape, lang, dry_run).go(workbook)
+    return await _Run(db, user, scope, landscape, lang, dry_run, collection).go(workbook)
 
 
 class _Run:
@@ -244,7 +298,9 @@ class _Run:
         landscape: Landscape,
         lang: str,
         dry_run: bool,
+        collection: Collection | None,
     ) -> None:
+        self.collection = collection
         self.db = db
         self.user = user
         self.scope = scope
@@ -261,9 +317,14 @@ class _Run:
         for card in landscape.cards.values():
             self._remember(card)
         self._costs: dict[uuid.UUID | str, bool] = {}
-        self._failed: set[tuple[str, int]] = set()
+        self._failed: set[tuple[str, str, int]] = set()
         # The rows that would add a card, by the name others refer to it with.
         self._new_rows: dict[tuple[str, str], RawRow] = {}
+        # What this run added: card → its row, and the relationships.
+        self._made: dict[uuid.UUID, RawRow] = {}
+        self._made_links: list[tuple[str, uuid.UUID, uuid.UUID]] = []
+        # Rows a coordinator decided describe a card that is already there.
+        self._fills: list[tuple[_CardPlan, uuid.UUID]] = []
 
     def _remember(self, card: CardRow) -> None:
         key = (card.type, card.name.strip().casefold())
@@ -280,7 +341,7 @@ class _Run:
         message: str | None = None,
         **params: Any,
     ) -> None:
-        self._failed.add((row.sheet, row.number))
+        self._failed.add(row.place)
         self.result.issues.append(
             Issue(
                 "error",
@@ -290,6 +351,7 @@ class _Run:
                 column.label if column else None,
                 params,
                 message,
+                row.file,
             )
         )
 
@@ -305,31 +367,55 @@ class _Run:
 
     def warn(self, row: RawRow, code: str, column: lay.Column | None = None, **params: Any) -> None:
         self.result.issues.append(
-            Issue("warning", code, row.sheet, row.number, column.label if column else None, params)
+            Issue(
+                "warning",
+                code,
+                row.sheet,
+                row.number,
+                column.label if column else None,
+                params,
+                file=row.file,
+            )
         )
+
+    def _decision(self, row: RawRow) -> str | None:
+        return self.collection.decisions.get(row.place) if self.collection else None
+
+    def _place_of(self, other: RawRow, row: RawRow) -> str:
+        """The sheet of another row, with its department when that differs."""
+        if self.collection is None or other.file == row.file:
+            return other.sheet
+        return f"{other.sheet} ({self.collection.names[other.file]})"
 
     # -- the whole workbook ------------------------------------------------
 
     async def go(self, workbook: RawWorkbook) -> Result:
         plans: list[_CardPlan] = []
         links: list[RawRow] = []
-        seen: set[str] = set()
+        seen: set[tuple[str, str]] = set()
         for sheet in workbook.sheets:
             if sheet.key in lay.HELP:
                 continue
             type_key = _type_of(sheet)
             if sheet.key is None:
-                self.result.issues.append(Issue("warning", "sheet_ignored", sheet.title))
+                self.result.issues.append(
+                    Issue("warning", "sheet_ignored", sheet.title, file=sheet.file)
+                )
                 continue
             if type_key is not None and type_key not in self.land.layout.types:
-                self.result.issues.append(Issue("error", "type_unavailable", sheet.title))
+                self.result.issues.append(
+                    Issue("error", "type_unavailable", sheet.title, file=sheet.file)
+                )
                 continue
-            if sheet.key in seen or sheet.repeated:
-                code = "sheet_repeated" if sheet.key in seen else "column_repeated"
+            if (sheet.file, sheet.key) in seen or sheet.repeated:
+                again = (sheet.file, sheet.key) in seen
+                code = "sheet_repeated" if again else "column_repeated"
                 keys = ", ".join(sheet.repeated)
-                self.result.issues.append(Issue("error", code, sheet.title, params={"key": keys}))
+                self.result.issues.append(
+                    Issue("error", code, sheet.title, params={"key": keys}, file=sheet.file)
+                )
                 continue
-            seen.add(sheet.key)
+            seen.add((sheet.file, sheet.key))
             if sheet.key == lay.NATIVE:
                 for row in sheet.rows:
                     if lay.NATIVE not in row.cells:
@@ -345,12 +431,18 @@ class _Run:
                 retired = lay.RETIRED_COLUMNS.issuperset(unknown)
                 code = "column_retired" if retired else "column_unknown"
                 self.result.issues.append(
-                    Issue("error", code, sheet.title, params={"key": ", ".join(unknown)})
+                    Issue(
+                        "error",
+                        code,
+                        sheet.title,
+                        params={"key": ", ".join(unknown)},
+                        file=sheet.file,
+                    )
                 )
                 continue
             self.result.sheets.append(sheet.title)
             if type_key is None:
-                links = sheet.rows
+                links.extend(sheet.rows)
                 continue
             for row in sheet.rows:
                 if sheet.key not in row.cells and "name" in row.cells:
@@ -361,11 +453,16 @@ class _Run:
         self._refuse_repeated_cards(plans)
         await self._create(plans)
         await self._update(plans)
+        await self._fill()
         await self._set_new_successors(plans)
         await self._links(links)
+        await self._warn_unowned()
         order = {title: n for n, title in enumerate(self.result.sheets)}
-        self.result.changes.sort(key=lambda c: (order.get(c.sheet, 0), c.row))
-        self.result.issues.sort(key=lambda i: (i.level, order.get(i.sheet, -1), i.row or 0))
+        files = {file: n for n, file in enumerate(self.collection.units if self.collection else ())}
+        self.result.changes.sort(key=lambda c: (files.get(c.file, 0), order.get(c.sheet, 0), c.row))
+        self.result.issues.sort(
+            key=lambda i: (i.level, files.get(i.file, 0), order.get(i.sheet, -1), i.row or 0)
+        )
         return self.result
 
     # -- reading one card row ----------------------------------------------
@@ -420,7 +517,7 @@ class _Run:
         if not await self._may_write(row, card, type_key):
             return None
         action = "update" if card else "create"
-        plan.change = RowChange(row.sheet, row.number, "card", action, plan.name, fields)
+        plan.change = RowChange(row.sheet, row.number, "card", action, plan.name, fields, row.file)
         return plan
 
     def _read_card_reference(
@@ -469,7 +566,7 @@ class _Run:
         )
 
     def _is_failed(self, row: RawRow) -> bool:
-        return (row.sheet, row.number) in self._failed
+        return row.place in self._failed
 
     async def _sees_costs(self, card_id: uuid.UUID | None, type_key: str) -> bool:
         """Of an existing card, or of any new card of the type."""
@@ -506,9 +603,24 @@ class _Run:
                 else (plan.type, plan.name.casefold(), (plan.refs.get("parent") or "").casefold())
             )
             if earlier := first.setdefault(key, plan):
-                if earlier is not plan:
+                if earlier is plan:
+                    continue
+                if earlier.raw.file == plan.raw.file:
                     self.error(plan.raw, "row_repeated", other=earlier.raw.number)
-                    plans.remove(plan)
+                elif plan.card is None:
+                    continue  # settled when the second one is about to be added
+                elif (earlier.values, earlier.refs) == (plan.values, plan.refs):
+                    self.result.unchanged[plan.raw.sheet] += 1
+                else:
+                    self._conflict(plan.raw, earlier.raw)
+                plans.remove(plan)
+
+    def _conflict(self, row: RawRow, other: RawRow) -> None:
+        """Two files change the same thing differently: one has to give way."""
+        if self._decision(row) == LEAVE_OUT:
+            self.result.unchanged[row.sheet] += 1
+        else:
+            self.error(row, "row_conflict", other=other.number, sheet=self._place_of(other, row))
 
     # -- writing cards -------------------------------------------------------
 
@@ -547,7 +659,7 @@ class _Run:
         alike = self._named.get((plan.type, plan.name.casefold()), [])
         twin = next((c for c in alike if c.parent_id == parent_id), None)
         if twin is not None:
-            self.error(row, "card_exists", id=str(twin.id), name=twin.name)
+            self._already_there(plan, twin)
             return
         if alike:
             self.warn(row, "card_similar", name=alike[0].name)
@@ -579,8 +691,91 @@ class _Run:
             return
         self.now[plan.id] = replace(fresh, id=plan.id, parent_id=parent_id)
         self._remember(self.now[plan.id])
+        self._made[plan.id] = row
         assert plan.change is not None
         self.result.changes.append(plan.change)
+
+    def _already_there(self, plan: _CardPlan, twin: CardRow) -> None:
+        """A row that would add a card a second time."""
+        row = plan.raw
+        decision = self._decision(row)
+        first = self._made.get(twin.id)
+        if decision == SAME:
+            self._fills.append((plan, twin.id))
+        elif decision == LEAVE_OUT:
+            self.result.unchanged[row.sheet] += 1
+        elif first is not None and first.file != row.file:
+            place = self._place_of(first, row)
+            self.error(row, "card_in_other_file", name=twin.name, sheet=place, other=first.number)
+        else:
+            self.error(row, "card_exists", id=str(twin.id), name=twin.name)
+
+    async def _fill(self) -> None:
+        """Give a card that is already there what a row adds to its empty
+        fields. A value that differs is reported, and the stored one stays."""
+        for plan, card_id in self._fills:
+            row, card = plan.raw, self.now[card_id]
+            taken: dict[str, Any] = {}
+            fields: list[FieldChange] = []
+            for column in self.land.layout.cards[plan.type]:
+                if column.key == "name" or column.key not in plan.values:
+                    continue
+                if column.cost and not await self._sees_costs(card_id, plan.type):
+                    # Before any comparison: "kept" would confirm a guess.
+                    self.error(row, "cost_not_allowed", column)
+                    continue
+                value, stored = plan.values[column.key], card.value(column.key)
+                if stored in _EMPTY:
+                    taken[column.key] = value
+                    fields.append(self._shown(column, None, value))
+                elif not _same(value, stored):
+                    self._kept(row, column, stored, value)
+            successor = await self._fill_successor(plan, card, fields)
+            if self._is_failed(row):
+                continue
+            if not fields:
+                self.result.unchanged[row.sheet] += 1
+                continue
+            if card_id not in self._made and not await self._may_write(row, card, plan.type):
+                continue
+            after = _with(card, taken)
+            held = await self.db.get(Card, card_id)
+            assert held is not None and plan.change is not None
+            payload: dict[str, Any] = {k: v for k, v in taken.items() if k in _COLUMNS}
+            for name in ("attributes", "lifecycle"):
+                own = {k: v for k, v in taken.items() if k.startswith(f"{name}.")}
+                if own:
+                    # Over what is stored now, calculated fields included.
+                    payload[name] = _merged(getattr(held, name) or {}, own, f"{name}.")
+            if successor is not None:
+                payload["successor_id"] = str(successor)
+                after = replace(after, successor_id=successor)
+            if await self._save(row, card_id, payload):
+                self.now[card_id] = after
+                self.result.changes.append(replace(plan.change, action="update", fields=fields))
+
+    async def _fill_successor(
+        self, plan: _CardPlan, card: CardRow, fields: list[FieldChange]
+    ) -> uuid.UUID | None:
+        """The successor the row adds, when the card has none."""
+        text = plan.refs.get("successor")
+        if not text:
+            return None
+        index = Index(self.now)
+        found = self._find(plan.raw, "successor", plan.type, text, index)
+        if found is None or found == card.successor_id:
+            return None
+        column = lay.Column("successor", lay.WORDS["successor"])
+        if card.successor_id is not None:
+            shown = index.shown(card.successor_id) if card.successor_id in self.now else None
+            self.warn(plan.raw, "value_kept", column, stored=shown or lay.NO_ACCESS, value=text)
+            return None
+        fields.append(FieldChange(column.label, None, text))
+        return found
+
+    def _kept(self, row: RawRow, column: lay.Column, stored: Any, value: Any) -> None:
+        shown = self._shown(column, stored, value)
+        self.warn(row, "value_kept", column, stored=str(shown.old), value=str(shown.new))
 
     async def _update(self, plans: list[_CardPlan]) -> None:
         updates = [p for p in plans if p.card is not None]
@@ -686,7 +881,7 @@ class _Run:
                     "card_row_failed",
                     column,
                     value=text,
-                    sheet=cause.sheet,
+                    sheet=self._place_of(cause, row),
                     other=cause.number,
                 )
             else:
@@ -701,26 +896,39 @@ class _Run:
         allowed = await PermissionService.has_app_permission(self.db, self.user, "relations.manage")
         index = Index(self.now)
         held = {(x.type, x.source_id, x.target_id): x for x in self.land.links.values()}
-        seen: dict[tuple, int] = {}
+        seen: dict[tuple, tuple[RawRow, RelationBulkOperation, RowChange | None]] = {}
         operations: list[RelationBulkOperation] = []
         changes: dict[int, tuple[RawRow, RowChange]] = {}
-        for row in rows:
+        for number, row in enumerate(rows):
             planned = await self._read_link(row, index, held)
             if planned is None:
                 continue
             operation, change = planned
             key = (operation.type, operation.source.id, operation.target.id)
             if key in seen:
-                self.error(row, "row_repeated", other=seen[key])
-                continue
-            seen[key] = row.number
+                first, earlier, earlier_change = seen[key]
+                if first.file == row.file:
+                    self.error(row, "row_repeated", other=first.number)
+                    continue
+                # A relationship between two departments is in both files.
+                if change is None or _alike(operation, earlier):
+                    self.result.unchanged[row.sheet] += 1
+                    continue
+                if earlier_change is not None:
+                    self._conflict(row, first)
+                    continue
+            seen[key] = (row, operation, change)
             if change is None:
                 self.result.unchanged[row.sheet] += 1
             elif not allowed:
                 self.error(row, "relationship_not_allowed")
             else:
-                operations.append(operation)
-                changes[row.number] = (row, change)
+                # Row numbers repeat across files.
+                operations.append(operation.model_copy(update={"row_index": number}))
+                changes[number] = (row, change)
+                if change.action == "create":
+                    source, target = operation.source.id, operation.target.id
+                    self._made_links.append((operation.type, uuid.UUID(source), uuid.UUID(target)))
         if not operations:
             return
         from app.api.v1.relations import apply_relation_operations
@@ -788,41 +996,23 @@ class _Run:
         if link is not None and (link.type, link.source_id, link.target_id) != (rt.key, *ends):
             self.error(row, "relationship_ends_changed")
             return None
-        if link is None and (rt.key, *ends) in held:
-            self.error(row, "relationship_exists", id=str(held[(rt.key, *ends)].id))
+        recorded = held.get((rt.key, *ends)) if link is None else None
+        if recorded is not None and self.collection is None:
+            self.error(row, "relationship_exists", id=str(recorded.id))
             return None
-
-        values: dict[str, Any] = {}
-        fields: list[FieldChange] = []
-        shared = lay.relationship_columns([rt])
-        own = {c.key: c for c in shared} | rt.columns
-        skipped = {lay.RELATIONSHIPS, "type", "source", "target", "version"}
-        for key, raw in cells.items():
-            if key in skipped or raw in lay.UNCHANGED:
-                continue
-            column = own.get(key)
-            if column is None or (key.startswith("lifecycle.") and not rt.dated):
-                code = "dates_not_for_type" if column else "attribute_not_for_type"
-                label = column or self._any_column(key)
-                self.error(row, code, label, relation=rt.text)
-                continue
-            if column.cost and not await self._sees_costs(ends[0], rt.source_type):
-                self.error(row, "cost_not_allowed", column)
-                continue
-            stored = link.value(key) if link else None
-            if link and lay.same_cell(raw, column, stored):
-                continue
-            value = self._value(row, column, raw)
-            if value is _BAD or _same(value, stored):
-                continue
-            values[key] = value
-            fields.append(self._shown(column, stored, value))
-        if self._is_failed(row):
+        read = await self._link_values(row, rt, link, ends[0])
+        if read is None:
             return None
+        values, fields = read
         if link is not None and fields:
             if str(cells.get("version", "")).strip() != link.version:
                 self.error(row, "changed_since_export")
                 return None
+        if recorded is not None:
+            added = self._add_to_link(row, rt, recorded, values)
+            if added is None:
+                return None
+            link, (values, fields) = recorded, added
         attributes = _merged(link.attributes if link else {}, values, "attributes.")
         lifecycle = _merged(link.lifecycle if link else {}, values, "lifecycle.")
         operation = RelationBulkOperation(
@@ -840,7 +1030,85 @@ class _Run:
         action = "update" if link else "create"
         what = FieldChange(lay.WORDS["type"], None, rt.text[self.lang])
         shown = fields if link else [what, *fields]
-        return operation, RowChange(row.sheet, row.number, "relationship", action, name, shown)
+        return operation, RowChange(
+            row.sheet, row.number, "relationship", action, name, shown, row.file
+        )
+
+    def _add_to_link(
+        self, row: RawRow, rt: lay.RelationshipType, recorded: LinkRow, values: dict[str, Any]
+    ) -> tuple[dict[str, Any], list[FieldChange]] | None:
+        """What a row adds to a relationship that is already recorded. One that
+        says nothing new needs no decision."""
+        columns = {c.key: c for c in lay.relationship_columns([rt])} | rt.columns
+        taken = {k: v for k, v in values.items() if recorded.value(k) in _EMPTY}
+        differs = [
+            k for k, v in values.items() if k not in taken and not _same(v, recorded.value(k))
+        ]
+        decision = self._decision(row)
+        if not (taken or differs) or decision == LEAVE_OUT:
+            return {}, []
+        if decision != SAME:
+            self.error(row, "relationship_exists", id=str(recorded.id))
+            return None
+        for key in differs:
+            self._kept(row, columns[key], recorded.value(key), values[key])
+        return taken, [self._shown(columns[k], None, v) for k, v in taken.items()]
+
+    async def _link_values(
+        self, row: RawRow, rt: lay.RelationshipType, link: LinkRow | None, source: uuid.UUID
+    ) -> tuple[dict[str, Any], list[FieldChange]] | None:
+        """The values a row sets, compared with ``link`` when it names one."""
+        values: dict[str, Any] = {}
+        fields: list[FieldChange] = []
+        shared = lay.relationship_columns([rt])
+        own = {c.key: c for c in shared} | rt.columns
+        skipped = {lay.RELATIONSHIPS, "type", "source", "target", "version"}
+        for key, raw in row.cells.items():
+            if key in skipped or raw in lay.UNCHANGED:
+                continue
+            column = own.get(key)
+            if column is None or (key.startswith("lifecycle.") and not rt.dated):
+                code = "dates_not_for_type" if column else "attribute_not_for_type"
+                label = column or self._any_column(key)
+                self.error(row, code, label, relation=rt.text)
+                continue
+            if column.cost and not await self._sees_costs(source, rt.source_type):
+                self.error(row, "cost_not_allowed", column)
+                continue
+            stored = link.value(key) if link else None
+            if link and lay.same_cell(raw, column, stored):
+                continue
+            value = self._value(row, column, raw)
+            if value is _BAD or _same(value, stored):
+                continue
+            values[key] = value
+            fields.append(self._shown(column, stored, value))
+        return None if self._is_failed(row) else (values, fields)
+
+    async def _warn_unowned(self) -> None:
+        """Point out new cards the department would not find among its own."""
+        if self.collection is None:
+            return
+        types = await unit_ownership.ownership_types(self.db)
+        owners: dict[uuid.UUID, set[uuid.UUID]] = {}
+        for type_key, source, target in self._made_links:
+            if type_key in types:
+                owners.setdefault(target, set()).add(source)
+        units = {
+            file: unit_ownership.with_units_below(unit, self.now.values())
+            for file, unit in self.collection.units.items()
+        }
+        own_type = semantics.type_key("organization")
+        for card_id, row in self._made.items():
+            type_key = self.now[card_id].type
+            if type_key == own_type:
+                linked = card_id in units[row.file]
+            elif type_key in types.values():
+                linked = bool(owners.get(card_id, set()) & units[row.file])
+            else:
+                continue  # no unit can own it
+            if not linked:
+                self.warn(row, "not_linked_to_unit", unit=self.collection.names[row.file])
 
     def _reversed(self, rt: lay.RelationshipType, cells: Mapping[str, Any], index: Index) -> bool:
         """Whether both cards exist, each in the other's column."""
@@ -872,16 +1140,26 @@ class _Run:
 # ---------------------------------------------------------------------------
 
 _BAD = object()
+#: What counts as nothing stored. ``False`` and 0 are values.
+_EMPTY: tuple[Any, ...] = (None, "", [])
 #: Plain columns of a card a workbook writes, besides the JSON ones.
 _COLUMNS = ("name", "description", "alias", "subtype", "architecture_state", "change_type")
 
 
 def _same(value: Any, stored: Any) -> bool:
     if value is None:
-        return stored in (None, "", [])
+        return stored in _EMPTY
     if isinstance(value, bool) != isinstance(stored, bool):
         return False
     return bool(value == stored)
+
+
+def _alike(one: RelationBulkOperation, other: RelationBulkOperation) -> bool:
+    return (one.attributes, one.lifecycle, one.description) == (
+        other.attributes,
+        other.lifecycle,
+        other.description,
+    )
 
 
 def _plain(value: Any) -> Any:

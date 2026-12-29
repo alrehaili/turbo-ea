@@ -53,6 +53,7 @@ from app.models.bookmark import Bookmark
 from app.models.card_logo import CardLogo
 from app.models.comment import Comment
 from app.models.custom_locale import CustomLocale, CustomLocaleString
+from app.models.data_collection import CollectionAssignment, CollectionRound
 from app.models.data_model import (
     DataModel,
     DataModelAttribute,
@@ -717,6 +718,16 @@ ENTITY_SECTIONS: tuple[EntitySection, ...] = (
         ApprovalStep,
         card_fk_columns=("card_id",),
         user_fk_columns=("submitted_by", "actor_user_id"),
+    ),
+    # Tracked data collection (GD-51): who was asked for what, by when.
+    # The returned files (``collection_files``) stay behind: they are deleted
+    # after a while anyway, and one that is missing can be uploaded again.
+    EntitySection("CollectionRounds", CollectionRound, user_fk_columns=("created_by",)),
+    EntitySection(
+        "CollectionAssignments",
+        CollectionAssignment,
+        card_fk_columns=("unit_card_id",),
+        user_fk_columns=("contact_user_id", "created_by"),
     ),
     # Benefits register (D-12, Phase 4), parents before children. A benefit's
     # ``decision_id`` names a module row (ADR, ARB review, rationalization

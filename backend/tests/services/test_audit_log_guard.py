@@ -275,6 +275,8 @@ KNOWN_BULK_EXPORTS = frozenset(
         "audit_log.py::export_audit_log",
         # The fork's downloads.
         "govorg_workbook.py::export_workbook",
+        "data_collection.py::download_file",
+        "data_collection.py::download_returned",
         "nea_evidence.py::download_pack",
         # Data Model Designer POC: versioned JSON export of one model.
         "data_models.py::export_model",

@@ -2275,6 +2275,112 @@
         "title": "ArtefactWaive",
         "type": "object"
       },
+      "Asked": {
+        "description": "An assignment as its contact sees it.",
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "content": {
+            "enum": [
+              "current",
+              "blank"
+            ],
+            "title": "Content",
+            "type": "string"
+          },
+          "days_late": {
+            "title": "Days Late",
+            "type": "integer"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "round_name": {
+            "title": "Round Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Type Keys",
+            "type": "array"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/UnitOut"
+          }
+        },
+        "required": [
+          "id",
+          "round_name",
+          "message",
+          "due_date",
+          "unit",
+          "type_keys",
+          "content",
+          "status",
+          "comment",
+          "days_late",
+          "file_name",
+          "returned_at"
+        ],
+        "title": "Asked",
+        "type": "object"
+      },
       "AssessmentDecision": {
         "properties": {
           "decision": {
@@ -2472,6 +2578,278 @@
           }
         },
         "title": "AssessmentLink",
+        "type": "object"
+      },
+      "AssignmentCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "contact_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "contact_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact User Id"
+          },
+          "content": {
+            "default": "current",
+            "enum": [
+              "current",
+              "blank"
+            ],
+            "title": "Content",
+            "type": "string"
+          },
+          "include_unowned": {
+            "default": false,
+            "title": "Include Unowned",
+            "type": "boolean"
+          },
+          "type_keys": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Type Keys",
+            "type": "array"
+          },
+          "unit_card_id": {
+            "format": "uuid",
+            "title": "Unit Card Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_card_id",
+          "type_keys"
+        ],
+        "title": "AssignmentCreate",
+        "type": "object"
+      },
+      "AssignmentOut": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "content": {
+            "enum": [
+              "current",
+              "blank"
+            ],
+            "title": "Content",
+            "type": "string"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created"
+          },
+          "days_late": {
+            "title": "Days Late",
+            "type": "integer"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "include_unowned": {
+            "title": "Include Unowned",
+            "type": "boolean"
+          },
+          "returned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Type Keys",
+            "type": "array"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/UnitOut"
+          },
+          "updated": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated"
+          }
+        },
+        "required": [
+          "id",
+          "unit",
+          "type_keys",
+          "content",
+          "include_unowned",
+          "contact",
+          "contact_name",
+          "status",
+          "comment",
+          "days_late",
+          "file_name",
+          "returned_at",
+          "created",
+          "updated"
+        ],
+        "title": "AssignmentOut",
+        "type": "object"
+      },
+      "AssignmentUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "contact_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "contact_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact User Id"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "enum": [
+                  "current",
+                  "blank"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "include_unowned": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include Unowned"
+          },
+          "type_keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Keys"
+          }
+        },
+        "title": "AssignmentUpdate",
         "type": "object"
       },
       "Attestation": {
@@ -3206,7 +3584,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3221,7 +3598,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3240,7 +3616,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3276,7 +3651,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3301,7 +3675,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3336,7 +3709,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3347,11 +3719,24 @@
         "title": "Body_replace_file_attachment_api_v1_file_attachments__attachment_id__content_put",
         "type": "object"
       },
+      "Body_return_file_api_v1_data_collection_assignments__assignment_id__return_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_return_file_api_v1_data_collection_assignments__assignment_id__return_post",
+        "type": "object"
+      },
       "Body_upload_adr_file_api_v1_adr__adr_id__files_post": {
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3366,7 +3751,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3383,7 +3767,6 @@
             "anyOf": [
               {
                 "contentMediaType": "application/octet-stream",
-                "format": "binary",
                 "type": "string"
               },
               {
@@ -3411,7 +3794,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3426,7 +3808,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3452,7 +3833,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3467,7 +3847,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3482,7 +3861,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3513,7 +3891,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -9606,6 +9983,43 @@
         "title": "DateFormatPayload",
         "type": "object"
       },
+      "Decision": {
+        "additionalProperties": false,
+        "description": "What to do with a row that describes something already recorded: ``same``\nfills only what is empty there, ``leave_out`` skips the row.",
+        "properties": {
+          "action": {
+            "enum": [
+              "same",
+              "leave_out"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "row": {
+            "minimum": 1.0,
+            "title": "Row",
+            "type": "integer"
+          },
+          "sheet": {
+            "maxLength": 100,
+            "title": "Sheet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "sheet",
+          "row",
+          "action"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
       "DecisionBody": {
         "properties": {
           "committee": {
@@ -13503,6 +13917,86 @@
         "title": "ItemUpdate",
         "type": "object"
       },
+      "JointImport": {
+        "additionalProperties": false,
+        "properties": {
+          "assignment_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Assignment Ids",
+            "type": "array"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Decision"
+            },
+            "maxItems": 50000,
+            "title": "Decisions",
+            "type": "array"
+          },
+          "digest": {
+            "maxLength": 64,
+            "title": "Digest",
+            "type": "string"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_ids",
+          "digest"
+        ],
+        "title": "JointImport",
+        "type": "object"
+      },
+      "JointPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "assignment_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Assignment Ids",
+            "type": "array"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Decision"
+            },
+            "maxItems": 50000,
+            "title": "Decisions",
+            "type": "array"
+          },
+          "lang": {
+            "default": "en",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Lang",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_ids"
+        ],
+        "title": "JointPreview",
+        "type": "object"
+      },
       "LeaderboardResponse": {
         "description": "The ``top`` ranked people; ``total_people`` is how many reach\n``min_cards`` before ``top`` cuts the list.",
         "properties": {
@@ -15754,6 +16248,25 @@
           }
         },
         "title": "PackCreate",
+        "type": "object"
+      },
+      "PersonOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name"
+        ],
+        "title": "PersonOut",
         "type": "object"
       },
       "PhaseUpdate": {
@@ -19734,6 +20247,41 @@
         "title": "ProcessFlowVersionWithdraw",
         "type": "object"
       },
+      "Progress": {
+        "description": "The cards a department owns of the building blocks it was asked for.",
+        "properties": {
+          "assignment_id": {
+            "format": "uuid",
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "drafts": {
+            "title": "Drafts",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
+          },
+          "submitted": {
+            "title": "Submitted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "cards",
+          "drafts",
+          "submitted",
+          "ready"
+        ],
+        "title": "Progress",
+        "type": "object"
+      },
       "PromoteOpportunity": {
         "properties": {
           "domain": {
@@ -23458,6 +24006,257 @@
         "title": "RollbackBody",
         "type": "object"
       },
+      "RoundCopy": {
+        "properties": {
+          "assignments": {
+            "title": "Assignments",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "message",
+          "due_date",
+          "created_at",
+          "assignments",
+          "late",
+          "left_out"
+        ],
+        "title": "RoundCopy",
+        "type": "object"
+      },
+      "RoundCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "due_date"
+        ],
+        "title": "RoundCreate",
+        "type": "object"
+      },
+      "RoundDetail": {
+        "properties": {
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentOut"
+            },
+            "title": "Assignments",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ownable_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ownable Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "message",
+          "due_date",
+          "created_at",
+          "assignments",
+          "ownable_types"
+        ],
+        "title": "RoundDetail",
+        "type": "object"
+      },
+      "RoundOut": {
+        "properties": {
+          "assignments": {
+            "title": "Assignments",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "message",
+          "due_date",
+          "created_at",
+          "assignments",
+          "late"
+        ],
+        "title": "RoundOut",
+        "type": "object"
+      },
+      "RoundUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "RoundUpdate",
+        "type": "object"
+      },
       "SavedReportCreate": {
         "properties": {
           "config": {
@@ -24045,6 +24844,22 @@
           "name"
         ],
         "title": "SegmentIn",
+        "type": "object"
+      },
+      "SendBack": {
+        "additionalProperties": false,
+        "properties": {
+          "comment": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Comment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comment"
+        ],
+        "title": "SendBack",
         "type": "object"
       },
       "SeparateApproverPayload": {
@@ -26994,6 +27809,25 @@
         "title": "UiPreferencesUpdate",
         "type": "object"
       },
+      "UnitOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "UnitOut",
+        "type": "object"
+      },
       "UpdateCheckEnabledPayload": {
         "properties": {
           "enabled": {
@@ -28068,6 +28902,17 @@
             ],
             "title": "Column"
           },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
           "level": {
             "enum": [
               "error",
@@ -28206,6 +29051,17 @@
             },
             "title": "Fields",
             "type": "array"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
           },
           "kind": {
             "enum": [
@@ -49027,6 +49883,923 @@
         "summary": "Reset Dashboard",
         "tags": [
           "dashboards"
+        ]
+      }
+    },
+    "/api/v1/data-collection/assignments/{assignment_id}": {
+      "delete": {
+        "operationId": "delete_assignment_api_v1_data_collection_assignments__assignment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Assignment",
+        "tags": [
+          "data-collection"
+        ]
+      },
+      "patch": {
+        "description": "Change an assignment that was not sent yet.",
+        "operationId": "update_assignment_api_v1_data_collection_assignments__assignment_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Assignment",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/assignments/{assignment_id}/cancel": {
+      "post": {
+        "description": "Stop asking. A draft is deleted instead.",
+        "operationId": "cancel_assignment_api_v1_data_collection_assignments__assignment_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Assignment",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/assignments/{assignment_id}/close": {
+      "post": {
+        "operationId": "close_assignment_api_v1_data_collection_assignments__assignment_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Assignment",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/assignments/{assignment_id}/file": {
+      "get": {
+        "description": "The Excel file of one department, built now with the reader's rights.\n\nIt holds the cards the unit and the units below it own, with their\nrelationships. For the contact it holds the costs they may see. For a\ncoordinator costs are left out unless ``include_costs`` asks for them,\nbecause somebody else will read the file; asking for them does not show a\ncost the coordinator may not see.",
+        "operationId": "download_file_api_v1_data_collection_assignments__assignment_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "title": "Lang",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_costs",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Costs",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download File",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/assignments/{assignment_id}/return": {
+      "post": {
+        "description": "Hand in the filled file, or replace the one handed in before. A file of\nanother assignment is refused.",
+        "operationId": "return_file_api_v1_data_collection_assignments__assignment_id__return_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_return_file_api_v1_data_collection_assignments__assignment_id__return_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Return File Api V1 Data Collection Assignments  Assignment Id  Return Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Return File",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/assignments/{assignment_id}/returned": {
+      "get": {
+        "description": "The file as it was handed in. It was built with the rights of its\ncontact, so a coordinator needs to see every card and every cost.",
+        "operationId": "download_returned_api_v1_data_collection_assignments__assignment_id__returned_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Returned",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/assignments/{assignment_id}/send": {
+      "post": {
+        "description": "Ask the contact. One with an account gets a to-do and a message; to one\nwithout, the coordinator sends the file.",
+        "operationId": "send_assignment_api_v1_data_collection_assignments__assignment_id__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Assignment",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/assignments/{assignment_id}/send-back": {
+      "post": {
+        "description": "Return the file to the contact with what has to change.",
+        "operationId": "send_back_api_v1_data_collection_assignments__assignment_id__send_back_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendBack"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Back",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/mine": {
+      "get": {
+        "description": "What the reader is asked for as a contact, the open ones first.",
+        "operationId": "my_assignments_api_v1_data_collection_mine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Asked"
+                  },
+                  "title": "Response My Assignments Api V1 Data Collection Mine Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Assignments",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/rounds": {
+      "get": {
+        "description": "Every round, the latest due date first.",
+        "operationId": "list_rounds_api_v1_data_collection_rounds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoundOut"
+                  },
+                  "title": "Response List Rounds Api V1 Data Collection Rounds Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Rounds",
+        "tags": [
+          "data-collection"
+        ]
+      },
+      "post": {
+        "operationId": "create_round_api_v1_data_collection_rounds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Round",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/rounds/{round_id}": {
+      "delete": {
+        "description": "Only a round nobody was asked in yet. This counts every assignment,\nalso one of a unit the coordinator cannot see.",
+        "operationId": "delete_round_api_v1_data_collection_rounds__round_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Round",
+        "tags": [
+          "data-collection"
+        ]
+      },
+      "get": {
+        "description": "A round with its assignments, by name of the department.",
+        "operationId": "get_round_api_v1_data_collection_rounds__round_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Round",
+        "tags": [
+          "data-collection"
+        ]
+      },
+      "patch": {
+        "operationId": "update_round_api_v1_data_collection_rounds__round_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Round",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/rounds/{round_id}/assignments": {
+      "post": {
+        "description": "Ask one department for some building blocks.",
+        "operationId": "add_assignment_api_v1_data_collection_rounds__round_id__assignments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Assignment",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/rounds/{round_id}/copy": {
+      "post": {
+        "description": "A new round that asks the same departments for the same building blocks,\nall as drafts. What can no longer be asked is left out: an archived\ndepartment by name, a building block or a contact without a word.",
+        "operationId": "copy_round_api_v1_data_collection_rounds__round_id__copy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoundCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundCopy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Copy Round",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/rounds/{round_id}/import": {
+      "post": {
+        "description": "Import the files whose preview returned ``digest``: all of them, or\nnothing. Files that change nothing count as imported too.",
+        "operationId": "import_returned_api_v1_data_collection_rounds__round_id__import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JointImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Returned",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/rounds/{round_id}/preview": {
+      "post": {
+        "description": "What importing these returned files together would change: all cards\nfirst, then all relationships, so that departments can name each other's\nnew cards.",
+        "operationId": "preview_returned_api_v1_data_collection_rounds__round_id__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JointPreview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbookResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Returned",
+        "tags": [
+          "data-collection"
+        ]
+      }
+    },
+    "/api/v1/data-collection/rounds/{round_id}/progress": {
+      "get": {
+        "description": "What each department owns of what it was asked for, and how much of it is\nready, by the rules of the inventory readiness report.",
+        "operationId": "round_progress_api_v1_data_collection_rounds__round_id__progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Progress"
+                  },
+                  "title": "Response Round Progress Api V1 Data Collection Rounds  Round Id  Progress Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Round Progress",
+        "tags": [
+          "data-collection"
         ]
       }
     },

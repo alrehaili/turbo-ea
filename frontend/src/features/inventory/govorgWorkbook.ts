@@ -96,7 +96,7 @@ export function groupIssues(issues: WorkbookIssue[]): IssueGroup[] {
   const groups = new Map<string, IssueGroup>();
   for (const issue of issues) {
     const text = issueText(issue);
-    const key = JSON.stringify([issue.level, issue.sheet, issue.column?.en, text]);
+    const key = JSON.stringify([issue.level, issue.file, issue.sheet, issue.column?.en, text]);
     const group = groups.get(key) ?? { issue, rows: [], text };
     if (issue.row != null) group.rows.push(issue.row);
     groups.set(key, group);

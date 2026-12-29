@@ -41,6 +41,7 @@ from app.models.compliance_regulation import ComplianceRegulation
 from app.models.conformance_policy import ConformancePolicy
 from app.models.custom_locale import CustomLocale, CustomLocaleString
 from app.models.dashboard import Dashboard, DashboardKpiSnapshot
+from app.models.data_collection import CollectionAssignment, CollectionFile, CollectionRound
 from app.models.data_model import (
     DataModel,
     DataModelAttribute,
@@ -349,6 +350,9 @@ __all__ = [
     "BenefitHistory",
     "EolCustomProduct",
     "EolCustomCycle",
+    "CollectionAssignment",
+    "CollectionFile",
+    "CollectionRound",
     "CustomLocale",
     "CustomLocaleString",
 ]

@@ -468,5 +468,6 @@
   "reports.about.referenceModels": "مقدار ما رُبط من المخزون بالنماذج المرجعية.",
   "reports.about.standardsCompliance": "التطبيقات التي تستخدم تقنيات خارج المعايير.",
   "reports.about.principlesTraceability": "مواضع تطبيق كل مبدأ معماري.",
-  "reports.about.exceptionsWaivers": "الاستثناءات الممنوحة وتواريخ انتهائها."
+  "reports.about.exceptionsWaivers": "الاستثناءات الممنوحة وتواريخ انتهائها.",
+  "admin.dataCollection": "جمع البيانات"
 }

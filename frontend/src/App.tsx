@@ -164,6 +164,9 @@ const GrcPage = lazy(() => import("@/features/grc/GrcPage"));
 const MetamodelAdmin = lazy(() => import("@/features/admin/MetamodelAdmin"));
 const UsersAdmin = lazy(() => import("@/features/admin/UsersAdmin"));
 const SettingsAdmin = lazy(() => import("@/features/admin/SettingsAdmin"));
+const CollectionRoundsPage = lazy(() => import("@/features/data-collection/CollectionRoundsPage"));
+const MyCollectionsPage = lazy(() => import("@/features/data-collection/MyCollectionsPage"));
+const CollectionRoundPage = lazy(() => import("@/features/data-collection/CollectionRoundPage"));
 const SurveysAdmin = lazy(() => import("@/features/admin/SurveysAdmin"));
 const ExtensionsAdmin = lazy(() => import("@/features/admin/ExtensionsAdmin"));
 const ExtensionRoutesOutlet = lazy(() => import("@/lib/ExtensionRoutesOutlet"));
@@ -467,6 +470,10 @@ function AppRoutes() {
                 <Route path="/admin/servicenow" element={<Navigate to="/admin/settings?tab=servicenow" />} />
                 <Route path="/admin/extensions" element={<ExtensionsAdmin />} />
                 <Route path="/ext/*" element={<ExtensionRoutesOutlet />} />
+                <Route path="/data-collection" element={<MyCollectionsPage />} />
+                <Route path="/data-collection/:id" element={<MyCollectionsPage />} />
+                <Route path="/admin/data-collection" element={<CollectionRoundsPage />} />
+                <Route path="/admin/data-collection/:id" element={<CollectionRoundPage />} />
                 <Route path="/admin/surveys" element={<SurveysAdmin />} />
                 <Route path="/admin/surveys/new" element={<SurveyBuilder />} />
                 <Route path="/admin/surveys/:id/results" element={<SurveyResults />} />

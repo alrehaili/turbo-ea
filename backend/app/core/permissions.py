@@ -352,6 +352,16 @@ APP_PERMISSIONS: dict[str, dict] = {
             ),
         },
     },
+    "collections": {
+        "label": "Data collection",
+        "permissions": {
+            "collections.manage": (
+                "Run data collection rounds: ask departments, download the file of each, "
+                "send it back and close it. Downloading also requires inventory.export; "
+                "importing requires the rights to create and edit cards and relationships."
+            ),
+        },
+    },
     "reference_models": {
         "label": "Reference Models",
         "permissions": {
@@ -886,6 +896,7 @@ BPM_ADMIN_PERMISSIONS: dict[str, bool] = {
     "assessments.view": True,
     "assessments.manage": True,
     "assessments.review": True,
+    "collections.manage": False,
     "reference_models.view": True,
     "reference_models.manage": False,
     "reference_models.map": True,
@@ -1020,6 +1031,7 @@ MEMBER_PERMISSIONS: dict[str, bool] = {
     "assessments.view": True,
     "assessments.manage": True,
     "assessments.review": False,
+    "collections.manage": False,
     "reference_models.view": True,
     "reference_models.manage": False,
     "reference_models.map": True,
@@ -1154,6 +1166,7 @@ VIEWER_PERMISSIONS: dict[str, bool] = {
     "assessments.view": True,
     "assessments.manage": False,
     "assessments.review": False,
+    "collections.manage": False,
     "reference_models.view": True,
     "reference_models.manage": False,
     "reference_models.map": False,

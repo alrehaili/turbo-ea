@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from datetime import date
 
 import pytest
 from sqlalchemy import select
@@ -39,6 +40,7 @@ from sqlalchemy import select
 from app.core.permissions import ALL_APP_PERMISSION_KEYS
 from app.models.card_type import CardType
 from app.models.custom_locale import CustomLocale
+from app.models.data_collection import CollectionAssignment, CollectionRound
 from app.models.rationalization import AssessmentDecision, RationalizationHistory
 from app.models.reference_model import (
     ReferenceModel,
@@ -383,6 +385,21 @@ async def world(db, client):
     await post(f"/api/v1/data-models/{dm['id']}/publish", {})
 
     ct = (await db.execute(select(CardType).where(CardType.key == "Secret"))).scalar_one()
+    # GovOrg only: these routes answer 404 here. The scope itself is tested in
+    # tests/api/govorg/test_data_collection.py.
+    asked = CollectionRound(name="Round", due_date=date(2027, 1, 1))
+    db.add(asked)
+    await db.flush()
+    collected = CollectionAssignment(
+        round_id=asked.id,
+        unit_card_id=uuid.UUID(sentinel["id"]),
+        type_keys=["Application"],
+        content="current",
+        status="draft",
+    )
+    db.add(collected)
+    await db.flush()
+
     ct.role_permissions = {"restricted": {"inventory.view": False}}
     await db.commit()
     PermissionService.invalidate_type_permission_cache()
@@ -435,6 +452,8 @@ async def world(db, client):
             "kind": "adr",
             "image_id": image["id"],
             "code": "nl",
+            "round_id": str(asked.id),
+            "assignment_id": str(collected.id),
         },
         "sentinel_id": sentinel["id"],
         "held_id": held["id"],

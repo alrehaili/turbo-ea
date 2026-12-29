@@ -477,5 +477,10 @@
   "workbook.column.level": "Kind",
   "workbook.moreRows": "and {{count}} more",
   "toolbar.doneEditing": "Done editing",
-  "gridEdit.hint": "Double-click an outlined cell to edit it. Each change is saved when you leave the cell."
+  "gridEdit.hint": "Double-click an outlined cell to edit it. Each change is saved when you leave the cell.",
+  "workbook.column.file": "Department",
+  "workbook.issue.card_in_other_file": "\"{{name}}\" is also new in row {{other}} of the sheet {{sheet}}.",
+  "workbook.issue.row_conflict": "Row {{other}} of the sheet {{sheet}} gives this one different values. Leave one of the two out, or send one file back.",
+  "workbook.issue.value_kept": "The inventory keeps \"{{stored}}\". The file says \"{{value}}\".",
+  "workbook.issue.not_linked_to_unit": "This new card is not linked to {{unit}}, so the department will not find it among its own."
 }

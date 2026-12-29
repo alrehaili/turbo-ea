@@ -9,7 +9,6 @@ saw and has no error.
 from __future__ import annotations
 
 import io
-from collections import Counter
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
@@ -29,20 +28,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.database import get_db
-from app.models.card import Card
-from app.models.relation import Relation
 from app.models.user import User
-from app.schemas.govorg_workbook import (
-    WorkbookFieldChange,
-    WorkbookIssue,
-    WorkbookResult,
-    WorkbookRowChange,
-    WorkbookSheetCount,
-)
+from app.schemas.govorg_workbook import WorkbookResult
 from app.services import audit_log, govorg_metamodel
 from app.services.card_read_scope import require_inventory_browse
-from app.services.govorg_workbook import exporter, importer
-from app.services.notification_service import deliver_notification_batch
+from app.services.govorg_workbook import apply, exporter, importer
 from app.services.permission_service import PermissionService
 
 router = APIRouter(prefix="/govorg-workbook", tags=["govorg-workbook"])
@@ -119,21 +109,6 @@ async def _read(db: AsyncSession, user: User, file: UploadFile) -> importer.RawW
         raise HTTPException(422, {"code": exc.code, "message": str(exc)}) from exc
 
 
-async def _dry_run(
-    db: AsyncSession, user: User, workbook: importer.RawWorkbook, lang: Language
-) -> importer.Result:
-    savepoint = await db.begin_nested()
-    try:
-        return await importer.run(db, user, workbook, lang=lang, dry_run=True)
-    finally:
-        await savepoint.rollback()
-        # A value recalculated in memory after the last flush must not reach
-        # the import that follows in the same session.
-        for held in list(db.sync_session.identity_map.values()):
-            if isinstance(held, (Card, Relation)):
-                db.expunge(held)
-
-
 @router.post("/preview", response_model=WorkbookResult)
 async def preview_workbook(
     file: UploadFile = File(...),
@@ -143,8 +118,8 @@ async def preview_workbook(
 ) -> WorkbookResult:
     """What importing this workbook would change, and everything wrong with it."""
     workbook = await _read(db, user, file)
-    result = await _dry_run(db, user, workbook, lang)
-    return _out(result, workbook, applied=False)
+    result = await apply.preview(db, user, workbook, lang)
+    return apply.outcome(result, workbook, applied=False)
 
 
 @router.post("/import", response_model=WorkbookResult)
@@ -160,82 +135,8 @@ async def import_workbook(
     nothing. When the inventory changed meanwhile the new preview comes back
     with ``applied: false``."""
     workbook = await _read(db, user, file)
-    result = await _dry_run(db, user, workbook, lang)
-    if result.has_errors or result.digest(workbook.digest) != digest or not result.changes:
-        return _out(result, workbook, applied=False)
-    savepoint = await db.begin_nested()
-    try:
-        result = await importer.run(db, user, workbook, lang=lang, dry_run=False)
-    except BaseException:
-        await savepoint.rollback()
-        raise
-    if result.has_errors:
-        await savepoint.rollback()
-        return _out(result, workbook, applied=False)
-    await savepoint.commit()
-    await db.commit()
-    by_type: dict[str, list[dict]] = {}
-    for notice in result.notifications:
-        recipient = {k: v for k, v in notice.items() if k != "notif_type"}
-        by_type.setdefault(notice["notif_type"], []).append(recipient)
-    for notif_type, recipients in by_type.items():
-        background.add_task(
-            deliver_notification_batch, recipients, notif_type=notif_type, actor_id=user.id
-        )
-    return _out(result, workbook, applied=True)
-
-
-def _out(
-    result: importer.Result, workbook: importer.RawWorkbook, *, applied: bool
-) -> WorkbookResult:
-    created = Counter(c.sheet for c in result.changes if c.action == "create")
-    updated = Counter(c.sheet for c in result.changes if c.action == "update")
-    errors = Counter(i.sheet for i in result.issues if i.level == "error")
-    titles = list(dict.fromkeys([*result.sheets, *errors]))
-    limit = importer.MAX_LISTED
-    return WorkbookResult(
-        applied=applied,
-        digest=result.digest(workbook.digest),
-        created=created.total(),
-        updated=updated.total(),
-        unchanged=result.unchanged.total(),
-        errors=errors.total(),
-        warnings=len(result.issues) - errors.total(),
-        sheets=[
-            WorkbookSheetCount(
-                sheet=t,
-                created=created[t],
-                updated=updated[t],
-                unchanged=result.unchanged[t],
-                errors=errors[t],
-            )
-            for t in titles
-            if created[t] or updated[t] or result.unchanged[t] or errors[t]
-        ],
-        changes=[
-            WorkbookRowChange(
-                sheet=c.sheet,
-                row=c.row,
-                kind=c.kind,  # type: ignore[arg-type]
-                action=c.action,  # type: ignore[arg-type]
-                name=c.name,
-                fields=[
-                    WorkbookFieldChange(column=f.column, old=f.old, new=f.new) for f in c.fields
-                ],
-            )
-            for c in result.changes[:limit]
-        ],
-        issues=[
-            WorkbookIssue(
-                level=i.level,  # type: ignore[arg-type]
-                code=i.code,
-                sheet=i.sheet,
-                row=i.row,
-                column=i.column,
-                params=i.params,
-                message=i.message,
-            )
-            for i in result.issues[:limit]
-        ],
-        truncated=len(result.changes) > limit or len(result.issues) > limit,
-    )
+    result, applied = await apply.write(db, user, workbook, lang, digest)
+    if applied:
+        await db.commit()
+        apply.notify(background, result, user)
+    return apply.outcome(result, workbook, applied=applied)

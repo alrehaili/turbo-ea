@@ -228,6 +228,8 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   { path: "/admin/web-portals", permission: "web_portals.manage" },
   { path: "/admin/servicenow", permission: "servicenow.manage" },
   { path: "/admin/extensions", permission: "admin.manage_extensions" },
+  { path: "/admin/data-collection", permission: "collections.manage" },
+  { path: "/admin/data-collection/:id", permission: "collections.manage" },
   { path: "/admin/surveys", permission: "surveys.manage" },
   { path: "/admin/surveys/new", permission: "surveys.manage" },
   { path: "/admin/surveys/:id/results", permission: "surveys.manage" },
@@ -252,6 +254,9 @@ export const INTENTIONALLY_UNGATED: string[] = [
   // Personal surfaces. `todos.py` has no permission checks by design.
   "/todos",
   "/surveys",
+  // What a person is asked for as a contact; the list holds only their own.
+  "/data-collection",
+  "/data-collection/:id",
   // Pure <Navigate> redirects: the gate belongs at the destination, otherwise
   // Access denied renders at a URL the user never sees.
   "/ea-delivery/risks",

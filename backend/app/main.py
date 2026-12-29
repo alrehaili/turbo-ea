@@ -617,11 +617,13 @@ async def _promote_recurring_tasks_loop() -> None:
     ``todo_assigned`` notification (and, for tasks, the system Todo +
     ``risk_mitigation_task.activated`` event). Both promotion services are
     idempotent on already-open rows, so a transient restart that doubles a
-    tick is safe.
+    tick is safe. The reminders of the data collection follow, in short
+    sessions of their own; each is marked before it is sent.
     """
     from datetime import datetime, timedelta, timezone
 
     from app.database import async_session
+    from app.services.data_collection import run_daily
     from app.services.risk_mitigation_task_service import promote_scheduled_occurrences
     from app.services.todo_recurrence_service import promote_scheduled_todos
 
@@ -647,6 +649,7 @@ async def _promote_recurring_tasks_loop() -> None:
                         "Promoted %d scheduled recurring todo(s) to open",
                         promoted_todos,
                     )
+            await run_daily()
         except asyncio.CancelledError:
             raise
         except Exception:
