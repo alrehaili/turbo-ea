@@ -869,7 +869,9 @@ def load_two(*, other_grants: list[str] | None = None, other_enabled: bool = Tru
 
 async def _card_events(db, card_id) -> list[Event]:
     rows = await db.execute(
-        select(Event).where(Event.card_id == card_id, Event.event_type == "card.updated")
+        select(Event)
+        .where(Event.card_id == card_id, Event.event_type == "card.updated")
+        .order_by(Event.created_at)
     )
     return list(rows.scalars().all())
 

@@ -72,7 +72,7 @@ _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 MAX_JOINT_BYTES = 60 * 1024 * 1024
 
 
-def _refused(status: int, code: str, message: str, **params: object) -> HTTPException:
+def _refused(status: int, code: str, message: str, /, **params: object) -> HTTPException:
     return HTTPException(status, {"code": code, "message": message, **params})
 
 

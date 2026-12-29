@@ -146,7 +146,7 @@ ALL_TIME: dict[str, str] = {
         "[FORK] the Excel workbook lists every relationship with its dates, for a "
         "person to manage; an import compares with the same rows"
     ),
-    "api/v1/govorg_workbook.py::_dry_run": (
+    "services/govorg_workbook/apply.py::preview": (
         "[FORK] reads no row: takes the objects a preview changed out of the session"
     ),
     "api/v1/reports.py::interoperability_report": (

@@ -575,8 +575,8 @@ def _write_guide(ws: Worksheet, export: Export) -> None:
         cell.font = Font(bold=True)
         cell.alignment = Alignment(wrap_text=True, vertical="top")
         row += 1
-    for text in (_COLLECTOR_GUIDE, *_GUIDE) if export.chosen else _GUIDE:
-        _put(ws, row, 1, text[lang]).alignment = Alignment(wrap_text=True, vertical="top")
+    for line in (_COLLECTOR_GUIDE, *_GUIDE) if export.chosen else _GUIDE:
+        _put(ws, row, 1, line[lang]).alignment = Alignment(wrap_text=True, vertical="top")
         row += 1
     row += 1
     _headings(ws, row, [(h[lang], False) for h in _COUNT_HEADINGS])

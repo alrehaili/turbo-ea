@@ -156,7 +156,7 @@ async def purge_files(db: AsyncSession, now: datetime) -> int:
         .where(CollectionFile.assignment_id.in_(ended))
         .execution_options(synchronize_session=False)
     )
-    return result.rowcount or 0
+    return result.rowcount or 0  # type: ignore[attr-defined]
 
 
 async def run_daily() -> None:

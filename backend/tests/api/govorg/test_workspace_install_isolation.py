@@ -17,7 +17,7 @@ from sqlalchemy.pool import NullPool
 
 from app.models import Base
 from tests.api.govorg.conftest import ROLES, _install
-from tests.conftest import _test_db_url
+from tests.conftest import _test_db_url, one_schema_at_a_time
 
 
 async def test_the_install_never_writes_into_a_schema_behind_it():
@@ -26,6 +26,7 @@ async def test_the_install_never_writes_into_a_schema_behind_it():
     raw = create_async_engine(_test_db_url(), poolclass=NullPool)
     # What the root engine leaves in public: every table, already created.
     async with raw.begin() as conn:
+        await one_schema_at_a_time(conn)
         await conn.execute(text(f"CREATE SCHEMA {shared}"))
         await conn.execute(text(f"SET LOCAL search_path TO {shared}"))
         await conn.run_sync(Base.metadata.create_all)
@@ -44,6 +45,7 @@ async def test_the_install_never_writes_into_a_schema_behind_it():
     finally:
         await engine.dispose()
         async with raw.begin() as conn:
+            await one_schema_at_a_time(conn)
             await conn.execute(text(f"DROP SCHEMA IF EXISTS {own} CASCADE"))
             await conn.execute(text(f"DROP SCHEMA IF EXISTS {shared} CASCADE"))
         await raw.dispose()

@@ -367,6 +367,7 @@ class TestJointImport:
         ws = coordinator
         round_id, finance, _ = both
         ledger = departments["Clinics"]
+        ledger_id = ledger.id  # a preview lets go of the cards the session holds
         ledger.description = "Kept"
         await ws.db.flush()
         book = finance[1]
@@ -388,7 +389,7 @@ class TestJointImport:
             digest=preview["digest"],
         )
         assert (done["applied"], done["updated"]) == (True, 1)
-        row = await ws.db.get(Card, ledger.id, populate_existing=True)
+        row = await ws.db.get(Card, ledger_id, populate_existing=True)
         assert (row.description, row.alias) == ("Kept", "CLN")
 
     async def test_two_files_change_one_card_differently(
@@ -435,12 +436,13 @@ class TestJointImport:
         departments,  # noqa: F811
         coordinator,  # noqa: F811
     ):
+        # Taken now: a preview lets go of the cards the session holds.
+        path = f"/cards/{departments['Ledger'].id}"
         ws = coordinator
         round_id, finance, _ = both
         finance[1].set("Ledger", description="The books")
         await self._hand_in(ws, finance)
         preview = await _joint(ws, round_id, [finance[0]])
-        path = f"/cards/{departments['Ledger'].id}"
         await ws.call("practitioner", "PATCH", path, {"description": "Changed meanwhile"})
         done = await _joint(ws, round_id, [finance[0]], "import", digest=preview["digest"])
         assert done["applied"] is False
