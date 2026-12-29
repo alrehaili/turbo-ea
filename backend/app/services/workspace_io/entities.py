@@ -49,6 +49,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services.attachment_validation import sniff_raster_image
 from app.services.card_resolver import CardResolver
 from app.services.workspace_io import schema
 from app.services.workspace_io.bundle import WorkspaceBundle
@@ -58,6 +59,7 @@ from app.services.workspace_io.remap import (
     RewriteTally,
     RowRewriter,
 )
+from app.services.workspace_io.rights import RowGate
 
 _TIMESTAMP_COLUMNS = frozenset({"created_at", "updated_at"})
 
@@ -144,6 +146,10 @@ class EntitySection:
     # model). A row whose card another target row already has comes in without
     # it, reported, rather than failing the whole import on the constraint.
     unique_card_columns: tuple[str, ...] = ()
+    # ``(bytes column, type column)`` of a section whose rows are pictures the
+    # app serves: the type is read from the bytes, never taken from the bundle,
+    # and a row that is no allowed picture is refused.
+    image_columns: tuple[str, str] | None = None
 
     def value_columns(self) -> list[str]:
         managed = (
@@ -490,6 +496,24 @@ def _names_nothing(
     return "; ".join([f"needs {' or '.join(columns)}", *lost])
 
 
+#: Why a picture in a bundle did not land.
+NOT_AN_IMAGE = "is not a PNG, JPEG, GIF or WebP image"
+
+
+def settle_image(section: EntitySection, kwargs: dict[str, Any]) -> str | None:
+    """Set a picture row's type from its bytes, or say why the row is refused
+    (``EntitySection.image_columns``)."""
+    if section.image_columns is None:
+        return None
+    data_col, type_col = section.image_columns
+    data = kwargs.get(data_col)
+    mime = sniff_raster_image(data) if data else None
+    if mime is None:
+        return f"the file {NOT_AN_IMAGE}"
+    kwargs[type_col] = mime
+    return None
+
+
 async def apply_entity_section(
     db: AsyncSession,
     section: EntitySection,
@@ -499,6 +523,7 @@ async def apply_entity_section(
     email_to_id: dict[str, Any],
     remap: RemapContext | None = None,
     matched: dict[str, dict[Any, Any]] | None = None,
+    gate: RowGate | None = None,
 ) -> None:
     """Create rows for a section, preserving PKs and resolving card/user FKs.
 
@@ -507,6 +532,8 @@ async def apply_entity_section(
     ``EntitySection.natural_key`` / ``parent_columns``), plus ``_REFUSED``. A
     row whose foreign key names a refused row is refused too, whichever section
     it is in: inserted, it would fail the whole import.
+
+    ``gate`` holds back what the importer could not do in the app (``rights``).
 
     A dry run needs nothing of its own here: ``_run`` wraps the whole preview
     in one savepoint and rolls it back.
@@ -612,6 +639,7 @@ async def apply_entity_section(
             or _names_nothing(section, row, kwargs)
             or (section.refuse(kwargs) if section.refuse is not None else None)
             or (section.refuse_row(row) if section.refuse_row is not None else None)
+            or settle_image(section, kwargs)
         )
         pk_vals = tuple(kwargs.get(c) for c in pk_cols)
         if refused is not None:
@@ -624,18 +652,23 @@ async def apply_entity_section(
             sr.failed += 1
             continue
         current = existing_by_pk.get(pk_vals)
+        by_natural_key = False
         if current is None:
             # Not there by id: maybe by natural key (``EntitySection.natural_key``).
             current = existing_by_natural.get(_natural(section, kwargs))
             if current is not None and len(pk_vals) == 1:
                 own_matches[pk_vals[0]] = getattr(current, pk_cols[0])
-                if (
-                    section.as_seeded is not None
-                    and section.as_seeded(current)
-                    and _take_values(section, current, kwargs)
-                ):
-                    sr.updated += 1
-                    continue
+                by_natural_key = True
+        if gate is not None and not gate.admit(kwargs, current, sr):
+            continue
+        if (
+            by_natural_key
+            and section.as_seeded is not None
+            and section.as_seeded(current)
+            and _take_values(section, current, kwargs)
+        ):
+            sr.updated += 1
+            continue
         if current is not None:
             if rewrite is not None and remap is not None and not section.immutable:
                 original = {c: copy.deepcopy(kwargs.get(c)) for c in section.id_bearing_columns}
@@ -663,4 +696,6 @@ async def apply_entity_section(
         if section.natural_key:
             existing_by_natural[_natural(section, kwargs)] = obj
         sr.created += 1
+    if gate is not None:
+        gate.report(sr)
     await db.flush()

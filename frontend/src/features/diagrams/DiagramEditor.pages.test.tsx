@@ -63,11 +63,6 @@ import * as shapes from "./drawio-shapes";
 import type { CellLifecycleHandlers } from "./drawio-shapes";
 import DiagramEditor from "./DiagramEditor";
 
-/** [FORK] The editor only hears its own DrawIO frame or this window (drawioMessage.ts). */
-function drawioMessage(data: string) {
-  return new MessageEvent("message", { data, origin: window.location.origin, source: window });
-}
-
 const admin = { id: "u1", email: "a@x", display_name: "Admin", permissions: { "*": true } } as unknown as User;
 
 const EMPTY_SCAN = { pendingCards: [], pendingRels: [], syncedFS: [], syncedChildren: [] };
@@ -103,6 +98,15 @@ function renderEditor() {
   );
 }
 
+/** What DrawIO posts: from its own frame, on its own origin — anything else is ignored. */
+function fromDrawio(msg: Record<string, unknown>): MessageEvent {
+  return new MessageEvent("message", {
+    data: JSON.stringify(msg),
+    source: document.querySelector("iframe")!.contentWindow,
+    origin: window.location.origin,
+  });
+}
+
 /** Boots the editor on page one, with the page's clock faked for the 750 ms scan. */
 async function boot(): Promise<CellLifecycleHandlers> {
   show(PAGE_ONE);
@@ -114,7 +118,7 @@ async function boot(): Promise<CellLifecycleHandlers> {
   });
   vi.useFakeTimers();
   act(() => {
-    window.dispatchEvent(drawioMessage(JSON.stringify({ event: "init" })));
+    window.dispatchEvent(fromDrawio({ event: "init" }));
   });
   await act(async () => {
     vi.advanceTimersByTime(300);

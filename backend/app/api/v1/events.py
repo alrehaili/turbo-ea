@@ -4,9 +4,7 @@ import asyncio
 import contextlib
 import json
 import logging
-import time
 import uuid
-from datetime import datetime, timezone
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -17,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from starlette.types import Send
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, user_for_claims
 from app.core.security import decode_access_token
 from app.database import async_session, get_db
 from app.models.card import Card
@@ -25,7 +23,7 @@ from app.models.event import Event
 from app.models.stakeholder import Stakeholder
 from app.models.user import User
 from app.models.user_favorite import UserFavorite
-from app.services import card_watch, mcp_session_service, stream_revalidation
+from app.services import card_watch, stream_revalidation
 from app.services.card_read_scope import (
     CardReadScope,
     card_detail_readable_ids,
@@ -36,7 +34,6 @@ from app.services.document_event_scope import document_event_read_filters
 from app.services.event_bus import event_bus
 from app.services.event_cost_scrub import scrub_event_costs
 from app.services.permission_service import PermissionService
-from app.services.session_revocation import token_is_revoked
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +42,14 @@ router = APIRouter(prefix="/events", tags=["events"])
 #: How long the event stream waits for one frame to be accepted before it gives
 #: up on the client. Read at call time, so tests can patch it.
 STREAM_SEND_TIMEOUT_SECONDS = 60
+
+#: How often an open stream asks again whether it may stay open. Everything else
+#: the API serves is checked on every request, and a stream is one request that
+#: lasts for hours. Read at call time, so tests can patch it.
+STREAM_RECHECK_SECONDS = 180
+
+#: Put into a stream's own queue to wake an idle one for its next check.
+_RECHECK = object()
 
 
 class EventStreamResponse(StreamingResponse):
@@ -132,35 +137,41 @@ def _event_visible_to(is_events_admin: bool, message: dict[str, Any], user_id: s
     return str(data.get("user_id")) == str(user_id)
 
 
-# How old the stream's authorisation may be before the next event re-checks it.
+#: [FORK] How old the stream's authorisation may be before the next event
+#: re-checks it. An idle stream is woken every ``STREAM_RECHECK_SECONDS``.
 STREAM_REVALIDATE_SECONDS = 5
 
 
-def _token_expired(payload: dict) -> bool:
-    exp = payload.get("exp")
-    if isinstance(exp, bool) or not isinstance(exp, (int, float)):
-        return True
-    return exp <= time.time()
+async def _authorise_stream(token: str) -> tuple[str, bool]:
+    """``(user id, may read the full stream)`` for a session token, or 401.
 
-
-async def _stream_permission(payload: dict) -> bool | None:
-    """Whether the stream's token still holds ``admin.events``; None if it no longer authenticates.
-
-    Opens its own short-lived session, so a long-lived stream never holds a
-    pooled connection between checks.
-    """
+    The checks of ``get_current_user``, in a session of its own that is closed on
+    return. The role is the one the token acts as: the request's impersonation
+    context is not set for a token sent as a query parameter."""
+    claims = decode_access_token(token)
+    if claims is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
     async with async_session() as db:
-        result = await db.execute(select(User).where(User.id == uuid.UUID(payload.get("sub"))))
-        user = result.scalar_one_or_none()
-        if user is None or not user.is_active:
-            return None
-        if user.access_expires_at is not None and user.access_expires_at < datetime.now(
-            timezone.utc
-        ):
-            return None
-        if await token_is_revoked(db, user, payload):
-            return None
-        return await PermissionService.has_app_permission(db, user, "admin.events")
+        user = await user_for_claims(db, claims)
+        role = await PermissionService.load_role(db, claims.get("impersonated_role") or user.role)
+        permissions = role["permissions"] if role else {}
+        return str(user.id), bool(permissions.get("*") or permissions.get("admin.events"))
+
+
+async def _stream_may_continue(token: str, full_stream: bool) -> bool:
+    """Whether a stream opened with ``token`` would be opened the same way now."""
+    try:
+        _user_id, is_events_admin = await _authorise_stream(token)
+    except HTTPException:
+        return False
+    return is_events_admin or not full_stream
+
+
+def _wake_for_recheck(inbox: asyncio.Queue) -> None:
+    """A full queue needs no waking: the stream has messages to go through and
+    looks at the clock before each."""
+    with contextlib.suppress(asyncio.QueueFull):
+        inbox.put_nowait(_RECHECK)
 
 
 #: ``self``: only events addressed to the caller. ``all``: the full stream for
@@ -183,7 +194,9 @@ async def event_stream(
     the web app uses. The filter runs when an event is published, so a stream
     is not woken for events it would not send. A stream that falls more than
     256 messages behind is closed, and the server gives up on one whose client
-    accepts no data for 60 seconds; the client reconnects.
+    accepts no data for 60 seconds; the client reconnects. Every few minutes the
+    server checks the token and the account again and closes a stream that
+    would no longer be opened.
     """
     # A streaming endpoint must never hold a request-scoped session. This route
     # deliberately does *not* take `Depends(get_db)`: a yield-dependency is only
@@ -194,52 +207,33 @@ async def event_stream(
     # connections and a few dozen tabs exhausted the pool (and, on a managed
     # Postgres with a low connection cap, the database's own limit — see
     # discussion #901). The auth and permission lookups below therefore run in
-    # an explicit short-lived session, closed before streaming starts;
-    # `generate()` itself touches no database.
+    # an explicit short-lived session, closed before streaming starts, and
+    # `generate()` repeats them the same way: a new session each time, closed
+    # before the stream waits again.
     effective_token = token or request.cookies.get("access_token", "")
     if not effective_token:
         raise HTTPException(status_code=401, detail="Not authenticated")
-    payload = decode_access_token(effective_token)
-    if payload is None:
+    claims = decode_access_token(effective_token)
+    if claims is None:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
-
-    user_uuid = uuid.UUID(payload.get("sub"))
-    user_id = str(user_uuid)
     # Watch first, check second: a logout or password change committed at any
     # point after this line marks the stream, even one landing while the check
-    # below is still reading â€” the generator then re-checks before it sends.
-    watch = stream_revalidation.watch(user_id, payload.get("sid"))
+    # below is still reading; the generator then re-checks before it sends.
+    watch = stream_revalidation.watch(str(claims.get("sub")), claims.get("sid"))
     try:
-        async with async_session() as db:
-            # Resolve the real user so inactive / time-boxed (rescue) accounts
-            # are rejected on the live stream too, mirroring get_current_user.
-            result = await db.execute(select(User).where(User.id == user_uuid))
-            user = result.scalar_one_or_none()
-            if user is None or not user.is_active:
-                raise HTTPException(status_code=401, detail="User not found or inactive")
-            if user.access_expires_at is not None and user.access_expires_at < datetime.now(
-                timezone.utc
-            ):
-                raise HTTPException(status_code=401, detail="Account access has expired")
-            if await token_is_revoked(db, user, payload):
-                raise HTTPException(status_code=401, detail="Invalid or expired token")
-            # Mirrors get_current_user: a token of an ended MCP connection is no token.
-            if not await mcp_session_service.token_session_is_live(db, payload):
-                raise HTTPException(status_code=401, detail="MCP connection ended")
-
-            is_events_admin = await PermissionService.has_app_permission(db, user, "admin.events")
-        # Session closed: its connection is back in the pool before the stream opens.
+        user_id, is_events_admin = await _authorise_stream(effective_token)
     except BaseException:
         stream_revalidation.unwatch(watch)
         raise
+    # Session closed: its connection is back in the pool before the stream opens.
 
     # The full stream only when asked for and allowed; ``scope=self`` narrows
-    # even an ``admin.events`` holder to their own events. Held in a dict so a
-    # re-check that takes ``admin.events`` away narrows the bus filter too.
-    view = {"full": is_events_admin and scope == "all"}
+    # even an ``admin.events`` holder to their own events. A re-check that finds
+    # ``admin.events`` gone ends the full stream; the browser opens a new one.
+    full_stream = is_events_admin and scope == "all"
 
     def accepts(message: dict[str, Any]) -> bool:
-        return _event_visible_to(view["full"], message, user_id)
+        return _event_visible_to(full_stream, message, user_id)
 
     async def generate():
         # One queue per connection: the bus fans out into it, and the
@@ -252,7 +246,10 @@ async def event_stream(
         inbox: asyncio.Queue = asyncio.Queue(maxsize=256)
         stream_id = card_watch.open_stream(user_id, inbox)
         inbox.put_nowait(card_watch.hello(stream_id))
-        checked_at = time.monotonic()
+        loop = asyncio.get_running_loop()
+        checked_at = loop.time()
+        due = checked_at + STREAM_RECHECK_SECONDS
+        alarm = loop.call_at(due, _wake_for_recheck, inbox)
         try:
             # ``aclosing``: the bus subscription is detached the moment the
             # stream ends, by whatever route (disconnect, drop, send timeout).
@@ -262,26 +259,32 @@ async def event_stream(
                 async for message in messages:
                     if await request.is_disconnected():
                         break
-                    if _token_expired(payload):
-                        break
                     # Re-ask before sending when a committed logout, password
                     # change, deactivation or role change marked this stream,
-                    # and in any case once the last answer is old (a fallback
-                    # for changes made by another process).
-                    if watch.stale or time.monotonic() - checked_at >= STREAM_REVALIDATE_SECONDS:
+                    # and in any case once the last answer is old.
+                    if (
+                        message is _RECHECK
+                        or watch.stale
+                        or loop.time() >= due
+                        or loop.time() - checked_at >= STREAM_REVALIDATE_SECONDS
+                    ):
                         # Cleared before each check, and checked again while a
                         # mark landed during the last one: that answer may
                         # predate the commit that marked it, so it must not
                         # decide this send.
                         while True:
                             watch.stale = False
-                            answer = await _stream_permission(payload)
-                            if answer is None or not watch.stale:
+                            going_on = await _stream_may_continue(effective_token, full_stream)
+                            if not going_on or not watch.stale:
                                 break
-                        if answer is None:
+                        if not going_on:
                             break
-                        view["full"] = answer and scope == "all"
-                        checked_at = time.monotonic()
+                        alarm.cancel()
+                        checked_at = loop.time()
+                        due = checked_at + STREAM_RECHECK_SECONDS
+                        alarm = loop.call_at(due, _wake_for_recheck, inbox)
+                    if message is _RECHECK:
+                        continue
                     if isinstance(message, card_watch.StreamMessage):
                         # The hello, or a ping already reduced to {event, card_id,
                         # timestamp} and queued only for a card this user could
@@ -289,10 +292,11 @@ async def event_stream(
                         if isinstance(message, card_watch.CardChangedPing):
                             card_watch.mark_forwarded(stream_id, message["card_id"])
                         yield f"data: {json.dumps(message)}\n\n"
-                    elif _event_visible_to(view["full"], message, user_id):
+                    elif _event_visible_to(full_stream, message, user_id):
                         # Second line of defence: the bus already applied this.
                         yield f"data: {json.dumps(message, default=str)}\n\n"
         finally:
+            alarm.cancel()
             card_watch.close_stream(stream_id)
             stream_revalidation.unwatch(watch)
 

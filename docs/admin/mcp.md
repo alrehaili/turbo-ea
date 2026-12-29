@@ -70,6 +70,7 @@ MCP_PUBLIC_URL=https://your-domain.example.com/mcp
 | `MCP_PORT` | `8001` | Internal port for the MCP container (rarely needs changing) |
 | `SECRET_KEY` | *(none)* | Set it to the backend's value. It signs the OAuth client ids and seals the access tokens the MCP server hands out, and proves to the backend that renewals come from this instance's own MCP server. With it, a registered client and a signed-in connection keep working across restarts and renew themselves. Without it, sign-in still works, but the connection gets no refresh token, ends when its access token expires (1 hour) and does not survive a restart; the server logs a warning at startup. Docker compose, the Helm chart and the cloud templates pass it in automatically |
 | `MCP_ALLOWED_ORIGINS` | *(empty)* | Comma-separated extra origins whose browser requests the MCP endpoint accepts. Requests without an `Origin` header are always accepted |
+| `MCP_OAUTH_ALLOWED_REDIRECT_URIS` | *(empty)* | Comma-separated redirect addresses an OAuth client may use without registering itself first, exact match. Needed only for a client that cannot register; the common AI tools register themselves |
 | `MCP_ALLOWED_HOSTS` | *(empty)* | Comma-separated extra host names the MCP endpoint accepts in the `Host` header, beyond the hosts of `TURBO_EA_PUBLIC_URL` and `MCP_PUBLIC_URL`. Needed only when a proxy forwards a different host name; see [Behind a proxy that changes the host name](#proxy-host-name) |
 
 Two settings on the **backend** service (not the MCP container) decide how long a connection lasts. Both are optional; Docker compose passes them through from `.env`:
@@ -93,13 +94,40 @@ This is required for the OAuth flow that authenticates users when they connect f
 
 1. Go to **Settings** in the admin area and select the **AI** tab.
 2. Scroll to the **MCP Integration (AI Tool Access)** section.
-3. Toggle the switch to **enable** MCP.
+3. Toggle the switch to **enable** MCP and click **Save**.
 4. The UI will show the MCP Server URL and setup instructions to share with your team.
 
 ![MCP Integration section on the AI settings tab](../assets/img/en/95b_admin_settings_mcp.png)
 
 !!! warning
-    The toggle is disabled if SSO is not configured. Set up SSO first.
+    MCP cannot be switched on while SSO is not configured. Set up SSO first. It can always be switched off.
+
+### Switching MCP off { #switching-mcp-off }
+
+Turn the switch off and click **Save** to stop all AI tools at once. This **pauses** the connections and does not end them: when MCP is switched on again, the same connections resume and nobody has to sign in again.
+
+While MCP is off:
+
+- **A person who connects an AI tool** sees a page titled *MCP is switched off by an administrator* instead of the approval page.
+- **An AI tool that is already connected** gets one sentence in answer to its requests: MCP is switched off by an administrator, and the connection is paused, not ended. Each tool shows this in its own way; some show only a temporary error.
+- **The limits of a connection keep running.** A connection still ends after its time without use (`MCP_SESSION_IDLE_DAYS`, 30 days by default) or at its maximum age (`MCP_SESSION_MAX_DAYS`, 180 days by default). A connection cannot renew itself during a pause, so a pause longer than the time without use ends it, and the person signs in again from the AI tool.
+- **Active connections** still lists the connections, with a note that they are paused, and you can still revoke them.
+
+People who use Turbo EA in the browser are not affected. Neither is an MCP server that someone runs on their own computer in [stdio mode](#local-testing-stdio-mode): it signs in with that person's email and password and has no connection to pause.
+
+#### Upgrading to 2.250.0 { #mcp-switch-upgrade }
+
+Before 2.250.0 the switch was stored and shown but had no effect, so AI tools worked even with MCP off. The upgrade switches MCP on where the switch was never set and at least one AI tool connection is active at that moment. In all other cases it leaves the switch as it is.
+
+After upgrading, open **Settings > AI** and check that the switch is where you want it. This matters most in these cases:
+
+- **The switch was never set, and MCP should be off.** If a connection was active, the upgrade switched MCP on. Switch it off.
+- **The switch was saved as off while AI tools were in use.** It stays off, and those tools are now paused. Switch it on if they should work.
+- **The MCP server runs without the backend's `SECRET_KEY`.** Its connections are not recorded in the database, so the upgrade cannot see them. If the switch was never set, MCP stays off until you switch it on.
+- **You upgrade from a version before 2.219.0.** Connections were not stored in the database then, so the same applies.
+- **Every connection had expired or been revoked before the upgrade.** The same applies.
+
+If the MCP server is upgraded before the backend, AI tools may be told that MCP is switched off until the backend is upgraded too. No connection ends because of this.
 
 ### Active connections { #active-connections }
 
@@ -204,7 +232,7 @@ The MCP server exposes **89 tools** across two groups: **52 read tools** that qu
 Every write tool defaults to **`dry_run=true`**, and nothing is persisted until the AI tool calls it again with `dry_run=false` — which it should only do after the user has seen the preview and confirmed. This prevents an enthusiastic agent from quietly seeding hundreds of cards on a misinterpreted spreadsheet. The one exception is `submit_translations`, which saves on its first call: it only writes custom-language text, every string is checked on its own and a rejected one is never saved, and a language has thousands of strings, so a preview of each batch would double the work for nothing a person could review. The preview comes in one of two kinds:
 
 - **Verified by the backend.** Where the underlying endpoint supports a dry run, the backend runs every validator and resolver — permissions, card ids, what the user may read — builds the complete result, then **rolls the transaction back**. This covers cards (`create_cards_bulk`, `update_cards_bulk`), relations (`upsert_relations_bulk`), tags (`set_card_tags`, `create_tag_groups`), diagrams (`create_diagram`, `update_diagram`), and the extension operations that declare a dry run of their own (`call_extension_write`, where the extension validates the call and stores nothing). A diagram preview returns the card links the backend accepted, and for an update the exact change: renamed fields, card links added and removed, and whether the canvas changed.
-- **Built by the MCP server.** Where the endpoint has no dry run, the tool validates and translates its input and shows the exact payload a commit would send, without calling the write endpoint: `import_bpmn` (which finds the draft a commit would save to, and its flow-node counts are an estimate, so the preview says `verified: false`), `submit_process_flow` and `approve_process_flow` (which read the version and report the status change, or why it is not possible), `link_process_flow_elements` (which reads the version and its steps and reports each link's current and new value, or the steps it does not know and the pool or lane links it refuses), `create_adr`, `update_adr`, `sign_adr`, `revise_adr` (which reads the decision and reports the revision number it would create, or why the backend would refuse), `create_soaw`, `add_card_comment`, `add_document_comment` (which reads the discussion and reports whether you may comment and whether the thread you answer belongs to that document), `transition_card_lifecycle` (which, for an approval, asks Turbo EA whether the card can be approved and reports what is missing), `save_inventory_view` (which runs the query and reports how many cards match, with a few sample names), `assign_stakeholders`, `create_risks`, `update_risks`, the PPM tools `save_ppm_work_packages`, `save_ppm_tasks`, `save_ppm_status_reports`, `save_ppm_risks`, `add_ppm_task_comment` and `set_ppm_dependencies` (which read the initiative's current rows and report, per item, whether it would be created, updated — with each changed field's old and new value — or left unchanged, or which ids are not this initiative's), `archive_cards` (which shows each card's archive impact), `set_card_logos` / `clear_card_logos` (which look up each card's type and current logo, and fetch every `image_url`), and `call_extension_write` for an extension operation without a dry run of its own (which sends nothing to the extension and shows the request a commit would make).
+- **Built by the MCP server.** Where the endpoint has no dry run, the tool validates and translates its input and shows the exact payload a commit would send, without calling the write endpoint: `import_bpmn` (which finds the draft a commit would save to, and its flow-node counts are an estimate, so the preview says `verified: false`), `submit_process_flow` and `approve_process_flow` (which read the version and report the status change, or why it is not possible), `link_process_flow_elements` (which reads the version and its steps and reports each link's current and new value, or the steps it does not know and the pool or lane links it refuses), `create_adr`, `update_adr`, `sign_adr`, `revise_adr` (which reads the decision and reports the revision number it would create, or why the backend would refuse), `create_soaw`, `add_card_comment`, `add_document_comment` (which reads the discussion and reports whether you may comment and whether the thread you answer belongs to that document), `transition_card_lifecycle` (which, for an approval, asks Turbo EA whether the card can be approved and reports what is missing, and, for archiving or restoring, shows the impact), `save_inventory_view` (which runs the query and reports how many cards match, with a few sample names), `assign_stakeholders`, `create_risks`, `update_risks`, the PPM tools `save_ppm_work_packages`, `save_ppm_tasks`, `save_ppm_status_reports`, `save_ppm_risks`, `add_ppm_task_comment` and `set_ppm_dependencies` (which read the initiative's current rows and report, per item, whether it would be created, updated — with each changed field's old and new value — or left unchanged, or which ids are not this initiative's), `archive_cards` (which shows each card's archive impact), `set_card_logos` / `clear_card_logos` (which look up each card's type and current logo, and fetch every `image_url`), and `call_extension_write` for an extension operation without a dry run of its own (which sends nothing to the extension and shows the request a commit would make).
 
 Either way, the preview is recorded in the audit log as a dry-run batch, so an administrator can see what an agent proposed as well as what it committed.
 
@@ -216,7 +244,7 @@ The server exposes 52 read tools grouped into thirteen clusters.
 
 | Tool | Description |
 |------|-------------|
-| `search_cards` | Search and filter cards by type, status, or free text |
+| `search_cards` | Search and filter cards by type, status (`ACTIVE`, `ARCHIVED`), or free text. Lifecycle phases are not statuses: filter on them with `query_cards` |
 | `query_cards` | Find cards through a chain of relations with a condition at each hop — see [Multi-hop card queries](#multi-hop-card-queries) |
 | `list_inventory_views` | List the saved inventory views you can see, with each view's query and the channel that created it |
 | `get_card` | Get full details of a card by UUID |
@@ -240,7 +268,7 @@ The server exposes 52 read tools grouped into thirteen clusters.
 | Tool | Description |
 |------|-------------|
 | `list_risks` | Paginated, filterable EA risk listing (TOGAF Phase G) |
-| `get_risk` | Single risk detail with linked cards + audit trail |
+| `get_risk` | Single risk detail with linked cards + audit trail. Takes the risk's id, not its reference (`R-000123`); `list_risks` gives the id |
 | `get_risk_metrics` | KPIs + 4×4 initial / residual probability × impact matrices |
 | `get_card_risks` | All risks currently linked to a specific card |
 
@@ -269,7 +297,7 @@ The server exposes 52 read tools grouped into thirteen clusters.
 | Tool | Description |
 |------|-------------|
 | `get_portfolio_report` | Bubble-chart data for a card type (functional × technical fit by default) |
-| `get_cost_treemap` | Treemap of card cost, optionally grouped by a related type |
+| `get_cost_treemap` | Treemap of card cost, optionally grouped by a related type. Lists only cards whose costs you may see, each with the fields the report can group by (single-select and yes/no) |
 | `get_capability_heatmap` | Hierarchical business-capability heatmap |
 | `get_data_quality_report` | Per-card-type completeness breakdown |
 
@@ -372,14 +400,14 @@ The server exposes 37 write tools, each annotated as **additive** (creates or ex
 | Tool | Description |
 |------|-------------|
 | `create_cards_bulk` | Create many cards in one call (e.g. spreadsheet rows). Supports same-batch parent references by name with server-side topological sort. A row may ask for an approval status: anything but Draft needs the approval permission for the card type, and **Approved** must also pass the same checks as the **Approve** action (see [Approval requirements](metamodel.md#approval-requirements)). Otherwise the card is still created, as a draft, and its result row says why; the answer counts these cards in `approval_downgraded`. |
-| `transition_card_lifecycle` | Move a card through approval or lifecycle phases. A phase an installed extension sets automatically (see [Lifecycle dates set by an extension](extensions.md#lifecycle-dates-set-by-an-extension)) is refused with `lifecycle_maintained`, in the preview too, naming the phase and the extension. An approval the card is not ready for is refused with `approval_refused`, listing what is missing — mandatory relations and tag groups, empty required fields and [required built-in attributes](metamodel.md#required-built-in-attributes), [required stakeholder roles](metamodel.md#required-stakeholder-roles) nobody holds, a data quality score below the card type's minimum (see [Approval requirements](metamodel.md#approval-requirements)) — so the agent can fill those first. The preview asks Turbo EA whether the card can be approved and already shows that refusal. |
+| `transition_card_lifecycle` | Move a card through approval or lifecycle phases, archive it (`ARCHIVED`) or restore it (`ACTIVE`). Archiving and restoring need the archive permission and follow the same rules as in the web app; a card with children is refused with `children_present`: use `archive_cards` with a child strategy. Phasing in, phasing out and end of life are lifecycle phases (`phaseIn`, `phaseOut`, `endOfLife`), not statuses. A phase an installed extension sets automatically (see [Lifecycle dates set by an extension](extensions.md#lifecycle-dates-set-by-an-extension)) is refused with `lifecycle_maintained`, in the preview too, naming the phase and the extension. An approval the card is not ready for is refused with `approval_refused`, listing what is missing — mandatory relations and tag groups, empty required fields and [required built-in attributes](metamodel.md#required-built-in-attributes), [required stakeholder roles](metamodel.md#required-stakeholder-roles) nobody holds, a data quality score below the card type's minimum (see [Approval requirements](metamodel.md#approval-requirements)) — so the agent can fill those first. The preview asks Turbo EA whether the card can be approved and already shows that refusal. |
 | `create_risks` | Create entries in the EA Risk Register. |
 | `update_risks` | Update Risk Register entries (fields, linked cards). |
 | `add_card_comment` | Post a comment on a card — a non-destructive, reviewable note instead of mutating fields. |
 | `add_document_comment` | Post a comment on a decision or a SoAW: a new thread, optionally tagged to a section, or a reply to a thread. The comment is plain text; mentions are made in the web UI only. Takes the `adr.comment` / `soaw.comment` permission, or being a signatory of the document. A posted comment cannot be undone with `rollback_batch`; delete it from the discussion in the web UI. |
 | `create_soaw` | Create a Statement of Architecture Work for an initiative. |
 | `assign_stakeholders` | Assign or remove stakeholder roles on cards. |
-| `update_cards_bulk` | Field-level patches on many cards in one call. A `lifecycle` change to a phase an installed extension sets automatically is refused with `lifecycle_maintained`, naming the phases and the cards; on a commit, the cards already updated by an earlier part of the call are listed as `applied_card_ids` (undo them with `rollback_batch`). |
+| `update_cards_bulk` | Field-level patches on many cards in one call. A card's status is not one of the fields: archive with `archive_cards`, restore with `transition_card_lifecycle`. A `lifecycle` change to a phase an installed extension sets automatically is refused with `lifecycle_maintained`, naming the phases and the cards; on a commit, the cards already updated by an earlier part of the call are listed as `applied_card_ids` (undo them with `rollback_batch`). |
 | `create_adr` | Create an Architecture Decision Record, with typed links to other decisions (`replaces`, `amends`, `revokes`, `relates`), decision makers, participants and dates. Replacing or revoking a decision is done this way: a new decision with a `replaces` / `revokes` link, which takes effect once it is signed. |
 | `update_adr` | Update a draft ADR (title, sections, linked cards, typed links, people, dates, change summary). A decision in review only accepts linked-card changes, and a signed one is never edited. |
 | `sign_adr` | Sign an ADR (requires the `adr.sign` permission; otherwise returns a UI deep-link to sign in the browser). |
@@ -561,10 +589,11 @@ Defense in depth on top of dry-run, so an LLM mishap can't cause mass damage:
 - **Kill switch.** `MCP_WRITES_ENABLED=false` turns off all 37 write tools without redeploying code. The 52 read tools keep working.
 - **Logo fetching is allowlisted.** The built-in icon packs cannot cover every product a customer runs, and an assistant is often sandboxed with no route to the web, so `set_card_logos` accepts an `image_url` and the MCP server fetches it. Only `https`, only the hosts in `MCP_LOGO_FETCH_HOSTS`, only a public address, at most two redirects (each re-checked), at most 1 MB read as a stream, and the bytes must carry a real PNG/JPEG/WebP/GIF signature. The fetch happens at the MCP edge, never in the backend, and the image is then uploaded through the ordinary route — so a URL chosen by an LLM never reaches the process holding the database. `MCP_LOGO_FETCH_ENABLED=false` switches it off.
 - **Audit origin tag.** Every backend request from the MCP server carries an `X-Turbo-EA-Origin: mcp` header. Events emitted from those requests are tagged `origin: "mcp"` in the audit-log payload, so admins can filter MCP-driven writes out of the timeline distinct from web-UI actions.
+- **Ids are checked first.** A tool that takes the id of a card, risk, decision, diagram, view or batch refuses a value that is not a UUID with `invalid_id` (the logo tools with `invalid_card_id`) before it contacts Turbo EA.
 - **Mutation batches.** Every MCP write call — the preview as well as the commit — is one mutation batch in the audit log, opened before anything is written; every event emitted during the call is stamped with the batch id, and every write tool returns that `batch_id`. Admins (or the `get_change_history` tool) can reconstruct the full per-event diff of a commit from one id, and `rollback_batch` can reverse it — including deleting a diagram that `create_diagram` made, unless someone has published it since. A diagram update is reported as not reversible, because the previous canvas is not kept. A comment posted on a decision or a SoAW is not reversible either: it may already have been read, so it is deleted from the discussion instead. Nor are the process-flow steps: `rollback_batch` reports a submission or an approval as not reversible and changes nothing — an approver rejects a pending revision, and a published one is withdrawn, both in the web UI. A draft saved by `import_bpmn` is not reversible because it records no event; it is deleted from the Drafts sub-tab. Step links set by `link_process_flow_elements` record no event either; set them again to change them. Nor do PPM rows: what the PPM tools save is not reversible with `rollback_batch`; save the old values again, or delete a row in the web app. The PPM tools also refuse every call while the PPM module is switched off. Tags put on or taken off cards by `set_card_tags` are reversed like any other card change, but the tag groups and tags `create_tag_groups` makes are admin records, not card changes: delete them in **Admin → Tags**. A call to an extension with `call_extension_write` is not reversible either: the extension keeps its records in its own tables, so undo it in the extension. Commits above `MCP_BATCH_CONFIRMATION_THRESHOLD` rows must pass back the one-shot `confirm_token` the prior dry-run returned. The backend checks it when the commit's batch opens, before anything is written: it must come from a dry-run of the same tool by the same user less than 15 minutes earlier, and it authorises a single commit. A `start_ai_translation` token is also bound to the language, `mode` and `include_manual` of its preview, so a preview of one language cannot start a job on another. Every bulk write tool follows this preview → confirm cycle: `create_cards_bulk`, `update_cards_bulk`, `archive_cards`, `upsert_relations_bulk`, `assign_stakeholders`, `create_risks`, `update_risks`, `set_card_logos`, `clear_card_logos`, `set_card_tags`, `create_tag_groups`, `link_process_flow_elements`, `save_ppm_work_packages`, `save_ppm_tasks`, `save_ppm_status_reports`, `save_ppm_risks`, `set_ppm_dependencies`, and `start_ai_translation` (counted in the strings the job would send). `submit_translations` is the one exception: its batch is recorded like any other, but it needs no token, whatever its size.
-- **No hard delete.** The toolset deliberately omits permanent card deletion. `archive_cards` and `update_cards_bulk` *are* exposed, but archiving is a recoverable soft-delete (30-day restore window) and both are destructiveness-annotated and dry-run-gated. Adding any tool that performs an irreversible mutation (hard delete, force-purge) would require an explicit design review.
+- **No hard delete.** The toolset deliberately omits permanent card deletion. `archive_cards` and `transition_card_lifecycle` can archive a card, but archiving is a recoverable soft-delete (30-day restore window) and both tools preview it first. Adding any tool that performs an irreversible mutation (hard delete, force-purge) would require an explicit design review.
 
-The guardrail environment variables on the MCP container:
+The guardrail environment variables on the MCP container are read once, when it starts. With Docker Compose, set them in `.env` and recreate the container with `docker compose --profile mcp up -d`. With the Helm chart, set `mcp.writesEnabled`, `mcp.allowExtensionDestructive` and `mcp.logoFetch` in the values, or any other variable of the table through `mcp.extraEnv`, and run `helm upgrade`.
 
 | Variable | Default | Effect |
 |----------|---------|--------|
@@ -633,8 +662,11 @@ A connection keeps working, without signing in again, while it is used at least 
 - after 30 days without use, or 180 days after sign-in, whichever comes first;
 - at once when it is revoked in the Active connections table;
 - at once when the person's account is disabled or expires;
+- at once when the person's password or sign-in method changes;
 - when a refresh token that was already replaced is presented again;
 - when the instance's `SECRET_KEY` changes.
+
+Switching MCP off does not end a connection, but the 30 and 180 days go on while it is paused. See [Switching MCP off](#switching-mcp-off).
 
 ---
 
@@ -643,6 +675,7 @@ A connection keeps working, without signing in again, while it is used at least 
 | Issue | Solution |
 |-------|----------|
 | MCP toggle is disabled in settings | SSO must be configured first. Go to Settings > Authentication tab and set up an SSO provider. |
+| An AI tool, or the page it opens in the browser, says that MCP is switched off or that the connection is paused | An administrator has switched MCP off, or the switch was never turned on. Go to **Settings > AI**, switch it on and click **Save**; existing connections resume without a new sign-in. After an upgrade to 2.250.0 or later, see [Upgrading to 2.250.0](#mcp-switch-upgrade). |
 | "host not found" in Nginx logs | The MCP service is not running. Start it with `docker compose --profile mcp up -d`. The Nginx config handles this gracefully (502 response, no crash). |
 | OAuth callback fails | Verify you added `https://your-domain.example.com/mcp/oauth/callback` as a redirect URI in your SSO app registration. |
 | The browser shows *This sign-in cannot continue* (started in another browser, not approved, or expired) | The browser blocks cookies for the Turbo EA address, the sign-in was finished in a different browser or profile from the one that showed the approval page, or it took more than 10 minutes. Start the connection again from the AI tool and finish it in the same browser. If you did not start it yourself, close the page. |

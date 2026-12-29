@@ -149,6 +149,7 @@ import { cardCreatePayload } from "./cardSync";
 import ExpandMenu from "./ExpandMenu";
 import DiagramVersionsDialog from "./DiagramVersionsDialog";
 import { editorOwnedWrite } from "./editorOwnedWrite";
+import { DRAWIO_BASE_URL, drawioOrigin, isEditorMessage } from "./drawioMessages";
 import type { ExpandMenuPick, ExpandMenuTarget } from "./ExpandMenu";
 import ColorBySelector from "./ColorBySelector";
 import ShowOnCardSelector from "@/components/cardDisplay/ShowOnCardSelector";
@@ -187,7 +188,6 @@ import {
 } from "@/lib/cardDisplayFields";
 import { useCardSubtypeLabel } from "@/hooks/useCardSubtypeLabel";
 import { useAuthContext } from "@/hooks/AuthContext";
-import { isFromDrawioFrame } from "./drawioMessage";
 import type { Card, CardType, DiagramNotation, Relation, RelationType } from "@/types";
 import {
   flowDirectionBadge,
@@ -212,11 +212,6 @@ function relationFlowFor(
 /* ------------------------------------------------------------------ */
 /*  DrawIO configuration                                               */
 /* ------------------------------------------------------------------ */
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const _meta = import.meta as any;
-const DRAWIO_BASE_URL: string =
-  _meta.env?.VITE_DRAWIO_URL || "/drawio/index.html";
 
 // Default set of enabled Draw.io "More Shapes" libraries for a user who has
 // never customised them. Once a user enables "Remember this setting" in the
@@ -354,6 +349,9 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
     const manifestLink = win.document.querySelector('link[rel="manifest"]');
     if (manifestLink) manifestLink.remove();
 
+    // Everything below posts to this very page, so no other origin may read it.
+    const ownOrigin = window.location.origin;
+
     win.Draw.loadPlugin((ui: Record<string, unknown>) => {
       /* ---------- Persist "Remember this setting" shape libraries ---------- */
       // Draw.io keeps the enabled "More Shapes" libraries on window.mxSettings.
@@ -375,7 +373,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
         const postLibs = (libs: string) => {
           win.parent.postMessage(
             JSON.stringify({ event: "librariesChanged", libraries: libs }),
-            "*",
+            ownOrigin,
           );
         };
         // Primary: mxSettings.save() is Draw.io's "persist settings" call,
@@ -490,7 +488,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
         popupHandler.showMenu = function (...args: unknown[]) {
           fitMenuToBand(this.div, visibleBand(win), 8, false);
           enableMenuTouchScroll(this.div);
-          win.parent.postMessage(JSON.stringify({ event: "popupMenu", open: true }), "*");
+          win.parent.postMessage(JSON.stringify({ event: "popupMenu", open: true }), ownOrigin);
           const result = origShowMenu.apply(this, args);
           // DrawIO fits the menu to the frame in a deferred callback; this one
           // is queued after it, so the on-screen band gets the last word.
@@ -501,7 +499,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
       if (popupHandler && typeof popupHandler.hideMenu === "function") {
         const origHideMenu = popupHandler.hideMenu;
         popupHandler.hideMenu = function (...args: unknown[]) {
-          win.parent.postMessage(JSON.stringify({ event: "popupMenu", open: false }), "*");
+          win.parent.postMessage(JSON.stringify({ event: "popupMenu", open: false }), ownOrigin);
           return origHideMenu.apply(this, args);
         };
       }
@@ -555,7 +553,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
             menu.addItem("View Card Details\u2026", null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "cardClicked", cardId }),
-                "*",
+                ownOrigin,
               );
             });
           }
@@ -563,13 +561,13 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
             menu.addItem("Change Linked Card\u2026", null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "relinkCell", cellId: cardCell.id }),
-                "*",
+                ownOrigin,
               );
             });
             menu.addItem("Unlink Card", null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "unlinkCell", cellId: cardCell.id }),
-                "*",
+                ownOrigin,
               );
             });
             // Move-out-of-container: only show when this cell is
@@ -589,7 +587,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
               menu.addItem("Move out of container", null, () => {
                 win.parent.postMessage(
                   JSON.stringify({ event: "detachCell", cellId: cardCell.id }),
-                  "*",
+                  ownOrigin,
                 );
               });
             }
@@ -598,19 +596,19 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
             menu.addItem("Link to Existing Card\u2026", null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "relinkCell", cellId: cell.id }),
-                "*",
+                ownOrigin,
               );
             });
             menu.addItem("Convert to Card\u2026", null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "convertCell", cellId: cell.id }),
-                "*",
+                ownOrigin,
               );
             });
             menu.addItem("Convert to Container", null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "containerizeCell", cellId: cell.id }),
-                "*",
+                ownOrigin,
               );
             });
           }
@@ -621,7 +619,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
                   event: "containerizeCell",
                   cellId: cardCell.id,
                 }),
-                "*",
+                ownOrigin,
               );
             });
           }
@@ -630,14 +628,14 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
           menu.addItem("Insert Existing Card\u2026", null, () => {
             win.parent.postMessage(
               JSON.stringify({ event: "insertCard", x: gx, y: gy }),
-              "*",
+              ownOrigin,
             );
           });
 
           menu.addItem("Create New Card\u2026", null, () => {
             win.parent.postMessage(
               JSON.stringify({ event: "createCard", x: gx, y: gy }),
-              "*",
+              ownOrigin,
             );
           });
         };
@@ -688,7 +686,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
                   sourceColor: pick(srcStyle),
                   targetColor: pick(tgtStyle),
                 }),
-                "*",
+                ownOrigin,
               );
             }
           },
@@ -1070,7 +1068,7 @@ function DiagramEditorView({
   const postToDrawIO = useCallback((msg: Record<string, unknown>) => {
     const frame = iframeRef.current;
     if (frame?.contentWindow) {
-      frame.contentWindow.postMessage(JSON.stringify(msg), "*");
+      frame.contentWindow.postMessage(JSON.stringify(msg), drawioOrigin());
     }
   }, []);
 
@@ -2994,9 +2992,7 @@ function DiagramEditorView({
   /* ---------- PostMessage handler ---------- */
   useEffect(() => {
     const handler = (e: MessageEvent) => {
-      // Only our own DrawIO frame may drive the editor: `exit` saves the XML
-      // it carries, so an unchecked sender is a cross-site write.
-      if (!isFromDrawioFrame(e, iframeRef.current, DRAWIO_BASE_URL)) return;
+      if (!isEditorMessage(e, iframeRef.current)) return;
       if (typeof e.data !== "string") return;
       let msg: DrawIOMessage;
       try {

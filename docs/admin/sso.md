@@ -8,6 +8,9 @@ The **Authentication** tab in Settings allows administrators to configure how us
 
 - **Allow self-registration**: When enabled, new users can create accounts by clicking "Sign Up" on the login page. When disabled, only administrators can create accounts via the Invite User flow.
 
+!!! note "These settings also need the right to manage users"
+    Switching self-registration on or off, and changing the identity provider (whether SSO is on, the provider, tenant or domain, the endpoints, the client ID and secret), decide who can sign in. They need the permission to manage users (`admin.users`) in addition to the permission to manage settings. Saving the page without changing them does not.
+
 #### SSO (Single Sign-On) Configuration
 
 SSO allows users to sign in using their corporate identity provider instead of a local password. Turbo EA supports four SSO providers:
@@ -50,10 +53,19 @@ After saving, open a new browser tab (or incognito window) and verify that the S
 
 **Important notes:**
 - The **Client Secret** is stored encrypted in the database and never exposed in API responses
-- When SSO is enabled, local password login remains available as a fallback
+- When the identity provider moves to **another address** (another provider, Okta domain, issuer or token endpoint host), enter the **Client Secret** again. A stored secret is only ever sent to the address it was saved for
+- By default, a sign-in is accepted even when the identity provider reports the email address as **not verified**, because some providers report this for every user: authentik by default, Keycloak for accounts an administrator created. *Verified* means that the provider has recorded that the person confirmed the address, typically through a link it sent; it says nothing about whether your company trusts the address. In a company directory where IT creates the accounts and people cannot change their own address, leave **Require a verified email address** off. If people can register themselves at your provider, or set their own address, turn it on in **Admin > Settings > Authentication** and save. Changing it needs the permission to manage users. A first sign-in is then refused when the address is reported as not verified. People who have already signed in keep access, and a provider that reports nothing, such as Microsoft Entra ID, is accepted. The switch also covers [reverse proxy authentication](#reverse-proxy-authentication), and works there with SSO off, as well as web portals and published diagrams that require SSO. Portals and diagrams have no accounts, so there every address reported as not verified is refused. To force the rule on from the server, set `TURBO_EA_SSO_REQUIRE_VERIFIED_EMAIL=true` in the environment of the backend and restart it: the switch is then shown as on and cannot be changed
+- When SSO is enabled, local accounts can still sign in with their password. An SSO account cannot, and **Forgot password** sends it no email
 - You can configure the redirect URI in your identity provider as: `https://your-turbo-ea-domain/auth/callback`
 
-**Role mapping:**
+### Accounts are linked to one identity { #sso-account-link }
+
+The first SSO sign-in links an account to the identity the provider vouched for. From then on only that identity opens the account: another one carrying the same email address, for example after an address was given to a new colleague, is refused with *This account is already linked to a different identity at your identity provider*, and the Security & admin log shows the reason `subject_mismatch`.
+
+- **For one account:** in **Admin > Users**, edit the account, set its **Authentication Method** to **Local** and save, then set it back to **SSO** and save. The next SSO sign-in links it again. Check first that the address still belongs to the same person.
+- **After a change of identity provider**, when every account is concerned: set `TURBO_EA_SSO_ALLOW_RELINK=true` in the environment of the backend and restart it. Each account is then linked again by its email address at its next sign-in, and each re-link is recorded as `auth.sso.relinked`. Set it back to `false` once everyone has signed in: while it is on, whoever the provider gives an address to gets the account that holds it. The backend log carries a warning as long as it is on.
+
+### Role mapping
 
 By default every new SSO user arrives on the default role (or the role of their invitation) and an administrator changes it by hand in **Admin → Users**. If your identity provider already knows who should be an administrator, a member or a viewer — through group membership or app roles — Turbo EA can read that from the ID token and assign the role itself at each sign-in. The **Role mapping** block sits in the SSO section, below the provider fields, and is saved with the same **Save** button. Because the mapping hands out roles, changing the claim name or the mapping rows requires the permission to manage users in addition to the permission to manage settings; without it the block is read-only, and only the additional scopes can be changed.
 
@@ -143,7 +155,10 @@ TURBO_EA_PROXY_AUTH_LOGOUT_URL=/oauth2/sign_out
 **Security notes:**
 
 - The shared secret (or, on Azure, the verified identity token) is what makes the identity trustworthy — a header on its own can be written by anyone. The domain allowlist is required; set `TURBO_EA_PROXY_AUTH_ALLOW_ANY_DOMAIN=true` only if you genuinely accept any email domain.
+- **The proxy must set or remove every identity header itself.** In `header` mode the email header decides who signs in and the role header (`X-Forwarded-Groups`) which role they get, and a client can send both. Configure the proxy to overwrite them on every request, and to remove one it does not fill: an email or a group that passes through unchanged is believed.
+- Without a verified identity token (`header` mode, or Azure with `VERIFY_ID_TOKEN=false`) the account is found **by its email address only**. The subject header neither opens nor links an account; it only appears in the log.
 - An identity that was not cryptographically verified can sign in existing users but never creates a new account, and pending invitations do not confer their role on this path.
+- **Require a verified email address** (see the notes under SSO above) applies here too. On Azure with `VERIFY_ID_TOKEN=false`, Turbo EA cannot be sure that it is the same person as before, so an address reported as not verified is refused even for someone who has already signed in. Microsoft Entra ID reports nothing, so this only concerns App Service in front of another provider.
 - `TURBO_EA_PROXY_AUTH_LOGOUT_URL` is where Turbo EA sends the browser after **Sign out** so the proxy session ends too. Without it, the proxy still considers the user signed in — they land back on the login page and can re-enter with one click.
 
 **Request header size.** A sign-in proxy adds cookies and token headers to every request. Turbo EA's longest requests carry a list of card ids in the URL — a request line of just under 8 KB — so every hop between the browser and Turbo EA must accept an 8 KB request line together with those headers. The bundled edge nginx does (16 KB per header line since 2.217.1). If you run your own nginx or ingress-nginx in front as well, give it the same room: `large_client_header_buffers 4 16k;`, or `large-client-header-buffers: "4 16k"` in the ingress-nginx ConfigMap. A hop that is too small answers `400 Request Header Or Cookie Too Large` or `414` on Inventory exports and large diagrams while everything else works.
@@ -181,13 +196,13 @@ The edge cases, all chosen so a configuration mistake cannot lock you out:
 | `TURBO_EA_PROXY_AUTH_TRUST_PLATFORM_HEADERS` | `false` | Azure only: accept the platform's header sanitisation instead of a secret. Required on App Service |
 | `TURBO_EA_PROXY_AUTH_EMAIL_HEADER` | `X-Forwarded-Email` | `header` mode: email header |
 | `TURBO_EA_PROXY_AUTH_NAME_HEADER` | `X-Forwarded-User` | `header` mode: display-name header |
-| `TURBO_EA_PROXY_AUTH_SUBJECT_HEADER` | `X-Forwarded-Subject` | `header` mode: stable subject id header |
+| `TURBO_EA_PROXY_AUTH_SUBJECT_HEADER` | `X-Forwarded-Subject` | `header` mode: subject id header, for the log only. The account is chosen by email |
 | `TURBO_EA_PROXY_AUTH_ALLOWED_DOMAINS` | — | Comma-separated allowed email domains (required) |
 | `TURBO_EA_PROXY_AUTH_ALLOW_ANY_DOMAIN` | `false` | Explicitly accept any email domain |
 | `TURBO_EA_PROXY_AUTH_BOOTSTRAP_ADMIN_EMAIL` | — | Granted admin on first sign-in |
 | `TURBO_EA_PROXY_AUTH_ROLE_MAP` | — | `DIRECTORY_VALUE:role-key,…` — empty means roles stay manual |
 | `TURBO_EA_PROXY_AUTH_ROLE_CLAIM` | `roles` | Claim carrying the directory role (Azure mode) |
-| `TURBO_EA_PROXY_AUTH_ROLE_HEADER` | `X-Forwarded-Groups` | `header` mode: comma-separated role header |
+| `TURBO_EA_PROXY_AUTH_ROLE_HEADER` | `X-Forwarded-Groups` | `header` mode: comma-separated role header. The proxy must set or remove it |
 | `TURBO_EA_PROXY_AUTH_LOGOUT_URL` | — | Where Sign out sends the browser |
 
 **Limitations:** the MCP server's OAuth flow requires regular SSO to be configured; proxy authentication alone does not cover it.

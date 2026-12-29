@@ -34,7 +34,7 @@ gesperrt. Die Filter für **Subtypen** und **Tags** greifen weiterhin — so ver
 Sie ein einzelnes Programm statt des gesamten Portfolios.
 
 Besucher sehen dasselbe Board wie Ihr Team in Turbo EA: die Quartals-Zeitachse, die
-Ampeln für Termin/Kosten/Umfang, die CapEx- und OpEx-Balken, die Gruppierung nach
+Ampeln für Termin/Kosten/Umfang, die CapEx- und OpEx-Balken (sofern Sie sie veröffentlichen), die Gruppierung nach
 beliebigen verknüpften Kartentypen und die Statusbericht-Übersicht, die beim Überfahren
 des Datums **Letzter Bericht** erscheint. Ein Klick auf eine Initiative führt hinter die
 normale Anmeldung in Turbo EA — nach dem Anmelden landen Sie auf der angeklickten Initiative.
@@ -43,9 +43,16 @@ Drei Schalter steuern, was das veröffentlichte Board preisgibt:
 
 | Schalter | Standard | Veröffentlicht |
 |----------|----------|----------------|
-| **Budget und Ist-Kosten anzeigen** | Ein | Die CapEx- und OpEx-Balken sowie das Gesamtbudget |
+| **Budget und Ist-Kosten anzeigen** | **Aus** | Die CapEx- und OpEx-Balken sowie das Gesamtbudget. Standardmäßig aus, weil das Board für alle offen ist, die den Link haben |
 | **Kommentare aus Statusberichten anzeigen** | Ein | Zusammenfassung, Erreichtes und nächste Schritte in der Hover-Übersicht. Berichtsdatum und Statusampeln werden immer angezeigt |
 | **Namen der Projektleitung anzeigen** | **Aus** | Die Namen von Projektleitungen und Berichtsverfassern. Standardmäßig aus, da Namen personenbezogene Daten sind |
+
+!!! warning "Vor 2.249.1 gespeicherte Portale"
+    Der Budget-Schalter war früher standardmäßig eingeschaltet. Ein Portal, das mit
+    eingeschaltetem Schalter gespeichert wurde, veröffentlicht weiterhin CapEx, OpEx
+    und das Gesamtbudget: Öffnen Sie das Portal hier und schalten Sie ihn aus, falls
+    das nicht beabsichtigt war. Ein über die API ohne diese Einstellung angelegtes
+    Portal zeigt nach dem Upgrade keine Budgets mehr.
 
 Das Board öffnet außerdem mit einer Gruppierung und einem Subtyp Ihrer Wahl:
 
@@ -129,7 +136,7 @@ Jedes Portal hat einen **Zugriffsmodus**, der steuert, wer es öffnen darf:
 Der **SSO-Modus** nutzt das bereits unter **Admin > Einstellungen > Authentifizierung** konfigurierte Single Sign-On und schützt Portale, **ohne** zusätzliche Benutzer zu verwalten:
 
 - Besucher melden sich über Ihren Identitätsanbieter an, werden aber **nie als Turbo-EA-Benutzer angelegt** — kein Konto, keine Rolle, keine Lizenz.
-- Der Besucher erhält eine kurzlebige, portalspezifische Sitzung. Vor der Anmeldung wird nichts angezeigt.
+- Der Besucher erhält eine kurzlebige, portalspezifische Sitzung: standardmäßig 8 Stunden, einstellbar in Minuten über die Umgebungsvariable `PORTAL_TOKEN_EXPIRE_MINUTES` des Backends. Vor der Anmeldung wird nichts angezeigt.
 - Optional können Sie mit **Erlaubte E-Mail-Domänen** den Zugriff auf bestimmte Domänen beschränken (z. B. `firma.com`). Leer lassen, um jeden vom Identitätsanbieter authentifizierten Benutzer zuzulassen.
 
 !!! note

@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import Boolean, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from app.models.base import Base, TimestampMixin, UUIDMixin
 
@@ -142,6 +142,10 @@ DEFAULT_UI_PREFERENCES = {
 }
 
 
+#: How long a set-password (invitation) link works after it was issued.
+SETUP_LINK_TTL = timedelta(days=7)
+
+
 class User(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "users"
 
@@ -155,6 +159,11 @@ class User(Base, UUIDMixin, TimestampMixin):
     sso_subject_id: Mapped[str | None] = mapped_column(String(256), nullable=True, unique=True)
     password_setup_token: Mapped[str | None] = mapped_column(
         String(128), nullable=True, unique=True
+    )
+    # Stamped by ``_stamp_setup_link`` whenever the token is set. NULL beside a
+    # token means the link predates the column (migration 191) and has no end.
+    password_setup_token_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     password_reset_token: Mapped[str | None] = mapped_column(
         String(128), nullable=True, unique=True, index=True
@@ -175,22 +184,30 @@ class User(Base, UUIDMixin, TimestampMixin):
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # A session token issued before this moment is refused
+    # (``services/session_validity``). NULL: no cut-off yet.
+    sessions_valid_after: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Time-boxed accounts (control-plane rescue access): past this moment the
     # account is rejected by get_current_user and deactivated by the hourly loop.
     access_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 
-    # When every session of the account was last ended (password set or
-    # replaced). A record only; the check is ``session_generation``.
-    # Instance-local: not transferred.
-    sessions_valid_after: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    # Bumped whenever the password is set or replaced
+    # [FORK] Bumped with every ``sessions_valid_after``
     # (``services/session_revocation.py``). A token whose ``gen`` claim differs
-    # is refused, so a reset evicts whoever held an older token — including one
-    # issued earlier in the same second. Instance-local: not transferred.
+    # is refused, whatever the clock says. Instance-local: not transferred.
     session_generation: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
+
+    @validates("password_setup_token")
+    def _stamp_setup_link(self, _key: str, token: str | None) -> str | None:
+        """Setting a set-password link starts its lifetime, clearing it clears the
+        stamp, so no writer can issue a link that never ends."""
+        self.password_setup_token_expires_at = (
+            None if token is None else datetime.now(timezone.utc) + SETUP_LINK_TTL
+        )
+        return token

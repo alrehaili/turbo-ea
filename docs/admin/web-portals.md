@@ -34,8 +34,8 @@ locked. The **subtypes** and **tags** filters still apply, which is how you publ
 a single programme rather than the whole portfolio.
 
 Visitors get the same board your team uses inside Turbo EA: the quarterly
-timeline, the schedule/cost/scope indicators, the CapEx and OpEx bars, grouping by
-any related card type, and the status-report overview that appears when you hover
+timeline, the schedule/cost/scope indicators, the CapEx and OpEx bars (when you publish
+them), grouping by any related card type, and the status-report overview that appears when you hover
 the **Last Report** date. Clicking an initiative leads into Turbo EA behind the
 normal sign-in — after signing in you land on the initiative you clicked.
 
@@ -43,9 +43,15 @@ Three switches control what the published board reveals:
 
 | Switch | Default | Publishes |
 |--------|---------|-----------|
-| **Show budget and actual spend** | On | The CapEx and OpEx bars and the total-budget figure |
+| **Show budget and actual spend** | **Off** | The CapEx and OpEx bars and the total-budget figure. Off by default because the board is open to anyone with the link |
 | **Show status report commentary** | On | Summary, accomplishments and next steps in the hover overview. The report date and health indicators are always shown |
 | **Show project manager names** | **Off** | The names of project managers and report authors. Off by default because names are personal data |
+
+!!! warning "Portals saved before 2.249.1"
+    The budget switch used to be on by default. A portal saved with it on keeps
+    publishing CapEx, OpEx and the total budget: open the portal here and switch it
+    off if that was not intended. A portal created through the API without this
+    setting stops showing budgets after the upgrade.
 
 The board also opens on a grouping and subtype of your choosing:
 
@@ -213,7 +219,7 @@ Each portal has an **access mode** that controls who can open it:
 
 - Visitors sign in through your identity provider, but are **never provisioned as Turbo EA users** — no account is created, no role is assigned, and no license is consumed.
 - **Transparent sign-in.** A visitor who already has an active session with your identity provider is signed in **automatically, with no prompt** — they just see the portal. Only when interaction is required (no active session yet) do they get a one-click **Sign in** button.
-- The visitor gets a short-lived, per-portal session. Nothing is shown until sign-in completes.
+- The visitor gets a short-lived, per-portal session: 8 hours by default, set in minutes with the `PORTAL_TOKEN_EXPIRE_MINUTES` environment variable of the backend. Nothing is shown until sign-in completes.
 - Optionally set an **Allowed email domains** list to restrict access to specific domains (e.g. `company.com`). Leave it empty to allow any user your identity provider authenticates.
 
 !!! note

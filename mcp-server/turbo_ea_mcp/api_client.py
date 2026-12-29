@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json as _json
 import logging
+import re
 import time
 from collections.abc import Iterable, Sequence
 from typing import TypeVar
@@ -40,6 +41,28 @@ def chunked(items: Sequence[T], size: int) -> list[list[T]]:
     return [list(items[i : i + size]) for i in range(0, len(items), size)]
 
 
+# The reason the backend gives while an administrator has MCP switched off
+# (``PAUSED_CODE`` in backend/app/services/mcp_switch.py).
+_PAUSED_CODE = "mcp_paused"
+# What the AI tool and the person behind it are told: one sentence, in the tool
+# result, the token endpoint's answer and the bearer gate's.
+PAUSED_MESSAGE = (
+    "MCP is switched off by an administrator of Turbo EA: this connection is paused, "
+    "not ended, and works again once it is switched on."
+)
+
+
+def _is_paused(resp: httpx.Response) -> bool:
+    """Whether the backend refused because MCP is switched off. Any other 503
+    is an outage."""
+    if resp.status_code != 503:
+        return False
+    try:
+        return resp.json()["detail"]["code"] == _PAUSED_CODE
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
 def _raise_for_status_with_detail(resp: httpx.Response) -> None:
     """Like ``resp.raise_for_status()`` but with the backend's error body
     appended to the exception message.
@@ -48,10 +71,16 @@ def _raise_for_status_with_detail(resp: httpx.Response) -> None:
     field (e.g. 422 validation errors). The bare ``HTTPStatusError`` message
     is only the status line + URL, which made payload bugs like #802
     undiagnosable from the MCP side. The original status text is preserved
-    at the start of the message — callers string-match on it (e.g. "403").
+    at the start of the message. A caller that needs the status reads it from
+    ``exc.response.status_code``, never from this text, which holds the URL.
+
+    ``McpPausedError`` while MCP is switched off: deliberately not an
+    ``HTTPStatusError``, so no tool reads it as an answer about its own call.
     """
     if resp.is_success:
         return
+    if _is_paused(resp):
+        raise McpPausedError
     detail: str
     try:
         detail = _json.dumps(resp.json().get("detail"))
@@ -73,12 +102,54 @@ class RefreshUnavailableError(Exception):
     Distinct from a refusal: the session behind the token is still good."""
 
 
+class McpPausedError(RefreshUnavailableError):
+    """An administrator has MCP switched off. The connection is paused, not
+    ended, so this is a kind of "try again later" and never a refusal."""
+
+    def __init__(self) -> None:
+        super().__init__(PAUSED_MESSAGE)
+
+
 class ResponseTooLargeError(Exception):
     """A download was stopped because it passed the caller's ``max_bytes``."""
 
     def __init__(self, max_bytes: int) -> None:
         super().__init__(f"The response is larger than {max_bytes} bytes.")
         self.max_bytes = max_bytes
+
+
+class UnsafePathError(ValueError):
+    """A request path that would reach another route than the one written."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"Refused to call an unsafe backend path: {path!r}")
+
+
+# ``#`` cuts the rest of the path off, a backslash is a slash to some servers,
+# and a tab or line break is dropped by some URL parsers.
+_UNSAFE_PATH_CHARS = re.compile(r"[#\\\x00-\x1f\x7f]")
+_DOT_SEGMENTS = frozenset({".", ".."})
+
+
+def _check_path(path: str) -> str:
+    """``path`` as given, or ``UnsafePathError``: the backstop behind the id
+    checks of the tools, for a route built with a value nobody checked.
+
+    A ``/`` or ``?`` in the query is refused too. No caller writes one there
+    (``urlencode`` escapes both), while an id ending in ``?`` leaves the rest
+    of its route behind it, as in ``/cards/<id>?/logo``. Escaped dots
+    (``%2E%2E``) pass: that is how a value made of dots is sent as one plain
+    segment, and httpx does not resolve them."""
+    route, _, query = path.partition("?")
+    if (
+        not route.startswith("/")
+        or _UNSAFE_PATH_CHARS.search(path)
+        or not _DOT_SEGMENTS.isdisjoint(route.split("/"))
+        or "/" in query
+        or "?" in query
+    ):
+        raise UnsafePathError(path)
+    return path
 
 
 class TurboEAClient:
@@ -88,6 +159,10 @@ class TurboEAClient:
         self._token = token
         self._batch_id = batch_id
         self._base = TURBO_EA_URL.rstrip("/") + "/api/v1"
+
+    def _url(self, path: str) -> str:
+        """The address of ``path``; every request method builds it here."""
+        return f"{self._base}{_check_path(path)}"
 
     def _headers(self) -> dict[str, str]:
         # `X-Turbo-EA-Origin` lets the backend tag emitted events with
@@ -112,7 +187,7 @@ class TurboEAClient:
     async def get(self, path: str, params: dict | None = None) -> dict | list:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.get(
-                f"{self._base}{path}",
+                self._url(path),
                 headers=self._headers(),
                 params=params,
             )
@@ -144,7 +219,7 @@ class TurboEAClient:
     async def post(self, path: str, json: dict | None = None) -> dict | list:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.post(
-                f"{self._base}{path}",
+                self._url(path),
                 headers=self._headers(),
                 json=json,
             )
@@ -171,7 +246,7 @@ class TurboEAClient:
         """
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.post(
-                f"{self._base}{path}",
+                self._url(path),
                 headers=self._headers(),
                 files={field: file} if file else None,
                 data=data or None,
@@ -209,7 +284,7 @@ class TurboEAClient:
         async with httpx.AsyncClient(timeout=30.0) as client:
             async with client.stream(
                 method,
-                f"{self._base}{path}",
+                self._url(path),
                 headers=self._headers(),
                 params=params,
             ) as resp:
@@ -228,7 +303,7 @@ class TurboEAClient:
     async def put(self, path: str, json: dict | None = None) -> dict | list:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.put(
-                f"{self._base}{path}",
+                self._url(path),
                 headers=self._headers(),
                 json=json,
             )
@@ -240,7 +315,7 @@ class TurboEAClient:
     async def patch(self, path: str, json: dict | None = None) -> dict | list:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.patch(
-                f"{self._base}{path}",
+                self._url(path),
                 headers=self._headers(),
                 json=json,
             )
@@ -252,7 +327,7 @@ class TurboEAClient:
     async def delete(self, path: str) -> dict | list:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.delete(
-                f"{self._base}{path}",
+                self._url(path),
                 headers=self._headers(),
             )
             _raise_for_status_with_detail(resp)
@@ -400,7 +475,9 @@ async def _post_session(path: str, headers: dict[str, str], body: dict) -> httpx
             resp = await client.post(f"{TURBO_EA_URL}{path}", headers=headers, json=body)
         except httpx.HTTPError as exc:
             raise RefreshUnavailableError(str(exc)) from exc
-    # A 5xx or a 429 says nothing about the session: each caller raises
+    if _is_paused(resp):
+        raise McpPausedError
+    # Any other 5xx or a 429 says nothing about the session: each caller raises
     # RefreshUnavailableError for every status it does not read as an answer.
     return resp
 
@@ -419,7 +496,8 @@ async def create_mcp_session(
     the backend refuses, or a backend older than this server — and the caller
     then hands out a connection that will not renew. Raises
     ``RefreshUnavailableError`` when the backend could not answer (unreachable,
-    5xx, 429) or answered something else, so the sign-in can be retried."""
+    5xx, 429) or answered something else, so the sign-in can be retried; its
+    kind ``McpPausedError`` while MCP is switched off."""
     proof = service_token()
     if proof is None:
         logger.warning(
@@ -463,7 +541,8 @@ async def refresh_mcp_session(refresh_token: str) -> McpSessionTokens | None:
     unreachable, 5xx, 429, a refused service proof (401: clock drift, another
     SECRET_KEY), a backend older than this server (404 / 405, as during a
     rolling upgrade), any other non-2xx — because none of them says anything
-    about the session, and the client keeps its refresh token to retry."""
+    about the session, and the client keeps its refresh token to retry. While
+    MCP is switched off it is the kind ``McpPausedError``."""
     proof = service_token()
     if proof is None:
         return None

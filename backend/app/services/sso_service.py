@@ -16,6 +16,7 @@ what they do with the verified claims.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import httpx
@@ -25,11 +26,38 @@ from jwt import PyJWKClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.core.encryption import decrypt_value
 from app.models.app_settings import AppSettings
 from app.services import directory_roles
 
 logger = logging.getLogger(__name__)
+
+UNVERIFIED_EMAIL_DETAIL = "Your email address is not verified with the identity provider."
+
+
+def verified_email_forced() -> bool:
+    """Whether the environment turns the verified-email rule on, whatever is stored."""
+    return settings.SSO_REQUIRE_VERIFIED_EMAIL
+
+
+def verified_email_required(sso: Mapping[str, Any]) -> bool:
+    """Whether the verified-email rule is on: forced by the environment, or
+    switched on in the stored SSO settings ``sso``."""
+    return verified_email_forced() or sso.get("require_verified_email") is True
+
+
+def unverified_email_refused(email_verified: object, sso: Mapping[str, Any]) -> bool:
+    """Whether a token's ``email_verified`` claim is grounds to refuse a sign-in.
+
+    The one rule for the SSO callback, proxy sign-in and published pages. Only an
+    explicit false counts, as a boolean or as text (Microsoft Entra sends no such
+    claim), and only while the rule is on: authentik sends it for every user.
+    """
+    says_unverified = email_verified is False or (
+        isinstance(email_verified, str) and email_verified.lower() == "false"
+    )
+    return says_unverified and verified_email_required(sso)
 
 
 PROVIDER_LABELS = {

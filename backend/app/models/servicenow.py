@@ -52,7 +52,9 @@ class SnowMapping(UUIDMixin, TimestampMixin, Base):
 
     connection: Mapped[SnowConnection] = relationship(back_populates="mappings")
     field_mappings: Mapped[list[SnowFieldMapping]] = relationship(
-        back_populates="mapping", cascade="all, delete-orphan"
+        back_populates="mapping",
+        cascade="all, delete-orphan",
+        order_by="(SnowFieldMapping.position, SnowFieldMapping.id)",
     )
 
 
@@ -76,6 +78,9 @@ class SnowFieldMapping(UUIDMixin, TimestampMixin, Base):
     # typed JSON (a list for ``multiple_select`` targets) so lists survive intact.
     default_value: Mapped[object | None] = mapped_column(JSONB, nullable=True)
     is_identity: Mapped[bool] = mapped_column(Boolean, default=False)
+    # The row's place in the list as it was saved. The sync applies the rows in
+    # this order: when two target the same field, the last one wins.
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     mapping: Mapped[SnowMapping] = relationship(back_populates="field_mappings")
 

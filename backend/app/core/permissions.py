@@ -432,7 +432,10 @@ APP_PERMISSIONS: dict[str, dict] = {
             "admin.users": "Manage users (create, edit roles, deactivate)",
             "admin.roles": "Manage role definitions and permissions",
             "admin.metamodel": "Manage card types, fields, and relation types",
-            "admin.settings": "Manage app settings (email, logo, SSO)",
+            "admin.settings": (
+                "Manage app settings (logo, modules, AI). Mail delivery, SSO and "
+                "self-registration also need admin.users."
+            ),
             "admin.business_calendar": (
                 "Maintain the business calendar: working week, official holidays and "
                 "confirmation per fiscal year"
@@ -460,6 +463,8 @@ APP_PERMISSIONS: dict[str, dict] = {
             "admin.import_workspace": (
                 "Import a full-workspace bundle into this instance — upserts the "
                 "metamodel, configuration, settings, users, cards, and relations. "
+                "Roles, permissions, new users, stakeholders and web portals also "
+                "need the matching permissions. "
                 "A dry-run preview is shown before anything is written."
             ),
             "admin.manage_extensions": (

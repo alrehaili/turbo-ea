@@ -143,6 +143,7 @@ from app.services.cost_field_filter import (
 )
 from app.services.cost_redaction import card_cost_redaction_map as _cost_redaction_map
 from app.services.cost_write_guard import closed_card_costs, refuse_costs
+from app.services.csv_export import csv_safe
 from app.services.data_model import card_dependents as dm_card_dependents
 from app.services.data_model import card_link as dm_card_link
 from app.services.data_quality import calc_data_quality, calc_data_quality_breakdown
@@ -1992,6 +1993,9 @@ async def bulk_update(
     # The human-readable reference is per-card and uniqueness-gated; it is never
     # editable in bulk (auto refs are write-once, manual refs must stay unique).
     updates.pop("reference", None)
+    # Nor is the status, in bulk or singly (also refused on a dry run).
+    for card in sheets:
+        card_write_service.check_status_unchanged(card.status, updates)
     if "attributes" in updates and updates["attributes"]:
         # Strict-attribute validation runs per distinct type because
         # `fields_schema` is per-type.
@@ -4273,22 +4277,21 @@ async def export_csv(
         strip = redact.get(card.id)
         if strip:
             attrs = {k: v for k, v in attrs.items() if k not in strip}
-        writer.writerow(
-            [
-                str(card.id),
-                card.type,
-                card.name,
-                card.description or "",
-                card.status,
-                str(card.lifecycle),
-                str(attrs),
-                _stakeholders_cell(card),
-            ]
-        )
+        cells = [
+            card.id,
+            card.type,
+            card.name,
+            card.description,
+            card.status,
+            str(card.lifecycle),
+            str(attrs),
+            _stakeholders_cell(card),
+        ]
+        writer.writerow([csv_safe(cell) for cell in cells])
     await _audit_cards_export(db, user, "csv", [type] if type else [], len(sheets))
     await db.commit()
     output.seek(0)
-    stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H%M")
     base = f"cards_{type}" if type else "cards"
     filename = f"{base}_{stamp}.csv"
     return StreamingResponse(

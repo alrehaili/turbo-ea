@@ -101,6 +101,9 @@ class ProxyIdentity:
     tuple means the claim was **absent**, which is deliberately distinct from
     "present but matching nothing in the map": the first leaves the user's role
     alone, the second falls back to the default role.
+
+    ``email_verified`` is the token's claim as found. The route decides on it,
+    because an identity already linked to an account is exempt.
     """
 
     __slots__ = ("email", "display_name", "subject_id", "verified", "email_verified", "roles")
@@ -127,6 +130,11 @@ class ProxyIdentity:
             f"ProxyIdentity(email={self.email!r}, subject_id={self.subject_id!r}, "
             f"verified={self.verified})"
         )
+
+
+def placeholder_subject(email: str) -> str:
+    """The subject id of an account no identity provider's own id is bound to."""
+    return f"proxy:{email}"
 
 
 def is_enabled() -> bool:
@@ -371,25 +379,20 @@ def resolve_identity(request: Request) -> ProxyIdentity:
 
     email = email.lower().strip()
 
-    # An id token may say the address is unverified. The SSO callback does not
-    # check this, but the portal gate does (public_access.resolve_sso_visitor_email)
-    # and the stricter behaviour is the right one for a path that creates accounts.
-    email_verified = claims.get("email_verified")
-    if email_verified is False:
-        raise HTTPException(403, "Your email address is not verified with the identity provider.")
-
     _check_domain(email)
 
-    # Without a stable subject the email is the only identifier available. That is
-    # acceptable — the proxy is the authority for both — but it must be recorded
-    # consistently so a later sign-in matches the same row.
-    subject_id = subject_id or f"proxy:{email}"
+    # Without a stable subject the email is the only identifier available, recorded
+    # consistently so a later sign-in matches the same row. A subject read from a
+    # header is reported here but never trusted: many proxies pass the header
+    # through from the client, so sign-in ignores it unless ``verified``
+    # (``_provision_federated_user``).
+    subject_id = subject_id or placeholder_subject(email)
 
     return ProxyIdentity(
         email=email,
         display_name=display_name or email.split("@")[0],
         subject_id=subject_id,
         verified=verified,
-        email_verified=email_verified,
+        email_verified=claims.get("email_verified"),
         roles=roles,
     )

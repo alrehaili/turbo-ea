@@ -13,6 +13,10 @@
 | `POSTGRES_PASSWORD` | `turboea` | Database password |
 | `SECRET_KEY` | `change-me-in-production` | HMAC key for JWT signing. **Must** be changed in production (app refuses to start with default in non-development environments) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` (24h) | JWT token lifetime |
+| `SESSION_MAX_AGE_DAYS` | `30` | How long after a sign-in a browser session may keep renewing itself (`auth_time` claim, checked by `/auth/refresh` and both impersonation routes). Minimum `1`. MCP connections have their own two limits below. |
+| `PORTAL_TOKEN_EXPIRE_MINUTES` | `480` (8h) | How long a visitor without an account stays signed in to a portal or diagram published with SSO sign-in (token and cookie, `services/public_access.py`). The token is stateless, so this is also how long access can outlast a removal at the identity provider; unpublishing ends it at once. |
+| `TURBO_EA_SSO_ALLOW_RELINK` | `false` | `settings.SSO_ALLOW_RELINK`. Off, an SSO sign-in whose email belongs to an account linked to another identity is refused (409). On (`1` / `true` / `yes`), the account is linked again by email and `auth.sso.relinked` is recorded; the backend logs a warning at start-up. Only for the days of a change of identity provider. |
+| `TURBO_EA_SSO_REQUIRE_VERIFIED_EMAIL` | `false` | Forces on the switch an administrator has in Settings > Authentication (`general_settings["sso"]["require_verified_email"]`, off when missing). `sso_service.unverified_email_refused(claim, sso)` applies the rule to all three sign-in paths: the SSO callback, proxy sign-in, and SSO-gated portals and diagrams. While either is on (the variable: `1` / `true` / `yes`), a token that says `email_verified: false`, as a boolean or as text, is refused (403; reason `identity_rejected` on the two account paths) unless its verified subject is already linked to an account; App Service without token verification proves no subject, and portals and diagrams have no account, so nobody is exempt there. Off, the claim is ignored: authentik sends `false` for every user by default, Keycloak for accounts an administrator created. A missing claim is always accepted. |
 | `MCP_SESSION_IDLE_DAYS` | `30` | An AI tool's MCP connection (`mcp_sessions`) renews itself while it is used at least once in this many days; unused that long, it ends. Each renewal (hourly while in use) rotates the refresh token. |
 | `MCP_SESSION_MAX_DAYS` | `180` | An MCP connection ends this many days after the sign-in that created it, however often it is used, so the person signs in through SSO again. `0` = no such end (the idle end still applies). |
 | `HOST_PORT` | `8920` | Public HTTP port exposed on the host for the bundled edge nginx. Set `80` for direct HTTPS deployments with redirect support. |
@@ -65,7 +69,7 @@
 | `MCP_FILE_CONTENT_ENABLED` | `true` | (MCP server) Kill switch for the file-content tools (`read_card_file`, `read_adr_file`, `get_document_image`). `false` refuses them; `get_card_files` and `get_adr` keep listing names and sizes. |
 | `MCP_MAX_FILE_CHARS_PER_CALL` | `50000` | (MCP server) Most characters of extracted text one file-reading call returns; a longer file is paged with `next_offset`. |
 | `MCP_MAX_FILE_IMAGE_BYTES` | `3145728` | (MCP server) Largest picture returned as an MCP image block. Nothing resizes an image, so a larger one is refused. |
-| `EXTENSION_WRITES_ENABLED` | `true` | Kill switch for the extension data bridge's write surface — set `false` to pause all extension inventory writes instantly (no restart; reads keep working). |
+| `EXTENSION_WRITES_ENABLED` | `true` | Kill switch for the extension data bridge's write surface — set `false` and restart the backend (Compose: `docker compose up -d`, which recreates it) to pause all extension inventory writes (read once at start; reads keep working). |
 | `EXTENSION_MAX_WRITES_PER_BATCH` | `500` | Per-batch cap on writes an extension may group into one audited mutation batch. |
 | `EXTENSION_MAX_BATCHES_PER_MINUTE` | `60` | Per-extension sliding-window cap on mutation batches per minute (implicit single-write batches included). |
 | `EXTENSION_LOCAL_PUBLIC_KEYS` | *(empty)* | Operator Ed25519 public keys (base64, as `teax keygen` prints `TEAX_PUBLIC_KEY`; comma- or whitespace-separated) trusted to sign self-built extension bundles. Bundle-only and scoped to `local-*` extension keys: never used for licences or store extensions. An invalid entry or a vendor key is ignored and logged once. Removing a key quarantines the extensions it signed at the next restart (data kept). A named entry `<publisher>=<key>` trusts one community publisher: that key signs only `local-<publisher>--<name>` extensions and no other key may sign them; a key listed twice, or also a vendor or community key, is ignored and logged. Empty ⇒ no self-built bundles, and community publishers only through the in-app trust list (next row). See `docs/admin/extension-authoring.md`. |
@@ -87,7 +91,7 @@ All tables use UUID primary keys and `created_at`/`updated_at` timestamps (from 
 
 | Table | Model | Purpose |
 |-------|-------|---------|
-| `users` | `User` | Email, display_name, password_hash, role_key (FK to roles), is_active, SSO fields, password_reset_token / password_reset_expires_at (local-account forgot-password flow) |
+| `users` | `User` | Email, display_name, password_hash, role_key (FK to roles), is_active, SSO fields, password_reset_token / password_reset_expires_at (local-account forgot-password flow), password_setup_token / password_setup_token_expires_at (invitation link, 7 days), sessions_valid_after (tokens issued earlier are refused) |
 | `card_types` | `CardType` | Metamodel: types with key, label, icon, color, category, subtypes (JSONB), fields_schema (JSONB), section_config (JSONB), stakeholder_roles (JSONB), has_hierarchy, built_in, is_hidden, sort_order, archimate_element (ArchiMate 4 element id, nullable; a subtype may carry its own in `subtypes[i].archimate_element`) |
 | `relation_types` | `RelationType` | Metamodel: allowed relations between types with label, reverse_label, cardinality, attributes_schema (JSONB), archimate_relationship (ArchiMate relationship id, nullable), archimate_inverse (bool: the ArchiMate source is the relation's target) |
 | `cards` | `Card` | The core entity. Type, subtype, name, description, parent_id (hierarchy), lifecycle (JSONB), attributes (JSONB), status, approval_status, data_quality (float 0-100), archived_at |
@@ -196,7 +200,7 @@ All tables use UUID primary keys and `created_at`/`updated_at` timestamps (from 
 
 ### Migrations
 
-Located in `backend/alembic/versions/` (171 migration files, sequentially numbered `001_` through `171_`). The app auto-runs Alembic on startup:
+Located in `backend/alembic/versions/` (192 migration files, sequentially numbered `001_` through `192_`). The app auto-runs Alembic on startup:
 - Fresh DB: `create_all` + stamp head
 - Existing DB without Alembic: stamp head
 - Normal: `upgrade head` (run pending migrations)
@@ -459,7 +463,7 @@ This section covers the **runtime** security model of a deployed Turbo EA instan
 
 ### JWT Implementation
 - PyJWT with HS256 algorithm in `core/security.py`
-- Payload: `{sub: user_id, role: role_key, iat, exp, iss: "turbo-ea", aud: "turbo-ea"}`
+- Payload: `{sub: user_id, role: role_key, iat, exp, auth_time, iss: "turbo-ea", aud: "turbo-ea"}`; `auth_time` is the time of the sign-in and is carried over by every renewal, `iat` is compared with `users.sessions_valid_after`
 - Issuer and audience validation on decode
 - Passwords hashed with bcrypt
 - Read from `Authorization: Bearer <token>` when present, else from the httpOnly `access_token` cookie (`get_current_user`, `api/deps.py`)

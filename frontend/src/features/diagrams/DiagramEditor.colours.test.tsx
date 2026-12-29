@@ -103,6 +103,15 @@ const NEIGHBOURS = [
   { id: "r2", type: "rel", source_id: "id-A", target_id: "x2", source: { id: "id-A", name: "A", type: "Application" }, target: { id: "x2", name: "Y", type: "Mystery" } },
 ];
 
+/** What DrawIO posts: from its own frame, on its own origin — anything else is ignored. */
+function fromDrawio(msg: Record<string, unknown>): MessageEvent {
+  return new MessageEvent("message", {
+    data: JSON.stringify(msg),
+    source: document.querySelector("iframe")!.contentWindow,
+    origin: window.location.origin,
+  });
+}
+
 function renderEditor() {
   return render(
     <MemoryRouter initialEntries={["/diagrams/d1/edit"]}>
@@ -124,7 +133,7 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 /** Deliver a message the way the embedded DrawIO frame does. */
-function fromDrawio(msg: unknown, init: Partial<MessageEventInit> = {}) {
+function deliver(msg: unknown, init: Partial<MessageEventInit> = {}) {
   const frame = document.querySelector("iframe")!;
   act(() => {
     window.dispatchEvent(
@@ -145,7 +154,7 @@ describe("DiagramEditor message origin", () => {
     vi.mocked(api.patch).mockResolvedValue({});
     renderEditor();
     await screen.findByText("Landscape");
-    fromDrawio(EXIT);
+    deliver(EXIT);
     await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(api.patch).mock.calls[0][0]).toBe("/diagrams/d1");
   });
@@ -167,7 +176,7 @@ describe("DiagramEditor message origin", () => {
     renderEditor();
     await screen.findByText("Landscape");
     try {
-      fromDrawio(EXIT, init());
+      deliver(EXIT, init());
       await Promise.resolve();
       expect(api.patch).not.toHaveBeenCalled();
     } finally {
@@ -194,7 +203,9 @@ describe("DiagramEditor colours", () => {
     renderEditor();
     await screen.findByText("Landscape");
     const msg = { event: "edgeConnected", edgeCellId: "e1", sourceType: "Application", targetType: "Application", ...colours };
-    fromDrawio(msg);
+    act(() => {
+      window.dispatchEvent(fromDrawio(msg));
+    });
     const endpoints = JSON.parse((await screen.findByTestId("rel-endpoints")).textContent!);
     expect(endpoints).toMatchObject({ sourceColor: source, targetColor: target });
   });

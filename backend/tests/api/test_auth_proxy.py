@@ -20,9 +20,12 @@ import pytest
 from sqlalchemy import func, select
 
 from app.config import _parse_role_map, settings
+from app.core.security import decode_access_token
+from app.models.audit_log import AuditLogEntry
 from app.models.user import User
 from app.services import proxy_auth_service, sso_service
 from tests.conftest import create_role, create_user
+from tests.seams import ai_settings
 
 
 async def create_federated_user(db, *, email, role="member", subject_id=None):
@@ -736,3 +739,196 @@ async def test_sso_config_omits_logout_url_when_unset(client, monkeypatch, proxy
     monkeypatch.setattr(settings, "PROXY_AUTH_LOGOUT_URL", "")
     response = await client.get("/api/v1/auth/sso/config")
     assert "proxy_logout_url" not in response.json()
+
+
+# ---------------------------------------------------------------------------
+# A subject header neither opens nor claims an account
+# ---------------------------------------------------------------------------
+
+
+async def test_a_foreign_subject_header_signs_in_the_asserted_email(client, db, proxy_enabled):
+    await create_role(db, key="admin", permissions={"*": True})
+    await create_role(db, key="member")
+    admin = await create_federated_user(
+        db, email="admin@example.com", role="admin", subject_id="proxy:admin@example.com"
+    )
+    mallory = await create_federated_user(db, email="mallory@example.com")
+    await db.commit()
+
+    response = await client.post(
+        ENDPOINT,
+        headers=hdrs("mallory@example.com", **{"X-Forwarded-Subject": "proxy:admin@example.com"}),
+    )
+
+    assert response.status_code == 200
+    claims = decode_access_token(response.json()["access_token"])
+    assert (claims["sub"], claims["role"]) == (str(mallory.id), "member")
+    await db.refresh(admin)
+    await db.refresh(mallory)
+    assert admin.sso_subject_id == "proxy:admin@example.com"
+    assert mallory.sso_subject_id == "proxy:mallory@example.com"
+
+
+async def test_a_foreign_subject_header_without_an_account_is_403(client, db, proxy_enabled):
+    await create_role(db, key="admin", permissions={"*": True})
+    await create_federated_user(
+        db, email="admin@example.com", role="admin", subject_id="proxy:admin@example.com"
+    )
+    await db.commit()
+    response = await client.post(
+        ENDPOINT,
+        headers=hdrs("mallory@example.com", **{"X-Forwarded-Subject": "proxy:admin@example.com"}),
+    )
+    assert response.status_code == 403
+    assert "set-cookie" not in response.headers
+
+
+async def test_an_unverified_azure_principal_id_selects_nobody(
+    client, db, proxy_enabled, monkeypatch
+):
+    monkeypatch.setattr(settings, "PROXY_AUTH_MODE", "azure_easyauth")
+    principal = azure_principal(email="mallory@example.com", oid="victim-oid")
+    await create_role(db, key="admin", permissions={"*": True})
+    await create_role(db, key="member")
+    await create_federated_user(
+        db, email="victim@example.com", role="admin", subject_id="victim-oid"
+    )
+    mallory = await create_federated_user(db, email="mallory@example.com")
+    await db.commit()
+    response = await client.post(
+        ENDPOINT, headers={SECRET_HEADER: SECRET, "X-MS-CLIENT-PRINCIPAL": principal}
+    )
+    assert response.status_code == 200
+    claims = decode_access_token(response.json()["access_token"])
+    assert claims["sub"] == str(mallory.id)
+
+
+async def test_a_verified_token_of_another_identity_is_409(client, db, proxy_enabled, monkeypatch):
+    monkeypatch.setattr(settings, "PROXY_AUTH_MODE", "azure_easyauth")
+    monkeypatch.setattr(settings, "PROXY_AUTH_VERIFY_ID_TOKEN", True)
+    monkeypatch.setattr(settings, "PROXY_AUTH_ISSUER", "https://issuer.example")
+    monkeypatch.setattr(settings, "PROXY_AUTH_AUDIENCE", "client-id")
+    monkeypatch.setattr(settings, "PROXY_AUTH_JWKS_URI", "https://issuer.example/keys")
+    monkeypatch.setattr(settings, "SSO_ALLOW_RELINK", False)
+    monkeypatch.setattr(
+        sso_service,
+        "verify_id_token",
+        lambda *a, **k: {"email": "alice@example.com", "oid": "new-oid"},
+    )
+    await create_role(db, key="member")
+    alice = await create_federated_user(db, email="alice@example.com", subject_id="old-oid")
+    await db.commit()
+    alice_id = alice.id
+
+    response = await client.post(ENDPOINT, headers={**hdrs(), "X-MS-TOKEN-AAD-ID-TOKEN": "a.b.c"})
+
+    assert response.status_code == 409
+    await db.rollback()
+    (row,) = (await db.execute(select(AuditLogEntry))).scalars().all()
+    assert (row.action, row.details) == (
+        "auth.proxy_session.failed",
+        {"reason": "subject_mismatch"},
+    )
+    stored = await db.scalar(select(User.sso_subject_id).where(User.id == alice_id))
+    assert stored == "old-oid"
+
+
+@pytest.fixture
+def token_claims(monkeypatch, proxy_enabled):
+    """Azure with a verified token; the test fills in what the token says."""
+    monkeypatch.setattr(settings, "PROXY_AUTH_MODE", "azure_easyauth")
+    monkeypatch.setattr(settings, "PROXY_AUTH_VERIFY_ID_TOKEN", True)
+    monkeypatch.setattr(settings, "PROXY_AUTH_ISSUER", "https://issuer.example")
+    monkeypatch.setattr(settings, "PROXY_AUTH_AUDIENCE", "client-id")
+    monkeypatch.setattr(settings, "PROXY_AUTH_JWKS_URI", "https://issuer.example/keys")
+    claims = {"email": "alice@example.com", "oid": "alice-oid"}
+    monkeypatch.setattr(sso_service, "verify_id_token", lambda *a, **k: claims)
+    return claims
+
+
+TOKEN_HEADERS = {**hdrs(), "X-MS-TOKEN-AAD-ID-TOKEN": "a.b.c"}
+
+
+@pytest.mark.parametrize(
+    "required, claim",
+    [(False, {"email_verified": False}), (True, {"email_verified": True}), (True, {})],
+)
+async def test_a_verified_token_signs_a_new_person_in(
+    client, db, token_claims, monkeypatch, required, claim
+):
+    monkeypatch.setattr(settings, "SSO_REQUIRE_VERIFIED_EMAIL", required)
+    token_claims.update(claim)
+    await create_role(db, key="member")
+
+    response = await client.post(ENDPOINT, headers=TOKEN_HEADERS)
+
+    assert response.status_code == 200, response.text
+    stored = await db.scalar(select(User.sso_subject_id).where(User.email == "alice@example.com"))
+    assert stored == "alice-oid"
+
+
+async def test_an_unverified_address_is_403_with_the_switch_on(
+    client, db, token_claims, monkeypatch
+):
+    monkeypatch.setattr(settings, "SSO_REQUIRE_VERIFIED_EMAIL", True)
+    token_claims["email_verified"] = False
+    await create_role(db, key="member")
+    alice = await create_federated_user(db, email="alice@example.com")
+    await db.commit()
+    alice_id = alice.id
+
+    response = await client.post(ENDPOINT, headers=TOKEN_HEADERS)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "Your email address is not verified with the identity provider."
+    )
+    await db.rollback()
+    (row,) = (await db.execute(select(AuditLogEntry))).scalars().all()
+    assert (row.action, row.subject_email, row.details) == (
+        "auth.proxy_session.failed",
+        None,
+        {"reason": "identity_rejected"},
+    )
+    assert await db.scalar(select(User.sso_subject_id).where(User.id == alice_id)) is None
+
+
+async def test_a_linked_identity_signs_in_whatever_the_claim_says(
+    client, db, token_claims, monkeypatch
+):
+    monkeypatch.setattr(settings, "SSO_REQUIRE_VERIFIED_EMAIL", True)
+    token_claims["email_verified"] = False
+    await create_role(db, key="member")
+    alice = await create_federated_user(db, email="old@example.com", subject_id="alice-oid")
+    await db.commit()
+    alice_id = alice.id
+
+    response = await client.post(ENDPOINT, headers=TOKEN_HEADERS)
+
+    assert response.status_code == 200, response.text
+    assert decode_access_token(response.json()["access_token"])["sub"] == str(alice_id)
+
+
+@pytest.mark.parametrize("claim, status", [({"email_verified": "false"}, 403), ({}, 200)])
+async def test_without_token_verification_a_linked_account_is_not_exempt(
+    client, db, proxy_enabled, monkeypatch, claim, status
+):
+    """App Service without token verification: the forwarded subject is not proven,
+    so the rule cannot tell that this person signed in before."""
+    monkeypatch.setattr(settings, "PROXY_AUTH_MODE", "azure_easyauth")
+    await ai_settings(db, general={"sso": {"require_verified_email": True}})
+    await create_role(db, key="member")
+    alice = await create_federated_user(db, email="alice@example.com", subject_id="alice-oid")
+    await db.commit()
+    alice_id = alice.id
+    principal = azure_principal(email="alice@example.com", oid="alice-oid", **claim)
+
+    response = await client.post(
+        ENDPOINT, headers={SECRET_HEADER: SECRET, "X-MS-CLIENT-PRINCIPAL": principal}
+    )
+
+    assert response.status_code == status, response.text
+    if status == 403:
+        assert response.json()["detail"] == sso_service.UNVERIFIED_EMAIL_DETAIL
+    else:
+        assert decode_access_token(response.json()["access_token"])["sub"] == str(alice_id)

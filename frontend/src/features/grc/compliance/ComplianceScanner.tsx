@@ -52,6 +52,7 @@ import { useAuthContext } from "@/hooks/AuthContext";
 import { hasPermission } from "@/components/RequirePermission";
 import ComplianceScanCard from "./ComplianceScanCard";
 import { useAnalysisPolling } from "@/features/turbolens/useAnalysisPolling";
+import { csvCell } from "@/lib/csvCell";
 import { todayIsoDate } from "@/lib/dates";
 import { RAG_COLORS, STATUS_COLORS } from "@/theme/tokens";
 
@@ -78,13 +79,6 @@ function resolveRegulationLabel(
 }
 
 // ---------------------------------------------------------------------------
-
-function csvCell(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  const s = String(value);
-  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
 
 function exportComplianceToCsv(
   findings: TurboLensComplianceFinding[],

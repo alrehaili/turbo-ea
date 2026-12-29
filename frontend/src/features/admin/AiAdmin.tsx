@@ -7,6 +7,7 @@ import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
 import FormControlLabel from "@mui/material/FormControlLabel";
+import FormHelperText from "@mui/material/FormHelperText";
 import Switch from "@mui/material/Switch";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
@@ -16,6 +17,7 @@ import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { errorText } from "@/lib/errorText";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { AI_PROVIDER_TYPES, azureUsesV1, providerUi } from "./aiProviderUi";
 import McpConnections from "./McpConnections";
@@ -69,6 +71,9 @@ export default function AiAdmin() {
 
   // MCP integration state
   const [mcpEnabled, setMcpEnabled] = useState(false);
+  // What the server holds, as against the switch's unsaved position: it decides
+  // whether connections are paused right now.
+  const [mcpSavedEnabled, setMcpSavedEnabled] = useState(false);
   const [mcpSsoConfigured, setMcpSsoConfigured] = useState(false);
   const [savingMcp, setSavingMcp] = useState(false);
   // `/settings/mcp` answers only a holder of admin.mcp, the same permission
@@ -97,10 +102,11 @@ export default function AiAdmin() {
         setPortfolioInsightsEnabled(data.portfolio_insights_enabled ?? false);
         setWebSearchEnabled(data.web_search_enabled ?? false);
         setMcpEnabled(mcpData.enabled);
+        setMcpSavedEnabled(mcpData.enabled);
         setMcpSsoConfigured(mcpData.sso_configured);
         setMcpAccess(mcpData.access);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : t("common:errors.generic")))
+      .catch((e) => setError(errorText(e)))
       .finally(() => setLoading(false));
   }, []);
 
@@ -121,6 +127,11 @@ export default function AiAdmin() {
         enabled_types: aiEnabledTypes,
         portfolio_insights_enabled: portfolioInsightsEnabled,
       });
+      // The server decides whether the key outlives a change of provider, so the
+      // field shows what is stored now. The save stands if this read fails.
+      // Stryker disable next-line ArrowFunction: null and undefined are both falsy, and only `if (saved)` reads it
+      const saved = await api.get<AiSettings>("/settings/ai").catch(() => null);
+      if (saved) setAiApiKey(saved.api_key || "");
       setSnack(t("settings.ai.savedSuccess"));
     } catch (e) {
       setError(e instanceof Error ? e.message : t("common:errors.generic"));
@@ -190,6 +201,7 @@ export default function AiAdmin() {
     setError("");
     try {
       await api.patch("/settings/mcp", { enabled: mcpEnabled });
+      setMcpSavedEnabled(mcpEnabled);
       setSnack(t("settings.mcp.savedSuccess"));
     } catch (e) {
       setError(e instanceof Error ? e.message : t("common:errors.generic"));
@@ -575,12 +587,21 @@ export default function AiAdmin() {
             <Switch
               checked={mcpEnabled}
               onChange={(e) => setMcpEnabled(e.target.checked)}
-              disabled={!mcpSsoConfigured}
+              // Without SSO it cannot be turned on, but always off (and, until
+              // that is saved, back again).
+              disabled={!mcpSsoConfigured && !mcpEnabled && !mcpSavedEnabled}
+              slotProps={{ input: { "aria-describedby": "mcp-switch-help" } }}
             />
           }
           label={mcpEnabled ? t("settings.mcp.enabled") : t("settings.mcp.disabled")}
-          sx={{ mb: 2 }}
         />
+        <FormHelperText
+          id="mcp-switch-help"
+          // Stryker disable next-line ObjectLiteral: spacing is presentation
+          sx={{ mt: 0, mb: 2 }}
+        >
+          {t("settings.mcp.switchHelp")}
+        </FormHelperText>
 
         {mcpEnabled && mcpSsoConfigured && (
           <>
@@ -618,7 +639,7 @@ export default function AiAdmin() {
           </Button>
         </Box>
 
-        {mcpAccess && <McpConnections onNotice={setSnack} />}
+        {mcpAccess && <McpConnections paused={!mcpSavedEnabled} onNotice={setSnack} />}
       </Paper>
 
       <Snackbar

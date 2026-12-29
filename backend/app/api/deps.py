@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
+from typing import Any
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
@@ -9,6 +11,47 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import decode_access_token
 from app.database import get_db
 from app.models.user import User
+
+
+async def user_for_claims(db: AsyncSession, claims: dict[str, Any]) -> User:
+    """The user behind a decoded session token, or 401 when it no longer counts
+    (503 for an MCP connection's token while MCP is switched off).
+
+    Everything about the account that can end a session before its token expires,
+    asked on every request and, for a stream that stays open, every few minutes
+    (``api/v1/events``)."""
+    from app.services import mcp_session_service, mcp_switch, session_validity
+    from app.services.permission_service import PermissionService
+    from app.services.session_revocation import token_is_revoked
+
+    result = await db.execute(select(User).where(User.id == uuid.UUID(claims.get("sub"))))
+    user = result.scalar_one_or_none()
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=401, detail="User not found or inactive")
+    if user.access_expires_at is not None and user.access_expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="Account access has expired")
+    if session_validity.issued_before(claims, user.sessions_valid_after):
+        raise HTTPException(status_code=401, detail="Session ended. Sign in again.")
+    # [FORK] A signed-out session, or a token of an older session generation.
+    if await token_is_revoked(db, user, claims):
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    # A token minted for an MCP connection (``msid``) is good only while that
+    # connection is: revoking it, or a replayed refresh token, ends the token
+    # at once rather than at its expiry. Any other token skips the lookup.
+    if "msid" in claims:
+        if not await mcp_session_service.token_session_is_live(db, claims):
+            raise HTTPException(status_code=401, detail="MCP connection ended")
+        # After the check above: a connection that really ended says so, also
+        # while MCP is switched off. One that is only paused gets 503.
+        await mcp_switch.require_on(db)
+    # "View as role" lasts only while its holder may still do it: a demotion
+    # ends it at once, not when the token expires.
+    if claims.get("impersonated_role"):
+        role = await PermissionService.load_role(db, user.role)
+        permissions = role["permissions"] if role else {}
+        if not session_validity.impersonation_holds(claims, user.role, permissions):
+            raise HTTPException(status_code=401, detail="View as role has ended. Sign in again.")
+    return user
 
 
 async def get_current_user(request: Request, db: AsyncSession = Depends(get_db)) -> User:
@@ -26,28 +69,7 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
     # Kept for a route that has to read its own token's claims (``/auth/refresh``,
     # the impersonation routes), so none of them decodes the token a second time.
     request.state.token_claims = payload
-    user_id = payload.get("sub")
-    result = await db.execute(select(User).where(User.id == uuid.UUID(user_id)))
-    user = result.scalar_one_or_none()
-    if user is None or not user.is_active:
-        raise HTTPException(status_code=401, detail="User not found or inactive")
-    if user.access_expires_at is not None:
-        from datetime import datetime, timezone
-
-        if user.access_expires_at < datetime.now(timezone.utc):
-            raise HTTPException(status_code=401, detail="Account access has expired")
-    from app.services.session_revocation import token_is_revoked
-
-    if await token_is_revoked(db, user, payload):
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    # A token minted for an MCP connection (``msid``) is good only while that
-    # connection is: revoking it, or a replayed refresh token, ends the token
-    # at once rather than at its expiry. Any other token skips the lookup.
-    if "msid" in payload:
-        from app.services import mcp_session_service
-
-        if not await mcp_session_service.token_session_is_live(db, payload):
-            raise HTTPException(status_code=401, detail="MCP connection ended")
+    user = await user_for_claims(db, payload)
     # Kept for the endpoints that re-issue or end *this* session.
     request.state.token_payload = payload
     return user

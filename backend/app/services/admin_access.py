@@ -33,7 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import hash_password
 from app.models.user import User
 from app.schemas.auth import RegisterRequest
-from app.services import audit_log
+from app.services import audit_log, session_validity
 
 ADMIN_ROLE = "admin"
 DEFAULT_DISPLAY_NAME = "Administrator"
@@ -134,6 +134,9 @@ async def reset_admin_password(
     user.failed_login_attempts = 0
     user.locked_until = None
     await db.flush()
+    if not created:
+        # As every other password change does: whoever held the account is out.
+        await session_validity.end_sessions(db, user)
 
     await audit_log.record(
         db,

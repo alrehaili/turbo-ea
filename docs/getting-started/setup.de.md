@@ -49,7 +49,7 @@ docker compose up -d
 
 Öffnen Sie **http://localhost:8920** und registrieren Sie den ersten Benutzer. Der erste registrierte Benutzer wird automatisch zum **Admin** befördert.
 
-Um den Host-Port zu ändern, setzen Sie `HOST_PORT` in `.env` (Standard `8920`). Direkte HTTPS-Terminierung wird in [Schritt 5](#schritt-5-direktes-https-optional) behandelt.
+Um den Host-Port zu ändern, setzen Sie `HOST_PORT` in `.env` (Standard `8920`). Direkte HTTPS-Terminierung wird in [Schritt 5](#step-5-direct-https-optional) behandelt.
 
 ## Schritt 3: Demodaten laden (optional)
 
@@ -145,7 +145,7 @@ Das Modell wird beim ersten Start automatisch heruntergeladen (einige Minuten, j
 
 ### MCP-Server
 
-Der MCP-Server ermöglicht KI-Tools — Claude Desktop, Cursor, GitHub Copilot und anderen — den Zugriff auf Ihre EA-Daten über das [Model Context Protocol](https://modelcontextprotocol.io/) mit benutzerspezifischer RBAC. Read-only.
+Der MCP-Server ermöglicht KI-Tools — Claude Desktop, Cursor, GitHub Copilot und anderen — Ihre EA-Daten über das [Model Context Protocol](https://modelcontextprotocol.io/) mit benutzerspezifischer RBAC zu lesen, zu erstellen und zu pflegen.
 
 ```bash
 docker compose --profile mcp up -d
@@ -159,7 +159,7 @@ Siehe [MCP-Integration](../admin/mcp.md) für OAuth-Einrichtung und Tool-Details
 docker compose --profile ai --profile mcp up -d
 ```
 
-## Schritt 5: Direktes HTTPS (optional)
+## Schritt 5: Direktes HTTPS (optional) { #step-5-direct-https-optional }
 
 Das gebundelte Edge-Nginx kann TLS selbst terminieren — nützlich, wenn Sie keinen externen Reverse-Proxy haben. In `.env` ergänzen:
 
