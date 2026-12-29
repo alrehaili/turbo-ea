@@ -13,7 +13,7 @@ vi.mock("@/features/reports/reportExport", () => ({ exportReportToXlsx: exportXl
 import { setSemanticProfile } from "@/lib/semantics";
 import { mockApi } from "@/test/apiMock";
 import { field, metrics, payload, press, tables, withGovorgMetamodel } from "@/test/govorgReports";
-import { renderWithProviders, userWith } from "@/test/render";
+import { makeUser, renderWithProviders } from "@/test/render";
 import ApplicationRationalizationBoard from "./ApplicationRationalizationBoard";
 
 const decision = (over: Record<string, unknown>) => ({
@@ -84,7 +84,7 @@ const show = (route: string, permissions: Record<string, boolean> = MANAGE) =>
       <ApplicationRationalizationBoard />
       <Address />
     </>,
-    { route, user: userWith(permissions) },
+    { route, user: makeUser({ role: "member", permissions }) },
   );
 const address = () => screen.getByTestId("address").textContent;
 const openBoard = async (permissions?: Record<string, boolean>) => {

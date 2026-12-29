@@ -43,8 +43,8 @@ export default function KeyFacts({
           </Typography>
           <Box
             component="dd"
-            // A flex row keeps an option chip at its own width. The value may
-            // shrink: the chips of a multiple select sit in a wrapper that would
+            // A flex row keeps an option chip at its own width. The value may get
+            // narrower: the chips of a multiple select sit in a wrapper that would
             // otherwise keep their full width and run into the next column.
             sx={{
               m: 0,
