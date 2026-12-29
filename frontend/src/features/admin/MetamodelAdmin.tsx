@@ -42,6 +42,7 @@ import { TypeDetailDrawer, MetamodelGraph } from "./metamodel";
 import RelationsTabContent from "./metamodel/RelationsTabContent";
 import LifecyclePhaseHelpPanel from "./metamodel/LifecyclePhaseHelpPanel";
 import MetamodelReleasePanel from "./metamodel/MetamodelReleasePanel";
+import NoraUpdatesPanel from "./metamodel/NoraUpdatesPanel";
 import { isDefinitionRow } from "./metamodel/metamodelLock";
 import CategoryCombobox from "./metamodel/CategoryCombobox";
 import ArchimateElementPicker from "./metamodel/ArchimateElementPicker";
@@ -191,6 +192,7 @@ export default function MetamodelAdmin() {
       </Typography>
 
       {frameworkProfile === "govorg" && <MetamodelReleasePanel onApplied={refresh} types={types} />}
+      {frameworkProfile === "nora" && <NoraUpdatesPanel onApplied={refresh} />}
 
       <LegacyReconciliationDialog open={legacyOpen} onClose={() => setLegacyOpen(false)} />
       <Tabs

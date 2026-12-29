@@ -11,7 +11,7 @@
  */
 import { useState, useEffect } from "react";
 import { api } from "@/api/client";
-import type { ReferenceModelDomain } from "@/types";
+import type { ReferenceModelDomain, ReferenceModelItem } from "@/types";
 
 export type ActiveRmSummary = Partial<Record<ReferenceModelDomain, boolean>>;
 
@@ -34,9 +34,49 @@ function _notify(v: ActiveRmSummary) {
   _listeners.forEach((fn) => fn(v));
 }
 
+// The elements of each published model, loaded once: every code on a card and
+// every picker of a domain reads the same list.
+const _items = new Map<ReferenceModelDomain, Promise<ReferenceModelItem[] | null>>();
+
+function _loadItems(domain: ReferenceModelDomain): Promise<ReferenceModelItem[] | null> {
+  let found = _items.get(domain);
+  if (!found) {
+    found = api
+      .get<{ items: ReferenceModelItem[] }>(`/reference-models/active?domain=${domain}`)
+      .then((res) => res.items)
+      .catch(() => {
+        // Not an empty model: nothing may be said about a code then.
+        _items.delete(domain);
+        return null;
+      });
+    _items.set(domain, found);
+  }
+  return found;
+}
+
+/** The elements of the domain's published model; `null` while loading,
+ * when it could not be read, and without a domain. */
+export function useActiveReferenceItems(
+  domain: ReferenceModelDomain | null | undefined,
+): ReferenceModelItem[] | null {
+  const [items, setItems] = useState<ReferenceModelItem[] | null>(null);
+  useEffect(() => {
+    if (!domain) return;
+    let current = true;
+    _loadItems(domain).then((list) => {
+      if (current) setItems(list);
+    });
+    return () => {
+      current = false;
+    };
+  }, [domain]);
+  return domain ? items : null;
+}
+
 /** Drop the cache (e.g. after publish/archive) so consumers refetch. */
 export function invalidateActiveReferenceModels() {
   _cached = null;
+  _items.clear();
   if (_listeners.length > 0) _fetch();
 }
 

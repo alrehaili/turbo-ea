@@ -122,7 +122,7 @@ describe("PortalViewer card row", () => {
   it("labels the data-quality bar in words", async () => {
     renderPortal();
     await waitFor(() => expect(screen.getByText("SAP S/4HANA Migration")).toBeInTheDocument());
-    expect(screen.getByText("82% data quality")).toBeInTheDocument();
+    expect(screen.getByText("82% data completeness")).toBeInTheDocument();
   });
 });
 

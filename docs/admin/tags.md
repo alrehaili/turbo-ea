@@ -1,6 +1,6 @@
 # Tags
 
-The **Tags** feature (**Admin > Metamodel > Tags** tab) lets you create classification labels that users can apply to cards. Tags are organised into **tag groups**, each with its own selection mode, type restrictions and an optional mandatory flag that ties into the approval workflow and the data-quality score.
+The **Tags** feature (**Admin > Metamodel > Tags** tab) lets you create classification labels that users can apply to cards. Tags are organised into **tag groups**, each with its own selection mode, type restrictions and an optional mandatory flag that ties into the approval workflow and the data-completeness score.
 
 ## Tag groups
 
@@ -17,7 +17,7 @@ Click **+ New Tag Group** and configure:
 | **Name** | Display name shown on card detail, inventory filters and reports. |
 | **Description** | Optional free-text explanation, visible when administrators manage the group. |
 | **Mode** | **Single select** — one tag per card. **Multi select** — multiple tags per card. |
-| **Mandatory** | When ticked, the group participates in the approval gate and data-quality score for every card type it applies to. See [Mandatory tag groups](#mandatory-tag-groups) below. |
+| **Mandatory** | When ticked, the group participates in the approval gate and data-completeness score for every card type it applies to. See [Mandatory tag groups](#mandatory-tag-groups) below. |
 | **Restrict to types** | Optional allow-list of card types. Empty means the group is available on every type; otherwise only the listed types see it in card detail, filters and portals. |
 
 ### Managing tags
@@ -57,13 +57,13 @@ Once you add the required tags, the card can be approved normally.
 
 The same error response lists everything else that blocks the approval: besides the missing relations and tag groups, `missing_required_fields` (required fields still empty, followed by any empty [required built-in attribute](metamodel.md#required-built-in-attributes), marked `kind: "builtin"`, then any [required stakeholder role](metamodel.md#required-stakeholder-roles) nobody holds, marked `kind: "stakeholder_role"` with the role's `translations`; a field is marked `kind: "field"`) and `data_quality` (the card's score and the minimum, when it is below it) — both come from the card type's [approval requirements](metamodel.md#approval-requirements). When only those requirements block the approval, and no mandatory relation or tag group is missing, the error code is `approval_blocked_policy` instead.
 
-### Data-quality contribution
+### Data-completeness contribution
 
-Applicable mandatory tag groups also feed into the card's data-quality score. Each satisfied group raises the score alongside the other mandatory items (required fields, mandatory relation sides) that make up the completeness calculation.
+Applicable mandatory tag groups also feed into the card's data-completeness score. Each satisfied group raises the score alongside the other mandatory items (required fields, mandatory relation sides) that make up the completeness calculation.
 
 ### Visual indicators
 
-Mandatory groups are marked with a **Mandatory** chip in the admin list and on the card detail Tags section. Missing required tags show up in the approval-status banner and in the data-quality ring's breakdown — hover the ring for the top suggestions, click it for the full list — so users know exactly what to add.
+Mandatory groups are marked with a **Mandatory** chip in the admin list and on the card detail Tags section. Missing required tags show up in the approval-status banner and in the data-completeness ring's breakdown — hover the ring for the top suggestions, click it for the full list — so users know exactly what to add.
 
 ## Permissions
 

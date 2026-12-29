@@ -51,7 +51,7 @@ Click the **pin** icon on a tab to make it the dashboard you land on when you op
 The row of tiles at the top of the Overview dashboard shows the headline figures of the landscape:
 
 - **Total cards**: Count of all components registered in the platform
-- **Average data quality**: The average completeness of all cards — click it to open the [Data Quality report](reports.md)
+- **Average data completeness**: The average completeness of all cards — click it to open the [Data Completeness report](reports.md)
 - **Approved** and **Broken**: How many cards carry each approval status
 
 Each tile shows a **trend arrow** comparing today's value with the value at the start of the comparison window — 30 days, or less while the history is still being collected. The caption under the tiles names the window actually used. Snapshots are taken every day at 02:00 UTC. Trends describe the whole landscape, so they are shown only to users who can read every card; a user whose role hides some cards sees the value without the arrow.
@@ -68,12 +68,12 @@ Below the tiles, the Overview dashboard shows:
 
 - **Cards by type**: The proportion of each card type in your landscape
 - **Approval status**: How many cards are approved, pending, broken or rejected
-- **Completion distribution**: How many cards fall into each data-quality bucket
+- **Completion distribution**: How many cards fall into each data-completeness bucket
 - **Lifecycle overview**: How many cards are in each lifecycle phase
 - **Browse by type**: Every card type with its count — click one to open the [Inventory](inventory.md) pre-filtered to that type
 - **Recent activity**: A feed of the latest changes — who edited what and when
-- **Data quality leaderboard**: The people who keep their cards complete (see below)
-- **Data quality by card type**: A radar of the average data quality of each card type, so the weakest types stand out
+- **Data completeness leaderboard**: The people who keep their cards complete (see below)
+- **Data completeness by card type**: A radar of the average data completeness of each card type, so the weakest types stand out
 - **Applications by TIME model**: A donut of the Applications by their TIME classification (Tolerate, Invest, Migrate, Eliminate) — click a slice to open those Applications in the Inventory
 
 The last two arrived in version 2.232.0. An existing installation keeps the Overview it has: add them from **Add widget**, or use **Reset to default** (see [Managing dashboards](#managing-dashboards)). Applications by TIME model is left out where the Application card type or its TIME model field no longer exists.
@@ -82,17 +82,17 @@ The last two arrived in version 2.232.0. An existing installation keeps the Over
 
 Changes to free-draw [diagrams](diagrams.md) — one created, updated or deleted — are listed too, and clicking one opens the diagram (a deleted diagram is named without a link). They are shown only to readers who may view diagrams (`diagrams.view`).
 
-Clicking a bar or a slice of a chart opens what is behind it: the [Inventory](inventory.md) filtered to those cards for a card type or an approval status, the Lifecycle report for a lifecycle phase, the Data Quality report for a completion bucket.
+Clicking a bar or a slice of a chart opens what is behind it: the [Inventory](inventory.md) filtered to those cards for a card type or an approval status, the Lifecycle report for a lifecycle phase, the Data Completeness report for a completion bucket.
 
-### Data quality leaderboard
+### Data completeness leaderboard
 
-The **Data quality leaderboard** ranks the people who hold a stakeholder role on cards. By default it ranks them by the **average data quality** of their cards; switch it to **number of cards** to see who carries the most. Each row shows the person's rank, their name, a bar in the colour of their average's data-quality band, the average and how many cards they hold. People with the same figure share a rank.
+The **Data completeness leaderboard** ranks the people who hold a stakeholder role on cards. By default it ranks them by the **average data completeness** of their cards; switch it to **number of cards** to see who carries the most. Each row shows the person's rank, their name, a bar in the colour of their average's data-completeness band, the average and how many cards they hold. People with the same figure share a rank.
 
-Someone appears once they hold a **minimum number of cards** (three by default), so a single perfect card does not top the board. A card counts once per person, however many roles they hold on it, and only active cards count. By default only the roles that count for data quality do — a passive role such as *Observer* never earns a place; the widget's settings can narrow it to some card types or roles, or count every role. Deactivated users never appear. The board is computed for you: a card you are not allowed to see neither adds to anyone's count nor moves their average, so two readers with different permissions can see different figures. Only names are shown, never email addresses.
+Someone appears once they hold a **minimum number of cards** (three by default), so a single perfect card does not top the board. A card counts once per person, however many roles they hold on it, and only active cards count. By default only the roles that count for data completeness do — a passive role such as *Observer* never earns a place; the widget's settings can narrow it to some card types or roles, or count every role. Deactivated users never appear. The board is computed for you: a card you are not allowed to see neither adds to anyone's count nor moves their average, so two readers with different permissions can see different figures. Only names are shown, never email addresses.
 
 The leaderboard needs the `reports.ea_dashboard` permission, like the rest of the Overview dashboard, and a dashboard can hold several of them — one per card type, say.
 
-![Dashboard - Data quality leaderboard](../assets/img/en/04_dashboard_quality_leaderboard.png)
+![Dashboard - Data completeness leaderboard](../assets/img/en/04_dashboard_quality_leaderboard.png)
 
 ## Executive tab
 
@@ -191,7 +191,7 @@ Click **Customize** next to the dashboard tabs to edit the current dashboard. Th
 - **Move** a widget by dragging its handle; the grid is 12 columns wide and the other widgets make room.
 - **Resize** a widget from its right edge, its bottom edge or the corner, by mouse or by touch (on a phone or a tablet held upright the layout is read-only). The widget beside it adjusts as you drag: it narrows when its neighbour grows and widens back when it shrinks; if it cannot narrow any further, it moves to the next row. Rows below move down and back up on their own. The widget snaps to the grid as you drag, and in customize mode the page keeps four empty rows under the last widget, so the bottom row can be dragged taller; scroll until the handle sits well inside the window first.
 - **Remove** a widget with its close button.
-- **Configure** a KPI tile, a chart, the activity feed, a data quality leaderboard or an [Inventory views](#inventory-views) widget with its gear button.
+- **Configure** a KPI tile, a chart, the activity feed, a data completeness leaderboard or an [Inventory views](#inventory-views) widget with its gear button.
 - **Undo** and **Redo** step through the changes made since Customize was opened, one move, resize, addition, removal or configuration at a time — with the two toolbar buttons or Ctrl+Z / Ctrl+Shift+Z (⌘ on a Mac). **Discard** still drops them all at once.
 
 Click **Save** to keep the changes for everyone, or **Discard** to return to the dashboard as it was.
@@ -204,7 +204,7 @@ A widget keeps its own permission wherever it is placed: an Admin widget added t
 
 ### Configuring a KPI tile
 
-A KPI tile shows either one of the built-in metrics (total cards, data quality, open todos, and so on) or a figure you define:
+A KPI tile shows either one of the built-in metrics (total cards, data completeness, open todos, and so on) or a figure you define:
 
 - **Card type** (optional): Count only cards of one type, optionally narrowed to a subtype, an approval status, a lifecycle phase or the [filters](#filters) below.
 - **Metric**: **Count** of cards, the **Sum** or **Average** of a number, cost or percentage field of that type or of a [measure](#measures), or a **Share** — the narrowed count as a percentage of the same cards without the filters (for example the share of Applications that are approved).
@@ -226,7 +226,7 @@ A chart groups cards by one **dimension** and measures each group with a **metri
 | **Subtype** | Subtype of the chosen card type |
 | **Approval status** | Approved, pending, broken, rejected |
 | **Lifecycle phase** | The current lifecycle phase |
-| **Data quality** | Data-quality bucket (0–25 %, 25–50 %, …) |
+| **Data completeness** | Data-completeness bucket (0–25 %, 25–50 %, …) |
 | **Month created** | Month the card was created |
 | **A field** | Any single-select or yes/no field of the chosen card type |
 | **Each card** | One group per card of the chosen type — a treemap of cost per application, the applications with the most IT components. The largest groups are kept (**Categories shown (at most)**, twenty by default, up to two hundred) and the rest folded into *Other* — or left out of an average or a share, which cannot be summed. When that happens the widget says so under the chart: «Showing the 20 largest cards; 37 more are in Other». Clicking a card opens it |
@@ -238,11 +238,11 @@ The dimension menu is grouped: **Card**, **Dates**, **Fields**, **Related cards*
 
 #### Measures
 
-The metric is **Number of cards**, the **Sum** or **Average** of a number, cost or percentage field, or of one of these measures: **relations of a type** on each card (how many IT Components an Application uses) or its **data quality** score. **Share** shows the narrowed count as a percentage of the unfiltered one, per group. Only the card types you can read are offered, and cost fields only to users who may see costs; a cost counts only the cards live in the current fiscal year, and the chart names that year. An Initiative's Budget or Actual Cost counts only its PPM lines for that year when it has such lines.
+The metric is **Number of cards**, the **Sum** or **Average** of a number, cost or percentage field, or of one of these measures: **relations of a type** on each card (how many IT Components an Application uses) or its **data completeness** score. **Share** shows the narrowed count as a percentage of the unfiltered one, per group. Only the card types you can read are offered, and cost fields only to users who may see costs; a cost counts only the cards live in the current fiscal year, and the chart names that year. An Initiative's Budget or Actual Cost counts only its PPM lines for that year when it has such lines.
 
 #### Filters
 
-Besides an approval status and a lifecycle phase, a chart or KPI can be narrowed to cards that are **orphaned** (no relation at all, and for an organizational unit no parent or child either), **stale** (not updated for 90 days), **without stakeholders**, with a **missing** end-of-life, or that **have** or **lack** a relation of a given type — the same definitions the Inventory filters and the Data Quality report use.
+Besides an approval status and a lifecycle phase, a chart or KPI can be narrowed to cards that are **orphaned** (no relation at all, and for an organizational unit no parent or child either), **stale** (not updated for 90 days), **without stakeholders**, with a **missing** end-of-life, or that **have** or **lack** a relation of a given type — the same definitions the Inventory filters and the Data Completeness report use.
 
 | Chart | Best for |
 |-------|----------|
@@ -252,27 +252,27 @@ Besides an approval status and a lifecycle phase, a chart or KPI can be narrowed
 | **Line** | A trend over time, such as cards created per month |
 | **Area** | A line with the area under it filled — a trend over time, including a KPI's history |
 | **Pie** / **Donut** | Shares of a whole |
-| **Radar** | Several categories compared on one shape — the average data quality of each card type; with a second dimension, one shape per value (see below) |
+| **Radar** | Several categories compared on one shape — the average data completeness of each card type; with a second dimension, one shape per value (see below) |
 | **Bubble** | The cards of one type placed on two measures, with an optional third for the size of each bubble (see below) |
 | **Calendar heatmap** | How many cards were changed on each day of the last three months (see below) |
 | **Map** | Where cards are: one dot per city or country, read from a location field — organizations sized by head count, one division at a time (see below) |
-| **Gauge** | A rate against a target: a share (the approved Applications), the average data quality, a percentage field or a compliance score on a 0–100 dial, or a count or sum against a **Target**. Two thresholds (**Warn above**, **Good above**) split the dial into red, amber and green bands, reversed when a rise is bad; two ready-made gauges, **Data quality** and **Approved applications**, sit in the catalogue |
+| **Gauge** | A rate against a target: a share (the approved Applications), the average data completeness, a percentage field or a compliance score on a 0–100 dial, or a count or sum against a **Target**. Two thresholds (**Warn above**, **Good above**) split the dial into red, amber and green bands, reversed when a rise is bad; two ready-made gauges, **Data completeness** and **Approved applications**, sit in the catalogue |
 | **Heatmap** | Two dimensions at once — for example lifecycle phase against approval status; **Show values on the chart** prints the figure in each cell |
 | **Treemap** | Shares when there are many groups; **Show values on the chart** prints the figure on each tile |
 | **Sankey** | The flow of a relation type between the cards it connects, with a dimension of your choice at each end |
 
-A sankey takes a relation type and groups **each end** on its own: by card type, subtype, approval status, lifecycle phase, data quality, a field of that end's type, or the **cards themselves** — Organization → Application shows which organizations use which applications, with the twenty largest cards on each end kept and the rest folded into *Other*; the widget says so under the chart when it happens, and **Categories shown (at most)** raises the limit. Clicking a card node opens the card.
+A sankey takes a relation type and groups **each end** on its own: by card type, subtype, approval status, lifecycle phase, data completeness, a field of that end's type, or the **cards themselves** — Organization → Application shows which organizations use which applications, with the twenty largest cards on each end kept and the rest folded into *Other*; the widget says so under the chart when it happens, and **Categories shown (at most)** raises the limit. Clicking a card node opens the card.
 
 A **radar** draws one shape over the values of its dimension, on a shared scale (0–100 for a percentage). **Then by** is optional: with a second dimension it draws one shape per value of it, the six largest at most, each in its own colour with a legend. With fewer than three categories it is drawn as bars instead — a radar over two dimensions as stacked bars. Clicking a radar opens nothing.
 
 A **bubble** chart shows each card of the chosen **Card type** as one bubble, so the card type is required:
 
-- **Horizontal axis (X)** and **Vertical axis (Y)**: the two measures that place the bubble — a number, cost or percentage field, the number of relations of a type, or the data quality score. A card without a value for either is left out.
+- **Horizontal axis (X)** and **Vertical axis (Y)**: the two measures that place the bubble — a number, cost or percentage field, the number of relations of a type, or the data completeness score. A card without a value for either is left out.
 - **Bubble size** (optional): a third measure; larger values draw larger bubbles. With none, every bubble is the same size.
-- **Color by** (optional): a value each card has once — subtype, approval status, lifecycle phase, data quality, EOL coverage or a single-select field — with a legend.
+- **Color by** (optional): a value each card has once — subtype, approval status, lifecycle phase, data completeness, EOL coverage or a single-select field — with a legend.
 - **Bubbles shown (at most)**: the cards with the largest values are kept, 100 by default and up to 500 — by size when there is a size measure, else by the horizontal measure; the widget says how many more are not shown.
 
-Dashed lines mark the middle of each axis (50 on a percentage), cutting the chart into four quadrants — technical against functional fit, cost against data quality. Hovering a bubble shows the card and its figures; with click-through on, clicking it opens the card. The chart's filters narrow the cards as for any chart. A cost measure is offered only to users who may see costs and counts only the cards live in the current fiscal year, as every cost chart does.
+Dashed lines mark the middle of each axis (50 on a percentage), cutting the chart into four quadrants — technical against functional fit, cost against data completeness. Hovering a bubble shows the card and its figures; with click-through on, clicking it opens the card. The chart's filters narrow the cards as for any chart. A cost measure is offered only to users who may see costs and counts only the cards live in the current fiscal year, as every cost chart does.
 
 A **calendar heatmap** has one cell per day of the last 92 days, shaded by how many distinct cards were changed that day; the caption under it gives the number of cards changed over the whole period. It is counted from the change history, so a card edited on three different days counts on each of them. A change is the card itself being created, edited, archived or restored, its approval status, its relations, tags, stakeholders or documents; a comment, a to-do or a survey sent about the card does not count. Its one setting is an optional **Card type**; it shows only the cards you may see, and clicking a day opens nothing.
 
@@ -291,7 +291,7 @@ Ready-made charts sit in the **Charts** family of the catalogue, each offered wh
 - **Applications per organization**, **End-of-life calendar**, **Stale cards by type** and the **Organization → Application** sankey
 - **Applications by TIME model**: a donut of the Applications by TIME model — offered when the Application type has its TIME model field
 - **Functional vs technical fit**: a heatmap of the Applications' technical suitability against their functional suitability, with the count in each cell — offered when the Application type has both fields
-- **Data quality by card type**: the radar of the Overview dashboard
+- **Data completeness by card type**: the radar of the Overview dashboard
 - **Cards updated per day**: a calendar heatmap of every card type
 - **Organizations on a map**: every organization placed by its location, sized by head count — offered when the Organization type has a text **location** field (and a number **headCount** field for the size)
 

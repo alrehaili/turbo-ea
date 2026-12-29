@@ -90,7 +90,7 @@ describe("menuRowsFor", () => {
   const rows = [
     { label: "Application Portfolio", dividerLabel: "landscape" },
     { label: "Data Flow", dividerLabel: "data" },
-    { label: "Data Quality" },
+    { label: "Data Completeness" },
     { label: "Business Layer", secondary: { label: "Business Summary" } },
     { label: "Saved Reports", pinned: true },
   ];
@@ -100,7 +100,7 @@ describe("menuRowsFor", () => {
       "Saved Reports",
       "Application Portfolio",
       "Data Flow",
-      "Data Quality",
+      "Data Completeness",
       "Business Layer",
     ]);
     expect(menuRowsFor(rows, "")[1].dividerLabel).toBe("landscape");
@@ -108,7 +108,7 @@ describe("menuRowsFor", () => {
 
   it("keeps only matches, ranked, without section headings", () => {
     const hits = menuRowsFor(rows, "data");
-    expect(hits.map((r) => r.label)).toEqual(["Data Flow", "Data Quality"]);
+    expect(hits.map((r) => r.label)).toEqual(["Data Flow", "Data Completeness"]);
     expect(hits.every((r) => r.dividerLabel === undefined)).toBe(true);
     // A word-start match outranks a plain substring match.
     expect(menuRowsFor(rows, "port").map((r) => r.label)).toEqual([

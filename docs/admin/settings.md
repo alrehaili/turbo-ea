@@ -254,17 +254,17 @@ Show or hide the **Sponsor** button in the user (avatar) menu. When hidden, user
 
 If your company sponsors Turbo EA and would like its logo featured on turbo-ea.org, reach out at [sponsorship@turbo-ea.org](mailto:sponsorship@turbo-ea.org).
 
-## TurboRPG (gamified data quality)
+## TurboRPG (gamified data completeness)
 
 ![TurboRPG mode toggle](../assets/img/en/95c_admin_settings_gamification.png)
 
-**TurboRPG mode** turns data quality into a game. Turn it on to celebrate every save that raises a card's data quality. It is **off** by default and applies to everyone; there is no per-user setting.
+**TurboRPG mode** turns data completeness into a game. Turn it on to celebrate every save that raises a card's data completeness. It is **off** by default and applies to everyone; there is no per-user setting.
 
 While it is on, saving a change that raises a card's score plays a short reward on the card page and in the card preview panel, like gaining health in a game:
 
-- a glowing green **+X%** (the points the save added) leaves the section you saved — its header, where the Save button is — and flies in an arc to the **data quality ring**;
+- a glowing green **+X%** (the points the save added) leaves the section you saved — its header, where the Save button is — and flies in an arc to the **data completeness ring**;
 - on **impact** the ring flashes, a halo and a glow in the score's colour spread from it, a shine sweeps across it, it pops, its fill grows into the new score like a health bar, and the figure counts up;
-- on the card page, once you scroll past the card header, a slim **score bar** stays pinned under the top bar with the card's name and score; while it is showing, the gain flies to it instead. Click the bar's score — the chip with the chevron — to open the same data quality breakdown as the ring.
+- on the card page, once you scroll past the card header, a slim **score bar** stays pinned under the top bar with the card's name and score; while it is showing, the gain flies to it instead. Click the bar's score — the chip with the chevron — to open the same data completeness breakdown as the ring.
 
 A save made from the header (the name or the subtype) or from the End of Life section has no section to fly from, so the **+X%** simply rises above the ring.
 
@@ -272,7 +272,7 @@ Two moments count as **milestones** and get a short burst of confetti with a cap
 
 A save that **clears or removes data** and lowers the score plays the toned-down reverse, so it reads as points leaving rather than a penalty: a red **−X%** flies off the ring back to the section, the bar drains — the lost width shows in red for a moment — and the figure counts down and dims briefly. There is no flash, halo or confetti.
 
-Users who have turned on **reduced motion** in their operating system see no movement: nothing flies, the score updates at once and a static **+X%** (or red **−X%**) label appears for two seconds. Screen readers announce each change once (for example *+6.7% data quality* or *−6.7% data quality*).
+Users who have turned on **reduced motion** in their operating system see no movement: nothing flies, the score updates at once and a static **+X%** (or red **−X%**) label appears for two seconds. Screen readers announce each change once (for example *+6.7% data completeness* or *−6.7% data completeness*).
 
 ## TurboLens settings
 

@@ -42,11 +42,11 @@ describe("GainLiveRegion", () => {
     const { rerender } = render(<GainLiveRegion gain={null} />);
     rerender(<GainLiveRegion gain={PERFECT} />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      /^\+6\.7% data quality Perfect score!$/,
+      /^\+6\.7% data completeness Perfect score!$/,
     );
     // Confetti (1200 ms) plus the linger (500 ms).
     act(() => vi.advanceTimersByTime(1699));
-    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data quality Perfect score!$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data completeness Perfect score!$/);
     act(() => vi.advanceTimersByTime(1));
     expect(screen.getByRole("status")).toHaveTextContent("");
   });
@@ -54,21 +54,21 @@ describe("GainLiveRegion", () => {
   it("announces a loss as points leaving, then clears", () => {
     const { rerender } = render(<GainLiveRegion gain={null} />);
     rerender(<GainLiveRegion gain={LOSS} />);
-    expect(screen.getByRole("status")).toHaveTextContent(/^\u22126\.7% data quality$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^\u22126\.7% data completeness$/);
     // The float (900 ms) plus the linger (500 ms).
     act(() => vi.advanceTimersByTime(1399));
-    expect(screen.getByRole("status")).toHaveTextContent(/^\u22126\.7% data quality$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^\u22126\.7% data completeness$/);
     act(() => vi.advanceTimersByTime(1));
     expect(screen.getByRole("status")).toHaveTextContent("");
   });
 
   it("announces the same figure again on a later gain", () => {
     const { rerender } = render(<GainLiveRegion gain={GAIN} />);
-    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data quality$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data completeness$/);
     act(() => vi.advanceTimersByTime(1400));
     expect(screen.getByRole("status")).toHaveTextContent("");
     rerender(<GainLiveRegion gain={{ ...GAIN, nonce: 2 }} />);
-    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data quality$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data completeness$/);
   });
 
   it("keeps the text for the static chip's two seconds under reduced motion", () => {
@@ -84,7 +84,7 @@ describe("GainLiveRegion", () => {
     }));
     render(<GainLiveRegion gain={GAIN} />);
     act(() => vi.advanceTimersByTime(2499));
-    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data quality$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data completeness$/);
     act(() => vi.advanceTimersByTime(1));
     expect(screen.getByRole("status")).toHaveTextContent("");
   });

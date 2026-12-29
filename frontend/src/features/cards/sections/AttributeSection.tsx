@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useState, useEffect, useLayoutEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Accordion from "@mui/material/Accordion";
@@ -43,6 +43,7 @@ import { resolveProviderLink } from "@/lib/providerType";
 import type { Card, FieldDef, SectionDef } from "@/types";
 import { applyAttributeDraft, type AttributeDraft } from "@/lib/attributeDraft";
 import { typeKey } from "@/lib/semantics";
+import { sectionIcon } from "@/features/cards/sectionIcon";
 
 // ── Section: Type-specific attributes ───────────────────────────
 
@@ -91,6 +92,7 @@ function AttributeSection({
   editAllOn,
   editAllOff,
   onDraftChange,
+  footer,
 }: {
   section: SectionDef & { defaultExpanded?: boolean; columns?: 1 | 2 };
   card: Card;
@@ -122,6 +124,8 @@ function AttributeSection({
    * validation; `null` when it is not editing. "Save all" reads these.
    */
   onDraftChange?: (draft: AttributeDraft | null) => void;
+  /** Shown below the fields: what else the card says on this section's subject. */
+  footer?: ReactNode;
 }) {
   const { t } = useTranslation(["cards", "common", "validation"]);
   const { fmt, symbol } = useCurrency();
@@ -302,7 +306,8 @@ function AttributeSection({
   // Count filled fields in this section
   const filled = visibleFields.filter((f) => {
     const v = (card.attributes || {})[f.key];
-    return v != null && v !== "" && v !== false;
+    // An explicit "No" and a 0 are recorded values, as the score counts them.
+    return !isEmptyAttrValue(v);
   }).length;
 
   // Required fields among the visible ones that are still empty.
@@ -628,7 +633,7 @@ function AttributeSection({
           scrollMarginTop: SECTION_SCROLL_MARGIN,
         }}
       >
-        <MaterialSymbol icon="tune" size={20} />
+        <MaterialSymbol icon={sectionIcon(section.section)} size={20} />
         <Typography variant="body2" fontWeight={600}>
           {sectionTitle}
         </Typography>
@@ -654,13 +659,8 @@ function AttributeSection({
         expandIcon={<MaterialSymbol icon="expand_more" size={20} />}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1 }}>
-          <MaterialSymbol icon="tune" size={20} />
+          <MaterialSymbol icon={sectionIcon(section.section)} size={20} />
           <Typography fontWeight={600}>{sectionTitle}</Typography>
-          <Chip
-            size="small"
-            label={`${filled}/${visibleFields.length}`}
-            sx={{ ml: 1, height: 20, fontSize: "0.7rem" }}
-          />
           {!expanded && requiredEmpty > 0 && (
             <Chip
               size="small"
@@ -669,6 +669,11 @@ function AttributeSection({
               label={t("attributes.emptySectionRequired", { count: requiredEmpty })}
               sx={{ height: 20, fontSize: "0.65rem" }}
             />
+          )}
+          {!expanded && filled === 0 && requiredEmpty === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              {t("attributes.sectionEmpty")}
+            </Typography>
           )}
         </Box>
         {!editing && canEdit && (
@@ -736,6 +741,7 @@ function AttributeSection({
             {renderSectionBody(false)}
           </Box>
         )}
+        {footer}
       </AccordionDetails>
     </Accordion>
   );

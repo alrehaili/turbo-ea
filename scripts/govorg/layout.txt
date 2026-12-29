@@ -1,0 +1,221 @@
+# The sections of each building block and the order of its fields (GD-52).
+# A block starts a paragraph; each line below it is "Section = field keys". The first
+# section opens on the card, and so does one marked with "* ", for what people look up most.
+# Group by what a person looks for, never by how the
+# specification classifies a field. Every stored field appears exactly once: the build stops
+# otherwise. Section names are translated in arabic_blocks.txt.
+
+[Vision]
+Core Information = visionStatement visionScope officialSourceReference
+
+[Mission]
+Core Information = missionStatement missionScope officialSourceReference
+
+[Objective]
+Core Information = officialCode objectiveType targetAchievementDate officialSourceReference
+
+[Pillar]
+Core Information = officialCode officialSourceReference
+
+[Initiative]
+Core Information = officialCode initiativeType initiativeLifecycle officialSourceReference
+Cost & Timeline = startDate completionEndDate costBudget
+
+[Project]
+Core Information = officialCode projectStatus projectCategory priority executionType manager scopeOfWork officialSourceReference
+Cost & Timeline = startDate completionEndDate budget
+
+[KPI]
+Measurement = actualValue lastMeasuredDate targetValue targetValueDate baselineValue baselineDate measurementUnit polarity
+Indicator Definition = officialCode indicatorLevel measurementFrequency calculationFormula officialSourceReference
+
+[OrganizationalUnit]
+Core Information = unitType effectiveDate geographicLocation officialSourceReference
+
+[Mandate]
+Core Information = officialCode mandateKind authorityReference authorityURL exceptionalStatus
+Validity & Delegation = effectiveFrom effectiveTo delegationLimits
+
+[BusinessCapability]
+Core Information = capabilityType strategicImportance
+Assessment = maturity maturityAssessmentDate maturityJustification
+
+[BusinessProcess]
+Process Classification = officialCode processType automationLevel processMaturity maturityAssessmentDate
+Operational Details = triggerEvent processInputs processOutputs processExecutionSteps durationDays durationCalendar documentationURL
+Beneficiaries & Rules = beneficiaryType businessRules
+
+[GovService]
+Core Information = officialCode serviceType serviceStatus serviceAudience
+Beneficiaries & Channels = beneficiaryType deliveryChannel geoCoverage applicationRate feedback
+Service Delivery = serviceRequirements serviceInputs serviceOutputs serviceExecutionSteps automationLevel serviceMaturity
+* Fees & Service Level = serviceFees slaDays slaCalendar
+
+[Policy]
+Core Information = officialCode policyType policyStatus policyActivationDate policyScope documentVersion policyLink
+
+[ServiceProvider]
+Core Information = fieldOfActivity geographicLocation complianceCertifications
+
+[ProcessesGroup]
+Core Information = officialCode groupType
+
+[Activity]
+Core Information = officialCode timeline activityInputs activityDeliverables automationLevel
+
+[Product]
+Core Information = officialCode productType
+
+[Position]
+Core Information = grade positionMandates positionQualifications
+
+[Role]
+Core Information = roleType
+
+[ModelTemplate]
+Core Information = officialCode templateType documentVersion effectiveDate templateLink
+
+[Beneficiary]
+Core Information = beneficiaryType
+
+[BeneficiaryJourney]
+Core Information = officialCode journeyObjective
+
+[Persona]
+Core Information = officialCode personaObjectives demographicInformation
+
+[Phase]
+Core Information = officialCode sequence
+
+[Step]
+Core Information = officialCode sequence priority communicationChannel
+Improvement Opportunities = associatedGaps improvementOpportunities expectedImpact
+
+[Application]
+Core Information = officialCode appLayer criticality targetAudience ownershipScope currentMajorVersion appUrl exceptionalStatus
+* Assessment = businessFit technicalFit timeDecision cloudReadiness cloudMigrationStrategy assessmentDate assessmentJustification
+Access & Channels = channelScope accessMethod authenticationMethod mfa
+Technical Information = deploymentModel developmentType developmentSource architecturePattern sourceRepositoryURL aiAdoption aiIntegration
+Lifecycle & Support = plannedLaunchDate plannedRetirementDate supportEndDate extendedSupportEndDate softwareLicensingModel licenseIdentifierExpression licenseReference
+Cost = costCapex annualOperatingCost costBasis
+
+[ApplicationModule]
+Core Information = officialCode
+
+[ApplicationFunction]
+Core Information = officialCode
+
+[Interface]
+Core Information = officialCode connectionScope connectionPattern integrationType documentationURL
+Technical Information = exchangeMode frequency dataFormat authentication
+
+[DataObject]
+Core Information = officialCode dataSteward glossaryReference
+Classification & Handling = informationClassification storageClassification structureClassification dataStorageRules dataBusinessRules
+
+[DataVault]
+Core Information = officialCode vaultType dataStructure
+
+[DataAttribute]
+Core Information = attributeType informationClassification qualityRules glossaryTermReference
+
+[DataModel]
+Core Information = officialCode lastReviewedDate
+
+[DataDomain]
+Core Information = officialCode
+
+[AIUseCase]
+Core Information = officialCode aiUseCaseLifecycle priority aiCapability humanOversight officialSourceReference
+Business Value = businessProblem expectedBusinessOutcome expectedBusinessValue
+
+[AIModel]
+Core Information = officialCode aiModelType modelFamily modelVersion aiDeployment criticality acquisitionType inputModalities outputModalities
+Support and Licensing = softwareLicensingModel licenseIdentifierExpression supportEndDate
+
+[AIAgent]
+Core Information = officialCode agentType agentPurpose criticality interactionMode
+Autonomy & Control = autonomyLevel humanOversight permittedActionScope executionBoundaries
+
+[AIKnowledgeBase]
+Core Information = officialCode knowledgeScope knowledgeSourceType retrievalApproach refreshApproach informationClassification officialSourceReference
+
+[Datacenter]
+Core Information = officialCode dataCenterRole environment country facilityLocation tier hostingType typeOfOperation
+Cost = capitalCost annualOperatingCost costBasis
+
+[PhysicalHost]
+Core Information = assetID hostTechnology hypervisorType hypervisorVersion rackCabinetID networkSegment cpuSpecification physicalCPUCores physicalRam localStorageGB
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[Server]
+Core Information = assetID serverType serverRole environment operatingSystemType operatingSystemVersion networkSegment cpuCount ramGB disk
+Operation & Support = lastKnownOperatingStatus typeOfOperation backup disasterRecovery
+Cost = capitalCost annualOperatingCost costBasis
+
+[NetworkDevice]
+Core Information = assetID deviceType networkFunction networkSegment firmwareVersion
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[NetworkCircuit]
+Core Information = officialCode linkRole linkScope linkTechnology networkServiceType bandwidthMbps typeOfOperation
+Cost = subscriptionFees capitalCost annualOperatingCost costBasis
+
+[Storage]
+Core Information = assetID storageType usableCapacityGB allocatedCapacityGB capacityAssessmentDate networkSegment firmwareVersion
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[ContainerizationEngine]
+Core Information = containerEngineType version environment networkSegment
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[InfrastructureManagementTool]
+Core Information = managementFunction version deploymentModel environment
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[License]
+Core Information = officialCode licenseType licensingMetric quantity obtainedDate expiryDate contractReference
+Cost = capitalCost annualOperatingCost costBasis
+
+[InfrastructureService]
+Core Information = officialCode serviceFunction version criticality deploymentModel environment
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[PeripheralDevice]
+Core Information = officialCode assetID inventoryReference peripheralFunction operatingSystemFirmware osFirmwareVersion
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[TechnologyProduct]
+Core Information = officialCode productCategory manufacturerPublisher productFamilyIdentifier productVersionModel
+Support and Licensing = supportEndDate extendedSupportEndDate supportInformationReference softwareLicensingModel licenseIdentifierExpression licenseReference sourceRepositoryURL
+Assessment = lastAssessmentDate assessmentJustification
+
+[InfrastructureCluster]
+Core Information = officialCode clusterType environment deploymentModel criticality typeOfOperation
+Cost = capitalCost annualOperatingCost costBasis
+
+[CloudEnvironment]
+Core Information = officialCode cloudDeploymentModel cloudServiceModel country cloudRegion environment criticality accountSubscriptionReference typeOfOperation
+Cost = capitalCost annualOperatingCost costBasis
+
+[SecurityHardware]
+Core Information = officialCode assetID securityFunction criticality networkSegment firmwareVersion
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[SecuritySoftware]
+Core Information = officialCode securityFunction version criticality deploymentModel environment
+Operation & Support = typeOfOperation supportEndDate supportContractStatus
+Cost = capitalCost annualOperatingCost costBasis
+
+[SecurityService]
+Core Information = officialCode securityServiceFunction criticality typeOfOperation
+Contract = contractStatus contractReference slaReference startDate completionEndDate
+Cost = capitalCost annualOperatingCost costBasis

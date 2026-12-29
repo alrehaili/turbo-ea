@@ -65,7 +65,7 @@ describe("StickyScoreBar", () => {
 
   it("sits fixed under the app bar with the card's name, bar and score", () => {
     render(<StickyScoreBar open name="SAP S/4HANA" value={74.6} gain={null} />);
-    const bar = screen.getByRole("region", { name: "Data quality" });
+    const bar = screen.getByRole("region", { name: "Data completeness" });
     expect(bar).toHaveAttribute("data-testid", "sticky-score-bar");
     expect(STICKY_SCORE_BAR_Z_INDEX).toBe(1090);
     expect(STICKY_SCORE_BAR_HEIGHT).toBe(44);
@@ -308,7 +308,7 @@ describe("StickyScoreBar", () => {
         screen.getByTestId("sticky-score-value").compareDocumentPosition(chevron) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-      expect(figure).toHaveAttribute("aria-label", "75% data quality — show what raises it");
+      expect(figure).toHaveAttribute("aria-label", "75% data completeness — show what raises it");
       expect(figure).toHaveAttribute("aria-haspopup", "dialog");
       expect(figure).toHaveAttribute("aria-expanded", "false");
       expect(figure).toHaveStyle({ borderRadius: "999px", borderStyle: "solid", borderWidth: "1px" });

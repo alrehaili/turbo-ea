@@ -147,7 +147,7 @@ export default function NeaEvidencePanel({ canManage }: { canManage: boolean }) 
                       />
                       <Chip
                         size="small"
-                        label={`${t("noraProgram.evidence.brm")} ${p.summary.brm_coverage ?? 0}%`}
+                        label={`${t("noraProgram.evidence.brm")} ${p.summary.brm_coverage == null ? t("noraProgram.evidence.notAvailable") : `${p.summary.brm_coverage}%`}`}
                       />
                       <Chip
                         size="small"

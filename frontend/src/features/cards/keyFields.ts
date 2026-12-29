@@ -62,7 +62,6 @@ export function pickKeyFields(
         !CARD_DETAIL_INTERNAL_FIELD_KEYS.has(f.key) &&
         !LONG_FIELD_TYPES.has(f.type) &&
         (canViewCosts || f.type !== "cost") &&
-        value !== false &&
         !isEmptyAttrValue(value)
       );
     })

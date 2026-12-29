@@ -614,3 +614,33 @@ describe("FieldEditorDialog — while the parent saves", () => {
     expect(screen.getByRole("button", { name: /^Save$/ })).toBeEnabled();
   });
 });
+
+describe("FieldEditorDialog — a hidden field", () => {
+  const open = (field: FieldDef, onSave = vi.fn()) => {
+    render(
+      <FieldEditorDialog
+        open
+        field={field}
+        typeKey="DataObject"
+        fieldKey={field.key}
+        onClose={() => {}}
+        onSave={onSave}
+      />,
+    );
+    return onSave;
+  };
+  const name = /Hidden outside metamodel administration/;
+
+  it("can be brought back", async () => {
+    const user = userEvent.setup();
+    const onSave = open({ key: "piiFlag", label: "PII", type: "boolean", hidden: true });
+    await user.click(screen.getByLabelText(name));
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect((onSave.mock.calls[0][0] as FieldDef).hidden).toBeUndefined();
+  });
+
+  it("is not offered for a field that shows", () => {
+    open({ key: "a", label: "A", type: "text" });
+    expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
+  });
+});

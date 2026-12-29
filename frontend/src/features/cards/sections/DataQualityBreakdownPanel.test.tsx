@@ -98,10 +98,10 @@ describe("DataQualityBreakdownPanel", () => {
 
   it("is a complementary region named after the rounded score", () => {
     const { panel } = renderPanel();
-    expect(screen.getByRole("complementary", { name: "75% data quality" })).toBe(panel);
+    expect(screen.getByRole("complementary", { name: "75% data completeness" })).toBe(panel);
     expect(panel.tagName).toBe("ASIDE");
     expect(within(panel).getByTestId("data-quality-breakdown-header")).toHaveTextContent(
-      /^75% data qualityclose$/,
+      /^75% data completenessclose$/,
     );
   });
 
@@ -159,6 +159,6 @@ describe("DataQualityBreakdownPanel", () => {
     rerender(87.5);
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
     expect(vi.mocked(api.get).mock.calls[1][0]).toBe("/cards/c1/data-quality");
-    expect(screen.getByRole("complementary", { name: "88% data quality" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "88% data completeness" })).toBeInTheDocument();
   });
 });

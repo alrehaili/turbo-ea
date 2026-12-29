@@ -124,7 +124,7 @@ describe("DataQualityBreakdownContent", () => {
   it("heads with the score and lists every unmet slot by gain, each with its gain chip", () => {
     const { host } = renderContent();
     expect(screen.getByTestId("data-quality-breakdown-header")).toHaveTextContent(
-      /^40% data quality$/,
+      /^40% data completeness$/,
     );
     expect(within(host).getByText("To raise the score")).toBeInTheDocument();
     const rows = within(host)
@@ -151,9 +151,9 @@ describe("DataQualityBreakdownContent", () => {
     renderContent({ action: <button type="button">Act</button> });
     const header = screen.getByTestId("data-quality-breakdown-header");
     expect(header).toHaveStyle({ display: "flex", alignItems: "center" });
-    expect(header).toHaveTextContent(/^40% data qualityAct$/);
+    expect(header).toHaveTextContent(/^40% data completenessAct$/);
     const [headline, action] = [...header.children];
-    expect(headline).toHaveTextContent(/^40% data quality$/);
+    expect(headline).toHaveTextContent(/^40% data completeness$/);
     expect(headline).toHaveStyle({ flex: "1" });
     expect(action).toBe(screen.getByRole("button", { name: "Act" }));
   });
@@ -486,7 +486,7 @@ describe("DataQualityBreakdownContent — the approval minimum (#1494)", () => {
     // A type the metamodel does not describe (e.g. just deleted) reads as no minimum.
     rerender(<DataQualityBreakdownContent value={10} cardType="Gone" breakdown={state()} />);
     expect(line()).toBeNull();
-    expect(screen.getByText("10% data quality")).toBeInTheDocument();
+    expect(screen.getByText("10% data completeness")).toBeInTheDocument();
   });
 });
 

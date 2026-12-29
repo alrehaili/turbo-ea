@@ -25,6 +25,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { useDataClassification } from "./useDataClassification";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 interface DataDomain {
@@ -36,6 +37,7 @@ interface DataDomain {
 type GroupBy = "owner" | "classification" | "none";
 
 export default function DataDomainLandscape() {
+  const { classification } = useDataClassification();
   const { t } = useTranslation(["reports"]);
   const [search, setSearch] = useState("");
   const [groupBy, setGroupBy] = useState<GroupBy>("owner");
@@ -72,7 +74,7 @@ export default function DataDomainLandscape() {
         groupBy === "owner"
           ? obj.attributes?.dataOwner || obj.attributes?.owner || "Unassigned"
           : groupBy === "classification"
-            ? obj.attributes?.dataClassification || obj.attributes?.dataSensitivity || "Unclassified"
+            ? classification(obj.attributes) ?? t("dataClassification.unclassified")
             : "All Data Objects";
 
       if (!grouped.has(key)) {
@@ -84,12 +86,12 @@ export default function DataDomainLandscape() {
         id: obj.id,
         name: obj.name,
         owner: obj.attributes?.dataOwner || obj.attributes?.owner,
-        classification: obj.attributes?.dataClassification || obj.attributes?.dataSensitivity,
+        classification: classification(obj.attributes),
       });
     });
 
     return Array.from(grouped.values()).sort((a, b) => b.count - a.count);
-  }, [data, search, groupBy]);
+  }, [data, search, groupBy, classification, t]);
 
   const totalObjects = useMemo(() => data.length, [data]);
   const domainCount = useMemo(() => domains.length, [domains]);

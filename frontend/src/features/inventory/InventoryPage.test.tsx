@@ -4483,7 +4483,7 @@ describe("InventoryPage query builder", () => {
       await startDraftOn("Application");
       fireEvent.click(screen.getAllByTestId("query-path-add-condition")[0]);
       const menu = screen.getByRole("menu");
-      expect(within(menu).getByText("Data Quality")).toBeInTheDocument();
+      expect(within(menu).getByText("Data Completeness")).toBeInTheDocument();
       expect(within(menu).queryByText("End of life")).not.toBeInTheDocument();
     });
 

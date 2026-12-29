@@ -38,10 +38,10 @@ For the rare case where a genuinely new field is needed (e.g., a `cloudReadiness
     - **Key** in lower camel-case (e.g., `cloudReadiness`) — becomes the attribute key in JSON and in formulas.
     - **Label** (and a translation for every locale you support — non-English users will see the raw key otherwise).
     - **Type** — `text`, `multiline_text`, `number`, `cost`, `percentage`, `boolean`, `date`, `url`, `single_select`, `multiple_select`.
-    - **Required** — leave **off** for the first rollout; while a required field is empty, the card's Data Quality score is pinned to 0.
+    - **Required** — leave **off** for the first rollout; while a required field is empty, the card's Data Completeness score is pinned to 0.
 4. For select types, add the options (key + label + colour) and translate each option.
 5. Save.
-6. Optional: set how much the field counts towards Data Quality in the type's **Data quality** tab.
+6. Optional: set how much the field counts towards Data Completeness in the type's **Data completeness** tab.
 
 The field is immediately available in **Inventory** (Columns, filters), on the Card Detail, and in **Calculations** formulas as `<fieldKey>`. Full reference: [Admin → Metamodel](../admin/metamodel.md).
 
@@ -80,7 +80,7 @@ If the value is informational rather than queryable, a **Tag Group** (Admin → 
 Use a custom field when:
 
 - You want to group or colour a report by it (for example the Application Portfolio).
-- You want it weighted into Data Quality.
+- You want it weighted into Data Completeness.
 - It's a controlled vocabulary that won't change often.
 
 ## Anti-patterns to avoid
@@ -91,13 +91,13 @@ These are the most common metamodel mistakes in first rollouts:
     Renaming `Application` to `Solution` looks tidy but breaks the conceptual mapping that the Capability Map, the Application Portfolio report, and the catalogues all assume. If your organisation calls them "Solutions", set the **label** translation — the underlying `key` stays as `Application`.
 
 !!! warning "Don't add 30 custom fields on day one"
-    Each custom field adds friction to data collection and dilutes the Data Quality score. Add one field, use it for a month, then add the next.
+    Each custom field adds friction to data collection and dilutes the Data Completeness score. Add one field, use it for a month, then add the next.
 
 !!! warning "Don't duplicate built-in fields"
     Before adding `timeDisposition`, `funcFit`, `techFit`, or `appCriticality`, check the existing field list — chances are an equivalent built-in field already exists (`timeModel`, `functionalSuitability`, `technicalSuitability`, `businessCriticality`). Duplicates split your data and break reports.
 
 !!! warning "Don't make new fields `required` on day one"
-    While a required field is empty, the card's Data Quality score is pinned to 0 and a warning banner lists what is missing — on every existing card at once. Make a field required only **after** you've filled it in for 80%+ of the population.
+    While a required field is empty, the card's Data Completeness score is pinned to 0 and a warning banner lists what is missing — on every existing card at once. Make a field required only **after** you've filled it in for 80%+ of the population.
 
 !!! warning "Don't create custom card types instead of custom fields"
     "Mobile App" should be a subtype of `Application`, not a new card type. New types don't get capability mapping, portfolio reports, or catalogue imports for free.

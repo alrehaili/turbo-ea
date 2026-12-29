@@ -46,6 +46,8 @@ from app.services.reference_models import (
     diff_snapshots,
     domain_card_type,
     domain_card_types,
+    domain_code_field,
+    domain_for_card_type,
     explicit_mappings_for_model,
     is_retiring,
     item_counts,
@@ -481,6 +483,82 @@ async def list_item_mappings(
     names = await _user_names(db, {m.reviewed_by for m in rows})
     return {
         "mappings": [{**mapping_dict(m, names=names), "card": cards.get(m.card_id)} for m in rows]
+    }
+
+
+@router.get("/cards/{card_id}/mappings")
+async def list_card_mappings(
+    card_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The elements of the published reference model a card is mapped to.
+
+    A read of the mapping rows and of the card's code field, never a second copy:
+    the classification stays where the reference-model pages keep it. Mappings to
+    a model that is not published are counted, not shown.
+    """
+    await PermissionService.require_permission(db, user, "reference_models.view")
+    await require_card_readable(db, user, card_id, mode="module")
+    card = (await db.execute(select(Card).where(Card.id == card_id))).scalar_one_or_none()
+    if card is None:
+        raise HTTPException(404, "Card not found")
+    domain = domain_for_card_type(card.type)
+    model = await resolve_active_model(db, domain) if domain else None
+    rows = (
+        await db.execute(
+            select(ReferenceModelMapping, ReferenceModelItem, ReferenceModel)
+            .join(ReferenceModelItem, ReferenceModelItem.id == ReferenceModelMapping.item_id)
+            .join(ReferenceModel, ReferenceModel.id == ReferenceModelMapping.model_id)
+            .where(ReferenceModelMapping.card_id == card_id)
+            .order_by(ReferenceModel.domain, ReferenceModelItem.code)
+        )
+    ).all()
+    shown = [
+        {
+            **mapping_dict(mapping),
+            "source": "explicit",
+            "domain": owner.domain,
+            "item": {"id": str(item.id), "code": item.code, "name": item.name},
+        }
+        for mapping, item, owner in rows
+        if owner.status == "published"
+    ]
+    code_field = domain_code_field(domain) if domain else None
+    code = (card.attributes or {}).get(code_field) if code_field else None
+    code = code.strip() if isinstance(code, str) and code.strip() else None
+    unmatched = None
+    if model is not None and code:
+        by_code = await db.execute(
+            select(ReferenceModelItem).where(
+                ReferenceModelItem.model_id == model.id, ReferenceModelItem.code == code
+            )
+        )
+        element = by_code.scalars().first()
+        if element is None:
+            unmatched = code
+        elif all(m["item"]["id"] != str(element.id) for m in shown):
+            shown.insert(
+                0,
+                {
+                    "id": None,
+                    "source": "code",
+                    "domain": domain,
+                    "mapping_type": "primary",
+                    "mapping_status": None,
+                    "rationale": None,
+                    "confidence": None,
+                    "item": {"id": str(element.id), "code": element.code, "name": element.name},
+                },
+            )
+    return {
+        "domain": domain,
+        "model": (
+            {"id": str(model.id), "name": model.name, "version": model.version} if model else None
+        ),
+        "mappings": shown,
+        "unmatched_code": unmatched,
+        "unpublished": sum(owner.status != "published" for _, _, owner in rows),
     }
 
 

@@ -48,7 +48,7 @@ import ColumnFreezeToggle from "@/components/grid/ColumnFreezeToggle";
 import ColumnOrderSection, {
   type ColumnOrderItem,
 } from "@/components/grid/ColumnOrderSection";
-import { useTypeLabel, useSubtypeLabel, useFieldLabel, useOptionLabel, useRelationLabel } from "@/hooks/useResolveLabel";
+import { useTypeLabel, useSubtypeLabel, useFieldLabel, useOptionLabel, useRelationLabel, useResolveLabel } from "@/hooks/useResolveLabel";
 import { useSegments } from "@/hooks/useSegments";
 import { api } from "@/api/client";
 import { readableTextColor } from "@/lib/color";
@@ -3023,6 +3023,7 @@ function ColumnsTab({
   const { i18n } = useTranslation();
   const typeLabel = useTypeLabel();
   const fieldLabel = useFieldLabel();
+  const sectionLabel = useResolveLabel();
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     defaults: true,
@@ -3166,6 +3167,16 @@ function ColumnsTab({
   const allCoreChecked = coreKeys.length > 0 && coreKeys.every((k) => selectedColumns.has(k));
   const someCoreChecked = coreKeys.some((k) => selectedColumns.has(k));
   const metaKeys = filteredMeta.map((m) => m.key);
+  // One type: its fields stand under the sections of its card, where a label
+  // like "Code" or "Role" says what it belongs to. Several types share no sections.
+  const attrSections: { name: string | null; fields: FieldDef[] }[] = useMemo(() => {
+    const only = filters.types.length === 1 && types.find((ct) => ct.key === filters.types[0]);
+    if (!only) return [{ name: null, fields: attributeFields }];
+    return only.fields_schema.map((s) => ({
+      name: s.section === "__description" ? t("columns.description") : sectionLabel(s.section, s.translations),
+      fields: s.fields,
+    }));
+  }, [attributeFields, filters.types, sectionLabel, t, types]);
   const attrKeys = filteredAttrs.map((f) => `attr_${f.key}`);
   const relKeys = filteredRels.map((row) => row.side.colId);
 
@@ -3440,7 +3451,23 @@ function ColumnsTab({
                   }
                 />
               </ListItemButton>
-              {filteredAttrs.map((f) => withPin(
+              {attrSections.map(({ name, fields }) => {
+                const shown = fields.filter((f) => filteredAttrs.includes(f));
+                if (shown.length === 0) return null;
+                return (
+                  <Box key={name ?? "all"} component="li" sx={{ listStyle: "none" }}>
+                    {name && (
+                      <Typography
+                        variant="caption"
+                        component="div"
+                        color="text.secondary"
+                        fontWeight={600}
+                        sx={{ px: 0.5, pt: 1, pb: 0.25 }}
+                      >
+                        {name}
+                      </Typography>
+                    )}
+                    {shown.map((f) => withPin(
                 `attr_${f.key}`,
                 <ListItemButton
                   sx={{ py: 0.25, px: 0.5, borderRadius: 1 }}
@@ -3457,7 +3484,10 @@ function ColumnsTab({
                     }
                   />
                 </ListItemButton>,
-              ))}
+                    ))}
+                  </Box>
+                );
+              })}
             </List>
           </Collapse>
         </>

@@ -20,20 +20,40 @@ import Typography from "@mui/material/Typography";
 import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
-import { SEVERITY_COLORS, FORK_PALETTE } from "@/theme/tokens";
+import { SEVERITY_COLORS } from "@/theme/tokens";
 import ReportShell from "./ReportShell";
+import { useDataClassification } from "./useDataClassification";
+
+type DataObject = { name: string; attributes?: Record<string, unknown> | null };
 
 interface ClassificationRow {
   classification: string;
   count: number;
   sensitive: number;
-  objects: Array<{ id: string; name: string; sensitive: boolean }>;
+}
+
+/** The data objects counted under the value `of` gives, the largest group first. */
+function groupRows(
+  objects: DataObject[],
+  of: (attributes: DataObject["attributes"]) => string,
+  isSensitive: (attributes: DataObject["attributes"]) => boolean,
+): ClassificationRow[] {
+  const rows = new Map<string, ClassificationRow>();
+  for (const { attributes } of objects) {
+    const key = of(attributes);
+    const row = rows.get(key) ?? { classification: key, count: 0, sensitive: 0 };
+    row.count += 1;
+    if (isSensitive(attributes)) row.sensitive += 1;
+    rows.set(key, row);
+  }
+  return [...rows.values()].sort((a, b) => b.count - a.count);
 }
 
 export default function DataClassificationReport() {
   const { t } = useTranslation(["reports"]);
+  const { classification, sensitivity, isSensitive } = useDataClassification();
   const [search, setSearch] = useState("");
-  const [data, setData] = useState<any[]>([]);
+  const [data, setData] = useState<DataObject[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,7 +63,7 @@ export default function DataClassificationReport() {
       try {
         setLoading(true);
         setError(null);
-        const response = await api.get<{ items: any[] }>("/cards?type=DataObject&page_size=1000");
+        const response = await api.get<{ items: DataObject[] }>("/cards?type=DataObject&page_size=1000");
         setData(Array.isArray(response) ? response : response.items || []);
       } catch (err) {
         console.error("Failed to fetch data classification:", err);
@@ -55,54 +75,32 @@ export default function DataClassificationReport() {
     fetch();
   }, []);
 
-  const classifications = useMemo(() => {
+  const shown = useMemo(() => {
     const q = search.toLowerCase();
-    const filtered = data.filter((obj) => obj.name.toLowerCase().includes(q));
-
-    const grouped = new Map<string, ClassificationRow>();
-
-    filtered.forEach((obj) => {
-      const a = obj.attributes || {};
-      // NORA profile classification (NDMO levels) first, base sensitivity second
-      const classification = a.dataClassification || a.dataSensitivity || "Unclassified";
-      // Sensitive = personal data (PII) or an elevated classification level
-      const sensitive =
-        a.isPersonalData === true ||
-        a.piiFlag === true ||
-        ["secret", "topSecret", "restricted", "confidential"].includes(String(classification));
-
-      if (!grouped.has(classification)) {
-        grouped.set(classification, { classification, count: 0, sensitive: 0, objects: [] });
-      }
-      const row = grouped.get(classification)!;
-      row.count += 1;
-      if (sensitive) row.sensitive += 1;
-      row.objects.push({
-        id: obj.id,
-        name: obj.name,
-        sensitive,
-      });
-    });
-
-    return Array.from(grouped.values()).sort((a, b) => b.count - a.count);
+    return data.filter((obj) => obj.name.toLowerCase().includes(q));
   }, [data, search]);
+  const unclassified = t("dataClassification.unclassified");
+  const classifications = useMemo(
+    () => groupRows(shown, (a) => classification(a) ?? unclassified, isSensitive),
+    [shown, classification, isSensitive, unclassified],
+  );
+  // The sensitivity has its own table: it is another scale, not a classification.
+  const sensitivities = useMemo(
+    () => groupRows(shown.filter((o) => sensitivity(o.attributes)), (a) => sensitivity(a)!, isSensitive),
+    [shown, sensitivity, isSensitive],
+  );
 
-  const stats = useMemo(() => {
-    const total = data.length;
-    const classified = data.filter(
-      (d) => d.attributes?.dataClassification || d.attributes?.dataSensitivity,
-    ).length;
-    const sensitive = data.filter((d) => {
-      const a = d.attributes || {};
-      const cls = a.dataClassification || a.dataSensitivity;
-      return (
-        a.isPersonalData === true ||
-        a.piiFlag === true ||
-        ["secret", "topSecret", "restricted", "confidential"].includes(String(cls))
-      );
-    }).length;
-    return { total, classified, sensitive };
-  }, [data]);
+  const stats = useMemo(
+    () => ({
+      total: data.length,
+      classified: data.filter((d) => classification(d.attributes)).length,
+      sensitivityOnly: data.filter(
+        (d) => !classification(d.attributes) && sensitivity(d.attributes),
+      ).length,
+      sensitive: data.filter((d) => isSensitive(d.attributes)).length,
+    }),
+    [data, classification, sensitivity, isSensitive],
+  );
 
   return (
     <ReportShell title={t("dataClassification.title", "Data Classification & Sensitivity")} icon="security" loading={loading} error={error} description={t("dataClassification.subtitle", "Track data object classifications and sensitivity levels across your organization.")}>
@@ -157,61 +155,20 @@ export default function DataClassificationReport() {
           />
 
           {/* Classification Table */}
-          <Paper variant="outlined">
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ backgroundColor: FORK_PALETTE.grey50 }}>
-                  <TableCell sx={{ fontWeight: 700 }}>{t("dataClassification.col.classification", "Classification")}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: 80, textAlign: "center" }}>{t("dataClassification.col.count", "Count")}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>{t("dataClassification.col.sensitive", "Sensitive")}</TableCell>
-                  <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>{t("dataClassification.col.percentage", "%")}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {classifications.map((row) => (
-                  <TableRow key={row.classification} hover>
-                    <TableCell>
-                      <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-                        <Box
-                          sx={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: 1,
-                            backgroundColor:
-                              row.classification.toLowerCase().includes("public") ||
-                              row.classification.toLowerCase().includes("unrestricted")
-                                ? FORK_PALETTE.green500
-                                : row.classification.toLowerCase().includes("confidential") ||
-                                    row.classification.toLowerCase().includes("sensitive")
-                                  ? FORK_PALETTE.red500
-                                  : FORK_PALETTE.orange500,
-                          }}
-                        />
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                          {row.classification}
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      <Chip size="small" label={row.count} variant="outlined" />
-                    </TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      {row.sensitive > 0 ? (
-                        <Chip size="small" label={row.sensitive} color="error" variant="outlined" />
-                      ) : (
-                        <Typography variant="caption" color="text.secondary">
-                          0
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      <Typography variant="caption">{Math.round((row.sensitive / row.count) * 100)}%</Typography>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Paper>
+          <GroupTable
+            rows={classifications}
+            title={t("dataClassification.col.classification", "Classification")}
+          />
+          {sensitivities.length > 0 && (
+            <>
+              <Alert severity={stats.sensitivityOnly > 0 ? "warning" : "info"} sx={{ mt: 3, mb: 1 }}>
+                {stats.sensitivityOnly > 0
+                  ? t("dataClassification.sensitivityOnly", { count: stats.sensitivityOnly })
+                  : t("dataClassification.sensitivityNote")}
+              </Alert>
+              <GroupTable rows={sensitivities} title={t("dataClassification.col.sensitivity")} />
+            </>
+          )}
 
           {classifications.length === 0 && search && (
             <Alert severity="info" sx={{ mt: 2 }}>
@@ -221,5 +178,47 @@ export default function DataClassificationReport() {
         </>
       )}
     </ReportShell>
+  );
+}
+
+function GroupTable({ rows, title }: { rows: ClassificationRow[]; title: string }) {
+  const { t } = useTranslation(["reports"]);
+  return (
+    <Paper variant="outlined">
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell sx={{ fontWeight: 700 }}>{title}</TableCell>
+            <TableCell sx={{ fontWeight: 700, width: 80, textAlign: "center" }}>
+              {t("dataClassification.col.count", "Count")}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>
+              {t("dataClassification.col.sensitive", "Sensitive")}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 700, width: 100, textAlign: "center" }}>
+              {t("dataClassification.col.percentage", "%")}
+            </TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.classification} hover>
+              <TableCell sx={{ fontWeight: 600 }}>{row.classification}</TableCell>
+              <TableCell sx={{ textAlign: "center" }}>{row.count}</TableCell>
+              <TableCell sx={{ textAlign: "center" }}>
+                {row.sensitive > 0 ? (
+                  <Chip size="small" label={row.sensitive} color="error" variant="outlined" />
+                ) : (
+                  0
+                )}
+              </TableCell>
+              <TableCell sx={{ textAlign: "center" }}>
+                {Math.round((row.sensitive / row.count) * 100)}%
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Paper>
   );
 }

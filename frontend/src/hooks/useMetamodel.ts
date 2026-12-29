@@ -9,12 +9,27 @@ let _cache: Snapshot | null = null;
 let _inflight: Promise<Snapshot> | null = null;
 const _subscribers: Set<Subscriber> = new Set();
 
+/** The types without the fields marked `hidden`; administration reads them itself. */
+export function withoutHiddenFields(types: CardType[]): CardType[] {
+  return types.map((type) =>
+    (type.fields_schema ?? []).some((s) => s.fields?.some((f) => f.hidden))
+      ? {
+          ...type,
+          fields_schema: type.fields_schema.map((s) => ({
+            ...s,
+            fields: s.fields.filter((f) => !f.hidden),
+          })),
+        }
+      : type,
+  );
+}
+
 async function _fetch(): Promise<Snapshot> {
   const [t, r] = await Promise.all([
     api.get<CardType[]>("/metamodel/types"),
     api.get<RelationType[]>("/metamodel/relation-types"),
   ]);
-  return { types: t, relationTypes: r };
+  return { types: withoutHiddenFields(t), relationTypes: r };
 }
 
 function _fetchOnce(): Promise<Snapshot> {

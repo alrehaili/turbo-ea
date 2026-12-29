@@ -8,6 +8,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -371,3 +372,47 @@ def test_demo_seeds_are_switched_off(monkeypatch):
     govorg.disable_demo_seeds()
     assert govorg.settings.SEED_DEMO is False
     assert govorg.settings.SEED_PPM is False
+
+
+# ── Card sections (GD-52) ──────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("key", sorted(RELEASE.types))
+def test_the_first_section_opens_and_every_section_has_an_arabic_name(key):
+    definition = RELEASE.types[key]
+    sections = [s for s in definition["fields_schema"] if s["section"] != "__description"]
+    assert all((s.get("translations") or {}).get("ar") for s in sections)
+    names = {s["section"] for s in sections}
+    assert not names & {"Additional Details", "Sources and References", "Key Dates"}
+    if sections:
+        assert definition["section_config"][sections[0]["section"]]["defaultExpanded"] is True
+
+
+@pytest.mark.parametrize(
+    ("key", "opened"),
+    [
+        ("Application", ["Core Information", "Assessment"]),
+        ("GovService", ["Core Information", "Fees & Service Level"]),
+        ("BusinessCapability", ["Core Information"]),
+    ],
+)
+def test_only_the_marked_sections_open_besides_the_first(key, opened):
+    definition = RELEASE.types[key]
+    config = definition["section_config"]
+    names = [s["section"] for s in definition["fields_schema"] if s["section"] in config]
+    assert [n for n in names if config[n].get("defaultExpanded")] == opened
+
+
+def test_an_upgrade_keeps_a_setting_with_its_section():
+    old = [{"section": "Kept", "fields": []}, {"section": "Gone", "fields": []}]
+    new = [{"section": "New", "fields": []}, {"section": "Kept", "fields": []}]
+    row = SimpleNamespace(
+        fields_schema=old,
+        section_config={"custom:0": {"hidden": True}, "custom:1": {"hidden": True}},
+    )
+    wanted = {"custom:0": {"defaultExpanded": True}}
+    config = govorg._release_section_config(row, new, wanted)
+    assert config["custom:1"] == {"hidden": True}
+    # The setting of the section that went did not land on the new one.
+    assert config["custom:0"] == {"defaultExpanded": True}
+    assert govorg._release_section_config(None, new, wanted) == wanted

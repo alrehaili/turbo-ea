@@ -40,15 +40,7 @@
       "translations": {
        "ar": "نطاق الرؤية"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
      {
       "key": "officialSourceReference",
       "ref": "ST-01-A005",
@@ -66,9 +58,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -147,15 +136,7 @@
       "translations": {
        "ar": "نطاق الرسالة"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
      {
       "key": "officialSourceReference",
       "ref": "ST-02-A005",
@@ -173,9 +154,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -234,6 +212,17 @@
     },
     "fields": [
      {
+      "key": "officialCode",
+      "ref": "ST-03-A004",
+      "label": "Official Code",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الرمز الرسمي"
+      }
+     },
+     {
       "key": "objectiveType",
       "ref": "ST-03-A003",
       "label": "Objective Type",
@@ -261,25 +250,6 @@
       ]
      },
      {
-      "key": "officialCode",
-      "ref": "ST-03-A004",
-      "label": "Official Code",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الرمز الرسمي"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Key Dates",
-    "translations": {
-     "ar": "التواريخ الرئيسية"
-    },
-    "fields": [
-     {
       "key": "targetAchievementDate",
       "ref": "ST-03-A007",
       "label": "Target Achievement Date",
@@ -289,15 +259,7 @@
       "translations": {
        "ar": "تاريخ تحقيق الهدف"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
      {
       "key": "officialSourceReference",
       "ref": "ST-03-A005",
@@ -315,12 +277,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -388,15 +344,7 @@
       "translations": {
        "ar": "الرمز الرسمي"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
      {
       "key": "officialSourceReference",
       "ref": "ST-04-A004",
@@ -414,9 +362,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -573,13 +518,24 @@
         }
        }
       ]
+     },
+     {
+      "key": "officialSourceReference",
+      "ref": "ST-05-A009",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
      }
     ]
    },
    {
-    "section": "Key Dates",
+    "section": "Cost & Timeline",
     "translations": {
-     "ar": "التواريخ الرئيسية"
+     "ar": "التكلفة والجدول الزمني"
     },
     "fields": [
      {
@@ -603,15 +559,7 @@
       "translations": {
        "ar": "تاريخ الانتهاء"
       }
-     }
-    ]
-   },
-   {
-    "section": "Cost",
-    "translations": {
-     "ar": "التكلفة"
-    },
-    "fields": [
+     },
      {
       "key": "costBudget",
       "ref": "ST-05-A008",
@@ -624,38 +572,13 @@
       }
      }
     ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
-     {
-      "key": "officialSourceReference",
-      "ref": "ST-05-A009",
-      "label": "Official Source Reference",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مرجع المصدر الرسمي"
-      }
-     }
-    ]
    }
   ],
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Cost": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
+   "Cost & Timeline": {
     "defaultExpanded": false
    },
    "__required": [
@@ -723,17 +646,6 @@
       "weight": 0,
       "translations": {
        "ar": "الرمز الرسمي"
-      }
-     },
-     {
-      "key": "scopeOfWork",
-      "ref": "ST-06-A004",
-      "label": "Project Scope of Work",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "نطاق عمل المشروع"
       }
      },
      {
@@ -866,45 +778,41 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Key Dates",
-    "translations": {
-     "ar": "التواريخ الرئيسية"
-    },
-    "fields": [
-     {
-      "key": "startDate",
-      "ref": "ST-06-A011",
-      "label": "Start Date",
-      "type": "date",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "تاريخ البدء"
-      }
      },
      {
-      "key": "completionEndDate",
-      "ref": "ST-06-A012",
-      "label": "Completion / End Date",
-      "type": "date",
+      "key": "priority",
+      "ref": "ST-06-A015",
+      "label": "Priority",
+      "type": "single_select",
       "required": false,
-      "weight": 1,
+      "weight": 0,
       "translations": {
-       "ar": "تاريخ الانتهاء"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+       "ar": "الأولوية"
+      },
+      "options": [
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       }
+      ]
+     },
      {
       "key": "executionType",
       "ref": "ST-06-A010",
@@ -940,67 +848,6 @@
       ]
      },
      {
-      "key": "priority",
-      "ref": "ST-06-A015",
-      "label": "Priority",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الأولوية"
-      },
-      "options": [
-       {
-        "key": "high",
-        "label": "High",
-        "translations": {
-         "ar": "مرتفع"
-        }
-       },
-       {
-        "key": "medium",
-        "label": "Medium",
-        "translations": {
-         "ar": "متوسط"
-        }
-       },
-       {
-        "key": "low",
-        "label": "Low",
-        "translations": {
-         "ar": "منخفض"
-        }
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "section": "Cost",
-    "translations": {
-     "ar": "التكلفة"
-    },
-    "fields": [
-     {
-      "key": "budget",
-      "ref": "ST-06-A013",
-      "label": "Budget",
-      "type": "cost",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الميزانية"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
-     {
       "key": "manager",
       "ref": "ST-06-A007",
       "label": "Project Manager",
@@ -1009,6 +856,21 @@
       "weight": 0,
       "translations": {
        "ar": "مدير المشروع"
+      },
+      "help": "The person's name. To give that person rights and to-dos, add them on the Stakeholders tab.",
+      "helpTranslations": {
+       "ar": "اسم الشخص. ولمنحه الصلاحيات والمهام أضفه في تبويب أصحاب المصلحة."
+      }
+     },
+     {
+      "key": "scopeOfWork",
+      "ref": "ST-06-A004",
+      "label": "Project Scope of Work",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نطاق عمل المشروع"
       }
      },
      {
@@ -1023,22 +885,54 @@
       }
      }
     ]
+   },
+   {
+    "section": "Cost & Timeline",
+    "translations": {
+     "ar": "التكلفة والجدول الزمني"
+    },
+    "fields": [
+     {
+      "key": "startDate",
+      "ref": "ST-06-A011",
+      "label": "Start Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ البدء"
+      }
+     },
+     {
+      "key": "completionEndDate",
+      "ref": "ST-06-A012",
+      "label": "Completion / End Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ الانتهاء"
+      }
+     },
+     {
+      "key": "budget",
+      "ref": "ST-06-A013",
+      "label": "Budget",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الميزانية"
+      }
+     }
+    ]
    }
   ],
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Cost": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
+   "Cost & Timeline": {
     "defaultExpanded": false
    },
    "__required": [
@@ -1129,9 +1023,190 @@
   ],
   "fields_schema": [
    {
-    "section": "Core Information",
+    "section": "Measurement",
     "translations": {
-     "ar": "المعلومات الأساسية"
+     "ar": "القياس"
+    },
+    "fields": [
+     {
+      "key": "actualValue",
+      "ref": "ST-07-A010",
+      "label": "Actual Value",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "القيمة الفعلية"
+      }
+     },
+     {
+      "key": "lastMeasuredDate",
+      "ref": "ST-07-A011",
+      "label": "Last Measurement Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ آخر قياس"
+      }
+     },
+     {
+      "key": "targetValue",
+      "ref": "ST-07-A014",
+      "label": "Target Value",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "القيمة المستهدفة"
+      }
+     },
+     {
+      "key": "targetValueDate",
+      "ref": "ST-07-A015",
+      "label": "Target Value Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ تحديد المستهدف"
+      }
+     },
+     {
+      "key": "baselineValue",
+      "ref": "ST-07-A012",
+      "label": "Baseline Value",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "القيمة الأساسية"
+      }
+     },
+     {
+      "key": "baselineDate",
+      "ref": "ST-07-A013",
+      "label": "Baseline Date",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تاريخ القيمة الأساسية"
+      }
+     },
+     {
+      "key": "measurementUnit",
+      "ref": "ST-07-A008",
+      "label": "Measurement Unit",
+      "type": "single_select",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "وحدة القياس"
+      },
+      "options": [
+       {
+        "key": "percentage",
+        "label": "Percentage",
+        "translations": {
+         "ar": "نسبة مئوية"
+        }
+       },
+       {
+        "key": "number",
+        "label": "Number",
+        "translations": {
+         "ar": "رقم"
+        }
+       },
+       {
+        "key": "days",
+        "label": "Days",
+        "translations": {
+         "ar": "أيام"
+        }
+       },
+       {
+        "key": "hours",
+        "label": "Hours",
+        "translations": {
+         "ar": "ساعات"
+        }
+       },
+       {
+        "key": "minutes",
+        "label": "Minutes",
+        "translations": {
+         "ar": "دقائق"
+        }
+       },
+       {
+        "key": "sar",
+        "label": "SAR",
+        "translations": {
+         "ar": "ريال سعودي"
+        }
+       },
+       {
+        "key": "ratio",
+        "label": "Ratio",
+        "translations": {
+         "ar": "نسبة"
+        }
+       },
+       {
+        "key": "score",
+        "label": "Score",
+        "translations": {
+         "ar": "درجة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
+      "key": "polarity",
+      "ref": "ST-07-A009",
+      "label": "Polarity",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "قطبية القياس"
+      },
+      "options": [
+       {
+        "key": "ascending",
+        "label": "Ascending",
+        "translations": {
+         "ar": "تصاعدية"
+        }
+       },
+       {
+        "key": "descending",
+        "label": "Descending",
+        "translations": {
+         "ar": "تنازلية"
+        }
+       }
+      ],
+      "help": "Whether a higher or a lower value is better.",
+      "helpTranslations": {
+       "ar": "هل القيمة الأعلى أفضل أم الأقل."
+      }
+     }
+    ]
+   },
+   {
+    "section": "Indicator Definition",
+    "translations": {
+     "ar": "تعريف المؤشر"
     },
     "fields": [
      {
@@ -1235,158 +1310,6 @@
       ]
      },
      {
-      "key": "measurementUnit",
-      "ref": "ST-07-A008",
-      "label": "Measurement Unit",
-      "type": "single_select",
-      "required": true,
-      "weight": 1,
-      "translations": {
-       "ar": "وحدة القياس"
-      },
-      "options": [
-       {
-        "key": "percentage",
-        "label": "Percentage",
-        "translations": {
-         "ar": "نسبة مئوية"
-        }
-       },
-       {
-        "key": "number",
-        "label": "Number",
-        "translations": {
-         "ar": "رقم"
-        }
-       },
-       {
-        "key": "days",
-        "label": "Days",
-        "translations": {
-         "ar": "أيام"
-        }
-       },
-       {
-        "key": "hours",
-        "label": "Hours",
-        "translations": {
-         "ar": "ساعات"
-        }
-       },
-       {
-        "key": "minutes",
-        "label": "Minutes",
-        "translations": {
-         "ar": "دقائق"
-        }
-       },
-       {
-        "key": "sar",
-        "label": "SAR",
-        "translations": {
-         "ar": "ريال سعودي"
-        }
-       },
-       {
-        "key": "ratio",
-        "label": "Ratio",
-        "translations": {
-         "ar": "نسبة"
-        }
-       },
-       {
-        "key": "score",
-        "label": "Score",
-        "translations": {
-         "ar": "درجة"
-        }
-       },
-       {
-        "key": "other",
-        "label": "Other",
-        "translations": {
-         "ar": "أخرى"
-        }
-       }
-      ]
-     },
-     {
-      "key": "polarity",
-      "ref": "ST-07-A009",
-      "label": "Polarity",
-      "type": "single_select",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "قطبية القياس"
-      },
-      "options": [
-       {
-        "key": "ascending",
-        "label": "Ascending",
-        "translations": {
-         "ar": "تصاعدية"
-        }
-       },
-       {
-        "key": "descending",
-        "label": "Descending",
-        "translations": {
-         "ar": "تنازلية"
-        }
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "section": "Key Dates",
-    "translations": {
-     "ar": "التواريخ الرئيسية"
-    },
-    "fields": [
-     {
-      "key": "lastMeasuredDate",
-      "ref": "ST-07-A011",
-      "label": "Last Measurement Date",
-      "type": "date",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "تاريخ آخر قياس"
-      }
-     },
-     {
-      "key": "baselineDate",
-      "ref": "ST-07-A013",
-      "label": "Baseline Date",
-      "type": "date",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "تاريخ القيمة الأساسية"
-      }
-     },
-     {
-      "key": "targetValueDate",
-      "ref": "ST-07-A015",
-      "label": "Target Value Date",
-      "type": "date",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "تاريخ تحديد المستهدف"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
-     {
       "key": "calculationFormula",
       "ref": "ST-07-A005",
       "label": "Calculation Formula",
@@ -1395,49 +1318,12 @@
       "weight": 0,
       "translations": {
        "ar": "معادلة الاحتساب"
+      },
+      "help": "How the value is worked out, in words or as a formula.",
+      "helpTranslations": {
+       "ar": "طريقة حساب القيمة، نصًا أو كمعادلة."
       }
      },
-     {
-      "key": "actualValue",
-      "ref": "ST-07-A010",
-      "label": "Actual Value",
-      "type": "number",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "القيمة الفعلية"
-      }
-     },
-     {
-      "key": "baselineValue",
-      "ref": "ST-07-A012",
-      "label": "Baseline Value",
-      "type": "number",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "القيمة الأساسية"
-      }
-     },
-     {
-      "key": "targetValue",
-      "ref": "ST-07-A014",
-      "label": "Target Value",
-      "type": "number",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "القيمة المستهدفة"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
      {
       "key": "officialSourceReference",
       "ref": "ST-07-A017",
@@ -1453,16 +1339,10 @@
    }
   ],
   "section_config": {
-   "Core Information": {
+   "Measurement": {
     "defaultExpanded": true
    },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
+   "Indicator Definition": {
     "defaultExpanded": false
    },
    "__required": [

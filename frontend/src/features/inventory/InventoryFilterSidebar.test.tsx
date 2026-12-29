@@ -718,7 +718,7 @@ describe("InventoryFilterSidebar — subtype, approval, lifecycle, quality chips
 
   it("toggles data-quality bands", async () => {
     const { last } = await renderSidebar();
-    expandSection("Data Quality");
+    expandSection("Data Completeness");
     fireEvent.click(chip("Complete (≥80%)"));
     expect(last().dataQualityBands).toEqual(["complete"]);
     fireEvent.click(chip("Minimal (<40%)"));
@@ -1390,6 +1390,30 @@ describe("InventoryFilterSidebar — Columns tab", () => {
     expect(screen.queryByText("Attributes")).not.toBeInTheDocument();
     expect(screen.queryByText("Relations")).not.toBeInTheDocument();
     expect(screen.queryByText("Stakeholders")).not.toBeInTheDocument();
+  });
+
+  it("lists the fields of one type under its card's sections, and of several without", async () => {
+    const field = (key: string, label: string) => makeField({ key, label, type: "text" });
+    const one = makeCardType({
+      key: "One",
+      label: "One",
+      fields_schema: [
+        makeSection({ section: "Basics", fields: [field("code", "Code")] }),
+        makeSection({ section: "Money", fields: [field("fee", "Fee")] }),
+      ],
+    });
+    const two = makeCardType({ key: "Two", label: "Two", fields_schema: one.fields_schema });
+    const { unmount } = await renderSidebar({
+      types: [one, two],
+      initialFilters: { types: ["One"] },
+    });
+    openTab("Columns");
+    const texts = () => screen.getAllByText(/^(Basics|Code|Money|Fee)$/).map((e) => e.textContent);
+    expect(texts()).toEqual(["Basics", "Code", "Money", "Fee"]);
+    unmount();
+    await renderSidebar({ types: [one, two], initialFilters: { types: ["One", "Two"] } });
+    openTab("Columns");
+    expect(texts()).toEqual(["Code", "Fee"]);
   });
 
   it("toggles a column, ignores the locked ones and clears to the locked set", async () => {
@@ -2343,7 +2367,7 @@ describe("InventoryFilterSidebar — colours", () => {
   it.each([
     ["Approval Status", "Approved", { approvalStatuses: ["APPROVED"] }, APPROVAL_STATUS_COLORS.APPROVED],
     ["Lifecycle", "Active", { lifecyclePhases: ["active"] }, LIFECYCLE_PHASES[2].color],
-    ["Data Quality", "Complete (≥80%)", { dataQualityBands: ["complete"] }, DATA_QUALITY_BANDS[0].color],
+    ["Data Completeness", "Complete (≥80%)", { dataQualityBands: ["complete"] }, DATA_QUALITY_BANDS[0].color],
   ] as const)("fills a selected %s chip with its colour and white text", async (section, label, f, bg) => {
     await renderSidebar({ initialFilters: f as Partial<Filters> });
     expandSection(section);
@@ -3370,7 +3394,7 @@ describe("InventoryFilterSidebar — per-section clear, every section", () => {
     ["Lifecycle", { lifecyclePhases: [] }],
     ["End of life", { eolStatuses: [] }],
     ["Link type", { linkTypes: [] }],
-    ["Data Quality", { dataQualityBands: [] }],
+    ["Data Completeness", { dataQualityBands: [] }],
     ["Attributes", { attributes: {} }],
     ["Relationships", { relations: {} }],
     ["Tags", { tagIds: [] }],

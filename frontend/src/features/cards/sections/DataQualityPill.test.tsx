@@ -123,7 +123,7 @@ describe("DataQualityPill", () => {
     expect(screen.getByText("62%")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     const tip = await hoverPill();
-    expect(tip).toHaveTextContent(/^62% data quality$/);
+    expect(tip).toHaveTextContent(/^62% data completeness$/);
     fireEvent.click(screen.getByText("62%"));
     expect(screen.queryByText("To raise the score")).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe("DataQualityPill", () => {
     await waitFor(() => expect(within(tip).getByText(/Annual Cost/)).toBeInTheDocument());
     const lines = Array.from(tip.querySelectorAll(".MuiTypography-root")).map((el) => el.textContent);
     expect(lines).toEqual([
-      "38% data quality",
+      "38% data completeness",
       "Fill Annual Cost +25%",
       "Set lifecycle dates +12.5%",
       // A target-side relation reads with its reverse verb.
@@ -193,7 +193,7 @@ describe("DataQualityPill", () => {
     // Each gain is its own span, so it can be coloured apart from the action text.
     expect(within(tip).getByText("+25%").tagName).toBe("SPAN");
     expect(tip).toHaveTextContent(
-      "38% data qualityFill Annual Cost +25%Set lifecycle dates +12.5%Tag with +5%",
+      "38% data completenessFill Annual Cost +25%Set lifecycle dates +12.5%Tag with +5%",
     );
     expect(tip).not.toHaveTextContent("more");
   });
@@ -268,7 +268,7 @@ describe("DataQualityPill", () => {
     renderPill();
     const tip = await hoverPill();
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
-    expect(tip).toHaveTextContent(/^38% data quality$/);
+    expect(tip).toHaveTextContent(/^38% data completeness$/);
   });
 
   describe("opening the full breakdown", () => {
@@ -287,7 +287,7 @@ describe("DataQualityPill", () => {
       const { pill } = renderOpening();
       expect(pill).toHaveAttribute("role", "button");
       expect(pill).toHaveAttribute("tabindex", "0");
-      expect(pill).toHaveAttribute("aria-label", "38% data quality — show what raises it");
+      expect(pill).toHaveAttribute("aria-label", "38% data completeness — show what raises it");
       expect(pill).toHaveAttribute("aria-haspopup", "dialog");
       expect(pill).toHaveAttribute("aria-expanded", "false");
       expect(pill).toHaveStyle({ cursor: "pointer" });
@@ -436,7 +436,7 @@ describe("DataQualityPill — gamified (animate)", () => {
     expect(root).toHaveClass("dq-pop");
     expect(root).toHaveClass("dq-pop-alt");
     expect(screen.getByTestId("score-gain-float")).toHaveTextContent(/^\+6\.7%$/);
-    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data quality$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data completeness$/);
     expect(screen.getByTestId("score-bar-ghost")).toHaveStyle({ transform: "scaleX(0.48)" });
     // Same band: no glow.
     expect(screen.queryByTestId("data-quality-glow")).not.toBeInTheDocument();
@@ -494,7 +494,7 @@ describe("DataQualityPill — gamified (animate)", () => {
       expect(screen.queryByTestId("data-quality-flash")).not.toBeInTheDocument();
       expect(screen.queryByTestId("data-quality-halo")).not.toBeInTheDocument();
       // The announcement does not wait for the orb.
-      expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data quality$/);
+      expect(screen.getByRole("status")).toHaveTextContent(/^\+6\.7% data completeness$/);
     });
 
     it("waits for its own impact, not an earlier one", () => {
@@ -584,7 +584,7 @@ describe("DataQualityPill — gamified (animate)", () => {
       expect(screen.queryByTestId("data-quality-flash")).not.toBeInTheDocument();
       expect(screen.queryByTestId("data-quality-halo")).not.toBeInTheDocument();
       expect(screen.queryByTestId("data-quality-glow")).not.toBeInTheDocument();
-      expect(screen.getByRole("status")).toHaveTextContent(/^\u22126\.7% data quality$/);
+      expect(screen.getByRole("status")).toHaveTextContent(/^\u22126\.7% data completeness$/);
 
       await waitFor(() =>
         expect(screen.getByTestId("score-bar-fill")).toHaveStyle({ transform: "scaleX(0.42)" }),

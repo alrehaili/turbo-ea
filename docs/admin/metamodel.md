@@ -22,7 +22,7 @@ The Card Types tab lists all types in the system. On a workspace created with th
 
 On such a workspace, two types carry the type lists of DGA's Content Meta Model guideline (June 2025): a **Beneficiary** is an Internal Beneficiary, a Government Entity, the Business Sector or Individuals, and a **Data Vault** is an Electronic Database, a Digital Archive or a Paper Archive (Data Lake and Data Warehouse remain as extensions). A Data Vault also records its code and the structure of what it stores. An upgrade renames the existing subtypes only while they still have their original names.
 
-The NORA profile also adds a few attributes some agencies' metamodels ask for: the rack of a physical host, a position's job grade, a code on a processes group, the main internal and external consumers of a data object and whether it may be stored outside the Kingdom, the owner of a policy and of an initiative, notes on a government service, and whether a server is running. A **Datacenter** can also be Co-Located. All of these fields carry no data-quality weight.
+The NORA profile also adds a few attributes some agencies' metamodels ask for: the rack of a physical host, a position's job grade, a code on a processes group, the main internal and external consumers of a data object and whether it may be stored outside the Kingdom, the owner of a policy and of an initiative, notes on a government service, and whether a server is running. A **Datacenter** can also be Co-Located. All of these fields carry no data-completeness weight.
 
 Types are listed in this order inside each layer wherever types are listed by layer: the Inventory's type filter, the type picker and this tab. You can change the order of types afterwards; an upgrade does not reset it.
 
@@ -76,10 +76,10 @@ Fields define the custom attributes available on cards of this type. Each field 
 | **Options** | For select fields: the available choices with labels and optional colors. Reorder them with the up and down arrows beside each option: menus and filters list the options in that order, and the chips of a multi-select value follow it on every card. |
 | **Help text** | Optional guidance for the field. While a card is read it appears as an info icon beside the field's label (hover or focus it to read the text) and as a tooltip on the field's column header in the Inventory; while a card is edited the same icon sits beside the field. It is written per language and can be set by any metamodel admin; on a field contributed by an extension it is read-only |
 | **Required** | Whether the field is mandatory — see the enforcement rules below |
-| **Data quality** | Each field's contribution to the score is managed in the **Data quality** panel — see [Data quality scoring](#data-quality-scoring) below |
+| **Data completeness** | Each field's contribution to the score is managed in the **Data completeness** panel — see [Data completeness scoring](#data-completeness-scoring) below |
 | **Read-only** | Prevents manual editing (useful for calculated fields) |
 
-**How Required is enforced.** Creating a card never requires these fields — cards can be created quickly and completed later. While any required field is still empty, the card's data-quality score is pinned to **0** and the card detail page shows a warning banner listing what must be filled. When a card section is edited, a required field that is still empty is marked with a note but does not stop the section from being saved, so a card can be completed one field at a time; emptying a required field that already has a value is refused, both in the editor and by the API. Boolean and read-only (calculated) fields are exempt.
+**How Required is enforced.** Creating a card never requires these fields — cards can be created quickly and completed later. While any required field is still empty, the card's data-completeness score is pinned to **0** and the card detail page shows a warning banner listing what must be filled. When a card section is edited, a required field that is still empty is marked with a note but does not stop the section from being saved, so a card can be completed one field at a time; emptying a required field that already has a value is refused, both in the editor and by the API. Boolean and read-only (calculated) fields are exempt.
 
 The built-in Description, Lifecycle and Subtype are not fields, but each has a row of its own in the card-type editor with an edit button, where it can be made required (see [Required built-in attributes](#required-built-in-attributes)).
 
@@ -110,9 +110,9 @@ IDs are **globally unique, read-only, and never reused or changed** once assigne
 
 **Saving the type never assigns IDs to existing cards** — that bulk action is deliberately separate. New cards get their ID automatically on creation; to fill the existing backlog, use the dedicated **Generate IDs** button in the ID section (it shows how many cards still need one, runs on demand with a progress bar, and confirms when done). It is fill-only and idempotent — it only assigns IDs to cards that don't have one yet, never rewriting an existing ID.
 
-#### Data quality scoring
+#### Data completeness scoring
 
-A card's **data quality** score is a weighted measure of how complete it is. Every contributing factor — each field plus five built-in factors — is managed in one place: the **Data quality** tab of the card-type editor. (The editor is organised into tabs — Main, Relations, Stakeholder roles, and Data quality — with translations available from the icon in the header.)
+A card's **data completeness** score is a weighted measure of how complete it is. Every contributing factor — each field plus five built-in factors — is managed in one place: the **Data completeness** tab of the card-type editor. (The editor is organised into tabs — Main, Relations, Stakeholder roles, and Data completeness — with translations available from the icon in the header.)
 
 **Mandatory fields override the score.** While any required field on a card is still empty, its score is pinned to **0** regardless of the weights — the weighted calculation only applies once every required field is filled (boolean and read-only fields are exempt; see the **Required** setting above). The same holds for a [required built-in attribute](#required-built-in-attributes) that is still empty, and for a [required stakeholder role](#required-stakeholder-roles) that nobody holds on the card.
 
@@ -125,20 +125,20 @@ Each factor has an importance set with a simple slider across four tiers, which 
 - **Important (2)** — counts twice as much.
 - **Critical (3)** — counts three times as much.
 
-The panel lists the five **built-in factors** — **Description**, **Lifecycle** (whether any lifecycle date is set), **mandatory Relations**, **mandatory Tags**, and **Stakeholder roles** (a single slot, filled as soon as anyone is assigned to the card in a role that counts toward data quality) — followed by every field grouped by its section, each with the same slider. For example, set **Lifecycle** to *Ignore* for a type whose cards legitimately never carry dates, so they are not penalized. An importance of *Ignore* only takes a factor out of the weighted score: if Description or Lifecycle is also a [required built-in attribute](#required-built-in-attributes), an empty one still pins the score to 0, and so does a [required stakeholder role](#required-stakeholder-roles) nobody holds, whatever the importance of **Stakeholder roles**.
+The panel lists the five **built-in factors** — **Description**, **Lifecycle** (whether any lifecycle date is set), **mandatory Relations**, **mandatory Tags**, and **Stakeholder roles** (a single slot, filled as soon as anyone is assigned to the card in a role that counts toward data completeness) — followed by every field grouped by its section, each with the same slider. For example, set **Lifecycle** to *Ignore* for a type whose cards legitimately never carry dates, so they are not penalized. An importance of *Ignore* only takes a factor out of the weighted score: if Description or Lifecycle is also a [required built-in attribute](#required-built-in-attributes), an empty one still pins the score to 0, and so does a [required stakeholder role](#required-stakeholder-roles) nobody holds, whatever the importance of **Stakeholder roles**.
 
 A **score composition** bar, below the [approval requirements](#approval-requirements), shows each factor's share of the maximum possible score, so you can see at a glance which factors dominate. In the **Main** tab's card layout, each field — and the built-in Description, Lifecycle and Relations sections — shows a small badge with its current tier number, so you can see the weighting without leaving that tab.
 
-Users see the result factor by factor on the card itself: hovering the data quality ring lists the slots that would raise the score most, and clicking it opens the full breakdown (see [Card Details](../guide/card-details.md#card-header)).
+Users see the result factor by factor on the card itself: hovering the data completeness ring lists the slots that would raise the score most, and clicking it opens the full breakdown (see [Card Details](../guide/card-details.md#card-header)).
 
 Changing any importance immediately re-scores every existing card of that type. New fields default to *Normal*, so they count toward the score as soon as you add them.
 
 #### Approval requirements
 
-A card can always be approved only once its **mandatory relations** and **mandatory tag groups** are in place. Two further rules can be switched on per card type, in the **Approval requirements** block at the top of the card-type editor's **Data quality** tab. Both are **off by default**. Each change is saved as soon as it is made — a switch when you toggle it, the minimum score when you leave the field or press Enter — so there is no **Save** button to press.
+A card can always be approved only once its **mandatory relations** and **mandatory tag groups** are in place. Two further rules can be switched on per card type, in the **Approval requirements** block at the top of the card-type editor's **Data completeness** tab. Both are **off by default**. Each change is saved as soon as it is made — a switch when you toggle it, the minimum score when you leave the field or press Enter — so there is no **Save** button to press.
 
-- **Required fields must be filled** — a card cannot be approved while any of its required fields is empty. Required means the field's **Required** setting (see [Fields](#fields)); fields hidden for the card's subtype, yes/no fields and read-only fields never count. The [required built-in attributes](#required-built-in-attributes) and [required stakeholder roles](#required-stakeholder-roles) count too. An empty required field or built-in attribute, or a required role nobody holds, already pins the card's data quality score to **0**, so it also fails any minimum score below.
-- **Minimum data quality** — a card cannot be approved while its score is below the percentage you set in **Minimum score** (1–100), the field that appears once the switch is on. The comparison uses the score as users see it on the card, rounded to a whole percentage: with a minimum of 70, a card showing 70% passes and one showing 69% does not.
+- **Required fields must be filled** — a card cannot be approved while any of its required fields is empty. Required means the field's **Required** setting (see [Fields](#fields)); fields hidden for the card's subtype, yes/no fields and read-only fields never count. The [required built-in attributes](#required-built-in-attributes) and [required stakeholder roles](#required-stakeholder-roles) count too. An empty required field or built-in attribute, or a required role nobody holds, already pins the card's data completeness score to **0**, so it also fails any minimum score below.
+- **Minimum data completeness** — a card cannot be approved while its score is below the percentage you set in **Minimum score** (1–100), the field that appears once the switch is on. The comparison uses the score as users see it on the card, rounded to a whole percentage: with a minimum of 70, a card showing 70% passes and one showing 69% does not.
 
 The rules apply **only at the moment a card is approved**:
 
@@ -146,7 +146,7 @@ The rules apply **only at the moment a card is approved**:
 - **Reject** and **Reset to Draft** are never blocked.
 - The same check applies everywhere a card can be approved: the **Approve** action on the card, approving several cards with [Mass Edit](../guide/inventory.md#mass-edit), creating cards in bulk through the API, and the [MCP server](mcp.md). When something is missing, users see the **Approve** action disabled with a list of what is missing, each entry taking them to where it is filled (see [Approval Workflow](../guide/card-details.md#approval-workflow)).
 
-**Choosing between the two rules.** Use **required fields**, [required built-in attributes](#required-built-in-attributes) and [required stakeholder roles](#required-stakeholder-roles) for the few things that must be known before anyone signs off — an owner, a description, a business criticality, a hosting type. Use a **minimum score** when what matters is that the card is complete overall, without insisting on any single field. They can be combined. A minimum only makes sense if every card of the type can reach it: a slot that does not apply to some cards should not count against them. Give it an importance of *Ignore* (see [Data quality scoring](#data-quality-scoring)), hide the field for the subtypes it does not fit, or mark a mandatory relation as not required for a subtype (see [Subtypes](#subtypes-sub-templates)).
+**Choosing between the two rules.** Use **required fields**, [required built-in attributes](#required-built-in-attributes) and [required stakeholder roles](#required-stakeholder-roles) for the few things that must be known before anyone signs off — an owner, a description, a business criticality, a hosting type. Use a **minimum score** when what matters is that the card is complete overall, without insisting on any single field. They can be combined. A minimum only makes sense if every card of the type can reach it: a slot that does not apply to some cards should not count against them. Give it an importance of *Ignore* (see [Data completeness scoring](#data-completeness-scoring)), hide the field for the subtypes it does not fit, or mark a mandatory relation as not required for a subtype (see [Subtypes](#subtypes-sub-templates)).
 
 !!! warning "Do not make a field required if nobody can fill it by hand"
     A field that is not read-only but is set only by an installed extension or by the PPM module cannot be filled in from the card. If such a field is marked **Required** while **Required fields must be filled** is on, cards whose field is still empty cannot be approved until the extension or PPM fills it. Leave such fields optional.
@@ -165,8 +165,8 @@ A required attribute's row carries the same dot as a required field. Hover the r
 
 A required built-in attribute behaves like a required field:
 
-- While it is empty, the card's data quality score is pinned to **0** and the card detail page's warning banner names it, as does the data quality breakdown.
-- With **Required fields must be filled** switched on (see [Approval requirements](#approval-requirements)), a card cannot be approved while it is empty, and it is listed among what is missing. A minimum data quality score also fails, since the score is 0.
+- While it is empty, the card's data completeness score is pinned to **0** and the card detail page's warning banner names it, as does the data completeness breakdown.
+- With **Required fields must be filled** switched on (see [Approval requirements](#approval-requirements)), a card cannot be approved while it is empty, and it is listed among what is missing. A minimum data completeness score also fails, since the score is 0.
 
 What counts as filled:
 
@@ -195,7 +195,7 @@ For example, the Application type has subtypes: Business Application, Microservi
 1. Open a card type in the metamodel admin.
 2. Click on any subtype chip to open the **Subtype Template** dialog.
 3. Toggle field visibility using the switches — fields turned off will be hidden for cards of that subtype.
-4. Hidden fields are excluded from the data quality score, so users are not penalized for fields they cannot see.
+4. Hidden fields are excluded from the data completeness score, so users are not penalized for fields they cannot see.
 
 When no subtype is selected on a card (or the type has no subtypes), all fields are visible. Hidden fields preserve their data — if a card's subtype changes, previously hidden values are retained.
 
@@ -203,7 +203,7 @@ When no subtype is selected on a card (or the type has no subtypes), all fields 
 
 **Relations not required for a subtype:**
 
-A relation marked mandatory on the card type applies to every card of that type. When it does not fit one subtype — a SaaS application with no hosting IT component, say — open the **Subtype Template** dialog and tick it under **Relations not required for this subtype**. The list shows only the type's mandatory relations, each named by its verb as read from this card type. For cards of that subtype the relation no longer blocks approval, no longer counts against the data quality score, and card detail stops marking it **Required**; it still shows if the relation type is set to be visible. Cards of other subtypes, and cards with no subtype, still need it. Saving re-scores the type's existing cards straight away.
+A relation marked mandatory on the card type applies to every card of that type. When it does not fit one subtype — a SaaS application with no hosting IT component, say — open the **Subtype Template** dialog and tick it under **Relations not required for this subtype**. The list shows only the type's mandatory relations, each named by its verb as read from this card type. For cards of that subtype the relation no longer blocks approval, no longer counts against the data completeness score, and card detail stops marking it **Required**; it still shows if the relation type is set to be visible. Cards of other subtypes, and cards with no subtype, still need it. Saving re-scores the type's existing cards straight away.
 
 #### Stakeholder Roles
 
@@ -211,13 +211,13 @@ Define custom roles for this type (e.g., "Application Owner", "Technical Owner")
 
 A type you create starts with two roles, **Responsible** and **Observer**, with the same permissions they have on the built-in types. Edit, archive or delete them like any other role. Adding your own roles keeps them.
 
-Use the **up** and **down** arrows on a role to change its place in the list. A card's **Stakeholders** tab and the role picker show the roles in this order. Roles that don't count toward data quality (see **Counts toward data quality** below) always come last on a card, under **Following this card**, so the people who only follow a card are never mistaken for its owners.
+Use the **up** and **down** arrows on a role to change its place in the list. A card's **Stakeholders** tab and the role picker show the roles in this order. Roles that don't count toward data completeness (see **Counts toward data completeness** below) always come last on a card, under **Following this card**, so the people who only follow a card are never mistaken for its owners.
 
 Each role has a **key** (the identifier stored on cards, used by the `stakeholder:<role_key>` import/export columns) and a **label** (what users see). The key follows the same convention as every other metamodel key — letters and digits only, starting with a letter, 3–50 characters, conventionally camelCase such as `businessArchitect`. It is filled in automatically from the label, so you rarely need to type one.
 
 Give a role a **description** to say what it means in your organisation — what a *Contract Owner* signs, what a *Technical Owner* answers for. Users see it as an info icon beside the role on a card's **Stakeholders** tab, under the role's name in the role picker, as a tooltip on the role's column header in the Inventory, in **My roles** on the dashboard and in the stakeholder directory. The description is translated per language like the label: each enabled language has its own description field under **Translations** in the role editor, and the type's **Translation Dialog** lists it too. A language left empty falls back to the English description. The built-in roles (**Responsible**, **Observer**, the two application owners, **IT Project Manager** and **Process Owner**) come with a description in every language that you can edit or clear like any other, and the drawer's **Save** button in the header also saves a role you are editing on this tab.
 
-Each role also carries a **Counts toward data quality** switch. The data-quality score has a single stakeholders slot, and it is filled as soon as anyone is assigned to the card in a role where this is on. Turn it off for purely passive roles — the built-in **Observer** ships with it off, so watching a card never stands in for owning it. A type whose roles all have it off contributes no stakeholders slot at all. Flipping the switch re-scores every card of the type straight away.
+Each role also carries a **Counts toward data completeness** switch. The data-completeness score has a single stakeholders slot, and it is filled as soon as anyone is assigned to the card in a role where this is on. Turn it off for purely passive roles — the built-in **Observer** ships with it off, so watching a card never stands in for owning it. A type whose roles all have it off contributes no stakeholders slot at all. Flipping the switch re-scores every card of the type straight away.
 
 A role's permissions also decide whether its holders see a card's **cost fields**. Users whose app-level role holds `costs.view` see costs on every card. For everyone else, tick **card.view_costs** on a stakeholder role: its holders then see the costs of the cards they hold that role on, and can change them when the role can also edit. The built-in roles ship with it on, except **Observer** — anyone who can view a card can make themselves its Observer with **Observe this card**, so whatever the Observer role allows is open to all of them, and the role editor says so on that role. A role you create starts with it off. Keep in mind who can hand a role out: a user who may manage stakeholders (the `stakeholders.manage` permission, or a stakeholder role with **card.manage_stakeholders**) can assign a role that shows costs to anyone, themselves included. Where costs must stay closed to such users, take that permission away from them or untick **card.view_costs** on the roles they can assign. The same rule decides which costs appear in the [reports](../guide/reports.md#costs-in-reports), in [PPM](../guide/ppm.md#permissions) and in the TurboLens figures.
 
@@ -230,17 +230,17 @@ A role's key can be corrected as long as **nobody holds the role** — surveys t
 
 ##### Required stakeholder roles { #required-stakeholder-roles }
 
-Each role also carries a **Required** switch, in the role's edit form and in the **New Stakeholder Role** form, below **Counts toward data quality**. It is off by default. Switch it on when every card of the type must have someone in that role — a *Business Application Owner* for each application, say. In the role list, a required role shows a **Required** chip.
+Each role also carries a **Required** switch, in the role's edit form and in the **New Stakeholder Role** form, below **Counts toward data completeness**. It is off by default. Switch it on when every card of the type must have someone in that role — a *Business Application Owner* for each application, say. In the role list, a required role shows a **Required** chip.
 
 A card is missing a required role while nobody holds that role on it. Then, as for an empty required field:
 
-- the card detail page's warning banner names it (for example *Stakeholder: Business Application Owner*), as does the data quality breakdown;
-- the card's data quality score is pinned to **0**;
+- the card detail page's warning banner names it (for example *Stakeholder: Business Application Owner*), as does the data completeness breakdown;
+- the card's data completeness score is pinned to **0**;
 - with **Required fields must be filled** switched on (see [Approval requirements](#approval-requirements)), the card cannot be approved, and the approval menu lists the role; clicking it opens the card's **Stakeholders** tab.
 
 On the card's **Stakeholders** tab a required role is marked with the same red asterisk as a required field, and while nobody holds it, a **Required** chip stands beside *No … assigned*.
 
-**Required** is independent of **Counts toward data quality**: a role can be required without filling the data quality stakeholders slot, and the other way round. Only the role's own holders meet its requirement; someone in another role does not. While a role is archived its requirement does not apply, and its row shows **Archived** rather than **Required**; restoring the role applies it again. Removing the last holder of a required role is allowed; the card is then missing it again. A card that is already approved stays approved. Switching **Required** on or off, archiving, restoring or deleting a required role re-scores every card of the type straight away.
+**Required** is independent of **Counts toward data completeness**: a role can be required without filling the data completeness stakeholders slot, and the other way round. Only the role's own holders meet its requirement; someone in another role does not. While a role is archived its requirement does not apply, and its row shows **Archived** rather than **Required**; restoring the role applies it again. Removing the last holder of a required role is allowed; the card is then missing it again. A card that is already approved stays approved. Switching **Required** on or off, archiving, restoring or deleting a required role re-scores every card of the type straight away.
 
 #### Permissions
 
@@ -320,7 +320,7 @@ Click **+ New Relation Type** to create a relation, or click an existing one to 
 
 Each relation row also carries **Visible** and **Mandatory** switches for *each* of its two ends, naming the card type they apply to: Visible decides whether the relation shows on that type's card detail page, Mandatory whether it must be filled in. A relation type whose two ends are the same card type gets one pair of switches per direction, so the incoming side can be configured separately from the outgoing one.
 
-Switch on **Track lifecycle** — on the relation type's row in the list, or in its create or edit dialog; built-in types included — to give relations of that type their own lifecycle — the card lifecycle's five phases — so a relation can be planned, active or ended independently of the two cards it connects. On card detail, a clock on each relation of that type sets or clears its dates. This is how you model, for example, the same application used by several organisations from different dates: one relation per organisation, each with its own period. A relation that is planned or has ended no longer counts in reports, flags and calculated fields, but stays listed on the card; a planned relation still meets a mandatory relation (and so counts in the data-quality score), an ended one only once the card itself has reached its End of Life (see [When a relation applies](../guide/card-details.md#when-a-relation-applies)). The switch sits on every row of the relation list — the Relations tab and a card type's own Relations tab — after the Visible and Mandatory switches, so you can see which types track it and change it without opening the dialog. It is one setting for the whole relation type: both rows of a type whose two ends are the same card type show and change the same value. The switch only decides whether the lifecycle can be edited on the card: dates a relation already carries — from an import, the API or an extension — are shown and counted whatever it says, and switching it off deletes no dates. A pair of cards has one relation per relation type, so each relation has a single period. Changing the switch is recorded in the Security & admin log.
+Switch on **Track lifecycle** — on the relation type's row in the list, or in its create or edit dialog; built-in types included — to give relations of that type their own lifecycle — the card lifecycle's five phases — so a relation can be planned, active or ended independently of the two cards it connects. On card detail, a clock on each relation of that type sets or clears its dates. This is how you model, for example, the same application used by several organisations from different dates: one relation per organisation, each with its own period. A relation that is planned or has ended no longer counts in reports, flags and calculated fields, but stays listed on the card; a planned relation still meets a mandatory relation (and so counts in the data-completeness score), an ended one only once the card itself has reached its End of Life (see [When a relation applies](../guide/card-details.md#when-a-relation-applies)). The switch sits on every row of the relation list — the Relations tab and a card type's own Relations tab — after the Visible and Mandatory switches, so you can see which types track it and change it without opening the dialog. It is one setting for the whole relation type: both rows of a type whose two ends are the same card type show and change the same value. The switch only decides whether the lifecycle can be edited on the card: dates a relation already carries — from an import, the API or an extension — are shown and counted whatever it says, and switching it off deletes no dates. A pair of cards has one relation per relation type, so each relation has a single period. Changing the switch is recorded in the Security & admin log.
 
 ![Relation list with the Track lifecycle switch on a relation type](../assets/img/en/104_admin_relation_track_lifecycle.png)
 
@@ -618,7 +618,7 @@ Applying a version never deletes a card or anything you added. A block that a ne
 - Limits hold. For example, a card has one accountable owner at a time, and an application function has one parent. A small **Max 1** label marks a link with a limit.
 - Links that must run one way cannot lead back to where they started, over any number of cards. This covers parts, replacements, origins, sequences and contributions, and includes the parent and the successor of a card. For example, an objective cannot contribute to its own child.
 
-Dependencies may form a circle, such as two applications that depend on each other. The link is saved, and the circle is listed in the [Data Quality report](../guide/reports.md#data-quality-report) for review. Circles between interactions, network connections and replication are normal and are not listed. An ended link never counts.
+Dependencies may form a circle, such as two applications that depend on each other. The link is saved, and the circle is listed in the [Data Completeness report](../guide/reports.md#data-completeness-report) for review. Circles between interactions, network connections and replication are normal and are not listed. An ended link never counts.
 
 For a link type you added yourself, choose **Allow**, **Allow and report** or **Refuse** under **Circular links** when you create or edit it.
 
@@ -631,6 +631,21 @@ An import skips a refused link, reports the reason and continues with the rest. 
 **Relationships kept by built-in features.** A few approved relationships have no relation type, because the platform already stores them: parts are the card's **Hierarchy**, replacements its **Lineage**, and the links between data entities belong to the data models. **Details** in the panel at the top lists them.
 
 **Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types. Cards and relationships can be edited in Excel with the [GovOrg workbook](../guide/inventory.md#govorg-workbook).
+
+### Release 1.8.0: clearer card sections
+
+Release 1.8.0 groups the fields of every building block by subject and replaces the sections *Additional Details*, *Sources and References* and *Key Dates*. Fields only move, and 24 of them get a clearer help text. No field, option, relationship, card or value changes. An application also opens with its assessment, and a government service with its fees and service level.
+
+A new installation starts with it. An existing workspace shows it under **Admin > Metamodel**: review the changes, then apply. Apply it before you edit a card type, because the editor compares a type with the release this version ships. Your own fields stay in their own sections, and a section you hid or opened keeps that setting under its new position.
+
+## Updates of the NORA metamodel
+
+A workspace that still uses the older NORA metamodel gets two updates under **Admin > Metamodel**, each with a **Review** button. Nothing changes until an administrator applies one, and an applied update disappears.
+
+- **Clearer card sections** moves the fields out of *NORA Alignment* to the subject they belong to, and corrects some labels. No card, value or score changes. A label you changed and a field you added stay as they are; the preview names your fields. The older *PII* flag is hidden because it repeats *Contains Personal Data*, unless a card holds a value only there. You can show it again in the field editor.
+- **Fairer completeness of infrastructure cards** gives the fields of 12 infrastructure types equal weight. Before, a weight was the position of the field in the list, so a cost counted twenty times as much as the first field. The preview shows the average score before and after, and how many cards go up or down. Scores change at once, which can matter where approval needs a minimum score.
+
+Take a [backup](operations.md) before you apply either one.
 
 ## Lifecycle phases
 

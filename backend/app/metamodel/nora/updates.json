@@ -1,0 +1,241 @@
+{
+ "layout": {
+  "version": 1,
+  "group": {"name": "Reference Model Mapping", "ar": "الربط بالنماذج المرجعية"},
+  "sections": {
+   "Assessment": "التقييم",
+   "Beneficiaries & Channels": "المستفيدون والقنوات",
+   "Beneficiaries & Participants": "المستفيدون والمشاركون",
+   "Business Rules": "قواعد العمل",
+   "Capability Assessment": "تقييم القدرة",
+   "Classification & Handling": "التصنيف والتعامل مع البيانات",
+   "Cost": "التكلفة",
+   "Cost & Licensing": "التكلفة والترخيص",
+   "Cost & Timeline": "التكلفة والجدول الزمني",
+   "Fees & Service Level": "الرسوم ومستوى الخدمة",
+   "Improvement Opportunities": "فرص التحسين",
+   "Indicator Definition": "تعريف المؤشر",
+   "Operation & Support": "التشغيل والدعم",
+   "Ownership & Quality": "الملكية والجودة",
+   "Phase Details": "تفاصيل المرحلة",
+   "Reference Model Mapping": "الربط بالنماذج المرجعية",
+   "Scope & Deliverables": "النطاق والمخرجات",
+   "Service Delivery": "تقديم الخدمة",
+   "Source & Storage": "المصدر والتخزين",
+   "Team & Execution": "الفريق والتنفيذ",
+   "Technical Information": "المعلومات التقنية",
+   "Usage & Rules": "الاستخدام والقواعد"
+  },
+  "types": {
+   "Application": [
+    ["Application Information", ["appLayer", "hostingType", "developmentType", "sourceType", "commercialApplication", "automationLevel", "accessChannel", "sharedService", "hasAiFeatures", "appUrl", "launchDate"]],
+    ["Assessment", ["businessCriticality", "functionalSuitability", "technicalSuitability", "timeModel", "rto", "rpo", "recoveryTier"]],
+    ["Cost & Ownership", ["costTotalAnnual", "costCapex", "numberOfUsers", "productName", "contractor"]],
+    ["Technical Information", ["architecturePattern", "developmentTechnology", "authenticationMethod"]],
+    ["Reference Model Mapping", ["armCode", "armCategory"]]
+   ],
+   "Interface": [
+    ["Interface Information", ["integrationType", "integrationScope", "linkType", "frequency", "interfaceInputs", "interfaceOutputs"]],
+    ["Technical Information", ["protocol", "dataFormat", "authenticationMethod", "integrationPlatform", "viaGsb", "integrationPointCode"]]
+   ],
+   "Persona": [
+    ["Persona Information", ["personaCode", "demographics", "goals", "painPoints", "preferredChannels"]]
+   ],
+   "BeneficiaryJourney": [
+    ["Journey Details", ["journeyCode", "journeyObjective"]],
+    ["Improvement Opportunities", ["associatedGaps", "improvementOpportunity", "expectedImpact", "improvementPriority"]]
+   ],
+   "Phase": [
+    ["Phase Details", ["code"]]
+   ],
+   "Step": [
+    ["Step Details", ["code", "communicationChannel"]],
+    ["Improvement Opportunities", ["associatedGaps", "opportunitiesForImprovement", "expectedImpact", "priority", "implementationFeasibility"]]
+   ],
+   "Organization": [
+    ["Organization Information", ["orgUnitType", "headCount", "location", "mandates"]]
+   ],
+   "BusinessContext": [
+    ["Business Context Information", ["maturity", "productType", "productOwner", "productBeneficiary"]]
+   ],
+   "BusinessCapability": [
+    ["Capability Information", ["capabilityLevel", "capabilityType", "isCoreCapability"]],
+    ["Capability Assessment", ["strategicImportance", "maturity"]],
+    ["Reference Model Mapping", ["brmCode", "brmLevel", "neaAlignment"]]
+   ],
+   "ProcessesGroup": [
+    ["Processes Group Details", ["code", "groupType"]]
+   ],
+   "BusinessProcess": [
+    ["Process Classification", ["processType", "processClassification", "maturity", "automationLevel", "riskLevel"]],
+    ["Operational Details", ["frequency", "triggerEvent", "processInputs", "processOutputs", "durationDays", "documentationUrl"]],
+    ["Beneficiaries & Participants", ["beneficiaryType", "participatingEntities"]],
+    ["Business Rules", ["businessRules", "regulatoryRelevance"]]
+   ],
+   "Activity": [
+    ["Activity Details", ["code", "timeline", "activityInputs", "activityDeliverables", "automationLevel"]]
+   ],
+   "Position": [
+    ["Position Information", ["jobGrade", "positionTasks", "positionQualifications"]]
+   ],
+   "Policy": [
+    ["Policy Information", ["policyCode", "policyType", "policyStatus", "activationDate", "policyOwner", "policyScope", "policyClauses", "policyLink"]]
+   ],
+   "GovService": [
+    ["Service Information", ["serviceCode", "serviceStatus", "serviceType", "serviceClassification", "sharedServiceConsumer", "serviceNotes", "~bxrmCode"]],
+    ["Beneficiaries & Channels", ["beneficiaryType", "deliveryChannel", "geoCoverage", "participatingEntities"]],
+    ["Service Delivery", ["serviceRequirements", "serviceInputs", "serviceOutputs", "executionSteps", "automationLevel", "serviceMaturity"]],
+    ["Fees & Service Level", ["feeModel", "serviceFee", "slaDays", "monthlyTransactions"]]
+   ],
+   "Product": [
+    ["Product Details", ["code", "productType", "productOwner", "beneficiary"]]
+   ],
+   "ModelTemplate": [
+    ["Model Information", ["code", "modelType", "modelLink"]]
+   ],
+   "DataObject": [
+    ["Data Information", ["dataOwner", "dataDomain", "dataType", "authoritativeSource", "~drmCode"]],
+    ["Classification & Handling", ["dataSensitivity", "dataClassification", "isPersonalData", "piiFlag", "structureClassification", "storageClassification", "retentionPeriod"]],
+    ["Usage & Rules", ["internalConsumers", "externalConsumers", "dataBusinessRules", "securityControls"]]
+   ],
+   "DataAttribute": [
+    ["Attribute Details", ["code", "dataType", "dataLength", "dataFormat", "primaryKey", "nullable", "sampleValues", "lookupSource"]],
+    ["Ownership & Quality", ["dataOwner", "dataSteward", "dataClassification", "businessScope", "qualityRules"]],
+    ["Source & Storage", ["dataSource", "schemaName", "tableName"]]
+   ],
+   "DataVault": [
+    ["Vault Information", ["code", "dataStructure"]]
+   ],
+   "SecurityService": [
+    ["Service Information", ["code", "function", "typeOfOperation", "supportContractStatus", "~srmCode"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "SecurityControl": [
+    ["Control Information", ["controlDomain", "implementationStatus", "controlFramework", "~srmCode"]]
+   ],
+   "SecuritySoftware": [
+    ["Security Software Details", ["code", "manufacturer", "version", "function", "~srmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "SecurityHardware": [
+    ["Security Hardware Details", ["code", "manufacturer", "model", "firmwareVersion", "function", "networkSegment", "~srmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "Pillar": [
+    ["Pillar Information", ["pillarCode", "pillarOrder"]]
+   ],
+   "Objective": [
+    ["Objective Information", ["code", "objectiveType", "targetDate", "progress", "kpi", "nationalAlignment"]]
+   ],
+   "KPI": [
+    ["Measurement", ["currentValue", "lastMeasuredDate", "targetValue", "targetValueDate", "baselineValue", "baselineDate", "unit", "direction"]],
+    ["Indicator Definition", ["code", "indicatorLevel", "measurementFrequency", "calculationFormula", "dataSource", "metricKey"]]
+   ],
+   "Initiative": [
+    ["Initiative Information", ["code", "initiativeType", "initiativeStatus", "priorityLevel", "businessValue", "effort"]],
+    ["Cost & Timeline", ["costBudget", "costActual", "startDate", "endDate"]],
+    ["Team & Execution", ["projectSponsor", "initiativeOwner", "projectManager", "executionEntity"]],
+    ["Scope & Deliverables", ["scopeOfWork", "projectDeliverables"]]
+   ],
+   "Project": [
+    ["Project Details", ["code", "status", "priority", "scopeOfWork", "deliverables"]],
+    ["Cost & Timeline", ["startDate", "completionDate", "budget", "currency"]],
+    ["Team & Execution", ["sponsor", "owner", "manager", "executionEntity"]]
+   ],
+   "ITComponent": [
+    ["Component Information", ["resourceClassification", "version", "environment", "hostingModel", "deviceFunction", "technicalSuitability", "hasAiFeatures", "~trmCode"]],
+    ["Operation & Support", ["operationType", "supportEndDate", "supportContractStatus", "securityZone", "inBackupPolicy", "inDrPolicy"]],
+    ["Cost & Licensing", ["costTotalAnnual", "initialCost", "licenseType", "licenseQuantity", "licenseObtainedDate", "licenseExpiryDate"]],
+    ["Technical Specification", ["manufacturer", "modelNumber", "firmwareVersion", "networkSegment", "serverRole", "clusterId", "cpuSpec", "cpuCores", "ramGb", "storageCapacityGb", "osType", "osVersion", "hypervisorType", "hypervisorVersion", "dcRole", "dcTier"]]
+   ],
+   "Provider": [
+    ["Provider Information", ["providerType", "providerStatus", "fieldOfActivity", "servicesProvided", "contractEnd", "website", "geoLocation"]]
+   ],
+   "Datacenter": [
+    ["Datacenter Information", ["code", "role", "environment", "classificationLevel", "location", "typeOfOperation"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "PhysicalHost": [
+    ["Physical Host Details", ["manufacturer", "model", "technology", "hypervisorType", "hypervisorVersion", "clusterId", "rack", "networkSegment", "centralProcessingUnit", "physicalCpuCores", "physicalRam", "localStorageCapacity", "~trmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "Server": [
+    ["Server Details", ["role", "environment", "serverStatus", "operatingSystemType", "operatingSystemVersion", "clusterId", "networkSegment", "centralProcessingUnits", "ram", "disk", "~trmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus", "inBackupPolicy", "inDrPolicy"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "Storage": [
+    ["Storage Details", ["manufacturer", "model", "firmwareVersion", "networkSegment", "storageCapacity", "~trmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "NetworkDevice": [
+    ["Network Device Details", ["deviceType", "function", "manufacturer", "model", "firmwareVersion", "location", "networkSegment", "~trmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "NetworkCircuit": [
+    ["Circuit Details", ["code", "role", "service", "technology", "bandwidth", "location", "typeOfOperation"]],
+    ["Cost", ["subscriptionFees", "capitalCost", "operatingCost"]]
+   ],
+   "ContainerizationEngine": [
+    ["Containerization Engine Details", ["manufacturer", "model", "environment", "networkSegment", "~trmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "InfrastructureService": [
+    ["Infrastructure Service Details", ["code", "function", "manufacturer", "version", "~trmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "InfrastructureManagementTool": [
+    ["Management Tool Details", ["function", "manufacturer", "version", "~trmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "PeripheralDevice": [
+    ["Peripheral Device Details", ["code", "function", "manufacturer", "model", "operatingSystemOrFirmware", "location", "~trmCode"]],
+    ["Operation & Support", ["typeOfOperation", "supportEndDate", "supportContractStatus"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ],
+   "License": [
+    ["License Details", ["code", "licenseType", "quantity", "manufacturer", "dateOfObtaining", "expiryDate", "~trmCode"]],
+    ["Cost", ["capitalCost", "operatingCost"]]
+   ]
+  },
+  "labels": [
+   {"field": "code", "from": "Code", "label": "Official Code", "ar": "الرمز الرسمي"},
+   {"field": "processClassification", "from": "Process Classification", "label": "Process Level", "ar": "مستوى العملية"},
+   {"field": "armCode", "from": "ARM Code", "label": "Application Reference Code (ARM)", "ar": "الرمز المرجعي للتطبيقات (ARM)"},
+   {"field": "brmCode", "from": "BRM Code", "label": "Business Reference Code (BRM)", "ar": "الرمز المرجعي للأعمال (BRM)"},
+   {"field": "trmCode", "from": "TRM Code", "label": "Technology Reference Code (TRM)", "ar": "الرمز المرجعي للتقنية (TRM)"},
+   {"field": "srmCode", "from": "SRM Code", "label": "Security Reference Code (SRM)", "ar": "الرمز المرجعي للأمن (SRM)"},
+   {"field": "drmCode", "from": "DRM Code", "label": "Data Reference Code (DRM)", "ar": "الرمز المرجعي للبيانات (DRM)"},
+   {"field": "bxrmCode", "from": "BXRM Code", "label": "Beneficiary Experience Reference Code (BXRM)", "ar": "الرمز المرجعي لتجربة المستفيد (BXRM)"}
+  ],
+  "hide": [
+   {"type": "DataObject", "field": "piiFlag", "same_as": "isPersonalData"}
+  ]
+ },
+ "weights": {
+  "version": 1,
+  "weight": 1,
+  "types": {
+   "Datacenter": {"capitalCost": 20, "operatingCost": 21},
+   "PhysicalHost": {"model": 2, "technology": 3, "clusterId": 4, "networkSegment": 5, "centralProcessingUnit": 6, "physicalCpuCores": 7, "physicalRam": 8, "localStorageCapacity": 9, "supportEndDate": 10, "supportContractStatus": 11, "typeOfOperation": 12, "capitalCost": 20, "operatingCost": 21},
+   "Server": {"operatingSystemVersion": 2, "clusterId": 3, "networkSegment": 4, "centralProcessingUnits": 5, "ram": 6, "disk": 7, "role": 8, "environment": 9, "supportEndDate": 10, "supportContractStatus": 11, "typeOfOperation": 12, "capitalCost": 20, "operatingCost": 21},
+   "Storage": {"model": 2, "firmwareVersion": 3, "networkSegment": 4, "storageCapacity": 5, "supportEndDate": 6, "supportContractStatus": 7, "typeOfOperation": 8, "capitalCost": 20, "operatingCost": 21},
+   "NetworkDevice": {"model": 2, "location": 3, "networkSegment": 4, "deviceType": 5, "function": 6, "firmwareVersion": 7, "supportEndDate": 8, "supportContractStatus": 9, "typeOfOperation": 10, "capitalCost": 20, "operatingCost": 21},
+   "NetworkCircuit": {"capitalCost": 20, "operatingCost": 21},
+   "ContainerizationEngine": {"model": 2, "networkSegment": 3, "environment": 4, "supportEndDate": 5, "supportContractStatus": 6, "typeOfOperation": 7, "capitalCost": 20, "operatingCost": 21},
+   "InfrastructureService": {"version": 2, "function": 3, "supportEndDate": 4, "supportContractStatus": 5, "typeOfOperation": 6, "capitalCost": 20, "operatingCost": 21},
+   "InfrastructureManagementTool": {"version": 2, "function": 3, "supportEndDate": 4, "supportContractStatus": 5, "typeOfOperation": 6, "capitalCost": 20, "operatingCost": 21},
+   "PeripheralDevice": {"model": 2, "location": 3, "function": 4, "operatingSystemOrFirmware": 5, "supportEndDate": 6, "supportContractStatus": 7, "typeOfOperation": 8, "capitalCost": 20, "operatingCost": 21},
+   "License": {"quantity": 2, "licenseType": 3, "dateOfObtaining": 4, "expiryDate": 5, "capitalCost": 20, "operatingCost": 21},
+   "SecurityHardware": {"model": 2, "networkSegment": 3, "function": 4, "supportEndDate": 5}
+  }
+ }
+}

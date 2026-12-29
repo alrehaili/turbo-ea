@@ -3016,7 +3016,7 @@ exports[`GovOrg reports > inventory-readiness shows and exports what the server 
     "Too many links: 0",
     "Current, not approved: 9",
     "Not updated recently: 0",
-    "Circular relationships: 0 (Listed in the Data Quality report.)",
+    "Circular relationships: 0 (Listed in the Data Completeness report.)",
   ],
   "tables": [
     [

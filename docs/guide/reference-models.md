@@ -31,6 +31,12 @@ For a published model, every counted card is one of:
 
 Cards you may not read are never counted.
 
+The **Reference Models** report counts these mappings too. Where a card type has no classification field and no model is published, the report and the evidence workbook say *not available* instead of 0%. Data sensitivity is shown beside the official data classification and never counted as one.
+
+## Mapping from a card
+
+A card shows the elements it is mapped to, and with the right permission you can map it there. See [Card details](card-details.md#reference-models).
+
 ## Illustrative samples
 
 The kit-preview starters (for example *National Business RM (kit preview)*) are sample content from the DGA awareness kit, not the published national models. They are marked **Illustrative sample**, even after an agency publishes one unchanged, so coverage against them is never read as conformance. A new installation does not contain them; installations made before 2.84.1 may.

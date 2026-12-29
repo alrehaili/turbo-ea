@@ -529,7 +529,7 @@ describe("PortalViewer header and toolbar", () => {
     const user = await renderLoaded();
 
     await user.click(sortSelect());
-    await user.click(await screen.findByRole("option", { name: "Lowest Data Quality" }));
+    await user.click(await screen.findByRole("option", { name: "Lowest Data Completeness" }));
     await waitFor(() => {
       expect(lastCardParams().get("sort_by")).toBe("data_quality");
       expect(lastCardParams().get("sort_dir")).toBe("asc");
@@ -602,7 +602,7 @@ describe("PortalViewer card tile", () => {
     expect(inTile.getByText("GH")).toBeInTheDocument();
     // Logo comes from the unauthenticated card logo route.
     expect(tile.querySelector("img[src^='/api/v1/cards/c1/logo']")).not.toBeNull();
-    expect(inTile.getByText("91% data quality")).toBeInTheDocument();
+    expect(inTile.getByText("91% data completeness")).toBeInTheDocument();
   });
 
   it("caps related cards at four with an overflow chip and shows rejected approval", async () => {
@@ -694,7 +694,7 @@ describe("PortalViewer detail dialog", () => {
 
     expect(dialog.getByText("Application")).toBeInTheDocument();
     expect(dialog.getByText("Business Application")).toBeInTheDocument();
-    expect(dialog.getByText("91% data quality")).toBeInTheDocument();
+    expect(dialog.getByText("91% data completeness")).toBeInTheDocument();
     expect(dialog.getByText("Approved")).toBeInTheDocument();
     expect(dialog.getByText("The ERP.")).toBeInTheDocument();
 

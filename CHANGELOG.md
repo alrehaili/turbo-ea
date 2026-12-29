@@ -5,6 +5,24 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.92.0] - 2026-12-29
+
+### Added
+- **Reference models on cards**: a card names the elements of the published reference model it is mapped to and links to them. With the permission to map cards, you can add, change or remove a mapping there.
+- Reference codes show the name of their element and can be searched by code or by name.
+- **NORA metamodel**: two updates for administrators under **Admin → Metamodel**, clearer card sections and fairer infrastructure weights. Each is previewed and changes nothing until it is applied.
+
+### Changed
+- **Card fields are grouped by subject** instead of under NORA Alignment, Additional Details or Sources and References. New GovOrg installations start with metamodel 1.8.0; existing ones review and apply it.
+- **Data quality is now called Data completeness**, since it says how much is filled in, not whether it is correct. Scores are unchanged.
+- Card sections have their own icons and no longer show a count such as 2/4. A closed section says when it is empty or something required is missing.
+- The inventory lists the columns of one card type under the sections of its card.
+
+### Fixed
+- An explicit **No** counts as recorded information on a card.
+- Data sensitivity is no longer reported as an official data classification. The reports show both, and how many data objects have no classification.
+- The Reference Models report counts mappings of the GovOrg metamodel. The evidence workbook does too, and says *not available* instead of 0% where a metamodel has no such fact.
+
 ## [2.91.0] - 2026-12-29
 
 Merged upstream Turbo EA v2.249.0 → v2.250.1. The entries below are what matters most; see the upstream changelog for the details.

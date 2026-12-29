@@ -99,7 +99,7 @@ describe("ApprovalStatusBadge — menu", () => {
         approveDisabled
         blockedReasons={[
           { key: "a", label: "Required field: Owner", onClick: onField },
-          { key: "b", label: "Data quality 33%, minimum 70%" },
+          { key: "b", label: "Data completeness 33%, minimum 70%" },
         ]}
       />,
     );
@@ -116,7 +116,7 @@ describe("ApprovalStatusBadge — menu", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     // A reason with no action still closes the menu.
     await user.click(screen.getByText("Draft"));
-    await user.click(await screen.findByText("Data quality 33%, minimum 70%"));
+    await user.click(await screen.findByText("Data completeness 33%, minimum 70%"));
     await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
   });
 

@@ -532,7 +532,7 @@ describe("PortalViewer tile footer", () => {
     );
     await renderLoaded();
     expect(tileOf().queryByText("HANA DB")).toBeNull();
-    expect(tileOf().queryByText(/data quality/)).toBeNull();
+    expect(tileOf().queryByText(/data completeness/)).toBeNull();
     expect(blankBlocks()).toEqual([]);
   });
 
@@ -540,15 +540,15 @@ describe("PortalViewer tile footer", () => {
     serveCards([card({ stakeholders: STAKEHOLDERS })], { data_quality: DETAIL_ONLY });
     const user = await renderLoaded();
     expect(tileOf().getByText("AL")).toBeInTheDocument();
-    expect(tileOf().queryByText("80% data quality")).toBeNull();
+    expect(tileOf().queryByText("80% data completeness")).toBeNull();
     const dialog = await openDetail(user);
-    expect(dialog.getByText("80% data quality")).toBeInTheDocument();
+    expect(dialog.getByText("80% data completeness")).toBeInTheDocument();
   });
 
   it("keeps the data quality when only the stakeholders are hidden on the tile", async () => {
     serveCards([card({ stakeholders: STAKEHOLDERS })], { subscribers: DETAIL_ONLY });
     const user = await renderLoaded();
-    expect(tileOf().getByText("80% data quality")).toBeInTheDocument();
+    expect(tileOf().getByText("80% data completeness")).toBeInTheDocument();
     expect(tileOf().queryByText("AL")).toBeNull();
     const dialog = await openDetail(user);
     expect(dialog.getByText("Ada Lovelace")).toBeInTheDocument();
@@ -574,7 +574,7 @@ describe("PortalViewer tile footer", () => {
   it("copes with a card that carries no stakeholder list", async () => {
     serveCards([card({ stakeholders: undefined })]);
     const user = await renderLoaded();
-    expect(tileOf().getByText("80% data quality")).toBeInTheDocument();
+    expect(tileOf().getByText("80% data completeness")).toBeInTheDocument();
     const dialog = await openDetail(user);
     expect(dialog.getByText("The ERP.")).toBeInTheDocument();
     expect(dialog.queryByText("Stakeholders")).toBeNull();
@@ -649,23 +649,23 @@ describe("PortalViewer detail dialog chrome", () => {
     const user = await renderLoaded("Complete App");
 
     let dialog = await openDetail(user, "Complete App");
-    expect(colours(chipOf(dialog.getByText("80% data quality")))).toEqual(chipRgb("success"));
+    expect(colours(chipOf(dialog.getByText("80% data completeness")))).toEqual(chipRgb("success"));
     await closeDetail(user);
 
     dialog = await openDetail(user, "Partial App");
-    expect(colours(chipOf(dialog.getByText("50% data quality")))).toEqual(chipRgb("warning"));
+    expect(colours(chipOf(dialog.getByText("50% data completeness")))).toEqual(chipRgb("warning"));
     await closeDetail(user);
 
     dialog = await openDetail(user, "Minimal App");
-    expect(colours(chipOf(dialog.getByText("10% data quality")))).toEqual(chipRgb("error"));
+    expect(colours(chipOf(dialog.getByText("10% data completeness")))).toEqual(chipRgb("error"));
   });
 
   it("leaves the data-quality chip out of the dialog when the portal hides it there", async () => {
     serveCards([card()], { data_quality: CARD_ONLY });
     const user = await renderLoaded();
-    expect(tileOf().getByText("80% data quality")).toBeInTheDocument();
+    expect(tileOf().getByText("80% data completeness")).toBeInTheDocument();
     const dialog = await openDetail(user);
-    expect(dialog.queryByText("80% data quality")).toBeNull();
+    expect(dialog.queryByText("80% data completeness")).toBeNull();
   });
 });
 
@@ -682,7 +682,7 @@ describe("PortalViewer detail approval status", () => {
     serveCards([card({ approval_status: "DRAFT" })]);
     const user = await renderLoaded();
     const dialog = await openDetail(user);
-    expect(dialog.getByText("80% data quality")).toBeInTheDocument();
+    expect(dialog.getByText("80% data completeness")).toBeInTheDocument();
     expect(dialog.queryByText("DRAFT")).toBeNull();
   });
 

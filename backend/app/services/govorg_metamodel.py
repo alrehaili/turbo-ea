@@ -42,6 +42,7 @@ from app.models.relation_type import RelationType
 from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.models.user import User
 from app.services.hierarchy import hierarchy_level_field_def
+from app.services.section_layout import carry_section_config, section_names
 
 logger = logging.getLogger("turboea.govorg_metamodel")
 
@@ -296,6 +297,18 @@ def _merge_section_config(current: Any, wanted: dict) -> dict:
     return out
 
 
+def _release_section_config(row: CardType | None, schema: list[dict], wanted: dict) -> dict:
+    """The layout for a release that writes ``schema``. A setting follows its
+    section; when the sections themselves changed, the definition says which one
+    opens, since the stored value was the earlier definition's."""
+    if row is None:
+        return copy.deepcopy(wanted)
+    config = carry_section_config(row.section_config, row.fields_schema, schema)
+    if section_names(row.fields_schema) != section_names(schema):
+        config |= {k: copy.deepcopy(v) for k, v in wanted.items() if not k.startswith("__")}
+    return _merge_section_config(config, wanted)
+
+
 def _merge_roles(current: Any, wanted: list[dict]) -> list[dict]:
     known = {r["key"] for r in wanted}
     return copy.deepcopy(wanted) + [
@@ -320,15 +333,14 @@ def type_values(definition: dict, current: CardType | None) -> dict:
         return None if current is None else getattr(current, column)
 
     values = {c: copy.deepcopy(definition[c]) for c in _TYPE_COLUMNS}
+    schema = merge_fields(now("fields_schema"), definition["fields_schema"])
     values |= {
         "built_in": True,
         "is_hidden": False,
         "source_profile": PROFILE,
         "source_ref": definition["ref"],
-        "fields_schema": merge_fields(now("fields_schema"), definition["fields_schema"]),
-        "section_config": _merge_section_config(
-            now("section_config"), definition["section_config"]
-        ),
+        "fields_schema": schema,
+        "section_config": _release_section_config(current, schema, definition["section_config"]),
         "stakeholder_roles": _merge_roles(
             now("stakeholder_roles"), definition["stakeholder_roles"]
         ),

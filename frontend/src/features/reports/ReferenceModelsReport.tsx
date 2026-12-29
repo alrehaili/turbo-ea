@@ -37,7 +37,7 @@ import {
 } from "recharts";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import i18n from "@/i18n";
-import { optionLabel } from "@/hooks/useResolveLabel";
+import { optionLabel, useResolveLabel } from "@/hooks/useResolveLabel";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 interface OptionDef {
@@ -56,7 +56,20 @@ interface ReferenceModel {
   field_key: string;
   field_label?: string;
   field_translations?: Record<string, string>;
+  /** Whether anything classifies this type: the field, or a published model. */
   available: boolean;
+  /** Whether this metamodel has the classification field. */
+  field_available: boolean;
+  /** A value that looks like the classification and is not one. */
+  related?: {
+    field_key: string;
+    field_label?: string;
+    field_translations?: Record<string, string>;
+    options: OptionDef[];
+    distribution: Record<string, number>;
+    recorded: number;
+    without_classification: number;
+  };
   total: number;
   classified: number;
   uncategorised: number;
@@ -66,7 +79,10 @@ interface ReferenceModel {
     id: string;
     name: string;
     version: string;
+    domain: string;
     item_count: number;
+    covered_items: number;
+    total_cards: number;
     mapped: number;
     unmatched: number;
     uncoded: number;
@@ -134,7 +150,12 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
   const { t } = useTranslation(["reports", "common"]);
   const locale = i18n.language;
 
-  const coverage = model.total > 0 ? Math.round((model.classified / model.total) * 100) : 0;
+  // Without the field, the published model is the only source of coverage.
+  const rm = model.reference_model;
+  const [covered, base] = model.field_available
+    ? [model.classified, model.total]
+    : [rm?.mapped ?? 0, rm?.total_cards ?? 0];
+  const coverage = base > 0 ? Math.round((covered / base) * 100) : 0;
 
   const chartData = useMemo(
     () =>
@@ -148,9 +169,13 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
   );
 
   const { typeName } = useFieldValue();
+  const resolve = useResolveLabel();
   const iconMeta = MODEL_ICONS[model.key];
   const modelName = t(`referenceModels.model.${model.key}.name`);
-  const modelDescription = t(`referenceModels.model.${model.key}.description`);
+  // The text describes the classification field, so it goes with it.
+  const modelDescription = model.field_available
+    ? t(`referenceModels.model.${model.key}.description`)
+    : "";
 
   const goToOption = (optionKey: string) => {
     onNavigate(
@@ -173,11 +198,8 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
             {modelName}
           </Typography>
         </Box>
-        <Alert severity="warning" sx={{ mt: 2 }}>
-          {t("referenceModels.notAvailable", {
-            field: model.field_key,
-            type: typeName(model.card_type),
-          })}
+        <Alert severity="info" sx={{ mt: 2 }}>
+          {t("referenceModels.notAvailable", { type: typeName(model.card_type) })}
         </Alert>
       </Paper>
     );
@@ -196,7 +218,10 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
           </Typography>
           <Typography variant="caption" color="text.secondary">
             {t("referenceModels.appliesTo")}: {typeName(model.card_type)} ·{" "}
-            {t("referenceModels.classifiedBy")}: {model.field_label || model.field_key}
+            {t("referenceModels.classifiedBy")}:{" "}
+            {model.field_available
+              ? resolve(model.field_label || model.field_key, model.field_translations)
+              : t("referenceModels.byMapping")}
           </Typography>
         </Box>
         <Tooltip title={t("referenceModels.openInventory")}>
@@ -221,7 +246,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
             {t("referenceModels.coverage")}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {model.classified}/{model.total} · {coverage}%
+            {covered}/{base} · {coverage}%
           </Typography>
           <Box sx={{ flex: 1 }} />
           {model.uncategorised > 0 && (
@@ -251,6 +276,30 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
         />
       </Box>
 
+      {/* Never folded into the classification: the two scales differ. */}
+      {model.related && model.related.recorded > 0 && (
+        <Alert
+          severity={model.related.without_classification > 0 ? "warning" : "info"}
+          icon={<MaterialSymbol icon="shield" size={20} />}
+          sx={{ mb: 2 }}
+        >
+          {model.related.without_classification > 0 &&
+            `${t("referenceModels.relatedMissing", {
+              count: model.related.without_classification,
+              field: resolve(model.related.field_label ?? "", model.related.field_translations),
+            })} `}
+          <Box component="span">
+            {t("referenceModels.relatedRecorded", {
+              field: resolve(model.related.field_label ?? "", model.related.field_translations),
+              values: model.related.options
+                .filter((o) => (model.related?.distribution[o.key] ?? 0) > 0)
+                .map((o) => `${optionLabel(o, locale)} ${model.related?.distribution[o.key]}`)
+                .join(" · "),
+            })}
+          </Box>
+        </Alert>
+      )}
+
       {/* Published Reference Model code coverage (WP100.3) */}
       {model.reference_model && (
         <Box
@@ -265,7 +314,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
               size="small"
               variant="outlined"
               label={`${model.reference_model.name} · ${model.reference_model.version}`}
-              onClick={() => onNavigate("/reference-models")}
+              onClick={() => onNavigate(`/reference-models/${model.reference_model?.domain ?? ""}`)}
               clickable
               sx={{ cursor: "pointer" }}
             />
@@ -288,7 +337,7 @@ function ModelCard({ model, onNavigate }: ModelCardProps) {
       )}
 
       {/* Chart */}
-      {noData ? (
+      {!model.field_available ? null : noData ? (
         <Alert severity="info" sx={{ mb: 2 }}>
           {t("referenceModels.noCards", {
             type: typeName(model.card_type),

@@ -19,6 +19,7 @@ from app.core.permissions import (
 )
 from app.core.relation_purposes import RELATION_PURPOSES
 from app.database import get_db
+from app.models.app_settings import AppSettings
 from app.models.authoritative_source import AuthoritativeSource
 from app.models.card import Card
 from app.models.card_type import CardType
@@ -49,6 +50,7 @@ from app.services import (
     card_type_delete,
     data_quality,
     govorg_metamodel,
+    nora_updates,
     principle_service,
 )
 from app.services.assessment_governance import held_card_ids
@@ -3494,3 +3496,75 @@ async def apply_metamodel_release(
     PermissionService.invalidate_srd_cache()
     PermissionService.invalidate_type_permission_cache()
     return await govorg_metamodel.status(db)
+
+
+# ── Reviewed updates of the frozen NORA metamodel (GD-37) ──────────────
+
+
+class NoraUpdateApply(BaseModel):
+    """The preview the administrator reviewed: anything that changed since is
+    shown again before it is written."""
+
+    digest: str = Field(..., min_length=64, max_length=64)
+
+
+async def _require_nora(db: AsyncSession, update_name: str | None = None) -> None:
+    if (await nora_updates.general_settings(db)).get("frameworkProfile") != nora_updates.PROFILE:
+        raise HTTPException(404, "This workspace does not use the NORA metamodel")
+    if update_name is not None and update_name not in nora_updates.UPDATES:
+        raise HTTPException(404, "Unknown update")
+
+
+@router.get("/nora-updates")
+async def get_nora_updates(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """The updates offered to a NORA workspace, with every change each would
+    make. Read-only."""
+    await PermissionService.require_permission(db, user, "admin.metamodel")
+    await _require_nora(db)
+    return [await nora_updates.preview(db, name) for name in nora_updates.UPDATES]
+
+
+@router.post("/nora-updates/{update_name}/apply")
+async def apply_nora_update(
+    update_name: str,
+    body: NoraUpdateApply,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Apply one previewed update. Fields, options, cards and values stay; a
+    second call finds nothing left to change."""
+    await PermissionService.require_permission(db, user, "admin.metamodel")
+    await _require_nora(db, update_name)
+    # One update at a time: the settings row is the lock.
+    await db.execute(select(AppSettings.id).where(AppSettings.id == "default").with_for_update())
+    now = await nora_updates.preview(db, update_name)
+    if not now["pending"]:
+        raise HTTPException(409, "This update is already applied")
+    planned = await nora_updates.plan(db, update_name, lock=True)
+    if nora_updates.digest(update_name, planned) != body.digest:
+        raise HTTPException(409, "The metamodel changed since the preview. Review it again")
+    for ct, change in planned:
+        before = _audit_snapshot(ct, _TYPE_AUDIT_SCALARS + _TYPE_AUDIT_JSON)
+        signature = _scoring_signature(ct.fields_schema, ct.section_config, ct.subtypes)
+        ct.fields_schema = change.fields_schema
+        ct.section_config = change.section_config
+        after = _audit_snapshot(ct, _TYPE_AUDIT_SCALARS + _TYPE_AUDIT_JSON)
+        changes, items = _type_audit_changes(before, after)
+        await audit_log.record(
+            db,
+            action="admin.metamodel.type.updated",
+            category="admin",
+            actor=user,
+            target=("card_type", ct.key, ct.label),
+            changes=changes,
+            items=items,
+        )
+        if _scoring_signature(ct.fields_schema, ct.section_config, ct.subtypes) != signature:
+            await db.flush()
+            await data_quality.rescore_card_type(db, ct.key)
+    await nora_updates.mark_applied(db, update_name)
+    await db.commit()
+    return await nora_updates.preview(db, update_name)

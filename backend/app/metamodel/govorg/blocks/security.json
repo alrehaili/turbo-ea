@@ -45,6 +45,17 @@
       }
      },
      {
+      "key": "assetID",
+      "ref": "SA-01-A014",
+      "label": "Asset ID",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "معرف الأصل"
+      }
+     },
+     {
       "key": "securityFunction",
       "ref": "SA-01-A007",
       "label": "Security Function",
@@ -126,15 +137,55 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
+     {
+      "key": "criticality",
+      "ref": "SA-01-A016",
+      "label": "Criticality",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
      {
       "key": "networkSegment",
       "ref": "SA-01-A006",
@@ -242,7 +293,15 @@
       "translations": {
        "ar": "إصدار البرنامج الثابت"
       }
-     },
+     }
+    ]
+   },
+   {
+    "section": "Operation & Support",
+    "translations": {
+     "ar": "التشغيل والدعم"
+    },
+    "fields": [
      {
       "key": "typeOfOperation",
       "ref": "SA-01-A011",
@@ -277,62 +336,6 @@
        }
       ]
      },
-     {
-      "key": "criticality",
-      "ref": "SA-01-A016",
-      "label": "Criticality",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الأهمية"
-      },
-      "options": [
-       {
-        "key": "critical",
-        "label": "Critical",
-        "translations": {
-         "ar": "حرج"
-        }
-       },
-       {
-        "key": "high",
-        "label": "High",
-        "translations": {
-         "ar": "مرتفع"
-        }
-       },
-       {
-        "key": "medium",
-        "label": "Medium",
-        "translations": {
-         "ar": "متوسط"
-        }
-       },
-       {
-        "key": "low",
-        "label": "Low",
-        "translations": {
-         "ar": "منخفض"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "section": "Support and Licensing",
-    "translations": {
-     "ar": "الدعم والترخيص"
-    },
-    "fields": [
      {
       "key": "supportEndDate",
       "ref": "SA-01-A009",
@@ -454,41 +457,16 @@
       ]
      }
     ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
-     {
-      "key": "assetID",
-      "ref": "SA-01-A014",
-      "label": "Asset ID",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "معرف الأصل"
-      }
-     }
-    ]
    }
   ],
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Support and Licensing": {
+   "Operation & Support": {
     "defaultExpanded": false
    },
    "Cost": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
     "defaultExpanded": false
    },
    "__required": [
@@ -724,15 +702,7 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
      {
       "key": "version",
       "ref": "SA-02-A005",
@@ -745,35 +715,49 @@
       }
      },
      {
-      "key": "typeOfOperation",
-      "ref": "SA-02-A009",
-      "label": "Type of Operation",
+      "key": "criticality",
+      "ref": "SA-02-A015",
+      "label": "Criticality",
       "type": "single_select",
       "required": false,
       "weight": 0,
       "translations": {
-       "ar": "نوع التشغيل"
+       "ar": "الأهمية"
       },
       "options": [
        {
-        "key": "internal",
-        "label": "Internal",
+        "key": "critical",
+        "label": "Critical",
         "translations": {
-         "ar": "داخلي"
+         "ar": "حرج"
         }
        },
        {
-        "key": "outsourced",
-        "label": "Outsourced",
+        "key": "high",
+        "label": "High",
         "translations": {
-         "ar": "إسناد خارجي"
+         "ar": "مرتفع"
         }
        },
        {
-        "key": "hybrid",
-        "label": "Hybrid",
+        "key": "medium",
+        "label": "Medium",
         "translations": {
-         "ar": "هجين"
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
         }
        }
       ]
@@ -880,63 +864,49 @@
         }
        }
       ]
-     },
-     {
-      "key": "criticality",
-      "ref": "SA-02-A015",
-      "label": "Criticality",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الأهمية"
-      },
-      "options": [
-       {
-        "key": "critical",
-        "label": "Critical",
-        "translations": {
-         "ar": "حرج"
-        }
-       },
-       {
-        "key": "high",
-        "label": "High",
-        "translations": {
-         "ar": "مرتفع"
-        }
-       },
-       {
-        "key": "medium",
-        "label": "Medium",
-        "translations": {
-         "ar": "متوسط"
-        }
-       },
-       {
-        "key": "low",
-        "label": "Low",
-        "translations": {
-         "ar": "منخفض"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ]
      }
     ]
    },
    {
-    "section": "Support and Licensing",
+    "section": "Operation & Support",
     "translations": {
-     "ar": "الدعم والترخيص"
+     "ar": "التشغيل والدعم"
     },
     "fields": [
+     {
+      "key": "typeOfOperation",
+      "ref": "SA-02-A009",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
+     },
      {
       "key": "supportEndDate",
       "ref": "SA-02-A007",
@@ -1064,10 +1034,7 @@
    "Core Information": {
     "defaultExpanded": true
    },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Support and Licensing": {
+   "Operation & Support": {
     "defaultExpanded": false
    },
    "Cost": {
@@ -1278,43 +1245,95 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Key Dates",
-    "translations": {
-     "ar": "التواريخ الرئيسية"
-    },
-    "fields": [
-     {
-      "key": "startDate",
-      "ref": "SA-03-A009",
-      "label": "Start Date",
-      "type": "date",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "تاريخ البدء"
-      }
      },
      {
-      "key": "completionEndDate",
-      "ref": "SA-03-A010",
-      "label": "Completion / End Date",
-      "type": "date",
+      "key": "criticality",
+      "ref": "SA-03-A012",
+      "label": "Criticality",
+      "type": "single_select",
       "required": false,
       "weight": 0,
       "translations": {
-       "ar": "تاريخ الانتهاء"
-      }
+       "ar": "الأهمية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
+     {
+      "key": "typeOfOperation",
+      "ref": "SA-03-A006",
+      "label": "Type of Operation",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع التشغيل"
+      },
+      "options": [
+       {
+        "key": "internal",
+        "label": "Internal",
+        "translations": {
+         "ar": "داخلي"
+        }
+       },
+       {
+        "key": "outsourced",
+        "label": "Outsourced",
+        "translations": {
+         "ar": "إسناد خارجي"
+        }
+       },
+       {
+        "key": "hybrid",
+        "label": "Hybrid",
+        "translations": {
+         "ar": "هجين"
+        }
+       }
+      ]
      }
     ]
    },
    {
-    "section": "Additional Details",
+    "section": "Contract",
     "translations": {
-     "ar": "تفاصيل إضافية"
+     "ar": "العقد"
     },
     "fields": [
      {
@@ -1380,86 +1399,48 @@
       ]
      },
      {
-      "key": "typeOfOperation",
-      "ref": "SA-03-A006",
-      "label": "Type of Operation",
-      "type": "single_select",
+      "key": "contractReference",
+      "ref": "SA-03-A015",
+      "label": "Contract Reference",
+      "type": "text",
       "required": false,
       "weight": 0,
       "translations": {
-       "ar": "نوع التشغيل"
-      },
-      "options": [
-       {
-        "key": "internal",
-        "label": "Internal",
-        "translations": {
-         "ar": "داخلي"
-        }
-       },
-       {
-        "key": "outsourced",
-        "label": "Outsourced",
-        "translations": {
-         "ar": "إسناد خارجي"
-        }
-       },
-       {
-        "key": "hybrid",
-        "label": "Hybrid",
-        "translations": {
-         "ar": "هجين"
-        }
-       }
-      ]
+       "ar": "مرجع العقد"
+      }
      },
      {
-      "key": "criticality",
-      "ref": "SA-03-A012",
-      "label": "Criticality",
-      "type": "single_select",
+      "key": "slaReference",
+      "ref": "SA-03-A014",
+      "label": "SLA Reference",
+      "type": "text",
       "required": false,
       "weight": 0,
       "translations": {
-       "ar": "الأهمية"
-      },
-      "options": [
-       {
-        "key": "critical",
-        "label": "Critical",
-        "translations": {
-         "ar": "حرج"
-        }
-       },
-       {
-        "key": "high",
-        "label": "High",
-        "translations": {
-         "ar": "مرتفع"
-        }
-       },
-       {
-        "key": "medium",
-        "label": "Medium",
-        "translations": {
-         "ar": "متوسط"
-        }
-       },
-       {
-        "key": "low",
-        "label": "Low",
-        "translations": {
-         "ar": "منخفض"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ]
+       "ar": "مرجع اتفاقية مستوى الخدمة"
+      }
+     },
+     {
+      "key": "startDate",
+      "ref": "SA-03-A009",
+      "label": "Start Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ البدء"
+      }
+     },
+     {
+      "key": "completionEndDate",
+      "ref": "SA-03-A010",
+      "label": "Completion / End Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ الانتهاء"
+      }
      }
     ]
    },
@@ -1526,52 +1507,16 @@
       ]
      }
     ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
-     {
-      "key": "slaReference",
-      "ref": "SA-03-A014",
-      "label": "SLA Reference",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مرجع اتفاقية مستوى الخدمة"
-      }
-     },
-     {
-      "key": "contractReference",
-      "ref": "SA-03-A015",
-      "label": "Contract Reference",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مرجع العقد"
-      }
-     }
-    ]
    }
   ],
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Additional Details": {
+   "Contract": {
     "defaultExpanded": false
    },
    "Cost": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
     "defaultExpanded": false
    },
    "__required": [
