@@ -86,7 +86,7 @@ describe("DataQualityBreakdownHost", () => {
   describe("docked", () => {
     it("is the side panel, with no drawer", async () => {
       renderHost(true);
-      const panel = screen.getByRole("complementary", { name: "75% data quality" });
+      const panel = screen.getByRole("complementary", { name: "75% data completeness" });
       expect(panel).toHaveAttribute("data-testid", "data-quality-panel");
       expect(screen.queryByTestId("data-quality-drawer")).not.toBeInTheDocument();
       expect(screen.queryByRole("presentation")).not.toBeInTheDocument();
@@ -114,7 +114,7 @@ describe("DataQualityBreakdownHost", () => {
       expect(drawer).toHaveClass("MuiDrawer-root", "MuiModal-root");
       expect(drawer.querySelector(".MuiDrawer-paper")).toHaveClass("MuiDrawer-paperAnchorRight");
       expect(screen.queryByTestId("data-quality-panel")).not.toBeInTheDocument();
-      const region = within(drawer).getByRole("region", { name: "75% data quality" });
+      const region = within(drawer).getByRole("region", { name: "75% data completeness" });
       await within(region).findByText("To raise the score");
       expect(
         within(region)
@@ -162,7 +162,7 @@ describe("DataQualityBreakdownHost", () => {
       await screen.findByText("To raise the score");
       rerender(87.5);
       await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
-      expect(screen.getByRole("region", { name: "88% data quality" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "88% data completeness" })).toBeInTheDocument();
     });
   });
 });

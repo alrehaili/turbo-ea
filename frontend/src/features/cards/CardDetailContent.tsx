@@ -1,4 +1,4 @@
-import {
+import { Fragment,
   useState,
   useEffect,
   useCallback,
@@ -29,6 +29,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import EolLinkSection from "@/components/EolLinkSection";
 import ProcessFlowTab from "@/features/bpm/ProcessFlowTab";
 import ProcessAssessmentPanel from "@/features/bpm/ProcessAssessmentPanel";
+import { RM_CODE_FIELD_DOMAINS } from "@/hooks/useActiveReferenceModels";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useCalculatedFields } from "@/hooks/useCalculatedFields";
 import { useCurrency } from "@/hooks/useCurrency";
@@ -58,6 +59,7 @@ import {
   DataModelSection,
   CapabilityAssessmentSection,
   ProductClassificationSection,
+  ReferenceModelSection,
   CommentsTab,
   TodosTab,
   StakeholdersTab,
@@ -476,6 +478,12 @@ export default function CardDetailContent({
   // legacy-key semantics this reader encapsulates.
   const sc = typeConfig?.section_config || {};
   const sectionCfg = makeSectionConfigReader(sc, customSections);
+  // The shown section with the reference model code also shows the mappings.
+  const codeSection = customSections.find(
+    (s, i) =>
+      !sectionCfg.hidden(`custom:${i}`) &&
+      s.fields.some((f) => f.key in RM_CODE_FIELD_DOMAINS && !hiddenFieldKeys.has(f.key)),
+  );
   const secRaw = sectionCfg.raw;
   const secExpanded = sectionCfg.expanded;
   const secHidden = sectionCfg.hidden;
@@ -1100,6 +1108,13 @@ export default function CardDetailContent({
               editAllOn={editAll.on || undefined}
               editAllOff={editAll.off || undefined}
               onDraftChange={draftCb(key)}
+              footer={
+                section === codeSection && can("reference_models.view") ? (
+                  <ErrorBoundary label="Reference model" inline>
+                    <ReferenceModelSection card={card} embedded />
+                  </ErrorBoundary>
+                ) : undefined
+              }
             />
           </OwnCardWriteContext.Provider>
         </ErrorBoundary>
@@ -1340,7 +1355,20 @@ export default function CardDetailContent({
                 {editAllError}
               </Alert>
             )}
-            {sectionOrder.map(renderSection)}
+            {sectionOrder.map((key) =>
+              key === "relations" && !codeSection && can("reference_models.view") ? (
+                // Before the relations, which can be long; a card with a code
+                // field shows its mappings beside that field instead.
+                <Fragment key={key}>
+                  <ErrorBoundary label="Reference model" inline>
+                    <ReferenceModelSection card={card} />
+                  </ErrorBoundary>
+                  {renderSection(key)}
+                </Fragment>
+              ) : (
+                renderSection(key)
+              ),
+            )}
             {/* Portfolio decisions — only renders when the card has any
                 rationalization decisions recorded against it. Silently hides
                 itself otherwise, so cards that aren't applications (or haven't

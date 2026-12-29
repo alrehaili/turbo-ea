@@ -139,7 +139,7 @@ const ALL: ApprovalBlockers = {
 const FIELD = "Required field: Business Owner";
 const RELATION = "Relation: runs on (IT Component)";
 const TAG = "Tag group: Criticality";
-const SCORE = "Data quality 33%, minimum 70%";
+const SCORE = "Data completeness 33%, minimum 70%";
 
 function renderPage() {
   return renderWithProviders(

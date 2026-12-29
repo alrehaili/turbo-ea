@@ -4,13 +4,16 @@
  * Maps an inventory card to a reference-model item (or edits an existing
  * mapping's type / status / rationale / confidence). Card selection uses the
  * shared CardPicker scoped to the model's domain card type. Create mode picks
- * a card; edit mode locks the card and only tunes metadata.
+ * a card; edit mode locks the card and only tunes metadata. Opened from a card
+ * (`forCard`), it is the other way round: the card is given and the element of
+ * the published model is picked, by code or by name.
  *
  * [FORK FEATURE] — Reference Models mapping.
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
+import Autocomplete from "@mui/material/Autocomplete";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -22,7 +25,11 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import { api, ApiError } from "@/api/client";
+import { useActiveReferenceItems } from "@/hooks/useActiveReferenceModels";
+import { filterReferenceItems, renderReferenceItem } from "@/features/reference-models/referenceItemOptions";
 import type {
+  ReferenceModelDomain,
+  ReferenceModelItem,
   ReferenceModelMappedCard,
   ReferenceModelMappingStatus,
   ReferenceModelMappingType,
@@ -39,12 +46,28 @@ const MAPPING_STATUSES: ReferenceModelMappingStatus[] = ["proposed", "confirmed"
 
 interface Props {
   open: boolean;
-  itemId: string;
-  cardType: string;
+  /** The element to map a card to; not needed with `forCard`. */
+  itemId?: string;
+  cardType?: string;
   /** Card ids already mapped to this item (hidden from the picker). */
-  excludeCardIds: string[];
+  excludeCardIds?: string[];
+  /** Map this card: the dialog asks for the element instead. */
+  forCard?: CardOption;
+  domain?: ReferenceModelDomain;
+  /** Elements the card is already mapped to (hidden from the picker). */
+  excludeItemIds?: string[];
   /** When set, edit that explicit mapping instead of creating one. */
-  editing?: ReferenceModelMappedCard | null;
+  editing?: Pick<
+    ReferenceModelMappedCard,
+    | "id"
+    | "name"
+    | "type"
+    | "mapping_id"
+    | "mapping_type"
+    | "mapping_status"
+    | "rationale"
+    | "confidence"
+  > | null;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -53,7 +76,10 @@ export default function MappingDialog({
   open,
   itemId,
   cardType,
-  excludeCardIds,
+  excludeCardIds = [],
+  forCard,
+  domain,
+  excludeItemIds = [],
   editing,
   onClose,
   onSaved,
@@ -62,6 +88,9 @@ export default function MappingDialog({
   const isEdit = !!editing?.mapping_id;
 
   const [card, setCard] = useState<CardOption | null>(null);
+  const [item, setItem] = useState<ReferenceModelItem | null>(null);
+  const items = useActiveReferenceItems(open && forCard && !isEdit ? domain : null);
+  const ready = isEdit || (forCard ? !!item : !!card);
   const [mappingType, setMappingType] = useState<ReferenceModelMappingType>("primary");
   const [mappingStatus, setMappingStatus] = useState<ReferenceModelMappingStatus>("confirmed");
   const [rationale, setRationale] = useState("");
@@ -89,7 +118,7 @@ export default function MappingDialog({
   }, [open, editing]);
 
   const save = async () => {
-    if (!isEdit && !card) return;
+    if (!ready) return;
     setSaving(true);
     setError(null);
     const body: Record<string, unknown> = {
@@ -102,9 +131,9 @@ export default function MappingDialog({
       if (isEdit) {
         await api.patch(`/reference-models/mappings/${editing!.mapping_id}`, body);
       } else {
-        await api.post(`/reference-models/items/${itemId}/mappings`, {
+        await api.post(`/reference-models/items/${forCard ? item!.id : itemId}/mappings`, {
           ...body,
-          card_id: card!.id,
+          card_id: (forCard ?? card)!.id,
         });
       }
       onSaved();
@@ -121,7 +150,7 @@ export default function MappingDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth disableRestoreFocus>
-      <DialogTitle>{isEdit ? t("rmMap.editTitle") : t("rmMap.addTitle")}</DialogTitle>
+      <DialogTitle>{isEdit ? t("rmMap.editTitle") : t(forCard ? "cardMappings.add" : "rmMap.addTitle")}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
@@ -129,9 +158,29 @@ export default function MappingDialog({
             <Typography variant="body2">
               {t("rmMap.card")}: <strong>{editing!.name}</strong>
             </Typography>
+          ) : forCard ? (
+            <Autocomplete
+              size="small"
+              options={(items ?? []).filter((i) => !excludeItemIds.includes(i.id))}
+              loading={items === null}
+              value={item}
+              onChange={(_e, v) => setItem(v)}
+              getOptionLabel={(i) => `${i.code} · ${i.name}`}
+              isOptionEqualToValue={(a, b) => a.id === b.id}
+              filterOptions={(all, state) =>
+                filterReferenceItems(
+                  all,
+                  item && state.inputValue === `${item.code} · ${item.name}` ? "" : state.inputValue,
+                )
+              }
+              renderOption={renderReferenceItem}
+              renderInput={(params) => (
+                <TextField {...params} autoFocus label={t("cardMappings.element")} />
+              )}
+            />
           ) : (
             <CardPicker
-              types={cardType}
+              types={cardType ?? ""}
               value={card}
               onChange={setCard}
               excludeIds={excludeCardIds}
@@ -186,7 +235,7 @@ export default function MappingDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("common:cancel")}</Button>
-        <Button variant="contained" onClick={save} disabled={saving || (!isEdit && !card)}>
+        <Button variant="contained" onClick={save} disabled={saving || !ready}>
           {t("common:save")}
         </Button>
       </DialogActions>

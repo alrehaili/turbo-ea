@@ -512,7 +512,7 @@ anything.
   calculation's result therefore needs the switch too, with a higher
   [execution order](#execution-order).
 * **The run is not an edit.** A card's *Modified* date does not move and nothing is added to
-  its history. Its data quality score is refreshed, since a calculated field counts towards
+  its history. Its data completeness score is refreshed, since a calculated field counts towards
   it.
 * **Switching it on does not run it.** The values appear with the next nightly run. To have
   them at once, use **Recalculate** in the list.

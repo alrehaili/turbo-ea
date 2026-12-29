@@ -195,3 +195,18 @@ describe("useMetamodel", () => {
     });
   });
 });
+
+describe("withoutHiddenFields", () => {
+  it("leaves out a hidden field and keeps every other type as it is", async () => {
+    const { withoutHiddenFields } = await import("./useMetamodel");
+    const plain = { key: "A", fields_schema: [{ section: "S", fields: [{ key: "a" }] }] };
+    const mixed = {
+      key: "B",
+      fields_schema: [{ section: "S", fields: [{ key: "a" }, { key: "b", hidden: true }] }],
+    };
+    const out = withoutHiddenFields([plain, mixed] as never);
+    expect(out[0]).toBe(plain);
+    expect(out[1].fields_schema[0].fields.map((f) => f.key)).toEqual(["a"]);
+    expect(mixed.fields_schema[0].fields).toHaveLength(2);
+  });
+});

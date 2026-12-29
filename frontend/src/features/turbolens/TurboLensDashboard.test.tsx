@@ -115,7 +115,7 @@ describe("TurboLensDashboard", () => {
     mockApi.on("get", OVERVIEW_URL, OVERVIEW);
     renderDashboard();
 
-    expect(await screen.findByText("Data Quality Distribution")).toBeInTheDocument();
+    expect(await screen.findByText("Data Completeness Distribution")).toBeInTheDocument();
     for (const [tier, count, caption] of [
       ["Bronze", "5", "25% — Below 45% — Critical data gaps"],
       ["Silver", "10", "50% — 45–79% — Acceptable but needs improvement"],
@@ -143,7 +143,7 @@ describe("TurboLensDashboard", () => {
     });
     renderDashboard();
 
-    await screen.findByText("Data Quality Distribution");
+    await screen.findByText("Data Completeness Distribution");
     expect(screen.getByText(/^0% — Below 45%/)).toBeInTheDocument();
     expect(screen.getByText(/^0% — 45–79%/)).toBeInTheDocument();
     expect(screen.getByText(/^0% — 80%\+/)).toBeInTheDocument();

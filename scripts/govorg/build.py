@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 SPEC_VERSION = "FC06.1"
 HELD_IN = {
     "Native hierarchy": "hierarchy",
@@ -57,15 +57,6 @@ IMPACT = {
     "Source to target": "source_to_target",
     "Target to source": "target_to_source",
 }
-SECTIONS = [
-    "Core Information",
-    "Assessment",
-    "Key Dates",
-    "Additional Details",
-    "Support and Licensing",
-    "Cost",
-    "Sources and References",
-]
 REQUIRED = "Required before authoritative approval"
 
 
@@ -85,6 +76,24 @@ def table(name: str) -> list[list[str]]:
         for line in lines
         if line.strip() and not line.startswith("#")
     ]
+
+
+def layout() -> tuple[dict[str, list[tuple[str, list[str]]]], set[tuple[str, str]]]:
+    """``layout.txt``: block key -> its sections in order, each with its field keys, and
+    the (block, section) pairs that open besides the first section."""
+    out: dict[str, list[tuple[str, list[str]]]] = {}
+    opened: set[tuple[str, str]] = set()
+    for line in (HERE / "layout.txt").read_text(encoding="utf-8").splitlines():
+        if line.startswith("["):
+            block = line.strip("[] ")
+            current = out.setdefault(block, [])
+        elif line.strip() and not line.startswith("#"):
+            name, _, keys = line.partition(" = ")
+            if name.startswith("* "):
+                name = name[2:]
+                opened.add((block, name.strip()))
+            current.append((name.strip(), keys.split()))
+    return out, opened
 
 
 def camel(text: str) -> str:
@@ -124,6 +133,8 @@ class Build:
         self.legacy = json.loads((HERE / "legacy_keys.json").read_text(encoding="utf-8"))
         self.semantics = json.loads((HERE / "semantics.json").read_text(encoding="utf-8"))
         self.ar_blocks = vocabulary("arabic_blocks.txt")
+        self.layout, self.opened = layout()
+        self.help = {k: (en, ar) for k, en, ar in table("field_help.txt")}
         self.ar_verbs = vocabulary("arabic_verbs.txt")
         self.ar_options = vocabulary("arabic_options.txt")
         self.ar_fields = vocabulary("arabic_fields.txt")
@@ -349,21 +360,16 @@ class Build:
         )
         return "multiline_text" if re.search(long_text, name) else "text"
 
-    def section(self, a: dict, kind: str) -> str:
-        name = a["definition"]["English name"]
-        if kind == "cost" or name == "Cost Basis":
-            return "Cost"
-        if re.search(r"^(Extended )?Support |Licens|Source Repository", name):
-            return "Support and Licensing"
-        if re.search(r"Maturity|Fit$|TIME|Assessment|Cloud (Readiness|Migration)", name):
-            return "Assessment"
-        if kind == "date":
-            return "Key Dates"
-        if a["disposition"] == "controlled_source_reference" or kind == "url":
-            return "Sources and References"
-        return "Core Information" if a["disposition"] == "core_field" else "Additional Details"
+    def sections(self, type_key: str, fields: dict[str, dict]) -> list[tuple[str, list[dict]]]:
+        """The fields of a block in its sections; every field in exactly one."""
+        placed = self.layout.pop(type_key, [])
+        keys = [k for _, names in placed for k in names]
+        if sorted(keys) != sorted(fields):
+            wrong = sorted(set(keys) ^ set(fields)) or "a field listed twice"
+            raise SystemExit(f"layout.txt [{type_key}] does not match its fields: {wrong}")
+        return [(name, [fields[k] for k in names]) for name, names in placed]
 
-    def field(self, a: dict, used: set[str]) -> tuple[str, dict]:
+    def field(self, a: dict, used: set[str]) -> dict:
         d, aid = a["definition"], a["id"]
         type_key = self.keys[d["Block ID"]]
         if d["English name"] == "Code":
@@ -394,7 +400,7 @@ class Build:
             field["options"] = self.options(type_key, key, labels)
             if aid in am.OPEN_LISTS:
                 field["open_options"] = True
-        help_text = am.HELP.get(aid)
+        help_text = am.HELP.get(aid) or self.help.pop(f"{type_key}.{key}", None)
         if d["English name"] == "Automation Level":
             scale = self.semantics["automation_scale"].values()
             help_text = tuple(
@@ -411,8 +417,7 @@ class Build:
         if help_text:
             field["help"] = help_text[0]
             field["helpTranslations"] = {"ar": help_text[1]}
-        name = "Core Information" if key == "officialCode" else self.section(a, kind)
-        return name, field
+        return field
 
     def rules(self, block: str) -> list[dict]:
         out = []
@@ -606,7 +611,7 @@ class Build:
             bid, name = b["id"], self.names[b["id"]]
             type_key = self.keys[bid]
             used: set[str] = set()
-            sections: dict[str, list] = {s: [] for s in SECTIONS}
+            fields: dict[str, dict] = {}
             builtins = []
             for a in self.meta["attributes"]:
                 d = a["definition"]
@@ -628,8 +633,9 @@ class Build:
                 if a["disposition"] in STORED or (
                     d["English name"] == "Code" and a["disposition"] == am.NATIVE
                 ):
-                    where, field = self.field(a, used)
-                    sections[where].append(field)
+                    field = self.field(a, used)
+                    fields[field["key"]] = field
+            sections = self.sections(type_key, fields)
             roles = [("responsible", "Responsible")]
             if bid in am.DIRECT_ACCOUNTABLE:
                 roles.append(("accountable_owner", "Accountable Owner"))
@@ -641,7 +647,8 @@ class Build:
             icon, color, element = am.STYLE[bid]
             text, text_ar = self.descriptions[bid]
             config: dict = {
-                s: {"defaultExpanded": s == "Core Information"} for s, f in sections.items() if f
+                s: {"defaultExpanded": i == 0 or (type_key, s) in self.opened}
+                for i, (s, _) in enumerate(sections)
             }
             if builtins:
                 config["__required"] = sorted(set(builtins))
@@ -665,8 +672,7 @@ class Build:
                             "translations": {"ar": self.ar(self.ar_blocks, s)},
                             "fields": f,
                         }
-                        for s, f in sections.items()
-                        if f
+                        for s, f in sections
                     ],
                     "section_config": config,
                     "stakeholder_roles": [
@@ -733,6 +739,8 @@ class Build:
         self.amend_relationships()
         relations = self.relation_types()
         types = self.card_types(relations)
+        if self.layout or self.help:
+            raise SystemExit(f"nothing to place these on: {sorted([*self.layout, *self.help])}")
         attributes, rels = self.meta["attributes"], self.meta["relationships"]
         for a in attributes:
             a["implementation"] = {

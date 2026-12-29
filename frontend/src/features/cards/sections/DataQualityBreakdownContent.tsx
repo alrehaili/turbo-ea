@@ -78,6 +78,9 @@ export function DataQualityBreakdownContent({
         </Typography>
         {action}
       </Box>
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0, mb: 1 }}>
+        {t("dataQuality.about")}
+      </Typography>
       {shortBy > 0 && (
         <Typography
           variant="body2"

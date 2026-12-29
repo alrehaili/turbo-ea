@@ -63,7 +63,7 @@ describe("useApprovalReasons", () => {
       ["field:owner", "Required field: Business Owner"],
       ["relation:relAppToITC:target", "Relation: hosts (IT Component)"],
       ["tag_group:g1", "Tag group: Criticality"],
-      ["data_quality", "Data quality 33%, minimum 70%"],
+      ["data_quality", "Data completeness 33%, minimum 70%"],
     ]);
   });
 

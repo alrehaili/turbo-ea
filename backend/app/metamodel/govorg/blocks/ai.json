@@ -31,26 +31,114 @@
       }
      },
      {
-      "key": "businessProblem",
-      "ref": "AI-01-A004",
-      "label": "Business Problem",
-      "type": "multiline_text",
+      "key": "aiUseCaseLifecycle",
+      "ref": "AI-01-A009",
+      "label": "AI Use Case Lifecycle",
+      "type": "single_select",
       "required": true,
       "weight": 1,
       "translations": {
-       "ar": "مشكلة الأعمال"
-      }
+       "ar": "دورة حياة حالة الاستخدام"
+      },
+      "options": [
+       {
+        "key": "identified",
+        "label": "Identified",
+        "translations": {
+         "ar": "محددة"
+        }
+       },
+       {
+        "key": "underAssessment",
+        "label": "Under Assessment",
+        "translations": {
+         "ar": "قيد التقييم"
+        }
+       },
+       {
+        "key": "approved",
+        "label": "Approved",
+        "translations": {
+         "ar": "معتمد"
+        }
+       },
+       {
+        "key": "pilot",
+        "label": "Pilot",
+        "translations": {
+         "ar": "تجريبي"
+        }
+       },
+       {
+        "key": "implemented",
+        "label": "Implemented",
+        "translations": {
+         "ar": "مطبق"
+        }
+       },
+       {
+        "key": "deferred",
+        "label": "Deferred",
+        "translations": {
+         "ar": "مؤجل"
+        }
+       },
+       {
+        "key": "rejected",
+        "label": "Rejected",
+        "translations": {
+         "ar": "مرفوضة"
+        }
+       },
+       {
+        "key": "retired",
+        "label": "Retired",
+        "translations": {
+         "ar": "متقاعدة"
+        }
+       }
+      ]
      },
      {
-      "key": "expectedBusinessOutcome",
-      "ref": "AI-01-A005",
-      "label": "Expected Business Outcome",
-      "type": "multiline_text",
+      "key": "priority",
+      "ref": "AI-01-A008",
+      "label": "Priority",
+      "type": "single_select",
       "required": false,
-      "weight": 1,
+      "weight": 0,
       "translations": {
-       "ar": "النتيجة المتوقعة للأعمال"
-      }
+       "ar": "الأولوية"
+      },
+      "options": [
+       {
+        "key": "critical",
+        "label": "Critical",
+        "translations": {
+         "ar": "حرج"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "low",
+        "label": "Low",
+        "translations": {
+         "ar": "منخفض"
+        }
+       }
+      ]
      },
      {
       "key": "aiCapability",
@@ -136,75 +224,6 @@
       ]
      },
      {
-      "key": "aiUseCaseLifecycle",
-      "ref": "AI-01-A009",
-      "label": "AI Use Case Lifecycle",
-      "type": "single_select",
-      "required": true,
-      "weight": 1,
-      "translations": {
-       "ar": "دورة حياة حالة الاستخدام"
-      },
-      "options": [
-       {
-        "key": "identified",
-        "label": "Identified",
-        "translations": {
-         "ar": "محددة"
-        }
-       },
-       {
-        "key": "underAssessment",
-        "label": "Under Assessment",
-        "translations": {
-         "ar": "قيد التقييم"
-        }
-       },
-       {
-        "key": "approved",
-        "label": "Approved",
-        "translations": {
-         "ar": "معتمد"
-        }
-       },
-       {
-        "key": "pilot",
-        "label": "Pilot",
-        "translations": {
-         "ar": "تجريبي"
-        }
-       },
-       {
-        "key": "implemented",
-        "label": "Implemented",
-        "translations": {
-         "ar": "مطبق"
-        }
-       },
-       {
-        "key": "deferred",
-        "label": "Deferred",
-        "translations": {
-         "ar": "مؤجل"
-        }
-       },
-       {
-        "key": "rejected",
-        "label": "Rejected",
-        "translations": {
-         "ar": "مرفوضة"
-        }
-       },
-       {
-        "key": "retired",
-        "label": "Retired",
-        "translations": {
-         "ar": "متقاعدة"
-        }
-       }
-      ]
-     },
-     {
       "key": "humanOversight",
       "ref": "AI-01-A010",
       "label": "Human Oversight",
@@ -250,7 +269,52 @@
          "ar": "لم يُقيَّم"
         }
        }
-      ]
+      ],
+      "help": "How far a person reviews or can stop what the AI does.",
+      "helpTranslations": {
+       "ar": "مدى مراجعة الإنسان لعمل الذكاء الاصطناعي أو قدرته على إيقافه."
+      }
+     },
+     {
+      "key": "officialSourceReference",
+      "ref": "AI-01-A012",
+      "label": "Official Source Reference",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مرجع المصدر الرسمي"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Business Value",
+    "translations": {
+     "ar": "القيمة للأعمال"
+    },
+    "fields": [
+     {
+      "key": "businessProblem",
+      "ref": "AI-01-A004",
+      "label": "Business Problem",
+      "type": "multiline_text",
+      "required": true,
+      "weight": 1,
+      "translations": {
+       "ar": "مشكلة الأعمال"
+      }
+     },
+     {
+      "key": "expectedBusinessOutcome",
+      "ref": "AI-01-A005",
+      "label": "Expected Business Outcome",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "النتيجة المتوقعة للأعمال"
+      }
      },
      {
       "key": "expectedBusinessValue",
@@ -301,84 +365,13 @@
       ]
      }
     ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
-     {
-      "key": "priority",
-      "ref": "AI-01-A008",
-      "label": "Priority",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الأولوية"
-      },
-      "options": [
-       {
-        "key": "critical",
-        "label": "Critical",
-        "translations": {
-         "ar": "حرج"
-        }
-       },
-       {
-        "key": "high",
-        "label": "High",
-        "translations": {
-         "ar": "مرتفع"
-        }
-       },
-       {
-        "key": "medium",
-        "label": "Medium",
-        "translations": {
-         "ar": "متوسط"
-        }
-       },
-       {
-        "key": "low",
-        "label": "Low",
-        "translations": {
-         "ar": "منخفض"
-        }
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
-     {
-      "key": "officialSourceReference",
-      "ref": "AI-01-A012",
-      "label": "Official Source Reference",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مرجع المصدر الرسمي"
-      }
-     }
-    ]
    }
   ],
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
+   "Business Value": {
     "defaultExpanded": false
    },
    "__required": [
@@ -446,28 +439,6 @@
       "weight": 0,
       "translations": {
        "ar": "الرمز الرسمي"
-      }
-     },
-     {
-      "key": "modelFamily",
-      "ref": "AI-02-A004",
-      "label": "Model Family",
-      "type": "text",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "عائلة النموذج"
-      }
-     },
-     {
-      "key": "modelVersion",
-      "ref": "AI-02-A005",
-      "label": "Model Version",
-      "type": "text",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "إصدار النموذج"
       }
      },
      {
@@ -559,6 +530,28 @@
         }
        }
       ]
+     },
+     {
+      "key": "modelFamily",
+      "ref": "AI-02-A004",
+      "label": "Model Family",
+      "type": "text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "عائلة النموذج"
+      }
+     },
+     {
+      "key": "modelVersion",
+      "ref": "AI-02-A005",
+      "label": "Model Version",
+      "type": "text",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "إصدار النموذج"
+      }
      },
      {
       "key": "aiDeployment",
@@ -655,15 +648,55 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
+     {
+      "key": "acquisitionType",
+      "ref": "AI-02-A009",
+      "label": "Acquisition Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع اقتناء النموذج"
+      },
+      "options": [
+       {
+        "key": "internallyDeveloped",
+        "label": "Internally Developed",
+        "translations": {
+         "ar": "مطوَّر داخليًا"
+        }
+       },
+       {
+        "key": "externallyDeveloped",
+        "label": "Externally Developed",
+        "translations": {
+         "ar": "مطوَّر خارجيًا"
+        }
+       },
+       {
+        "key": "pretrained",
+        "label": "Pretrained",
+        "translations": {
+         "ar": "مدرَّب مسبقًا"
+        }
+       },
+       {
+        "key": "fineTuned",
+        "label": "Fine-Tuned",
+        "translations": {
+         "ar": "مضبوط بدقة"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
      {
       "key": "inputModalities",
       "ref": "AI-02-A007",
@@ -787,54 +820,6 @@
         }
        }
       ]
-     },
-     {
-      "key": "acquisitionType",
-      "ref": "AI-02-A009",
-      "label": "Acquisition Type",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "نوع اقتناء النموذج"
-      },
-      "options": [
-       {
-        "key": "internallyDeveloped",
-        "label": "Internally Developed",
-        "translations": {
-         "ar": "مطوَّر داخليًا"
-        }
-       },
-       {
-        "key": "externallyDeveloped",
-        "label": "Externally Developed",
-        "translations": {
-         "ar": "مطوَّر خارجيًا"
-        }
-       },
-       {
-        "key": "pretrained",
-        "label": "Pretrained",
-        "translations": {
-         "ar": "مدرَّب مسبقًا"
-        }
-       },
-       {
-        "key": "fineTuned",
-        "label": "Fine-Tuned",
-        "translations": {
-         "ar": "مضبوط بدقة"
-        }
-       },
-       {
-        "key": "other",
-        "label": "Other",
-        "translations": {
-         "ar": "أخرى"
-        }
-       }
-      ]
      }
     ]
    },
@@ -928,9 +913,6 @@
    "Core Information": {
     "defaultExpanded": true
    },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
    "Support and Licensing": {
     "defaultExpanded": false
    },
@@ -1002,6 +984,68 @@
       }
      },
      {
+      "key": "agentType",
+      "ref": "AI-03-A005",
+      "label": "Agent Type",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نوع الوكيل"
+      },
+      "options": [
+       {
+        "key": "conversational",
+        "label": "Conversational",
+        "translations": {
+         "ar": "محادثة"
+        }
+       },
+       {
+        "key": "taskExecution",
+        "label": "Task Execution",
+        "translations": {
+         "ar": "تنفيذ المهام"
+        }
+       },
+       {
+        "key": "analytical",
+        "label": "Analytical",
+        "translations": {
+         "ar": "تحليلي"
+        }
+       },
+       {
+        "key": "workflow",
+        "label": "Workflow",
+        "translations": {
+         "ar": "سير العمل"
+        }
+       },
+       {
+        "key": "monitoring",
+        "label": "Monitoring",
+        "translations": {
+         "ar": "المراقبة"
+        }
+       },
+       {
+        "key": "multiAgentOrchestrator",
+        "label": "Multi-Agent Orchestrator",
+        "translations": {
+         "ar": "منسق متعدد الوكلاء"
+        }
+       },
+       {
+        "key": "other",
+        "label": "Other",
+        "translations": {
+         "ar": "أخرى"
+        }
+       }
+      ]
+     },
+     {
       "key": "agentPurpose",
       "ref": "AI-03-A004",
       "label": "Agent Purpose",
@@ -1013,42 +1057,42 @@
       }
      },
      {
-      "key": "autonomyLevel",
-      "ref": "AI-03-A006",
-      "label": "Autonomy Level",
+      "key": "criticality",
+      "ref": "AI-03-A011",
+      "label": "Criticality",
       "type": "single_select",
       "required": false,
       "weight": 1,
       "translations": {
-       "ar": "مستوى الاستقلالية"
+       "ar": "الأهمية"
       },
       "options": [
        {
-        "key": "assistive",
-        "label": "Assistive",
+        "key": "critical",
+        "label": "Critical",
         "translations": {
-         "ar": "مساعد"
+         "ar": "حرج"
         }
        },
        {
-        "key": "approvalBased",
-        "label": "Approval-Based",
+        "key": "high",
+        "label": "High",
         "translations": {
-         "ar": "مشروط بالموافقة"
+         "ar": "مرتفع"
         }
        },
        {
-        "key": "supervisedAutonomous",
-        "label": "Supervised Autonomous",
+        "key": "medium",
+        "label": "Medium",
         "translations": {
-         "ar": "مستقل تحت الإشراف"
+         "ar": "متوسط"
         }
        },
        {
-        "key": "boundedAutonomous",
-        "label": "Bounded Autonomous",
+        "key": "low",
+        "label": "Low",
         "translations": {
-         "ar": "مستقل ضمن حدود"
+         "ar": "منخفض"
         }
        },
        {
@@ -1111,6 +1155,114 @@
         "label": "Other",
         "translations": {
          "ar": "أخرى"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "section": "Autonomy & Control",
+    "translations": {
+     "ar": "الاستقلالية والتحكم"
+    },
+    "fields": [
+     {
+      "key": "autonomyLevel",
+      "ref": "AI-03-A006",
+      "label": "Autonomy Level",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "مستوى الاستقلالية"
+      },
+      "options": [
+       {
+        "key": "assistive",
+        "label": "Assistive",
+        "translations": {
+         "ar": "مساعد"
+        }
+       },
+       {
+        "key": "approvalBased",
+        "label": "Approval-Based",
+        "translations": {
+         "ar": "مشروط بالموافقة"
+        }
+       },
+       {
+        "key": "supervisedAutonomous",
+        "label": "Supervised Autonomous",
+        "translations": {
+         "ar": "مستقل تحت الإشراف"
+        }
+       },
+       {
+        "key": "boundedAutonomous",
+        "label": "Bounded Autonomous",
+        "translations": {
+         "ar": "مستقل ضمن حدود"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "How much the agent may do without a person's approval.",
+      "helpTranslations": {
+       "ar": "مقدار ما يُسمح للوكيل بفعله دون موافقة إنسان."
+      }
+     },
+     {
+      "key": "humanOversight",
+      "ref": "AI-03-A009",
+      "label": "Human Oversight",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الإشراف البشري"
+      },
+      "options": [
+       {
+        "key": "humanApprovalRequired",
+        "label": "Human Approval Required",
+        "translations": {
+         "ar": "يتطلب موافقة بشرية"
+        }
+       },
+       {
+        "key": "humanSupervision",
+        "label": "Human Supervision",
+        "translations": {
+         "ar": "إشراف بشري"
+        }
+       },
+       {
+        "key": "autonomousWithinDefinedBoundaries",
+        "label": "Autonomous Within Defined Boundaries",
+        "translations": {
+         "ar": "مستقل ضمن حدود محددة"
+        }
+       },
+       {
+        "key": "notApplicable",
+        "label": "Not Applicable",
+        "translations": {
+         "ar": "لا ينطبق"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
         }
        }
       ]
@@ -1192,54 +1344,6 @@
       ]
      },
      {
-      "key": "humanOversight",
-      "ref": "AI-03-A009",
-      "label": "Human Oversight",
-      "type": "single_select",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "الإشراف البشري"
-      },
-      "options": [
-       {
-        "key": "humanApprovalRequired",
-        "label": "Human Approval Required",
-        "translations": {
-         "ar": "يتطلب موافقة بشرية"
-        }
-       },
-       {
-        "key": "humanSupervision",
-        "label": "Human Supervision",
-        "translations": {
-         "ar": "إشراف بشري"
-        }
-       },
-       {
-        "key": "autonomousWithinDefinedBoundaries",
-        "label": "Autonomous Within Defined Boundaries",
-        "translations": {
-         "ar": "مستقل ضمن حدود محددة"
-        }
-       },
-       {
-        "key": "notApplicable",
-        "label": "Not Applicable",
-        "translations": {
-         "ar": "لا ينطبق"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ]
-     },
-     {
       "key": "executionBoundaries",
       "ref": "AI-03-A010",
       "label": "Execution Boundaries",
@@ -1249,124 +1353,6 @@
       "translations": {
        "ar": "حدود التنفيذ"
       }
-     },
-     {
-      "key": "criticality",
-      "ref": "AI-03-A011",
-      "label": "Criticality",
-      "type": "single_select",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "الأهمية"
-      },
-      "options": [
-       {
-        "key": "critical",
-        "label": "Critical",
-        "translations": {
-         "ar": "حرج"
-        }
-       },
-       {
-        "key": "high",
-        "label": "High",
-        "translations": {
-         "ar": "مرتفع"
-        }
-       },
-       {
-        "key": "medium",
-        "label": "Medium",
-        "translations": {
-         "ar": "متوسط"
-        }
-       },
-       {
-        "key": "low",
-        "label": "Low",
-        "translations": {
-         "ar": "منخفض"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
-     {
-      "key": "agentType",
-      "ref": "AI-03-A005",
-      "label": "Agent Type",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "نوع الوكيل"
-      },
-      "options": [
-       {
-        "key": "conversational",
-        "label": "Conversational",
-        "translations": {
-         "ar": "محادثة"
-        }
-       },
-       {
-        "key": "taskExecution",
-        "label": "Task Execution",
-        "translations": {
-         "ar": "تنفيذ المهام"
-        }
-       },
-       {
-        "key": "analytical",
-        "label": "Analytical",
-        "translations": {
-         "ar": "تحليلي"
-        }
-       },
-       {
-        "key": "workflow",
-        "label": "Workflow",
-        "translations": {
-         "ar": "سير العمل"
-        }
-       },
-       {
-        "key": "monitoring",
-        "label": "Monitoring",
-        "translations": {
-         "ar": "المراقبة"
-        }
-       },
-       {
-        "key": "multiAgentOrchestrator",
-        "label": "Multi-Agent Orchestrator",
-        "translations": {
-         "ar": "منسق متعدد الوكلاء"
-        }
-       },
-       {
-        "key": "other",
-        "label": "Other",
-        "translations": {
-         "ar": "أخرى"
-        }
-       }
-      ]
      }
     ]
    }
@@ -1375,7 +1361,7 @@
    "Core Information": {
     "defaultExpanded": true
    },
-   "Additional Details": {
+   "Autonomy & Control": {
     "defaultExpanded": false
    },
    "__required": [
@@ -1581,62 +1567,6 @@
       ]
      },
      {
-      "key": "informationClassification",
-      "ref": "AI-04-A007",
-      "label": "Information Classification",
-      "type": "single_select",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "تصنيف المعلومات"
-      },
-      "options": [
-       {
-        "key": "strictlyConfidential",
-        "label": "Strictly Confidential",
-        "translations": {
-         "ar": "سري للغاية"
-        }
-       },
-       {
-        "key": "confidential",
-        "label": "Confidential",
-        "translations": {
-         "ar": "سري"
-        }
-       },
-       {
-        "key": "restricted",
-        "label": "Restricted",
-        "translations": {
-         "ar": "مقيّد"
-        }
-       },
-       {
-        "key": "public",
-        "label": "Public",
-        "translations": {
-         "ar": "عام"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
-     {
       "key": "refreshApproach",
       "ref": "AI-04-A008",
       "label": "Refresh Approach",
@@ -1683,15 +1613,55 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
+     {
+      "key": "informationClassification",
+      "ref": "AI-04-A007",
+      "label": "Information Classification",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "تصنيف المعلومات"
+      },
+      "options": [
+       {
+        "key": "strictlyConfidential",
+        "label": "Strictly Confidential",
+        "translations": {
+         "ar": "سري للغاية"
+        }
+       },
+       {
+        "key": "confidential",
+        "label": "Confidential",
+        "translations": {
+         "ar": "سري"
+        }
+       },
+       {
+        "key": "restricted",
+        "label": "Restricted",
+        "translations": {
+         "ar": "مقيّد"
+        }
+       },
+       {
+        "key": "public",
+        "label": "Public",
+        "translations": {
+         "ar": "عام"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ]
+     },
      {
       "key": "officialSourceReference",
       "ref": "AI-04-A010",
@@ -1709,12 +1679,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"

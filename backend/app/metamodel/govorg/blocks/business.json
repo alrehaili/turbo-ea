@@ -94,15 +94,7 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Key Dates",
-    "translations": {
-     "ar": "التواريخ الرئيسية"
-    },
-    "fields": [
+     },
      {
       "key": "effectiveDate",
       "ref": "BA-01-A009",
@@ -113,15 +105,7 @@
       "translations": {
        "ar": "تاريخ السريان"
       }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
      {
       "key": "geographicLocation",
       "ref": "BA-01-A006",
@@ -132,15 +116,7 @@
       "translations": {
        "ar": "الموقع الجغرافي"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
      {
       "key": "officialSourceReference",
       "ref": "BA-01-A007",
@@ -158,15 +134,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -279,58 +246,16 @@
       "translations": {
        "ar": "مرجع الاختصاص"
       }
-     }
-    ]
-   },
-   {
-    "section": "Key Dates",
-    "translations": {
-     "ar": "التواريخ الرئيسية"
-    },
-    "fields": [
-     {
-      "key": "effectiveFrom",
-      "ref": "BA-02-A008",
-      "label": "Effective From",
-      "type": "date",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "ساري من"
-      }
      },
      {
-      "key": "effectiveTo",
-      "ref": "BA-02-A009",
-      "label": "Effective To",
-      "type": "date",
+      "key": "authorityURL",
+      "ref": "BA-02-A007",
+      "label": "Authority URL",
+      "type": "url",
       "required": false,
       "weight": 0,
       "translations": {
-       "ar": "ساري إلى"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
-     {
-      "key": "delegationLimits",
-      "ref": "BA-02-A010",
-      "label": "Delegation Limits",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "حدود التفويض"
-      },
-      "help": "Only for a delegated mandate.",
-      "helpTranslations": {
-       "ar": "للاختصاص المفوَّض فقط."
+       "ar": "رابط السند النظامي"
       }
      },
      {
@@ -363,20 +288,46 @@
     ]
    },
    {
-    "section": "Sources and References",
+    "section": "Validity & Delegation",
     "translations": {
-     "ar": "المصادر والمراجع"
+     "ar": "السريان والتفويض"
     },
     "fields": [
      {
-      "key": "authorityURL",
-      "ref": "BA-02-A007",
-      "label": "Authority URL",
-      "type": "url",
+      "key": "effectiveFrom",
+      "ref": "BA-02-A008",
+      "label": "Effective From",
+      "type": "date",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "ساري من"
+      }
+     },
+     {
+      "key": "effectiveTo",
+      "ref": "BA-02-A009",
+      "label": "Effective To",
+      "type": "date",
       "required": false,
       "weight": 0,
       "translations": {
-       "ar": "رابط السند النظامي"
+       "ar": "ساري إلى"
+      }
+     },
+     {
+      "key": "delegationLimits",
+      "ref": "BA-02-A010",
+      "label": "Delegation Limits",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حدود التفويض"
+      },
+      "help": "Only for a delegated mandate.",
+      "helpTranslations": {
+       "ar": "للاختصاص المفوَّض فقط."
       }
      }
     ]
@@ -386,13 +337,7 @@
    "Core Information": {
     "defaultExpanded": true
    },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
+   "Validity & Delegation": {
     "defaultExpanded": false
    },
    "__required": [
@@ -507,6 +452,55 @@
         }
        }
       ]
+     },
+     {
+      "key": "strategicImportance",
+      "ref": "BA-03-A008",
+      "label": "Strategic Importance",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأهمية الاستراتيجية"
+      },
+      "options": [
+       {
+        "key": "low",
+        "label": "Low",
+        "color": "#9e9e9e",
+        "translations": {
+         "ar": "منخفض"
+        }
+       },
+       {
+        "key": "medium",
+        "label": "Medium",
+        "color": "#ff9800",
+        "translations": {
+         "ar": "متوسط"
+        }
+       },
+       {
+        "key": "high",
+        "label": "High",
+        "color": "#1976d2",
+        "translations": {
+         "ar": "مرتفع"
+        }
+       },
+       {
+        "key": "critical",
+        "label": "Critical",
+        "color": "#d32f2f",
+        "translations": {
+         "ar": "حرج"
+        }
+       }
+      ],
+      "help": "How much the strategy depends on this capability.",
+      "helpTranslations": {
+       "ar": "مدى اعتماد الاستراتيجية على هذه القدرة."
+      }
      }
     ]
    },
@@ -569,7 +563,11 @@
          "ar": "لم يُقيَّم"
         }
        }
-      ]
+      ],
+      "help": "How well the organization performs this capability today. The Assessment tab holds confirmed assessments.",
+      "helpTranslations": {
+       "ar": "مدى إتقان الجهة لهذه القدرة حاليًا. وتُحفظ التقييمات المؤكدة في تبويب التقييم."
+      }
      },
      {
       "key": "maturityAssessmentDate",
@@ -594,59 +592,6 @@
       }
      }
     ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
-     {
-      "key": "strategicImportance",
-      "ref": "BA-03-A008",
-      "label": "Strategic Importance",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الأهمية الاستراتيجية"
-      },
-      "options": [
-       {
-        "key": "low",
-        "label": "Low",
-        "color": "#9e9e9e",
-        "translations": {
-         "ar": "منخفض"
-        }
-       },
-       {
-        "key": "medium",
-        "label": "Medium",
-        "color": "#ff9800",
-        "translations": {
-         "ar": "متوسط"
-        }
-       },
-       {
-        "key": "high",
-        "label": "High",
-        "color": "#1976d2",
-        "translations": {
-         "ar": "مرتفع"
-        }
-       },
-       {
-        "key": "critical",
-        "label": "Critical",
-        "color": "#d32f2f",
-        "translations": {
-         "ar": "حرج"
-        }
-       }
-      ]
-     }
-    ]
    }
   ],
   "section_config": {
@@ -654,9 +599,6 @@
     "defaultExpanded": true
    },
    "Assessment": {
-    "defaultExpanded": false
-   },
-   "Additional Details": {
     "defaultExpanded": false
    },
    "__required": [
@@ -735,9 +677,9 @@
   ],
   "fields_schema": [
    {
-    "section": "Core Information",
+    "section": "Process Classification",
     "translations": {
-     "ar": "المعلومات الأساسية"
+     "ar": "تصنيف الإجراء"
     },
     "fields": [
      {
@@ -788,40 +730,64 @@
       ]
      },
      {
-      "key": "durationCalendar",
-      "ref": "BA-04-A018",
-      "label": "Duration Calendar",
+      "key": "automationLevel",
+      "ref": "BA-04-A014",
+      "label": "Automation Level",
       "type": "single_select",
       "required": false,
-      "weight": 1,
+      "weight": 0,
       "translations": {
-       "ar": "نوع أيام المدة"
+       "ar": "مستوى الأتمتة"
       },
       "options": [
        {
-        "key": "businessDays",
-        "label": "Business Days",
+        "key": "0",
+        "label": "0 – Non-Digital",
         "translations": {
-         "ar": "أيام عمل"
+         "ar": "0 – غير رقمي"
         }
        },
        {
-        "key": "calendarDays",
-        "label": "Calendar Days",
+        "key": "1",
+        "label": "1 – Digitally Enabled",
         "translations": {
-         "ar": "أيام تقويمية"
+         "ar": "1 – ممكَّن رقميًا"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2 – Digitally Managed",
+        "translations": {
+         "ar": "2 – مُدار رقميًا"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3 – Partially Automated",
+        "translations": {
+         "ar": "3 – مؤتمت جزئيًا"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4 – Fully Automated",
+        "translations": {
+         "ar": "4 – مؤتمت بالكامل"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
         }
        }
-      ]
-     }
-    ]
-   },
-   {
-    "section": "Assessment",
-    "translations": {
-     "ar": "التقييم"
-    },
-    "fields": [
+      ],
+      "help": "0 – Non-Digital: Paper, verbal or manual work only. 1 – Digitally Enabled: People do the work using general digital tools, such as email or office files. 2 – Digitally Managed: A system records and tracks the work; people perform every step. 3 – Partially Automated: A system performs at least one step. People perform others, including approvals. 4 – Fully Automated: A system performs every step. A required human approval may remain as a control, but no person does the work itself. Not Assessed: Outside the scale. Never counted as 0 and never averaged.",
+      "helpTranslations": {
+       "ar": "0 – غير رقمي: عمل ورقي أو شفهي أو يدوي فقط. 1 – ممكَّن رقميًا: يؤدي الأشخاص العمل بأدوات رقمية عامة مثل البريد وملفات المكتب. 2 – مُدار رقميًا: يسجل نظام العمل ويتتبعه، ويؤدي الأشخاص كل الخطوات. 3 – مؤتمت جزئيًا: يؤدي نظام خطوة واحدة على الأقل، ويؤدي الأشخاص خطوات أخرى ومنها الموافقات. 4 – مؤتمت بالكامل: يؤدي نظام كل الخطوات. وقد تبقى موافقة بشرية مطلوبة كضابط، دون أن يؤدي شخص العمل نفسه. لم يُقيَّم: خارج المقياس، ولا يُحسب صفرًا ولا يدخل في المتوسط."
+      }
+     },
      {
       "key": "processMaturity",
       "ref": "BA-04-A020",
@@ -891,9 +857,126 @@
     ]
    },
    {
-    "section": "Additional Details",
+    "section": "Operational Details",
     "translations": {
-     "ar": "تفاصيل إضافية"
+     "ar": "التفاصيل التشغيلية"
+    },
+    "fields": [
+     {
+      "key": "triggerEvent",
+      "ref": "BA-04-A008",
+      "label": "Trigger Event",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "حدث البدء"
+      },
+      "help": "What starts the process, for example a submitted application.",
+      "helpTranslations": {
+       "ar": "ما يبدأ به الإجراء، مثل تقديم طلب."
+      }
+     },
+     {
+      "key": "processInputs",
+      "ref": "BA-04-A010",
+      "label": "Process Inputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدخلات الإجراء"
+      },
+      "help": "A short summary. Link the data entity when it has a card.",
+      "helpTranslations": {
+       "ar": "ملخص قصير. واربط كيان البيانات إذا كانت له بطاقة."
+      }
+     },
+     {
+      "key": "processOutputs",
+      "ref": "BA-04-A011",
+      "label": "Process Outputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مخرجات الإجراء"
+      },
+      "help": "A short summary. Link the data entity when it has a card.",
+      "helpTranslations": {
+       "ar": "ملخص قصير. واربط كيان البيانات إذا كانت له بطاقة."
+      }
+     },
+     {
+      "key": "processExecutionSteps",
+      "ref": "BA-04-A009",
+      "label": "Process Execution Steps",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "خطوات تنفيذ الإجراء"
+      }
+     },
+     {
+      "key": "durationDays",
+      "ref": "BA-04-A017",
+      "label": "Duration Days",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدة التنفيذ بالأيام"
+      },
+      "help": "The usual time from start to end. Duration Calendar says which days count.",
+      "helpTranslations": {
+       "ar": "المدة المعتادة من البداية إلى النهاية. ويحدد نوع أيام المدة الأيام المحتسبة."
+      }
+     },
+     {
+      "key": "durationCalendar",
+      "ref": "BA-04-A018",
+      "label": "Duration Calendar",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع أيام المدة"
+      },
+      "options": [
+       {
+        "key": "businessDays",
+        "label": "Business Days",
+        "translations": {
+         "ar": "أيام عمل"
+        }
+       },
+       {
+        "key": "calendarDays",
+        "label": "Calendar Days",
+        "translations": {
+         "ar": "أيام تقويمية"
+        }
+       }
+      ]
+     },
+     {
+      "key": "documentationURL",
+      "ref": "BA-04-A015",
+      "label": "Documentation URL",
+      "type": "url",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رابط توثيق الإجراء"
+      }
+     }
+    ]
+   },
+   {
+    "section": "Beneficiaries & Rules",
+    "translations": {
+     "ar": "المستفيدون وقواعد العمل"
     },
     "fields": [
      {
@@ -938,39 +1021,6 @@
       ]
      },
      {
-      "key": "triggerEvent",
-      "ref": "BA-04-A008",
-      "label": "Trigger Event",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "حدث البدء"
-      }
-     },
-     {
-      "key": "processInputs",
-      "ref": "BA-04-A010",
-      "label": "Process Inputs",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مدخلات الإجراء"
-      }
-     },
-     {
-      "key": "processOutputs",
-      "ref": "BA-04-A011",
-      "label": "Process Outputs",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مخرجات الإجراء"
-      }
-     },
-     {
       "key": "businessRules",
       "ref": "BA-04-A012",
       "label": "Business Rules",
@@ -979,122 +1029,23 @@
       "weight": 0,
       "translations": {
        "ar": "قواعد الأعمال"
-      }
-     },
-     {
-      "key": "automationLevel",
-      "ref": "BA-04-A014",
-      "label": "Automation Level",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مستوى الأتمتة"
       },
-      "options": [
-       {
-        "key": "0",
-        "label": "0 – Non-Digital",
-        "translations": {
-         "ar": "0 – غير رقمي"
-        }
-       },
-       {
-        "key": "1",
-        "label": "1 – Digitally Enabled",
-        "translations": {
-         "ar": "1 – ممكَّن رقميًا"
-        }
-       },
-       {
-        "key": "2",
-        "label": "2 – Digitally Managed",
-        "translations": {
-         "ar": "2 – مُدار رقميًا"
-        }
-       },
-       {
-        "key": "3",
-        "label": "3 – Partially Automated",
-        "translations": {
-         "ar": "3 – مؤتمت جزئيًا"
-        }
-       },
-       {
-        "key": "4",
-        "label": "4 – Fully Automated",
-        "translations": {
-         "ar": "4 – مؤتمت بالكامل"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ],
-      "help": "0 – Non-Digital: Paper, verbal or manual work only. 1 – Digitally Enabled: People do the work using general digital tools, such as email or office files. 2 – Digitally Managed: A system records and tracks the work; people perform every step. 3 – Partially Automated: A system performs at least one step. People perform others, including approvals. 4 – Fully Automated: A system performs every step. A required human approval may remain as a control, but no person does the work itself. Not Assessed: Outside the scale. Never counted as 0 and never averaged.",
+      "help": "The conditions and limits people follow. Link the policy when it has a card.",
       "helpTranslations": {
-       "ar": "0 – غير رقمي: عمل ورقي أو شفهي أو يدوي فقط. 1 – ممكَّن رقميًا: يؤدي الأشخاص العمل بأدوات رقمية عامة مثل البريد وملفات المكتب. 2 – مُدار رقميًا: يسجل نظام العمل ويتتبعه، ويؤدي الأشخاص كل الخطوات. 3 – مؤتمت جزئيًا: يؤدي نظام خطوة واحدة على الأقل، ويؤدي الأشخاص خطوات أخرى ومنها الموافقات. 4 – مؤتمت بالكامل: يؤدي نظام كل الخطوات. وقد تبقى موافقة بشرية مطلوبة كضابط، دون أن يؤدي شخص العمل نفسه. لم يُقيَّم: خارج المقياس، ولا يُحسب صفرًا ولا يدخل في المتوسط."
-      }
-     },
-     {
-      "key": "durationDays",
-      "ref": "BA-04-A017",
-      "label": "Duration Days",
-      "type": "number",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مدة التنفيذ بالأيام"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
-     {
-      "key": "processExecutionSteps",
-      "ref": "BA-04-A009",
-      "label": "Process Execution Steps",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "خطوات تنفيذ الإجراء"
-      }
-     },
-     {
-      "key": "documentationURL",
-      "ref": "BA-04-A015",
-      "label": "Documentation URL",
-      "type": "url",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "رابط توثيق الإجراء"
+       "ar": "الشروط والحدود التي يلتزم بها المنفذون. واربط السياسة إذا كانت لها بطاقة."
       }
      }
     ]
    }
   ],
   "section_config": {
-   "Core Information": {
+   "Process Classification": {
     "defaultExpanded": true
    },
-   "Assessment": {
+   "Operational Details": {
     "defaultExpanded": false
    },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
+   "Beneficiaries & Rules": {
     "defaultExpanded": false
    },
    "__required": [
@@ -1273,176 +1224,15 @@
         }
        }
       ]
-     },
-     {
-      "key": "slaCalendar",
-      "ref": "BA-05-A021",
-      "label": "SLA Calendar",
-      "type": "single_select",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "نوع أيام الاتفاقية"
-      },
-      "options": [
-       {
-        "key": "businessDays",
-        "label": "Business Days",
-        "translations": {
-         "ar": "أيام عمل"
-        }
-       },
-       {
-        "key": "calendarDays",
-        "label": "Calendar Days",
-        "translations": {
-         "ar": "أيام تقويمية"
-        }
-       }
-      ]
      }
     ]
    },
    {
-    "section": "Assessment",
+    "section": "Beneficiaries & Channels",
     "translations": {
-     "ar": "التقييم"
+     "ar": "المستفيدون والقنوات"
     },
     "fields": [
-     {
-      "key": "serviceMaturity",
-      "ref": "BA-05-A023",
-      "label": "Service Maturity",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "نضج الخدمة"
-      },
-      "options": [
-       {
-        "key": "informational",
-        "label": "Informational",
-        "color": "#9e9e9e",
-        "translations": {
-         "ar": "معلوماتية"
-        }
-       },
-       {
-        "key": "interactive",
-        "label": "Interactive",
-        "color": "#ffb300",
-        "translations": {
-         "ar": "تفاعلية"
-        }
-       },
-       {
-        "key": "transactional",
-        "label": "Transactional",
-        "color": "#43a047",
-        "translations": {
-         "ar": "إجرائية"
-        }
-       },
-       {
-        "key": "proactive",
-        "label": "Proactive",
-        "color": "#1565c0",
-        "translations": {
-         "ar": "استباقية"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ],
-      "help": "Informational: information only. Interactive: forms or enquiries. Transactional: completed online. Proactive: offered without a request.",
-      "helpTranslations": {
-       "ar": "معلوماتية: معلومات فقط. تفاعلية: نماذج أو استفسارات. إجرائية: تُنجز إلكترونيًا بالكامل. استباقية: تُقدَّم دون طلب."
-      }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
-     {
-      "key": "geoCoverage",
-      "ref": "BA-05-A006",
-      "label": "Geographic Coverage",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "التغطية الجغرافية"
-      }
-     },
-     {
-      "key": "automationLevel",
-      "ref": "BA-05-A007",
-      "label": "Automation Level",
-      "type": "single_select",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مستوى الأتمتة"
-      },
-      "options": [
-       {
-        "key": "0",
-        "label": "0 – Non-Digital",
-        "translations": {
-         "ar": "0 – غير رقمي"
-        }
-       },
-       {
-        "key": "1",
-        "label": "1 – Digitally Enabled",
-        "translations": {
-         "ar": "1 – ممكَّن رقميًا"
-        }
-       },
-       {
-        "key": "2",
-        "label": "2 – Digitally Managed",
-        "translations": {
-         "ar": "2 – مُدار رقميًا"
-        }
-       },
-       {
-        "key": "3",
-        "label": "3 – Partially Automated",
-        "translations": {
-         "ar": "3 – مؤتمت جزئيًا"
-        }
-       },
-       {
-        "key": "4",
-        "label": "4 – Fully Automated",
-        "translations": {
-         "ar": "4 – مؤتمت بالكامل"
-        }
-       },
-       {
-        "key": "notAssessed",
-        "label": "Not Assessed",
-        "translations": {
-         "ar": "لم يُقيَّم"
-        }
-       }
-      ],
-      "help": "0 – Non-Digital: Paper, verbal or manual work only. 1 – Digitally Enabled: People do the work using general digital tools, such as email or office files. 2 – Digitally Managed: A system records and tracks the work; people perform every step. 3 – Partially Automated: A system performs at least one step. People perform others, including approvals. 4 – Fully Automated: A system performs every step. A required human approval may remain as a control, but no person does the work itself. Not Assessed: Outside the scale. Never counted as 0 and never averaged.",
-      "helpTranslations": {
-       "ar": "0 – غير رقمي: عمل ورقي أو شفهي أو يدوي فقط. 1 – ممكَّن رقميًا: يؤدي الأشخاص العمل بأدوات رقمية عامة مثل البريد وملفات المكتب. 2 – مُدار رقميًا: يسجل نظام العمل ويتتبعه، ويؤدي الأشخاص كل الخطوات. 3 – مؤتمت جزئيًا: يؤدي نظام خطوة واحدة على الأقل، ويؤدي الأشخاص خطوات أخرى ومنها الموافقات. 4 – مؤتمت بالكامل: يؤدي نظام كل الخطوات. وقد تبقى موافقة بشرية مطلوبة كضابط، دون أن يؤدي شخص العمل نفسه. لم يُقيَّم: خارج المقياس، ولا يُحسب صفرًا ولا يدخل في المتوسط."
-      }
-     },
      {
       "key": "beneficiaryType",
       "ref": "BA-05-A008",
@@ -1483,61 +1273,6 @@
         }
        }
       ]
-     },
-     {
-      "key": "serviceRequirements",
-      "ref": "BA-05-A009",
-      "label": "Service Requirements",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "متطلبات الحصول على الخدمة"
-      }
-     },
-     {
-      "key": "serviceExecutionSteps",
-      "ref": "BA-05-A010",
-      "label": "Service Execution Steps",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "خطوات تنفيذ الخدمة"
-      }
-     },
-     {
-      "key": "slaDays",
-      "ref": "BA-05-A011",
-      "label": "SLA Days",
-      "type": "number",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "اتفاقية مستوى الخدمة بالأيام"
-      }
-     },
-     {
-      "key": "serviceInputs",
-      "ref": "BA-05-A012",
-      "label": "Service Inputs",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مدخلات الخدمة"
-      }
-     },
-     {
-      "key": "serviceOutputs",
-      "ref": "BA-05-A013",
-      "label": "Service Outputs",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "مخرجات الخدمة"
-      }
      },
      {
       "key": "deliveryChannel",
@@ -1628,34 +1363,18 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Cost",
-    "translations": {
-     "ar": "التكلفة"
-    },
-    "fields": [
+     },
      {
-      "key": "serviceFees",
-      "ref": "BA-05-A017",
-      "label": "Service Fees",
-      "type": "cost",
+      "key": "geoCoverage",
+      "ref": "BA-05-A006",
+      "label": "Geographic Coverage",
+      "type": "text",
       "required": false,
       "weight": 0,
       "translations": {
-       "ar": "رسوم الخدمة"
+       "ar": "التغطية الجغرافية"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
      {
       "key": "applicationRate",
       "ref": "BA-05-A018",
@@ -1679,23 +1398,248 @@
       }
      }
     ]
+   },
+   {
+    "section": "Service Delivery",
+    "translations": {
+     "ar": "تقديم الخدمة"
+    },
+    "fields": [
+     {
+      "key": "serviceRequirements",
+      "ref": "BA-05-A009",
+      "label": "Service Requirements",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "متطلبات الحصول على الخدمة"
+      }
+     },
+     {
+      "key": "serviceInputs",
+      "ref": "BA-05-A012",
+      "label": "Service Inputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدخلات الخدمة"
+      }
+     },
+     {
+      "key": "serviceOutputs",
+      "ref": "BA-05-A013",
+      "label": "Service Outputs",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مخرجات الخدمة"
+      }
+     },
+     {
+      "key": "serviceExecutionSteps",
+      "ref": "BA-05-A010",
+      "label": "Service Execution Steps",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "خطوات تنفيذ الخدمة"
+      }
+     },
+     {
+      "key": "automationLevel",
+      "ref": "BA-05-A007",
+      "label": "Automation Level",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مستوى الأتمتة"
+      },
+      "options": [
+       {
+        "key": "0",
+        "label": "0 – Non-Digital",
+        "translations": {
+         "ar": "0 – غير رقمي"
+        }
+       },
+       {
+        "key": "1",
+        "label": "1 – Digitally Enabled",
+        "translations": {
+         "ar": "1 – ممكَّن رقميًا"
+        }
+       },
+       {
+        "key": "2",
+        "label": "2 – Digitally Managed",
+        "translations": {
+         "ar": "2 – مُدار رقميًا"
+        }
+       },
+       {
+        "key": "3",
+        "label": "3 – Partially Automated",
+        "translations": {
+         "ar": "3 – مؤتمت جزئيًا"
+        }
+       },
+       {
+        "key": "4",
+        "label": "4 – Fully Automated",
+        "translations": {
+         "ar": "4 – مؤتمت بالكامل"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "0 – Non-Digital: Paper, verbal or manual work only. 1 – Digitally Enabled: People do the work using general digital tools, such as email or office files. 2 – Digitally Managed: A system records and tracks the work; people perform every step. 3 – Partially Automated: A system performs at least one step. People perform others, including approvals. 4 – Fully Automated: A system performs every step. A required human approval may remain as a control, but no person does the work itself. Not Assessed: Outside the scale. Never counted as 0 and never averaged.",
+      "helpTranslations": {
+       "ar": "0 – غير رقمي: عمل ورقي أو شفهي أو يدوي فقط. 1 – ممكَّن رقميًا: يؤدي الأشخاص العمل بأدوات رقمية عامة مثل البريد وملفات المكتب. 2 – مُدار رقميًا: يسجل نظام العمل ويتتبعه، ويؤدي الأشخاص كل الخطوات. 3 – مؤتمت جزئيًا: يؤدي نظام خطوة واحدة على الأقل، ويؤدي الأشخاص خطوات أخرى ومنها الموافقات. 4 – مؤتمت بالكامل: يؤدي نظام كل الخطوات. وقد تبقى موافقة بشرية مطلوبة كضابط، دون أن يؤدي شخص العمل نفسه. لم يُقيَّم: خارج المقياس، ولا يُحسب صفرًا ولا يدخل في المتوسط."
+      }
+     },
+     {
+      "key": "serviceMaturity",
+      "ref": "BA-05-A023",
+      "label": "Service Maturity",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "نضج الخدمة"
+      },
+      "options": [
+       {
+        "key": "informational",
+        "label": "Informational",
+        "color": "#9e9e9e",
+        "translations": {
+         "ar": "معلوماتية"
+        }
+       },
+       {
+        "key": "interactive",
+        "label": "Interactive",
+        "color": "#ffb300",
+        "translations": {
+         "ar": "تفاعلية"
+        }
+       },
+       {
+        "key": "transactional",
+        "label": "Transactional",
+        "color": "#43a047",
+        "translations": {
+         "ar": "إجرائية"
+        }
+       },
+       {
+        "key": "proactive",
+        "label": "Proactive",
+        "color": "#1565c0",
+        "translations": {
+         "ar": "استباقية"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "Informational: information only. Interactive: forms or enquiries. Transactional: completed online. Proactive: offered without a request.",
+      "helpTranslations": {
+       "ar": "معلوماتية: معلومات فقط. تفاعلية: نماذج أو استفسارات. إجرائية: تُنجز إلكترونيًا بالكامل. استباقية: تُقدَّم دون طلب."
+      }
+     }
+    ]
+   },
+   {
+    "section": "Fees & Service Level",
+    "translations": {
+     "ar": "الرسوم ومستوى الخدمة"
+    },
+    "fields": [
+     {
+      "key": "serviceFees",
+      "ref": "BA-05-A017",
+      "label": "Service Fees",
+      "type": "cost",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "رسوم الخدمة"
+      }
+     },
+     {
+      "key": "slaDays",
+      "ref": "BA-05-A011",
+      "label": "SLA Days",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "اتفاقية مستوى الخدمة بالأيام"
+      },
+      "help": "The committed time to complete the service. SLA Calendar says which days count.",
+      "helpTranslations": {
+       "ar": "المدة الملتزم بها لإنجاز الخدمة. ويحدد تقويم المدة الأيام المحتسبة."
+      }
+     },
+     {
+      "key": "slaCalendar",
+      "ref": "BA-05-A021",
+      "label": "SLA Calendar",
+      "type": "single_select",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "نوع أيام الاتفاقية"
+      },
+      "options": [
+       {
+        "key": "businessDays",
+        "label": "Business Days",
+        "translations": {
+         "ar": "أيام عمل"
+        }
+       },
+       {
+        "key": "calendarDays",
+        "label": "Calendar Days",
+        "translations": {
+         "ar": "أيام تقويمية"
+        }
+       }
+      ]
+     }
+    ]
    }
   ],
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Assessment": {
+   "Beneficiaries & Channels": {
     "defaultExpanded": false
    },
-   "Additional Details": {
+   "Service Delivery": {
     "defaultExpanded": false
    },
-   "Cost": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
-    "defaultExpanded": false
+   "Fees & Service Level": {
+    "defaultExpanded": true
    },
    "__required": [
     "description"
@@ -1826,15 +1770,7 @@
         }
        }
       ]
-     }
-    ]
-   },
-   {
-    "section": "Key Dates",
-    "translations": {
-     "ar": "التواريخ الرئيسية"
-    },
-    "fields": [
+     },
      {
       "key": "policyActivationDate",
       "ref": "BA-06-A007",
@@ -1845,15 +1781,7 @@
       "translations": {
        "ar": "تاريخ تفعيل السياسة"
       }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
      {
       "key": "policyScope",
       "ref": "BA-06-A009",
@@ -1875,15 +1803,7 @@
       "translations": {
        "ar": "إصدار الوثيقة"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
      {
       "key": "policyLink",
       "ref": "BA-06-A008",
@@ -1901,15 +1821,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -1962,9 +1873,9 @@
   "approval_rules": [],
   "fields_schema": [
    {
-    "section": "Additional Details",
+    "section": "Core Information",
     "translations": {
-     "ar": "تفاصيل إضافية"
+     "ar": "المعلومات الأساسية"
     },
     "fields": [
      {
@@ -2025,15 +1936,7 @@
       "translations": {
        "ar": "الموقع الجغرافي"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
      {
       "key": "complianceCertifications",
       "ref": "BA-07-A006",
@@ -2049,11 +1952,8 @@
    }
   ],
   "section_config": {
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
-    "defaultExpanded": false
+   "Core Information": {
+    "defaultExpanded": true
    },
    "__required": [
     "description"
@@ -2130,15 +2030,7 @@
       "translations": {
        "ar": "الرمز الرسمي"
       }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
      {
       "key": "groupType",
       "ref": "BA-08-A004",
@@ -2179,9 +2071,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Additional Details": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -2258,15 +2147,18 @@
       "translations": {
        "ar": "الرمز الرسمي"
       }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
+     {
+      "key": "timeline",
+      "ref": "BA-09-A004",
+      "label": "Agreed Timeline",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "المدة المتفق عليها"
+      }
+     },
      {
       "key": "activityInputs",
       "ref": "BA-09-A005",
@@ -2349,36 +2241,11 @@
       }
      }
     ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
-     {
-      "key": "timeline",
-      "ref": "BA-09-A004",
-      "label": "Agreed Timeline",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "المدة المتفق عليها"
-      }
-     }
-    ]
    }
   ],
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -2446,15 +2313,7 @@
       "translations": {
        "ar": "الرمز الرسمي"
       }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
      {
       "key": "productType",
       "ref": "BA-10-A004",
@@ -2495,9 +2354,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Additional Details": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -2550,11 +2406,22 @@
   "approval_rules": [],
   "fields_schema": [
    {
-    "section": "Sources and References",
+    "section": "Core Information",
     "translations": {
-     "ar": "المصادر والمراجع"
+     "ar": "المعلومات الأساسية"
     },
     "fields": [
+     {
+      "key": "grade",
+      "ref": "BA-11-A005",
+      "label": "Grade",
+      "type": "text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "المرتبة الوظيفية"
+      }
+     },
      {
       "key": "positionMandates",
       "ref": "BA-11-A003",
@@ -2576,24 +2443,13 @@
       "translations": {
        "ar": "مؤهلات الوظيفة"
       }
-     },
-     {
-      "key": "grade",
-      "ref": "BA-11-A005",
-      "label": "Grade",
-      "type": "text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "المرتبة الوظيفية"
-      }
      }
     ]
    }
   ],
   "section_config": {
-   "Sources and References": {
-    "defaultExpanded": false
+   "Core Information": {
+    "defaultExpanded": true
    },
    "__required": [
     "description"
@@ -2655,9 +2511,9 @@
   "approval_rules": [],
   "fields_schema": [
    {
-    "section": "Additional Details",
+    "section": "Core Information",
     "translations": {
-     "ar": "تفاصيل إضافية"
+     "ar": "المعلومات الأساسية"
     },
     "fields": [
      {
@@ -2691,8 +2547,8 @@
    }
   ],
   "section_config": {
-   "Additional Details": {
-    "defaultExpanded": false
+   "Core Information": {
+    "defaultExpanded": true
    },
    "__required": [
     "description"
@@ -2769,34 +2625,7 @@
       "translations": {
        "ar": "الرمز الرسمي"
       }
-     }
-    ]
-   },
-   {
-    "section": "Key Dates",
-    "translations": {
-     "ar": "التواريخ الرئيسية"
-    },
-    "fields": [
-     {
-      "key": "effectiveDate",
-      "ref": "BA-13-A007",
-      "label": "Effective Date",
-      "type": "date",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "تاريخ السريان"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
      {
       "key": "templateType",
       "ref": "BA-13-A004",
@@ -2855,15 +2684,18 @@
       "translations": {
        "ar": "إصدار الوثيقة"
       }
-     }
-    ]
-   },
-   {
-    "section": "Sources and References",
-    "translations": {
-     "ar": "المصادر والمراجع"
-    },
-    "fields": [
+     },
+     {
+      "key": "effectiveDate",
+      "ref": "BA-13-A007",
+      "label": "Effective Date",
+      "type": "date",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "تاريخ السريان"
+      }
+     },
      {
       "key": "templateLink",
       "ref": "BA-13-A005",
@@ -2881,15 +2713,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Key Dates": {
-    "defaultExpanded": false
-   },
-   "Additional Details": {
-    "defaultExpanded": false
-   },
-   "Sources and References": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"

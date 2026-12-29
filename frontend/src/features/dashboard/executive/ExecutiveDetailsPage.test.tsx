@@ -186,6 +186,6 @@ describe("ExecutiveDetailsPage", () => {
     renderTab();
     expect(screen.getByText("Data completeness")).toBeInTheDocument();
     expect(screen.getByText("Repository review status")).toBeInTheDocument();
-    expect(screen.queryByText(/data quality/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/data completeness/i)).not.toBeInTheDocument();
   });
 });

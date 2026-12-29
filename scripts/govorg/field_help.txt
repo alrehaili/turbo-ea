@@ -1,0 +1,27 @@
+# Help shown beside a field: "Block.field | English | Arabic". Only for a term a person
+# outside the EA team may not know, or two fields that are easy to mix up. A text in
+# amendments.HELP wins over one here.
+Application.appLayer | Where the application sits in the application landscape: access, core, support, data or infrastructure. | موقع التطبيق في مشهد التطبيقات: الوصول أو الأساسي أو المساند أو البيانات أو البنية التحتية.
+Application.timeDecision | Tolerate: keep as it is. Invest: develop further. Migrate: move to another solution. Eliminate: retire. | التحمّل: إبقاؤه كما هو. الاستثمار: تطويره. الترحيل: الانتقال إلى حل آخر. الإزالة: إيقافه.
+Application.businessFit | How well the application meets the needs of the business today. | مدى تلبية التطبيق لاحتياجات الأعمال حاليًا.
+Application.technicalFit | How sound the application is technically: supportable, secure and maintainable. | مدى سلامة التطبيق تقنيًا: قابلية الدعم والأمن والصيانة.
+Application.cloudMigrationStrategy | The planned way to move the application to the cloud, if it is to move. | الطريقة المخطط لها لنقل التطبيق إلى السحابة إن كان سيُنقل.
+Application.costCapex | One-off spending to buy or build the application. Yearly spending belongs in Annual Operating Cost. | الإنفاق لمرة واحدة لشراء التطبيق أو بنائه. أما الإنفاق السنوي فيُسجَّل في التكلفة التشغيلية السنوية.
+Application.mfa | Whether signing in needs a second proof, such as a code. | هل يتطلب تسجيل الدخول إثباتًا ثانيًا مثل رمز التحقق.
+BusinessCapability.maturity | How well the organization performs this capability today. The Assessment tab holds confirmed assessments. | مدى إتقان الجهة لهذه القدرة حاليًا. وتُحفظ التقييمات المؤكدة في تبويب التقييم.
+BusinessCapability.strategicImportance | How much the strategy depends on this capability. | مدى اعتماد الاستراتيجية على هذه القدرة.
+BusinessProcess.triggerEvent | What starts the process, for example a submitted application. | ما يبدأ به الإجراء، مثل تقديم طلب.
+BusinessProcess.durationDays | The usual time from start to end. Duration Calendar says which days count. | المدة المعتادة من البداية إلى النهاية. ويحدد نوع أيام المدة الأيام المحتسبة.
+BusinessProcess.processInputs | A short summary. Link the data entity when it has a card. | ملخص قصير. واربط كيان البيانات إذا كانت له بطاقة.
+BusinessProcess.processOutputs | A short summary. Link the data entity when it has a card. | ملخص قصير. واربط كيان البيانات إذا كانت له بطاقة.
+BusinessProcess.businessRules | The conditions and limits people follow. Link the policy when it has a card. | الشروط والحدود التي يلتزم بها المنفذون. واربط السياسة إذا كانت لها بطاقة.
+GovService.slaDays | The committed time to complete the service. SLA Calendar says which days count. | المدة الملتزم بها لإنجاز الخدمة. ويحدد تقويم المدة الأيام المحتسبة.
+DataObject.informationClassification | The official classification of the information. | التصنيف الرسمي للمعلومات.
+DataObject.structureClassification | Structured: tables. Semi-structured: files with tags, such as JSON. Unstructured: documents, images, audio. | مهيكلة: جداول. شبه مهيكلة: ملفات بوسوم مثل JSON. غير مهيكلة: مستندات وصور وصوت.
+Server.disasterRecovery | Whether the server is covered by the disaster recovery plan. | هل يشمل الخادمَ خطةُ التعافي من الكوارث.
+KPI.polarity | Whether a higher or a lower value is better. | هل القيمة الأعلى أفضل أم الأقل.
+KPI.calculationFormula | How the value is worked out, in words or as a formula. | طريقة حساب القيمة، نصًا أو كمعادلة.
+Project.manager | The person's name. To give that person rights and to-dos, add them on the Stakeholders tab. | اسم الشخص. ولمنحه الصلاحيات والمهام أضفه في تبويب أصحاب المصلحة.
+DataObject.dataSteward | The person's name. To give that person rights and to-dos, add them on the Stakeholders tab. | اسم الشخص. ولمنحه الصلاحيات والمهام أضفه في تبويب أصحاب المصلحة.
+AIUseCase.humanOversight | How far a person reviews or can stop what the AI does. | مدى مراجعة الإنسان لعمل الذكاء الاصطناعي أو قدرته على إيقافه.
+AIAgent.autonomyLevel | How much the agent may do without a person's approval. | مقدار ما يُسمح للوكيل بفعله دون موافقة إنسان.

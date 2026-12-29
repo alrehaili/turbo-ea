@@ -1339,10 +1339,10 @@ describe("InventoryPage mass edit — approval status", () => {
     expect(await screen.findByText(/1 updated, 2 blocked/)).toBeInTheDocument();
     const crm = screen.getByRole("link", { name: "CRM Cloud" }).closest("li")!;
     expect(crm).toHaveTextContent(
-      "CRM Cloud — required field empty: Business Criticality, Gone Field; data quality 33%, minimum 70%",
+      "CRM Cloud — required field empty: Business Criticality, Gone Field; data completeness 33%, minimum 70%",
     );
     const erp = screen.getByRole("link", { name: "ERP Core" }).closest("li")!;
-    expect(erp).toHaveTextContent("ERP Core — data quality 69%, minimum 70%");
+    expect(erp).toHaveTextContent("ERP Core — data completeness 69%, minimum 70%");
     expect(erp).not.toHaveTextContent("required field empty");
   });
 
@@ -1387,7 +1387,7 @@ describe("InventoryPage mass edit — approval status", () => {
     expect(erp).toHaveTextContent(
       `POST /cards/${CARD_IDS.erp}/approval-status?action=approve failed`,
     );
-    expect(erp).not.toHaveTextContent("data quality 33%");
+    expect(erp).not.toHaveTextContent("data completeness 33%");
   });
 
   it("names a mandatory built-in attribute and a required role by kind, never as a field (#1527)", async () => {

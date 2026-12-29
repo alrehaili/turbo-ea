@@ -530,7 +530,7 @@ describe("QueryPathStrip — edit mode", () => {
       "Specific cards",
       "Lifecycle",
       "Subtype",
-      "Data Quality",
+      "Data Completeness",
       "Tags",
       "Delivery Status",
     ]);
@@ -560,7 +560,7 @@ describe("QueryPathStrip — edit mode", () => {
       "Specific cards",
       "Lifecycle",
       "Approval Status",
-      "Data Quality",
+      "Data Completeness",
       "Business Criticality",
       "Cloud hosted",
     ]);
@@ -593,18 +593,18 @@ describe("QueryPathStrip — edit mode", () => {
 
   it("adds a data quality condition, labels its chip and removes it with its ×", () => {
     const { last } = renderEditor({ query: { type: "Application" }, viewId: null });
-    addCondition("Data Quality");
+    addCondition("Data Completeness");
     expect(last().query.where).toEqual({ data_quality_band: [] });
     chooseOption("Partial (40-79%)");
     expect(last().query.where).toEqual({ data_quality_band: ["partial"] });
     chooseOption("Complete (≥80%)");
     expect(last().query.where).toEqual({ data_quality_band: ["partial", "complete"] });
-    expect(screen.getByText("Data Quality: Partial (40-79%), Complete (≥80%)")).toBeInTheDocument();
+    expect(screen.getByText("Data Completeness: Partial (40-79%), Complete (≥80%)")).toBeInTheDocument();
     fireEvent.keyDown(screen.getByTestId("query-condition-popover"), { key: "Escape" });
     fireEvent.click(screen.getByTestId("query-path-add-condition"));
-    expect(menuLabels()).not.toContain("Data Quality");
+    expect(menuLabels()).not.toContain("Data Completeness");
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    deleteChip("Data Quality: Partial (40-79%), Complete (≥80%)");
+    deleteChip("Data Completeness: Partial (40-79%), Complete (≥80%)");
     expect(last()).toEqual({ query: { type: "Application" }, viewId: null });
   });
 
@@ -613,7 +613,7 @@ describe("QueryPathStrip — edit mode", () => {
       query: { type: "Application", where: { data_quality_band: ["minimal", "great"] } },
       viewId: null,
     });
-    expect(screen.getByText("Data Quality: Minimal (<40%), great")).toBeInTheDocument();
+    expect(screen.getByText("Data Completeness: Minimal (<40%), great")).toBeInTheDocument();
   });
 
   it("leaves (empty) out of the approval status editor", () => {
@@ -682,7 +682,7 @@ describe("QueryPathStrip — edit mode", () => {
       "Specific cards",
       "Lifecycle",
       "Approval Status",
-      "Data Quality",
+      "Data Completeness",
       "End of life",
       "Tags",
       "Business Criticality",
@@ -705,7 +705,7 @@ describe("QueryPathStrip — edit mode", () => {
     renderEditor({ query: { type: "Application" }, viewId: null });
     fireEvent.click(screen.getByTestId("query-path-add-condition"));
     expect(menuLabels()).not.toContain("End of life");
-    expect(menuLabels()).toContain("Data Quality");
+    expect(menuLabels()).toContain("Data Completeness");
   });
 
   it("offers End of life only where the type's End of Life section is shown", () => {

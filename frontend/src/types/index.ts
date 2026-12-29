@@ -1017,6 +1017,9 @@ export interface FieldDef {
   required?: boolean;
   weight?: number;
   readonly?: boolean;
+  // Kept in the metamodel with its values, but shown nowhere outside metamodel
+  // administration: it repeats another field. `useMetamodel` leaves it out.
+  hidden?: boolean;
   group?: string;
   column?: 0 | 1;
   translations?: TranslationMap;
@@ -5206,6 +5209,66 @@ export interface ReferenceModelGapsResponse {
   };
   gaps: ReferenceModelGap[];
   matrix: ReferenceModelCoverageRow[];
+}
+
+/** What an update of the NORA metamodel does to one card type. */
+export interface NoraUpdateType {
+  key: string;
+  label: string;
+  is_hidden: boolean;
+  /** The sections after the update, in order; empty when they stay. */
+  sections: string[];
+  moved: { field: string; from: string; to: string }[];
+  renamed: { old: string; new: string }[];
+  hidden_fields: string[];
+  weights: { field: string; old: number; new: number }[];
+  /** Fields the update does not know, left as they are. */
+  local_fields: string[];
+  /** Duplicate fields that stay, since some cards hold a value only there. */
+  kept_visible: string[];
+  scores: {
+    cards: number;
+    before: number | null;
+    after: number | null;
+    up: number;
+    down: number;
+  } | null;
+}
+
+/** `GET /metamodel/nora-updates`. */
+export interface NoraUpdate {
+  update: "layout" | "weights";
+  version: number;
+  pending: boolean;
+  /** Names the previewed result; applying another one is refused. */
+  digest: string | null;
+  types: NoraUpdateType[];
+}
+
+/** One reference-model element a card is mapped to. */
+export interface CardReferenceMapping {
+  /** `null` for a mapping that comes from the card's own code field. */
+  id: string | null;
+  source: "code" | "explicit";
+  domain: ReferenceModelDomain;
+  mapping_type: ReferenceModelMappingType;
+  mapping_status: ReferenceModelMappingStatus | null;
+  rationale: string | null;
+  confidence: number | null;
+  item: { id: string; code: string; name: string };
+}
+
+/** `GET /reference-models/cards/{id}/mappings`. */
+export interface CardReferenceMappings {
+  /** The reference model that classifies this card type; `null`: none does. */
+  domain: ReferenceModelDomain | null;
+  /** The published model of that domain. */
+  model: { id: string; name: string; version: string } | null;
+  mappings: CardReferenceMapping[];
+  /** The card's code when the published model has no such element. */
+  unmatched_code: string | null;
+  /** Mappings to a model that is not published any more, or not yet. */
+  unpublished: number;
 }
 
 export interface ReferenceModelMappedCard {

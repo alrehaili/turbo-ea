@@ -21,6 +21,7 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
 import ReportShell from "./ReportShell";
+import { useDataClassification } from "./useDataClassification";
 import { FORK_PALETTE } from "@/theme/tokens";
 import DataOwnershipGovorgReport from "@/features/govorg-reports/DataOwnershipGovorgReport";
 import { isGovorg } from "@/lib/semantics";
@@ -31,12 +32,13 @@ interface DataOwnershipRow {
   type?: string;
   owner?: string;
   steward?: string;
-  classification?: string;
+  attributes: Record<string, unknown>;
   hasOwner: boolean;
   hasSteward: boolean;
 }
 
 function StandardDataOwnershipReport() {
+  const { classification } = useDataClassification();
   const { t } = useTranslation(["reports"]);
   const [search, setSearch] = useState("");
   const [data, setData] = useState<DataOwnershipRow[]>([]);
@@ -64,7 +66,7 @@ function StandardDataOwnershipReport() {
             type: card.type,
             owner,
             steward,
-            classification: a.dataClassification || a.dataSensitivity,
+            attributes: a,
             hasOwner: Boolean(owner),
             hasSteward: Boolean(steward),
           };
@@ -220,8 +222,8 @@ function StandardDataOwnershipReport() {
                       )}
                     </TableCell>
                     <TableCell>
-                      {row.classification ? (
-                        <Chip size="small" label={row.classification} variant="filled" color="default" />
+                      {classification(row.attributes) ? (
+                        <Chip size="small" label={classification(row.attributes)} variant="filled" color="default" />
                       ) : (
                         <Typography variant="caption" color="text.secondary">
                           —

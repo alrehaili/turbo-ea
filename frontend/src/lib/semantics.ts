@@ -26,7 +26,8 @@ export type FieldRole =
   | "annualCost"
   | "kpiActual"
   | "kpiUnit"
-  | "kpiDirection";
+  | "kpiDirection"
+  | "informationClassification";
 
 /** role → [standard metamodel, GovOrg metamodel] */
 const TYPES: Record<TypeRole, readonly [string, string]> = {
@@ -52,6 +53,8 @@ const FIELDS: Record<FieldRole, readonly [string, string]> = {
   kpiActual: ["currentValue", "actualValue"],
   kpiUnit: ["unit", "measurementUnit"],
   kpiDirection: ["direction", "polarity"],
+  // The official classification of the information; never a sensitivity.
+  informationClassification: ["dataClassification", "informationClassification"],
 };
 
 /** Relation types a screen asks the server for by key; "" when there is none. */

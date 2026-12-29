@@ -303,6 +303,18 @@ export default function FieldEditorDialog({ open, field: initial, typeKey, field
             }
             label={t("metamodel.fieldEditor.required")}
           />
+          {/* Offered only to bring a hidden field back: an update hid it. */}
+          {initial.hidden && (
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={!!field.hidden}
+                  onChange={(e) => setField({ ...field, hidden: e.target.checked || undefined })}
+                />
+              }
+              label={t("metamodel.fieldEditor.hidden")}
+            />
+          )}
           <Typography variant="caption" color="text.secondary">
             {t("metamodel.fieldEditor.weightMovedHint")}
           </Typography>

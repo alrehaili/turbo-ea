@@ -4,7 +4,7 @@ Turbo EA lets you **save report configurations** so you can quickly return to sp
 
 ## Saving a Report
 
-From any report page (Portfolio, Capability Map, Lifecycle, Dependencies, Cost, Matrix, Data Quality, or EOL):
+From any report page (Portfolio, Capability Map, Lifecycle, Dependencies, Cost, Matrix, Data Completeness, or EOL):
 
 1. Configure the report with your desired filters, grouping and colour settings
 2. Click the **Save report** icon (a bookmark) in the report toolbar

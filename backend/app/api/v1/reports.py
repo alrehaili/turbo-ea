@@ -3539,7 +3539,10 @@ _REFERENCE_MODELS: list[dict] = [
     {
         "key": "drm",
         "card_type": "DataObject",
-        "field_key": "dataClassification",
+        "field_role": "information_classification",
+        # An older, separate value. It is reported beside the classification and
+        # never counted as one.
+        "related_field": "dataSensitivity",
         "domain": "data",
         "code_field": "drmCode",
     },
@@ -3550,6 +3553,10 @@ _REFERENCE_MODELS: list[dict] = [
         "code_field": "trmCode",
     },
 ]
+
+
+#: An option that says no classification was made.
+_NOT_ASSESSED = "notAssessed"
 
 
 def _find_field(fields_schema: list | None, field_key: str) -> dict | None:
@@ -3567,17 +3574,21 @@ async def reference_models_report(
 ):
     """Coverage + distribution across the four NORA reference models.
 
-    Returns, per model: the target card type, the classification field, the
-    total non-archived cards of that type, how many are classified vs left
-    empty, and a per-option count. The classification options themselves are
-    pulled from the type's live ``fields_schema`` so admin-added options are
-    picked up automatically. [FORK FEATURE]
+    Two sources, kept apart: the classification *field* of the card type, whose
+    options come from the live ``fields_schema`` so admin-added ones appear, and
+    ``reference_model``, the coverage of the domain's published model by codes and
+    explicit mappings. A metamodel without the field has ``field_available:
+    false``; a domain without either source has ``available: false``, which is not
+    a coverage of zero. ``related`` reports a value that looks like the
+    classification but is not one. [FORK FEATURE]
     """
     await PermissionService.require_permission(db, user, "nora.view")
 
     from app.services.reference_models import (
         STARTER_MODEL_KEYS,
+        compute_model_coverage,
         domain_card_types,
+        explicit_mappings_for_model,
         items_for,
         resolve_active_model,
         scan_domain_card_codes,
@@ -3586,16 +3597,20 @@ async def reference_models_report(
     ct_rows = await db.execute(select(CardType))
     ct_by_key = {ct.key: ct for ct in ct_rows.scalars().all()}
 
+    read_scope = await CardReadScope.load(db, user)
     models: list[dict] = []
     for entry in _REFERENCE_MODELS:
         # Technology is classified on a type that differs per metamodel.
         card_type = entry.get("card_type") or semantics.type_key("technology_product")
         ct = ct_by_key.get(card_type)
+        role = entry.get("field_role")
+        field_key = semantics.field_key(role) if role else entry["field_key"]
         model_out: dict = {
             "key": entry["key"],
             "card_type": card_type,
-            "field_key": entry["field_key"],
+            "field_key": field_key,
             "available": False,
+            "field_available": False,
             "total": 0,
             "classified": 0,
             "uncategorised": 0,
@@ -3610,72 +3625,91 @@ async def reference_models_report(
         if ct is None:
             models.append(model_out)
             continue
-        field_def = _find_field(ct.fields_schema, entry["field_key"])
-        if field_def is None:
-            models.append(model_out)
-            continue
+        field_def = _find_field(ct.fields_schema, field_key)
+        related_def = _find_field(ct.fields_schema, entry.get("related_field", ""))
 
-        options = field_def.get("options") or []
+        options = (field_def or {}).get("options") or []
         distribution: dict[str, int] = {opt["key"]: 0 for opt in options}
+        related_options = (related_def or {}).get("options") or []
+        related_counts: dict[str, int] = {opt["key"]: 0 for opt in related_options}
+        related_only = 0
         total = 0
         uncategorised = 0
         cards_res = await db.execute(
             select(Card.attributes).where(
                 Card.type == card_type,
                 Card.status != "ARCHIVED",
-                *(await CardReadScope.load(db, user)).where(Card, mode="module"),
+                *read_scope.where(Card, mode="module"),
             )
         )
         for (attributes,) in cards_res.all():
             total += 1
-            val = (attributes or {}).get(entry["field_key"])
-            if val and val in distribution:
+            val = (attributes or {}).get(field_key)
+            known = bool(val) and val in distribution
+            if known:
                 distribution[val] += 1
-            else:
+            classified = known and val != _NOT_ASSESSED
+            if not classified:
                 uncategorised += 1
+            other = (attributes or {}).get(entry.get("related_field", ""))
+            if other and other in related_counts:
+                related_counts[other] += 1
+                related_only += not classified
 
         model_out.update(
             {
-                "available": True,
+                "available": field_def is not None,
+                "field_available": field_def is not None,
                 "card_type_label": ct.label,
                 "card_type_icon": ct.icon,
                 "card_type_color": ct.color,
                 "card_type_translations": ct.translations or {},
-                "field_label": field_def.get("label"),
-                "field_translations": field_def.get("translations") or {},
+                "field_label": (field_def or {}).get("label"),
+                "field_translations": (field_def or {}).get("translations") or {},
                 "total": total,
-                "classified": total - uncategorised,
-                "uncategorised": uncategorised,
+                "classified": total - uncategorised if field_def else 0,
+                "uncategorised": uncategorised if field_def else 0,
                 "options": options,
                 "distribution": distribution,
             }
         )
+        if related_def is not None:
+            model_out["related"] = {
+                "field_key": entry["related_field"],
+                "field_label": related_def.get("label"),
+                "field_translations": related_def.get("translations") or {},
+                "options": related_options,
+                "distribution": related_counts,
+                "recorded": sum(related_counts.values()),
+                # Cards with this value and no classification.
+                "without_classification": related_only,
+            }
 
         # Coverage against the published Reference Model of this domain
-        # (WP100.3): how many cards carry a code that resolves to an RM item.
+        # (WP100.3): how many cards a code or an explicit mapping links to an item.
         # Counted over every type of the domain (Part 05), so native NORA
         # technology and security cards count; ``total_cards`` is that base.
         rm_model = await resolve_active_model(db, entry["domain"])
         if rm_model is not None:
-            item_codes = {i.code for i in await items_for(db, rm_model.id)}
-            domain_codes = [
-                code
-                for _cid, code in await scan_domain_card_codes(
-                    db, entry["domain"], read_scope=await CardReadScope.load(db, user)
-                )
-            ]
-            coded = [c for c in domain_codes if c]
-            mapped = sum(1 for v in coded if v in item_codes)
+            rm_items = await items_for(db, rm_model.id)
+            coverage = compute_model_coverage(
+                rm_items,
+                await scan_domain_card_codes(db, entry["domain"], read_scope=read_scope),
+                await explicit_mappings_for_model(db, rm_model.id, read_scope=read_scope),
+            )
+            model_out["available"] = True
             model_out["reference_model"] = {
                 "id": str(rm_model.id),
                 "name": rm_model.name,
                 "version": rm_model.version,
                 "illustrative": rm_model.key in STARTER_MODEL_KEYS,
-                "item_count": len(item_codes),
-                "total_cards": len(domain_codes),
-                "mapped": mapped,
-                "unmatched": len(coded) - mapped,
-                "uncoded": len(domain_codes) - len(coded),
+                "domain": entry["domain"],
+                "item_count": len(rm_items),
+                "covered_items": coverage["covered_items"],
+                "total_cards": coverage["total_cards"],
+                "mapped": coverage["mapped_cards"],
+                "unmatched": coverage["unmatched_cards"],
+                "uncoded": coverage["uncoded_cards"],
             }
         models.append(model_out)
 

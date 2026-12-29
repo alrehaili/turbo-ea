@@ -116,10 +116,10 @@ describe("WIDGET_REGISTRY", () => {
       configurable: "leaderboard",
       chrome: "titled",
     });
-    expect(t(WIDGET_META.quality_leaderboard.labelKey)).toBe("Data quality leaderboard");
+    expect(t(WIDGET_META.quality_leaderboard.labelKey)).toBe("Data completeness leaderboard");
     expect(widgetPermission(w("quality_leaderboard"))).toBe("reports.ea_dashboard");
     expect(widgetSources(w("quality_leaderboard"))).toEqual([]);
-    expect(widgetTitle(w("quality_leaderboard"), t)).toBe("Data quality leaderboard");
+    expect(widgetTitle(w("quality_leaderboard"), t)).toBe("Data completeness leaderboard");
     expect(widgetTitle(w("quality_leaderboard", {}, "Who keeps it tidy"), t)).toBe("Who keeps it tidy");
   });
 

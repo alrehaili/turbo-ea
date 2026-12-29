@@ -1,9 +1,9 @@
 {
  "profile": "govorg",
- "version": "1.7.0",
+ "version": "1.8.0",
  "specification": "FC06.1",
  "baseline_sha256": "df3a49f9b3d402d2f8862a50a5956582bff50709e274e072870ef2fe31f21e80",
- "hash": "07de1d7412782604e8bae233c03961279df67212d5949b1ac20be8e766b57ef0",
+ "hash": "dfecb8d04eea2857672694d78f9d6a3740664c0dca7970ac800d5d0bdfd9dc1f",
  "counts": {
   "blocks": 55,
   "attributes": 714,

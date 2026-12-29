@@ -14,7 +14,7 @@ The TurboLens dashboard provides an at-a-glance overview of your landscape analy
 | Indicator | Description |
 |-----------|-------------|
 | **Total Cards** | Number of active cards in your portfolio |
-| **Avg Quality** | Average data quality score across all cards |
+| **Avg Quality** | Average data completeness score across all cards |
 | **Vendors** | Number of analyzed technology vendors |
 | **Duplicate Clusters** | Number of identified duplicate groups |
 | **Modernizations** | Number of modernization opportunities found |
@@ -23,8 +23,8 @@ The TurboLens dashboard provides an at-a-glance overview of your landscape analy
 The dashboard also shows:
 
 - **Cards by type** — Breakdown of card counts per card type
-- **Data quality distribution** — Cards grouped into Bronze (<50%), Silver (50–80%), and Gold (>80%) quality tiers
-- **Top quality issues** — Cards with the lowest data quality scores, with direct links to each card
+- **Data completeness distribution** — Cards grouped into Bronze (<50%), Silver (50–80%), and Gold (>80%) quality tiers
+- **Top quality issues** — Cards with the lowest data completeness scores, with direct links to each card
 
 ## Vendor Analysis
 

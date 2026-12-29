@@ -1006,7 +1006,7 @@ describe("CardDetail — gamified data quality sticky bar", () => {
     loadCard();
     renderCardDetail();
 
-    const bar = await screen.findByRole("region", { name: "Data quality" });
+    const bar = await screen.findByRole("region", { name: "Data completeness" });
     expect(bar).toHaveTextContent("My Application");
     expect(bar).toHaveTextContent("75%");
     expect(screen.getByTestId("data-quality")).toHaveAttribute("data-animate", "true");

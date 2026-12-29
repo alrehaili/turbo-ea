@@ -47,13 +47,13 @@ You don't need to assign stakeholders on day one for every card, but you do need
 !!! tip "Best practice"
     A real name in the Application Owner role is worth more than ten perfectly-filled custom fields. If you only ever populate one field beyond the name and lifecycle, make it the Application Owner.
 
-## 4. Set a realistic data-quality target
+## 4. Set a realistic data-completeness target
 
-Turbo EA computes a **Data Quality** score (0–100%) for every card, based on the weighted fields defined in the metamodel. It's the single best leading indicator of whether your inventory is usable.
+Turbo EA computes a **Data Completeness** score (0–100%) for every card, based on the weighted fields defined in the metamodel. It's the single best leading indicator of whether your inventory is usable.
 
 Realistic targets for the first 90 days:
 
-| Phase | Target avg. data quality (Applications) | What's filled |
+| Phase | Target avg. data completeness (Applications) | What's filled |
 |-------|----------------------------------------|---------------|
 | End of week 2 (Crawl) | **0%** — expected, see below | Name, Lifecycle phase, Description, Business Application Owner, Cost |
 | End of week 6 (Walk) | **60–75%** | + Capability mapping, Cost, Business Criticality, Functional and Technical Suitability, TIME disposition |

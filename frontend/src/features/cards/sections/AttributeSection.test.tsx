@@ -518,7 +518,8 @@ describe("AttributeSection layout", () => {
     // The internal level neither counts nor shows.
     expect(line).toHaveTextContent("2 empty fields");
     expect(line).toHaveTextContent("1 required");
-    expect(screen.getByText("0/2")).toBeInTheDocument();
+    // No filled-of-total counter: the line says what is missing.
+    expect(screen.queryByText("0/2")).not.toBeInTheDocument();
     expect(screen.queryByText("Hierarchy Level")).not.toBeInTheDocument();
     fireEvent.click(within(line).getByRole("button", { name: /Fill in/ }));
     expect(screen.getByRole("textbox", { name: /^Alpha/ })).toBeInTheDocument();
@@ -551,7 +552,39 @@ describe("AttributeSection layout", () => {
     expect(screen.queryByTestId("empty-section")).not.toBeInTheDocument();
     expect(screen.getByText("Alpha")).toBeInTheDocument();
     expect(screen.queryByText("Hierarchy Level")).not.toBeInTheDocument();
-    expect(screen.getByText("1/2")).toBeInTheDocument();
+    expect(screen.queryByText("1/2")).not.toBeInTheDocument();
+  });
+
+  it("counts an explicit No and a 0 as recorded", () => {
+    const fields = [
+      { key: "b", label: "Shared", type: "boolean" as const },
+      { key: "n", label: "Fee", type: "number" as const },
+    ];
+    for (const attributes of [{ b: false }, { n: 0 }]) {
+      const { unmount } = render(
+        <AttributeSection
+          section={{ section: "Facts", fields }}
+          card={{ ...baseCard, attributes } as Card}
+          onSave={async () => {}}
+          footer={<p>Below the fields</p>}
+        />,
+      );
+      expect(screen.queryByTestId("empty-section")).not.toBeInTheDocument();
+      expect(screen.getByText("Below the fields")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("says in its closed header that nothing is recorded yet", () => {
+    render(
+      <AttributeSection
+        section={{ ...wide, fields: [wide.fields[0]] }}
+        card={{ ...baseCard, attributes: {} } as Card}
+        onSave={async () => {}}
+        initialExpanded={false}
+      />,
+    );
+    expect(screen.getByText("No information yet")).toBeInTheDocument();
   });
 });
 

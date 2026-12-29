@@ -126,7 +126,7 @@ describe("QueryConditionPopover", () => {
   it("offers the three data quality bands, no (empty), and emits their keys", () => {
     const { onChange } = renderEditor("data_quality_band", ["complete"]);
     const popover = screen.getByTestId("query-condition-popover");
-    expect(within(popover).getByText("Data Quality", { selector: "label" })).toBeInTheDocument();
+    expect(within(popover).getByText("Data Completeness", { selector: "label" })).toBeInTheDocument();
     expect(openOptions()).toEqual(["Complete (≥80%)", "Partial (40-79%)", "Minimal (<40%)"]);
     fireEvent.click(screen.getByRole("option", { name: "Minimal (<40%)" }));
     expect(onChange).toHaveBeenLastCalledWith(["complete", "minimal"]);

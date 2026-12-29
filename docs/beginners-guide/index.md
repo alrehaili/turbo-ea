@@ -26,7 +26,7 @@ This guide covers **crawl** and the beginning of **walk**. By the end of it, you
 
 | # | Page | What you'll do |
 |---|------|---------------|
-| 1 | [Plan your rollout](plan-your-rollout.md) | Scope the initiative, pick stakeholders, set a realistic data-quality target |
+| 1 | [Plan your rollout](plan-your-rollout.md) | Scope the initiative, pick stakeholders, set a realistic data-completeness target |
 | 2 | [Start with your application inventory](start-with-applications.md) | Populate Applications via import, ServiceNow, or manual entry |
 | 3 | [Leverage reference catalogues](leverage-reference-catalogues.md) | Skip months of hand-modelling by importing capabilities and processes |
 | 4 | [Customise the metamodel — lightly](customise-the-metamodel.md) | Know the built-in fields, add a custom one only when needed, and derive TIME with a calculation |

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -16,7 +16,6 @@ import Tooltip from "@mui/material/Tooltip";
 import InputAdornment from "@mui/material/InputAdornment";
 import { alpha, useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
-import { api } from "@/api/client";
 import { DateField } from "@/components/DateField";
 import { PercentBar } from "@/components/PercentBar";
 import { PercentageInput } from "@/components/PercentageInput";
@@ -27,12 +26,14 @@ import { OptionChip, chipWidthForField } from "@/components/OptionChip";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import {
   RM_CODE_FIELD_DOMAINS,
+  useActiveReferenceItems,
   useActiveReferenceModels,
 } from "@/hooks/useActiveReferenceModels";
 import HelpTip, { HELP_TIP_IN_LABEL_SIZE, labelWithHelp } from "@/components/HelpTip";
 import { useFieldLabel, useOptionLabel } from "@/hooks/useResolveLabel";
 import { ExtensionBoundary, useExtensionFieldTypes } from "@/lib/extensionRegistry";
-import type { FieldDef, ReferenceModelItem, Relation } from "@/types";
+import { filterReferenceItems, renderReferenceItem } from "@/features/reference-models/referenceItemOptions";
+import type { FieldDef, Relation } from "@/types";
 import { otherEnd, sortRelationsByName } from "@/lib/relationSort";
 import { booleanOption, facetOptions } from "@/lib/fieldFacets";
 import { orderByOptions } from "@/lib/optionOrder";
@@ -415,10 +416,33 @@ export function FieldValue({
     }
     return <PercentBar value={Number(value)} width={120} height={6} />;
   }
+  if (field.key in RM_CODE_FIELD_DOMAINS) {
+    return <RmCodeValue fieldKey={field.key} code={safeString(value)} />;
+  }
   return (
     // As wide as its text, so an Arabic value stays beside its label.
     <Typography dir="auto" variant="body2" sx={{ width: "fit-content", maxWidth: "100%" }}>
       {safeString(value) ? <LinkifiedText text={safeString(value)} /> : "—"}
+    </Typography>
+  );
+}
+
+/** A reference code with the name of its element beside it, once the domain's
+ * model is published. */
+function RmCodeValue({ fieldKey, code }: { fieldKey: string; code: string }) {
+  const { t } = useTranslation("cards");
+  const { summary } = useActiveReferenceModels();
+  const domain = RM_CODE_FIELD_DOMAINS[fieldKey];
+  const items = useActiveReferenceItems(summary[domain] ? domain : null);
+  const element = items?.find((i) => i.code === code.trim());
+  return (
+    <Typography variant="body2" component="div">
+      <bdi dir="ltr">{code}</bdi>
+      {items && (
+        <Typography component="span" variant="body2" color="text.secondary" sx={{ mx: 1 }}>
+          <bdi>{element ? element.name : t("attributes.codeNotInModel")}</bdi>
+        </Typography>
+      )}
     </Typography>
   );
 }
@@ -440,26 +464,11 @@ function RmCodeFieldEditor({
   onChange: (v: unknown) => void;
   label: string;
 }) {
+  const { t } = useTranslation("cards");
   const { summary } = useActiveReferenceModels();
   const domain = RM_CODE_FIELD_DOMAINS[field.key];
   const published = !!summary[domain];
-  const [items, setItems] = useState<ReferenceModelItem[] | null>(null);
-
-  useEffect(() => {
-    if (!published || items !== null) return;
-    let cancelled = false;
-    api
-      .get<{ items: ReferenceModelItem[] }>(`/reference-models/active?domain=${domain}`)
-      .then((res) => {
-        if (!cancelled) setItems(res.items);
-      })
-      .catch(() => {
-        if (!cancelled) setItems([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [published, domain, items]);
+  const items = useActiveReferenceItems(published ? domain : null);
 
   if (!published) {
     return (
@@ -473,34 +482,37 @@ function RmCodeFieldEditor({
     );
   }
 
-  const options = items ?? [];
+  const element = items?.find((i) => i.code === value.trim());
   return (
     <Autocomplete
       freeSolo
       size="small"
-      options={options}
+      options={items ?? []}
       getOptionLabel={(opt) => (typeof opt === "string" ? opt : opt.code)}
+      // A chosen code offers the whole list again; typing finds a code or a name.
+      filterOptions={(all) => filterReferenceItems(all, element ? "" : value)}
       value={value || null}
       inputValue={value}
       onInputChange={(_e, v) => onChange(v || undefined)}
       onChange={(_e, v) => {
         if (v && typeof v !== "string") onChange(v.code);
       }}
-      renderOption={(props, opt) =>
-        typeof opt === "string" ? null : (
-          <li {...props} key={opt.id}>
-            <Box sx={{ display: "flex", alignItems: "baseline", gap: 1 }}>
-              <Typography variant="body2" fontFamily="monospace">
-                {opt.code}
-              </Typography>
-              <Typography dir="auto" variant="body2" color="text.secondary">
-                {opt.name}
-              </Typography>
-            </Box>
-          </li>
-        )
-      }
-      renderInput={(params) => <TextField {...params} label={label} />}
+      renderOption={renderReferenceItem}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          label={label}
+          helperText={
+            element ? (
+              <bdi>{element.name}</bdi>
+            ) : items && value ? (
+              t("attributes.codeNotInModel")
+            ) : (
+              t("attributes.codeSearchHint")
+            )
+          }
+        />
+      )}
       sx={{ minWidth: 300 }}
     />
   );

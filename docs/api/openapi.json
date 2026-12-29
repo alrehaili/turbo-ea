@@ -15950,6 +15950,22 @@
         "title": "NavbarStylePayload",
         "type": "object"
       },
+      "NoraUpdateApply": {
+        "description": "The preview the administrator reviewed: anything that changed since is\nshown again before it is written.",
+        "properties": {
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Digest",
+            "type": "string"
+          }
+        },
+        "required": [
+          "digest"
+        ],
+        "title": "NoraUpdateApply",
+        "type": "object"
+      },
       "NotificationPreferencesUpdate": {
         "properties": {
           "channels": {
@@ -56955,6 +56971,77 @@
         ]
       }
     },
+    "/api/v1/metamodel/nora-updates": {
+      "get": {
+        "description": "The updates offered to a NORA workspace, with every change each would\nmake. Read-only.",
+        "operationId": "get_nora_updates_api_v1_metamodel_nora_updates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Nora Updates",
+        "tags": [
+          "metamodel"
+        ]
+      }
+    },
+    "/api/v1/metamodel/nora-updates/{update_name}/apply": {
+      "post": {
+        "description": "Apply one previewed update. Fields, options, cards and values stay; a\nsecond call finds nothing left to change.",
+        "operationId": "apply_nora_update_api_v1_metamodel_nora_updates__update_name__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "update_name",
+            "required": true,
+            "schema": {
+              "title": "Update Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoraUpdateApply"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Nora Update",
+        "tags": [
+          "metamodel"
+        ]
+      }
+    },
     "/api/v1/metamodel/principles": {
       "get": {
         "description": "List all EA principles ordered by sort_order.",
@@ -63566,6 +63653,48 @@
         ]
       }
     },
+    "/api/v1/reference-models/cards/{card_id}/mappings": {
+      "get": {
+        "description": "The elements of the published reference model a card is mapped to.\n\nA read of the mapping rows and of the card's code field, never a second copy:\nthe classification stays where the reference-model pages keep it. Mappings to\na model that is not published are counted, not shown.",
+        "operationId": "list_card_mappings_api_v1_reference_models_cards__card_id__mappings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Card Mappings",
+        "tags": [
+          "reference-models"
+        ]
+      }
+    },
     "/api/v1/reference-models/import": {
       "post": {
         "description": "Create a new reference model from an xlsx file in the exchange layout.",
@@ -67728,7 +67857,7 @@
     },
     "/api/v1/reports/reference-models": {
       "get": {
-        "description": "Coverage + distribution across the four NORA reference models.\n\nReturns, per model: the target card type, the classification field, the\ntotal non-archived cards of that type, how many are classified vs left\nempty, and a per-option count. The classification options themselves are\npulled from the type's live ``fields_schema`` so admin-added options are\npicked up automatically. [FORK FEATURE]",
+        "description": "Coverage + distribution across the four NORA reference models.\n\nTwo sources, kept apart: the classification *field* of the card type, whose\noptions come from the live ``fields_schema`` so admin-added ones appear, and\n``reference_model``, the coverage of the domain's published model by codes and\nexplicit mappings. A metamodel without the field has ``field_available:\nfalse``; a domain without either source has ``available: false``, which is not\na coverage of zero. ``related`` reports a value that looks like the\nclassification but is not one. [FORK FEATURE]",
         "operationId": "reference_models_report_api_v1_reports_reference_models_get",
         "responses": {
           "200": {

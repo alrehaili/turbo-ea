@@ -24,11 +24,12 @@ const none = { hiddenFieldKeys: new Set<string>() };
 const keys = (fields: FieldDef[]) => fields.map((x) => x.key);
 
 describe("pickKeyFields", () => {
-  it("keeps only filled fields, in metamodel order", () => {
+  it("keeps only filled fields, in metamodel order; an explicit No is filled", () => {
     const type = typeWith([f("a"), f("b"), f("c"), f("d", { type: "boolean" })]);
     expect(keys(pickKeyFields(type, { c: "3", a: "1", b: "", d: false }, none))).toEqual([
       "a",
       "c",
+      "d",
     ]);
   });
 

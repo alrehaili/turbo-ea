@@ -23,7 +23,20 @@ class TestNeaEvidencePack:
     async def test_generate_download_list_delete(self, client, db, nea_env):
         admin = nea_env["admin"]
         # Seed a capability with a BRM code so coverage is non-trivial.
-        await create_card_type(db, key="BusinessCapability", label="Business Capability")
+        await create_card_type(
+            db,
+            key="BusinessCapability",
+            label="Business Capability",
+            fields_schema=[
+                {
+                    "section": "Codes",
+                    "fields": [
+                        {"key": "brmCode", "label": "BRM code", "type": "text"},
+                        {"key": "brmLevel", "label": "BRM level", "type": "text"},
+                    ],
+                }
+            ],
+        )
         await create_card(
             db,
             card_type="BusinessCapability",
@@ -70,7 +83,8 @@ class TestNeaEvidencePack:
         )
         assert resp.status_code == 201
         assert resp.json()["status"] == "ready"
-        assert resp.json()["summary"]["brm_coverage"] == 0.0
+        # Nothing here can record a BRM code: not available, which is not 0.
+        assert resp.json()["summary"]["brm_coverage"] is None
         # File writes aren't transactional — delete so no stray file is left on disk.
         await client.delete(
             f"/api/v1/nea-evidence-packs/{resp.json()['id']}",

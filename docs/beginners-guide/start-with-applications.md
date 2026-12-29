@@ -22,7 +22,7 @@ For every Application card in your initial scope, populate these fields and **on
 | **Business Application Owner** (stakeholder) | The person accountable for the app | Org chart |
 | **Total Annual Cost** | Used by the Cost report and to prioritise the TIME decisions | Finance, or rough estimate |
 
-Five fields. That's it. The Data Quality ring will read **0%** — that's expected: **Business Criticality** and **TIME Model** are required on Application, and the score stays at 0 until both are filled. You'll fill them on the [final page](your-first-analysis.md).
+Five fields. That's it. The Data Completeness ring will read **0%** — that's expected: **Business Criticality** and **TIME Model** are required on Application, and the score stays at 0 until both are filled. You'll fill them on the [final page](your-first-analysis.md).
 
 !!! warning "Don't"
     Don't try to fill the **End of Life date**, **Vendor**, **Technology stack**, and 12 custom fields on the first pass. You will burn out around card 30.

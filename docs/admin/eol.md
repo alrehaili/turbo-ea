@@ -63,7 +63,7 @@ End of Life is tracked on **Applications** and **IT Components** by default. Any
 That one switch decides everything about End of Life for the type:
 
 - the **End of Life** section on its cards (and the link option when creating a card),
-- the type's place in the [EOL Report](../guide/reports.md), the Data Quality report's **End-of-life coverage** chart and the dashboards' End of Life filters and grouping,
+- the type's place in the [EOL Report](../guide/reports.md), the Data Completeness report's **End-of-life coverage** chart and the dashboards' End of Life filters and grouping,
 - the **End of life** column and filter in the [Inventory](../guide/inventory.md),
 - the type picker of **Mass Search** on this page.
 
@@ -71,7 +71,7 @@ Hiding the section never deletes anything: the cards keep their links and their 
 
 ## Custom EOL Products
 
-endoflife.date tracks popular software, but not everything you run: an in-house platform, a niche vendor tool or a licensed appliance will often have no entry there. For those, define a **custom EOL product** — your own product with its own release cycles — and link cards to it exactly as you would link an endoflife.date product. Custom products feed the same card status, Inventory **End of life** column, [EOL Report](../guide/reports.md) and data quality figures.
+endoflife.date tracks popular software, but not everything you run: an in-house platform, a niche vendor tool or a licensed appliance will often have no entry there. For those, define a **custom EOL product** — your own product with its own release cycles — and link cards to it exactly as you would link an endoflife.date product. Custom products feed the same card status, Inventory **End of life** column, [EOL Report](../guide/reports.md) and data completeness figures.
 
 Custom products are listed on the **Custom products** tab of **Admin > Settings > EOL**, one row per product. Click a product to open its panel, where its details and release cycles are edited. Creating and editing them requires the **Manage EOL** permission (`eol.manage`); anyone who can view EOL data can see them and their panel.
 
@@ -133,4 +133,4 @@ Linked EOL data feeds into the [EOL Report](../guide/reports.md), which provides
 Two places outside this page list the cards with no end-of-life information at all — neither a link here nor an End of Life date of their own:
 
 - The **End of life** filter and column in the [Inventory](../guide/inventory.md) — pick a card type, then the **(empty)** pill.
-- The **No EOL data** figure on the [EOL Report](../guide/reports.md), and the **End-of-life coverage** chart at the foot of the Data Quality report.
+- The **No EOL data** figure on the [EOL Report](../guide/reports.md), and the **End-of-life coverage** chart at the foot of the Data Completeness report.

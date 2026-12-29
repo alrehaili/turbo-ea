@@ -20,7 +20,7 @@ function setup(props: Partial<FieldCardProps> = {}) {
   return renderWithProviders(<FieldCard field={field} {...props} />);
 }
 
-const weightBadge = () => screen.queryByLabelText(/^Data quality:/);
+const weightBadge = () => screen.queryByLabelText(/^Data completeness:/);
 const actions = (container: HTMLElement) => container.querySelector(".field-actions");
 const editButton = () => screen.queryByRole("button", { name: "Edit Budget" });
 const moveButton = () => screen.queryByRole("button", { name: ta("cardLayout.moveFieldTooltip") });
@@ -131,5 +131,14 @@ describe("FieldCard — a field of the GovOrg metamodel", () => {
     setup({ field: { ...locked, type: "single_select", open_options: true }, ...actions });
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(deleteButtons()).toHaveLength(0);
+  });
+});
+
+describe("FieldCard — a field an update hid", () => {
+  it("says that it is hidden, and only then", () => {
+    setup();
+    expect(screen.queryByText(ta("metamodel.hidden"))).not.toBeInTheDocument();
+    setup({ field: { ...field, hidden: true } });
+    expect(screen.getByText(ta("metamodel.hidden"))).toBeInTheDocument();
   });
 });

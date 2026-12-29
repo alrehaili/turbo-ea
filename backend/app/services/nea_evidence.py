@@ -24,9 +24,11 @@ from app.models.card_type import CardType
 from app.models.event import Event
 from app.models.maturity import MaturityAssessment, MaturityDimensionScore
 from app.models.nora_program import NORA_STAGE_NUMBERS, EaProgramDeliverable
+from app.models.reference_model import ReferenceModelMapping
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException, TechStandard
 from app.models.user import User
 from app.services.maturity import compute_overall_score
+from app.services.reference_models import items_for, resolve_active_model
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +41,13 @@ _APPROVAL_EVENT_TYPES = (
     "card.state_promoted",
     "nora_program.deliverable_updated",
     "maturity.assessment_updated",
+)
+
+
+NOT_AVAILABLE = "Not available"
+NO_BUSINESS_MODEL = (
+    "No business reference model is published and this metamodel has no BRM code on a "
+    "capability, so coverage cannot be measured."
 )
 
 
@@ -123,6 +132,52 @@ async def _gather(db: AsyncSession) -> dict:
 
     data["hidden_types"] = await _safe("hidden_types", _hidden_types()) or set()
 
+    # Which fields the capability, service and application types have on this
+    # metamodel: a sheet says "not available" for a fact nobody can record.
+    async def _fields():
+        rows = await db.execute(
+            select(CardType.key, CardType.fields_schema).where(
+                CardType.key.in_(("BusinessCapability", "GovService", "Application"))
+            )
+        )
+        return {
+            key: {
+                f["key"]: f.get("label") or f["key"]
+                for section in schema or []
+                for f in section.get("fields") or []
+            }
+            for key, schema in rows.all()
+        }
+
+    data["fields"] = await _safe("fields", _fields()) or {}
+
+    # The published business reference model with the mappings the reference-model
+    # pages keep; a rejected mapping is not one.
+    async def _business_model():
+        model = await resolve_active_model(db, "business")
+        if model is None:
+            return None
+        items = {i.id: i for i in await items_for(db, model.id)}
+        rows = await db.execute(
+            select(ReferenceModelMapping.card_id, ReferenceModelMapping.item_id).where(
+                ReferenceModelMapping.model_id == model.id,
+                ReferenceModelMapping.mapping_status != "rejected",
+            )
+        )
+        mappings: dict = {}
+        for card_id, item_id in rows.all():
+            if item_id in items:
+                element = items[item_id]
+                mappings.setdefault(card_id, []).append((element.code, element.name))
+        return {
+            "name": model.name,
+            "version": model.version,
+            "items": {i.code: i.name for i in items.values()},
+            "mappings": {k: sorted(v) for k, v in mappings.items()},
+        }
+
+    data["business_model"] = await _safe("business_model", _business_model())
+
     # --- Program deliverables --------------------------------------------
     async def _deliverables():
         rows = await db.execute(
@@ -199,6 +254,11 @@ POPULATION_NOTE = (
 )
 
 
+def _shown(value: object) -> object:
+    """A figure nobody can record is "not available", never an empty cell or 0."""
+    return NOT_AVAILABLE if value is None else value
+
+
 def _sheet_overview(wb: Workbook, data: dict, summary: dict) -> None:
     ws = wb.active
     ws.title = "Overview"
@@ -208,11 +268,11 @@ def _sheet_overview(wb: Workbook, data: dict, summary: dict) -> None:
     ws.append(["Generated at (UTC)", datetime.now(timezone.utc).isoformat(timespec="seconds")])
     ws.append([])
     _write_header(ws, ["Metric", "Value"])
-    ws.append(["EA maturity — overall score (%)", summary.get("maturity_score")])
+    ws.append(["EA maturity — overall score (%)", _shown(summary.get("maturity_score"))])
     ws.append(["EA program progress (%)", summary.get("program_progress")])
-    ws.append(["BRM coverage (%)", summary.get("brm_coverage")])
+    ws.append(["BRM coverage (%)", _shown(summary.get("brm_coverage"))])
     ws.append(["Business capabilities", summary.get("capabilities")])
-    ws.append(["Shared-service candidates", summary.get("shared_services")])
+    ws.append(["Shared-service candidates", _shown(summary.get("shared_services"))])
     ws.append(["Technology standards", summary.get("standards")])
     ws.append(["Open standard exceptions", summary.get("open_exceptions")])
     ws.append(["Cards — current state", summary.get("state_current")])
@@ -259,42 +319,91 @@ def _sheet_program(wb: Workbook, data: dict) -> None:
     _autosize(ws)
 
 
-def _sheet_brm(wb: Workbook, data: dict) -> tuple[int, float]:
+def _sheet_brm(wb: Workbook, data: dict) -> tuple[int, float | None]:
+    """The capabilities and the business reference model element of each.
+
+    An element comes from the published model: an explicit mapping, or the code on
+    the card. A metamodel without the code field and without a published model has
+    no source, and the coverage is then ``None``, never 0.
+    """
     ws = wb.create_sheet("BRM Coverage")
-    _write_header(ws, ["Capability", "BRM code", "BRM level"])
     caps = [c for c in data.get("cards", []) if c.type == "BusinessCapability"]
+    fields = data.get("fields", {}).get("BusinessCapability", set())
+    has_code, has_level = "brmCode" in fields, "brmLevel" in fields
+    model = data.get("business_model")
+    if not has_code and model is None:
+        ws.append([NO_BUSINESS_MODEL])
+        ws.append([])
+        ws.append(["Coverage", NOT_AVAILABLE])
+        ws.append(["Business capabilities", len(caps)])
+        _autosize(ws)
+        return len(caps), None
+    names = model["items"] if model else {}
+    explicit = model["mappings"] if model else {}
+    header = ["Capability", "BRM code", "Reference element", "Mapping source"]
+    _write_header(ws, header + (["BRM level"] if has_level else []))
     mapped = 0
     for c in caps:
         attrs = c.attributes or {}
-        code = attrs.get("brmCode") or ""
-        level = attrs.get("brmLevel") or ""
-        if code:
+        code = str(attrs.get("brmCode") or "").strip() if has_code else ""
+        held = [e for e in explicit.get(c.id, []) if e[0] != code]
+        # With a published model, a code it does not hold maps to nothing.
+        known = bool(code) and (model is None or code in names)
+        if known or held:
             mapped += 1
-        ws.append([c.name, code, level])
+        codes = [x for x in (code, *(k for k, _ in held)) if x]
+        elements = [x for x in (names.get(code, ""), *(n for _, n in held)) if x]
+        source = [
+            *(["Code on the card"] if known else []),
+            *(["Code not in the published model"] if code and not known else []),
+            *(["Reference model mapping"] if held else []),
+        ]
+        row = [c.name, ", ".join(codes), ", ".join(elements), " + ".join(source) or "Not mapped"]
+        ws.append(row + ([attrs.get("brmLevel") or ""] if has_level else []))
     coverage = round(100 * mapped / len(caps), 1) if caps else 0.0
     ws.append([])
+    ws.append(["Published model", f"{model['name']} {model['version']}" if model else "None"])
     ws.append(["Coverage (%)", coverage])
     ws.append(["Mapped / total", f"{mapped} / {len(caps)}"])
     _autosize(ws)
     return len(caps), coverage
 
 
-def _sheet_shared_services(wb: Workbook, data: dict) -> int:
+#: Where each metamodel records that a card is shared: (type, field, value). A
+#: value of ``None`` means a yes/no field.
+_SHARED_FACTS = (
+    ("Application", "sharedService", None),
+    ("GovService", "sharedServiceConsumer", None),
+    ("Application", "ownershipScope", "shared"),
+)
+
+
+def _sheet_shared_services(wb: Workbook, data: dict) -> int | None:
     ws = wb.create_sheet("Shared Services")
-    _write_header(ws, ["Card", "Type", "Shared flag"])
-    count = 0
+    fields = data.get("fields", {})
+    facts = [f for f in _SHARED_FACTS if f[1] in fields.get(f[0], {})]
+    if not facts:
+        ws.append(["This metamodel records no shared-service fact."])
+        ws.append(["Shared-service candidates", NOT_AVAILABLE])
+        _autosize(ws)
+        return None
+    _write_header(ws, ["Card", "Type", "Shared flag", "Recorded in"])
+    shared: list = []
     for c in data.get("cards", []):
-        if c.type not in ("GovService", "Application"):
-            continue
-        attrs = c.attributes or {}
-        shared = attrs.get("sharedService") or attrs.get("sharedServiceConsumer")
-        if _truthy(shared):
-            count += 1
-            ws.append([c.name, c.type, "Yes"])
-    if count == 0:
-        ws.append(["No shared-service candidates flagged.", "", ""])
+        for type_key, key, wanted in facts:
+            value = (c.attributes or {}).get(key)
+            if c.type == type_key and (value == wanted if wanted else _truthy(value)):
+                shared.append(c.id)
+                ws.append([c.name, c.type, "Yes", fields[type_key][key]])
+                break
+    if not shared:
+        ws.append(["No shared-service candidates flagged.", "", "", ""])
+    unrecorded = sorted({"Application", "GovService"} - {f[0] for f in facts})
+    if unrecorded:
+        ws.append([])
+        ws.append([f"Not recorded in this metamodel for: {', '.join(unrecorded)}"])
     _autosize(ws)
-    return count
+    return len(shared)
 
 
 def _sheet_standards(wb: Workbook, data: dict) -> tuple[int, int]:

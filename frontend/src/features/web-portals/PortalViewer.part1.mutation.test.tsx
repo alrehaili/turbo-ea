@@ -742,7 +742,7 @@ describe("PortalViewer card query", () => {
     await goToPage2(user);
     const sort = screen.getAllByRole("combobox").find((c) => c.textContent === "Name A-Z")!;
     await user.click(sort);
-    expect(await screen.findByRole("option", { name: "Highest Data Quality" })).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Highest Data Completeness" })).toBeInTheDocument();
     await user.click(screen.getByRole("option", { name: "Recently Updated" }));
     await waitFor(() => {
       const p = lastCardParams();

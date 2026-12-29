@@ -80,6 +80,9 @@ export default function FieldCard({
         {isProtected ? field.label : fieldLabel(field)}
         {isCalc && <Chip component="span" size="small" label="calc" color="info" sx={{ ml: 0.5, height: 16, fontSize: "0.6rem" }} />}
       </Typography>
+      {field.hidden && (
+        <Chip size="small" variant="outlined" label={t("metamodel.hidden")} sx={{ height: 18, fontSize: "0.6rem" }} />
+      )}
       {locked && (
         <Chip size="small" variant="outlined" label={field.ref} sx={{ height: 18, fontSize: "0.6rem" }} />
       )}

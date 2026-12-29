@@ -236,15 +236,7 @@
       "translations": {
        "ar": "الرمز الرسمي"
       }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
+     },
      {
       "key": "personaObjectives",
       "ref": "BE-03-A004",
@@ -277,9 +269,6 @@
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
-   },
-   "Additional Details": {
-    "defaultExpanded": false
    },
    "__required": [
     "description"
@@ -443,6 +432,17 @@
       }
      },
      {
+      "key": "sequence",
+      "ref": "BE-05-A009",
+      "label": "Sequence",
+      "type": "number",
+      "required": false,
+      "weight": 1,
+      "translations": {
+       "ar": "الترتيب"
+      }
+     },
+     {
       "key": "priority",
       "ref": "BE-05-A007",
       "label": "Priority",
@@ -475,58 +475,6 @@
         }
        }
       ]
-     },
-     {
-      "key": "sequence",
-      "ref": "BE-05-A009",
-      "label": "Sequence",
-      "type": "number",
-      "required": false,
-      "weight": 1,
-      "translations": {
-       "ar": "الترتيب"
-      }
-     }
-    ]
-   },
-   {
-    "section": "Additional Details",
-    "translations": {
-     "ar": "تفاصيل إضافية"
-    },
-    "fields": [
-     {
-      "key": "associatedGaps",
-      "ref": "BE-05-A004",
-      "label": "Associated Gaps",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الفجوات المرتبطة"
-      }
-     },
-     {
-      "key": "improvementOpportunities",
-      "ref": "BE-05-A005",
-      "label": "Improvement Opportunities",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "فرص التحسين"
-      }
-     },
-     {
-      "key": "expectedImpact",
-      "ref": "BE-05-A006",
-      "label": "Expected Impact",
-      "type": "multiline_text",
-      "required": false,
-      "weight": 0,
-      "translations": {
-       "ar": "الأثر المتوقع"
-      }
      },
      {
       "key": "communicationChannel",
@@ -605,13 +553,54 @@
       ]
      }
     ]
+   },
+   {
+    "section": "Improvement Opportunities",
+    "translations": {
+     "ar": "فرص التحسين"
+    },
+    "fields": [
+     {
+      "key": "associatedGaps",
+      "ref": "BE-05-A004",
+      "label": "Associated Gaps",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الفجوات المرتبطة"
+      }
+     },
+     {
+      "key": "improvementOpportunities",
+      "ref": "BE-05-A005",
+      "label": "Improvement Opportunities",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "فرص التحسين"
+      }
+     },
+     {
+      "key": "expectedImpact",
+      "ref": "BE-05-A006",
+      "label": "Expected Impact",
+      "type": "multiline_text",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الأثر المتوقع"
+      }
+     }
+    ]
    }
   ],
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Additional Details": {
+   "Improvement Opportunities": {
     "defaultExpanded": false
    },
    "__required": [

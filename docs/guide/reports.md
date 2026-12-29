@@ -130,7 +130,7 @@ Clicking a capability opens a side panel listing every application in its subtre
 The **Capability Map** shows a hierarchical **heatmap** of the organization's business capabilities. Each block represents a capability, with:
 
 - **Hierarchy** — Main capabilities contain their sub-capabilities
-- **Heatmap coloring** — Blocks are colored based on a selected metric (e.g., number of supporting applications, average data quality, or risk level)
+- **Heatmap coloring** — Blocks are colored based on a selected metric (e.g., number of supporting applications, average data completeness, or risk level)
 - **Click to explore** — Click any capability to drill down into its details and supporting applications
 
 **Maturity** — Where the capability type has a maturity field, the metric list offers it under that name. Each level has its own shade, and a capability without a level is grey and says *Not assessed*, so it is never read as the lowest level. A capability shows the level recorded on it: a parent is not averaged from its sub-capabilities.
@@ -383,15 +383,15 @@ Excel export produces two sheets: the grid as it appears on screen, and one row 
 
 **Scoping each axis** — Each axis carries its own chip beside its type selector, so you can ask for *these capabilities × these applications*. Select one or more cards and that axis shows only those and everything beneath them. The KPI cards above the grid follow the scope, so the counts always describe what you are looking at. Changing an axis's card type clears that axis's scope; transposing the grid swaps the two scopes along with the axes.
 
-## Data Quality Report
+## Data Completeness Report
 
-![Data Quality Report](../assets/img/en/33_report_data_quality.png)
+![Data Completeness Report](../assets/img/en/33_report_data_quality.png)
 
-The **Data Quality Report** is a **completeness dashboard** that shows how well your architecture data is filled in. Based on the importance weights configured in each card type's **Data quality** tab (each field plus the built-in Description, Lifecycle, mandatory Relations, mandatory Tags and Stakeholders factors):
+The **Data Completeness Report** is a **completeness dashboard** that shows how well your architecture data is filled in. Based on the importance weights configured in each card type's **Data completeness** tab (each field plus the built-in Description, Lifecycle, mandatory Relations, mandatory Tags and Stakeholders factors):
 
-- **Overall score** — Average data quality across all cards
+- **Overall score** — Average data completeness across all cards
 - **By type** — Breakdown showing which card types have the best/worst completeness
-- **Individual cards** — List of cards with the lowest data quality, prioritized for improvement
+- **Individual cards** — List of cards with the lowest data completeness, prioritized for improvement
 - **Circular links** — Cards that lead back to themselves, such as applications that depend on each other. **Review** marks a circle to check; **Not allowed** marks one saved before its rule existed. Shown only when there are any
 
 Cards with an empty **mandatory field** or required built-in attribute, or a required stakeholder role nobody holds, always score **0%** — the weighted calculation only resumes once every required one is filled — so the lowest-scoring list surfaces exactly the cards whose required data is still missing.
@@ -406,7 +406,7 @@ Every figure on the report is a way in, not just a readout:
 - **Not edited in 90+ days** is about edits. Whether a card was confirmed as still right is on **Repository Freshness**.
 - **Linked by hierarchy only**, on the Orphaned tile, counts the organizational units that have a parent or a child unit but no relation yet. They are not orphaned.
 
-From the panel, click any card to open its detail side panel, or press **View in inventory** to continue in the [Inventory](inventory.md) — which arrives grouped by data quality with the band you clicked expanded and the others collapsed beside it, so you can start fixing records straight away. The Orphaned and Stale panels link into the inventory's matching filter, across every card type.
+From the panel, click any card to open its detail side panel, or press **View in inventory** to continue in the [Inventory](inventory.md) — which arrives grouped by data completeness with the band you clicked expanded and the others collapsed beside it, so you can start fixing records straight away. The Orphaned and Stale panels link into the inventory's matching filter, across every card type.
 
 The report closes with an **End-of-life coverage** chart: for applications and IT components, how many have an end of life linked from endoflife.date, entered by hand, or not recorded at all. Click any segment to list the cards behind it; from the **Not recorded** panel, **View in inventory** opens exactly those components in the [Inventory](inventory.md), where the **End of life** filter lets you work through them.
 
@@ -433,7 +433,7 @@ Save any report configuration for quick access later. Saved reports include a th
 Every report supports **Export to Excel (.xlsx)** and **Export to PowerPoint (.pptx)** from the **⋮** menu in the title bar (alongside Print and Copy link); the [Initiative Report](ppm.md#initiative-report) offers PowerPoint only.
 
 - **Excel** — Produces one sheet per data table currently rendered, with auto-sized columns and currency / number formatting preserved. Switch to the **Table view** before exporting to capture the underlying rows.
-- **PowerPoint** — Generates a deck whose first slide combines the report title, generation timestamp, active filter summary, and the live chart at presentation quality. On reports with long charts (such as the Portfolio, Capability Map, Lifecycle and Data Quality reports) a chart that does not fit continues on further slides, split between rows; the data tables themselves go to the Excel export.
+- **PowerPoint** — Generates a deck whose first slide combines the report title, generation timestamp, active filter summary, and the live chart at presentation quality. On reports with long charts (such as the Portfolio, Capability Map, Lifecycle and Data Completeness reports) a chart that does not fit continues on further slides, split between rows; the data tables themselves go to the Excel export.
 
 While an export is being built, the **⋮** button shows a spinner; if it fails, a message says so and you can try again.
 
@@ -503,7 +503,7 @@ Several reports look at the same cards for different purposes. This table says w
 | **Gap Summary** | Every architecture change once, by kind: new, replacement, modification or retirement. When nobody recorded the kind, it says **Change not recorded**. In a GovOrg workspace it lists the same changes as **Architecture Changes & Roadmap**, delivered ones included. No priority is recorded for a change, so none is shown |
 | **Initiative Gaps** (GovOrg: **Project Gaps**) | The same changes, for each initiative or project that makes them. The status of the project and what it does to each card are shown apart |
 | **Exceptions & Waivers** | Every exception to a standard with the status of its register, closed ones included. The risk is the highest level of the open risks linked to the exception. Without a linked risk it says **Not recorded** |
-| **Repository Freshness** | Whether someone confirmed a card in time. *Never confirmed* and *overdue* are counted apart. Editing a card does not confirm it: **Data Quality** counts the cards not edited in 90 days |
+| **Repository Freshness** | Whether someone confirmed a card in time. *Never confirmed* and *overdue* are counted apart. Editing a card does not confirm it: **Data Completeness** counts the cards not edited in 90 days |
 
 ## GovOrg reports
 

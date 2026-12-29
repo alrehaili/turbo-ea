@@ -277,6 +277,7 @@ FieldRole = Literal[
     "kpi_unit",
     "kpi_direction",
     "process_maturity",
+    "information_classification",
 ]
 
 _FIELDS: dict[str, tuple[str, str]] = {
@@ -293,6 +294,8 @@ _FIELDS: dict[str, tuple[str, str]] = {
     "kpi_unit": ("unit", "measurementUnit"),
     "kpi_direction": ("direction", "polarity"),
     "process_maturity": ("maturity", "processMaturity"),
+    # The official classification of the information; never a sensitivity.
+    "information_classification": ("dataClassification", "informationClassification"),
 }
 
 #: Around the concepts of a conceptual data model (plan §3.2, §11.2).
