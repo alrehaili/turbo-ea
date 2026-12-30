@@ -96,10 +96,10 @@ class TestResilience:
         await ws.get("outsider", RESILIENCE, status=403)
 
     @pytest.mark.parametrize(
-        ("app", "impact"), [("portal", "critical"), ("billing", "high"), ("open", "medium")]
+        ("service", "impact"), [("portal", "critical"), ("billing", "high"), ("open", "medium")]
     )
-    async def test_the_proposed_risk_weighs_the_criticality(self, ws, services, app, impact):
-        path = f"/risks/promote/resilience/{services[app].id}"
+    async def test_the_proposed_risk_weighs_the_criticality(self, ws, services, service, impact):
+        path = f"/risks/promote/resilience/{services[service].id}"
         assert (await ws.call("admin", "POST", path, {}))["initial_impact"] == impact
         await ws.call("reader", "POST", path, {}, status=403)
 

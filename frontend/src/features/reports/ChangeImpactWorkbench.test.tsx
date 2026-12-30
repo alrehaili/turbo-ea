@@ -129,9 +129,10 @@ describe("ChangeImpactWorkbench criticality on GovOrg", () => {
         ],
       }),
     ]);
-    renderAt(0, { affected: [row("b", "Billing", "high", "business_critical", true)] });
-    // The filter above the table offers the same label.
-    expect((await screen.findAllByText("High (approved)")).length).toBeGreaterThan(0);
+    const cards = [row("b", "Billing", "high", "business_critical", true)];
+    // The table is drawn from the layers, not from the flat list.
+    renderAt(0, { affected: cards, by_layer: [{ layer: "Application", count: 1, cards }] });
+    expect(await screen.findByText("High (approved)")).toBeInTheDocument();
   });
 });
 
