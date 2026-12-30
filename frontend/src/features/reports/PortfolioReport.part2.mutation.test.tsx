@@ -900,11 +900,11 @@ describe("spotlight", () => {
     mockApi.on("get", "/reports/app-portfolio*", TT);
     await renderLoaded("Steady");
     const chipOf = (name: string) => within(chart()).getByText(name).closest(".MuiChip-root") as HTMLElement;
-    expect(getComputedStyle(chipOf("Steady")).opacity).toBe("");
-    expect(getComputedStyle(chipOf("New System")).opacity).toBe("");
+    expect(getComputedStyle(chipOf("Steady")).opacity).toBe("1");
+    expect(getComputedStyle(chipOf("New System")).opacity).toBe("1");
 
     spotlight();
-    expect(getComputedStyle(chipOf("New System")).opacity).toBe("");
+    expect(getComputedStyle(chipOf("New System")).opacity).toBe("1");
     expect(getComputedStyle(chipOf("Steady")).opacity).toBe("0.3");
   });
 
@@ -914,7 +914,7 @@ describe("spotlight", () => {
     mockApi.on("get", "/reports/app-portfolio*", TT);
     await renderLoaded("Steady");
     const rowOf = (name: string) => getComputedStyle(screen.getByText(name).closest("tr")!);
-    expect(rowOf("Steady").opacity).toBe("");
+    expect(rowOf("Steady").opacity).toBe("1");
     expect(rowOf("Steady").animation).toBe("");
 
     spotlight();

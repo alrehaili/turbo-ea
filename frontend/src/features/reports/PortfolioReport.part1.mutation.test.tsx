@@ -1222,7 +1222,7 @@ describe("app chips", () => {
       await within(document.body).findByText("Steady");
       // Not coloured: no distribution bar (and no unnamed element standing in for one).
       expect(chart().querySelector('[aria-label=""]')).toBeNull();
-      expect(getComputedStyle(chipOf("Steady")).opacity).toBe("");
+      expect(getComputedStyle(chipOf("Steady")).opacity).toBe("1");
       expect(getComputedStyle(chipOf("New System")).animation).toBe("");
 
       // Everything below runs before the pulse timer can fire.
@@ -1230,7 +1230,7 @@ describe("app chips", () => {
         state.sliderProps.at(-1)!.onMilestoneCardClick!({ id: "new", name: "New System", kind: "activating" }),
       );
       expect(getComputedStyle(chipOf("New System")).animation).toBe("tl-pulse-live 0.65s ease-in-out 2");
-      expect(getComputedStyle(chipOf("New System")).opacity).toBe("");
+      expect(getComputedStyle(chipOf("New System")).opacity).toBe("1");
       expect(getComputedStyle(chipOf("Steady")).opacity).toBe("0.3");
       expect(getComputedStyle(chipOf("Steady")).animation).toBe("");
     },

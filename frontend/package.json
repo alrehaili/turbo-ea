@@ -106,7 +106,7 @@
     "istanbul-lib-coverage": "^3.2.2",
     "istanbul-lib-report": "^3.0.1",
     "istanbul-reports": "^3.2.0",
-    "jsdom": "^25.0.0",
+    "jsdom": "^29.1.1",
     "knip": "^6.44.1",
     "simple-icons": "^16.28.0",
     "typescript": "~5.6.0",

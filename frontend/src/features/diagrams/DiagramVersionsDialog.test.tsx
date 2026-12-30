@@ -394,7 +394,7 @@ describe("DiagramVersionsDialog", () => {
     await user.click(within(row(2)).getByRole("button", { name: /Preview$/ }));
     const frame = await screen.findByTitle("Preview of version 2");
     expect(frame.style.position).toBe("absolute");
-    expect(frame.style.inset).toBe("0");
+    expect(frame.style.inset).toBe("0px");
     expect(frame.style.width).toBe("100%");
     expect(frame.style.height).toBe("100%");
     const box = getComputedStyle(frame.parentElement!);
