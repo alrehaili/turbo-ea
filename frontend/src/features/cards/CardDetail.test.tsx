@@ -57,6 +57,7 @@ vi.mock("@/features/cards/sections", () => ({
   RisksTab: () => <div data-testid="risks-tab" />,
   ComplianceTab: () => <div data-testid="compliance-tab" />,
   PortfolioDecisionsSection: () => <div data-testid="portfolio-decisions-section" />,
+  ReferenceModelSection: () => <div data-testid="reference-model-section" />,
 }));
 
 vi.mock("@/features/cards/sections/SoAWTab", () => ({

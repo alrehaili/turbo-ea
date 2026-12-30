@@ -59,7 +59,7 @@ async def _type(db, key: str) -> CardType:
 
 async def test_only_an_administrator_of_a_nora_workspace_sees_them(client, db, nora_env):
     assert (await client.get(API, headers=nora_env["viewer"])).status_code == 403
-    body = {"digest": "x"}
+    body = {"digest": "0" * 64}
     denied = await client.post(f"{API}/layout/apply", json=body, headers=nora_env["viewer"])
     assert denied.status_code == 403
     unknown = await client.post(f"{API}/other/apply", json=body, headers=nora_env["admin"])
@@ -81,7 +81,7 @@ async def test_the_layout_changes_the_type_and_no_card(client, db, nora_env):
     assert data["hidden_fields"] == ["piiFlag"]
     assert "NORA Alignment" not in data["sections"]
 
-    stale = await client.post(f"{API}/layout/apply", json={"digest": "old"}, headers=admin)
+    stale = await client.post(f"{API}/layout/apply", json={"digest": "0" * 64}, headers=admin)
     assert stale.status_code == 409
     done = await client.post(f"{API}/layout/apply", json={"digest": shown["digest"]}, headers=admin)
     assert done.status_code == 200, done.text

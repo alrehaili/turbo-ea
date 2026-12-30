@@ -1082,7 +1082,7 @@ export const BUBBLE_MAX_SIZE = 40;
 export const BUBBLE_FIXED_SIZE = 14;
 /** Longest an axis name is drawn before it is ellipsised, in px: the y name runs up the plot's side. */
 export const BUBBLE_X_NAME_WIDTH = 200;
-export const BUBBLE_Y_NAME_WIDTH = 120;
+export const BUBBLE_Y_NAME_WIDTH = 140;
 
 /**
  * A bubble's diameter: its area in proportion to `size` (the square root of

@@ -30,7 +30,13 @@ from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.models.user import User
 from app.models.web_portal import WebPortal
 from app.models.workspace_transfer import WorkspaceTransfer
-from app.services.workspace_io import build_bundle, schema
+from app.services.workspace_io import (
+    apply_bundle,
+    build_bundle,
+    diff_bundle,
+    parse_bundle,
+    schema,
+)
 from app.services.workspace_io import bundle as bundle_io
 from tests.conftest import (
     auth_headers,
@@ -419,7 +425,10 @@ def _hand_made_bundle(sheets: dict[str, list[dict]], assets: dict[str, bytes]) -
 
 class TestWhatABundleMayNotDecide:
     """``admin.import_workspace`` alone gives neither a role's rights nor a file
-    the app serves as a page, and the preview says so before the apply."""
+    the app serves as a page, and the preview says so before the apply.
+
+    [FORK] A bundle can change any amount, so importing one also takes the right to
+    see every cost: the roles here hold ``costs.view``."""
 
     HTML = b"<html><script>1</script></html>"
 
@@ -434,6 +443,29 @@ class TestWhatABundleMayNotDecide:
         done = (await client.get(f"{IMPORT}/{transfer_id}", headers=headers)).json()
         assert done["status"] == "applied", done
         return previewed["diff"]["sections"], done["result"]["sections"]
+
+    async def _import_unseen(self, client, db, user, raw):
+        """[FORK] The same for an importer with a card type out of sight. The route
+        refuses that role, because the bundle may hold costs it cannot see; the
+        importer behind it must still hold the rows back by itself."""
+        resp = await _upload(client, user, raw)
+        assert (resp.status_code, resp.json()) == (403, {"detail": self.COSTS_UNSEEN})
+        preview = (await diff_bundle(db, parse_bundle(raw), user)).as_dict()["sections"]
+        result = (await apply_bundle(db, parse_bundle(raw), user)).as_dict()["sections"]
+        await db.commit()
+        return preview, result
+
+    COSTS_UNSEEN = "This import can change costs you are not allowed to see"
+
+    async def test_an_import_needs_the_right_to_see_every_cost(self, client, db, env):
+        await create_role(
+            db, key="importer", label="Importer", permissions={"admin.import_workspace": True}
+        )
+        importer = await create_user(db, email="importer@test.com", role="importer")
+        await db.commit()
+        resp = await _upload(client, importer, self._raw(env))
+        assert (resp.status_code, resp.json()) == (403, {"detail": self.COSTS_UNSEEN})
+        assert (await db.execute(select(WorkspaceTransfer.id))).all() == []
 
     def _raw(self, env) -> bytes:
         return _hand_made_bundle(
@@ -460,7 +492,7 @@ class TestWhatABundleMayNotDecide:
         )
 
     async def test_an_import_only_role_gains_nothing(self, client, db, env):
-        held = {"admin.import_workspace": True}
+        held = {"admin.import_workspace": True, "costs.view": True}
         await create_role(db, key="importer", label="Importer", permissions=held)
         importer = await create_user(db, email="importer@test.com", role="importer")
         await db.commit()
@@ -547,7 +579,7 @@ class TestWhatABundleMayNotDecide:
             db,
             key="importer",
             label="Importer",
-            permissions={"admin.import_workspace": True, **also},
+            permissions={"admin.import_workspace": True, "costs.view": True, **also},
         )
         importer = await create_user(db, email="importer@test.com", role="importer")
         await db.commit()
@@ -580,7 +612,11 @@ class TestWhatABundleMayNotDecide:
             db,
             key="importer",
             label="Importer",
-            permissions={"admin.import_workspace": True, "admin.metamodel": True},
+            permissions={
+                "admin.import_workspace": True,
+                "costs.view": True,
+                "admin.metamodel": True,
+            },
         )
         importer = await create_user(db, email="importer@test.com", role="importer")
         await db.commit()
@@ -641,7 +677,7 @@ class TestWhatABundleMayNotDecide:
             db,
             key="importer",
             label="Importer",
-            permissions={"admin.import_workspace": True, **also},
+            permissions={"admin.import_workspace": True, "costs.view": True, **also},
         )
         importer = await create_user(db, email="importer@test.com", role="importer")
         await db.commit()
@@ -721,8 +757,8 @@ class TestWhatABundleMayNotDecide:
                 ("Provider", "Acme", "responsible"),
             )
         ]
-        preview, result = await self._import(
-            client, importer, _hand_made_bundle({"Stakeholders": rows}, {})
+        preview, result = await self._import_unseen(
+            client, db, importer, _hand_made_bundle({"Stakeholders": rows}, {})
         )
         assert preview == result
         [report] = [s for s in result if s["sheet"] == "Stakeholders"]
@@ -798,7 +834,12 @@ class TestWhatABundleMayNotDecide:
                         f"/api/v1/web-portals/{sent.json()['id']}", headers=auth_headers(importer)
                     )
 
-        preview, result = await self._import(client, importer, self._access_bundle(filters, config))
+        raw = self._access_bundle(filters, config)
+        preview, result = (
+            await self._import_unseen(client, db, importer, raw)
+            if sees == "not on this type"
+            else await self._import(client, importer, raw)
+        )
         assert preview == result
         [portals] = [s for s in result if s["sheet"] == "WebPortals"]
         assert portals["created"] == 1

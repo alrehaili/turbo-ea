@@ -633,8 +633,8 @@ describe("SecurityLogEntryDrawer — change items", () => {
       `Widget frobbed: ${field("slug")} = s, ${field("enabled")} = ${YES}`,
       "Bare kind",
       // A non-string name is shown as a value, and only `property` carries a scope.
-      "Data-quality weight of 5 changed from 1 to 2",
-      "Data-quality weight of Field:x changed from 1 to 2",
+      "Data-completeness weight of 5 changed from 1 to 2",
+      "Data-completeness weight of Field:x changed from 1 to 2",
     ]);
   });
 });

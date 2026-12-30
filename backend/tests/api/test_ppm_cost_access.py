@@ -185,6 +185,7 @@ class TestRollup:
             **NO_MONEY,
             "total_planned": None,
             "total_actual": None,
+            "costs_restricted": True,
             "start_date": "2026-01-01",
             "end_date": "2026-12-31",
             "has_budget_lines": False,
@@ -200,6 +201,7 @@ class TestRollup:
             1100,
             440,
         )
+        assert body["costs_restricted"] is False
         assert [y["year"] for y in body["by_year"]] == [2026]
 
     async def test_the_own_lines_are_told_with_the_own_costs(self, db, client, env):

@@ -308,23 +308,46 @@ class TestSmtpOverOauth:
 
 
 class TestRegistrationNeedsManageUsers:
+    """[FORK] Self-registration is closed for good: it can only be stored as off."""
+
+    @staticmethod
+    async def _held(db) -> bool | None:
+        return (await _stored(db)).general_settings.get("registrationEnabled")
+
     @pytest.mark.parametrize("stored", [None, True, False])
     async def test_only_a_change_needs_the_right(self, client, db, env, stored):
-        if stored is not None:
-            resp = await client.patch(REGISTRATION, json={"enabled": stored}, headers=env["admin"])
-            assert resp.status_code == 200
-        now = stored is not False  # on until someone turns it off
-        resp = await client.patch(REGISTRATION, json={"enabled": not now}, headers=env["cfg"])
-        _needs_users(resp, "self-registration")
-        assert (await client.get(REGISTRATION)).json() == {"enabled": now}
+        general = {} if stored is None else {"registrationEnabled": stored}
+        db.add(AppSettings(id="default", general_settings=general))
+        await db.commit()
 
-        resp = await client.patch(REGISTRATION, json={"enabled": now}, headers=env["cfg"])
-        assert resp.status_code == 200
-        assert (await client.get(REGISTRATION)).json() == {"enabled": now}
+        resp = await client.patch(REGISTRATION, json={"enabled": False}, headers=env["cfg"])
+        if stored is False:
+            assert resp.status_code == 200  # nothing changes
+        else:
+            _needs_users(resp, "self-registration")
+            await db.rollback()
+        assert await self._held(db) is stored
 
-        resp = await client.patch(REGISTRATION, json={"enabled": not now}, headers=env["both"])
+        resp = await client.patch(REGISTRATION, json={"enabled": False}, headers=env["both"])
         assert resp.status_code == 200
-        assert (await client.get(REGISTRATION)).json() == {"enabled": not now}
+        assert await self._held(db) is False
+
+    @pytest.mark.parametrize("who", ["admin", "both", "cfg"])
+    @pytest.mark.parametrize("stored", [None, True, False])
+    async def test_nobody_can_open_it(self, client, db, env, who, stored):
+        general = {} if stored is None else {"registrationEnabled": stored}
+        db.add(AppSettings(id="default", general_settings=general))
+        await db.commit()
+
+        resp = await client.patch(REGISTRATION, json={"enabled": True}, headers=env[who])
+        assert resp.status_code == 403
+        assert resp.json()["detail"] == (
+            "Self-registration is disabled. Only administrators can create users."
+        )
+        await db.rollback()
+        assert await self._held(db) is stored
+        # Whatever an older release stored, it is told as closed.
+        assert (await client.get(REGISTRATION)).json() == {"enabled": False}
 
 
 # ── Single sign-on ──────────────────────────────────────────────────────────

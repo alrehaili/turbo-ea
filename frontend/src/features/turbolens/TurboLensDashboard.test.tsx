@@ -96,7 +96,7 @@ describe("TurboLensDashboard", () => {
 
     await screen.findByText("Total Cards");
     expect(kpiValue("Total Cards")).toBe("20");
-    expect(kpiValue("Avg Quality")).toBe("62%");
+    expect(kpiValue("Avg Completeness")).toBe("62%");
     expect(kpiValue("Vendors")).toBe("7");
     expect(kpiValue("Duplicate Clusters")).toBe("3");
     expect(kpiValue("Modernizations")).toBe("2");
@@ -119,7 +119,7 @@ describe("TurboLensDashboard", () => {
     for (const [tier, count, caption] of [
       ["Bronze", "5", "25% — Below 45% — Critical data gaps"],
       ["Silver", "10", "50% — 45–79% — Acceptable but needs improvement"],
-      ["Gold", "5", "25% — 80%+ — High quality, well-documented"],
+      ["Gold", "5", "25% — 80%+ — Well-documented"],
     ]) {
       const paper = screen.getByText(tier).closest(".MuiPaper-root") as HTMLElement;
       expect(within(paper).getByRole("heading", { level: 4 })).toHaveTextContent(count);
@@ -148,7 +148,7 @@ describe("TurboLensDashboard", () => {
     expect(screen.getByText(/^0% — 45–79%/)).toBeInTheDocument();
     expect(screen.getByText(/^0% — 80%\+/)).toBeInTheDocument();
     expect(within(tableUnder("Cards by Type")).getByText("No data")).toBeInTheDocument();
-    expect(within(tableUnder("Top Quality Issues")).getByText("No quality issues found")).toBeInTheDocument();
+    expect(within(tableUnder("Least Complete Cards")).getByText("No incomplete cards found")).toBeInTheDocument();
   });
 
   it("lists cards by type, largest first, and deep-links each row into the inventory", async () => {
@@ -175,12 +175,12 @@ describe("TurboLensDashboard", () => {
     mockApi.on("get", OVERVIEW_URL, OVERVIEW);
     const { user } = renderDashboard();
 
-    await screen.findByText("Top Quality Issues");
-    const table = tableUnder("Top Quality Issues");
+    await screen.findByText("Least Complete Cards");
+    const table = tableUnder("Least Complete Cards");
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
       "Name",
       "Type",
-      "Quality",
+      "Completeness",
     ]);
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(3);
@@ -246,6 +246,6 @@ describe("TurboLensDashboard", () => {
       ),
     );
     expect(within(tableUnder("Cards by Type")).getByText("IT Component")).toBeInTheDocument();
-    expect(within(tableUnder("Top Quality Issues")).getByText("IT Component")).toBeInTheDocument();
+    expect(within(tableUnder("Least Complete Cards")).getByText("IT Component")).toBeInTheDocument();
   });
 });

@@ -3,7 +3,7 @@
 import type { HTMLAttributes, Key } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { searchRank } from "@/lib/searchRank";
+import { cardSearchRank } from "@/lib/searchRank";
 import type { ReferenceModelItem } from "@/types";
 
 type Item = Pick<ReferenceModelItem, "id" | "code" | "name">;
@@ -17,7 +17,7 @@ export function filterReferenceItems<T extends Item>(items: readonly T[], query:
     .map((item, index) => ({
       item,
       index,
-      rank: Math.min(searchRank(item.code, q), searchRank(item.name, q)),
+      rank: cardSearchRank({ name: item.name, alias: item.code }, q),
     }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map((x) => x.item);

@@ -88,7 +88,8 @@ Sources: the product owner's review and the independent UX/UI review of v2.92.0.
 
 | Phase | Items | State |
 |---|---|---|
-| 1 | QA-01, UX-02 | Verified 2026-12-30; corrections implemented in 2.92.1, awaiting the owner's approval |
+| 1 | QA-01, UX-02 | Verified 2026-12-30; corrections in 2.92.1, accepted and merged (PR 50) |
+| 1b | CI baseline: repair the automated tests that already failed before Phase 1 | Implemented in 2.92.2, awaiting the owner's approval. Phase 2 waits for it |
 | 2 | UX-01, UX-07, INF-01 | Pending |
 | 3 | UX-03, UX-06 | Pending |
 | 4 | UX-04, UX-05 | Pending: proposal with examples first, no change without approval |

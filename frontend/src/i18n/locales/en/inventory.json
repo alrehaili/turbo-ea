@@ -17,6 +17,7 @@
   "columns.clickToEdit": "Click to edit",
   "columns.createdAt": "Created",
   "columns.updatedAt": "Modified",
+  "columns.description": "Description",
   "columns.createdBy": "Created by",
   "columns.updatedBy": "Modified by",
   "columns.createdVia": "Created via",

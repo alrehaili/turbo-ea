@@ -52,6 +52,7 @@ vi.mock("@/features/cards/sections", async () => {
     RelationsSection: stub,
     LayeredDependencySection: stub,
     PortfolioDecisionsSection: stub,
+    ReferenceModelSection: stub,
     CommentsTab: stub,
     TodosTab: stub,
     StakeholdersTab: stub,

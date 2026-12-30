@@ -45,6 +45,9 @@ async def create_federated_user(db, *, email, role="member", subject_id=None):
 SECRET = "proxy-shared-secret-value"
 SECRET_HEADER = "X-Turbo-EA-Proxy-Secret"
 ENDPOINT = "/api/v1/auth/proxy/session"
+NO_ACCOUNT = (
+    "No Turbo EA account exists for this identity. Ask an administrator to create your account."
+)
 
 
 def azure_principal(**claims: str) -> str:
@@ -853,18 +856,32 @@ TOKEN_HEADERS = {**hdrs(), "X-MS-TOKEN-AAD-ID-TOKEN": "a.b.c"}
     "required, claim",
     [(False, {"email_verified": False}), (True, {"email_verified": True}), (True, {})],
 )
-async def test_a_verified_token_signs_a_new_person_in(
+async def test_a_verified_token_signs_in_to_the_account_an_administrator_created(
     client, db, token_claims, monkeypatch, required, claim
 ):
     monkeypatch.setattr(settings, "SSO_REQUIRE_VERIFIED_EMAIL", required)
     token_claims.update(claim)
     await create_role(db, key="member")
+    await create_federated_user(db, email="alice@example.com")
 
     response = await client.post(ENDPOINT, headers=TOKEN_HEADERS)
 
     assert response.status_code == 200, response.text
     stored = await db.scalar(select(User.sso_subject_id).where(User.email == "alice@example.com"))
     assert stored == "alice-oid"
+
+
+async def test_a_verified_token_nobody_created_an_account_for_is_refused(client, db, token_claims):
+    """[FORK] However well the proxy proves who it is, sign-in creates no account."""
+    await create_role(db, key="member")
+    await db.commit()
+
+    response = await client.post(ENDPOINT, headers=TOKEN_HEADERS)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == NO_ACCOUNT
+    assert "access_token=" not in response.headers.get("set-cookie", "")
+    assert await db.scalar(select(func.count(User.id))) == 0
 
 
 async def test_an_unverified_address_is_403_with_the_switch_on(

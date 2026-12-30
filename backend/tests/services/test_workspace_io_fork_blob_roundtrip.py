@@ -14,11 +14,13 @@ from tests.conftest import (
     create_card_type,
     create_relation,
     create_relation_type,
+    create_role,
     create_user,
 )
 
 
 async def test_fork_blobs_remap_without_changing_module_ids_or_prose(db):
+    await create_role(db, key="admin", label="Admin", permissions={"*": True})
     user = await create_user(db, email="fork-transfer@test.com", role="admin")
     await create_card_type(db, key="Application", label="Application")
     await create_card_type(db, key="Initiative", label="Initiative")

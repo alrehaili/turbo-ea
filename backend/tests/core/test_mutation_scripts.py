@@ -2244,7 +2244,7 @@ class TestShadowRoot:
         shadow_root.build("backend", suite_repo)  # build runs the same prune
         assert (copied / "x.py").exists() and (suite_repo / "backend" / "app" / "x.py").exists()
 
-    def test_build_drops_a_copied_data_file_that_is_out_of_date(self, suite_repo):
+    def test_a_copied_data_file_is_updated_and_a_removed_one_dropped(self, suite_repo):
         # PR #42: mutmut copies a data file only where none is, so the restored
         # relations.json of an older metamodel stayed and failed the clean pass.
         source = suite_repo / "backend" / "app"
@@ -2261,8 +2261,15 @@ class TestShadowRoot:
             if now is not None:
                 (source / name).write_text(now)
         removed = shadow_root.prune_tests(suite_repo / "backend", copied.parent)
-        assert removed == ["app/changed.json", "app/gone.json"]
-        assert sorted(p.name for p in copied.iterdir()) == ["same.json", "x.py", "x.py.meta"]
+        assert removed == ["app/gone.json"]
+        shadow_root.build("backend", suite_repo)
+        assert sorted(p.name for p in copied.iterdir()) == [
+            "changed.json",
+            "same.json",
+            "x.py",
+            "x.py.meta",
+        ]
+        assert (copied / "changed.json").read_text() == "2"
         assert (source / "changed.json").read_text() == "2"
 
     def test_a_leftover_real_mutants_dir_is_refused(self, suite_repo):
@@ -2332,14 +2339,18 @@ class TestShadowRoot:
         shadow_root.build("backend", suite_repo)
         assert module.read_text() == "# mutmut's output\n"
 
-    def test_files_only_mutmut_has_are_left_alone(self, suite_repo, data_copy):
+    def test_mutmuts_own_state_is_left_alone(self, suite_repo, data_copy):
         meta = data_copy[1].parents[1] / "x.py.meta"
-        gone = data_copy[1].with_name("removed.json")
         meta.write_text("verdicts")
-        gone.write_text("its source is gone")
         shadow_root.build("backend", suite_repo)
         assert meta.read_text() == "verdicts"
-        assert gone.read_text() == "its source is gone"
+
+    def test_a_data_file_whose_source_is_gone_is_dropped(self, suite_repo, data_copy):
+        """[FORK] A guard that scans ``app/`` would still read it (PR #42)."""
+        gone = data_copy[1].with_name("removed.json")
+        gone.write_text("its source is gone")
+        shadow_root.build("backend", suite_repo)
+        assert not gone.exists()
 
     def test_bytecode_is_left_alone(self, suite_repo, data_copy):
         app, copied = suite_repo / "backend" / "app", data_copy[1].parents[1]

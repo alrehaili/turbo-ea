@@ -68,6 +68,7 @@ vi.mock("@/features/cards/sections", () => {
     },
     TagsSection: nothing,
     PortfolioDecisionsSection: nothing,
+    ReferenceModelSection: nothing,
     KpiPerformanceSection: nothing,
     HierarchySection: nothing,
     RelationsSection: nothing,

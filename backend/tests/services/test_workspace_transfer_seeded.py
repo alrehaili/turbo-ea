@@ -19,7 +19,7 @@ from app.services import govorg_metamodel, maturity, nora_program
 from app.services.program_content import seed_program_content
 from app.services.workspace_io import apply_bundle, build_bundle, diff_bundle, parse_bundle
 from app.services.workspace_io.sections import ENTITY_SECTIONS
-from tests.conftest import create_user
+from tests.conftest import create_role, create_user
 
 WORKED, EDITED, BLANK = (key for _, key, _ in nora_program.NORA_V2_DELIVERABLE_CATALOGUE[:3])
 DIMENSION = maturity.DEFAULT_MATURITY_DIMENSIONS[0][0]
@@ -53,6 +53,7 @@ async def _new_workspace(db) -> None:
 @pytest.fixture
 async def transfer(db):
     """The bundle of a workspace at work, and the user on both sides."""
+    await create_role(db, key="admin", label="Admin", permissions={"*": True})
     user = await create_user(db, email="owner@test.com", role="admin")
     await seed_program_content(db, {})
     source = await _deliverables(db)

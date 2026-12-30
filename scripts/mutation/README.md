@@ -198,10 +198,10 @@ Each of these was found the hard way while wiring it up; keep them.
   also removes every copied module — under `tests/` and each `source_paths`
   root, with its `.meta` — that the suite no longer has: a module deleted
   since the nightly saved its cache would otherwise still be collected or
-  scanned (PR #38's clean pass failed on such a copy). A data file under a
-  source path that differs from the suite's goes too, because mutmut copies one
-  only where none is (PR #42: an old `relations.json`; upstream: an old
-  `consent_locales/en.json`).
+  scanned (PR #38's clean pass failed on such a copy). A data file the suite no
+  longer has goes too, and one that differs is replaced by the suite's, because
+  mutmut copies a data file only where none is (PR #42: an old `relations.json`;
+  upstream: an old `consent_locales/en.json`).
 - **Source scans are left out.** Some guard tests read `app/` as text with
   `ast` or a regex. Under mutmut `app/` is its rewritten copy, so those scans
   fail, and they could never kill a runtime mutant anyway. Mark such a test
