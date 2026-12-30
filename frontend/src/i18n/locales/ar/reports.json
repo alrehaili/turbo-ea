@@ -1318,7 +1318,7 @@
   "resilience.colService": "الخدمة",
   "resilience.colRto": "RTO",
   "resilience.colRpo": "RPO",
-  "resilience.colRecoveryTier": "مستوى الاسترداد",
+  "resilience.colRecoveryTier": "فئة الاسترداد",
   "resilience.gapsHeader": "فجوات تغطية RTO/RPO",
   "resilience.colMissing": "مفقود",
   "resilience.colAction": "إجراء",
