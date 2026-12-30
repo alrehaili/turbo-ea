@@ -354,9 +354,9 @@ describe("PpmProjectReport — sections", () => {
     const tiles = ov.querySelector(".ppm-report-tiles")!;
     // 400k budget, 450k actual, -50k variance, 42% completion.
     expect(tiles).toHaveTextContent("Total Budget");
-    expect(tiles).toHaveTextContent("400 kUSD");
-    expect(tiles).toHaveTextContent("450 kUSD");
-    expect(tiles).toHaveTextContent("-50 kUSD");
+    expect(tiles).toHaveTextContent("$400000");
+    expect(tiles).toHaveTextContent("$450000");
+    expect(tiles).toHaveTextContent("$-50000");
     expect(tiles).toHaveTextContent("42%");
     expect(tiles).toHaveTextContent("Average completion across work packages");
     expect(tiles).toHaveTextContent("Total Actual");
@@ -378,7 +378,7 @@ describe("PpmProjectReport — sections", () => {
       expect(within(financials).getByText(bar)).toBeInTheDocument();
     }
     expect(within(ov).getAllByRole("progressbar")).toHaveLength(3);
-    expect(ov).toHaveTextContent("450/400 kUSD (113%)");
+    expect(ov).toHaveTextContent(/\$450 \/ 400K.*\(113%\)/);
 
     expect(ov).toHaveTextContent("2025-01-15");
     expect(ov).toHaveTextContent("2026-06-30");
@@ -446,11 +446,11 @@ describe("PpmProjectReport — sections", () => {
     await loaded();
     const cs = section("costs")!;
     const tiles = cs.querySelector(".ppm-report-tiles")!;
-    expect(tiles).toHaveTextContent("Total Budget400 kUSD");
-    expect(tiles).toHaveTextContent("Total Actual450 kUSD");
-    expect(tiles).toHaveTextContent("Variance-50 kUSD");
-    expect(tiles).toHaveTextContent("CapEx250 kUSDof 300 kUSD budget");
-    expect(tiles).toHaveTextContent("OpEx200 kUSDof 100 kUSD budget");
+    expect(tiles).toHaveTextContent("Total Budget$400000");
+    expect(tiles).toHaveTextContent("Total Actual$450000");
+    expect(tiles).toHaveTextContent("Variance$-50000");
+    expect(tiles).toHaveTextContent("CapEx$250000of $300000 budget");
+    expect(tiles).toHaveTextContent("OpEx$200000of $100000 budget");
     expect(within(cs).getByTestId("cost-charts")).toHaveTextContent(
       "readOnly=true costs=2 budgets=2",
     );
@@ -553,8 +553,8 @@ describe("PpmProjectReport — empty and derived", () => {
     );
     const tiles = ov.querySelector(".ppm-report-tiles")!;
     expect(tiles.querySelectorAll("[data-derived]")).toHaveLength(3);
-    expect(tiles).toHaveTextContent("2 MUSD");
-    expect(tiles).toHaveTextContent("500 kUSD");
+    expect(tiles).toHaveTextContent("$2000000");
+    expect(tiles).toHaveTextContent("$500000");
     expect(within(ov).getByTestId("report-beneath")).toHaveTextContent(
       "Beneath this initiative: 2 initiatives",
     );

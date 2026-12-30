@@ -33,9 +33,9 @@ The exceptions are the two health endpoints, which have no version prefix and ne
 
 The interactive Swagger UI below is generated directly from the FastAPI source on every release and ships with the user manual — no backend instance required to browse it. Use the filter box to narrow endpoints by tag, expand any operation to see parameters, request/response schemas, and example payloads. The raw spec is downloadable as JSON at [`/api/openapi.json`](/api/openapi.json) for code generators such as `openapi-generator-cli`.
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" href="../../assets/swagger-ui/swagger-ui.css">
 <div id="swagger-ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script src="../../assets/swagger-ui/swagger-ui-bundle.js"></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   window.SwaggerUIBundle({

@@ -647,7 +647,8 @@ Turbo EA works without any outbound connection. A few optional features try to r
 - **Update notifications** check daily for a newer release. Switch them off under [Admin → Settings → Update notifications](settings.md#update-notifications).
 - **The Extension Store tab** shows a hint instead of the catalogue. Extensions install from files; see [Extension Store](extensions.md).
 - **AI description suggestions** need a model endpoint on your network; leave `AI_AUTO_CONFIGURE=false` otherwise. See [AI Capabilities](ai.md).
-- **Web fonts** are loaded from Google Fonts by the browser, not by the server. Without access, the browser falls back to its own fonts.
+
+Fonts, icons, the Saudi Riyal sign and the API reference are part of the installation, so the browser needs no internet access either.
 
 ### Building on another machine { #building-on-another-machine }
 

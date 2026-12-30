@@ -20,11 +20,12 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import { MoneyText } from "@/components/MoneyText";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import MetricCard from "@/features/reports/MetricCard";
 import { api, ApiError } from "@/api/client";
 import type { TurboLensVendorHierarchy } from "@/types";
-import { formatCost, vendorTypeColor } from "./utils";
+import { vendorTypeColor } from "./utils";
 import { useAnalysisPolling } from "./useAnalysisPolling";
 import { CARD_TYPE_COLORS, CATEGORICAL_COLORS, STATUS_COLORS } from "@/theme/tokens";
 
@@ -345,7 +346,7 @@ export default function TurboLensResolution() {
                     <TableCell align="right">{v.app_count}</TableCell>
                     <TableCell align="right">{v.itc_count}</TableCell>
                     <TableCell align="right">
-                      {v.total_cost > 0 ? formatCost(v.total_cost) : "-"}
+                      {v.total_cost > 0 ? <MoneyText value={v.total_cost} /> : "-"}
                     </TableCell>
                     <TableCell align="right">
                       {v.confidence != null ? (

@@ -168,7 +168,7 @@ export function ReportTable<T>({
 
 export interface Metric {
   label: string;
-  value: ReactNode;
+  value: string | number | null;
   help?: string;
 }
 export function Metrics({ items }: { items: Metric[] }) {

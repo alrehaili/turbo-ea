@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import CardPicker, { type CardOption } from "@/components/CardPicker";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
+import { useCurrency } from "@/hooks/useCurrency";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import type { Card, Relation, RelationType } from "@/types";
@@ -48,6 +49,9 @@ function lifecyclePhase(lifecycle?: Record<string, string>) {
 
 export default function ApplicationSummaryReport() {
   const { t } = useTranslation(["reports", "common"]);
+  const { fmt } = useCurrency();
+  const amount = (value: unknown) =>
+    Number.isFinite(Number(value)) ? fmt.format(Number(value)) : String(value);
   const [params, setParams] = useSearchParams();
   const [selected, setSelected] = useState<CardOption | null>(null);
   const [app, setApp] = useState<Card | null>(null);
@@ -313,7 +317,7 @@ export default function ApplicationSummaryReport() {
                       Annual Cost
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 650 }}>
-                      {String(app.attributes.costAnnual)}
+                      {amount(app.attributes.costAnnual)}
                     </Typography>
                   </Box>
                 ) : null}
@@ -323,7 +327,7 @@ export default function ApplicationSummaryReport() {
                       One-Time Cost
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 650 }}>
-                      {String(app.attributes.costOneTime)}
+                      {amount(app.attributes.costOneTime)}
                     </Typography>
                   </Box>
                 ) : null}

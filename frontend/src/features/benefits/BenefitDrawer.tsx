@@ -17,6 +17,7 @@ import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { moneyExact } from "@/lib/money";
 import { api } from "@/api/client";
 import LinkifiedText from "@/components/LinkifiedText";
 import MaterialSymbol from "@/components/MaterialSymbol";
@@ -24,7 +25,7 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import type { BenefitActualRow, BenefitDetail, BenefitEvidence } from "@/types";
 import BenefitFormDialog from "./BenefitFormDialog";
-import { ACTUAL_STATUS_COLOR, BENEFIT_STATUS_COLOR, formatMoney, referencesFromText } from "./benefitFormat";
+import { ACTUAL_STATUS_COLOR, BENEFIT_STATUS_COLOR, referencesFromText } from "./benefitFormat";
 
 type Action =
   | { kind: "validate" }
@@ -80,7 +81,7 @@ export default function BenefitDrawer({ benefitId, onClose, onChanged }: Props) 
     onChanged();
   };
   const money = (v: number | null | undefined) =>
-    v === null || v === undefined || !data?.currency ? "—" : formatMoney(v, data.currency, i18n.language);
+    v === null || v === undefined || !data?.currency ? "—" : moneyExact(v, data.currency, i18n.language);
 
   const evidence = (items: BenefitEvidence[]) => (
     <Box component="ul" sx={{ m: 0, pl: 2 }}>
@@ -584,7 +585,7 @@ export function BenefitActionDialog({
             {t("benefits.drawer.fiscalYear", { fy: action.actual.fiscal_year })} ·{" "}
             <bdi>
               {action.actual.amount !== null && benefit.currency
-                ? formatMoney(action.actual.amount, benefit.currency, i18n.language)
+                ? moneyExact(action.actual.amount, benefit.currency, i18n.language)
                 : "—"}
             </bdi>
           </Typography>

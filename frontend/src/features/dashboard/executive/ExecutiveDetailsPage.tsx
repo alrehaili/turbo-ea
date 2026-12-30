@@ -36,6 +36,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { MoneyText } from "@/components/MoneyText";
+import { moneyExact } from "@/lib/money";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import RestrictedAmount from "@/features/ppm/RestrictedAmount";
 import { useAuthContext } from "@/hooks/AuthContext";
@@ -52,7 +54,7 @@ import { makeRtlAxisTick, mirrorChartMargin, rtlTooltipStyle } from "@/lib/recha
 import { canAccessPath } from "@/lib/routePermissions";
 import { RAG_COLORS, SEVERITY_COLORS, STATUS_COLORS } from "@/theme/tokens";
 import type { ExecutiveDashboardData, ExecutiveSectionStatus, FieldOption } from "@/types";
-import { deliveryTone, formatCompactMoney, pct } from "./executiveFormat";
+import { deliveryTone, pct } from "./executiveFormat";
 
 /** One slice / bar of a chart. */
 interface Datum {
@@ -514,7 +516,7 @@ export default function ExecutiveDetailsPage() {
 
   const { portfolio, delivery, processes, risks, rationalization } = data;
   const noData = t("dashboard.executive.noData");
-  const money = (value: number, currency: string) => formatCompactMoney(value, currency, i18n.language);
+  const money = (value: number, currency: string) => moneyExact(value, currency, i18n.language);
 
   // ── Delivery ──
   const states = delivery.states;
@@ -551,7 +553,7 @@ export default function ExecutiveDetailsPage() {
   const savingsText =
     savings.applications_counted === 0 && !savings.conflict_count
       ? t("dashboard.executive.ceo.noSavings")
-      : money(savings.total ?? 0, savings.currency ?? data.currency);
+      : <MoneyText value={savings.total ?? 0} currency={savings.currency ?? data.currency} />;
   const conflicts = savings.conflicts ?? [];
   // The count is always known; the names and amounts need rationalization access.
   const conflictCount = savings.conflict_count ?? conflicts.length;
@@ -874,7 +876,7 @@ export default function ExecutiveDetailsPage() {
                         <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}>
                           <Typography variant="body2">{b.label}</Typography>
                           <Typography variant="body2" fontWeight={700}>
-                            {money(b.value, budget.currency ?? data.currency)}
+                            <MoneyText value={b.value} currency={budget.currency ?? data.currency} />
                           </Typography>
                         </Box>
                         <LinearProgress

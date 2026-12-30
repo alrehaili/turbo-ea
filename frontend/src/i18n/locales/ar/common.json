@@ -1,4 +1,6 @@
 {
+  "money.notRecorded": "غير مسجل",
+  "money.actualOfPlanned": "الفعلي {{actual}}، والمخطط {{planned}}",
   "actions.save": "حفظ",
   "actions.cancel": "إلغاء",
   "actions.delete": "حذف",
@@ -64,6 +66,7 @@
   "labels.yes": "نعم",
   "labels.no": "لا",
   "labels.none": "لا شيء",
+  "labels.notAvailable": "غير متاح",
   "labels.notSet": "غير محدد",
   "relationPurpose.ownership": "الملكية والمسؤولية",
   "relationPurpose.strategy": "الاستراتيجية والدعم",

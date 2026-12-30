@@ -4,3 +4,5 @@
 # "#!/bin/sh\r" and the gateway container could not start ("not found").
 Dockerfile text eol=lf
 *.sh text eol=lf
+# Shipped as published; no line-ending conversion.
+backend/app/static/swagger-ui/* -text

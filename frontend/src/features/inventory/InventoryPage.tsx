@@ -187,6 +187,24 @@ export function percentageColumn(fieldKey: string) {
 }
 
 /**
+ * A `cost` attribute column: the exact amount with its currency. It filters and
+ * sorts on the stored number, and the Excel export writes that number.
+ */
+export function costColumn(fieldKey: string, format: (value: number) => string) {
+  const isNumber = (value: unknown) =>
+    value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
+  return {
+    filter: "agNumberColumnFilter" as const,
+    filterValueGetter: (p: { data?: Card }) => {
+      const raw = (p.data?.attributes || {})[fieldKey];
+      return isNumber(raw) ? Number(raw) : null;
+    },
+    valueFormatter: (p: { value?: unknown }) =>
+      isNumber(p.value) ? format(Number(p.value)) : String(p.value ?? ""),
+  };
+}
+
+/**
  * A free-text column (`description`, a `text` / `multiline_text` attribute)
  * renders through the same linkifier card detail uses, so an address pasted
  * into a description is a link in the grid too. The value stays a plain
@@ -1277,7 +1295,7 @@ export default function InventoryPage() {
   const canManageBookmarks = !!(user?.permissions?.["*"] || user?.permissions?.["bookmarks.manage"]);
   const canViewCostsGlobally = !!(user?.permissions?.["*"] || user?.permissions?.["costs.view"]);
   const canManageStakeholders = !!(user?.permissions?.["*"] || user?.permissions?.["stakeholders.manage"]);
-  const { symbol: currencySymbol } = useCurrency();
+  const { symbol: currencySymbol, fmt: moneyFormat } = useCurrency();
   const gridRef = useRef<AgGridReact>(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -5325,6 +5343,7 @@ export default function InventoryPage() {
                   cellEditorParams: { min: 0, max: 100, precision: 2 },
                 }
               : {}),
+            ...(field.type === "cost" ? costColumn(field.key, moneyFormat.format) : {}),
             ...(field.type === "date" ? dateColumnFilterDef : {}),
             ...(field.type === "boolean" ? boolColumn : {}),
             // Extension-typed columns render through the fieldTypes registry
@@ -5386,6 +5405,7 @@ export default function InventoryPage() {
           ...(isFreeTextField(field.type) ? linkifiedCell : {}),
           ...(field.type === "url" ? urlCell : {}),
           ...(field.type === "percentage" ? percentageColumn(field.key) : {}),
+          ...(field.type === "cost" ? costColumn(field.key, moneyFormat.format) : {}),
           ...(field.type === "date" ? dateColumnFilterDef : {}),
           ...(field.type === "boolean" ? boolColumn : {}),
           ...(field.type.startsWith("ext.")
@@ -5713,7 +5733,7 @@ export default function InventoryPage() {
       ...columnFreeze.applyFrozen(gridColumnWidths.applyWidths(displayColumns(viaCols))),
     );
     return out;
-  }, [viaColumnInfo, viaMatches, viaLoading, viaFailed, columnFreeze, gridColumnOrder, gridColumnWidths, types, typeConfig, commonFields, gridEditMode, relationSides, relatedRefsOnSide, relationsLoading, selectedType, parentPaths, cardsById, parentNameOf, descendantIndex, filters.showArchived, selectedColumns, userNameMap, t, i18n.language, formatDate, formatDateTime, originLabel, canViewCostsGlobally, canManageStakeholders, canEditLogos, logoColumnAvailable, openLogoMenu, tagGroups, offeredStakeholderRoles, stakeholderRolesOfType, typeLabel, fieldHelp, roleDescription, eolColumnAvailable, eolColumnForced, eolOf, eolLoading, tReports, calculatedKeys, treeActive, extFieldTypes]);
+  }, [viaColumnInfo, viaMatches, viaLoading, viaFailed, columnFreeze, gridColumnOrder, gridColumnWidths, types, typeConfig, commonFields, gridEditMode, relationSides, relatedRefsOnSide, relationsLoading, selectedType, parentPaths, cardsById, parentNameOf, descendantIndex, filters.showArchived, selectedColumns, userNameMap, t, i18n.language, formatDate, formatDateTime, originLabel, canViewCostsGlobally, canManageStakeholders, canEditLogos, logoColumnAvailable, openLogoMenu, tagGroups, offeredStakeholderRoles, stakeholderRolesOfType, typeLabel, fieldHelp, roleDescription, eolColumnAvailable, eolColumnForced, eolOf, eolLoading, tReports, calculatedKeys, treeActive, extFieldTypes, moneyFormat]);
 
   // Feeds the Columns tab's "Column order" section: only the columns actually
   // on screen, built from the grid's own defs. On this page that matters twice
@@ -6533,7 +6553,7 @@ export default function InventoryPage() {
                 whiteSpace: "nowrap",
                 "&:hover": { bgcolor: "action.selected" },
               }}
-              startIcon={<MaterialSymbol icon="approve" size={16} />}
+              startIcon={<MaterialSymbol icon="approval" size={16} />}
               onClick={() => {
                 setBulkApprovalAction("submit");
                 setBulkApprovalComment("");

@@ -15,6 +15,7 @@ site_url: https://docs.turbo-ea.org
 theme:
   name: material
   language: en
+  font: false                      # The reader's system fonts; none from Google
   features:
     - navigation.tabs              # Top-level sections as tabs
     - navigation.sections          # Collapsible sidebar sections
@@ -52,6 +53,8 @@ theme:
 # x-default, so search engines show each reader the manual in their language.
 hooks:
   - scripts/docs/hreflang_hook.py
+  # Ships the Swagger UI of the API page with the manual (no CDN).
+  - scripts/docs/swagger_ui_hook.py
 
 # ---------------------------------------------------------------------------
 # Plugins

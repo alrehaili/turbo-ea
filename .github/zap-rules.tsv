@@ -68,17 +68,9 @@
 # named no account and counted towards no lockout. Reviewed 2026-12-22.
 10111	IGNORE	informational: ZAP noticed the login request the spider itself sent; nothing to fix
 
-# Sub Resource Integrity Attribute Missing. Medium in ZAP's rating, not
-# actionable here: the only cross-origin <link> tags are the Google Fonts
-# stylesheets (Material Symbols, Inter), whose CSS is generated per user
-# agent, so no integrity hash can be pinned. font-src / style-src in the CSP
-# restrict those origins to fonts.googleapis.com and fonts.gstatic.com.
-# Reviewed 2026-09-30; drops out if the fonts are ever self-hosted.
-90003	IGNORE	Google Fonts stylesheets cannot carry an SRI hash; origins are CSP-pinned
-
 # Cross-Origin-Embedder-Policy Header Missing. Low. COEP require-corp would
-# refuse every cross-origin subresource that lacks CORP headers (the fonts
-# above, the DrawIO assets) and pairs with COOP, which `location /` must
+# refuse every cross-origin subresource that lacks CORP headers (card logos,
+# pictures in rich text) and pairs with COOP, which `location /` must
 # never carry: the SSO popup relays its result to window.opener (#1126).
 # Reviewed 2026-09-30.
 90004	IGNORE	COEP would break fonts and the SSO popup relay; COOP is off by design

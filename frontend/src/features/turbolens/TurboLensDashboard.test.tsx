@@ -9,6 +9,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useLocation } from "react-router";
 
+vi.mock("@/hooks/useCurrency", () => import("@/test/hooks").then((m) => m.useCurrencyModule()));
 vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
 vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
 
@@ -100,7 +101,7 @@ describe("TurboLensDashboard", () => {
     expect(kpiValue("Vendors")).toBe("7");
     expect(kpiValue("Duplicate Clusters")).toBe("3");
     expect(kpiValue("Modernizations")).toBe("2");
-    expect(kpiValue("Annual IT Cost")).toBe("1.5M");
+    expect(kpiValue("Annual IT Cost")).toBe("$1500000");
   });
 
   it("hides the cost tile when there is no cost", async () => {

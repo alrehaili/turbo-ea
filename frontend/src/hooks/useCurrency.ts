@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { currencySymbolOverride } from "@/lib/currency";
+import { moneyCompact, moneyExact } from "@/lib/money";
 
-/** Minimal currency formatter shape. A real `Intl.NumberFormat` satisfies it;
- * for currencies with a symbol override we return a lightweight wrapper that
- * swaps the currency token for the override glyph. */
+/** What `fmt` offers: the exact amount as text (`lib/money.ts`). */
 export type CurrencyFormatter = { format: (value: number) => string };
 
 let _cache: string | null = null;
@@ -56,53 +56,30 @@ export function useCurrency() {
     };
   }, []);
 
-  const baseFmt = useMemo(
-    () =>
-      new Intl.NumberFormat(undefined, {
-        style: "currency",
-        currency,
-        maximumFractionDigits: 0,
-      }),
-    [currency],
-  );
+  // Amounts read in the application's language, not the browser's.
+  const { i18n } = useTranslation();
+  const locale = i18n?.language || "en";
 
-  /** Currency symbol — override glyph (e.g. the new Saudi Riyal sign) when one
+  /** Currency symbol — override glyph (e.g. the Saudi Riyal sign) when one
    * applies, otherwise the symbol the formatter emits, e.g. "$", "€". */
   const symbol = useMemo(() => {
     const override = currencySymbolOverride(currency);
     if (override) return override;
-    const parts = baseFmt.formatToParts(0);
+    const parts = new Intl.NumberFormat(locale, { style: "currency", currency }).formatToParts(0);
     return parts.find((p) => p.type === "currency")?.value || currency;
-  }, [baseFmt, currency]);
+  }, [currency, locale]);
 
-  /** Full-format: e.g. $1,200,000 or 1.200.000 €. For overridden currencies the
-   * Intl currency token is swapped for the override glyph while grouping and
-   * placement stay locale-correct. */
-  const fmt = useMemo<CurrencyFormatter>(() => {
-    const override = currencySymbolOverride(currency);
-    if (!override) return baseFmt;
-    return {
-      format: (value: number) =>
-        baseFmt
-          .formatToParts(value)
-          .map((p) => (p.type === "currency" ? override : p.value))
-          .join(""),
-    };
-  }, [baseFmt, currency]);
+  /** The exact amount: "$1,200,000", "⃁ 1,200,000" (`moneyExact`). */
+  const fmt = useMemo<CurrencyFormatter>(
+    () => ({ format: (value) => moneyExact(value, currency, locale) }),
+    [currency, locale],
+  );
 
-  /** Short format for tight spaces: e.g. $450k, €1.2M. One decimal in the
-   * millions, none in the thousands; the symbol always leads. */
+  /** The short amount for tight spaces: "$450K", "⃁ 1.2 M" (`moneyCompact`).
+   * On a page prefer `<MoneyText>`, which also offers the exact amount. */
   const fmtShort = useCallback(
-    (v: number) => {
-      if (Math.abs(v) >= 1_000_000) {
-        return `${symbol}${(v / 1_000_000).toFixed(1)}M`;
-      }
-      if (Math.abs(v) >= 1_000) {
-        return `${symbol}${(v / 1_000).toFixed(0)}k`;
-      }
-      return fmt.format(v);
-    },
-    [symbol, fmt],
+    (value: number) => moneyCompact(value, currency, locale),
+    [currency, locale],
   );
 
   /** Call after admin changes the currency to update all consumers. */

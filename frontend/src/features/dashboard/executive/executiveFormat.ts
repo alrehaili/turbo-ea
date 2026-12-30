@@ -1,56 +1,7 @@
-/**
- * Pure presentation helpers for the Executive tab.
- *
- * Money is formatted in the currency the payload names (decision D-05): the
- * amounts are recorded in the instance currency and are never converted or
- * relabelled here. Symbol placement follows the locale through
- * `Intl.NumberFormat`, and the override glyph (e.g. the Saudi Riyal sign) is
- * swapped in exactly as `useCurrency` does.
- */
+/** Pure presentation helpers for the Executive tab. Money: `lib/money.ts`. */
 import type { TFunction } from "i18next";
-import { isRtlLocale } from "@/i18n";
-import { currencySymbolOverride } from "@/lib/currency";
 import { fiscalYearLabel } from "@/lib/fiscalYear";
 import type { ExecutiveKpi } from "@/types";
-
-/** Left-to-right isolate around a currency code or sign (LRI … PDI). */
-const LRI = String.fromCharCode(0x2066);
-const PDI = String.fromCharCode(0x2069);
-const LTR_ISOLATE = (text: string) => `${LRI}${text}${PDI}`;
-
-/**
- * Compact money, e.g. "$6.6M" in English or the locale's own placement.
- *
- * In a right-to-left locale the currency part ("US$", "SAR") is isolated as a
- * left-to-right run: its "$" is a neutral character that would otherwise take
- * the paragraph's direction and display as "$US".
- */
-export function formatCompactMoney(value: number, currency: string, locale: string): string {
-  const rtl = isRtlLocale(locale);
-  let fmt: Intl.NumberFormat;
-  try {
-    fmt = new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-      notation: "compact",
-      maximumFractionDigits: 1,
-    });
-  } catch {
-    // An unknown code must not take the page down: show the code beside the number.
-    const plain = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
-    return `${plain.format(value)} ${rtl ? LTR_ISOLATE(currency) : currency}`;
-  }
-  const override = currencySymbolOverride(currency);
-  if (!override && !rtl) return fmt.format(value);
-  return fmt
-    .formatToParts(value)
-    .map((p) => {
-      if (p.type !== "currency") return p.value;
-      const symbol = override ?? p.value;
-      return rtl ? LTR_ISOLATE(symbol) : symbol;
-    })
-    .join("");
-}
 
 /** A percentage with one decimal, or `null` (unknown, never zero). */
 export function pct(value: number | null | undefined): string | null {

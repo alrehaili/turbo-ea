@@ -28,9 +28,9 @@ La única excepción es el endpoint de salud, montado en `/api/health` (sin pref
 
 La Swagger UI interactiva siguiente se genera directamente desde el código fuente de FastAPI en cada versión y se entrega con el manual de usuario: no hace falta una instancia de backend para consultarla. Use el filtro para acotar endpoints por etiqueta, despliegue cualquier operación para ver parámetros, esquemas de petición/respuesta y ejemplos. El esquema en bruto se puede descargar en JSON desde [`/api/openapi.json`](/api/openapi.json) para generadores de código como `openapi-generator-cli`.
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" href="../../../assets/swagger-ui/swagger-ui.css">
 <div id="swagger-ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script src="../../../assets/swagger-ui/swagger-ui-bundle.js"></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   window.SwaggerUIBundle({

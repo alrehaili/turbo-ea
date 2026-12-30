@@ -7,8 +7,8 @@ import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import ReportShell from "./ReportShell";
 import MetricCard from "./MetricCard";
+import { MoneyText, useMoneyMetric } from "@/components/MoneyText";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { useCurrency } from "@/hooks/useCurrency";
 import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
 import { api } from "@/api/client";
 import { fieldKey } from "@/lib/semantics";
@@ -79,7 +79,7 @@ function CardLink({ card }: { card: CardBrief }) {
 
 export default function ExecutiveStrategyMap() {
   const { t } = useTranslation(["reports", "common"]);
-  const { fmtShort } = useCurrency();
+  const moneyMetric = useMoneyMetric();
   const { text } = useFieldValue();
   const chartRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<StrategyMap | null>(null);
@@ -152,15 +152,11 @@ export default function ExecutiveStrategyMap() {
             />
             <MetricCard
               label={t("strategyMap.totalBudget")}
-              value={
-                data.summary.total_budget != null ? (
-                  fmtShort(data.summary.total_budget)
-                ) : data.summary.costs_restricted ? (
-                  t("ppm:costsRestricted")
-                ) : (
-                  "—"
-                )
-              }
+              {...(data.summary.total_budget != null
+                ? moneyMetric(data.summary.total_budget)
+                : data.summary.costs_restricted
+                  ? { value: t("ppm:costsRestricted") }
+                  : { value: "—", valueText: t("common:money.notRecorded") })}
               icon="savings"
             />
           </Box>
@@ -268,7 +264,11 @@ export default function ExecutiveStrategyMap() {
                         <Chip
                           size="small"
                           variant="outlined"
-                          label={`${t("strategyMap.budget")}: ${fmtShort(init.budget)}`}
+                          label={
+                            <>
+                              {t("strategyMap.budget")}: <MoneyText value={init.budget} />
+                            </>
+                          }
                         />
                       )}
                       {init.applications.length > 0 && (

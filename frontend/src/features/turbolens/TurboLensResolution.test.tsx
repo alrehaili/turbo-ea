@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+vi.mock("@/hooks/useCurrency", () => import("@/test/hooks").then((m) => m.useCurrencyModule()));
 vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
 
 import { mockApi } from "@/test/apiMock";
@@ -242,7 +243,7 @@ describe("TurboLensResolution", () => {
       "aria-label",
       "Business Suite",
     );
-    expect(within(sap).getByText("2.0M")).toBeInTheDocument();
+    expect(within(sap).getByText("$2000000")).toBeInTheDocument();
     expect(within(sap).getByText("70%").closest(".MuiChip-root")).toHaveClass("MuiChip-colorWarning");
 
     // Five aliases, then the overflow count.
@@ -259,7 +260,7 @@ describe("TurboLensResolution", () => {
     // No aliases and no category → dashes; low confidence → error colour.
     const ms = rowOf("Microsoft");
     expect(within(ms).getAllByText("-")).toHaveLength(2);
-    expect(within(ms).getByText("3.0M")).toBeInTheDocument();
+    expect(within(ms).getByText("$3000000")).toBeInTheDocument();
     expect(within(ms).getByText("40%").closest(".MuiChip-root")).toHaveClass("MuiChip-colorError");
 
     // Empty alias list, no cost, no confidence → three dashes.

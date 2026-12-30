@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+vi.mock("@/hooks/useCurrency", () => import("@/test/hooks").then((m) => m.useCurrencyModule()));
 vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
 
 import { mockApi } from "@/test/apiMock";
@@ -139,7 +140,7 @@ describe("TurboLensVendors", () => {
     await screen.findByText("Unique Vendors");
     expect(kpiValue("Unique Vendors")).toBe("8");
     expect(kpiValue("Application Links")).toBe("10");
-    expect(kpiValue("Annual IT Cost")).toBe("1.4M");
+    expect(kpiValue("Annual IT Cost")).toBe("$1450000");
     expect(kpiValue("Top Category")).toBe("CRM (6)");
   });
 
@@ -165,7 +166,7 @@ describe("TurboLensVendors", () => {
     expect(within(crm).getByRole("heading", { level: 4 })).toHaveTextContent("6");
     expect(within(crm).getByText("vendors")).toBeInTheDocument();
     expect(within(crm).getByText("8 apps")).toBeInTheDocument();
-    expect(within(crm).getByText("250K")).toBeInTheDocument();
+    expect(within(crm).getByText("$250000")).toBeInTheDocument();
     // Four vendor chips, then the overflow count.
     for (const name of ["Salesforce", "HubSpot", "Zoho", "Pipedrive"]) {
       expect(within(crm).getByText(name)).toBeInTheDocument();
@@ -175,7 +176,7 @@ describe("TurboLensVendors", () => {
 
     const db = categoryCard("Database");
     expect(within(db).getByText("2 apps")).toBeInTheDocument();
-    expect(within(db).getByText("1.2M")).toBeInTheDocument();
+    expect(within(db).getByText("$1200000")).toBeInTheDocument();
     // One vendor: no overflow chip.
     expect(within(db).queryByText(/^\+/)).not.toBeInTheDocument();
 
@@ -198,7 +199,7 @@ describe("TurboLensVendors", () => {
     expect(within(row).getByText("Oracle")).toBeInTheDocument();
     expect(within(row).getByText("Database")).toBeInTheDocument();
     expect(within(row).getByText("RDBMS")).toBeInTheDocument();
-    expect(within(row).getByText("1.2M")).toBeInTheDocument();
+    expect(within(row).getByText("$1200000")).toBeInTheDocument();
     expect(within(row).getByText("Relational database vendor")).toBeInTheDocument();
     expect(screen.getByRole("combobox")).toHaveTextContent("Database");
     expect(screen.getByRole("button", { name: "view_list" })).toHaveAttribute("aria-pressed", "true");
@@ -227,7 +228,7 @@ describe("TurboLensVendors", () => {
 
     const salesforce = rows.find((r) => within(r).queryByText("Salesforce")) as HTMLElement;
     expect(within(salesforce).getByText("Sales Cloud")).toHaveClass("MuiChip-label");
-    expect(within(salesforce).getByText("250K")).toBeInTheDocument();
+    expect(within(salesforce).getByText("$250000")).toBeInTheDocument();
     // The reasoning is truncated in the cell; the tooltip carries it in full.
     expect(within(salesforce).getByText("Market-leading CRM suite")).toHaveAttribute(
       "aria-label",

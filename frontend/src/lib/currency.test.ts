@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeAll, vi } from "vitest";
-import { CURRENCY_SYMBOL_OVERRIDES, currencySymbolOverride } from "./currency";
+import { afterEach, describe, it, expect, beforeAll, vi } from "vitest";
+import { CURRENCY_SYMBOL_OVERRIDES, currencySymbolOverride, loadCurrencyFont } from "./currency";
 
 // jsdom has no real canvas; stub getContext to null so glyph measurement is
 // skipped (canRenderGlyph then defaults to "supported") instead of throwing.
@@ -26,5 +26,37 @@ describe("currency symbol overrides", () => {
   it("returns null for currencies without an override", () => {
     expect(currencySymbolOverride("USD")).toBeNull();
     expect(currencySymbolOverride("EUR")).toBeNull();
+  });
+});
+
+describe("loadCurrencyFont", () => {
+  const withFonts = (load: unknown) =>
+    Object.defineProperty(document, "fonts", { configurable: true, value: load && { load } });
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, "fonts");
+    vi.useRealTimers();
+  });
+
+  it("asks for both weights of the shipped Riyal sign", async () => {
+    const load = vi.fn().mockResolvedValue([]);
+    withFonts(load);
+    await loadCurrencyFont();
+    expect(load.mock.calls).toEqual([
+      ['400 16px "Saudi Riyal"', "\u20c1"],
+      ['700 16px "Saudi Riyal"', "\u20c1"],
+    ]);
+  });
+
+  it("never holds the app back: not on a failure, a slow font or an old browser", async () => {
+    withFonts(vi.fn().mockRejectedValue(new Error("blocked")));
+    await expect(loadCurrencyFont()).resolves.toBeUndefined();
+    vi.useFakeTimers();
+    withFonts(vi.fn(() => new Promise(() => {})));
+    const waiting = loadCurrencyFont(50);
+    await vi.advanceTimersByTimeAsync(50);
+    await expect(waiting).resolves.toBeUndefined();
+    withFonts(undefined);
+    await expect(loadCurrencyFont()).resolves.toBeUndefined();
   });
 });

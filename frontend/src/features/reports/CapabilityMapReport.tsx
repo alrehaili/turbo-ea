@@ -860,7 +860,7 @@ function CapabilityCard({
 export default function CapabilityMapReport() {
   const { t } = useTranslation(["reports", "common"]);
   const theme = useTheme();
-  const { fmtShort } = useCurrency();
+  const { fmt, fmtShort } = useCurrency();
   const { formatDate } = useDateFormat();
   const { types: metamodelTypes, getType } = useMetamodel();
   const { segments } = useSegments();
@@ -1969,7 +1969,7 @@ export default function CapabilityMapReport() {
           ...METRIC_OPTIONS.map((o) => ({
           value: drawer
             ? o.key === "total_cost"
-              ? fmtShort(nodeMetric(drawer, o.key))
+              ? fmt.format(nodeMetric(drawer, o.key))
               : nodeMetric(drawer, o.key)
             : 0,
           label: t(o.labelKey),

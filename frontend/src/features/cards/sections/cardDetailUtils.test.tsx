@@ -170,6 +170,32 @@ describe("field help icon in an editable control's label", () => {
     expect(screen.getByText("€")).toBeInTheDocument();
   });
 
+  it.each([
+    ["en", "\u20c1", "start"],
+    ["ar", "\u20c1", "end"],
+    ["ar", "€", "start"],
+  ])("in %s stands %s at the field's %s, the Riyal always far left", async (lang, sign, side) => {
+    await i18n.changeLanguage(lang);
+    render(
+      <FieldEditor
+        field={{ key: "f", label: "Budget", type: "cost" }}
+        value={10}
+        onChange={() => {}}
+        currencySymbol={sign}
+      />,
+    );
+    const position = side === "start" ? "positionStart" : "positionEnd";
+    try {
+      expect(screen.getByText(sign).closest(".MuiInputAdornment-root")).toHaveClass(
+        `MuiInputAdornment-${position}`,
+      );
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    }
+  });
+
   it("names the icon by the help text and adds no help button", () => {
     render(
       <FieldEditor

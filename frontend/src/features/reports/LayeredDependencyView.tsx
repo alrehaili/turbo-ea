@@ -1464,12 +1464,10 @@ function LayeredDependencyInner({
         backgroundColor: theme.palette.background.paper,
         width: imageWidth,
         height: imageHeight,
-        // Don't inline remote web fonts: the page loads Inter + Material Symbols
-        // from fonts.googleapis.com, and html-to-image's font-embedding step
-        // tries to fetch them — blocked by the CSP `connect-src 'self'` (noisy
-        // console errors on desktop, and a harder failure on iOS Safari). We
-        // don't need them: icons are dropped below, direction is vector SVG, and
-        // label text rasterises with the browser's locally-resolved fonts.
+        // Don't inline the web fonts: that adds more than a megabyte to every
+        // capture, which iOS Safari can fail on. We don't need them: icons are
+        // dropped below, direction is vector SVG, and label text rasterises
+        // with the browser's locally-resolved fonts.
         skipFonts: true,
         cacheBust: true,
         pixelRatio,

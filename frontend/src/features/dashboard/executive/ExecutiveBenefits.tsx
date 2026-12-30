@@ -15,7 +15,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import { formatMoney } from "@/features/benefits/benefitFormat";
+import { moneyExact } from "@/lib/money";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { canAccessPath } from "@/lib/routePermissions";
@@ -96,7 +96,7 @@ export default function ExecutiveBenefits() {
   if (!data) return loading ? <LinearProgress /> : null;
   if (period && data.period.key !== period) return <LinearProgress />;
 
-  const money = (v: number, currency: string) => <bdi>{formatMoney(v, currency, i18n.language)}</bdi>;
+  const money = (v: number, currency: string) => <bdi>{moneyExact(v, currency, i18n.language)}</bdi>;
   const canRegister = canAccessPath(user?.permissions, "/benefits");
   const financial = data.financial;
 

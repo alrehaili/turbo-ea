@@ -806,6 +806,17 @@ const CHILD: PpmPortfolioItem = {
   latest_report: null,
 };
 
+/** The captions under the cost bars that read `text`, spend against plan. */
+const pairsIn = (scope: ParentNode, text: string) =>
+  Array.from(scope.querySelectorAll("bdi[dir]"))
+    .filter((pair) => pair.textContent?.replace(/\s+/g, " ") === text)
+    .map((pair) => pair.closest(".MuiTypography-root") as HTMLElement);
+const pairIn = (scope: Element, text: string) => {
+  const found = pairsIn(scope, text);
+  expect(found).toHaveLength(1);
+  return found[0];
+};
+
 const derivedCosts = () => Array.from(document.querySelectorAll('[data-derived="costs"]'));
 
 describe("PpmPortfolioView derived costs and dates", () => {
@@ -813,8 +824,8 @@ describe("PpmPortfolioView derived costs and dates", () => {
     renderBoard({ items: [PARENT, CHILD] });
     const [bar, ...rest] = derivedCosts();
     expect(rest).toHaveLength(0);
-    expect(bar).toHaveAttribute("aria-label", COST_TIP);
-    const label = within(bar as HTMLElement).getByText("120/300 CHF");
+    expect(bar).toHaveAttribute("title", COST_TIP);
+    const label = pairIn(bar as HTMLElement, "CHF 120 / 300");
     expect(label).toHaveStyle({ fontStyle: "italic" });
     const fill = bar.firstElementChild!.firstElementChild as HTMLElement;
     expect(fill).toHaveStyle({ border: "1px solid #1976d2", boxSizing: "border-box" });
@@ -822,12 +833,12 @@ describe("PpmPortfolioView derived costs and dates", () => {
 
     // The child's own bar and the group totals row: filled, upright, and the
     // totals count the child's lines once (never 240/600).
-    const labels = screen.getAllByText("120/300 CHF");
+    const labels = pairsIn(document, "CHF 120 / 300");
     expect(labels).toHaveLength(3);
     const own = labels.filter((l) => !l.closest("[data-derived]"));
     expect(own).toHaveLength(2);
     for (const l of own) expect(l).not.toHaveStyle({ fontStyle: "italic" });
-    expect(screen.queryByText("240/600 CHF")).toBeNull();
+    expect(pairsIn(document, "CHF 240 / 600")).toHaveLength(0);
     expect(own[0].previousElementSibling?.firstElementChild).toHaveStyle({
       backgroundColor: "#1976d2",
     });
@@ -843,7 +854,7 @@ describe("PpmPortfolioView derived costs and dates", () => {
       expect(el).toHaveStyle({ border: "1px solid #c62828", boxSizing: "border-box" });
       expect(getComputedStyle(el).backgroundColor).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
     }
-    expect(within(bar as HTMLElement).getByText("360/300 CHF")).toHaveStyle({
+    expect(pairIn(bar as HTMLElement, "CHF 360 / 300")).toHaveStyle({
       fontStyle: "italic",
     });
   });
@@ -901,10 +912,10 @@ describe("PpmPortfolioView derived costs and dates", () => {
     const [actualBar, ...rest] = derivedCosts();
     expect(rest).toHaveLength(0);
     expect(actualBar).toHaveAttribute(
-      "aria-label",
+      "title",
       "No cost lines of its own: actuals of the 1 initiative beneath it",
     );
-    expect(within(actualBar as HTMLElement).getByText("120/300 CHF")).toHaveStyle({
+    expect(pairIn(actualBar as HTMLElement, "CHF 120 / 300")).toHaveStyle({
       fontStyle: "italic",
     });
   });
@@ -921,10 +932,10 @@ describe("PpmPortfolioView derived costs and dates", () => {
     });
     const [budgetBar] = derivedCosts();
     expect(budgetBar).toHaveAttribute(
-      "aria-label",
+      "title",
       "No budget lines of its own: budget of the 1 initiative beneath it",
     );
-    expect(within(budgetBar as HTMLElement).getByText("45/300 CHF")).toBeTruthy();
+    expect(pairIn(budgetBar as HTMLElement, "CHF 45 / 300")).toBeTruthy();
   });
 
   it("shows a mobile card's derived cost row and quarters", () => {
@@ -932,8 +943,8 @@ describe("PpmPortfolioView derived costs and dates", () => {
     renderBoard({ items: [PARENT] });
     expect(screen.getByText("CapEx")).toBeTruthy();
     const [bar] = derivedCosts();
-    expect(bar).toHaveAttribute("aria-label", COST_TIP);
-    expect(within(bar as HTMLElement).getByText("120/300 CHF")).toHaveStyle({
+    expect(bar).toHaveAttribute("title", COST_TIP);
+    expect(pairIn(bar as HTMLElement, "CHF 120 / 300")).toHaveStyle({
       fontStyle: "italic",
     });
     const plan = screen.getByLabelText(DATES_TIP);
@@ -1065,16 +1076,16 @@ describe("PpmPortfolioView grouped by a subtype", () => {
     expect(screen.getAllByText(/Totals/)).toHaveLength(1);
 
     // Program X: derived — outlined costs, dashed dates, italic quarters.
-    const [bar] = within(x).getAllByLabelText(COST_TIP);
+    const [bar] = within(x).getAllByTitle(COST_TIP);
     expect(bar).toHaveAttribute("data-derived", "costs");
-    expect(within(bar).getByText("120/300 CHF")).toHaveStyle({ fontStyle: "italic" });
+    expect(pairIn(bar, "CHF 120 / 300")).toHaveStyle({ fontStyle: "italic" });
     const dates = within(x).getByLabelText(`2026-06-01 → 2027-02-28 · ${DATES_TIP}`);
     expect(dates).toHaveAttribute("data-derived", "dates");
     expect(within(x).getByText("Q2'26 / Q1'27")).toHaveStyle({ fontStyle: "italic" });
 
     // Program Y: its own lines and dates, filled and upright.
     expect(y.querySelector("[data-derived]")).toBeNull();
-    expect(within(y).getByText("200/500 CHF")).not.toHaveStyle({ fontStyle: "italic" });
+    expect(pairIn(y, "CHF 200 / 500")).not.toHaveStyle({ fontStyle: "italic" });
     expect(within(y).getByText("Q1'26 / Q4'26")).toBeTruthy();
     const ownBar = within(y).getByLabelText("2026-03-01 → 2026-10-31");
 
@@ -1090,7 +1101,7 @@ describe("PpmPortfolioView grouped by a subtype", () => {
     expect(headers()).toEqual(["Program Y"]);
     expect(screen.getByText("— 0 projects")).toBeTruthy();
     expect(rowNames()).toEqual([]);
-    expect(within(anchorLines()[0]).getByText("200/500 CHF")).toBeTruthy();
+    expect(pairIn(anchorLines()[0], "CHF 200 / 500")).toBeTruthy();
     expect(screen.queryByText("No initiatives found")).toBeNull();
   });
 
@@ -1143,11 +1154,11 @@ describe("PpmPortfolioView grouped by a subtype", () => {
     expect(anchorLines()).toHaveLength(2);
     expect(x.previousElementSibling).toHaveAttribute("data-group-variant", "group");
     expect(within(x).getByText("Program")).toBeTruthy();
-    const [bar] = within(x).getAllByLabelText(COST_TIP);
-    expect(within(bar).getByText("120/300 CHF")).toHaveStyle({ fontStyle: "italic" });
+    const [bar] = within(x).getAllByTitle(COST_TIP);
+    expect(pairIn(bar, "CHF 120 / 300")).toHaveStyle({ fontStyle: "italic" });
     const plan = within(x).getByLabelText(DATES_TIP);
     expect(plan).toHaveTextContent("Q2'26 – Q1'27");
-    expect(within(y).getByText("200/500 CHF")).not.toHaveStyle({ fontStyle: "italic" });
+    expect(pairIn(y, "CHF 200 / 500")).not.toHaveStyle({ fontStyle: "italic" });
     expect(within(y).getByText("Q1'26 – Q4'26")).toBeTruthy();
     expect(rowNames()).toEqual(["Child Project", "Beta Project", "Loose Project"]);
   });
@@ -1212,8 +1223,11 @@ describe("PpmPortfolioView Filters section slot", () => {
 
   const kpiBar = () => screen.getByText("Total Initiatives").closest(".MuiPaper-root") as HTMLElement;
   const total = () => within(kpiBar()).getByText("Total Initiatives").nextElementSibling?.textContent;
-  const budget = () =>
-    within(kpiBar()).queryByText("Total Budget")?.nextElementSibling?.textContent ?? null;
+  /** The figure drawn, without the full amount beside it for a screen reader. */
+  const budget = () => {
+    const tile = within(kpiBar()).queryByText("Total Budget")?.nextElementSibling;
+    return (tile?.querySelector("[aria-hidden]") ?? tile)?.textContent ?? null;
+  };
   const health = () =>
     ["On Track", "At Risk", "Off Track"].map(
       (label) => within(kpiBar()).getByText(label).previousElementSibling?.textContent,
@@ -1275,6 +1289,7 @@ describe("PpmPortfolioView Filters section slot", () => {
     });
     expect(total()).toBe("3");
     expect(budget()).toBe("CHF9310");
+    expect(within(kpiBar()).getByText("9,310 Swiss francs")).toBeInTheDocument();
     expect(health()).toEqual(["1", "0", "1"]);
   });
 

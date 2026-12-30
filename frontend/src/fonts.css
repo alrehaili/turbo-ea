@@ -1,0 +1,55 @@
+/*
+ * Fonts the app ships itself, so nothing is fetched from another host.
+ * Inter and Cairo come from their @fontsource packages (imported in main.tsx);
+ * the two families below are files in assets/fonts, beside their licences.
+ */
+
+/*
+ * The Saudi Riyal sign (U+20C1) alone; every other character falls through to
+ * Inter. `size-adjust` brings the sign, drawn at 0.62 em in this font, to the
+ * height of Inter's figures (0.73 em) without changing its proportions.
+ */
+@font-face {
+  font-family: "Saudi Riyal";
+  font-weight: 100 550;
+  font-display: block;
+  size-adjust: 118%;
+  src: url("./assets/fonts/saudi-riyal-regular.woff2") format("woff2");
+  unicode-range: U+20C1;
+}
+@font-face {
+  font-family: "Saudi Riyal";
+  font-weight: 551 900;
+  font-display: block;
+  size-adjust: 118%;
+  src: url("./assets/fonts/saudi-riyal-bold.woff2") format("woff2");
+  unicode-range: U+20C1;
+}
+
+/*
+ * Material Symbols Outlined with its fill and optical-size axes, the two the
+ * app uses (scripts/fonts/build_material_symbols.py). `block`: until the font
+ * is there an icon is an empty box, never its name in letters.
+ */
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("./assets/fonts/material-symbols-outlined.woff2") format("woff2");
+}
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}

@@ -343,9 +343,10 @@ describe("PpmOverviewTab — beneath this initiative", () => {
   const barOf = (label: string) =>
     (screen.getByText(label).parentElement!.nextElementSibling as HTMLElement);
   /** The [actual, budget] figures of a budget bar's caption. */
+  /** The two figures of a budget bar, spend first. */
   const captionOf = (label: string) =>
     Array.from(
-      (screen.getByText(label).nextElementSibling as HTMLElement).querySelectorAll("span"),
+      (screen.getByText(label).nextElementSibling as HTMLElement).querySelectorAll("bdi bdi"),
     );
   const BUDGET_TIP = "No budget lines of its own: budget of the 3 initiatives beneath it";
   const ACTUAL_TIP = "No cost lines of its own: actuals of the 3 initiatives beneath it";
@@ -440,9 +441,9 @@ describe("PpmOverviewTab — beneath this initiative", () => {
     expect(kpi("Total Budget").querySelector("[data-derived]")).toBeNull();
   });
 
-  it("reads the KPI figures in thousands or millions so the derived mark cannot wrap them", async () => {
-    // 5.71M beneath against 70 of its own budget: the derived actual reads in
-    // millions, the own budget (below a thousand) exactly, the variance in millions.
+  it("marks a derived figure and leaves an own one plain", async () => {
+    // 5.71M beneath against 70 of its own budget. How an amount is shortened is
+    // `MoneyText`'s own test; the currency mock writes every amount in full.
     show(
       {
         ...ROLLUP,
@@ -455,9 +456,9 @@ describe("PpmOverviewTab — beneath this initiative", () => {
       [],
     );
     await screen.findByTestId("ppm-beneath");
-    expect(kpi("Total Actual")).toHaveTextContent("subdirectory_arrow_right5.7 MUSD");
+    expect(kpi("Total Actual")).toHaveTextContent("subdirectory_arrow_right$5710000");
     expect(kpi("Total Budget")).toHaveTextContent("$70");
-    expect(kpi("Variance")).toHaveTextContent("-5.7 MUSD");
+    expect(kpi("Variance")).toHaveTextContent("$-5709930");
     // The explanation line keeps the exact figures: it is a sentence, not a cell.
     expect(beneath()!.children[1]).toHaveTextContent("Budget $1200 · Actual $5710000");
   });
@@ -499,15 +500,15 @@ describe("PpmOverviewTab — beneath this initiative", () => {
   it("derives only the budget when the initiative has no budget lines", async () => {
     show(ROLLUP, []);
     await screen.findByTestId("ppm-beneath");
-    const budget = within(kpi("Total Budget")).getByLabelText(BUDGET_TIP);
-    expect(budget).toHaveTextContent("subdirectory_arrow_right1.2 kUSD");
+    const budget = within(kpi("Total Budget")).getByTitle(BUDGET_TIP);
+    expect(budget).toHaveTextContent("subdirectory_arrow_right$1200");
     expect(budget).toHaveStyle({ fontStyle: "italic" });
     expect(budget).toHaveAttribute("data-derived", "true");
     expect(kpi("Total Actual")).toHaveTextContent("$30");
     expect(kpi("Total Actual").querySelector("[data-derived]")).toBeNull();
     // The variance compares the derived budget with the own actuals.
-    expect(screen.getAllByLabelText(BUDGET_TIP)).toHaveLength(2);
-    expect(kpi("Variance")).toHaveTextContent("1.2 kUSD");
+    expect(screen.getAllByTitle(BUDGET_TIP)).toHaveLength(2);
+    expect(kpi("Variance")).toHaveTextContent("$1170");
 
     const bar = barOf("Total");
     expect(bar).toHaveAttribute("data-derived-budget", "true");
@@ -516,14 +517,14 @@ describe("PpmOverviewTab — beneath this initiative", () => {
     expect(getComputedStyle(bar).backgroundColor).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
     expect(bar.firstElementChild).toHaveStyle({ backgroundColor: "rgb(25, 118, 210)" });
     const [ownActual, derivedBudget] = captionOf("Total");
-    expect(ownActual).toHaveTextContent("0");
+    expect(ownActual).toHaveTextContent("0.03");
     expect(ownActual).not.toHaveStyle({ fontStyle: "italic" });
-    expect(derivedBudget).toHaveTextContent("1");
+    expect(derivedBudget).toHaveTextContent("1.2");
     expect(derivedBudget).toHaveStyle({ fontStyle: "italic" });
     // CapEx reads the derived CapEx budget against the own (zero) CapEx actuals,
     // OpEx the derived OpEx budget against the own OpEx actuals.
-    expect(screen.getByText("CapEx").nextElementSibling).toHaveTextContent("0/1 kUSD (0%)");
-    expect(screen.getByText("OpEx").nextElementSibling).toHaveTextContent("30/200 USD (15%)");
+    expect(screen.getByText("CapEx").nextElementSibling).toHaveTextContent(/^\$0 \/ 1K.*\(0%\)$/);
+    expect(screen.getByText("OpEx").nextElementSibling).toHaveTextContent(/^\$30 \/ 200.*\(15%\)$/);
     // Only one side derived: the beneath line still gives both figures.
     expect(beneath()!.children[1]).toHaveTextContent("Budget $1200 · Actual $450");
   });
@@ -531,12 +532,12 @@ describe("PpmOverviewTab — beneath this initiative", () => {
   it("derives only the actuals when the initiative has no cost lines", async () => {
     show(ROLLUP, OWN_BUDGET, []);
     await screen.findByTestId("ppm-beneath");
-    const actual = within(kpi("Total Actual")).getByLabelText(ACTUAL_TIP);
+    const actual = within(kpi("Total Actual")).getByTitle(ACTUAL_TIP);
     expect(actual).toHaveTextContent("$450");
     expect(actual).toHaveStyle({ fontStyle: "italic" });
     expect(kpi("Total Budget")).toHaveTextContent("$70");
     expect(kpi("Total Budget").querySelector("[data-derived]")).toBeNull();
-    expect(within(kpi("Variance")).getByLabelText(ACTUAL_TIP)).toHaveTextContent("$-380");
+    expect(within(kpi("Variance")).getByTitle(ACTUAL_TIP)).toHaveTextContent("$-380");
 
     const bar = barOf("Total");
     expect(bar).toHaveAttribute("data-derived-actual", "true");
@@ -550,17 +551,17 @@ describe("PpmOverviewTab — beneath this initiative", () => {
     expect(derivedActual).toHaveStyle({ fontStyle: "italic" });
     expect(ownBudget).toHaveTextContent("70");
     expect(ownBudget).not.toHaveStyle({ fontStyle: "italic" });
-    expect(screen.getByText("CapEx").nextElementSibling).toHaveTextContent("400/70 USD (571%)");
-    expect(screen.getByText("OpEx").nextElementSibling).toHaveTextContent("50/0 USD");
+    expect(screen.getByText("CapEx").nextElementSibling).toHaveTextContent(/^\$400 \/ 70.*\(571%\)$/);
+    expect(screen.getByText("OpEx").nextElementSibling).toHaveTextContent(/^\$50 \/ 0/);
   });
 
   it("derives both sides, explains the variance with both and drops the figures line", async () => {
     show(ROLLUP, [], []);
     const block = await screen.findByTestId("ppm-beneath");
-    expect(within(kpi("Total Budget")).getByLabelText(BUDGET_TIP)).toHaveTextContent("1.2 kUSD");
-    expect(within(kpi("Total Actual")).getByLabelText(ACTUAL_TIP)).toHaveTextContent("$450");
+    expect(within(kpi("Total Budget")).getByTitle(BUDGET_TIP)).toHaveTextContent("$1200");
+    expect(within(kpi("Total Actual")).getByTitle(ACTUAL_TIP)).toHaveTextContent("$450");
     expect(
-      within(kpi("Variance")).getByLabelText(`${BUDGET_TIP} · ${ACTUAL_TIP}`),
+      within(kpi("Variance")).getByTitle(`${BUDGET_TIP} · ${ACTUAL_TIP}`),
     ).toHaveTextContent("$750");
     const bar = barOf("Total");
     expect(bar).toHaveAttribute("data-derived-budget", "true");
@@ -575,7 +576,7 @@ describe("PpmOverviewTab — beneath this initiative", () => {
     show({ ...ROLLUP, descendant_count: 1 }, [], OWN_COSTS);
     await screen.findByTestId("ppm-beneath");
     expect(
-      screen.getAllByLabelText(
+      screen.getAllByTitle(
         "No budget lines of its own: budget of the 1 initiative beneath it",
       ),
     ).toHaveLength(2);

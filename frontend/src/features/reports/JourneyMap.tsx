@@ -79,7 +79,7 @@ export default function JourneyMap() {
   }, []);
 
   return (
-    <ReportShell title={t("journeyMap.title", "Journey Map")} icon="journey" loading={loading} error={error} description={t("journeyMap.subtitle", "Visualize beneficiary journeys with stages, touchpoints, and satisfaction metrics.")}>
+    <ReportShell title={t("journeyMap.title", "Journey Map")} icon="route" loading={loading} error={error} description={t("journeyMap.subtitle", "Visualize beneficiary journeys with stages, touchpoints, and satisfaction metrics.")}>
       {!loading && journeys.length === 0 && !error && (
         <Alert severity="info">{t("journeyMap.empty", "No journeys found. Create Journey cards to map beneficiary experiences.")}</Alert>
       )}

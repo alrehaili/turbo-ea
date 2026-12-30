@@ -23,7 +23,7 @@ import {
   LABEL_W,
   LABEL_H,
 } from "./constants";
-import { RAG_COLORS, STATUS_COLORS } from "@/theme/tokens";
+import { RAG_COLORS, STATUS_COLORS, typography } from "@/theme/tokens";
 
 /** Hover / highlight accent of an edge (its stroke, arrowhead and label pill). */
 const EDGE_HOVER = RAG_COLORS.amber;
@@ -175,7 +175,7 @@ const MetamodelGraph = memo(function MetamodelGraph({ types, relationTypes, onNo
               fontSize={12}
               fontWeight={600}
               fill={STATUS_COLORS.neutral}
-              fontFamily="Inter, Roboto, system-ui, sans-serif"
+              fontFamily={typography.fontFamily}
             >
               {ll.label}
             </text>
@@ -217,7 +217,7 @@ const MetamodelGraph = memo(function MetamodelGraph({ types, relationTypes, onNo
                 textAnchor="middle"
                 fontSize={10}
                 fill={theme.palette.text.secondary}
-                fontFamily="Inter, Roboto, system-ui, sans-serif"
+                fontFamily={typography.fontFamily}
               >
                 {truncate(e.label, 16)}
               </text>
@@ -264,7 +264,7 @@ const MetamodelGraph = memo(function MetamodelGraph({ types, relationTypes, onNo
                 fontSize={12}
                 fontWeight={600}
                 fill={readableTextColor(t.color)}
-                fontFamily="Inter, Roboto, system-ui, sans-serif"
+                fontFamily={typography.fontFamily}
               >
                 {truncate(typeLabel(t), 14)}
               </text>

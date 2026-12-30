@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { moneyExact } from "@/lib/money";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { Link as RouterLink } from "react-router";
 import Link from "@mui/material/Link";
@@ -29,7 +30,7 @@ interface Compared {
 }
 
 export default function ExecutiveValueReport() {
-  const { t } = useTranslation("reports");
+  const { t, i18n } = useTranslation("reports");
   const { formatDate } = useDateFormat();
   const { text } = useFieldValue();
   const [period, setPeriod] = useState("");
@@ -121,20 +122,20 @@ export default function ExecutiveValueReport() {
       const currencies = [...new Set([...(b.amounts ?? []), ...(b.previous_amounts ?? [])].map((a) => a.currency))];
       for (const currency of currencies) {
         const amount = (list: typeof b.amounts, key: "confirmed" | "reported") =>
-          (list?.find((a) => a.currency === currency)?.[key] ?? 0).toLocaleString();
+          (list?.find((a) => a.currency === currency)?.[key] ?? 0);
         for (const key of ["confirmed", "reported"] as const)
           rows.push({
             id: `${currency}-${key}`,
-            label: `${t(`govorg.value.amount.${key}`)} (${currency})`,
-            now: amount(b.amounts, key),
-            before: amount(b.previous_amounts, key),
+            label: t(`govorg.value.amount.${key}`),
+            now: moneyExact(amount(b.amounts, key), currency, i18n.language),
+            before: moneyExact(amount(b.previous_amounts, key), currency, i18n.language),
           });
       }
     }
     return rows;
   };
   const forecast = (d: ExecutiveValue) =>
-    d.benefits?.amounts?.map((a) => `${a.planned.toLocaleString()} ${a.currency}`).join(" · ") || "—";
+    d.benefits?.amounts?.map((a) => moneyExact(a.planned, a.currency, i18n.language)).join(" · ") || "—";
 
   return (
     <GovorgReport<ExecutiveValue>

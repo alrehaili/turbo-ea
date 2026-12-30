@@ -25,11 +25,11 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import { MoneyText, useMoneyMetric } from "@/components/MoneyText";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import MetricCard from "@/features/reports/MetricCard";
 import { api, ApiError } from "@/api/client";
 import type { TurboLensVendor } from "@/types";
-import { formatCost } from "./utils";
 import { useAnalysisPolling } from "./useAnalysisPolling";
 import { CARD_TYPE_COLORS, CATEGORICAL_COLORS, STATUS_COLORS, VENDOR_ACCENT } from "@/theme/tokens";
 import { useTheme } from "@mui/material/styles";
@@ -57,6 +57,7 @@ function groupByCategory(
 
 export default function TurboLensVendors() {
   const { t } = useTranslation("admin");
+  const moneyMetric = useMoneyMetric();
   const theme = useTheme();
   // One label for a vendor without a category: grid, filter and table alike.
   const uncategorized = t("turbolens_vendor_uncategorized");
@@ -207,7 +208,7 @@ export default function TurboLensVendors() {
               <MetricCard
                 icon="payments"
                 label={t("turbolens_kpi_annual_cost")}
-                value={formatCost(totalCost)}
+                {...moneyMetric(totalCost)}
                 color={CATEGORICAL_COLORS[2]}
               />
             )}
@@ -298,7 +299,7 @@ export default function TurboLensVendors() {
                           </Typography>
                           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                             {catApps > 0 && <Chip label={`${catApps} apps`} size="small" variant="outlined" />}
-                            {catCost > 0 && <Chip label={formatCost(catCost)} size="small" variant="outlined" />}
+                            {catCost > 0 && <Chip label={<MoneyText value={catCost} />} size="small" variant="outlined" />}
                           </Stack>
                           <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
                             {catVendors.slice(0, 4).map(v => (
@@ -350,7 +351,7 @@ export default function TurboLensVendors() {
                       </TableCell>
                       <TableCell align="right">{v.app_count}</TableCell>
                       <TableCell align="right">
-                        {v.total_cost > 0 ? formatCost(v.total_cost) : "-"}
+                        {v.total_cost > 0 ? <MoneyText value={v.total_cost} /> : "-"}
                       </TableCell>
                       <TableCell sx={{ maxWidth: 300 }}>
                         <Tooltip title={v.reasoning || ""} arrow>

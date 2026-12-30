@@ -163,17 +163,17 @@ describe("PpmCostTab — summary and tables", () => {
   it("totals the budget lines it loads against the cost lines it is given", async () => {
     renderTab();
     await screen.findByText("FY 2025");
-    expect(kpi("Total Budget")).toBe("1.4 kUSD");
+    expect(kpi("Total Budget")).toBe("$1400");
     expect(kpi("Total Actual")).toBe("$550");
     expect(kpi("Variance")).toBe("$850");
-    expect(kpi("CapEx")).toBe("$250 / 1 kUSD");
+    expect(kpi("CapEx")).toBe("$250 / $1000");
     expect(kpi("OpEx")).toBe("$300 / $400");
   });
 
   it("flags an overspend as a negative variance", async () => {
     renderTab([cost({ id: "c9", actual: 5000, category: "capex" })]);
     await screen.findByText("FY 2025");
-    expect(kpi("Variance")).toBe("-3.6 kUSD");
+    expect(kpi("Variance")).toBe("$-3600");
   });
 
   it("colours the variance red only when actuals exceed the budget", async () => {
@@ -550,7 +550,7 @@ describe("PpmCostTab — labels and empty states", () => {
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(gets).toBe(2));
     expect(screen.getByText("FY 2025")).toBeInTheDocument();
-    expect(kpi("Total Budget")).toBe("1.4 kUSD");
+    expect(kpi("Total Budget")).toBe("$1400");
     expect(within(budgetTable()).queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
@@ -1399,15 +1399,15 @@ describe("PpmCostTab — derived from the initiatives beneath", () => {
     mockApi.on("get", budgetPath, []);
     renderTab(COSTS, BENEATH);
     await within(budgetTable()).findByText(/No budget lines of its own/);
-    const budget = within(kpiEl("Total Budget")).getByLabelText(BUDGET_TIP);
+    const budget = within(kpiEl("Total Budget")).getByTitle(BUDGET_TIP);
     expect(budget).toHaveTextContent("$660");
     expect(budget).toHaveStyle({ fontStyle: "italic" });
     expect(kpi("Total Actual")).toBe("$550");
     expect(kpiEl("Total Actual").querySelector("[data-derived]")).toBeNull();
-    expect(within(kpiEl("Variance")).getByLabelText(BUDGET_TIP)).toHaveTextContent("$110");
+    expect(within(kpiEl("Variance")).getByTitle(BUDGET_TIP)).toHaveTextContent("$110");
     expect(kpi("CapEx")).toBe("$250 / subdirectory_arrow_right$600");
-    expect(within(kpiEl("OpEx")).getByLabelText(BUDGET_TIP)).toHaveTextContent("$60");
-    expect(within(kpiEl("OpEx")).queryByLabelText(ACTUAL_TIP)).toBeNull();
+    expect(within(kpiEl("OpEx")).getByTitle(BUDGET_TIP)).toHaveTextContent("$60");
+    expect(within(kpiEl("OpEx")).queryByTitle(ACTUAL_TIP)).toBeNull();
   });
 
   it("draws the actuals beneath per fiscal year, undated last, when it has no cost lines", async () => {
@@ -1437,10 +1437,10 @@ describe("PpmCostTab — derived from the initiatives beneath", () => {
     expect(footerRow(budgetTable()).querySelectorAll("td")[1]).not.toHaveStyle({
       fontStyle: "italic",
     });
-    expect(kpi("Total Budget")).toBe("1.4 kUSD");
-    expect(within(kpiEl("Total Actual")).getByLabelText(ACTUAL_TIP)).toHaveTextContent("$99");
-    expect(within(kpiEl("Variance")).getByLabelText(ACTUAL_TIP)).toHaveTextContent("1.3 kUSD");
-    expect(kpi("CapEx")).toBe("subdirectory_arrow_right$90 / 1 kUSD");
+    expect(kpi("Total Budget")).toBe("$1400");
+    expect(within(kpiEl("Total Actual")).getByTitle(ACTUAL_TIP)).toHaveTextContent("$99");
+    expect(within(kpiEl("Variance")).getByTitle(ACTUAL_TIP)).toHaveTextContent("$1301");
+    expect(kpi("CapEx")).toBe("subdirectory_arrow_right$90 / $1000");
   });
 
   it("derives both tables and explains the variance with both", async () => {
@@ -1450,7 +1450,7 @@ describe("PpmCostTab — derived from the initiatives beneath", () => {
     expect(derivedRows(budgetTable(), "budget")).toHaveLength(2);
     expect(derivedRows(costTable(), "cost")).toHaveLength(2);
     expect(
-      within(kpiEl("Variance")).getByLabelText(`${BUDGET_TIP} · ${ACTUAL_TIP}`),
+      within(kpiEl("Variance")).getByTitle(`${BUDGET_TIP} · ${ACTUAL_TIP}`),
     ).toHaveTextContent("$561");
   });
 
@@ -1458,7 +1458,7 @@ describe("PpmCostTab — derived from the initiatives beneath", () => {
     renderTab(COSTS, BENEATH);
     await screen.findByText("FY 2025");
     expect(document.querySelector("[data-derived]")).toBeNull();
-    expect(kpi("Total Budget")).toBe("1.4 kUSD");
+    expect(kpi("Total Budget")).toBe("$1400");
     expect(kpi("Total Actual")).toBe("$550");
     expect(kpi("Variance")).toBe("$850");
   });

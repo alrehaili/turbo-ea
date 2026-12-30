@@ -11,7 +11,7 @@
 import { alpha } from "@mui/material/styles";
 import { toLocalDate } from "@/lib/dates";
 import type { PpmRisk, PpmTask, PpmWbs } from "@/types";
-import { costPair, getQuarters } from "./ppmPortfolioFormat";
+import { getQuarters } from "./ppmPortfolioFormat";
 import {
   RISK_SCORE_BANDS,
   RISK_STATUSES,
@@ -97,22 +97,6 @@ export function exportableSections(
     schedule: (content.scheduleItems ?? 0) > 0,
   };
   return orderedSections(shown).filter((s) => hasContent[s]);
-}
-
-// ─── Money ──────────────────────────────────────────────────────────────────
-
-/**
- * The actual and the budget of one pair in one scale and unit, the rule the
- * budget bars' captions use (`costPair`), so a figure shown beside its bar
- * agrees with it digit for digit ("2.5 / 4.3 MUSD", never "4.3" beside "4.4").
- */
-export function pairFigures(
-  actual: number,
-  budget: number,
-  currency: string,
-): { actual: string; budget: string } {
-  const { actualText, plannedText, unit } = costPair(actual, budget, currency);
-  return { actual: `${actualText} ${unit}`, budget: `${plannedText} ${unit}` };
 }
 
 // ─── Risks ──────────────────────────────────────────────────────────────────

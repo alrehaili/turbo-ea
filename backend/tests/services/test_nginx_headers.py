@@ -26,9 +26,10 @@ _DOCKERFILE = _ROOT / "Dockerfile"
 _FRONTEND_NGINX = _ROOT / "frontend" / "nginx.conf"
 _ENTRYPOINT_OPEN = "RUN cat <<'EOF' > /usr/local/bin/turboea-nginx-entrypoint"
 _CSP_RE = re.compile(r'add_header Content-Security-Policy \\"([^"]*)\\" always;')
-# The SPA and the embed page are the two policies that load the Google Fonts
-# stylesheets; this exact source list is what identifies them.
-_SPA_STYLE_SRC = ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"]
+# These two serve pages of their own that need inline script or eval; every
+# other policy with a style-src is the app's: the SPA and the embed page.
+_OTHER_PAGES = ("drawio", "/api/docs", "/api/redoc")
+_REMOTE = re.compile(r"\bhttps?://|\*\.")
 _SCHEME_ONLY = {"https:", "http:", "data:", "blob:"}
 # A `location { ... }` block of the generated config; blocks never nest there.
 _LOCATION_RE = re.compile(r"^(    location [^\n]*\{)\n(.*?)^    \}", re.M | re.S)
@@ -45,6 +46,19 @@ def _directives(policy: str) -> dict[str, list[str]]:
         if name:
             out[name] = sources.split()
     return out
+
+
+def _app_policies(
+    locations: list[tuple[str, str]], csp: re.Pattern[str]
+) -> list[dict[str, list[str]]]:
+    """The parsed policies of the locations that serve the app's own pages."""
+    return [
+        parsed
+        for opener, body in locations
+        if not any(page in opener for page in _OTHER_PAGES)
+        for parsed in map(_directives, csp.findall(body))
+        if "style-src" in parsed
+    ]
 
 
 def _entrypoint() -> str:
@@ -116,17 +130,19 @@ class TestContentSecurityPolicy:
     # to the world. Policies are compared as parsed directives, never as
     # substrings of the header string.
     def test_spa_and_embed_policies_run_only_the_bundle(self):
-        spa = [
-            d
-            for d in map(_directives, _CSP_RE.findall(_entrypoint()))
-            if d.get("style-src") == _SPA_STYLE_SRC
-        ]
+        spa = _app_policies(_LOCATION_RE.findall(_entrypoint()), _CSP_RE)
         assert len(spa) >= 4, f"expected the SPA and embed policies of both server blocks: {spa}"
         loose = [d for d in spa if d.get("script-src") != ["'self'"]]
         assert not loose, (
             "the SPA / embed CSP must keep `script-src 'self'` exact — no inline, no eval, "
             f"no CDN: {loose}"
         )
+
+    def test_no_policy_names_another_host(self):
+        """Fonts, icons and Swagger UI ship with the app (INF-01), so a page that
+        needs a host here would be broken without internet access."""
+        remote = [p for p in _CSP_RE.findall(_entrypoint()) if _REMOTE.search(p)]
+        assert not remote, remote
 
     def test_no_scriptable_directive_is_open_to_the_world(self):
         offenders = []
@@ -320,11 +336,7 @@ class TestBareMetalSiteMatchesTheEdge:
         assert not drifted, f"policies that differ from the Docker edge's: {drifted}"
 
     def test_the_app_keeps_the_strict_policy(self, bare_metal_site: str):
-        app = [
-            _directives(p)
-            for p in _PLAIN_CSP_RE.findall(bare_metal_site)
-            if _directives(p).get("style-src") == _SPA_STYLE_SRC
-        ]
+        app = _app_policies(_BARE_METAL_LOCATION_RE.findall(bare_metal_site), _PLAIN_CSP_RE)
         assert len(app) == 1
         assert app[0]["script-src"] == ["'self'"]
         assert app[0]["frame-ancestors"] == ["'self'"]

@@ -1,4 +1,6 @@
 {
+  "money.notRecorded": "not recorded",
+  "money.actualOfPlanned": "{{actual}} actual, {{planned}} planned",
   "actions.save": "Save",
   "actions.cancel": "Cancel",
   "actions.delete": "Delete",
@@ -64,6 +66,7 @@
   "labels.yes": "Yes",
   "labels.no": "No",
   "labels.none": "None",
+  "labels.notAvailable": "Not available",
   "labels.notSet": "Not set",
   "relationPurpose.ownership": "Ownership and responsibility",
   "relationPurpose.strategy": "Strategy and support",

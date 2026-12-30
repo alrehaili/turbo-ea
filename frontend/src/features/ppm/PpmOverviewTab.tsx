@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { Link as RouterLink } from "react-router";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
+import { MoneyText } from "@/components/MoneyText";
 import LinkifiedText from "@/components/LinkifiedText";
 import Chip from "@mui/material/Chip";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -21,7 +22,6 @@ import { useDateFormat } from "@/hooks/useDateFormat";
 import { KPI_VALUE_SX } from "./ppmStyles";
 import DerivedValue from "./DerivedValue";
 import { beneathFigures, financialTotals, isRecorded, type FinancialTotals } from "./derivedFinancials";
-import { compactAmount } from "./ppmPortfolioFormat";
 import { BudgetBar, CompletionRing, HealthDot } from "./ppmVisuals";
 import type {
   Card,
@@ -131,7 +131,7 @@ function Financials({
   actualRecorded: boolean;
   /** How many initiatives sit beneath, for a derived figure's tooltip. */
   count: number | undefined;
-  amount: (n: number) => string;
+  amount: (n: number) => ReactNode;
 }) {
   const { t } = useTranslation("ppm");
   const theme = useTheme();
@@ -226,9 +226,9 @@ export default function PpmOverviewTab({
   rollup,
 }: Props) {
   const { t } = useTranslation("ppm");
-  const { fmt, currency } = useCurrency();
+  const { fmt } = useCurrency();
   // The KPI figures read in k / M so the derived glyph beside them cannot wrap them.
-  const kpiAmount = (n: number) => compactAmount(n, currency, fmt.format);
+  const kpiAmount = (n: number) => <MoneyText value={n} />;
   const { getType } = useMetamodel();
   const rl = useResolveLabel();
   const subtypeLabel = useCardSubtypeLabel();

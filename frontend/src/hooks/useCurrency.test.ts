@@ -28,7 +28,6 @@ describe("useCurrency", () => {
   it("provides a format function", () => {
     vi.mocked(api.get).mockReturnValue(new Promise(() => {}));
     const { result } = renderHook(() => useCurrency());
-    // fmt is an Intl.NumberFormat — test that it exists and works
     expect(typeof result.current.fmt.format).toBe("function");
     const formatted = result.current.fmt.format(1000);
     // Should contain 1,000 or 1.000 depending on locale, and a currency symbol
@@ -42,29 +41,15 @@ describe("useCurrency", () => {
     expect(result.current.symbol.length).toBeGreaterThan(0);
   });
 
-  it("fmtShort abbreviates thousands", () => {
+  it("gives the short and the exact amount of the shared formatter", () => {
     vi.mocked(api.get).mockReturnValue(new Promise(() => {}));
     const { result } = renderHook(() => useCurrency());
-    const short = result.current.fmtShort(5000);
-    expect(short).toContain("5k");
-  });
-
-  it("fmtShort abbreviates millions with one decimal, never as thousands", () => {
-    vi.mocked(api.get).mockReturnValue(new Promise(() => {}));
-    const { result } = renderHook(() => useCurrency());
-    expect(result.current.fmtShort(12_000_000)).toBe("$12.0M");
-    expect(result.current.fmtShort(1_250_000)).toBe("$1.3M");
-    expect(result.current.fmtShort(999_999)).toBe("$1000k");
-    expect(result.current.fmtShort(-2_000_000)).toBe("$-2.0M");
-  });
-
-  it("fmtShort formats small numbers normally", () => {
-    vi.mocked(api.get).mockReturnValue(new Promise(() => {}));
-    const { result } = renderHook(() => useCurrency());
-    const short = result.current.fmtShort(500);
-    expect(short.length).toBeGreaterThan(0);
-    // Should not contain 'k'
-    expect(short).not.toContain("k");
+    expect(result.current.fmtShort(5_000)).toBe("$5K");
+    expect(result.current.fmtShort(12_000_000)).toBe("$12M");
+    expect(result.current.fmtShort(999_999)).toBe("$1M");
+    expect(result.current.fmtShort(-2_000_000)).toBe("-$2M");
+    expect(result.current.fmtShort(500)).toBe("$500");
+    expect(result.current.fmt.format(1_234_567)).toBe("$1,234,567");
   });
 });
 
@@ -81,7 +66,7 @@ describe("useCurrency — symbol override", () => {
     const formatted = result.current.fmt.format(1234);
     expect(formatted).toContain("₸");
     expect(formatted).not.toContain("KZT");
-    expect(result.current.fmtShort(5000)).toBe("₸5k");
+    expect(result.current.fmtShort(5000)).toBe("₸\u00a05K");
     invalidateCurrency("USD");
   });
 });

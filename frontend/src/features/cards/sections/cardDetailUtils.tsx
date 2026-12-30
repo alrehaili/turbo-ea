@@ -16,6 +16,8 @@ import Tooltip from "@mui/material/Tooltip";
 import InputAdornment from "@mui/material/InputAdornment";
 import { alpha, useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
+import { isRtlLocale } from "@/i18n";
+import { currencySymbolOverride } from "@/lib/currency";
 import { DateField } from "@/components/DateField";
 import { PercentBar } from "@/components/PercentBar";
 import { PercentageInput } from "@/components/PercentageInput";
@@ -733,7 +735,14 @@ export function FieldEditor({
           slotProps={{
             input: {
               label: notch,
-              startAdornment: <InputAdornment position="start">{currencySymbol || "$"}</InputAdornment>,
+              // The Riyal sign stands at the far left in both directions.
+              ...(isRtlLocale(i18n.language) && currencySymbol === (currencySymbolOverride("SAR") ?? "SAR")
+                ? { endAdornment: <InputAdornment position="end">{currencySymbol}</InputAdornment> }
+                : {
+                    startAdornment: (
+                      <InputAdornment position="start">{currencySymbol || "$"}</InputAdornment>
+                    ),
+                  }),
             },
           }}
           sx={{ minWidth: 200 }}

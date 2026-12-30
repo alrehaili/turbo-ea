@@ -108,7 +108,7 @@ describe("BudgetBar", () => {
     const { bar, fill, container } = renderBar();
     expect(screen.getByText("Total")).toBeInTheDocument();
     expect(bar).toHaveAttribute("aria-valuenow", "25");
-    expect(container).toHaveTextContent("0/1 kUSD (25%)");
+    expect(container).toHaveTextContent(/\$0\.25 \/ 1K.*\(25%\)$/);
     expect(fill).toHaveStyle({ backgroundColor: BAR });
     expect(bar).not.toHaveAttribute("data-derived-budget");
     expect(bar).not.toHaveAttribute("data-derived-actual");
@@ -124,7 +124,7 @@ describe("BudgetBar", () => {
   it("caps the fill at 100% and turns the bar and its figures to the over colour when over budget", () => {
     const { bar, fill, container } = renderBar({ actual: 1500 });
     expect(bar).toHaveAttribute("aria-valuenow", "100");
-    expect(container).toHaveTextContent("2/1 kUSD (150%)");
+    expect(container).toHaveTextContent(/\$1\.5 \/ 1K.*\(150%\)$/);
     expect(fill).toHaveStyle({ backgroundColor: OVER });
     expect(screen.getByText(/150%/)).toHaveStyle({ color: OVER });
   });
@@ -139,7 +139,7 @@ describe("BudgetBar", () => {
     const { bar, fill, container } = renderBar({ budget: 0, actual: 500 });
     expect(bar).toHaveAttribute("aria-valuenow", "0");
     expect(container).not.toHaveTextContent("%");
-    expect(container).toHaveTextContent("500/0 USD");
+    expect(container).toHaveTextContent(/\$500 \/ 0/);
     // Spending without a budget is not "over" it.
     expect(fill).toHaveStyle({ backgroundColor: BAR });
   });
@@ -151,7 +151,7 @@ describe("BudgetBar", () => {
     expect(bar).toHaveStyle({ border: `1px solid ${BAR}`, boxSizing: "border-box" });
     expect(getComputedStyle(bar).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(screen.getByText("1")).toHaveStyle({ fontStyle: "italic" });
-    expect(screen.getByText("0")).not.toHaveStyle({ fontStyle: "italic" });
+    expect(screen.getByText("0.25")).not.toHaveStyle({ fontStyle: "italic" });
     expect(fill).toHaveStyle({ backgroundColor: BAR });
   });
 
@@ -162,7 +162,7 @@ describe("BudgetBar", () => {
     expect(fill).toHaveStyle({ border: `1px solid ${BAR}`, boxSizing: "border-box" });
     expect(getComputedStyle(fill).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(bar).toHaveStyle({ backgroundColor: "rgba(0, 0, 0, 0.04)" });
-    expect(screen.getByText("0")).toHaveStyle({ fontStyle: "italic" });
+    expect(screen.getByText("0.4")).toHaveStyle({ fontStyle: "italic" });
     expect(screen.getByText("1")).not.toHaveStyle({ fontStyle: "italic" });
   });
 });
