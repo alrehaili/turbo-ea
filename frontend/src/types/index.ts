@@ -5231,6 +5231,10 @@ export interface NoraUpdateType {
   local_fields: string[];
   /** Duplicate fields that stay, since some cards hold a value only there. */
   kept_visible: string[];
+  /** Section renames in both languages; the English name may stay. */
+  section_names: { old: string; new: string; old_ar: string | null; new_ar: string }[];
+  /** Sections that keep their name: an administrator chose it, or the new one is taken. */
+  kept_sections: string[];
   scores: {
     cards: number;
     before: number | null;
@@ -5242,7 +5246,7 @@ export interface NoraUpdateType {
 
 /** `GET /metamodel/nora-updates`. */
 export interface NoraUpdate {
-  update: "layout" | "weights";
+  update: "layout" | "weights" | "names";
   version: number;
   pending: boolean;
   /** Names the previewed result; applying another one is refused. */

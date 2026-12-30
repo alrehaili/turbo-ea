@@ -3547,6 +3547,8 @@ async def apply_nora_update(
     if nora_updates.digest(update_name, planned) != body.digest:
         raise HTTPException(409, "The metamodel changed since the preview. Review it again")
     for ct, change in planned:
+        if not change.changes:
+            continue
         before = _audit_snapshot(ct, _TYPE_AUDIT_SCALARS + _TYPE_AUDIT_JSON)
         signature = _scoring_signature(ct.fields_schema, ct.section_config, ct.subtypes)
         ct.fields_schema = change.fields_schema

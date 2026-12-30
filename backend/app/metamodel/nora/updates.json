@@ -280,5 +280,58 @@
    "License": {"quantity": 2, "licenseType": 3, "dateOfObtaining": 4, "expiryDate": 5, "capitalCost": 20, "operatingCost": 21},
    "SecurityHardware": {"model": 2, "networkSegment": 3, "function": 4, "supportEndDate": 5}
   }
+ },
+ "names": {
+  "version": 1,
+  "types": {
+   "Application": [
+    {
+     "from": "Assessment",
+     "from_ar": [
+      "تقييم",
+      "التقييم"
+     ],
+     "to": "Portfolio Assessment",
+     "ar": "تقييم محفظة التطبيقات",
+     "split": {
+      "to": "Resilience & Recovery",
+      "ar": "الاستمرارية والتعافي",
+      "fields": [
+       "rto",
+       "rpo",
+       "recoveryTier"
+      ]
+     }
+    },
+    {
+     "from": "Cost & Ownership",
+     "from_ar": [
+      "التكلفة والملكية"
+     ],
+     "to": "Costs, Usage & Supplier",
+     "ar": "التكاليف والاستخدام والمورّد"
+    }
+   ],
+   "Interface": [
+    {
+     "from": "Technical Information",
+     "from_ar": [
+      "المعلومات التقنية"
+     ],
+     "to": "Connection & Exchange",
+     "ar": "الاتصال والتبادل"
+    }
+   ],
+   "License": [
+    {
+     "from": "License Details",
+     "from_ar": [
+      "التفاصيل التقنية"
+     ],
+     "to": "License Details",
+     "ar": "تفاصيل الترخيص"
+    }
+   ]
+  }
  }
 }

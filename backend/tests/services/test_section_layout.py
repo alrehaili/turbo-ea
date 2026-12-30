@@ -46,3 +46,39 @@ def test_a_new_section_stands_beside_the_ones_it_replaces():
 
 def test_nothing_stored_stays_nothing():
     assert carry_section_config(None, _schema("A"), _schema("B")) == {}
+
+
+def test_a_renamed_section_keeps_its_setting_and_its_place():
+    config = {
+        "custom:1": {"hidden": True},
+        "Old": {"defaultExpanded": True},
+        "relations": {"hidden": True},
+        "__order": ["custom:1", "relations", "custom:0"],
+    }
+    out = carry_section_config(config, _schema("A", "Old"), _schema("A", "New"), {"New": "Old"})
+    assert out == {
+        "custom:1": {"hidden": True},
+        "New": {"defaultExpanded": True},
+        "relations": {"hidden": True},
+        "__order": ["custom:1", "relations", "custom:0"],
+    }
+
+
+def test_a_section_split_off_starts_with_the_setting_and_beside_the_first():
+    config = {
+        "custom:0": {"hidden": True},
+        "custom:1": {"defaultExpanded": True},
+        "__order": ["custom:1", "relations", "custom:0"],
+    }
+    out = carry_section_config(
+        config, _schema("Old", "B"), _schema("New", "Apart", "B"), {"New": "Old", "Apart": "Old"}
+    )
+    assert out == {
+        "custom:0": {"hidden": True},
+        "custom:1": {"hidden": True},
+        "custom:2": {"defaultExpanded": True},
+        "__order": ["custom:2", "relations", "custom:0", "custom:1"],
+    }
+    # Each has its own copy: opening one later must not open the other.
+    out["custom:0"]["hidden"] = False
+    assert out["custom:1"] == {"hidden": True}

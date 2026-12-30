@@ -5,6 +5,16 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.96.0] - 2026-12-30
+
+### Changed
+- Card sections have names that say what they hold, in English and Arabic, such as *Portfolio Assessment* instead of *Assessment*. An existing workspace shows the change under **Admin > Metamodel** as GovOrg metamodel 1.9.0, or as the NORA update *Clearer section names*. Nothing is renamed before an administrator applies it.
+- On the NORA metamodel, the recovery targets of an application get a section of their own, *Resilience & Recovery*.
+- A renamed section keeps its display settings, its place and the fields you added. The preview names each section before and after and, on NORA, the ones that keep a name you chose.
+
+### Fixed
+- A survey that was sent before a section was renamed shows the section under its present name, translated.
+
 ## [2.95.0] - 2026-12-30
 
 ### Changed

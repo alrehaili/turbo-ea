@@ -505,9 +505,9 @@
     ]
    },
    {
-    "section": "Assessment",
+    "section": "Maturity Assessment",
     "translations": {
-     "ar": "التقييم"
+     "ar": "تقييم النضج"
     },
     "fields": [
      {
@@ -594,11 +594,14 @@
     ]
    }
   ],
+  "renamed_sections": {
+   "Assessment": "Maturity Assessment"
+  },
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Assessment": {
+   "Maturity Assessment": {
     "defaultExpanded": false
    },
    "__required": [

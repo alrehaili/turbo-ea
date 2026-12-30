@@ -253,9 +253,27 @@ def _is_definition_field(f: dict) -> bool:
     return bool(f.get("ref"))
 
 
-def merge_fields(current: Any, wanted: list[dict]) -> list[dict]:
+def renamed_sections(current: Any, definition: dict) -> dict[str, str]:
+    """``{old name: new name}`` for the sections of ``current`` the release renames.
+
+    Only a section that still holds a definition field is the definition's. One the
+    workspace or an extension added keeps its name, also when it has the same one."""
+    renames = definition.get("renamed_sections") or {}
+    return {
+        str(s["section"]): renames[s["section"]]
+        for s in _dicts(current)
+        if s.get("section") in renames
+        and not s.get("ext")
+        and any(_is_definition_field(f) for f in _dicts(s.get("fields")))
+    }
+
+
+def merge_fields(
+    current: Any, wanted: list[dict], renamed: dict[str, str] | None = None
+) -> list[dict]:
     """``wanted`` in its own order, then what the instance added: a local field
-    stays in its section, a local section goes last."""
+    stays in its section, under its new name when that was ``renamed``, and a
+    local section goes last."""
     owned = {f["key"] for s in wanted for f in s["fields"]}
     current_fields = {f.get("key"): f for s in _dicts(current) for f in _dicts(s.get("fields"))}
     local: dict[str, list[dict]] = {}
@@ -267,8 +285,10 @@ def merge_fields(current: Any, wanted: list[dict]) -> list[dict]:
             for f in _dicts(section.get("fields"))
             if f.get("key") not in owned and not _is_definition_field(f)
         ]
-        if section.get("section") in names:
-            local.setdefault(section["section"], []).extend(fields)
+        name = str(section.get("section"))
+        name = (renamed or {}).get(name, name)
+        if name in names:
+            local.setdefault(name, []).extend(fields)
         elif fields or not _dicts(section.get("fields")):
             extra_sections.append({**copy.deepcopy(section), "fields": fields})
     out = []
@@ -297,14 +317,27 @@ def _merge_section_config(current: Any, wanted: dict) -> dict:
     return out
 
 
-def _release_section_config(row: CardType | None, schema: list[dict], wanted: dict) -> dict:
+def _release_section_config(
+    row: CardType | None,
+    schema: list[dict],
+    wanted: dict,
+    renamed: dict[str, str] | None = None,
+) -> dict:
     """The layout for a release that writes ``schema``. A setting follows its
-    section; when the sections themselves changed, the definition says which one
-    opens, since the stored value was the earlier definition's."""
+    section, a renamed one included; when the sections themselves changed, the
+    definition says which one opens, since the stored value was the earlier
+    definition's."""
     if row is None:
         return copy.deepcopy(wanted)
-    config = carry_section_config(row.section_config, row.fields_schema, schema)
-    if section_names(row.fields_schema) != section_names(schema):
+    renamed = renamed or {}
+    config = carry_section_config(
+        row.section_config,
+        row.fields_schema,
+        schema,
+        {new: old for old, new in renamed.items()},
+    )
+    before = [renamed.get(name, name) for name in section_names(row.fields_schema)]
+    if before != section_names(schema):
         config |= {k: copy.deepcopy(v) for k, v in wanted.items() if not k.startswith("__")}
     return _merge_section_config(config, wanted)
 
@@ -333,14 +366,17 @@ def type_values(definition: dict, current: CardType | None) -> dict:
         return None if current is None else getattr(current, column)
 
     values = {c: copy.deepcopy(definition[c]) for c in _TYPE_COLUMNS}
-    schema = merge_fields(now("fields_schema"), definition["fields_schema"])
+    renamed = renamed_sections(now("fields_schema"), definition)
+    schema = merge_fields(now("fields_schema"), definition["fields_schema"], renamed)
     values |= {
         "built_in": True,
         "is_hidden": False,
         "source_profile": PROFILE,
         "source_ref": definition["ref"],
         "fields_schema": schema,
-        "section_config": _release_section_config(current, schema, definition["section_config"]),
+        "section_config": _release_section_config(
+            current, schema, definition["section_config"], renamed
+        ),
         "stakeholder_roles": _merge_roles(
             now("stakeholder_roles"), definition["stakeholder_roles"]
         ),
@@ -566,10 +602,32 @@ def _fields_diff(before: Any, after: Any) -> list[str]:
     ]
 
 
-def _diff(row: Any, values: dict) -> list[str]:
+def _renames_shown(row: CardType, definition: dict) -> tuple[list[str], dict[str, Any]]:
+    """The section renames in words, and the row's columns as if they were done:
+    the fields of a renamed section are then no change of their own."""
+    renamed = renamed_sections(row.fields_schema, definition)
+    if not renamed:
+        return [], {}
+    arabic = {s["section"]: s["translations"] for s in definition["fields_schema"]}
+    schema = []
+    for section in row.fields_schema:
+        if isinstance(section, dict) and (new := renamed.get(str(section.get("section")))):
+            section = {**section, "section": new, "translations": arabic[new]}
+        schema.append(section)
+    continues = {new: old for old, new in renamed.items()}
+    return [f"section renamed: {old} → {new}" for old, new in renamed.items()], {
+        "fields_schema": schema,
+        "section_config": carry_section_config(
+            row.section_config, row.fields_schema, schema, continues
+        ),
+    }
+
+
+def _diff(row: Any, values: dict, done: dict[str, Any] | None = None) -> list[str]:
+    """What ``values`` changes on ``row``; ``done`` replaces columns of the row."""
     parts = []
     for column, value in values.items():
-        before = getattr(row, column)
+        before = (done or {}).get(column, getattr(row, column))
         if _clean(before) == _clean(value):
             continue
         name = _PART_NAMES.get(column, column)
@@ -655,7 +713,8 @@ async def _reconcile(db: AsyncSession, release: Release, *, write: bool) -> list
                 if write:
                     db.add(model(key=key, **values))
                 continue
-            parts = _diff(row, values)
+            shown, done = _renames_shown(row, definition) if kind == "type" else ([], {})
+            parts = shown + _diff(row, values, done)
             if parts:
                 changes.append(Change(kind, key, definition["label"], "update", parts))
                 if write:

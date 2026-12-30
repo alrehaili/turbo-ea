@@ -22,6 +22,8 @@ const type = (extra: Partial<NoraUpdateType>): NoraUpdateType => ({
   weights: [],
   local_fields: [],
   kept_visible: [],
+  section_names: [],
+  kept_sections: [],
   scores: null,
   ...extra,
 });
@@ -105,6 +107,58 @@ describe("NoraUpdatesPanel", () => {
     await user.click(within(dialog).getByRole("button", { name: "Apply" }));
     expect(await within(dialog).findByText("Review it again")).toBeInTheDocument();
     expect(onApplied).not.toHaveBeenCalled();
+  });
+
+  it("previews section renames in both languages, and the names that stay", async () => {
+    answer([
+      {
+        update: "names",
+        version: 1,
+        pending: true,
+        digest: "d3",
+        types: [
+          type({
+            label: "Application",
+            sections: ["Portfolio Assessment", "Resilience & Recovery"],
+            moved: [{ field: "Recovery Tier", from: "Assessment", to: "Resilience & Recovery" }],
+            section_names: [
+              {
+                old: "Assessment",
+                new: "Portfolio Assessment",
+                old_ar: "تقييم",
+                new_ar: "تقييم محفظة التطبيقات",
+              },
+            ],
+            kept_sections: ["Money matters"],
+          }),
+          type({
+            label: "License",
+            section_names: [
+              {
+                old: "License Details",
+                new: "License Details",
+                old_ar: null,
+                new_ar: "تفاصيل الترخيص",
+              },
+            ],
+          }),
+        ],
+      },
+    ]);
+    const user = userEvent.setup();
+    render(<NoraUpdatesPanel onApplied={vi.fn()} />);
+    expect(await screen.findByText(/Renames sections of 2 card types/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Review" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Section names: Assessment → Portfolio Assessment");
+    expect(dialog).toHaveTextContent(
+      "Arabic section names: \u2068تقييم\u2069 → \u2068تقييم محفظة التطبيقات\u2069",
+    );
+    expect(dialog).toHaveTextContent("Recovery Tier (Assessment → Resilience & Recovery)");
+    expect(dialog).toHaveTextContent("already use the new name: Money matters.");
+    // Only the Arabic name of this one changes, so no English line claims a rename.
+    expect(dialog).toHaveTextContent("Arabic section names: \u2068–\u2069 → \u2068تفاصيل الترخيص\u2069");
+    expect(dialog).not.toHaveTextContent("License Details → License Details");
   });
 
   it("says when the updates could not be read", async () => {

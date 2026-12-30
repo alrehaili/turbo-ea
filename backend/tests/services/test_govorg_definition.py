@@ -391,7 +391,7 @@ def test_the_first_section_opens_and_every_section_has_an_arabic_name(key):
 @pytest.mark.parametrize(
     ("key", "opened"),
     [
-        ("Application", ["Core Information", "Assessment"]),
+        ("Application", ["Core Information", "Portfolio Assessment"]),
         ("GovService", ["Core Information", "Fees & Service Level"]),
         ("BusinessCapability", ["Core Information"]),
     ],
@@ -416,3 +416,77 @@ def test_an_upgrade_keeps_a_setting_with_its_section():
     # The setting of the section that went did not land on the new one.
     assert config["custom:0"] == {"defaultExpanded": True}
     assert govorg._release_section_config(None, new, wanted) == wanted
+
+
+# ── Section names (GD-53) ──────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("key", "old", "new", "arabic"),
+    [
+        ("Application", "Assessment", "Portfolio Assessment", "تقييم محفظة التطبيقات"),
+        (
+            "Application",
+            "Lifecycle & Support",
+            "Lifecycle, Support & Licensing",
+            "دورة الحياة والدعم والترخيص",
+        ),
+        ("BusinessCapability", "Assessment", "Maturity Assessment", "تقييم النضج"),
+        ("TechnologyProduct", "Assessment", "Product Assessment", "تقييم المنتج"),
+        ("Interface", "Technical Information", "Connection & Exchange", "الاتصال والتبادل"),
+    ],
+)
+def test_the_approved_names_and_where_they_come_from(key, old, new, arabic):
+    definition = RELEASE.types[key]
+    names = {s["section"]: s["translations"]["ar"] for s in definition["fields_schema"]}
+    assert names[new] == arabic
+    assert old not in names
+    assert definition["renamed_sections"][old] == new
+    assert new in definition["section_config"]
+
+
+def test_nothing_else_is_renamed():
+    renamed = {
+        k: d["renamed_sections"] for k, d in RELEASE.types.items() if "renamed_sections" in d
+    }
+    assert {k: len(v) for k, v in renamed.items()} == {
+        "Application": 2,
+        "BusinessCapability": 1,
+        "Interface": 1,
+        "TechnologyProduct": 1,
+    }
+
+
+def test_only_a_section_of_the_definition_is_renamed():
+    definition = {"renamed_sections": {"Old": "New"}}
+    ours = {"section": "Old", "fields": [{"key": "a", "ref": "X-1"}, {"key": "mine"}]}
+    local = {"section": "Old", "fields": [{"key": "mine"}]}
+    assert govorg.renamed_sections([ours], definition) == {"Old": "New"}
+    assert govorg.renamed_sections([local], definition) == {}
+    assert govorg.renamed_sections([{**ours, "ext": "demo"}], definition) == {}
+    assert govorg.renamed_sections([ours], {}) == {}
+    assert govorg.renamed_sections(None, definition) == {}
+
+
+def test_a_rename_takes_local_fields_and_every_setting_along():
+    wanted = [{**WANTED[0], "section": "New"}]
+    old = [
+        {"section": "Old", "fields": [*WANTED[0]["fields"], {"key": "mine"}]},
+        {"section": "Local", "fields": [{"key": "other"}]},
+    ]
+    renamed = {"Old": "New"}
+    schema = govorg.merge_fields(old, wanted, renamed)
+    assert [(s["section"], [f["key"] for f in s["fields"]]) for s in schema] == [
+        ("New", ["a", "c", "mine"]),
+        ("Local", ["other"]),
+    ]
+    row = SimpleNamespace(
+        fields_schema=old,
+        section_config={"custom:0": {"hidden": True}, "Old": {"defaultExpanded": False}},
+    )
+    shipped = {"New": {"defaultExpanded": True}}
+    # What the workspace set wins: only the name changed, not the sections.
+    assert govorg._release_section_config(row, schema, shipped, renamed) == {
+        "custom:0": {"hidden": True},
+        "New": {"defaultExpanded": False},
+    }

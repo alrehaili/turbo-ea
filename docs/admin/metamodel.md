@@ -638,14 +638,30 @@ Release 1.8.0 groups the fields of every building block by subject and replaces 
 
 A new installation starts with it. An existing workspace shows it under **Admin > Metamodel**: review the changes, then apply. Apply it before you edit a card type, because the editor compares a type with the release this version ships. Your own fields stay in their own sections, and a section you hid or opened keeps that setting under its new position.
 
+### Release 1.9.0: clearer section names
+
+Release 1.9.0 renames five sections, so the name says what the section holds. Nothing else changes: no field, value, score, relationship or card.
+
+| Building block | Before | Now |
+|---|---|---|
+| Application | Assessment | Portfolio Assessment |
+| Application | Lifecycle & Support | Lifecycle, Support & Licensing |
+| Business Capability | Assessment | Maturity Assessment |
+| Technology Product | Assessment | Product Assessment |
+| Technical Integration Interface | Technical Information | Connection & Exchange |
+
+The preview names each section before and after. A renamed section stays hidden, open or in its place as you set it, and keeps the fields you added to it. Sections you added keep their names. If you already have a section with one of the new names, its fields join the renamed section.
+
 ## Updates of the NORA metamodel
 
-A workspace that still uses the older NORA metamodel gets two updates under **Admin > Metamodel**, each with a **Review** button. Nothing changes until an administrator applies one, and an applied update disappears.
+A workspace that still uses the older NORA metamodel gets three updates under **Admin > Metamodel**, each with a **Review** button. Nothing changes until an administrator applies one, and an applied update disappears.
 
 - **Clearer card sections** moves the fields out of *NORA Alignment* to the subject they belong to, and corrects some labels. No card, value or score changes. A label you changed and a field you added stay as they are; the preview names your fields. The older *PII* flag is hidden because it repeats *Contains Personal Data*, unless a card holds a value only there. You can show it again in the field editor.
 - **Fairer completeness of infrastructure cards** gives the fields of 12 infrastructure types equal weight. Before, a weight was the position of the field in the list, so a cost counted twenty times as much as the first field. The preview shows the average score before and after, and how many cards go up or down. Scores change at once, which can matter where approval needs a minimum score.
 
-Take a [backup](operations.md) before you apply either one.
+- **Clearer section names** is offered once *Clearer card sections* is applied. It renames *Assessment* to *Portfolio Assessment* and *Cost & Ownership* to *Costs, Usage & Supplier* on an application, and *Technical Information* to *Connection & Exchange* on an interface. The recovery targets of an application move to a section of their own, *Resilience & Recovery*, and the license details get a correct Arabic name. A section whose English or Arabic name you changed keeps it, and the preview lists it. Display settings and fields you added stay with their section. A name in a language you added yourself has to be translated again.
+
+Take a [backup](operations.md) before you apply any of them.
 
 ## Lifecycle phases
 

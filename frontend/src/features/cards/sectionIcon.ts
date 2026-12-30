@@ -11,6 +11,8 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [/assessment/i, "speed"],
   [/measurement|indicator/i, "monitoring"],
   [/access|channel/i, "devices"],
+  [/connection|exchange/i, "sync_alt"],
+  [/resilience|recovery/i, "restore"],
   [/beneficiar|team|participant/i, "groups"],
   [/classification & handling|security/i, "shield"],
   [/support|operation|delivery/i, "settings_suggest"],

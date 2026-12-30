@@ -1,6 +1,6 @@
 /**
  * The updates offered to a workspace on the NORA metamodel: a better card layout,
- * and a correction of the infrastructure weights. Nothing changes the metamodel
+ * a correction of the infrastructure weights, and clearer section names. Nothing changes the metamodel
  * of such a workspace by itself, so each is previewed here and applied by an
  * administrator. An applied update disappears, and the panel with the last one.
  */
@@ -19,6 +19,12 @@ import { api } from "@/api/client";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import type { NoraUpdate, NoraUpdateType } from "@/types";
+
+const ICONS: Record<NoraUpdate["update"], string> = {
+  layout: "view_agenda",
+  weights: "balance",
+  names: "label",
+};
 
 export default function NoraUpdatesPanel({ onApplied }: { onApplied: () => void }) {
   const { t } = useTranslation(["admin", "common"]);
@@ -58,7 +64,7 @@ export default function NoraUpdatesPanel({ onApplied }: { onApplied: () => void 
       {pending.map((u) => (
         <Paper key={u.update} variant="outlined" sx={{ p: 2, mb: 2 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-            <MaterialSymbol icon={u.update === "layout" ? "view_agenda" : "balance"} size={22} />
+            <MaterialSymbol icon={ICONS[u.update]} size={22} />
             <Typography variant="subtitle1" fontWeight={600}>
               {t(`metamodel.noraUpdates.${u.update}.title`)}
             </Typography>
@@ -118,6 +124,21 @@ function TypePreview({ type }: { type: NoraUpdateType }) {
   if (type.sections.length > 0) {
     lines.push([t("metamodel.noraUpdates.sections"), type.sections.join(" · ")]);
   }
+  const renames = type.section_names.filter((n) => n.old !== n.new);
+  if (renames.length > 0) {
+    lines.push([
+      t("metamodel.noraUpdates.sectionNames"),
+      renames.map((n) => t("metamodel.noraUpdates.change", n)).join("; "),
+    ]);
+  }
+  if (type.section_names.length > 0) {
+    lines.push([
+      t("metamodel.noraUpdates.sectionNamesArabic"),
+      type.section_names
+        .map((n) => t("metamodel.noraUpdates.changeArabic", { old: n.old_ar || "–", new: n.new_ar }))
+        .join("; "),
+    ]);
+  }
   if (type.moved.length > 0) {
     lines.push([
       t("metamodel.noraUpdates.moved", { count: type.moved.length }),
@@ -166,6 +187,11 @@ function TypePreview({ type }: { type: NoraUpdateType }) {
       {type.local_fields.length > 0 && (
         <Alert severity="info" sx={{ mt: 1 }}>
           {t("metamodel.noraUpdates.local", { fields: type.local_fields.join(", ") })}
+        </Alert>
+      )}
+      {type.kept_sections.length > 0 && (
+        <Alert severity="info" sx={{ mt: 1 }}>
+          {t("metamodel.noraUpdates.keptSections", { sections: type.kept_sections.join(", ") })}
         </Alert>
       )}
       {type.kept_visible.length > 0 && (

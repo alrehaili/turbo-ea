@@ -320,9 +320,9 @@
     ]
    },
    {
-    "section": "Assessment",
+    "section": "Portfolio Assessment",
     "translations": {
-     "ar": "التقييم"
+     "ar": "تقييم محفظة التطبيقات"
     },
     "fields": [
      {
@@ -1173,9 +1173,9 @@
     ]
    },
    {
-    "section": "Lifecycle & Support",
+    "section": "Lifecycle, Support & Licensing",
     "translations": {
-     "ar": "دورة الحياة والدعم"
+     "ar": "دورة الحياة والدعم والترخيص"
     },
     "fields": [
      {
@@ -1378,11 +1378,15 @@
     ]
    }
   ],
+  "renamed_sections": {
+   "Assessment": "Portfolio Assessment",
+   "Lifecycle & Support": "Lifecycle, Support & Licensing"
+  },
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Assessment": {
+   "Portfolio Assessment": {
     "defaultExpanded": true
    },
    "Access & Channels": {
@@ -1391,7 +1395,7 @@
    "Technical Information": {
     "defaultExpanded": false
    },
-   "Lifecycle & Support": {
+   "Lifecycle, Support & Licensing": {
     "defaultExpanded": false
    },
    "Cost": {
@@ -1846,9 +1850,9 @@
     ]
    },
    {
-    "section": "Technical Information",
+    "section": "Connection & Exchange",
     "translations": {
-     "ar": "المعلومات التقنية"
+     "ar": "الاتصال والتبادل"
     },
     "fields": [
      {
@@ -2123,11 +2127,14 @@
     ]
    }
   ],
+  "renamed_sections": {
+   "Technical Information": "Connection & Exchange"
+  },
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
    },
-   "Technical Information": {
+   "Connection & Exchange": {
     "defaultExpanded": false
    },
    "__required": [

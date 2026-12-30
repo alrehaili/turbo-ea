@@ -1,6 +1,13 @@
 # UX-05 — Section names: proposed changes
 
-**Status:** waiting for the product owner's approval (2026-12-30). Nothing here is applied: no metamodel, definition or update file has changed.
+**Status:** decided by the product owner on 2026-12-30 and built in 2.96.0 (GovOrg metamodel 1.9.0, NORA update *Clearer section names*).
+
+- **Approved:** 1, 2, 3, 4, 6, 8, 9, 11 and 14, with two names changed by the owner:
+  - No. 4: **Lifecycle, Support & Licensing** / **دورة الحياة والدعم والترخيص**
+  - No. 9: **Costs, Usage & Supplier** / **التكاليف والاستخدام والمورّد**
+- **Deferred:** 5, 7, 10, 12 and 13.
+
+Both changed names were checked against the fields and describe them. The word *Lifecycle* in No. 4 also names the built-in section with the phase dates; the owner's name accepts that. The table below is the proposal as it was made.
 
 **Reviewed:** every section of both profiles, with its real fields: GovOrg 1.8.0 (55 card types) and NORA with the 2.92.0 section update (48 card types). No section is called *Additional Details* any more.
 
@@ -71,6 +78,6 @@ Both need a small change with tests, as part of UX-05.
 
 Section icons follow words in the English name (`frontend/src/features/cards/sectionIcon.ts`). Rows 5, 6, 8 (second part) and 10 need a rule there, or they get the general icon.
 
-## Decision needed
+## Decision asked for at the time
 
 Approve all recommended rows (1, 2, 3, 4, 6, 8, 9, 11, 14), all 14, or a list of row numbers.

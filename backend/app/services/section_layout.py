@@ -1,13 +1,14 @@
 """Keep a card type's display settings with their sections when the sections change.
 
 ``section_config`` addresses a custom section by position (``custom:2``) or, on
-older databases, by its name. Both go wrong the moment a section is added, removed
-or moved: a stored "hidden" or "open" would land on another section.
+older databases, by its name. Both go wrong the moment a section is added, removed,
+moved or renamed: a stored "hidden" or "open" would land on another section.
 """
 
 from __future__ import annotations
 
 import copy
+from collections.abc import Mapping
 from typing import Any
 
 _PREFIX = "custom:"
@@ -23,26 +24,33 @@ def section_names(schema: Any) -> list[str]:
     ]
 
 
-def carry_section_config(config: Any, before: Any, after: Any) -> dict:
+def carry_section_config(
+    config: Any, before: Any, after: Any, continues: Mapping[str, str] | None = None
+) -> dict:
     """``config`` for the sections of ``after``: each setting follows its section
     by name, the settings of a section that is gone are dropped, and a new section
-    takes its place in a stored order beside the sections it replaces."""
+    takes its place in a stored order beside the sections it replaces.
+
+    ``continues`` names, for a section that was renamed or split off, the section
+    of ``before`` whose settings and place it takes over."""
     out = copy.deepcopy(config) if isinstance(config, dict) else {}
     old, new = section_names(before), section_names(after)
     if old == new or not out:
         return out
-    index = {name: i for i, name in enumerate(new)}
+    now: dict[str, list[int]] = {}
+    for i, name in enumerate(new):
+        now.setdefault((continues or {}).get(name, name), []).append(i)
 
-    def moved(key: str) -> str | None:
-        """The key of the same section now, or ``None`` when it is gone."""
+    def moved(key: str) -> list[str]:
+        """The keys of the same section now; none when it is gone."""
         if not key.startswith(_PREFIX):
-            return None if key in old and key not in index else key
+            return [new[i] for i in now.get(key, [])] if key in old else [key]
         at = key[len(_PREFIX) :]
-        name = old[int(at)] if at.isdigit() and int(at) < len(old) else None
-        return f"{_PREFIX}{index[name]}" if name in index else None
+        name = old[int(at)] if at.isdigit() and int(at) < len(old) else ""
+        return [f"{_PREFIX}{i}" for i in now.get(name, [])]
 
     order = out.pop(_ORDER, None)
-    carried = {k: v for key, v in out.items() if (k := moved(key)) is not None}
+    carried = {k: copy.deepcopy(v) for key, v in out.items() for k in moved(key)}
     if isinstance(order, list) and order:
         kept: list[str] = []
         at = None
@@ -50,10 +58,9 @@ def carry_section_config(config: Any, before: Any, after: Any) -> dict:
             custom = isinstance(key, str) and key.startswith(_PREFIX)
             if custom and at is None:
                 at = len(kept)
-            if (k := moved(key) if custom else key) is not None:
-                kept.append(k)
-                if custom:
-                    at = len(kept)
+            kept += moved(key) if custom else [key]
+            if custom and moved(key):
+                at = len(kept)
         added = [k for i in range(len(new)) if (k := f"{_PREFIX}{i}") not in kept]
         at = len(kept) if at is None else at
         carried[_ORDER] = kept[:at] + added + kept[at:]

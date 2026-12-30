@@ -132,3 +132,69 @@ async def test_the_weights_give_the_scores_they_previewed(client, db, nora_env):
     assert done.status_code == 200, done.text
     row = await db.execute(select(Card.data_quality).where(Card.id == card.id))
     assert round(row.scalar_one(), 1) == scores["after"]
+
+
+async def test_section_names_wait_for_the_layout_and_keep_an_own_name(client, db, nora_env):
+    admin = nora_env["admin"]
+    spec = nora_updates.definition()["layout"]["types"]
+
+    def sections(key: str) -> list[dict]:
+        return [
+            {
+                "section": name,
+                "translations": {},
+                "fields": [
+                    {"key": k.lstrip("~"), "label": k.lstrip("~"), "type": "text", "weight": 1}
+                    for k in keys
+                ],
+            }
+            for name, keys in spec[key]
+        ]
+
+    own = sections("Interface")
+    own[1]["section"] = "How we connect"
+    await create_card_type(
+        db, key="Application", label="Application", fields_schema=sections("Application")
+    )
+    await create_card_type(db, key="Interface", label="Interface", fields_schema=own)
+    values = {"rto": "4h", "costCapex": 5}
+    card = await create_card(db, card_type="Application", name="App", attributes=values)
+    stamp, score = card.updated_at, card.data_quality
+
+    # The layout update makes the sections, so it comes first.
+    assert (await _preview(client, admin, "names"))["pending"] is False
+    early = await client.post(f"{API}/names/apply", json={"digest": "0" * 64}, headers=admin)
+    assert early.status_code == 409
+    row = (await db.execute(select(AppSettings))).scalar_one()
+    row.general_settings = {"frameworkProfile": "nora", "noraUpdates": {"layout": 1}}
+    await db.flush()
+
+    shown = await _preview(client, admin, "names")
+    found = {t["key"]: t for t in shown["types"]}
+    assert set(found) == {"Application", "Interface"}
+    assert found["Interface"]["kept_sections"] == ["How we connect"]
+    assert found["Interface"]["section_names"] == []
+
+    denied = await client.post(
+        f"{API}/names/apply", json={"digest": shown["digest"]}, headers=nora_env["viewer"]
+    )
+    assert denied.status_code == 403
+    done = await client.post(f"{API}/names/apply", json={"digest": shown["digest"]}, headers=admin)
+    assert done.status_code == 200, done.text
+    assert done.json()["pending"] is False
+    app = await _type(db, "Application")
+    assert [s["section"] for s in app.fields_schema] == found["Application"]["sections"]
+    assert (await _type(db, "Interface")).fields_schema[1]["section"] == "How we connect"
+    held = (
+        await db.execute(
+            select(Card).where(Card.id == card.id).execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    assert (held.attributes, held.updated_at, held.data_quality) == (values, stamp, score)
+    # One entry: the type whose names stayed was not written.
+    query = select(AuditLogEntry.target_id).where(
+        AuditLogEntry.action == "admin.metamodel.type.updated"
+    )
+    assert (await db.execute(query)).scalars().all() == ["Application"]
+    again = await client.post(f"{API}/names/apply", json={"digest": shown["digest"]}, headers=admin)
+    assert again.status_code == 409

@@ -155,7 +155,7 @@ A section with nothing filled in and nothing required is one line that says noth
 
 **Edit all fields** above the sections opens every field section for editing at once. Change what you need across the sections, then **Save all** saves them together; **Cancel** drops every change. Saving a single section changes only that section's fields, so two sections edited side by side do not overwrite each other.
 
-The fields are grouped by subject, such as *Core Information*, *Assessment*, *Cost* or *Classification & Handling*. The first section is open and the others are one click away. The header of a closed section says when nothing is recorded yet, and when something required is missing. The most important filled-in values stand at the top of the page, whatever section they belong to.
+The fields are grouped by subject, such as *Core Information*, *Portfolio Assessment*, *Cost* or *Classification & Handling*. The first section is open and the others are one click away. The header of a closed section says when nothing is recorded yet, and when something required is missing. The most important filled-in values stand at the top of the page, whatever section they belong to.
 
 ### Reference models
 

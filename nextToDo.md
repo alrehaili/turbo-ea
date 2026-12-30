@@ -92,7 +92,7 @@ Sources: the product owner's review and the independent UX/UI review of v2.92.0.
 | 1b | CI baseline: repair the automated tests that already failed before Phase 1 | Accepted and merged in 2.92.2 (PR 51) |
 | 2 | UX-01, UX-07, INF-01 | Conditionally accepted 2026-12-30; merged in 2.93.0 (PR 52), all checks of that PR passed. One defect found afterwards, corrected in 2.94.0. Open: see *Outstanding verification* |
 | 3 | UX-03, UX-06 and the Phase 2 defect | Implemented in 2.94.0 and manually verified (PR 55, open); CI verification pending |
-| 4 | UX-04, UX-05 | UX-04 implemented in 2.95.0 and manually verified; CI verification pending. Its pull request is based on the branch of PR 55 (Phase 3), which was still open: merge PR 55 first. UX-05: [proposal](dev/card-ux/UX-05-section-names-proposal.md) waiting for approval, nothing applied |
+| 4 | UX-04, UX-05 | UX-04 implemented in 2.95.0 and manually verified; CI verification pending. Its pull request is based on the branch of PR 55 (Phase 3), which was still open: merge PR 55 first. UX-05: implemented in 2.96.0 in a pull request of its own, based on the branch of PR 56. **Merge order: PR 55, PR 56, then UX-05** |
 
 Out of scope: metamodel configuration, database records and infrastructure scoring.
 Consolidating the metamodel profiles is a separate, deferred initiative.
@@ -107,7 +107,7 @@ Consolidating the metamodel profiles is a separate, deferred initiative.
 | UX-02 | Reference model mapping experience | P1 | Verified; guidance implemented in 2.92.1 |
 | UX-03 | Meaningful empty states | P2 | Implemented in 2.94.0; manually verified; CI verification pending |
 | UX-04 | Reduce empty field clutter | P2 | Implemented in 2.95.0; manually verified; CI verification pending |
-| UX-05 | Assessment terminology | P2 | Proposal ready; the owner decides |
+| UX-05 | Assessment terminology | P2 | Implemented in 2.96.0; manually verified; CI verification pending |
 | UX-06 | Relation heading spacing | P2 | Implemented in 2.94.0; manually verified; CI verification pending |
 | UX-07 | Accessible financial indicator labels | P2 | Implemented in 2.93.0; a check with a real screen reader is pending |
 | QA-01 | Outstanding release verification | – | Verified 2026-12-30; two defects corrected in 2.92.1, image reproducibility open |
@@ -279,9 +279,16 @@ The gain is up to 12% and depends on how much is empty. Two cards grew by 16 and
 **Acceptance criteria**
 
 - [x] One list for both profiles: card type, fields, current name, proposed name in English and Arabic ([proposal](dev/card-ux/UX-05-section-names-proposal.md): 13 renames, 1 regrouping, 9 of the 14 recommended)
-- [ ] The owner's decision is in the decision register
-- [ ] No new section or tab, and no field moves only because of a name. *Row 8 of the proposal asks for one exception: recovery targets of the NORA application in a section of their own*
-- [ ] If built: field keys, values, scores and the Excel workbook are unchanged
+- [x] The owner's decision is recorded: GD-53 in the decision register for GovOrg, the proposal document for both profiles. Rows 1, 2, 3, 4, 6, 8, 9, 11 and 14 are approved, 5, 7, 10, 12 and 13 deferred
+- [x] No new section or tab, and no field moves only because of a name. *One approved exception: recovery targets of the NORA application in a section of their own*
+- [x] Field keys, values, scores and relationships are unchanged. The Excel workbook was not exported again; it finds its columns by key
+
+**Implemented in 2.96.0; CI verification pending.** GovOrg metamodel 1.9.0 and the NORA update *Clearer section names*. An administrator previews and applies either one; a new GovOrg installation starts with 1.9.0. There is no new installation of NORA. Display settings and local fields follow a renamed section (`services/section_layout.py`, `continues`). NORA sections with a name of their own are kept and listed.
+
+Deferred:
+
+- [ ] Rows 5, 7, 10, 12 and 13 of the proposal
+- [ ] GovOrg: the column count and *Hidden from filters* of an approved section are not stored, because saving a type restores the section from the definition. Confirmed in a test workspace while building UX-05; the cause is older
 
 ### UX-06 — Relation heading spacing (P2)
 
@@ -346,7 +353,7 @@ None of these blocks the next phase.
 | A real screen reader | Pending. Labels were read from the page only |
 | Guidance where a feature needs the internet (INF-01) | Pending; not reviewed feature by feature |
 | CI on main after PR 52 (`7063aa5be`, run 52797262877) | Pending; still queued when this was written |
-| CI of the Phase 3 and Phase 4 pull requests | Pending. The new tests were written but not run on a developer machine. GitHub Actions had queue problems on 2026-12-30 |
+| CI of the Phase 3, Phase 4 and UX-05 pull requests | Pending. The new tests were written but not run on a developer machine. GitHub Actions had queue problems on 2026-12-30 |
 
 ### Mutation results of Phase 2 (PR 52)
 

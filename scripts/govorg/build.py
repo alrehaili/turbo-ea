@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 SPEC_VERSION = "FC06.1"
 HELD_IN = {
     "Native hierarchy": "hierarchy",
@@ -78,22 +78,30 @@ def table(name: str) -> list[list[str]]:
     ]
 
 
-def layout() -> tuple[dict[str, list[tuple[str, list[str]]]], set[tuple[str, str]]]:
-    """``layout.txt``: block key -> its sections in order, each with its field keys, and
-    the (block, section) pairs that open besides the first section."""
+def layout() -> tuple[
+    dict[str, list[tuple[str, list[str]]]], set[tuple[str, str]], dict[str, dict[str, str]]
+]:
+    """``layout.txt``: block key -> its sections in order, each with its field keys; the
+    (block, section) pairs that open besides the first section; and block key -> the
+    earlier name of a renamed section -> its name now."""
     out: dict[str, list[tuple[str, list[str]]]] = {}
     opened: set[tuple[str, str]] = set()
+    renamed: dict[str, dict[str, str]] = {}
     for line in (HERE / "layout.txt").read_text(encoding="utf-8").splitlines():
         if line.startswith("["):
             block = line.strip("[] ")
             current = out.setdefault(block, [])
         elif line.strip() and not line.startswith("#"):
             name, _, keys = line.partition(" = ")
-            if name.startswith("* "):
-                name = name[2:]
-                opened.add((block, name.strip()))
-            current.append((name.strip(), keys.split()))
-    return out, opened
+            name, _, earlier = name.partition(" (was ")
+            opens = name.startswith("* ")
+            name = name.removeprefix("* ").strip()
+            if opens:
+                opened.add((block, name))
+            if earlier:
+                renamed.setdefault(block, {})[earlier.strip(" )")] = name
+            current.append((name, keys.split()))
+    return out, opened, renamed
 
 
 def camel(text: str) -> str:
@@ -133,7 +141,7 @@ class Build:
         self.legacy = json.loads((HERE / "legacy_keys.json").read_text(encoding="utf-8"))
         self.semantics = json.loads((HERE / "semantics.json").read_text(encoding="utf-8"))
         self.ar_blocks = vocabulary("arabic_blocks.txt")
-        self.layout, self.opened = layout()
+        self.layout, self.opened, self.renamed = layout()
         self.help = {k: (en, ar) for k, en, ar in table("field_help.txt")}
         self.ar_verbs = vocabulary("arabic_verbs.txt")
         self.ar_options = vocabulary("arabic_options.txt")
@@ -674,6 +682,12 @@ class Build:
                         }
                         for s, f in sections
                     ],
+                    # Read by an upgrade, so what the workspace set goes along.
+                    **(
+                        {"renamed_sections": self.renamed[type_key]}
+                        if type_key in self.renamed
+                        else {}
+                    ),
                     "section_config": config,
                     "stakeholder_roles": [
                         {
