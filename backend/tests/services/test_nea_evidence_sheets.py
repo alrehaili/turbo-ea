@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from openpyxl import Workbook
@@ -79,3 +80,40 @@ def test_shared_services_without_a_fact_are_not_available():
     assert ("Shared-service candidates", evidence.NOT_AVAILABLE) in _rows(wb, "Shared Services")
     assert evidence._shown(None) == evidence.NOT_AVAILABLE
     assert evidence._shown(0) == 0
+
+
+def test_program_sheet_separates_the_practice_checklist():
+    def row(stage_no, title, status="notStarted"):
+        return SimpleNamespace(stage_no=stage_no, title=title, status=status)
+
+    wb = Workbook()
+    evidence._sheet_program(
+        wb, {"deliverables": [row(2, "Second"), row(1, "First")], "practice": [row(-1, "Mandates")]}
+    )
+    assert _rows(wb, "Program Status")[1:] == [
+        (1, "First", "notStarted"),
+        (2, "Second", "notStarted"),
+        ("Practice checklist", "Mandates", "notStarted"),
+    ]
+
+
+def test_audit_sheet_names_the_card_and_says_when_it_is_cut(monkeypatch):
+    monkeypatch.setattr(evidence, "_MAX_AUDIT_EVENTS", 2)
+    at = datetime(2026, 1, 2, tzinfo=timezone.utc)
+    approved = ("card.approval_status.approve", {"approval_status": "APPROVED"}, "u", at, "Portal")
+    promoted = ("card.state_promoted", {"from": "target", "to": "current"}, "u", at, "HR")
+    stamp = at.isoformat(timespec="seconds")
+
+    wb = Workbook()
+    evidence._sheet_audit(wb, {"users": {"u": "Nora"}, "events": [approved, promoted]})
+    assert _rows(wb, "Approval History") == [
+        ("Timestamp (UTC)", "Event", "User", "Detail", "Card"),
+        (stamp, "card.approval_status.approve", "Nora", "APPROVED", "Portal"),
+        (stamp, "card.state_promoted", "Nora", "current", "HR"),
+    ]
+
+    wb = Workbook()
+    evidence._sheet_audit(wb, {"users": {}, "events": [approved] * 3})
+    rows = _rows(wb, "Approval History")
+    assert len([r for r in rows if "Portal" in r]) == 2
+    assert rows[-1] == ("Only the latest 2 events are listed.",)

@@ -469,6 +469,8 @@ The **Gap Analysis** report lists the architecture changes between the current a
 
 The NORA program dashboard counts the cards you may read, in card types that are visible in the metamodel. The NEA evidence pack counts every non-archived card, hidden card types included. Its **Overview** sheet states this population and gives the number of cards in hidden card types. That number is the difference between the two totals.
 
+Progress in the pack is the progress of the program page: the deliverables of the active methodology. The practice checklist is listed apart in **Program Status** and not counted. **Approval History** lists approvals, rejections, resets and promotions with the name of the card, the latest 500 first.
+
 ## Technology standards compliance
 
 The **Technology Standards** radar's compliance scan lists the cards that use a technology outside its standard. A count of zero means something only when the landscape was assessed. When nothing is in scope yet, for example because no technology category is governed by a standard, the scan shows **Not assessed** with the reason instead of zero. When it was assessed, the scan shows how many cards were assessed out of the population, as a percentage.

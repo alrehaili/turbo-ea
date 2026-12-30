@@ -2,8 +2,7 @@
  * The elements of the published reference model this card is mapped to. The
  * mappings are read from the reference models each time: nothing is stored on
  * the card, and they are managed through the same dialog as on the model's page.
- * Shown where it can say or do something: to everybody once a model is published
- * or the card is mapped, and before that only to people who can publish one.
+ * Before a model is published it says so to everybody, and who can publish one.
  *
  * `embedded` leaves out the frame, and what the code field above already says:
  * the section that holds that field shows the mappings itself, so a card has one
@@ -50,9 +49,6 @@ export default function ReferenceModelSection({
   if (!data?.domain) return null;
   const { model, unmatched_code: unmatched, unpublished } = data;
   const mappings = data.mappings.filter((m) => !embedded || m.source === "explicit");
-  if (!model && mappings.length === 0 && unpublished === 0 && (embedded || !canManage)) {
-    return null;
-  }
 
   const first = mappings[0];
   const canAdd = canMap && !!model;
@@ -100,11 +96,15 @@ export default function ReferenceModelSection({
             )}
           </Box>
         ))}
-        {mappings.length === 0 && !(embedded && data.mappings.length > 0) && (
+        {model && mappings.length === 0 && !(embedded && data.mappings.length > 0) && (
           <Typography variant="body2" color="text.secondary">
-            {model
-              ? t("cardMappings.empty", { model: `${model.name} ${model.version}` })
-              : t("cardMappings.noModel")}
+            {t("cardMappings.empty", { model: `${model.name} ${model.version}` })}
+          </Typography>
+        )}
+        {!model && (
+          <Typography variant="body2" color="text.secondary">
+            {t("cardMappings.noModel")} {t("cardMappings.whoPublishes")}
+            {embedded && ` ${t("cardMappings.codeWithoutModel")}`}
           </Typography>
         )}
         {unpublished > 0 && (
@@ -172,7 +172,7 @@ export default function ReferenceModelSection({
           <Typography variant="body2" color="text.secondary" dir="auto">
             {first
               ? `${first.item.name}${mappings.length > 1 ? ` +${mappings.length - 1}` : ""}`
-              : t("cardMappings.none")}
+              : t(model ? "cardMappings.none" : "cardMappings.noModelShort")}
           </Typography>
         </Box>
       </AccordionSummary>

@@ -230,6 +230,21 @@ def is_practice_key(key: str) -> bool:
     return key.startswith("practice_")
 
 
+def split_deliverables(
+    rows: list[EaProgramDeliverable], methodology: str
+) -> tuple[list[EaProgramDeliverable], list[EaProgramDeliverable]]:
+    """``(program, practice)`` in the given order: the deliverables of the active
+    methodology, which alone make up the progress, and the practice checklist.
+    Rows of the other methodology are history and in neither."""
+    practice = [d for d in rows if is_practice_key(d.key)]
+    program = [
+        d
+        for d in rows
+        if not is_practice_key(d.key) and is_v2_deliverable_key(d.key) == (methodology == "v2")
+    ]
+    return program, practice
+
+
 async def seed_practice_checklist(db: AsyncSession) -> int:
     """Idempotently insert the practice-establishment rows (by key)."""
     existing = {k for (k,) in (await db.execute(select(EaProgramDeliverable.key))).all()}

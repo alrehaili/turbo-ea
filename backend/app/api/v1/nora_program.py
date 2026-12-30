@@ -35,9 +35,8 @@ from app.services.nora_program import (
     PRACTICE_STAGE_NO,
     deliverable_domain,
     get_active_methodology,
-    is_practice_key,
-    is_v2_deliverable_key,
     seed_nora_program,
+    split_deliverables,
 )
 from app.services.opportunity_access import accessible_opportunities
 from app.services.permission_service import PermissionService
@@ -130,12 +129,7 @@ async def get_program(
     )
     # The practice-establishment checklist (WP6.8) lives outside the
     # methodology numbering and is shown under both methodologies.
-    practice_rows = [d for d in rows if is_practice_key(d.key)]
-    rows = [
-        d
-        for d in rows
-        if not is_practice_key(d.key) and is_v2_deliverable_key(d.key) == (methodology == "v2")
-    ]
+    rows, practice_rows = split_deliverables(rows, methodology)
     user_ids = {d.owner_id for d in rows + practice_rows} | {
         d.approved_by for d in rows + practice_rows
     }

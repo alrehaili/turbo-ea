@@ -1964,6 +1964,9 @@
     "element": "Element, by code or name",
     "empty": "This card is not mapped to {{model}} yet.",
     "noModel": "No reference model is published for this card type yet.",
+    "noModelShort": "No published model yet",
+    "whoPublishes": "An administrator can publish one, or anyone whose role may manage reference models and approve governance steps.",
+    "codeWithoutModel": "Until then the code is saved as you type it.",
     "unmatched": "The code {{code}} is not in {{model}}.",
     "unpublished_one": "{{count}} mapping belongs to a model that is not published.",
     "unpublished_other": "{{count}} mappings belong to models that are not published."

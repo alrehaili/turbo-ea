@@ -89,16 +89,39 @@ describe("ReferenceModelSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("stays away where it has nothing to say", async () => {
-    answer({ model: null });
-    const { container, unmount } = show();
+  it("stays away from a card type no reference model classifies", async () => {
+    answer({ domain: null });
+    const { container } = show();
     await loaded();
     expect(container).toBeEmptyDOMElement();
-    unmount();
-    answer({ domain: null });
-    const other = show();
-    await loaded();
-    expect(other.container).toBeEmptyDOMElement();
+  });
+
+  it("tells a reader that no model is published, and who can publish one", async () => {
+    answer({ model: null });
+    show();
+    expect(await screen.findByText("No published model yet")).toBeInTheDocument();
+    const text = screen.getByText(/No reference model is published for this card type yet\./);
+    expect(text).toHaveTextContent(/An administrator can publish one/);
+    // There is no code field here to explain, and nothing a reader could do.
+    expect(text).not.toHaveTextContent(/code is saved/);
+    expect(screen.queryByText("Not mapped")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Manage models" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Map to a reference/ })).not.toBeInTheDocument();
+  });
+
+  it("beside the code field, also says what happens to the code until then", async () => {
+    answer({ model: null });
+    show(true);
+    const text = await screen.findByText(/No reference model is published/);
+    expect(text).toHaveTextContent(/An administrator can publish one/);
+    expect(text).toHaveTextContent(/Until then the code is saved as you type it\./);
+  });
+
+  it("does not speak of a missing model once one is published", async () => {
+    answer({});
+    show();
+    expect(await screen.findByText("Not mapped")).toBeInTheDocument();
+    expect(screen.queryByText(/No reference model is published/)).not.toBeInTheDocument();
   });
 
   it("sends somebody who manages the models to publish one", async () => {
