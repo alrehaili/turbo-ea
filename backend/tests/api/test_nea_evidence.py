@@ -143,3 +143,65 @@ class TestEvidencePackPopulation:
         await client.delete(
             f"/api/v1/nea-evidence-packs/{pack['id']}", headers=auth_headers(nea_env["admin"])
         )
+
+
+class TestFiguresMatchTheApplication:
+    """What the pages record and count is what the workbook says."""
+
+    async def _workbook(self, client, admin):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        resp = await client.post("/api/v1/nea-evidence-packs", json={}, headers=auth_headers(admin))
+        assert resp.json()["status"] == "ready"
+        url = f"/api/v1/nea-evidence-packs/{resp.json()['id']}"
+        content = (await client.get(f"{url}/download", headers=auth_headers(admin))).content
+        # File writes aren't transactional: leave no stray file behind.
+        await client.delete(url, headers=auth_headers(admin))
+        return resp.json()["summary"], load_workbook(BytesIO(content))
+
+    async def test_a_card_approval_is_in_the_history(self, client, db, nea_env):
+        admin = nea_env["admin"]
+        await create_card_type(db, key="Application", label="Application")
+        card = await create_card(db, card_type="Application", name="Licensing Portal")
+        for action in ("approve", "reject", "reset"):
+            done = await client.post(
+                f"/api/v1/cards/{card.id}/approval-status",
+                params={"action": action},
+                headers=auth_headers(admin),
+            )
+            assert done.status_code == 200
+
+        _, book = await self._workbook(client, admin)
+        rows = [r[1:] for r in book["Approval History"].iter_rows(min_row=2, values_only=True)]
+        assert {(event, detail, name) for event, _user, detail, name in rows} == {
+            ("card.approval_status.approve", "APPROVED", "Licensing Portal"),
+            ("card.approval_status.reject", "REJECTED", "Licensing Portal"),
+            ("card.approval_status.reset", "DRAFT", "Licensing Portal"),
+        }
+
+    async def test_progress_is_the_one_of_the_program_page(self, client, db, nea_env):
+        from app.models.nora_program import EaProgramDeliverable
+
+        admin = nea_env["admin"]
+        # Without a setting the first methodology is active: two of its own rows,
+        # one of the other methodology and one of the practice checklist.
+        for stage_no, key, status in (
+            (1, "s1_scope", "approved"),
+            (2, "s2_vision", "notStarted"),
+            (1, "p1_approve_scope", "approved"),
+            (-1, "practice_mandates", "notStarted"),
+        ):
+            db.add(EaProgramDeliverable(stage_no=stage_no, key=key, title=key, status=status))
+        await db.flush()
+
+        page = (await client.get("/api/v1/nora-program", headers=auth_headers(admin))).json()
+        summary, book = await self._workbook(client, admin)
+        assert summary["program_progress"] == page["summary"]["progress"] == 50
+        stages = {r[1]: r[0] for r in book["Program Status"].iter_rows(min_row=2, values_only=True)}
+        assert stages == {
+            "s1_scope": 1,
+            "s2_vision": 2,
+            "practice_mandates": "Practice checklist",
+        }

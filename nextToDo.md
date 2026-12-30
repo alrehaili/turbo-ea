@@ -84,7 +84,15 @@ These need a database: run them only with the owner's go-ahead (no Docker).
 
 Sources: the product owner's review and the independent UX/UI review of v2.92.0.
 
-**Status: deferred, recorded only.** The owner accepted this list on 2026-12-30. No implementation, branch or pull request until the owner approves it separately.
+**Status: in progress.** The owner accepted this list on 2026-12-30 and approved it in four phases the same day. Each phase has its own pull request and starts only after the owner approves the one before.
+
+| Phase | Items | State |
+|---|---|---|
+| 1 | QA-01, UX-02 | Verified 2026-12-30; corrections implemented in 2.92.1, awaiting the owner's approval |
+| 2 | UX-01, UX-07, INF-01 | Pending |
+| 3 | UX-03, UX-06 | Pending |
+| 4 | UX-04, UX-05 | Pending: proposal with examples first, no change without approval |
+
 Out of scope: metamodel configuration, database records and infrastructure scoring.
 Consolidating the metamodel profiles is a separate, deferred initiative.
 
@@ -93,13 +101,13 @@ Consolidating the metamodel profiles is a separate, deferred initiative.
 | No. | Finding | Priority | State |
 |---|---|---|---|
 | UX-01 | Consistent Saudi Riyal formatting | P1 | Deferred; decisions made 2026-12-30 |
-| UX-02 | Reference model mapping experience | P1 | Deferred; verify first |
+| UX-02 | Reference model mapping experience | P1 | Verified; guidance implemented in 2.92.1 |
 | UX-03 | Meaningful empty states | P2 | Deferred |
 | UX-04 | Reduce empty field clutter | P2 | Deferred; evaluate first |
 | UX-05 | Assessment terminology | P2 | Deferred; evaluate first |
 | UX-06 | Relation heading spacing | P2 | Deferred |
 | UX-07 | Accessible financial indicator labels | P2 | Deferred |
-| QA-01 | Outstanding release verification | – | Deferred; pending verification, not defects |
+| QA-01 | Outstanding release verification | – | Verified 2026-12-30; two defects corrected in 2.92.1, image reproducibility open |
 
 ### UX-01 — Consistent Saudi Riyal formatting (P1)
 
@@ -190,13 +198,19 @@ Coverage
 
 **Acceptance criteria**
 
-- [ ] With a published model: an element is found by name and by code, in English and Arabic
-- [ ] The name shows beside the code when viewing, editing and choosing
-- [ ] A mapped element opens in its reference model
-- [ ] Without a published model: the card says so, and says who can publish one
-- [ ] A code that is not in the published model is kept and marked
-- [ ] Publishing, `reference_models.manage` and `reference_models.map` work as before
-- [ ] The result is recorded here before any code changes
+- [x] With a published model: an element is found by name and by code, in English and Arabic
+- [x] The name shows beside the code when viewing, editing and choosing
+- [x] A mapped element opens in its reference model
+- [x] Without a published model: the card says so, and says who can publish one
+- [x] A code that is not in the published model is kept and marked
+- [x] Publishing, `reference_models.manage` and `reference_models.map` work as before
+- [x] The result is recorded here before any code changes
+
+**Result (2026-12-30).** Checked on isolated GovOrg and NORA workspaces, as administrator, member and viewer.
+
+- *Existing functionality, passed on 2.92.0:* search by name and code, names beside codes, already mapped elements left out, the link to the element, unknown codes kept and marked, draft mappings counted as unpublished, and permissions (a viewer may not map; a member may map, not publish).
+- *Confirmed gap:* without a published model, NORA cards showed nothing to anyone and GovOrg cards only to people who manage models. An administrator read *Not mapped*.
+- *Implemented in 2.92.1:* every reader is told that no model is published and who can publish one. Checked in English and Arabic, light and dark. Permissions and publishing are unchanged.
 
 ### UX-03 — Meaningful empty states (P2)
 
@@ -278,16 +292,21 @@ Coverage
 
 ### QA-01 — Outstanding release verification
 
-Pending verification of 2.92.0, **not confirmed defects**. Each closes with a date, the version and the evidence.
+Verified on 2026-12-30 against 2.92.0, on empty or copied databases. No operational data was used or changed.
 
-| Item | What is known | Closes when |
+| Item | Result | Evidence |
 |---|---|---|
-| [ ] Fresh GovOrg installation | Passed for [2.84.1](dev/production-readiness/Release-2.84.1-Checks.md); not repeated for 2.92.0 | An empty database starts with GovOrg 1.8.0, one administrator and no sample data |
-| [ ] Published reference model integration | See UX-02 | UX-02 is verified on a GovOrg workspace |
-| [ ] Saving new and edited cards | No result recorded for 2.92.0 | Create, edit, reload: values are kept, in GovOrg and NORA, with required and conditional fields |
-| [ ] Completeness of Boolean *false* and numeric zero | `data_quality.py` reads as counting both as filled, and a test for zero exists | Both are confirmed on a running card, and the score and the section message agree |
-| [ ] NORA evidence workbook under GovOrg | 2.92.0 counts GovOrg mappings and says *not available* where there is no such fact | A workbook from a GovOrg workspace opens and its figures match the application |
-| [ ] Reproducible release build | No result recorded | A clean checkout of the release commit builds without local files, and the result matches the release |
+| [x] Fresh GovOrg installation | Verified (native) | An empty database started with GovOrg 1.8.0, 55 card types, one administrator, no cards and no errors. The container installation runs in CI (*Docker install check*) |
+| [x] Published reference model integration | Verified; gap corrected | See UX-02 |
+| [x] Saving new and edited cards | Verified, no defect | Every field created, edited and reloaded for 55 of 55 GovOrg and 47 of 48 NORA types. The 48th, a KPI card, was refused by the rule of one active card per metric. Neither profile has conditional fields |
+| [x] Completeness of Boolean *false* and numeric zero | Verified, no defect | 123 fields stored exactly. Weighted ones count in the score, and the section message uses the same rule. GovOrg has no Boolean fields |
+| [x] NORA evidence workbook under GovOrg | **Two defects**, corrected in 2.92.1 | *Approval History* was empty although cards had been approved: it looked for an event the application never records. Programme progress counted the ten practice items and the other methodology, unlike the page. Both affected NORA too |
+| [ ] Reproducible release build | Partly | Two frontend builds from a clean checkout were identical in all 1,098 files. Backend images are not reproducible, see below |
+
+**Open, for the owner to decide**
+
+- [ ] **Backend image.** Python packages have version ranges but no lock file, and base images use moving tags, so the same commit can build a different image later. `scripts/lock-deps.sh` exists; its output is not in the repository.
+- [ ] **Release tag.** The latest tag of this fork is v2.84.1, so 2.92.0 can only be named by its commit.
 
 ### Suggested order
 

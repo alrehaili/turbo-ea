@@ -23,11 +23,12 @@ from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.event import Event
 from app.models.maturity import MaturityAssessment, MaturityDimensionScore
-from app.models.nora_program import NORA_STAGE_NUMBERS, EaProgramDeliverable
+from app.models.nora_program import EaProgramDeliverable
 from app.models.reference_model import ReferenceModelMapping
 from app.models.tech_standard import WAIVER_ACTIVE_STATUSES, StandardException, TechStandard
 from app.models.user import User
 from app.services.maturity import compute_overall_score
+from app.services.nora_program import get_active_methodology, split_deliverables
 from app.services.reference_models import items_for, resolve_active_model
 
 log = logging.getLogger(__name__)
@@ -35,13 +36,21 @@ log = logging.getLogger(__name__)
 _HEADER_FONT = Font(bold=True)
 _TITLE_FONT = Font(bold=True, size=14)
 
-# Approval-related event types surfaced in the audit sheet.
+# Approval-related event types surfaced in the audit sheet. The names are the ones
+# the routes publish: one per approval action, and the two ways a card goes live.
 _APPROVAL_EVENT_TYPES = (
-    "card.approval_status_changed",
+    "card.approval_status.submit",
+    "card.approval_status.approve",
+    "card.approval_status.reject",
+    "card.approval_status.reset",
+    "card.promotion_submitted",
+    "card.promotion_completed",
     "card.state_promoted",
     "nora_program.deliverable_updated",
     "maturity.assessment_updated",
 )
+#: The sheet shows this many events, the latest first, and says so when it is cut.
+_MAX_AUDIT_EVENTS = 500
 
 
 NOT_AVAILABLE = "Not available"
@@ -185,9 +194,13 @@ async def _gather(db: AsyncSession) -> dict:
                 EaProgramDeliverable.stage_no, EaProgramDeliverable.sort_order
             )
         )
-        return list(rows.scalars().all())
+        methodology = await get_active_methodology(db)
+        return split_deliverables(list(rows.scalars().all()), methodology)
 
-    data["deliverables"] = await _safe("deliverables", _deliverables()) or []
+    data["deliverables"], data["practice"] = await _safe("deliverables", _deliverables()) or (
+        [],
+        [],
+    )
 
     # --- Latest maturity assessment + scores -----------------------------
     async def _maturity():
@@ -235,10 +248,11 @@ async def _gather(db: AsyncSession) -> dict:
     # --- Approval / governance audit events ------------------------------
     async def _events():
         rows = await db.execute(
-            select(Event.event_type, Event.data, Event.user_id, Event.created_at, Event.card_id)
+            select(Event.event_type, Event.data, Event.user_id, Event.created_at, Card.name)
+            .outerjoin(Card, Card.id == Event.card_id)
             .where(Event.event_type.in_(_APPROVAL_EVENT_TYPES))
             .order_by(Event.created_at.desc())
-            .limit(500)
+            .limit(_MAX_AUDIT_EVENTS + 1)
         )
         return list(rows.all())
 
@@ -307,15 +321,14 @@ def _sheet_maturity(wb: Workbook, data: dict) -> None:
 
 
 def _sheet_program(wb: Workbook, data: dict) -> None:
+    """The deliverables of the active methodology, then the practice checklist,
+    which the progress figure leaves out as the program page does."""
     ws = wb.create_sheet("Program Status")
-    deliverables = data.get("deliverables", [])
     _write_header(ws, ["Stage", "Deliverable", "Status"])
-    by_stage: dict[int, list] = {n: [] for n in NORA_STAGE_NUMBERS}
-    for d in deliverables:
-        by_stage.setdefault(d.stage_no, []).append(d)
-    for stage_no in sorted(by_stage):
-        for d in by_stage[stage_no]:
-            ws.append([stage_no, d.title, d.status])
+    for d in sorted(data.get("deliverables", []), key=lambda d: d.stage_no):
+        ws.append([d.stage_no, d.title, d.status])
+    for d in data.get("practice", []):
+        ws.append(["Practice checklist", d.title, d.status])
     _autosize(ws)
 
 
@@ -432,20 +445,31 @@ def _sheet_standards(wb: Workbook, data: dict) -> tuple[int, int]:
 
 def _sheet_audit(wb: Workbook, data: dict) -> None:
     ws = wb.create_sheet("Approval History")
-    _write_header(ws, ["Timestamp (UTC)", "Event", "User", "Detail"])
+    _write_header(ws, ["Timestamp (UTC)", "Event", "User", "Detail", "Card"])
     users = data.get("users", {})
-    for event_type, payload, user_id, created_at, _card_id in data.get("events", []):
+    events = data.get("events", [])
+    for event_type, payload, user_id, created_at, card_name in events[:_MAX_AUDIT_EVENTS]:
         detail = ""
         if isinstance(payload, dict):
-            detail = payload.get("status") or payload.get("action") or ""
+            detail = (
+                payload.get("status")
+                or payload.get("action")
+                or payload.get("approval_status")
+                or payload.get("to")
+                or ""
+            )
         ws.append(
             [
                 created_at.isoformat(timespec="seconds") if created_at else "",
                 event_type,
                 users.get(user_id, ""),
                 detail,
+                card_name or "",
             ]
         )
+    if len(events) > _MAX_AUDIT_EVENTS:
+        ws.append([])
+        ws.append([f"Only the latest {_MAX_AUDIT_EVENTS} events are listed."])
     _autosize(ws)
 
 

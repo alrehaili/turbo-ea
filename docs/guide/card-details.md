@@ -163,6 +163,8 @@ On a card type with a reference code field, the mappings stand below that field,
 
 With the permission to map cards to reference models you can **Map to a reference element**, or change or remove a mapping. These are the same mappings as on the page of the model.
 
+Before a model is published for the card type, the card says so, and says who can publish one. A reference code is then saved as you type it.
+
 ### Hierarchy Section
 
 For card types that support hierarchy (e.g., Organization, Business Capability, Application):

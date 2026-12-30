@@ -5,6 +5,15 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.92.1] - 2026-12-30
+
+### Changed
+- Before a reference model is published, a card says so to everybody and says who can publish one. Beside a reference code field it adds that the code is saved as typed.
+
+### Fixed
+- The evidence workbook lists card approvals, rejections and resets in **Approval History**, with the name of the card. They were missing.
+- Programme progress in the evidence workbook is the figure of the programme page. The practice checklist is listed apart and no longer counted in it.
+
 ## [2.92.0] - 2026-12-29
 
 ### Added
