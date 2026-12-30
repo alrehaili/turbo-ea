@@ -267,6 +267,7 @@ transition, the bug has nothing to act on. Extensions inherit this through core'
 - **Read contexts** pair a `error.main`-colored asterisk next to the field label with a `Tooltip` carrying `common:labels.required` (state is never color alone — §5), and an *empty* mandatory value renders as an outlined `Chip color="warning"` labeled with the same key instead of the em-dash.
 - **Enforcement** is edit-time, not create-time: creation may leave mandatory fields empty; saving a section is blocked (`validation:requiredEmpty` as the field's `error`/`helperText`, Save disabled) while a visible mandatory field in it is empty. The backend independently rejects clearing a filled required field, so surface `err.message` from a failed write rather than duplicating the rule client-side.
 - Boolean and read-only (calculated) fields are exempt — use `isEnforcedRequiredField` / `isEmptyAttrValue` / `missingRequiredFields` from `cardDetailUtils.tsx`, never a local re-implementation, so all surfaces (and the backend's data-quality zero-gate) agree on what counts as empty.
+- **Empty optional fields fold away while a card is read** (UX-04). `useOptionalFields` (`src/features/cards/fieldVisibility.ts`) decides, `OptionalFieldsToggle` shows them. A new card section that lists fields uses both; a form never does. A cost the reader may not see is *restricted*: shown with its lock, never counted as empty, optional or missing.
 
 ### 3.6 Tables & Grids
 

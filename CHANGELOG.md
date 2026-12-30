@@ -5,6 +5,15 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.95.0] - 2026-12-30
+
+### Changed
+- A card shows the fields that are filled in and the required ones. Empty optional fields fold away behind **Show optional fields**, which says how many there are. Forms still offer every field.
+- A section where something required is missing shows that field, instead of one line that names it.
+
+### Fixed
+- A cost you may not see is no longer described as missing or not recorded, on a card with no other information in that section.
+
 ## [2.94.0] - 2026-12-30
 
 ### Changed

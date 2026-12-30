@@ -22,10 +22,10 @@ const card = {
   attributes: { progress: 40 },
 } as unknown as Card;
 
-function renderSection(props: { extraFields: FieldDef[]; calculatedFieldKeys?: string[]; onSave?: () => Promise<void> }) {
+function renderSection(props: { extraFields: FieldDef[]; card?: Card; calculatedFieldKeys?: string[]; onSave?: () => Promise<void> }) {
   return render(
     <DescriptionSection
-      card={card}
+      card={props.card ?? card}
       onSave={props.onSave ?? (async () => {})}
       extraFields={props.extraFields}
       calculatedFieldKeys={props.calculatedFieldKeys}
@@ -304,6 +304,7 @@ describe("DescriptionSection — the header is not a button inside a button", ()
 describe("DescriptionSection — field help in read mode", () => {
   it("shows an info icon beside a field with help, in both layouts", () => {
     renderSection({
+      card: { ...card, attributes: { progress: 40, notes: "n", plain: "p" } } as unknown as Card,
       extraFields: [
         { ...progress, help: "Share of scope delivered" },
         { key: "notes", label: "Notes", type: "multiline_text", help: "Free notes" },
@@ -323,6 +324,53 @@ describe("DescriptionSection — field help in read mode", () => {
     enterEdit();
     expect(screen.getByRole("textbox", { name: "Description" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Share of scope delivered" })).toBeInTheDocument();
+  });
+});
+
+describe("DescriptionSection — optional fields (UX-04)", () => {
+  const extraFields: FieldDef[] = [
+    progress,
+    { key: "notes", label: "Notes", type: "multiline_text" },
+    { key: "owner", label: "Owner", type: "text", required: true },
+    { key: "budget", label: "Budget", type: "cost" },
+  ];
+  const show = (canViewCosts: boolean) =>
+    render(
+      <DescriptionSection
+        card={{ ...card, attributes: { progress: 0 } } as unknown as Card}
+        onSave={async () => {}}
+        extraFields={extraFields}
+        canViewCosts={canViewCosts}
+      />,
+    );
+
+  it("folds the empty optional ones, and shows them on request", () => {
+    show(true);
+    expect(screen.getByText("Progress")).toBeInTheDocument();
+    expect(screen.getByText("Owner")).toBeInTheDocument();
+    expect(screen.queryByText("Notes")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show optional fields (2): Description" }));
+    expect(screen.getByText("Notes")).toBeInTheDocument();
+    expect(screen.getByText("Budget")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Hide optional fields: Description" }));
+    expect(screen.queryByText("Notes")).not.toBeInTheDocument();
+  });
+
+  it("marks a cost the reader may not see as restricted, not as empty", () => {
+    show(false);
+    expect(screen.getByText("Budget")).toBeInTheDocument();
+    expect(screen.getByText("lock")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Show optional field \(1\)/ })).toBeInTheDocument();
+  });
+
+  it("keeps every field in the form", () => {
+    const { container } = show(true);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Description" }));
+    expect(
+      Array.from(container.querySelectorAll("[data-field-key]")).map((el) =>
+        el.getAttribute("data-field-key"),
+      ),
+    ).toEqual(["progress", "notes", "owner", "budget"]);
   });
 });
 

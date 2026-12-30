@@ -954,6 +954,7 @@ export default function CardDetailContent({
               descExtraFields.length > 0 ? descExtraFields : undefined
             }
             currencyFmt={currencyFmt}
+            canViewCosts={perms.can_view_costs}
             onAiSuggest={onAiSuggest}
             aiBusy={aiBusy}
             onDirtyChange={dirtyCb("description")}

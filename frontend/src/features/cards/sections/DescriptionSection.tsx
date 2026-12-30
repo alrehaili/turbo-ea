@@ -27,6 +27,8 @@ import {
 } from "@/features/cards/sections/cardDetailUtils";
 import HelpTip from "@/components/HelpTip";
 import SectionEditButton, { SECTION_ACTIONS_SX } from "./SectionEditButton";
+import OptionalFieldsToggle from "./OptionalFieldsToggle";
+import { isRestrictedField, useOptionalFields } from "@/features/cards/fieldVisibility";
 import Chip from "@mui/material/Chip";
 import { useFieldLabel } from "@/hooks/useResolveLabel";
 import { useSyncedExpanded } from "@/hooks/useSyncedExpanded";
@@ -54,6 +56,7 @@ function DescriptionSection({
   onEditingChange,
   calculatedFieldKeys = [],
   expandOn,
+  canViewCosts = true,
   editOn,
 }: {
   card: Card;
@@ -81,6 +84,8 @@ function DescriptionSection({
   calculatedFieldKeys?: string[];
   /** A new value expands the section (a data-quality jump). */
   expandOn?: number;
+  /** `false` marks cost fields as restricted instead of empty. */
+  canViewCosts?: boolean;
   /** A data-quality jump: open in edit mode, focused on the description or
    *  on the `__description` field it names. */
   editOn?: SectionEditRequest;
@@ -93,6 +98,13 @@ function DescriptionSection({
   const [description, setDescription] = useState(card.description || "");
   const [attrs, setAttrs] = useState<Record<string, unknown>>(card.attributes || {});
   const shownDescription = card.description || "";
+  // Read view only; the form below lists every field.
+  const optional = useOptionalFields(
+    extraFields ?? [],
+    card.attributes,
+    canViewCosts,
+    canEdit ? undefined : expandOn,
+  );
   const [saveError, setSaveError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef(false);
@@ -304,7 +316,7 @@ function DescriptionSection({
           </Box>
         ) : (
           <Box sx={{ containerType: "inline-size" }}>
-            <Box dir="auto" sx={{ typography: "body2", color: "text.secondary", whiteSpace: "pre-wrap", overflowWrap: "anywhere", mb: extraFields?.length ? 1 : 0 }}>
+            <Box dir="auto" sx={{ typography: "body2", color: "text.secondary", whiteSpace: "pre-wrap", overflowWrap: "anywhere", mb: optional.shown.length ? 1 : 0 }}>
               {looksLikeHtml(shownDescription) ? (
                 <Box
                   sx={{ "& > :first-child": { mt: 0 }, "& > :last-child": { mb: 0 } }}
@@ -312,9 +324,9 @@ function DescriptionSection({
                 />
               ) : shownDescription ? <LinkifiedText text={shownDescription} /> : t(canEdit ? "description.addDescription" : "description.noDescription")}
             </Box>
-            {extraFields && extraFields.length > 0 && (
+            {optional.shown.length > 0 && (
               <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}>
-                {extraFields.map((field) => {
+                {optional.shown.map((field) => {
                   const requiredMark = isEnforcedRequiredField(field) && (
                     <Tooltip title={t("common:labels.required")}>
                       <Box component="span" sx={{ color: "error.main", ml: 0.25 }}>
@@ -329,6 +341,7 @@ function DescriptionSection({
                   ) : null;
                   const valueCell =
                     isEnforcedRequiredField(field) &&
+                    !isRestrictedField(field, canViewCosts) &&
                     isEmptyAttrValue((card.attributes || {})[field.key]) ? (
                       <Box>
                         <Chip
@@ -340,7 +353,7 @@ function DescriptionSection({
                         />
                       </Box>
                     ) : (
-                      <FieldValue field={field} value={(card.attributes || {})[field.key]} currencyFmt={currencyFmt} />
+                      <FieldValue field={field} value={(card.attributes || {})[field.key]} currencyFmt={currencyFmt} canViewCosts={canViewCosts} />
                     );
                   // Multi-line text breaks out of the 180px label column to get full width.
                   if (field.type === "multiline_text") {
@@ -370,6 +383,7 @@ function DescriptionSection({
                 })}
               </Box>
             )}
+            <OptionalFieldsToggle section={t("description.title")} optional={optional} />
           </Box>
         )}
       </AccordionDetails>
