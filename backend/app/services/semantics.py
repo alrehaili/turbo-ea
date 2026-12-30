@@ -46,6 +46,7 @@ TypeRole = Literal[
     "end_of_life",
     "technology_landscape",
     "technology_classified",
+    "ai",
     "security_classified",
     "platform",
     "business_context",
@@ -103,6 +104,8 @@ _TYPES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ("ITComponent", *groups.NORA_TECH_COMPONENT_TYPE_KEYS),
         ("TechnologyProduct", *groups.NORA_TECH_COMPONENT_TYPE_KEYS),
     ),
+    # Building blocks that are AI by definition, whatever their subtype says.
+    "ai": ((), ("AIUseCase", "AIModel", "AIAgent", "AIKnowledgeBase")),
     "security_classified": (
         ("SecurityControl", *groups.SECURITY_TYPE_KEYS),
         tuple(groups.SECURITY_TYPE_KEYS),
@@ -271,6 +274,7 @@ FieldRole = Literal[
     "delivery_end",
     "delivery_status",
     "annual_cost",
+    "criticality",
     "cost_basis",
     "time_decision",
     "kpi_actual",
@@ -287,6 +291,7 @@ _FIELDS: dict[str, tuple[str, str]] = {
     "delivery_end": ("endDate", "completionEndDate"),
     "delivery_status": ("initiativeStatus", "projectStatus"),
     "annual_cost": ("costTotalAnnual", "annualOperatingCost"),
+    "criticality": ("businessCriticality", "criticality"),
     # Whether the annual cost is actual, estimated or budgeted; only GovOrg says.
     "cost_basis": ("", "costBasis"),
     "time_decision": ("timeModel", "timeDecision"),

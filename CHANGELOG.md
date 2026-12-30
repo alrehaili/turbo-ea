@@ -5,6 +5,14 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.96.1] - 2026-12-30
+
+### Fixed
+- On the GovOrg metamodel, *Resilience*, *Change Impact* and the risks proposed from recovery gaps recognize the criticality of an application. Before, no application counted as critical.
+- *Resilience* on GovOrg lists only what critical applications depend on, so an owning unit is no single point of failure. It says that recovery targets are not available while applications have no field for them.
+- The compliance scan includes AI use cases, models, agents and knowledge bases on GovOrg, and the findings can be filtered by them.
+- The column count and *Hidden from filters* of an approved GovOrg section are kept when you save, after a restart and after a metamodel update.
+
 ## [2.96.0] - 2026-12-30
 
 ### Changed

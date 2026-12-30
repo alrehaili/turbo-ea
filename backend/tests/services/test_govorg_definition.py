@@ -224,6 +224,28 @@ def test_merge_keeps_local_fields_sections_options_and_languages():
     assert WANTED[0]["fields"][0]["translations"] == {"ar": "أ"}
 
 
+def test_merge_keeps_how_the_workspace_shows_a_section():
+    current = copy.deepcopy(WANTED)
+    current[0] |= {"columns": 2, "hideInFilters": True, "other": "dropped"}
+    current[0]["fields"][1] |= {"column": 1, "weight": 9}
+    (section,) = govorg.merge_fields(current, WANTED)
+    assert (section["columns"], section["hideInFilters"]) == (2, True)
+    assert "other" not in section
+    assert "column" not in section["fields"][0]
+    assert section["fields"][1]["column"] == 1
+    assert "weight" not in section["fields"][1]
+    assert govorg.merge_fields([section], WANTED) == [section]
+    # The settings follow a section to its new name.
+    renamed = [{**WANTED[0], "section": "Basics"}]
+    (moved,) = govorg.merge_fields([section], renamed, {"Core": "Basics"})
+    assert (moved["section"], moved["columns"], moved["hideInFilters"]) == ("Basics", 2, True)
+
+
+@pytest.mark.parametrize("bad", [{"columns": 3}, {"columns": "2"}, {"hideInFilters": "yes"}])
+def test_merge_drops_a_display_setting_nobody_can_choose(bad):
+    assert govorg.merge_fields([{**copy.deepcopy(WANTED[0]), **bad}], WANTED) == WANTED
+
+
 def test_merge_of_nothing_is_the_definition():
     assert govorg.merge_fields(None, WANTED) == WANTED
 

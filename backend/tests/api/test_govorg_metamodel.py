@@ -351,6 +351,49 @@ class TestLock:
         assert (await client.delete(f"{API}/types/Vision", headers=headers)).status_code == 409
         assert (await _type(db, "Vision")).is_hidden is False
 
+    async def test_how_a_section_is_shown_is_the_workspaces(
+        self, client, db, govorg_env, monkeypatch
+    ):
+        """Columns, their fields and Hidden from filters: saved, and kept by the
+        repair at start and by the next release."""
+        headers = govorg_env["headers"]
+        path = f"{API}/types/Vision"
+        schema = (await client.get(path, headers=headers)).json()["fields_schema"]
+        schema[0] |= {"columns": 2, "hideInFilters": True}
+        schema[0]["fields"][0]["column"] = 1
+
+        async def shown() -> tuple:
+            section = (await client.get(path, headers=headers)).json()["fields_schema"][0]
+            return (
+                section.get("columns"),
+                section.get("hideInFilters"),
+                section["fields"][0].get("column"),
+            )
+
+        body = {"fields_schema": schema}
+        refused = await client.patch(path, json=body, headers=govorg_env["viewer"])
+        assert refused.status_code == 403
+        saved = await client.patch(path, json=body, headers=headers)
+        assert saved.status_code == 200, saved.text
+        assert await shown() == (2, True, 1)
+        assert (await govorg.status(db))["changes"] == []
+
+        await govorg.ensure_installed(db)
+        assert await shown() == (2, True, 1)
+        _next_release(monkeypatch, label="Vision 2")
+        done = await client.post(f"{API}/release/apply", json={"version": "9.0.0"}, headers=headers)
+        assert done.status_code == 200
+        assert await shown() == (2, True, 1)
+
+        # Switched off again, and the structure stays locked.
+        schema[0]["columns"] = 1
+        del schema[0]["hideInFilters"]
+        await client.patch(path, json={"fields_schema": schema}, headers=headers)
+        assert (await shown())[:2] == (1, None)
+        schema[0]["fields"][0]["label"] = "Dream"
+        locked = await client.patch(path, json={"fields_schema": schema}, headers=headers)
+        assert locked.status_code == 409
+
     async def test_the_relation_type_editor(self, client, db, govorg_env):
         headers = govorg_env["headers"]
         rows = (await client.get(f"{API}/relation-types", headers=headers)).json()

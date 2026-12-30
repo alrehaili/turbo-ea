@@ -268,17 +268,35 @@ def renamed_sections(current: Any, definition: dict) -> dict[str, str]:
     }
 
 
+def _section_display(section: dict) -> dict:
+    """How a workspace shows a section: its columns, and out of the filters."""
+    out: dict[str, Any] = {}
+    if section.get("columns") in (1, 2):
+        out["columns"] = section["columns"]
+    if section.get("hideInFilters") is True:
+        out["hideInFilters"] = True
+    return out
+
+
+def _in_column(merged: dict, current: dict | None) -> dict:
+    """``merged`` in the column the workspace put the field in."""
+    if current is not None and current.get("column") in (0, 1):
+        merged["column"] = current["column"]
+    return merged
+
+
 def merge_fields(
     current: Any, wanted: list[dict], renamed: dict[str, str] | None = None
 ) -> list[dict]:
     """``wanted`` in its own order, then what the instance added: a local field
     stays in its section, under its new name when that was ``renamed``, and a
-    local section goes last."""
+    local section goes last. How a section is shown is the workspace's too."""
     owned = {f["key"] for s in wanted for f in s["fields"]}
     current_fields = {f.get("key"): f for s in _dicts(current) for f in _dicts(s.get("fields"))}
     local: dict[str, list[dict]] = {}
     extra_sections: list[dict] = []
     names = {s["section"] for s in wanted}
+    display: dict[str, dict] = {}
     for section in _dicts(current):
         fields = [
             copy.deepcopy(f)
@@ -289,13 +307,16 @@ def merge_fields(
         name = (renamed or {}).get(name, name)
         if name in names:
             local.setdefault(name, []).extend(fields)
+            display.setdefault(name, {}).update(_section_display(section))
         elif fields or not _dicts(section.get("fields")):
             extra_sections.append({**copy.deepcopy(section), "fields": fields})
     out = []
     for section in wanted:
         merged = {k: copy.deepcopy(v) for k, v in section.items() if k != "fields"}
+        merged |= display.get(section["section"], {})
         merged["fields"] = [
-            _merge_field(current_fields.get(f["key"]), f) for f in section["fields"]
+            _in_column(_merge_field(have := current_fields.get(f["key"]), f), have)
+            for f in section["fields"]
         ] + local.get(section["section"], [])
         out.append(merged)
     return out + extra_sections

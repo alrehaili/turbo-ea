@@ -3,7 +3,7 @@
  * (never the raw option key), and the notice for affected cards whose
  * criticality option the shared resolver cannot classify.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 
@@ -13,6 +13,7 @@ vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMe
 import { mockApi } from "@/test/apiMock";
 import { withMetamodel } from "@/test/hooks";
 import { makeCardType } from "@/test/fixtures/metamodel";
+import { setSemanticProfile } from "@/lib/semantics";
 import ChangeImpactWorkbench from "./ChangeImpactWorkbench";
 
 const CRITICALITY = {
@@ -110,6 +111,29 @@ function renderAt(
     </MemoryRouter>,
   );
 }
+
+describe("ChangeImpactWorkbench criticality on GovOrg", () => {
+  afterEach(() => setSemanticProfile("nora"));
+
+  it("labels the chip from GovOrg's own field", async () => {
+    mockApi.reset();
+    setSemanticProfile("govorg");
+    withMetamodel([
+      makeCardType({
+        key: "Application",
+        fields_schema: [
+          {
+            section: "Business",
+            fields: [{ ...CRITICALITY, key: "criticality", options: [{ key: "high", label: "High (approved)" }] }],
+          },
+        ],
+      }),
+    ]);
+    renderAt(0, { affected: [row("b", "Billing", "high", "business_critical", true)] });
+    // The filter above the table offers the same label.
+    expect((await screen.findAllByText("High (approved)")).length).toBeGreaterThan(0);
+  });
+});
 
 describe("ChangeImpactWorkbench criticality", () => {
   beforeEach(() => {

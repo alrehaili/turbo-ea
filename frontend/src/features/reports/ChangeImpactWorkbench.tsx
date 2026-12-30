@@ -28,7 +28,7 @@ import { api } from "@/api/client";
 import { useLatestRequest } from "@/hooks/useLatestRequest";
 import ReplacementsSection from "@/features/govorg-reports/ReplacementsSection";
 import { useFieldValue } from "@/features/govorg-reports/useFieldValue";
-import { isGovorg } from "@/lib/semantics";
+import { fieldKey, isGovorg } from "@/lib/semantics";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 /* ------------------------------------------------------------------ */
@@ -187,14 +187,14 @@ export default function ChangeImpactWorkbench() {
     },
     [types, resolveTypeLabel],
   );
-  // The businessCriticality option's localized label on the card's own type.
+  // The criticality option's localized label on the card's own type.
   // A key the type does not define is shown as stored rather than guessed.
   const criticalityLabel = useCallback(
     (typeKey: string, value: string) => {
       const tp = types.find((x) => x.key === typeKey);
       const field = (tp?.fields_schema ?? [])
         .flatMap((s) => s.fields ?? [])
-        .find((f) => f.key === "businessCriticality");
+        .find((f) => f.key === fieldKey("criticality"));
       const opt = field?.options?.find((o) => o.key === value);
       return opt ? resolveOptionLabel(opt) : value;
     },

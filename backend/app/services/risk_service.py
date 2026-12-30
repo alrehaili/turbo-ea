@@ -570,7 +570,7 @@ async def promote_resilience_gap(
     Seeds:
     * category = ``operational``
     * source_type = ``resilience`` / source_ref = card id
-    * impact derived from the card's ``businessCriticality``
+    * impact derived from the card's criticality
     * description listing which recovery objectives are missing
     * links the affected card
     """

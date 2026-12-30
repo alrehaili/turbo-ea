@@ -1284,6 +1284,7 @@
   "resilience.colMissing": "Missing",
   "resilience.colAction": "Action",
   "resilience.noGaps": "All critical services have recovery objectives defined.",
+  "resilience.targetsNotAvailable": "Recovery targets are not available: applications have no RTO or RPO field.",
   "resilience.createRisk": "Create risk",
   "resilience.openRisk": "Open {{ref}}",
   "resilience.colChain": "Chain size",

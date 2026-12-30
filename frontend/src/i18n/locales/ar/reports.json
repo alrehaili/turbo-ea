@@ -1323,6 +1323,7 @@
   "resilience.colMissing": "مفقود",
   "resilience.colAction": "إجراء",
   "resilience.noGaps": "جميع الخدمات الحرجة لديها أهداف استرداد محددة.",
+  "resilience.targetsNotAvailable": "أهداف الاسترداد غير متاحة: لا تحتوي بطاقة التطبيق على حقل RTO أو RPO.",
   "resilience.createRisk": "إنشاء مخاطرة",
   "resilience.openRisk": "فتح {{ref}}",
   "resilience.colChain": "حجم السلسلة",

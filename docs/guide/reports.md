@@ -263,10 +263,18 @@ The **Transformation Roadmap** plots each card of one type as a bar across its l
 - **Analysis date.** Only relations in effect on that date are followed: a relation that starts later or has reached its End of Life is skipped and counted in the notice. Leave the date empty for today; pick a future date to see a planned landscape, a past one to see how it was.
 - **Change type.** Retire, Replace and Modify label your analysis. They do not change which cards are listed. In *Connected context* mode every relation is followed; *Dependency impact* mode (below) follows relations by how their type carries a change.
 - **Paths.** Each row shows the path from the chosen card, so you can see why a card is listed.
-- **Criticality.** The **Mission- or business-critical** tile counts listed cards whose Business Criticality is Mission Critical or Business Critical. A card with a criticality option the report cannot classify (an option an administrator added) is not counted as critical, and a note says how many there are.
+- **Criticality.** The **Mission- or business-critical** tile counts listed cards whose Business Criticality is Mission Critical or Business Critical, or, on the government metamodel, whose Criticality is Critical or High. A card with a criticality option the report cannot classify (an option an administrator added) is not counted as critical, and a note says how many there are.
 - **What is left out.** Cards you may not read are never listed, and no path goes through them. Cards of hidden card types are not listed either; the notice says how many are connected. Linked risks are shown only to readers who may view risks; others see the tile marked *Not shown*.
 
 **Dependency impact mode.** Switch **Analysis mode** from *Connected context* to *Dependency impact* to follow only the relations whose type carries a change, in the direction it carries it. An administrator sets this per relation type (**Impact propagation** in the metamodel). Context-only relations — ownership, strategic alignment, categorisation — and relations of a type nobody has assessed are not followed; the notice counts both. For **Replace**, the notice says the successor is not assessed: what continues to work is not analysed.
+
+## Resilience & Critical Services {: #resilience }
+
+**Reports → Resilience** starts from the critical applications and follows what they depend on.
+
+- **Critical services** on the government metamodel are applications whose **Criticality** is *Critical* or *High*. *Not assessed* is not counted.
+- **Single points of failure** are cards that two or more critical services depend on, such as a shared server, product or supplier. On the government metamodel only relationships that carry a change are followed: an owning unit or a goal is not a point of failure.
+- **RTO/RPO gaps** list critical services without a recovery target; **Create risk** adds one to the risk register, with an impact that follows the criticality. If applications have no field for these targets, the page says that they are not available instead of missing.
 
 ## Cost Report
 

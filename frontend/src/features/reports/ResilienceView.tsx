@@ -49,6 +49,8 @@ interface ResilienceData {
     supplier_spofs: number;
     rto_rpo_gaps: number;
   };
+  /** Whether an application has a field for RTO or RPO at all. */
+  recovery_targets_available: boolean;
   critical_services: CriticalService[];
   spofs: Spof[];
   rto_rpo_gaps: Gap[];
@@ -87,6 +89,15 @@ export default function ResilienceView() {
     load();
   }, [load]);
 
+  // Without a field to record it in, a target is not available, not missing.
+  const target = (value: string | null) =>
+    value ||
+    (data?.recovery_targets_available ? (
+      <Chip size="small" color="warning" label={t("resilience.missing")} />
+    ) : (
+      "—"
+    ));
+
   return (
     <ReportShell
       title={t("resilience.title")}
@@ -121,7 +132,7 @@ export default function ResilienceView() {
             />
             <MetricCard
               label={t("resilience.rtoRpoGaps")}
-              value={data.summary.rto_rpo_gaps}
+              value={data.recovery_targets_available ? data.summary.rto_rpo_gaps : "—"}
               icon="timer_off"
               color={data.summary.rto_rpo_gaps > 0 ? FORK_PALETTE.red700 : undefined}
             />
@@ -210,12 +221,8 @@ export default function ResilienceView() {
                         {c.name}
                       </Box>
                     </TableCell>
-                    <TableCell>
-                      {c.rto || <Chip size="small" color="warning" label={t("resilience.missing")} />}
-                    </TableCell>
-                    <TableCell>
-                      {c.rpo || <Chip size="small" color="warning" label={t("resilience.missing")} />}
-                    </TableCell>
+                    <TableCell>{target(c.rto)}</TableCell>
+                    <TableCell>{target(c.rpo)}</TableCell>
                     <TableCell>{c.recovery_tier || "—"}</TableCell>
                     <TableCell align="center">{c.chain_size}</TableCell>
                   </TableRow>
@@ -243,7 +250,11 @@ export default function ResilienceView() {
                 {data.rto_rpo_gaps.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} align="center" sx={{ py: 4, color: "text.secondary" }}>
-                      {t("resilience.noGaps")}
+                      {t(
+                        data.recovery_targets_available
+                          ? "resilience.noGaps"
+                          : "resilience.targetsNotAvailable",
+                      )}
                     </TableCell>
                   </TableRow>
                 ) : (

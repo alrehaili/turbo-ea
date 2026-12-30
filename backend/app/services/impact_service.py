@@ -33,7 +33,7 @@ walked — a planned or ended relation is counted in ``scope`` instead. The grap
 is loaded hop by hop from the centre, never as the whole landscape.
 
 Affected cards are grouped by EA layer (``card_types.category``), classified by
-``businessCriticality`` through ``services/criticality.py``, and joined to the
+their criticality through ``services/criticality.py``, and joined to the
 initiatives and — for a reader allowed to see them — the risks that hang off
 the affected set.
 """
@@ -105,7 +105,7 @@ MODES = ("connected", "directed")
 
 
 def _criticality(card: Card) -> str | None:
-    """The ``businessCriticality`` option key stored on a card, if present."""
+    """The criticality option key stored on a card, if present."""
     return criticality_value(card.attributes)
 
 
