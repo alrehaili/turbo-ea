@@ -56,6 +56,9 @@ const show = (embedded = false) =>
       <ReferenceModelSection card={card} embedded={embedded} />
     </MemoryRouter>,
   );
+/** The section is closed at first; nothing in it has a role until it is opened. */
+const open = async () =>
+  userEvent.click(await screen.findByRole("button", { name: /Reference models/ }));
 const loaded = () => waitFor(() => expect(api.get).toHaveBeenCalled());
 
 beforeEach(() => {
@@ -68,6 +71,7 @@ describe("ReferenceModelSection", () => {
   it("names the element beside its code and links to it", async () => {
     answer({ mappings: [mapping({ mapping_status: "proposed" })] });
     show();
+    await open();
     const link = await screen.findByRole("link", { name: "Citizen services" });
     expect(link).toHaveAttribute("href", "/reference-models/business?selected=i1");
     expect(screen.getByText("B1")).toBeInTheDocument();
@@ -100,6 +104,7 @@ describe("ReferenceModelSection", () => {
     answer({ model: null });
     show();
     expect(await screen.findByText("No published model yet")).toBeInTheDocument();
+    await open();
     const text = screen.getByText(/No reference model is published for this card type yet\./);
     expect(text).toHaveTextContent(/An administrator can publish one/);
     // There is no code field here to explain, and nothing a reader could do.
@@ -128,6 +133,7 @@ describe("ReferenceModelSection", () => {
     auth.permissions = { "reference_models.manage": true };
     answer({ model: null });
     show();
+    await open();
     expect(await screen.findByRole("link", { name: "Manage models" })).toHaveAttribute(
       "href",
       "/reference-models/manage",
