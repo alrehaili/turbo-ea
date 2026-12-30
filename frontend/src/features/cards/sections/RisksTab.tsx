@@ -33,9 +33,11 @@ import {
 
 interface Props {
   cardId: string;
+  /** May create risks (`risks.manage`); a reader gets no button that fails. */
+  canCreate?: boolean;
 }
 
-export default function RisksTab({ cardId }: Props) {
+export default function RisksTab({ cardId, canCreate = true }: Props) {
   const { t } = useTranslation("grc");
   const navigate = useNavigate();
 
@@ -87,14 +89,16 @@ export default function RisksTab({ cardId }: Props) {
           >
             {t("risks.title")}
           </Button>
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<MaterialSymbol icon="add" size={16} />}
-            onClick={() => setDialogSeed(emptySeed([cardId]))}
-          >
-            {t("risks.cardTab.createNew")}
-          </Button>
+          {canCreate && (
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<MaterialSymbol icon="add" size={16} />}
+              onClick={() => setDialogSeed(emptySeed([cardId]))}
+            >
+              {t("risks.cardTab.createNew")}
+            </Button>
+          )}
         </Stack>
       </Stack>
 

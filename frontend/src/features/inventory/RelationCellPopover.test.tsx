@@ -298,7 +298,7 @@ describe("RelationCellPopover — self-referencing relation type", () => {
     expect(screen.getAllByTestId("card-picker")).toHaveLength(1);
     // One section, so the verb moves into the title and no section heading repeats it.
     const title = screen.getByRole("heading", { name: /Finance/ });
-    expect(title).toHaveTextContent("is site of →");
+    expect(title).toHaveTextContent("Finance is site of Organization");
     expect(title).not.toHaveTextContent("has site");
     expect(document.body.textContent?.match(/is site of/g)).toHaveLength(1);
 
@@ -318,7 +318,7 @@ describe("RelationCellPopover — self-referencing relation type", () => {
     expect(screen.queryByText("Palfinger Group")).not.toBeInTheDocument();
     expect(screen.getAllByTestId("card-picker")).toHaveLength(1);
     const title = screen.getByRole("heading", { name: /Finance/ });
-    expect(title).toHaveTextContent("has site →");
+    expect(title).toHaveTextContent("Finance has site Organization");
     expect(title).not.toHaveTextContent("is site of");
   });
 

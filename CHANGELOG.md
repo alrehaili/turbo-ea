@@ -5,6 +5,17 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.94.0] - 2026-12-30
+
+### Changed
+- An empty section of a card says that nothing is recorded yet and gives examples of what you can add. It no longer counts empty fields. Required fields that are missing are named.
+- Empty descriptions, relations, compliance findings and required tag groups say what is missing. Only people who may add the information are told how.
+- **Create new risk** on a card shows only to people who may create risks.
+
+### Fixed
+- The capability map and the process map show the exact cost behind a shortened one when you point at it or reach it with the keyboard.
+- Relation headings read as separate words when you copy, search or listen to them, for example *supports Business Capability*. They read *supportsBusiness Capability* before.
+
 ## [2.93.0] - 2026-12-30
 
 ### Added

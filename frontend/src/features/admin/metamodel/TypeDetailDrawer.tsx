@@ -21,6 +21,7 @@ import Tab from "@mui/material/Tab";
 import CircularProgress from "@mui/material/CircularProgress";
 import LinearProgress from "@mui/material/LinearProgress";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import RelationPhrase from "@/components/RelationPhrase";
 import ColorPicker from "@/components/ColorPicker";
 import IconPicker from "@/components/IconPicker";
 import KeyInput, { isValidKey } from "@/components/KeyInput";
@@ -1556,10 +1557,7 @@ export default function TypeDetailDrawer({
                     }
                     label={
                       <Typography variant="body2">
-                        {side.verb}
-                        <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
-                          {side.otherLabel}
-                        </Typography>
+                        <RelationPhrase verb={side.verb} typeName={side.otherLabel} />
                       </Typography>
                     }
                   />

@@ -12,6 +12,7 @@ import MaterialSymbol from "@/components/MaterialSymbol";
 import VendorField from "@/components/VendorField";
 import Alert from "@mui/material/Alert";
 import { useTranslation } from "react-i18next";
+import { formatList } from "@/features/cards/liveChangeSummary";
 import {
   FieldValue,
   FieldEditor,
@@ -51,6 +52,9 @@ import { sectionIcon } from "@/features/cards/sectionIcon";
 // SECTION_SCROLL_MARGIN_TOP as scroll-margin-top so a post-save
 // scrollIntoView({block:"start"}) lands the header just below the bar instead
 // of under it.
+
+/** How many fields an empty section names as examples of what it holds. */
+const EMPTY_HINT_FIELDS = 3;
 
 /** Marks a field whose extension is not enabled or licensed: its value is
  * shown, never editable (the backend refuses a change). */
@@ -127,7 +131,7 @@ function AttributeSection({
   /** Shown below the fields: what else the card says on this section's subject. */
   footer?: ReactNode;
 }) {
-  const { t } = useTranslation(["cards", "common", "validation"]);
+  const { t, i18n } = useTranslation(["cards", "common", "validation"]);
   const { fmt, symbol } = useCurrency();
   const rl = useResolveLabel();
   const fieldLabel = useFieldLabel();
@@ -311,12 +315,35 @@ function AttributeSection({
   }).length;
 
   // Required fields among the visible ones that are still empty.
-  const requiredEmpty = visibleFields.filter(
+  const missingFields = visibleFields.filter(
     (f) =>
       isEnforcedRequiredField(f) &&
       !calculatedFieldKeys.includes(f.key) &&
       isEmptyAttrValue((card.attributes || {})[f.key]),
-  ).length;
+  );
+  const requiredEmpty = missingFields.length;
+
+  // What a person could put here, and whether the platform fills all of it.
+  const fillableFields = visibleFields.filter(
+    (f) => !isWriteLockedField(f) && !calculatedFieldKeys.includes(f.key),
+  );
+  const allAutomatic = visibleFields.every(
+    (f) => f.readonly || calculatedFieldKeys.includes(f.key),
+  );
+  const namesOf = (fields: FieldDef[]) =>
+    formatList(fields.map((f) => fieldLabel(f)), i18n.language);
+  // The second sentence of an empty section: what may be added, for somebody
+  // who may add it. A missing required field is named by its own chip instead.
+  const emptyHint = allAutomatic
+    ? t("attributes.emptyAutomatic")
+    : canEdit && requiredEmpty === 0 && fillableFields.length > 0
+      ? t(
+          fillableFields.length > EMPTY_HINT_FIELDS
+            ? "attributes.emptyHintExamples"
+            : "attributes.emptyHint",
+          { fields: namesOf(fillableFields.slice(0, EMPTY_HINT_FIELDS)) },
+        )
+      : null;
 
   const is2Col = section.columns === 2;
 
@@ -608,10 +635,7 @@ function AttributeSection({
     setBadgeFilter(null);
     setExpanded(true);
     setEditing(true);
-    const first = visibleFields.find(
-      (f) => !isWriteLockedField(f) && !calculatedFieldKeys.includes(f.key),
-    );
-    setFocusKey(first?.key ?? null);
+    setFocusKey(fillableFields[0]?.key ?? null);
   };
   const sectionTitle = rl(section.section, section.translations);
 
@@ -709,24 +733,34 @@ function AttributeSection({
             )}
           </Box>
         ) : filled === 0 && visibleFields.length > 0 ? (
-          // Nothing filled in yet: one line instead of a column of dashes.
+          // Nothing recorded yet: one line instead of a column of dashes. It
+          // counts nothing, since an empty optional field is not a defect; only
+          // a missing required one is named and marked (UX-03).
           <Box
             data-testid="empty-section"
             sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}
           >
             <Typography variant="body2" color="text.secondary">
-              {t("attributes.emptySection", { count: visibleFields.length })}
+              {t("attributes.emptySection", { section: sectionTitle })}
+              {emptyHint && ` ${emptyHint}`}
             </Typography>
             {requiredEmpty > 0 && (
               <Chip
                 size="small"
                 color="warning"
                 variant="outlined"
-                label={t("attributes.emptySectionRequired", { count: requiredEmpty })}
-                sx={{ height: 20, fontSize: "0.65rem" }}
+                label={t("attributes.emptyRequired", { fields: namesOf(missingFields) })}
+                sx={{
+                  height: "auto",
+                  minHeight: 20,
+                  // It names fields: ink that can be read, the border warns.
+                  color: "text.primary",
+                  fontSize: "0.65rem",
+                  "& .MuiChip-label": { whiteSpace: "normal" },
+                }}
               />
             )}
-            {canEdit && (
+            {canEdit && fillableFields.length > 0 && (
               <Button
                 size="small"
                 startIcon={<MaterialSymbol icon="edit" size={16} />}

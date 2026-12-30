@@ -85,8 +85,8 @@ const RISKS: Risk[] = [
   }),
 ];
 
-function renderTab() {
-  return renderWithProviders(<RisksTab cardId={CARD_ID} />, {
+function renderTab(canCreate?: boolean) {
+  return renderWithProviders(<RisksTab cardId={CARD_ID} canCreate={canCreate} />, {
     route: "/cards/x",
     routes: [
       { path: "/cards/x" },
@@ -152,6 +152,12 @@ describe("RisksTab", () => {
     const { user } = renderTab();
     await user.click(await screen.findByText("Vendor lock-in"));
     expect(await screen.findByText("Risk detail page")).toBeInTheDocument();
+  });
+
+  it("offers no new risk to a reader who may not create one", async () => {
+    renderTab(false);
+    expect(await screen.findByText("Unpatched database")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Create new risk/ })).not.toBeInTheDocument();
   });
 
   it("jumps to the register from the header button", async () => {

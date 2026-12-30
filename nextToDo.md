@@ -90,8 +90,8 @@ Sources: the product owner's review and the independent UX/UI review of v2.92.0.
 |---|---|---|
 | 1 | QA-01, UX-02 | Verified 2026-12-30; corrections in 2.92.1, accepted and merged (PR 50) |
 | 1b | CI baseline: repair the automated tests that already failed before Phase 1 | Accepted and merged in 2.92.2 (PR 51) |
-| 2 | UX-01, UX-07, INF-01 | Implemented in 2.93.0 and checked by hand on both profiles; awaiting CI and the owner's approval |
-| 3 | UX-03, UX-06 | Pending |
+| 2 | UX-01, UX-07, INF-01 | Conditionally accepted 2026-12-30; merged in 2.93.0 (PR 52), all checks of that PR passed. One defect found afterwards, corrected in 2.94.0. Open: see *Outstanding verification* |
+| 3 | UX-03, UX-06 and the Phase 2 defect | Implemented in 2.94.0 and manually verified; CI verification pending |
 | 4 | UX-04, UX-05 | Pending: proposal with examples first, no change without approval |
 
 Out of scope: metamodel configuration, database records and infrastructure scoring.
@@ -103,12 +103,12 @@ Consolidating the metamodel profiles is a separate, deferred initiative.
 
 | No. | Finding | Priority | State |
 |---|---|---|---|
-| UX-01 | Consistent Saudi Riyal formatting | P1 | Implemented in 2.93.0; browsers other than Chromium pending |
+| UX-01 | Consistent Saudi Riyal formatting | P1 | Implemented in 2.93.0, the two maps in 2.94.0; manually verified in Chromium, other browsers pending |
 | UX-02 | Reference model mapping experience | P1 | Verified; guidance implemented in 2.92.1 |
-| UX-03 | Meaningful empty states | P2 | Deferred |
+| UX-03 | Meaningful empty states | P2 | Implemented in 2.94.0; manually verified; CI verification pending |
 | UX-04 | Reduce empty field clutter | P2 | Deferred; evaluate first |
 | UX-05 | Assessment terminology | P2 | Deferred; evaluate first |
-| UX-06 | Relation heading spacing | P2 | Deferred |
+| UX-06 | Relation heading spacing | P2 | Implemented in 2.94.0; manually verified; CI verification pending |
 | UX-07 | Accessible financial indicator labels | P2 | Implemented in 2.93.0; a check with a real screen reader is pending |
 | QA-01 | Outstanding release verification | – | Verified 2026-12-30; two defects corrected in 2.92.1, image reproducibility open |
 
@@ -176,7 +176,7 @@ Meaning
 
 - [x] Zero and missing are different: zero shows as an amount, missing as not recorded
 - [x] Negative values and the sign of a variance are kept
-- [x] Every shortened amount offers the exact amount in a tooltip or detail view, by keyboard too
+- [x] Every shortened amount offers the exact amount in a tooltip or detail view, by keyboard too. *Correction:* this was ticked for 2.93.0 but was not true on the capability map and the process map, where only a click opened the exact amount. Corrected in 2.94.0
 - [x] Accessibility labels hold the full monetary value, not the shortened one
 - [x] Calculations and stored amounts do not change
 - [x] Costs hidden by permission stay hidden, also in tooltips, accessibility labels and exports
@@ -227,11 +227,13 @@ Coverage
 
 **Acceptance criteria**
 
-- [ ] No message counts empty optional fields
-- [ ] An empty optional section is neutral: no warning colour or icon
-- [ ] Missing required fields are still named clearly
-- [ ] People who may edit get an action; others get the text only
-- [ ] English and Arabic; the text also makes sense to a screen reader
+- [x] No message counts empty optional fields
+- [x] An empty optional section is neutral: no warning colour or icon
+- [x] Missing required fields are still named clearly
+- [x] People who may edit get an action; others get the text only
+- [x] English and Arabic. *(The text was read from the page; a real screen reader is pending)*
+
+**Implemented in 2.94.0.** The line says that nothing is recorded under the section, names the missing required fields, and gives an editor up to three examples. The empty states of the description, relations, tags, risks and compliance follow the same rule. The completeness score and the warning above the card are unchanged. Which fields and sections are shown is unchanged too: that is UX-04.
 
 ### UX-04 — Reduce empty field clutter (P2, evaluate first)
 
@@ -274,10 +276,12 @@ Coverage
 
 **Acceptance criteria**
 
-- [ ] The text itself reads `supports Business Capability`, `is affected by Initiative`, `CRUD Data Object`; a test checks the text, not the layout
-- [ ] Both directions of a relation are correct
-- [ ] Correct in Arabic, and with an English name inside an Arabic heading
-- [ ] The visible gap is not doubled
+- [x] The text itself reads `supports Business Capability`, `is affected by Initiative`, `CRUD Data Object`; a test checks the text, not the layout
+- [x] Both directions of a relation are correct
+- [x] Correct in Arabic, and with an English name inside an Arabic heading
+- [x] The visible gap is not doubled
+
+**Implemented in 2.94.0.** One shared component, `RelationPhrase`, draws the verb and the card type with a real space. The relations of a card, the relation dialog of the inventory and the card type settings use it. The phrase is isolated as a whole and takes the direction of the page; isolating each word was not needed. Relation types, keys, cardinalities and stored data are unchanged.
 
 ### UX-07 — Accessible financial indicator labels (P2)
 
@@ -314,6 +318,39 @@ Verified on 2026-12-30 against 2.92.0, on empty or copied databases. No operatio
 
 - [ ] **Backend dependency and base image reproducibility** (deferred, a separate infrastructure item; not part of any phase above). Python packages have version ranges but no lock file, and base images use moving tags, so the same commit can build a different image later. `scripts/lock-deps.sh` exists; its output is not in the repository.
 - [ ] **Release tagging and version traceability** (deferred, a separate infrastructure item). The latest tag of this fork is v2.84.1, so 2.92.0 can only be named by its commit.
+
+### Outstanding verification of Phases 2 and 3
+
+None of these blocks the next phase.
+
+| Item | State |
+|---|---|
+| Firefox, Safari and Edge | Pending. An attempt with Firefox on 2026-12-30 did not start: the installed test browser does not match the test tool |
+| A real screen reader | Pending. Labels were read from the page only |
+| Guidance where a feature needs the internet (INF-01) | Pending; not reviewed feature by feature |
+| CI on main after PR 52 (`7063aa5be`, run 52797262877) | Pending; still queued when this was written |
+| CI of the Phase 3 pull request | Pending. The new tests were written but not run on a developer machine |
+
+### Mutation results of Phase 2 (PR 52)
+
+| Suite | Killed | Score | Rule |
+|---|---|---|---|
+| Frontend | 360 of 510 | 70.6% | Passed; the floor is 60% |
+| Backend | 5 of 9 | 55.6% | The floor does not apply below 10 mutants |
+
+**Backend, 4 survivors**, all in `core/api_docs.py` line 22: they change or remove the internal name of the mounted folder of the API documentation. Nothing looks that name up. Accepted.
+
+**Frontend, 150 survivors**, by cause:
+
+| Cause | Where | Judgement |
+|---|---|---|
+| Constants read once when a file loads | `money.ts` (words, marks), `MetricCard` (list of dashes), `currency.ts`, `metricValueAttr.ts` | The tool switches the mutant on after the file has loaded, so no test can see it. The tests do check the resulting text. Accepted |
+| Fallbacks that cannot differ | `?.`, `\|\| "en"`, translation namespaces, the cache of number formats, the lists a hook watches | Tests always run with a language, a currency and data. Accepted |
+| Styles | `MoneyText`, `MetricCard` | Layout is checked by eye. Accepted |
+| Lines no test in the run reached | `BenefitDrawer`, `BenefitsRegisterPage`, `ExecutiveStrategyMap`, `AssessmentBoard`, `ExecutiveOverview`, `ExecutiveBenefits`, `ExecutiveRoiSection`, `ApplicationSummaryReport`, `ExperienceHeatmap`, `JourneyMap` | **A real gap.** Mostly one line per screen that passes an amount to the shared formatter, which is itself tested |
+| Conditions a test runs but does not check | Cost columns of `InventoryPage`, savings and budget in `ExecutiveDetailsPage`, notes in `PpmProjectReport`, `AssessmentList`, `TurboLensVendors`, single conditions in `money.ts` and `reportExport.ts` | **A real gap**, small |
+
+- [ ] Close the two gaps above, starting with the hidden-cost branches of `AssessmentBoard`, `AssessmentList` and `ExecutiveStrategyMap` (deferred; Phase 3 did not change these screens)
 
 ### Suggested order
 

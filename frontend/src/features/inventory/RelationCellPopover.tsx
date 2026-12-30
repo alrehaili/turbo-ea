@@ -14,6 +14,7 @@ import Alert from "@mui/material/Alert";
 import Tooltip from "@mui/material/Tooltip";
 import CircularProgress from "@mui/material/CircularProgress";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import RelationPhrase from "@/components/RelationPhrase";
 import QuickCreateFields, { useQuickCreate } from "@/components/QuickCreateFields";
 import CardPicker from "@/components/CardPicker";
 import { expandSides, onSide, otherEnd, sideKey, sortRelationsByName } from "@/lib/relationSort";
@@ -22,6 +23,7 @@ import { useMetamodel } from "@/hooks/useMetamodel";
 import { hasTypePermission } from "@/components/RequirePermission";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useTypeLabel, useRelationLabel } from "@/hooks/useResolveLabel";
+import { useIsRtl } from "@/hooks/useIsRtl";
 import {
   RelationLifecyclePopover,
   RelationPhaseChip,
@@ -432,6 +434,7 @@ export default function RelationCellPopover({
   const { getType } = useMetamodel();
   const typeLabel = useTypeLabel();
   const relLabel = useRelationLabel();
+  const isRtl = useIsRtl();
 
   const [relations, setRelations] = useState<Relation[]>([]);
   const [loading, setLoading] = useState(false);
@@ -514,11 +517,13 @@ export default function RelationCellPopover({
           />
         )}
         <Typography variant="h6" component="span" sx={{ flex: 1 }}>
-          {cardName}
-          <Typography component="span" variant="body1" color="text.secondary" sx={{ mx: 1 }}>
-            {multi ? "→" : `${singleVerb} →`}
-          </Typography>
-          {otherType ? typeLabel(otherType) : targetTypeKey}
+          <bdi>{cardName}</bdi>{" "}
+          {/* Several verbs head their own sections below, so an arrow stands for them. */}
+          <RelationPhrase
+            verb={multi ? (isRtl ? "←" : "→") : singleVerb}
+            typeName={otherType ? typeLabel(otherType) : targetTypeKey}
+            muted="verb"
+          />
         </Typography>
         <IconButton size="small" onClick={onClose} edge="end">
           <MaterialSymbol icon="close" size={20} />

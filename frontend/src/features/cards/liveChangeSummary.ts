@@ -174,6 +174,11 @@ export function formatAreaList(
     labels.length > MAX_NAMED_AREAS
       ? [...labels.slice(0, MAX_NAMED_AREAS), more(labels.length - MAX_NAMED_AREAS)]
       : labels;
+  return formatList(items, locale);
+}
+
+/** Names as one phrase in the UI language: "Owner, Cost and Vendor". */
+export function formatList(items: string[], locale: string): string {
   // Not in this project's TypeScript lib (ES2021); every supported browser has it.
   const ListFormat = (Intl as unknown as { ListFormat?: ListFormatCtor }).ListFormat;
   try {

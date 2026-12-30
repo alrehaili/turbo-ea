@@ -42,6 +42,22 @@ function enterEdit() {
   fireEvent.click(buttons[buttons.length - 1]);
 }
 
+describe("DescriptionSection without a description", () => {
+  it.each([
+    [true, "No description yet. Say what this card is and what it is used for."],
+    [false, "No description provided."],
+  ])("guides an editor and only informs a reader (canEdit: %s)", (canEdit, text) => {
+    render(
+      <DescriptionSection
+        card={{ ...card, description: "" } as Card}
+        onSave={async () => {}}
+        canEdit={canEdit}
+      />,
+    );
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+});
+
 describe("DescriptionSection — calculated fields in the __description section", () => {
   it("locks a calculated percentage field in edit mode: value + chip, no editor", () => {
     renderSection({ extraFields: [progress], calculatedFieldKeys: ["progress"] });

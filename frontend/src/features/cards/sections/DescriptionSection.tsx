@@ -310,7 +310,7 @@ function DescriptionSection({
                   sx={{ "& > :first-child": { mt: 0 }, "& > :last-child": { mb: 0 } }}
                   dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(shownDescription) }}
                 />
-              ) : shownDescription ? <LinkifiedText text={shownDescription} /> : t("description.noDescription")}
+              ) : shownDescription ? <LinkifiedText text={shownDescription} /> : t(canEdit ? "description.addDescription" : "description.noDescription")}
             </Box>
             {extraFields && extraFields.length > 0 && (
               <Box sx={{ display: "flex", flexDirection: "column", rowGap: 1 }}>
