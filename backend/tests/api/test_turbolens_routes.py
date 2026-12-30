@@ -49,7 +49,7 @@ COMPLIANCE = "/api/v1/compliance"
 
 @pytest.fixture
 async def env(db):
-    """Five roles, a small landscape with one card type hidden from the
+    """Six roles, a small landscape with one card type hidden from the
     ``restricted`` role and the Provider type hidden from ``noprov``."""
     await create_role(db, key="admin", label="Admin", permissions={"*": True})
     await create_role(
@@ -57,6 +57,12 @@ async def env(db):
         key="viewer",
         label="Viewer",
         permissions={"turbolens.view": True, "compliance.view": True, "costs.view": True},
+    )
+    await create_role(
+        db,
+        key="nocosts",
+        label="Viewer without costs",
+        permissions={"turbolens.view": True, "compliance.view": True},
     )
     await create_role(db, key="nobody", label="Nobody", permissions={})
     everything = {k: True for k in ALL_APP_PERMISSION_KEYS if not k.startswith("admin.")}
@@ -92,7 +98,7 @@ async def env(db):
 
     users = {
         role: await create_user(db, email=f"{role}@tl.test", role=role)
-        for role in ("admin", "viewer", "nobody", "restricted", "noprov")
+        for role in ("admin", "viewer", "nocosts", "nobody", "restricted", "noprov")
     }
 
     app_a = await create_card(
@@ -198,7 +204,7 @@ class TestOverview:
         db.add(TurboLensModernization(target_type="Application"))
         await db.flush()
 
-        resp = await client.get(f"{API}/overview", headers=auth_headers(env["viewer"]))
+        resp = await client.get(f"{API}/overview", headers=auth_headers(env["nocosts"]))
         assert resp.status_code == 200
         body = resp.json()
         assert body["cards_by_type"] == {
@@ -285,7 +291,8 @@ class TestOverview:
             assert resp.status_code == 200
             return resp.json()["total_cost"]
 
-        assert await total("viewer") == 0
+        assert await total("nocosts") == 0
+        assert await total("viewer") == 157.0
         assert await total("admin") == 157.0
         assert await total("noprov") == 157.0
 
@@ -441,7 +448,8 @@ class TestVendorCosts:
         return read
 
     async def test_without_costs_view_the_vendors_stay_and_the_cost_goes(self, costs):
-        assert await costs("viewer") == [(2, 0), (1, 0)]
+        assert await costs("nocosts") == [(2, 0), (1, 0)]
+        assert await costs("viewer") == [(2, 150), (1, 40)]
         assert await costs("admin") == [(2, 150), (1, 40)]
 
     @pytest.mark.parametrize("denied", ["Application", "ITComponent"])

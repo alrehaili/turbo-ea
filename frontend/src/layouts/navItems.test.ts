@@ -108,7 +108,8 @@ describe("menuRowsFor", () => {
 
   it("keeps only matches, ranked, without section headings", () => {
     const hits = menuRowsFor(rows, "data");
-    expect(hits.map((r) => r.label)).toEqual(["Data Flow", "Data Completeness"]);
+    // Both start with the word, so the name decides.
+    expect(hits.map((r) => r.label)).toEqual(["Data Completeness", "Data Flow"]);
     expect(hits.every((r) => r.dividerLabel === undefined)).toBe(true);
     // A word-start match outranks a plain substring match.
     expect(menuRowsFor(rows, "port").map((r) => r.label)).toEqual([

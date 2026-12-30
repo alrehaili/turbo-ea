@@ -202,6 +202,7 @@ vi.mock("@/features/cards/sections", async () => {
     },
     LayeredDependencySection: stub,
     PortfolioDecisionsSection: stub,
+    ReferenceModelSection: stub,
     CommentsTab: stub,
     TodosTab: stub,
     StakeholdersTab: stub,
@@ -852,7 +853,7 @@ describe("CardDetailContent — the live-update toast", () => {
     const view = renderHost({ ...card, attributes: {} } as unknown as Card);
     expect(
       screen.getByText(
-        "Mandatory fields must be filled in: Owner, Steward. The data-quality score stays at 0 until they are.",
+        "Mandatory fields must be filled in: Owner, Steward. The data-completeness score stays at 0 until they are.",
       ),
     ).toBeInTheDocument();
     view.unmount();

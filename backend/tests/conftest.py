@@ -832,8 +832,8 @@ async def create_risk(
 
 
 def auth_headers(user) -> dict[str, str]:
-    """Generate Bearer token headers for a test user."""
-    token = create_access_token(user.id, user.role)
+    """Generate Bearer token headers for a test user, as signing in now would."""
+    token = create_access_token(user.id, user.role, generation=user.session_generation or 0)
     return {"Authorization": f"Bearer {token}"}
 
 

@@ -89,6 +89,7 @@ vi.mock("@/features/cards/sections", () => {
     LayeredDependencySection: marker("sec-ldv"),
     TagsSection: marker("sec-tags"),
     PortfolioDecisionsSection: () => null,
+    ReferenceModelSection: marker("sec-reference-model"),
     KpiPerformanceSection: () => null,
     CommentsTab: marker("panel-comments"),
     TodosTab: marker("panel-todos"),
@@ -421,6 +422,7 @@ describe("CardDetailContent section order", () => {
       "sec-custom-Commercials",
       "sec-eol",
       "sec-lifecycle",
+      "sec-reference-model",
       "sec-relations",
       "sec-hierarchy",
       "sec-successors",
@@ -438,6 +440,7 @@ describe("CardDetailContent section order", () => {
     renderCard(cardOf("Application"));
     expect(order()).toEqual([
       "sec-tags",
+      "sec-reference-model",
       "sec-relations",
       "sec-custom-Commercials",
       "sec-description",
@@ -457,10 +460,19 @@ describe("CardDetailContent section order", () => {
       "sec-description",
       "sec-eol",
       "sec-tags",
+      "sec-reference-model",
       "sec-relations",
       "sec-custom-Commercials",
       "sec-ldv",
     ]);
+  });
+
+  it("leaves out the reference model for a role that may not view it", () => {
+    flags.denied = ["reference_models.view"];
+    useType(typeFor("Application"));
+    renderCard(cardOf("Application"));
+    expect(order()).toContain("sec-relations");
+    expect(order()).not.toContain("sec-reference-model");
   });
 
   it("leaves out a section the metamodel hides", () => {

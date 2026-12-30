@@ -8,6 +8,8 @@ over ``tests/idp_claims.py``, what the providers send by default.
 
 * ``TestDefault…`` leaves the product's settings alone. A refusal there is a
   lockout, whatever the change that caused it meant to do.
+* [FORK] Sign-in creates no account: whoever an administrator has not created one
+  for is refused whatever the provider says, and told so (``_expect_no_account``).
 * ``TestStrict…`` turns the verified-email rule on, by the environment variable
   and by the switch in the settings. What it expects follows from the profile's
   own claim, never from a list of providers.
@@ -19,6 +21,7 @@ Only the code exchange is replaced (``sso_service.exchange_code_for_claims``, or
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import select
 
 from app.config import settings
 from app.core.security import decode_access_token
@@ -75,6 +78,17 @@ async def verified_email_required(request, db, monkeypatch) -> dict:
 def _status_when_required(profile: IdpProfile) -> int:
     """What an identity no account is linked to gets while the rule is on."""
     return 403 if profile.email_verified is False else 200
+
+
+NOT_VERIFIED = "Your email address is not verified with the identity provider."
+
+
+async def _expect_no_account(resp, db, profile: IdpProfile, detail: str = proxy.NO_ACCOUNT) -> None:
+    """Refused with ``detail``, with no session and no account left behind."""
+    _expect(resp, 403, profile, "no account")
+    assert resp.json()["detail"] == detail, profile.key
+    assert "access_token=" not in resp.headers.get("set-cookie", "")
+    assert await callback._user(db, EMAIL) is None
 
 
 def _expect(resp, status: int, profile: IdpProfile, step: str) -> None:
@@ -134,13 +148,12 @@ def test_every_provider_the_product_offers_has_a_profile():
 
 @every_profile
 class TestDefaultSsoCallback:
-    async def test_first_sign_in(self, client, db, env, monkeypatch, profile):
+    async def test_nobody_created_an_account(self, client, db, env, monkeypatch, profile):
+        await db.commit()
+
         resp = await _sso_sign_in(client, monkeypatch, profile)
 
-        _expect(resp, 200, profile, "first sign-in")
-        user = await callback._user(db, EMAIL)
-        assert _signed_in_as(resp) == str(user.id)
-        assert (user.sso_subject_id, user.role) == (SUBJECT, "member")
+        await _expect_no_account(resp, db, profile)
 
     async def test_pre_created_account(self, client, db, env, monkeypatch, profile):
         user = await callback._sso_user(db, EMAIL, "admin", None)
@@ -160,6 +173,8 @@ class TestDefaultSsoCallback:
         assert _signed_in_as(resp) == str(user.id)
 
     async def test_invited_address(self, client, db, env, monkeypatch, profile):
+        """An administrator who invites someone creates the account with it."""
+        await callback._sso_user(db, EMAIL, "admin", None)
         db.add(SsoInvitation(email=EMAIL, role="admin"))
         await db.flush()
 
@@ -167,6 +182,16 @@ class TestDefaultSsoCallback:
 
         _expect(resp, 200, profile, "invited address")
         assert await stored_role(db, User, EMAIL) == "admin"
+        assert await callback._linked_subject(db, EMAIL) == SUBJECT
+        assert await db.scalar(select(SsoInvitation.email)) is None
+
+    async def test_an_invitation_without_an_account(self, client, db, env, monkeypatch, profile):
+        db.add(SsoInvitation(email=EMAIL, role="admin"))
+        await db.commit()
+
+        resp = await _sso_sign_in(client, monkeypatch, profile)
+
+        await _expect_no_account(resp, db, profile)
 
 
 @every_profile
@@ -188,11 +213,21 @@ class TestDefaultPublishedPages:
 class TestDefaultVerifiedProxy:
     async def test_first_sign_in(self, client, db, token_claims, profile):
         await create_role(db, key="member")
+        user = await callback._sso_user(db, EMAIL, "member", None)
 
         resp = await _proxy_sign_in(client, token_claims, profile)
 
         _expect(resp, 200, profile, "proxy first sign-in")
+        assert _signed_in_as(resp) == str(user.id)
         assert await callback._linked_subject(db, EMAIL) == SUBJECT
+
+    async def test_nobody_created_an_account(self, client, db, token_claims, profile):
+        await create_role(db, key="member")
+        await db.commit()
+
+        resp = await _proxy_sign_in(client, token_claims, profile)
+
+        await _expect_no_account(resp, db, profile)
 
     async def test_returning_sign_in(self, client, db, token_claims, profile):
         await create_role(db, key="member")
@@ -209,13 +244,25 @@ class TestStrictSso:
     async def test_first_sign_in(
         self, client, db, env, monkeypatch, verified_email_required, profile
     ):
+        await callback._sso_user(db, EMAIL, "member", None)
         await db.commit()
 
         resp = await _sso_sign_in(client, monkeypatch, profile, verified_email_required)
 
         status = _status_when_required(profile)
         _expect(resp, status, profile, "strict first sign-in")
-        assert (await callback._user(db, EMAIL) is not None) is (status == 200)
+        linked = SUBJECT if status == 200 else None
+        assert await callback._linked_subject(db, EMAIL) == linked
+
+    async def test_nobody_created_an_account(
+        self, client, db, env, monkeypatch, verified_email_required, profile
+    ):
+        await db.commit()
+
+        resp = await _sso_sign_in(client, monkeypatch, profile, verified_email_required)
+
+        verified = _status_when_required(profile) == 200
+        await _expect_no_account(resp, db, profile, proxy.NO_ACCOUNT if verified else NOT_VERIFIED)
 
     async def test_linked_identity(
         self, client, db, env, monkeypatch, verified_email_required, profile
@@ -251,13 +298,26 @@ class TestStrictSso:
 class TestStrictVerifiedProxy:
     async def test_first_sign_in(self, client, db, token_claims, verified_email_required, profile):
         await create_role(db, key="member")
+        await callback._sso_user(db, EMAIL, "member", None)
         await db.commit()
 
         resp = await _proxy_sign_in(client, token_claims, profile)
 
         status = _status_when_required(profile)
         _expect(resp, status, profile, "strict proxy first sign-in")
-        assert (await callback._user(db, EMAIL) is not None) is (status == 200)
+        linked = SUBJECT if status == 200 else None
+        assert await callback._linked_subject(db, EMAIL) == linked
+
+    async def test_nobody_created_an_account(
+        self, client, db, token_claims, verified_email_required, profile
+    ):
+        await create_role(db, key="member")
+        await db.commit()
+
+        resp = await _proxy_sign_in(client, token_claims, profile)
+
+        verified = _status_when_required(profile) == 200
+        await _expect_no_account(resp, db, profile, proxy.NO_ACCOUNT if verified else NOT_VERIFIED)
 
     async def test_linked_identity(
         self, client, db, token_claims, verified_email_required, profile

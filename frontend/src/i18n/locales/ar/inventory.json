@@ -19,6 +19,7 @@
   "columns.clickToEdit": "انقر للتحرير",
   "columns.createdAt": "تاريخ الإنشاء",
   "columns.updatedAt": "تاريخ التعديل",
+  "columns.description": "الوصف",
   "columns.createdBy": "أنشأها",
   "columns.updatedBy": "عدّلها",
   "columns.createdVia": "أُنشئ عبر",

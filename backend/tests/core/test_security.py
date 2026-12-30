@@ -125,7 +125,7 @@ class TestTheWholeAccessToken:
         monkeypatch.setattr(settings, "ACCESS_TOKEN_EXPIRE_MINUTES", 90)
 
     def _claims(self, *args, **kwargs) -> dict:
-        token = create_access_token(self.USER, *args, **kwargs)
+        token = create_access_token(self.USER, *args, **{"session_id": "s-1", **kwargs})
         assert jwt.get_unverified_header(token) == {"alg": "HS256", "typ": "JWT"}
         return jwt.decode(
             token,
@@ -139,6 +139,8 @@ class TestTheWholeAccessToken:
         return {
             "sub": "11111111-2222-3333-4444-555555555555",
             "role": "member",
+            "sid": "s-1",
+            "gen": 0,
             "iat": 1_700_000_000.25,
             "exp": 1_700_005_400.25,
             "auth_time": 1_700_000_000.25,
@@ -158,6 +160,14 @@ class TestTheWholeAccessToken:
     def test_a_shorter_life(self):
         claims = self._claims(expires=timedelta(seconds=1.5))
         assert claims == self._expected(exp=1_700_000_001.75)
+
+    def test_a_later_generation_of_the_account(self):
+        assert self._claims(generation=3) == self._expected(gen=3)
+
+    def test_every_new_sign_in_is_a_session_of_its_own(self):
+        first, second = (self._claims(session_id=None)["sid"] for _ in range(2))
+        assert first != second
+        assert uuid.UUID(first).hex == first
 
     def test_viewing_as_a_role(self):
         claims = self._claims("admin", impersonated_role="viewer")

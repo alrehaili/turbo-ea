@@ -52,6 +52,7 @@ vi.mock("@/features/cards/sections", () => {
     HierarchySection: stub,
     SuccessorsSection: stub,
     PortfolioDecisionsSection: stub,
+    ReferenceModelSection: stub,
     RelationsSection: stub,
     LayeredDependencySection: stub,
     CommentsTab: stub,
@@ -136,7 +137,7 @@ function breakdown(builtins?: string[], roles?: DataQualityRequiredRole[]): Data
 const DQ = "/cards/card-1/data-quality";
 const dqCalls = () => vi.mocked(api.get).mock.calls.filter(([path]) => path === DQ).length;
 const banner = (names: string) =>
-  `Mandatory fields must be filled in: ${names}. The data-quality score stays at 0 until they are.`;
+  `Mandatory fields must be filled in: ${names}. The data-completeness score stays at 0 until they are.`;
 
 function useType(type: CardType) {
   vi.mocked(useMetamodel).mockReturnValue({

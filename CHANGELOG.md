@@ -5,6 +5,16 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.92.2] - 2026-12-30
+
+### Fixed
+- The matrix report opens again. Since 2.91.0 it failed for any two card types with a relationship between them.
+- **NORA metamodel**: the card section update can be previewed and applied when an administrator has renamed or removed one of the standard sections.
+- When you pick an element of a reference model, the best match comes first again.
+- The column list of the inventory shows **Description** for a card's description section, not a technical key.
+- Counts such as 2, 5 or 12 on the NORA update, data classification and reference model pages are written in Arabic, not English.
+- A bubble chart shows the full name **Data completeness (%)** on its vertical axis.
+
 ## [2.92.1] - 2026-12-30
 
 ### Changed

@@ -89,10 +89,6 @@ def _link(path: Path, target: str) -> None:
     path.symlink_to(target)
 
 
-def _same(copy: Path, original: Path) -> bool:
-    return original.is_file() and copy.read_bytes() == original.read_bytes()
-
-
 def prune_tests(suite_dir: Path, mutants: Path) -> list[str]:
     """Remove the copies mutmut would leave stale; return them.
 
@@ -103,10 +99,8 @@ def prune_tests(suite_dir: Path, mutants: Path) -> list[str]:
     pass on ``app/services/migration/sources/nora_xlsx/xlsx_parser.py``, deleted
     the day before the cache it restored was saved from a tree that still had it.
 
-    A data file beside the source is worse off: mutmut copies it only where none
-    is, so a restored one keeps its old content. Those that differ are removed
-    too, and mutmut copies them anew. PR #41 and #42 failed their clean pass on a
-    ``relations.json`` of an older metamodel.
+    A data file beside the source that is gone from the suite goes the same way; one
+    that only changed is brought up to date by ``refresh_data_files``.
     """
     sources = _source_paths(suite_dir)
     roots = ["tests", *sources]
@@ -128,7 +122,9 @@ def prune_tests(suite_dir: Path, mutants: Path) -> list[str]:
             for path in sorted((mutants / root).rglob("*"))
             if path.is_file()
             and path.suffix not in _MUTMUT_WRITES
-            and not _same(path, suite_dir / path.relative_to(mutants))
+            and "__pycache__" not in path.parts
+            and not _through_link(mutants, path.relative_to(mutants))
+            and not (suite_dir / path.relative_to(mutants)).exists()
         ]
     for rel in stale:
         (mutants / rel).unlink()

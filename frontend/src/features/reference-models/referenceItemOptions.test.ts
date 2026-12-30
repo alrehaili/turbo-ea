@@ -11,6 +11,8 @@ const codes = (query: string) => filterReferenceItems(items, query).map((i) => i
 describe("filterReferenceItems", () => {
   it("finds an element by its code or its name, best match first", () => {
     expect(codes("pay")).toEqual(["PAY", "A1"]);
+    // The start of a word before the middle of one, whatever the order given.
+    expect(codes("m")).toEqual(["B2", "A1"]);
     expect(codes(" CASE ")).toEqual(["B2"]);
     expect(codes("nothing")).toEqual([]);
   });

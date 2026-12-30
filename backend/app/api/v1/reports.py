@@ -1422,7 +1422,7 @@ async def matrix(
         # the metamodel says nothing about.
         src_card, tgt_card = aliased(Card), aliased(Card)
         stmt = (
-            select(Relation)
+            select(Relation.type, Relation.source_id, Relation.target_id, Relation.attributes)
             .join(src_card, Relation.source_id == src_card.id)
             .join(tgt_card, Relation.target_id == tgt_card.id)
             .where(

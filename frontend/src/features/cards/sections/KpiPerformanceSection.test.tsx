@@ -4,6 +4,7 @@ import type { KpiMeasurement, KpiPerformance } from "@/types";
 import KpiPerformanceSection from "./KpiPerformanceSection";
 
 vi.mock("@/api/client", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
 vi.mock("@/hooks/useDateFormat", () => ({
   useDateFormat: () => ({ formatDate: (v: string) => v, formatDateTime: (v: string) => v }),
 }));

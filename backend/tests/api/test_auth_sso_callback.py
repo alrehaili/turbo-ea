@@ -620,15 +620,18 @@ class TestTheVerifiedEmailSwitch:
     ``SSO_REQUIRE_VERIFIED_EMAIL`` is on and the identity opens no account yet:
     authentik sends it for every user, Keycloak for those an admin created."""
 
-    async def test_off_a_new_person_signs_in(self, client, db, env, monkeypatch):
+    async def test_off_a_person_without_an_account_is_refused_for_that_alone(
+        self, client, db, env, monkeypatch
+    ):
+        """[FORK] Not for the address: the refusal says who creates accounts."""
+        await db.commit()
         _exchange(monkeypatch, DISOWNED, provider="oidc")
 
         resp = await client.post(CALLBACK, json=BODY)
 
-        assert resp.status_code == 200, resp.text
-        assert resp.json()["access_token"]
-        assert await _linked_subject(db, "v@acme.com") == "s-1"
-        assert (await _succeeded_row(db)).details["context"]["created"] is True
+        assert resp.status_code == 403
+        assert "Ask an administrator to create your account" in resp.json()["detail"]
+        assert await _user(db, "v@acme.com") is None
 
     async def test_off_an_existing_account_is_linked(self, client, db, env, monkeypatch):
         await _sso_user(db, "v@acme.com", "admin", None)
@@ -691,6 +694,7 @@ class TestTheVerifiedEmailSwitch:
         self, client, db, env, monkeypatch, claim
     ):
         monkeypatch.setattr(settings, "SSO_REQUIRE_VERIFIED_EMAIL", True)
+        await _admin_created(db, "ok@acme.com")
         _exchange(monkeypatch, {"oid": "o-1", "email": "ok@acme.com", **claim})
         assert (await client.post(CALLBACK, json=BODY)).status_code == 200
         assert await _linked_subject(db, "ok@acme.com") == "o-1"

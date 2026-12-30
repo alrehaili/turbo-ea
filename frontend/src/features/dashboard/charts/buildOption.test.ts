@@ -1492,7 +1492,7 @@ describe("bubble", () => {
     expect(o.xAxis.name).toBe(truncateName(long, BUBBLE_X_NAME_WIDTH));
     expect(o.yAxis.name).toBe(truncateName(long, BUBBLE_Y_NAME_WIDTH));
     expect(o.xAxis.name.length).toBe(30);
-    expect(o.yAxis.name.length).toBe(18);
+    expect(o.yAxis.name.length).toBe(21);
     // Without measures the axes are unnamed.
     expect(opt("bubble", POINTS).xAxis.name).toBe("");
   });
