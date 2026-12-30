@@ -678,7 +678,7 @@ function ProcessCard({
 export default function ProcessMapReport() {
   const { t } = useTranslation(["reports", "common"]);
   const theme = useTheme();
-  const { fmtShort } = useCurrency();
+  const { fmt, fmtShort } = useCurrency();
   const { options: processTypeOptions, resolve: resolveProcessType } = useProcessTypeOptions();
   const subtypeLabel = useCardSubtypeLabel();
   const { getType } = useMetamodel();
@@ -1247,7 +1247,7 @@ export default function ProcessMapReport() {
             value: drawer?.deepRelated[kind].size ?? 0,
             label: related.label(kind),
           })),
-          { value: fmtShort(drawer?.deepCost ?? 0), label: t("processMap.cost") },
+          { value: fmt.format(drawer?.deepCost ?? 0), label: t("processMap.cost") },
         ]}
         beforeList={
           drawer ? (

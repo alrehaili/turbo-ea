@@ -31,7 +31,8 @@ export default function DerivedValue({
 }) {
   if (!tip) return <>{children}</>;
   return (
-    <Tooltip title={tip}>
+    // Describes the figure: as its label, the reader would hear it in place of the amount.
+    <Tooltip title={tip} describeChild>
       <Box component="span" data-derived="true" sx={DERIVED_VALUE_SX}>
         <MaterialSymbol icon="subdirectory_arrow_right" size={16} style={GLYPH_STYLE} />
         {children}

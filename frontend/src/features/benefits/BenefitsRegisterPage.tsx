@@ -16,12 +16,13 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { moneyExact } from "@/lib/money";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import type { BenefitListResponse, BenefitStatus, BenefitType } from "@/types";
 import BenefitDrawer from "./BenefitDrawer";
 import BenefitFormDialog from "./BenefitFormDialog";
-import { BENEFIT_STATUS_COLOR, formatMoney } from "./benefitFormat";
+import { BENEFIT_STATUS_COLOR } from "./benefitFormat";
 
 const STATUSES: BenefitStatus[] = ["planned", "validated", "not_realised", "withdrawn"];
 const TYPES: BenefitType[] = ["cost_saving", "cost_avoidance", "revenue", "productivity", "non_financial"];
@@ -55,7 +56,7 @@ export default function BenefitsRegisterPage() {
     setSearchParams(next, { replace: true });
   };
   const money = (v: number | null, currency: string | null) =>
-    v === null || !currency ? "—" : formatMoney(v, currency, i18n.language);
+    v === null || !currency ? "—" : moneyExact(v, currency, i18n.language);
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 } }}>

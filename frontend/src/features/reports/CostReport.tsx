@@ -31,6 +31,7 @@ import { applyScope, useCardScope } from "@/hooks/useCardScope";
 import CardScopeFilter from "@/components/CardScopeFilter";
 import { useThumbnailCapture } from "@/hooks/useThumbnailCapture";
 import { useCurrency } from "@/hooks/useCurrency";
+import { useMoneySpoken } from "@/components/MoneyText";
 import { useAuth } from "@/hooks/useAuth";
 import { useTypeLabel, useFieldLabel, useOptionLabel } from "@/hooks/useResolveLabel";
 import CardDetailSidePanel from "@/components/CardDetailSidePanel";
@@ -303,6 +304,8 @@ export default function CostReport() {
   const fieldLabel = useFieldLabel();
   const optLabel = useOptionLabel();
   const { fmt } = useCurrency();
+  const spoken = useMoneySpoken();
+  const exactMetric = (v: number) => ({ value: fmt.format(v), valueText: spoken(v) });
   const chartTheme = useEChartsTheme();
   const { user } = useAuth();
   const canViewCostsGlobally = !!(
@@ -1018,14 +1021,14 @@ export default function CostReport() {
       <Box sx={{ display: "flex", gap: 2, mb: 3, flexWrap: "wrap" }}>
         <MetricCard
           label={t("cost.totalCost")}
-          value={fmt.format(total)}
+          {...exactMetric(total)}
           subtitle={sharedCountedOnce ? t("cost.sharedCountedOnce") : undefined}
           icon="payments"
           iconColor={RAG_COLORS.green}
           color={RAG_COLORS.green}
         />
         <MetricCard label={t("cost.items")} value={items.length} icon="inventory_2" />
-        <MetricCard label={t("cost.average")} value={fmt.format(avgCost)} icon="calculate" />
+        <MetricCard label={t("cost.average")} {...exactMetric(avgCost)} icon="calculate" />
         {topDriver && (
           <MetricCard
             label={t("cost.topCostDriver")}

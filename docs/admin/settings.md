@@ -47,6 +47,13 @@ Upload a custom browser icon (favicon), in the same formats as the logo. The cha
 
 Select the currency used for cost fields across the platform. This affects how cost values are formatted in card detail pages, reports, and exports. Over 20 currencies are supported, including USD, EUR, GBP, JPY, CNY, CHF, INR, BRL, and more.
 
+How amounts are written:
+
+- Overviews shorten large amounts to thousands (`K`), millions (`M`) and billions (`B`), with up to two decimals. Point at the amount, or reach it with the Tab key, to see it in full.
+- The Saudi Riyal uses its official symbol, to the left of the amount in English and at the far left in Arabic. Where the symbol cannot be drawn, `SAR` takes its place.
+- Every other currency keeps its own symbol, position and spacing.
+- A dash means that no amount was recorded. Zero is shown as an amount.
+
 ### Date Format
 
 Choose how dates are displayed throughout the application. The selected format applies to card lifecycle dates, the inventory grid, ADR and SoAW signed dates, the Risk Register, PPM reports and tasks, BPM process flow versions, comments, history, the dashboard activity feed, notifications, and admin pages. Five formats are offered with a live preview as you choose:

@@ -14,6 +14,7 @@ import ListItem from "@mui/material/ListItem";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { MoneyText } from "@/components/MoneyText";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import RestrictedAmount from "@/features/ppm/RestrictedAmount";
 import { useAuthContext } from "@/hooks/AuthContext";
@@ -23,7 +24,7 @@ import { canAccessPath } from "@/lib/routePermissions";
 import { SEVERITY_COLORS } from "@/theme/tokens";
 import type { ExecutiveDecisionItem, ExecutiveKpi, ExecutiveKpiSlot, ExecutiveOverviewData } from "@/types";
 import ExecutiveKpiTile from "./ExecutiveKpiTile";
-import { formatCompactMoney, pct, periodLabel } from "./executiveFormat";
+import { pct, periodLabel } from "./executiveFormat";
 import { useExecutivePeriod } from "./useExecutivePeriod";
 
 const SLOT_ICONS: Record<ExecutiveKpiSlot, string> = {
@@ -141,7 +142,7 @@ export function EscalationsPanelBody({ panel }: { panel: ExecutiveOverviewData["
 }
 
 export default function ExecutiveOverview() {
-  const { t, i18n } = useTranslation(["common", "grc"]);
+  const { t } = useTranslation(["common", "grc"]);
   const { period, setPeriod } = useExecutivePeriod();
   const path = period
     ? `/reports/executive/overview?period=${encodeURIComponent(period)}`
@@ -178,7 +179,6 @@ export default function ExecutiveOverview() {
   const shownKey = period ?? data.period.key;
   const periodText = `${label(data.period.key)} · ${t("dashboard.executive.ceo.asOf", { date: formatDate(data.period.as_of) })}`;
   const tile = (slot: ExecutiveKpiSlot): ExecutiveKpi | undefined => data.kpis.find((k) => k.slot === slot);
-  const money = (v: number, currency: string) => formatCompactMoney(v, currency, i18n.language);
 
   const render = (slot: ExecutiveKpiSlot) => {
     const kpi = tile(slot);
@@ -336,7 +336,7 @@ export default function ExecutiveOverview() {
           {...common}
           value={
             kpi.status === "ok" && kpi.value !== null && confirmed.currency
-              ? money(kpi.value, confirmed.currency)
+              ? <MoneyText value={kpi.value} currency={confirmed.currency} />
               : undefined
           }
         >
@@ -359,7 +359,7 @@ export default function ExecutiveOverview() {
                   {noSavings ? (
                     t("dashboard.executive.ceo.noSavings")
                   ) : (
-                    <bdi>{money(forecast.total ?? 0, forecast.currency ?? data.currency)}</bdi>
+                    <MoneyText value={forecast.total ?? 0} currency={forecast.currency ?? data.currency} />
                   )}
                 </Typography>
               ) : (

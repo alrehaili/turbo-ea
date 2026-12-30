@@ -48,6 +48,7 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme, alpha } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
+import { MoneyPair, MoneyText } from "@/components/MoneyText";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import RestrictedAmount from "./RestrictedAmount";
 import { toIsoDate } from "@/lib/dates";
@@ -151,7 +152,7 @@ function CostBar({
    */
   derivedTip?: string;
 }) {
-  const bar = costBarModel(actual, planned, currency);
+  const bar = costBarModel(actual, planned);
   if (!bar) {
     return (
       <Typography variant="caption" color="text.disabled">
@@ -217,11 +218,11 @@ function CostBar({
           ...(derivedTip ? DERIVED_TEXT_SX : {}),
         }}
       >
-        {bar.actualText}/{bar.plannedText} {bar.unit}
+        <MoneyPair actual={actual} planned={planned} currency={currency} />
       </Typography>
     </Box>
   );
-  return derivedTip ? <Tooltip title={derivedTip}>{content}</Tooltip> : content;
+  return derivedTip ? <Tooltip title={derivedTip} describeChild>{content}</Tooltip> : content;
 }
 
 /**
@@ -435,7 +436,7 @@ export default function PpmPortfolioView({
   const { formatDate } = useDateFormat();
   const theme = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { fmtShort, currency } = useCurrency();
+  const { currency } = useCurrency();
   const stLabel = useSubtypeLabel();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const [groupBy, setGroupByState] = useState(searchParams.get("groupBy") || initialGroupBy);
@@ -1358,7 +1359,7 @@ export default function PpmPortfolioView({
                 </Typography>
                 <Typography variant="h6" fontWeight={700}>
                   {shown.total_budget != null ? (
-                    fmtShort(shown.total_budget)
+                    <MoneyText value={shown.total_budget} />
                   ) : (
                     <RestrictedAmount variant="h6" />
                   )}

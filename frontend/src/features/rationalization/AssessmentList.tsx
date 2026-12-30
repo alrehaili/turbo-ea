@@ -10,16 +10,15 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
+import { MoneyText } from "@/components/MoneyText";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import { useCurrency } from "@/hooks/useCurrency";
 import AssessmentDialog from "./AssessmentDialog";
 import { assessmentPath, type AssessmentSummary } from "./types";
 import { useRationalizationError } from "./useRationalizationText";
 
 export default function AssessmentList({ canManage, showCosts }: { canManage: boolean; showCosts: boolean }) {
   const { t } = useTranslation("reports");
-  const { fmtShort } = useCurrency();
   const navigate = useNavigate();
   const errorText = useRationalizationError();
   const { data, loading, error } = useApiQuery<AssessmentSummary[]>("/rationalization/assessments");
@@ -64,7 +63,7 @@ export default function AssessmentList({ canManage, showCosts }: { canManage: bo
             </Link>
             <Typography variant="caption" color="text.secondary" component="div">
               {t("rationalization.appsAssessed", { count: a.decision_count })} · {t("rationalization.plannedSavings")}:{" "}
-              {a.planned_savings_total === null ? t("govorg.time.costHidden") : fmtShort(a.planned_savings_total)}
+              {a.planned_savings_total === null ? t("govorg.time.costHidden") : <MoneyText value={a.planned_savings_total} />}
             </Typography>
           </Box>
           <Chip size="small" label={t(`rationalization.status.${a.status}`)} />

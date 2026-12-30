@@ -11,6 +11,7 @@ vi.mock("@/features/reports/MetricCard", () => import("@/test/govorgReports").th
 const saveAs = vi.hoisted(() => vi.fn());
 vi.mock("file-saver", () => ({ saveAs }));
 
+import { moneyExact } from "@/lib/money";
 import { setSemanticProfile } from "@/lib/semantics";
 import { mockApi } from "@/test/apiMock";
 import { choose, exported, field, metrics, payload, named, press, say, serveReport, tables, withGovorgMetamodel } from "@/test/govorgReports";
@@ -104,7 +105,10 @@ describe("choices", () => {
     });
     renderWithProviders(<ExecutiveValueReport />);
     await loaded();
-    const row = (kind: string, currency: string, ...values: string[]) => [`${say(`value.amount.${kind}`)} (${currency})`, ...values];
+    const row = (kind: string, currency: string, ...values: string[]) => [
+      say(`value.amount.${kind}`),
+      ...values.map((v) => moneyExact(Number(v), currency, "en")),
+    ];
     // The projects come first, then the comparison.
     expect(tables()[1].slice(3)).toEqual([
       row("confirmed", "SAR", "100", "0"),
@@ -112,7 +116,7 @@ describe("choices", () => {
       row("confirmed", "USD", "0", "7"),
       row("reported", "USD", "0", "8"),
     ]);
-    expect(metrics()).toContain(`${say("value.forecast")}: 900 SAR (${say("value.forecastHelp")})`);
+    expect(metrics()).toContain(`${say("value.forecast")}: ${moneyExact(900, "SAR", "en")} (${say("value.forecastHelp")})`);
   });
 });
 

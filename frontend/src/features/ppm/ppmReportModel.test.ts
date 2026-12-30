@@ -15,7 +15,6 @@ import {
   loadReportSections,
   milestonePosition,
   orderedSections,
-  pairFigures,
   riskBandSwatch,
   riskMatrixCellColor,
   riskMatrixCounts,
@@ -158,26 +157,6 @@ describe("exportableSections", () => {
 
   it("cuts slides between marked blocks and table rows", () => {
     expect(REPORT_EXPORT_ROWS).toBe("[data-export-row], [data-export-keep], tbody > tr, tfoot > tr");
-  });
-});
-
-describe("pairFigures", () => {
-  it("formats both figures of a pair in one scale, as the bar caption does", () => {
-    // 4,350,000 reads 4.3 in the bar caption; the figure beside it must not say 4.4.
-    expect(pairFigures(2_520_000, 4_350_000, "USD")).toEqual({
-      actual: "2.5 MUSD",
-      budget: "4.3 MUSD",
-    });
-    expect(pairFigures(4_350_000, 4_350_000, "USD")).toEqual({
-      actual: "4.3 MUSD",
-      budget: "4.3 MUSD",
-    });
-    expect(pairFigures(653_000, 1_350_000, "USD")).toEqual({
-      actual: "0.7 MUSD",
-      budget: "1.4 MUSD",
-    });
-    expect(pairFigures(578_000, 900_000, "CHF")).toEqual({ actual: "578 kCHF", budget: "900 kCHF" });
-    expect(pairFigures(40, 50, "USD")).toEqual({ actual: "40 USD", budget: "50 USD" });
   });
 });
 

@@ -15,6 +15,7 @@ import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
 import Divider from "@mui/material/Divider";
 import { useTranslation } from "react-i18next";
+import { MoneyText } from "@/components/MoneyText";
 import { DateField } from "@/components/DateField";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import RestrictedAmount from "./RestrictedAmount";
@@ -24,7 +25,6 @@ import { useSubmitOnce } from "@/hooks/useSubmitOnce";
 import { todayIsoDate } from "@/lib/dates";
 import { KPI_VALUE_SX } from "./ppmStyles";
 import { useFullScreenDialog } from "@/hooks/useFullScreenDialog";
-import { useCurrency } from "@/hooks/useCurrency";
 import { useFiscalYearStart } from "@/hooks/useFiscalYearStart";
 import { currentFiscalYear, fiscalYearFor } from "./costChartData";
 import {
@@ -34,7 +34,6 @@ import {
   type GroupKey,
 } from "./costTableGroups";
 import DerivedValue from "./DerivedValue";
-import { compactAmount } from "./ppmPortfolioFormat";
 import { derivedYearGroups, financialTotals, isRecorded } from "./derivedFinancials";
 import { BudgetTable, CostTable } from "./PpmCostTables";
 import type { PpmCostLine, PpmBudgetLine, PpmRollupOut } from "@/types";
@@ -90,7 +89,6 @@ export default function PpmCostTab({
 }: Props) {
   const { t } = useTranslation("ppm");
   const fullScreen = useFullScreenDialog();
-  const { fmt, currency } = useCurrency();
   const { month: fyStart } = useFiscalYearStart();
 
   const errorText = (err: unknown) =>
@@ -119,7 +117,7 @@ export default function PpmCostTab({
     rollup?.costs_restricted === true;
   // Summary-bar figures read in k / M so the derived glyph beside them cannot wrap them.
   const kpiAmount = (n: number) =>
-    costsRestricted ? <RestrictedAmount /> : compactAmount(n, currency, fmt.format);
+    costsRestricted ? <RestrictedAmount /> : <MoneyText value={n} />;
   // A failed delete, shown above the table it failed in.
   const [budgetListError, setBudgetListError] = useState<string | null>(null);
   const [costListError, setCostListError] = useState<string | null>(null);

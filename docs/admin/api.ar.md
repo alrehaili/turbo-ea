@@ -33,9 +33,9 @@ http://localhost:8920/api/v1
 
 تُولَّد واجهة Swagger UI التفاعلية أدناه مباشرةً من مصدر FastAPI في كل إصدار وتُشحَن مع دليل المستخدم — دون الحاجة إلى مثيل واجهة خلفية لتصفّحها. استخدم مربع التصفية لتضييق نقاط النهاية حسب الوسم، ووسّع أي عملية لرؤية المعاملات، ومخططات الطلب/الاستجابة، وأمثلة الحمولات. والمواصفة الخام قابلة للتنزيل بصيغة JSON من [`/api/openapi.json`](/api/openapi.json) لمولّدات الشيفرة مثل `openapi-generator-cli`.
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" href="../../../assets/swagger-ui/swagger-ui.css">
 <div id="swagger-ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script src="../../../assets/swagger-ui/swagger-ui-bundle.js"></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   window.SwaggerUIBundle({

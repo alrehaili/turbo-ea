@@ -28,9 +28,9 @@ http://localhost:8920/api/v1
 
 下方的交互式 Swagger UI 由 FastAPI 源代码在每次发布时直接生成，并随用户手册一起发布 — 无需运行后端实例即可浏览。使用过滤框按标签缩小端点范围，展开任意操作即可查看参数、请求/响应结构和示例。原始规范也可作为 JSON 从 [`/api/openapi.json`](/api/openapi.json) 下载，可用于 `openapi-generator-cli` 等代码生成器。
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" href="../../../assets/swagger-ui/swagger-ui.css">
 <div id="swagger-ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script src="../../../assets/swagger-ui/swagger-ui-bundle.js"></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   window.SwaggerUIBundle({

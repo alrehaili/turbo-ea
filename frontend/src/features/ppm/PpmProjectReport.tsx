@@ -31,6 +31,7 @@ import TableRow from "@mui/material/TableRow";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTheme } from "@mui/material/styles";
+import { MoneyText, useMoneySpoken } from "@/components/MoneyText";
 import { api, ApiError } from "@/api/client";
 import LinkifiedText from "@/components/LinkifiedText";
 import MaterialSymbol from "@/components/MaterialSymbol";
@@ -65,7 +66,6 @@ import PpmRiskMatrix from "./PpmRiskMatrix";
 import PpmScheduleTimeline from "./PpmScheduleTimeline";
 import StatusReportCard, { ReportHealth } from "./StatusReportCard";
 import { useHealthRatingLabel } from "./ppmHealth";
-import { compactAmount } from "./ppmPortfolioFormat";
 import {
   REPORT_EXPORT_ROWS,
   REPORT_SECTIONS,
@@ -476,12 +476,13 @@ function TableHeading({ children }: { children: ReactNode }) {
 
 /**
  * The figures this page shows for an initiative's money: every amount on a
- * tile reads in one rule (`compactAmount`, the tabs' KPI rule), and each
+ * tile reads in one rule (`MoneyText`, the tabs' KPI rule), and each
  * derived side carries its tooltip text, which the page also prints.
  */
 function useMoney(data: CostedReportData) {
   const { t } = useTranslation("ppm");
   const { fmt, currency } = useCurrency();
+  const spoken = useMoneySpoken();
   const totals = financialTotals(data.budgetLines, data.costLines, data.rollup);
   const count = data.rollup?.descendant_count;
   const budgetNote = totals.budget.derived ? t("derivedBudgetTooltip", { count }) : undefined;
@@ -499,7 +500,15 @@ function useMoney(data: CostedReportData) {
     actualNote,
     varianceNote,
     variance: totals.budget.total - totals.actual.total,
-    amount: (n: number) => compactAmount(n, currency, fmt.format),
+    /** A tile's figure and its text for a screen reader: the full amount, or
+     * "not recorded", then where a derived figure comes from. */
+    tile: (n: number, recorded: boolean, note: string | undefined) => {
+      const text = recorded ? spoken(n) : t("common:money.notRecorded");
+      return {
+        value: <DerivedValue tip={note}>{recorded ? <MoneyText value={n} /> : "—"}</DerivedValue>,
+        valueText: note ? `${text}. ${note}` : text,
+      };
+    },
     currency,
     fmt,
   };
@@ -544,19 +553,19 @@ function MoneyTiles({ data }: { data: CostedReportData }) {
         <MetricCard
           label={t("totalBudget")}
           icon="savings"
-          value={<DerivedValue tip={money.budgetNote}>{money.budgetRecorded ? money.amount(totals.budget.total) : "—"}</DerivedValue>}
+          {...money.tile(totals.budget.total, money.budgetRecorded, money.budgetNote)}
         />
         <MetricCard
           label={t("totalActual")}
           icon="payments"
-          value={<DerivedValue tip={money.actualNote}>{money.actualRecorded ? money.amount(totals.actual.total) : "—"}</DerivedValue>}
+          {...money.tile(totals.actual.total, money.actualRecorded, money.actualNote)}
         />
         <MetricCard
           label={t("variance")}
           icon="balance"
           color={varianceColor}
           iconColor={varianceColor}
-          value={<DerivedValue tip={money.varianceNote}>{money.bothRecorded ? money.amount(money.variance) : "—"}</DerivedValue>}
+          {...money.tile(money.variance, money.bothRecorded, money.varianceNote)}
         />
     </>
   );
@@ -824,8 +833,10 @@ function CostsSection({ data }: { data: CostedReportData }) {
   const { totals } = money;
   const { budgetLines, costLines, rollup } = data;
   const pair = (actual: number, budget: number) => ({
-    value: money.actualRecorded ? money.amount(actual) : "—",
-    subtitle: t("pdfOfBudget", { amount: money.budgetRecorded ? money.amount(budget) : "—" }),
+    ...money.tile(actual, money.actualRecorded, money.actualNote),
+    subtitle: t("pdfOfBudget", {
+      amount: money.budgetRecorded ? money.fmt.format(budget) : t("common:money.notRecorded"),
+    }),
   });
   const capex = pair(totals.actual.capex, totals.budget.capex);
   const opex = pair(totals.actual.opex, totals.budget.opex);
@@ -837,14 +848,12 @@ function CostsSection({ data }: { data: CostedReportData }) {
         <MetricCard
           label={t("capex")}
           icon="account_balance"
-          value={<DerivedValue tip={money.actualNote}>{capex.value}</DerivedValue>}
-          subtitle={capex.subtitle}
+          {...capex}
         />
         <MetricCard
           label={t("opex")}
           icon="receipt_long"
-          value={<DerivedValue tip={money.actualNote}>{opex.value}</DerivedValue>}
-          subtitle={opex.subtitle}
+          {...opex}
         />
       </Box>
       <MoneyNotes data={data} />

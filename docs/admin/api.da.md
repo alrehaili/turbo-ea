@@ -28,9 +28,9 @@ Den eneste undtagelse er health-endpointet, som er monteret på `/api/health` (i
 
 Den interaktive Swagger UI nedenfor genereres direkte fra FastAPI-kildekoden ved hver udgivelse og leveres med brugermanualen — ingen backend-instans påkrævet for at browse den. Brug filterboksen til at indsnævre endpoints efter tag, udvid enhver operation for at se parametre, request/response-skemaer og eksempel-payloads. Den rå specifikation kan downloades som JSON på [`/api/openapi.json`](/api/openapi.json) til kodegeneratorer såsom `openapi-generator-cli`.
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" href="../../../assets/swagger-ui/swagger-ui.css">
 <div id="swagger-ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script src="../../../assets/swagger-ui/swagger-ui-bundle.js"></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
   window.SwaggerUIBundle({

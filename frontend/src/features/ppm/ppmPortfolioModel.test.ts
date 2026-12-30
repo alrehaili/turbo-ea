@@ -179,22 +179,19 @@ describe("subtypeName", () => {
 
 describe("costBarModel", () => {
   it("shows nothing when both sides are zero", () => {
-    expect(costBarModel(0, 0, "CHF")).toBeNull();
+    expect(costBarModel(0, 0)).toBeNull();
   });
 
   it("fills the track in proportion to the plan", () => {
-    expect(costBarModel(250, 500, "CHF")).toEqual({
+    expect(costBarModel(250, 500)).toEqual({
       overBudget: false,
       fillPct: 50,
       overPct: 50,
-      unit: "CHF",
-      actualText: "250",
-      plannedText: "500",
     });
   });
 
   it("is not over budget when spend equals the plan", () => {
-    expect(costBarModel(500, 500, "CHF")).toMatchObject({
+    expect(costBarModel(500, 500)).toMatchObject({
       overBudget: false,
       fillPct: 100,
       overPct: 100,
@@ -202,12 +199,12 @@ describe("costBarModel", () => {
   });
 
   it("caps the fill at the track and the over-budget band at 130 percent", () => {
-    expect(costBarModel(600, 500, "CHF")).toMatchObject({
+    expect(costBarModel(600, 500)).toMatchObject({
       overBudget: true,
       fillPct: 100,
       overPct: 120,
     });
-    expect(costBarModel(800, 500, "CHF")).toMatchObject({
+    expect(costBarModel(800, 500)).toMatchObject({
       overBudget: true,
       fillPct: 100,
       overPct: 130,
@@ -215,39 +212,15 @@ describe("costBarModel", () => {
   });
 
   it("never calls spend against no plan over budget, and draws no fill for it", () => {
-    expect(costBarModel(200, 0, "CHF")).toEqual({
+    expect(costBarModel(200, 0)).toEqual({
       overBudget: false,
       fillPct: 0,
       overPct: 0,
-      unit: "CHF",
-      actualText: "200",
-      plannedText: "0",
     });
   });
 
   it("draws a plan with nothing spent yet as an empty track", () => {
-    expect(costBarModel(0, 500, "CHF")).toMatchObject({ fillPct: 0, actualText: "0" });
-  });
-
-  it("switches both figures to thousands once either side reaches a thousand", () => {
-    expect(costBarModel(578_000, 900_000, "CHF")).toMatchObject({
-      unit: "kCHF",
-      actualText: "578",
-      plannedText: "900",
-    });
-  });
-
-  it("reads both figures in one scale with a unit that matches it", () => {
-    expect(costBarModel(1_500_000, 2_100_000, "CHF")).toMatchObject({
-      unit: "MCHF",
-      actualText: "1.5",
-      plannedText: "2.1",
-    });
-    expect(costBarModel(773_000, 1_400_000, "CHF")).toMatchObject({
-      unit: "MCHF",
-      actualText: "0.8",
-      plannedText: "1.4",
-    });
+    expect(costBarModel(0, 500)).toMatchObject({ fillPct: 0, overBudget: false });
   });
 });
 

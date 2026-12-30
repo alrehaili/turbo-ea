@@ -577,7 +577,7 @@ ${nginx_gzip_lines}
         add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;
         add_header X-XSS-Protection \"1; mode=block\" always;
         add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;
-        add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'\" always;
+        add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'\" always;
     }
 
     # OAuth 2.1 discovery (RFC 9728 / RFC 8414). Standard MCP clients fetch these
@@ -666,7 +666,7 @@ ${nginx_gzip_lines}
         add_header Referrer-Policy \"strict-origin-when-cross-origin\" always;
         add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;
         add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;
-        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors ${NGINX_EMBED_FRAME_ANCESTORS}\" always;
+        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors ${NGINX_EMBED_FRAME_ANCESTORS}\" always;
     }
 
     # The public read endpoint it fetches. Longer prefix than 'location /api/',
@@ -746,7 +746,7 @@ ${nginx_gzip_lines}
         add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;
         add_header X-XSS-Protection \"1; mode=block\" always;
         add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;
-        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'\" always;
+        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'\" always;
     }
 }"
         ;;
@@ -839,7 +839,7 @@ ${nginx_gzip_lines}
         add_header Referrer-Policy \"strict-origin-when-cross-origin\" always;
         add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;
         add_header X-XSS-Protection \"1; mode=block\" always;
-        add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'\" always;
+        add_header Content-Security-Policy \"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'\" always;
     }
 
     # OAuth 2.1 discovery (RFC 9728 / RFC 8414). Standard MCP clients fetch these
@@ -928,7 +928,7 @@ ${nginx_gzip_lines}
         add_header Referrer-Policy \"strict-origin-when-cross-origin\" always;
         add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;
         add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;
-        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors ${NGINX_EMBED_FRAME_ANCESTORS}\" always;
+        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors ${NGINX_EMBED_FRAME_ANCESTORS}\" always;
     }
 
     # The public read endpoint it fetches. Longer prefix than 'location /api/',
@@ -1005,7 +1005,7 @@ ${nginx_gzip_lines}
         add_header Referrer-Policy \"strict-origin-when-cross-origin\" always;
         add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;
         add_header X-XSS-Protection \"1; mode=block\" always;
-        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'\" always;
+        add_header Content-Security-Policy \"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'\" always;
     }
 }"
         export NGINX_HTTPS_SERVER_BLOCK=''

@@ -10,9 +10,9 @@ import Link from "@mui/material/Link";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
+import { MoneyText } from "@/components/MoneyText";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
-import { useCurrency } from "@/hooks/useCurrency";
 import { SEVERITY_COLORS, STATUS_COLORS, FORK_PALETTE } from "@/theme/tokens";
 
 /**
@@ -76,7 +76,6 @@ interface Props {
 
 export default function PortfolioDecisionsSection({ cardId }: Props) {
   const { t } = useTranslation(["cards", "reports", "common"]);
-  const { fmtShort } = useCurrency();
   const [decisions, setDecisions] = useState<Decision[] | null>(null);
 
   useEffect(() => {
@@ -261,7 +260,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                       {t("reports:rationalization.colAnnualCost")}
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {fmtShort(d.annual_cost)}
+                      <MoneyText value={d.annual_cost} />
                     </Typography>
                   </Box>
                 )}
@@ -271,7 +270,7 @@ export default function PortfolioDecisionsSection({ cardId }: Props) {
                       {t("reports:rationalization.colSavings")}
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700, color: STATUS_COLORS.success }}>
-                      {fmtShort(d.planned_savings)}
+                      <MoneyText value={d.planned_savings} />
                     </Typography>
                   </Box>
                 )}

@@ -13,6 +13,7 @@ from sqlalchemy.engine import Connection
 
 from app.api.v1.router import api_router
 from app.config import _DEFAULT_SECRET_KEYS, APP_VERSION, settings
+from app.core.api_docs import register_api_docs
 from app.core.logging_config import configure_logging
 from app.core.rate_limit import limiter
 from app.database import engine
@@ -1572,10 +1573,12 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     version=APP_VERSION,
     lifespan=lifespan,
-    docs_url="/api/docs" if settings.ENVIRONMENT == "development" else None,
+    docs_url=None,
     redoc_url=None,
     openapi_url="/api/openapi.json" if settings.ENVIRONMENT == "development" else None,
 )
+if settings.ENVIRONMENT == "development":
+    register_api_docs(app)
 
 # ── C7: Rate limiter ──
 app.state.limiter = limiter

@@ -55,9 +55,7 @@ npx tsx capture.ts --locale en --only 99b
 
 `PLAYWRIGHT_EXECUTABLE_PATH` points Playwright at an already-installed Chromium
 whose revision differs from the npm package's. `SCREENSHOT_BROWSER_ARGS` passes
-extra Chromium flags — needed where the only way out is an HTTP proxy, because
-the Inter and Material Symbols webfonts come from Google Fonts and without them
-every icon renders as its ligature name:
+extra Chromium flags, for example a proxy for a demo server that is not local:
 
 ```bash
 PLAYWRIGHT_EXECUTABLE_PATH=/opt/pw-browsers/chromium \

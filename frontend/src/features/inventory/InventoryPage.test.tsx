@@ -11,6 +11,7 @@ import InventoryPage, {
   buildInventoryFacetBindings,
   normalizeAttrValue,
   optionChipItems,
+  costColumn,
   percentageColumn,
   queryStripCollapsedFromPrefs,
 } from "./InventoryPage";
@@ -2082,6 +2083,25 @@ describe("percentageColumn", () => {
     render(bar as ReactElement);
     expect(screen.getByText("33%")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
+  });
+});
+
+describe("costColumn", () => {
+  const col = costColumn("annual", (v) => `SAR ${v}`);
+
+  it("shows the exact amount and filters on the stored number", () => {
+    expect(col.valueFormatter({ value: 1200 })).toBe("SAR 1200");
+    expect(col.valueFormatter({ value: 0 })).toBe("SAR 0");
+    const card = (annual: unknown) => ({ data: { attributes: { annual } } as unknown as Card });
+    expect(col.filter).toBe("agNumberColumnFilter");
+    expect(col.filterValueGetter(card("1200"))).toBe(1200);
+    expect(col.filterValueGetter(card(0))).toBe(0);
+  });
+
+  it("leaves an amount nobody entered empty, not zero", () => {
+    for (const value of ["", null, undefined]) expect(col.valueFormatter({ value })).toBe("");
+    expect(col.filterValueGetter({ data: { attributes: {} } as unknown as Card })).toBeNull();
+    expect(col.valueFormatter({ value: "n/a" })).toBe("n/a");
   });
 });
 

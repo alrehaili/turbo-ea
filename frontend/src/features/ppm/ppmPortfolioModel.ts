@@ -27,7 +27,7 @@ import type {
   PpmPortfolioPerson,
   PpmRollup,
 } from "@/types";
-import { COST_BAR_COLOR, RAG, RAG_LABEL, RAG_NONE, costPair } from "./ppmPortfolioFormat";
+import { COST_BAR_COLOR, RAG, RAG_LABEL, RAG_NONE } from "./ppmPortfolioFormat";
 import { typeKey } from "@/lib/semantics";
 
 /** i18next's `t`, narrowed to the call shape the board uses. */
@@ -145,9 +145,6 @@ export interface CostBarModel {
   fillPct: number;
   /** Width of the over-budget band behind it, capped at 130. */
   overPct: number;
-  unit: string;
-  actualText: string;
-  plannedText: string;
 }
 
 /**
@@ -159,7 +156,6 @@ export function costBarModel(
   /** `null`: nobody recorded an actual cost, which is not a cost of 0. */
   recorded: number | null,
   planned: number,
-  currency: string,
 ): CostBarModel | null {
   const actual = recorded ?? 0;
   if (!planned && !actual) return null;
@@ -168,8 +164,6 @@ export function costBarModel(
     overBudget: actual > planned && planned > 0,
     fillPct: Math.min(pct, 100),
     overPct: Math.min(pct, 130),
-    ...costPair(actual, planned, currency),
-    ...(recorded === null ? { actualText: "—" } : {}),
   };
 }
 

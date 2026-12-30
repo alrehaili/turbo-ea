@@ -13,7 +13,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
-import { formatMoney } from "@/features/benefits/benefitFormat";
+import { moneyExact } from "@/lib/money";
 import type { ExecutiveRoi, ExecutiveRoiWindow } from "@/types";
 import { pct } from "./executiveFormat";
 
@@ -27,7 +27,7 @@ export default function ExecutiveRoiSection({ roi }: { roi: ExecutiveRoi }) {
   const { t, i18n } = useTranslation("common");
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`dashboard.executive.benefitsPage.roiSection.${key}`, opts ?? {});
-  const money = (v: number) => <bdi>{formatMoney(v, roi.currency, i18n.language)}</bdi>;
+  const money = (v: number) => <bdi>{moneyExact(v, roi.currency, i18n.language)}</bdi>;
 
   const windowLabel = (w: ExecutiveRoiWindow) =>
     w.first_fiscal_year === w.last_fiscal_year

@@ -5,6 +5,23 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.93.0] - 2026-12-30
+
+### Added
+- The application, its icons and its API documentation work without an internet connection. All fonts now come with the application, including one for the Saudi Riyal symbol.
+
+### Changed
+- Amounts are written the same way on every screen, chart and report: `⃁ 2 M`, `⃁ 830 K`, `⃁ -830 K`, and in Arabic with ألف, مليون and مليار and the symbol at the far left. Other currencies follow their own rules.
+- Every shortened amount shows the exact amount when you point at it or reach it with the keyboard.
+- An amount that was never recorded shows a dash, and zero shows as an amount.
+- Cost columns in the inventory show the currency, and they filter and sort as numbers.
+- Exported tables contain the exact amount, not the shortened one.
+
+### Fixed
+- Screen readers announce the financial figures of a project report. They read *[object Object]* before.
+- **Arabic**: a table exported to Excel keeps names such as *Microsoft 365* and writes amounts as numbers. Names with a number in them were reduced to that number.
+- Some icons in the experience heatmap, the journey map and the inventory showed their name instead of a picture.
+
 ## [2.92.2] - 2026-12-30
 
 ### Fixed

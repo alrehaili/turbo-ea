@@ -89,25 +89,27 @@ Sources: the product owner's review and the independent UX/UI review of v2.92.0.
 | Phase | Items | State |
 |---|---|---|
 | 1 | QA-01, UX-02 | Verified 2026-12-30; corrections in 2.92.1, accepted and merged (PR 50) |
-| 1b | CI baseline: repair the automated tests that already failed before Phase 1 | Implemented in 2.92.2, awaiting the owner's approval. Phase 2 waits for it |
-| 2 | UX-01, UX-07, INF-01 | Pending |
+| 1b | CI baseline: repair the automated tests that already failed before Phase 1 | Accepted and merged in 2.92.2 (PR 51) |
+| 2 | UX-01, UX-07, INF-01 | Implemented in 2.93.0 and checked by hand on both profiles; awaiting CI and the owner's approval |
 | 3 | UX-03, UX-06 | Pending |
 | 4 | UX-04, UX-05 | Pending: proposal with examples first, no change without approval |
 
 Out of scope: metamodel configuration, database records and infrastructure scoring.
 Consolidating the metamodel profiles is a separate, deferred initiative.
 
+**CI baseline before Phase 2.** Every job that ran passed, on the last commit of PR 51 (`746abdc03`, run 52740894910) and on main after the merge (`5f79d0636`, run 52742223428). Not run, because nothing they cover had changed: Docs Build, Helm, Terraform, MCP and Devcontainer. Before PR 51, 354 tests failed (172 backend, 182 frontend).
+
 *Seen in code* notes come from reading v2.92.0. Nothing was run to confirm them.
 
 | No. | Finding | Priority | State |
 |---|---|---|---|
-| UX-01 | Consistent Saudi Riyal formatting | P1 | Deferred; decisions made 2026-12-30 |
+| UX-01 | Consistent Saudi Riyal formatting | P1 | Implemented in 2.93.0; browsers other than Chromium pending |
 | UX-02 | Reference model mapping experience | P1 | Verified; guidance implemented in 2.92.1 |
 | UX-03 | Meaningful empty states | P2 | Deferred |
 | UX-04 | Reduce empty field clutter | P2 | Deferred; evaluate first |
 | UX-05 | Assessment terminology | P2 | Deferred; evaluate first |
 | UX-06 | Relation heading spacing | P2 | Deferred |
-| UX-07 | Accessible financial indicator labels | P2 | Deferred |
+| UX-07 | Accessible financial indicator labels | P2 | Implemented in 2.93.0; a check with a real screen reader is pending |
 | QA-01 | Outstanding release verification | – | Verified 2026-12-30; two defects corrected in 2.92.1, image reproducibility open |
 
 ### UX-01 — Consistent Saudi Riyal formatting (P1)
@@ -126,6 +128,8 @@ Consolidating the metamodel profiles is a separate, deferred initiative.
 | `features/govorg-reports/ExecutiveValueReport.tsx` | Number and code joined by hand |
 
 `lib/currency.ts` already holds the symbol (U+20C1) and falls back to `SAR` when the font cannot draw it.
+
+**Implemented in 2.93.0.** `lib/money.ts` is the only place that turns an amount into text; `MoneyText` shows it. The table above describes 2.92.0. Found while checking exports, and corrected: in Arabic, the Excel export read name columns as numbers (*Microsoft 365* became 365) and wrote amounts as text. The fault was older than Phase 2.
 
 **Decisions of the owner (2026-12-30)**
 
@@ -160,34 +164,34 @@ So the Arabic form is not the English string with the letter replaced by a word.
 
 Format
 
-- [ ] No screen or printed report joins a magnitude to a currency (`MSAR`, `kSAR`)
-- [ ] The five English examples read exactly as above; the Arabic order matches page 16
-- [ ] Thousands, millions, billions and negative amounts each have a test in English and Arabic
-- [ ] Correct in right-to-left and left-to-right pages, also inside a sentence of the other direction
-- [ ] Up to two decimals and no unnecessary zeros: `⃁ 2 M`, not `⃁ 2.00 M`
-- [ ] Rounding near a magnitude boundary does not mislead: 999,999 never reads `⃁ 1,000 K`. The expected results around each boundary are a table in the tests
-- [ ] Other currencies keep their own position and spacing; at least USD, EUR and one more are tested
+- [x] No screen or printed report joins a magnitude to a currency (`MSAR`, `kSAR`)
+- [x] The five English examples read exactly as above; the Arabic order matches page 16
+- [x] Thousands, millions, billions and negative amounts each have a test in English and Arabic
+- [x] Correct in right-to-left and left-to-right pages, also inside a sentence of the other direction
+- [x] Up to two decimals and no unnecessary zeros: `⃁ 2 M`, not `⃁ 2.00 M`
+- [x] Rounding near a magnitude boundary does not mislead: 999,999 never reads `⃁ 1,000 K`. The expected results around each boundary are a table in the tests
+- [x] Other currencies keep their own position and spacing; at least USD, EUR and one more are tested
 
 Meaning
 
-- [ ] Zero and missing are different: zero shows as an amount, missing as not recorded
-- [ ] Negative values and the sign of a variance are kept
-- [ ] Every shortened amount offers the exact amount in a tooltip or detail view, by keyboard too
-- [ ] Accessibility labels hold the full monetary value, not the shortened one
-- [ ] Calculations and stored amounts do not change
-- [ ] Costs hidden by permission stay hidden, also in tooltips, accessibility labels and exports
+- [x] Zero and missing are different: zero shows as an amount, missing as not recorded
+- [x] Negative values and the sign of a variance are kept
+- [x] Every shortened amount offers the exact amount in a tooltip or detail view, by keyboard too
+- [x] Accessibility labels hold the full monetary value, not the shortened one
+- [x] Calculations and stored amounts do not change
+- [x] Costs hidden by permission stay hidden, also in tooltips, accessibility labels and exports
 
 Rendering and exports
 
-- [ ] The symbol is drawn without an internet connection or an external font service
-- [ ] Checked in the supported browsers, PDF or print, Excel and image exports, in the light and dark theme; where it cannot be drawn, `SAR` with a space and never an empty box
-- [ ] The symbol is not stretched, mirrored or smaller than the text beside it
-- [ ] Machine-readable exports keep plain numbers and the code `SAR`
+- [x] The symbol is drawn without an internet connection or an external font service
+- [ ] *(Chromium done; Firefox, Safari and Edge pending)* Checked in the supported browsers, PDF or print, Excel and image exports, in the light and dark theme; where it cannot be drawn, `SAR` with a space and never an empty box
+- [x] The symbol is not stretched, mirrored or smaller than the text beside it
+- [x] Machine-readable exports keep plain numbers and the code `SAR`
 
 Coverage
 
-- [ ] Reviewed: dashboards, project management, initiative reports, application costs, charts, tables, tooltips, printed reports
-- [ ] A guard test fails when a component formats money on its own
+- [x] Reviewed: dashboards, project management, initiative reports, application costs, charts, tables, tooltips, printed reports
+- [x] A guard test fails when a component formats money on its own
 
 ### UX-02 — Reference model mapping experience (P1, verify first)
 
@@ -281,15 +285,17 @@ Coverage
 
 **Seen in code.** `MetricCard.tsx` builds the label from `value`, but `value` may be an element. `PpmProjectReport.tsx` passes one (`DerivedValue`) for five figures: Total Budget, Total Actual, Variance, CapEx and OpEx. `MetricCard` is used in more than 20 files.
 
+**Implemented in 2.93.0**, as recommended below. A dash or an empty value is announced as *Not available*, and the five project figures as *Not recorded*.
+
 **Recommended solution.** `MetricCard` requires a text label when `value` is not text or a number, enforced by its type. The five figures pass their full amount. Best done together with UX-01.
 
 **Acceptance criteria**
 
-- [ ] The accessibility label holds the name of the figure and the full monetary value, not the shortened one (UX-01)
-- [ ] A missing amount is announced as not recorded, not as a dash
-- [ ] The note of a calculated figure can still be reached
-- [ ] Every use of `MetricCard` and the other financial indicators are checked; none contains `[object Object]`
-- [ ] A test covers a figure passed as an element
+- [x] The accessibility label holds the name of the figure and the full monetary value, not the shortened one (UX-01)
+- [x] A missing amount is announced as not recorded, not as a dash
+- [x] The note of a calculated figure can still be reached
+- [x] Every use of `MetricCard` and the other financial indicators are checked; none contains `[object Object]`
+- [x] A test covers a figure passed as an element
 
 ### QA-01 — Outstanding release verification
 
@@ -306,8 +312,8 @@ Verified on 2026-12-30 against 2.92.0, on empty or copied databases. No operatio
 
 **Open, for the owner to decide**
 
-- [ ] **Backend image.** Python packages have version ranges but no lock file, and base images use moving tags, so the same commit can build a different image later. `scripts/lock-deps.sh` exists; its output is not in the repository.
-- [ ] **Release tag.** The latest tag of this fork is v2.84.1, so 2.92.0 can only be named by its commit.
+- [ ] **Backend dependency and base image reproducibility** (deferred, a separate infrastructure item; not part of any phase above). Python packages have version ranges but no lock file, and base images use moving tags, so the same commit can build a different image later. `scripts/lock-deps.sh` exists; its output is not in the repository.
+- [ ] **Release tagging and version traceability** (deferred, a separate infrastructure item). The latest tag of this fork is v2.84.1, so 2.92.0 can only be named by its commit.
 
 ### Suggested order
 
@@ -320,11 +326,22 @@ Verified on 2026-12-30 against 2.92.0, on empty or copied databases. No operatio
 
 ## 8. INF-01 — Offline frontend assets (recorded 2026-12-30)
 
-**Status: deferred.** An infrastructure item of its own, not part of the UX/UI release. No implementation until the owner approves it separately.
+**Status: implemented in 2.93.0**, together with UX-01, which needs the same font. Checked with every other host blocked and the security policy of the `Dockerfile` in force.
+
+| Asset | Decision |
+|---|---|
+| Inter, Material Symbols, Saudi Riyal sign | Shipped with the application. The icon font is 1.07 MB; the one Google served was about 4 MB |
+| Cairo | Already shipped, unchanged |
+| Swagger UI of `/api/docs` and of the manual | Shipped once, in `backend/app/static/swagger-ui`; jsDelivr is no longer used |
+| Fonts of the manual | The reader's own system fonts |
+| DrawIO | Already shipped in the frontend image, unchanged |
+| Google Fonts and jsDelivr in the content security policy | Removed, in the `Dockerfile` and in both native nginx templates |
+| Pictures from other hosts (`img-src https:`) | Kept: administrators can use a logo or a picture by address |
+| AI providers, sign-in, mail, extension store, end-of-life data | Kept: chosen by the administrator, and they need the internet by nature |
 
 **Goal.** Turbo EA renders correctly without internet access.
 
-**Seen in code.** Read in v2.92.0, not a full audit:
+**Before 2.93.0:**
 
 | Asset | Today |
 |---|---|
@@ -343,11 +360,11 @@ Verified on 2026-12-30 against 2.92.0, on empty or copied databases. No operatio
 
 **Acceptance criteria**
 
-- [ ] The list of external assets is complete, each with a decision: ship, remove, or keep as optional with a reason
-- [ ] With the internet blocked, no page of the application requests another host for a font, icon, style or script
-- [ ] Icons, Arabic and English text render correctly offline, in the light and dark theme
-- [ ] The Saudi Riyal symbol renders offline (shared with UX-01, which needs the same font)
-- [ ] Printed reports and image exports use the shipped fonts
-- [ ] Licences are met and recorded
-- [ ] Features that need the internet by nature say so instead of failing silently
-- [ ] The effect on download size and first load is measured
+- [x] The list of external assets is complete, each with a decision: ship, remove, or keep as optional with a reason
+- [x] With the internet blocked, no page of the application requests another host for a font, icon, style or script
+- [x] Icons, Arabic and English text render correctly offline, in the light and dark theme
+- [x] The Saudi Riyal symbol renders offline (shared with UX-01, which needs the same font)
+- [x] Printed reports and image exports use the shipped fonts
+- [x] Licences are met and recorded
+- [ ] *(Not reviewed feature by feature)* Features that need the internet by nature say so instead of failing silently
+- [x] *(Size measured: the icon font fell from about 4 MB to 1.07 MB. The time of the first load was not measured)* The effect on download size and first load is measured

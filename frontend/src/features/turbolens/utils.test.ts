@@ -9,7 +9,6 @@ import {
   complianceDecisionColor,
   complianceStatusColor,
   effortColor,
-  formatCost,
   phaseToStepIndex,
   priorityColor,
   severityChipColor,
@@ -20,51 +19,6 @@ import {
   urgencyColor,
   vendorTypeColor,
 } from "./utils";
-
-describe("formatCost", () => {
-  it.each([
-    [0, "0"],
-    [1, "1"],
-    [999, "999"],
-    // Below the K threshold the value is rounded to a whole number.
-    [999.4, "999"],
-    [1_000, "1K"],
-    [1_499, "1K"],
-    [1_500, "2K"],
-    [12_345, "12K"],
-    [1_000_000, "1.0M"],
-    [1_050_000, "1.1M"],
-    [2_500_000, "2.5M"],
-    // No higher unit: billions stay in millions.
-    [1_250_000_000, "1250.0M"],
-  ])("formats %s as %s", (value, expected) => {
-    expect(formatCost(value)).toBe(expected);
-  });
-
-  it("rounds 999,999 into the K band rather than promoting it to M (current behaviour)", () => {
-    // The thresholds compare the raw value, so anything just under a million
-    // still renders in K — as "1000K", not "1.0M".
-    expect(formatCost(999_999)).toBe("1000K");
-    expect(formatCost(999_500)).toBe("1000K");
-  });
-
-  it("rounds a value just under 1,000 to a whole number, which reads as 1000", () => {
-    // Same edge one band down: 999.6 is below the K threshold, so it is not
-    // scaled, and toFixed(0) carries it to "1000".
-    expect(formatCost(999.6)).toBe("1000");
-  });
-
-  it("never scales a negative value (current behaviour)", () => {
-    // The thresholds are `>=` comparisons, so a negative cost is printed raw.
-    expect(formatCost(-5)).toBe("-5");
-    expect(formatCost(-2_000)).toBe("-2000");
-    expect(formatCost(-3_000_000)).toBe("-3000000");
-  });
-
-  it("passes NaN through as the string NaN (current behaviour)", () => {
-    expect(formatCost(Number.NaN)).toBe("NaN");
-  });
-});
 
 describe("chip colour mappers", () => {
   it.each([

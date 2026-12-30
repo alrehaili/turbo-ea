@@ -79,7 +79,7 @@ export default function ExperienceHeatmap() {
   };
 
   return (
-    <ReportShell title={t("experienceHeatmap.title", "Experience Heatmap")} icon="heatmap" loading={loading} error={error} description={t("experienceHeatmap.subtitle", "Journey stages heatmap showing satisfaction and pain levels.")}>
+    <ReportShell title={t("experienceHeatmap.title", "Experience Heatmap")} icon="grid_on" loading={loading} error={error} description={t("experienceHeatmap.subtitle", "Journey stages heatmap showing satisfaction and pain levels.")}>
       {!loading && (
         <>
           <Box sx={{ mb: 3 }}>

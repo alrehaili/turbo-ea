@@ -168,6 +168,41 @@ describe("exportCellText", () => {
 });
 
 describe("extractSheetsFromDOM", () => {
+  it.each([
+    ["ltr", "left", "right"],
+    ["rtl", "right", "left"],
+    ["rtl", "start", "end"],
+  ])("tells names from numbers in a %s page (%s / %s)", (dir, startEdge, endEdge) => {
+    const root = mount(`
+      <table style="direction: ${dir}">
+        <thead><tr>
+          <th style="direction: ${dir}; text-align: ${startEdge}">Name</th>
+          <th style="direction: ${dir}; text-align: ${endEdge}">Cost</th>
+        </tr></thead>
+        <tbody><tr><td>Microsoft 365</td><td>\u2067504,000 \u20c1\u2069</td></tr></tbody>
+      </table>`);
+    const [sheet] = extractSheetsFromDOM(root);
+    expect(sheet.columns.map((c) => c.type)).toEqual(["text", "number"]);
+    expect(sheet.rows).toEqual([{ c0: "Microsoft 365", c1: 504000 }]);
+  });
+
+  it("writes an amount inside a text without direction marks or the Riyal sign", () => {
+    const root = mount(`
+      <table>
+        <thead><tr><th>Note</th></tr></thead>
+        <tbody><tr><td>Budget \u2066\u20c1\u00a01,200\u2069 approved</td></tr></tbody>
+      </table>`);
+    expect(extractSheetsFromDOM(root)[0].rows).toEqual([{ c0: "Budget SAR 1,200 approved" }]);
+  });
+
+  it("names a sheet after a section heading, never after an indicator's value", () => {
+    const table = "<table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>Hub</td></tr></tbody></table>";
+    const card = '<div><h5 data-metric-value="">7,976,000</h5></div>';
+    expect(extractSheetsFromDOM(mount(`${card}${table}`))[0].name).toBe("Sheet 1");
+    expect(extractSheetsFromDOM(mount(`<h3>Vendors</h3>${table}`))[0].name).toBe("Vendors");
+    expect(extractSheetsFromDOM(mount(`<div>${card}<h3>Costs</h3></div>${table}`))[0].name).toBe("Costs");
+  });
+
   it("leaves icon ligatures out of header and body cells", () => {
     const root = mount(`
       <table>
@@ -177,6 +212,17 @@ describe("extractSheetsFromDOM", () => {
     const [sheet] = extractSheetsFromDOM(root);
     expect(sheet.columns[0].label).toBe("Name");
     expect(sheet.rows).toEqual([{ c0: "Hub" }]);
+  });
+
+  it("writes a shortened amount in full, as a number in a figures column", () => {
+    const amount = '<span data-money="SAR -1250000"><span aria-hidden="true">-1.25 M</span><span>spoken</span></span>';
+    const root = mount(`
+      <table>
+        <thead><tr><th>Note</th><th align="right">Cost</th></tr></thead>
+        <tbody><tr><td>Saves ${amount}</td><td>${amount}</td></tr></tbody>
+      </table>`);
+    const [sheet] = extractSheetsFromDOM(root);
+    expect(sheet.rows).toEqual([{ c0: "Saves SAR -1250000", c1: -1250000 }]);
   });
 
   it("returns no sheets for a missing node", () => {

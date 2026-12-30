@@ -8,7 +8,7 @@ import Typography from "@mui/material/Typography";
 import LinearProgress from "@mui/material/LinearProgress";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useTheme } from "@mui/material/styles";
-import { costPair } from "./ppmPortfolioFormat";
+import { MoneyPair } from "@/components/MoneyText";
 import { healthColor } from "./ppmHealth";
 
 // Stryker disable all: static layout of the dot, the bar row and the ring (sizes, shape, positioning); jsdom lays nothing out, so no test can observe it
@@ -30,9 +30,6 @@ const RING_LABEL_SX = {
   justifyContent: "center",
 } as const;
 // Stryker restore all
-
-/** A derived figure's text reads italic. */
-const DERIVED_TEXT_SX = { fontStyle: "italic" } as const;
 
 /** The budget track, outlined rather than filled when the budget is derived. */
 const trackSx = (derivedBudget: boolean, color: string) =>
@@ -101,9 +98,6 @@ export function BudgetBar({
   const pct = budget > 0 ? Math.min((actual / budget) * 100, 100) : 0;
   const over = actual > budget && budget > 0;
   const color = over ? overColor : barColor;
-  // One shared scale for both figures and a unit suffix that matches it (the
-  // board's cost bars read the same helper, so the two cannot drift again).
-  const { actualText: aVal, plannedText: pVal, unit } = costPair(actual, budget, currency);
 
   return (
     <Box sx={BUDGET_BAR_SX}>
@@ -115,14 +109,13 @@ export function BudgetBar({
           variant="caption"
           sx={{ color: over ? overColor : "text.secondary" }}
         >
-          <Box component="span" sx={derivedActual ? DERIVED_TEXT_SX : undefined}>
-            {aVal}
-          </Box>
-          /
-          <Box component="span" sx={derivedBudget ? DERIVED_TEXT_SX : undefined}>
-            {pVal}
-          </Box>{" "}
-          {unit}
+          <MoneyPair
+            actual={actual}
+            planned={budget}
+            currency={currency}
+            derivedActual={derivedActual}
+            derivedPlanned={derivedBudget}
+          />
           {budget > 0 && ` (${Math.round((actual / budget) * 100)}%)`}
         </Typography>
       </Box>

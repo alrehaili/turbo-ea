@@ -2,6 +2,8 @@ import * as XLSX from "xlsx";
 import { toPng } from "html-to-image";
 import PptxGenJS from "pptxgenjs";
 import i18n, { isRtlLocale } from "@/i18n";
+import { MONEY_EXPORT_ATTR } from "@/lib/money";
+import { METRIC_VALUE_ATTR } from "./metricValueAttr";
 import { toIsoDate } from "@/lib/dates";
 import { PRINT_COLORS, brand } from "@/theme/tokens";
 import { canvasMaxArea, isAppleMobileDevice } from "./ldvExportSizing";
@@ -76,7 +78,46 @@ export const EXPORT_HEADING_ATTR = "data-export-heading";
 export function exportCellText(cell: Element): string {
   const clone = cell.cloneNode(true) as Element;
   clone.querySelectorAll(".material-symbols-outlined").forEach((icon) => icon.remove());
-  return (clone.textContent || "").replace(/\s+/g, " ").trim();
+  // A shortened amount (`MoneyText`) goes out in full, as code and plain number.
+  clone.querySelectorAll(`[${MONEY_EXPORT_ATTR}]`).forEach((amount) => {
+    amount.textContent = amount.getAttribute(MONEY_EXPORT_ATTR);
+  });
+  // The direction marks around an amount mean nothing in a workbook, and a
+  // reader's spreadsheet has no font for the Riyal sign: it gets the code.
+  return (clone.textContent || "")
+    .replace(/[\u200e\u200f\u2066-\u2069]/g, "")
+    .replace(/\u20c1/g, "SAR")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Whether a column holds numbers, which the reports align to the END edge. In
+ * a right-to-left page that edge is the left one: read as "right means number",
+ * an Arabic export wrote amounts as text and turned "Microsoft 365" into 365.
+ */
+function isNumberColumn(th: Element): boolean {
+  if (th.getAttribute("align") === "right") return true;
+  const { textAlign, direction } = getComputedStyle(th);
+  return textAlign === "end" || textAlign === (direction === "rtl" ? "left" : "right");
+}
+
+/** The first heading in or on `el` that names a section, not a `MetricCard` value. */
+function sectionHeading(el: Element | null): string {
+  if (!el) return "";
+  const selector = "h1,h2,h3,h4,h5,h6,[data-export-section]";
+  const found = [...(el.matches(selector) ? [el] : []), ...el.querySelectorAll(selector)].find(
+    (h) => !h.hasAttribute(METRIC_VALUE_ATTR) && h.textContent?.trim(),
+  );
+  return found ? exportCellText(found) : "";
+}
+
+/** The exact number behind a cell that is one shortened amount, else null. */
+function exportedAmount(cell: Element): number | null {
+  const amounts = cell.querySelectorAll(`[${MONEY_EXPORT_ATTR}]`);
+  if (amounts.length !== 1) return null;
+  const value = Number(amounts[0].getAttribute(MONEY_EXPORT_ATTR)?.split(" ")[1]);
+  return Number.isFinite(value) ? value : null;
 }
 
 /**
@@ -95,11 +136,10 @@ export function extractSheetsFromDOM(node: HTMLElement | null): ExportSheet[] {
 
     const columns: ExportColumn[] = headerCells.map((th, i) => {
       const label = exportCellText(th) || `Column ${i + 1}`;
-      const align = th.getAttribute("align") || getComputedStyle(th).textAlign;
       return {
         key: `c${i}`,
         label,
-        type: align === "right" ? "number" : "text",
+        type: isNumberColumn(th) ? "number" : "text",
       };
     });
 
@@ -112,7 +152,7 @@ export function extractSheetsFromDOM(node: HTMLElement | null): ExportSheet[] {
       cells.forEach((td, i) => {
         const text = exportCellText(td);
         if (columns[i]?.type === "number") {
-          row[`c${i}`] = parseDisplayedNumber(text) ?? text;
+          row[`c${i}`] = exportedAmount(td) ?? parseDisplayedNumber(text) ?? text;
         } else {
           row[`c${i}`] = text;
         }
@@ -124,10 +164,9 @@ export function extractSheetsFromDOM(node: HTMLElement | null): ExportSheet[] {
     let name = `Sheet ${idx + 1}`;
     let cur: Element | null = tbl;
     while (cur) {
-      const heading = cur.previousElementSibling?.querySelector("h1,h2,h3,h4,h5,h6,[data-export-section]")
-        ?? (cur.previousElementSibling?.matches("h1,h2,h3,h4,h5,h6,[data-export-section]") ? cur.previousElementSibling : null);
-      if (heading?.textContent) {
-        name = heading.textContent.replace(/\s+/g, " ").trim().slice(0, 31);
+      const heading = sectionHeading(cur.previousElementSibling);
+      if (heading) {
+        name = heading.slice(0, 31);
         break;
       }
       cur = cur.parentElement;
@@ -145,7 +184,7 @@ export interface NumberSeparators {
   decimal: string;
 }
 
-/** The separators the runtime locale writes numbers with — what the DOM shows. */
+/** The separators a locale writes numbers with. */
 export function localeNumberSeparators(locale?: string): NumberSeparators {
   const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
   return {
@@ -153,8 +192,6 @@ export function localeNumberSeparators(locale?: string): NumberSeparators {
     decimal: parts.find((p) => p.type === "decimal")?.value ?? ".",
   };
 }
-
-const RUNTIME_SEPARATORS = localeNumberSeparators();
 
 /**
  * Read a number back off a rendered cell: `1,234.50` here, `1.234,50` under a
@@ -164,7 +201,7 @@ const RUNTIME_SEPARATORS = localeNumberSeparators();
  */
 export function parseDisplayedNumber(
   text: string,
-  separators: NumberSeparators = RUNTIME_SEPARATORS,
+  separators: NumberSeparators = localeNumberSeparators(i18n.language || undefined),
 ): number | null {
   let s = text.trim();
   const accounting = /^\(.*\)$/.test(s);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
+import { useMoneyMetric } from "@/components/MoneyText";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import Box from "@mui/material/Box";
@@ -18,7 +19,6 @@ import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import MetricCard from "@/features/reports/MetricCard";
 import { api } from "@/api/client";
-import { formatCost } from "./utils";
 import type { TurboLensOverview } from "@/types";
 import {
   CARD_TYPE_COLORS,
@@ -58,6 +58,7 @@ const TIERS = [
 
 export default function TurboLensDashboard() {
   const { t } = useTranslation("admin");
+  const moneyMetric = useMoneyMetric();
   const readable = useReadableColor();
   const navigate = useNavigate();
   const { types } = useMetamodel();
@@ -147,7 +148,7 @@ export default function TurboLensDashboard() {
           <MetricCard
             icon="payments"
             label={t("turbolens_kpi_annual_cost")}
-            value={formatCost(data.total_cost)}
+            {...moneyMetric(data.total_cost)}
             color={CATEGORICAL_COLORS[2]}
           />
         )}
