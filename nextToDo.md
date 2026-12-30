@@ -77,3 +77,257 @@ These need a database: run them only with the owner's go-ahead (no Docker).
 - [ ] Optional: backport upstream `f1b951c8` (#1324, MCP host allowlist) if MCP runs behind a proxy
 - [ ] Next upstream fetch — fetch only; merge only with an explicit go-ahead
 - [ ] Confirm whether GitHub Actions now runs on the fork (recent commits fix "main's red CI")
+
+---
+
+## 7. UX/UI improvement release (recorded 2026-12-30)
+
+Sources: the product owner's review and the independent UX/UI review of v2.92.0.
+
+**Status: deferred, recorded only.** The owner accepted this list on 2026-12-30. No implementation, branch or pull request until the owner approves it separately.
+Out of scope: metamodel configuration, database records and infrastructure scoring.
+Consolidating the metamodel profiles is a separate, deferred initiative.
+
+*Seen in code* notes come from reading v2.92.0. Nothing was run to confirm them.
+
+| No. | Finding | Priority | State |
+|---|---|---|---|
+| UX-01 | Consistent Saudi Riyal formatting | P1 | Deferred; decisions made 2026-12-30 |
+| UX-02 | Reference model mapping experience | P1 | Deferred; verify first |
+| UX-03 | Meaningful empty states | P2 | Deferred |
+| UX-04 | Reduce empty field clutter | P2 | Deferred; evaluate first |
+| UX-05 | Assessment terminology | P2 | Deferred; evaluate first |
+| UX-06 | Relation heading spacing | P2 | Deferred |
+| UX-07 | Accessible financial indicator labels | P2 | Deferred |
+| QA-01 | Outstanding release verification | – | Deferred; pending verification, not defects |
+
+### UX-01 — Consistent Saudi Riyal formatting (P1)
+
+**Finding.** Amounts read `2 MSAR` or `830 kSAR`: no space before the currency, mixed `k` / `K`, and text instead of the Riyal symbol.
+
+**Seen in code.** Money is formatted in at least six places, each with its own rules:
+
+| Where | Today |
+|---|---|
+| `features/ppm/ppmPortfolioFormat.ts` (`costPair`, `compactAmount`) | Source of `MSAR` / `kSAR`: joins the magnitude to the raw currency code and never uses the symbol |
+| `hooks/useCurrency.ts` (`fmtShort`) | Symbol first, no space, `k` and `M`, no `B`, not locale-aware |
+| `features/dashboard/executive/executiveFormat.ts` | Locale-aware, right-to-left safe, uses the symbol |
+| `features/benefits/benefitFormat.ts` | Exact amount, never uses the symbol |
+| `features/turbolens/utils.ts` (`formatCost`) | No currency at all |
+| `features/govorg-reports/ExecutiveValueReport.tsx` | Number and code joined by hand |
+
+`lib/currency.ts` already holds the symbol (U+20C1) and falls back to `SAR` when the font cannot draw it.
+
+**Decisions of the owner (2026-12-30)**
+
+| No. | Subject | Decision |
+|---|---|---|
+| 1 | Riyal symbol | The official symbol (U+20C1), following the Saudi Central Bank document *Saudi Riyal Symbol Guidelines*, pages 16 and 17. It stands to the left of the amount in Arabic and English, with a space between them, and to the left of the minus sign. Its proportions are kept and its height matches the text |
+| 2 | Magnitudes | English `K`, `M`, `B`; Arabic ألف, مليون, مليار. Locale-aware numbers that respect the application's numeral preferences. Compact amounts have up to two decimals and no unnecessary trailing zeros. The exact amount stays available in a tooltip or detail view |
+| 3 | Other currencies | The same formatter for every currency, each with its own official or locale-specific position and spacing. The Riyal rules are never applied to another currency |
+
+These replace the examples in the original finding, which put the symbol after the amount.
+
+Correct in English: `⃁ 2 M` · `⃁ 1.2 M` · `⃁ 830 K` · `⃁ -830 K` · `⃁ 2,000,000`
+
+**What the guideline shows for Arabic** (page 16). The symbol is at the far left, but the rest reads from right to left:
+
+| Amount | On screen, from left to right | Marked wrong in the guideline |
+|---|---|---|
+| 123 million | symbol, مليون, 123 | The symbol between the number and the word |
+| Minus 123 | symbol, 123, minus sign | The minus sign to the left of the symbol |
+
+So the Arabic form is not the English string with the letter replaced by a word. The guideline also asks for enough contrast with the background and, inside a shape, clear space of one third of the symbol's height.
+
+**Recommended solution**
+
+- One shared formatter with three forms: compact, exact, and machine-readable. Every place above uses it.
+- Keep the existing fallback: where the symbol cannot be drawn, `SAR` takes its place with the same position and space, for example `SAR 2 M`.
+- Ship a font that carries the symbol with the application. Today `index.html` loads its fonts from Google Fonts, so nothing guarantees the symbol offline. Coordinate with INF-01 (section 8).
+- Keep one shared scale for the two figures of a budget bar (`costPair`).
+- *Seen in code:* the application has no numeral setting today; only the date placeholder fixes Western digits. Until one exists, the numerals follow the locale. Adding a setting is not part of UX-01.
+
+**Acceptance criteria**
+
+Format
+
+- [ ] No screen or printed report joins a magnitude to a currency (`MSAR`, `kSAR`)
+- [ ] The five English examples read exactly as above; the Arabic order matches page 16
+- [ ] Thousands, millions, billions and negative amounts each have a test in English and Arabic
+- [ ] Correct in right-to-left and left-to-right pages, also inside a sentence of the other direction
+- [ ] Up to two decimals and no unnecessary zeros: `⃁ 2 M`, not `⃁ 2.00 M`
+- [ ] Rounding near a magnitude boundary does not mislead: 999,999 never reads `⃁ 1,000 K`. The expected results around each boundary are a table in the tests
+- [ ] Other currencies keep their own position and spacing; at least USD, EUR and one more are tested
+
+Meaning
+
+- [ ] Zero and missing are different: zero shows as an amount, missing as not recorded
+- [ ] Negative values and the sign of a variance are kept
+- [ ] Every shortened amount offers the exact amount in a tooltip or detail view, by keyboard too
+- [ ] Accessibility labels hold the full monetary value, not the shortened one
+- [ ] Calculations and stored amounts do not change
+- [ ] Costs hidden by permission stay hidden, also in tooltips, accessibility labels and exports
+
+Rendering and exports
+
+- [ ] The symbol is drawn without an internet connection or an external font service
+- [ ] Checked in the supported browsers, PDF or print, Excel and image exports, in the light and dark theme; where it cannot be drawn, `SAR` with a space and never an empty box
+- [ ] The symbol is not stretched, mirrored or smaller than the text beside it
+- [ ] Machine-readable exports keep plain numbers and the code `SAR`
+
+Coverage
+
+- [ ] Reviewed: dashboards, project management, initiative reports, application costs, charts, tables, tooltips, printed reports
+- [ ] A guard test fails when a component formats money on its own
+
+### UX-02 — Reference model mapping experience (P1, verify first)
+
+**Finding.** Codes were typed by hand. This was seen while no reference model was published.
+
+**Seen in code.** 2.92.0 already has most of this: with a published model the code field searches by code and name and shows the name (`RmCodeFieldEditor`), and mapped elements link to the model (`ReferenceModelSection.tsx`). Without one, the field is a plain text box with no explanation (`RmCodeFieldEditor`), and for a card without mappings the *no published model* text shows only to people who may manage models, and not where the code field is. Related: L-17 and L-46 in the [issues register](dev/govorg-metamodel/ISSUES-REGISTER.md).
+
+**Recommended solution.** Publish a model in a test workspace and check the criteria. Build only what fails. The likely remainder is the guidance when no model is published.
+
+**Acceptance criteria**
+
+- [ ] With a published model: an element is found by name and by code, in English and Arabic
+- [ ] The name shows beside the code when viewing, editing and choosing
+- [ ] A mapped element opens in its reference model
+- [ ] Without a published model: the card says so, and says who can publish one
+- [ ] A code that is not in the published model is kept and marked
+- [ ] Publishing, `reference_models.manage` and `reference_models.map` work as before
+- [ ] The result is recorded here before any code changes
+
+### UX-03 — Meaningful empty states (P2)
+
+**Finding.** "3 empty fields" reads like a defect, also when the information is optional.
+
+**Seen in code.** `attributes.emptySection` in `cards.json`, shown by `AttributeSection.tsx`.
+
+**Recommended solution.** Say what the section is for and offer to add it, for example *No assessment recorded yet*. Keep the warning style for required fields only.
+
+**Acceptance criteria**
+
+- [ ] No message counts empty optional fields
+- [ ] An empty optional section is neutral: no warning colour or icon
+- [ ] Missing required fields are still named clearly
+- [ ] People who may edit get an action; others get the text only
+- [ ] English and Arabic; the text also makes sense to a screen reader
+
+### UX-04 — Reduce empty field clutter (P2, evaluate first)
+
+**Finding.** Optional empty fields lengthen the card while reading it.
+
+**Seen in code.** A section with nothing filled in is already one line. The question is about partly filled sections.
+
+**Recommended solution.** Compare two options on real cards: today's view, and populated plus required fields with a *Show empty fields* control. Decide with the owner. Combine with the user trial still open in the [card plan](CARD-UX-INFORMATION-ARCHITECTURE-PLAN.md) (criterion A11).
+
+**Acceptance criteria**
+
+- [ ] The decision and its reason are recorded, with the scrolling compared on at least three card types
+- [ ] If built: populated and required fields always show, and the number of hidden fields is stated without sounding like a defect
+- [ ] Hidden fields open with one action, by keyboard too
+- [ ] Editing still offers every field
+- [ ] Completeness scores do not change
+
+### UX-05 — Assessment terminology (P2, evaluate first)
+
+**Finding.** *Assessment* does not say what is assessed.
+
+**Seen in code.** GovOrg uses *Assessment* on three building blocks (one each in application, business and technology), NORA on Application; NORA already has *Capability Assessment*. Section names are part of the metamodel, so a rename needs a new metamodel version that existing workspaces review and apply. The current names were approved for 2.92.0 (GD-52).
+
+**Recommended solution.** List each *Assessment* section with its fields and propose a name, or keep it with a reason. The owner decides on the list.
+
+**Acceptance criteria**
+
+- [ ] One list for both profiles: card type, fields, current name, proposed name in English and Arabic
+- [ ] The owner's decision is in the decision register
+- [ ] No new section or tab, and no field moves only because of a name
+- [ ] If built: field keys, values, scores and the Excel workbook are unchanged
+
+### UX-06 — Relation heading spacing (P2)
+
+**Finding.** `supportsBusiness Capability`, `is affected byInitiative`, `CRUDData Object`.
+
+**Seen in code.** `RelationsSection.tsx` (group heading) separates the verb and the card type with a margin only. There is no space character, so the words join when the text is copied, searched or read aloud. `CardPreviewPanel.tsx` builds its label with a space.
+
+**Recommended solution.** Put a real space between the two parts, and isolate each part (`bdi`) for mixed directions. Check other headings that rely on a margin.
+
+**Acceptance criteria**
+
+- [ ] The text itself reads `supports Business Capability`, `is affected by Initiative`, `CRUD Data Object`; a test checks the text, not the layout
+- [ ] Both directions of a relation are correct
+- [ ] Correct in Arabic, and with an English name inside an Arabic heading
+- [ ] The visible gap is not doubled
+
+### UX-07 — Accessible financial indicator labels (P2)
+
+**Finding.** A screen reader gets `Total Budget: [object Object]`.
+
+**Seen in code.** `MetricCard.tsx` builds the label from `value`, but `value` may be an element. `PpmProjectReport.tsx` passes one (`DerivedValue`) for five figures: Total Budget, Total Actual, Variance, CapEx and OpEx. `MetricCard` is used in more than 20 files.
+
+**Recommended solution.** `MetricCard` requires a text label when `value` is not text or a number, enforced by its type. The five figures pass their full amount. Best done together with UX-01.
+
+**Acceptance criteria**
+
+- [ ] The accessibility label holds the name of the figure and the full monetary value, not the shortened one (UX-01)
+- [ ] A missing amount is announced as not recorded, not as a dash
+- [ ] The note of a calculated figure can still be reached
+- [ ] Every use of `MetricCard` and the other financial indicators are checked; none contains `[object Object]`
+- [ ] A test covers a figure passed as an element
+
+### QA-01 — Outstanding release verification
+
+Pending verification of 2.92.0, **not confirmed defects**. Each closes with a date, the version and the evidence.
+
+| Item | What is known | Closes when |
+|---|---|---|
+| [ ] Fresh GovOrg installation | Passed for [2.84.1](dev/production-readiness/Release-2.84.1-Checks.md); not repeated for 2.92.0 | An empty database starts with GovOrg 1.8.0, one administrator and no sample data |
+| [ ] Published reference model integration | See UX-02 | UX-02 is verified on a GovOrg workspace |
+| [ ] Saving new and edited cards | No result recorded for 2.92.0 | Create, edit, reload: values are kept, in GovOrg and NORA, with required and conditional fields |
+| [ ] Completeness of Boolean *false* and numeric zero | `data_quality.py` reads as counting both as filled, and a test for zero exists | Both are confirmed on a running card, and the score and the section message agree |
+| [ ] NORA evidence workbook under GovOrg | 2.92.0 counts GovOrg mappings and says *not available* where there is no such fact | A workbook from a GovOrg workspace opens and its figures match the application |
+| [ ] Reproducible release build | No result recorded | A clean checkout of the release commit builds without local files, and the result matches the release |
+
+### Suggested order
+
+1. QA-01 and the check of UX-02, because they decide what must be built.
+2. UX-01 with UX-07, since both change the same figures.
+3. UX-06 and UX-03.
+4. UX-04 and UX-05, after the owner's decision.
+
+---
+
+## 8. INF-01 — Offline frontend assets (recorded 2026-12-30)
+
+**Status: deferred.** An infrastructure item of its own, not part of the UX/UI release. No implementation until the owner approves it separately.
+
+**Goal.** Turbo EA renders correctly without internet access.
+
+**Seen in code.** Read in v2.92.0, not a full audit:
+
+| Asset | Today |
+|---|---|
+| Inter (text) | Google Fonts, `frontend/index.html` |
+| Material Symbols Outlined (icons) | Google Fonts, `frontend/index.html`. Icons are drawn by this font, so without it their names may appear as text |
+| Cairo (Arabic text) | Already shipped with the application (`@fontsource/cairo`) |
+| Swagger UI in the user manual (`docs/admin/api.md`) | jsDelivr |
+| Content security policy in the `Dockerfile` | Allows Google Fonts and, for some pages, jsDelivr |
+
+**Recommended solution**
+
+- List every asset the browser loads from another host: fonts, icons, styles, scripts and pictures. Include DrawIO, the API documentation, published portals and exports.
+- Ship the required ones with the application. Check each licence first and add it to `THIRD-PARTY-NOTICES.md`.
+- Afterwards remove the hosts that are no longer needed from the content security policy.
+- Cover the native installation without Docker as well.
+
+**Acceptance criteria**
+
+- [ ] The list of external assets is complete, each with a decision: ship, remove, or keep as optional with a reason
+- [ ] With the internet blocked, no page of the application requests another host for a font, icon, style or script
+- [ ] Icons, Arabic and English text render correctly offline, in the light and dark theme
+- [ ] The Saudi Riyal symbol renders offline (shared with UX-01, which needs the same font)
+- [ ] Printed reports and image exports use the shipped fonts
+- [ ] Licences are met and recorded
+- [ ] Features that need the internet by nature say so instead of failing silently
+- [ ] The effect on download size and first load is measured
