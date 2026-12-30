@@ -694,6 +694,7 @@ class TestTheVerifiedEmailSwitch:
         self, client, db, env, monkeypatch, claim
     ):
         monkeypatch.setattr(settings, "SSO_REQUIRE_VERIFIED_EMAIL", True)
+        await _admin_created(db, "ok@acme.com")
         _exchange(monkeypatch, {"oid": "o-1", "email": "ok@acme.com", **claim})
         assert (await client.post(CALLBACK, json=BODY)).status_code == 200
         assert await _linked_subject(db, "ok@acme.com") == "o-1"
