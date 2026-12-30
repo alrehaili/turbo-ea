@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 
@@ -37,11 +38,21 @@ describe("ReportCatalogPage", () => {
     expect(reports()).not.toContain("/reports/data-model-trace");
   });
 
-  it("leaves out a report about inactive building blocks once the metamodel is loaded", () => {
-    const { rerender } = renderWithProviders(<ReportCatalogPage />);
+  it("leaves out a report about inactive building blocks once the metamodel is loaded", async () => {
+    // Renders again in place, so what the page remembers between renders is kept.
+    function Again() {
+      const [, setCount] = useState(0);
+      return (
+        <>
+          <button onClick={() => setCount((n) => n + 1)}>again</button>
+          <ReportCatalogPage />
+        </>
+      );
+    }
+    const { user } = renderWithProviders(<Again />);
     expect(reports()).toContain("/reports/ai-readiness");
     hookState.metamodel.types = [{ key: "Application" } as CardType];
-    rerender(<ReportCatalogPage />);
+    await user.click(screen.getByRole("button", { name: "again" }));
     expect(reports()).not.toContain("/reports/ai-readiness");
     expect(reports()).toContain("/reports/application-overlap");
   });
